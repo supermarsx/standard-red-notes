@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "noteEditorFeatureLoading": "{{name}} yükleniyor…",
+    "noteEditorNoWriteAccess": "Bu notu düzenleme izniniz yok",
+    "noteEditorEmpty": "Boş not.",
+    "noteEditorEncryptedLoading": "Şifreli not yükleniyor…",
+    "noteEditorAccessChanging": "Şifreli nota erişim güncellenirken düzenleyici kullanılamıyor…",
+    "noteEditorLoading": "Düzenleyici yükleniyor…",
+    "noteRedEditorLoading": "Red Note düzenleyicisi yükleniyor…",
     "noteSaveSaving": "Kaydediliyor…",
     "noteSaveSaved": "Tüm değişiklikler kaydedildi",
     "noteSaveSavedOffline": "Tüm değişiklikler çevrimdışı kaydedildi",
@@ -2166,6 +2173,7 @@
     "baseColumns": "Sütunlar"
   },
   "notes": {
+    "trashActionDraft": "Bu not geçicidir. Listeden kaldırmak için başka bir not açın.",
     "noteRegionLabel": "Not",
     "topicContextTitle": "Konu seçenekleri",
     "topicContextSaveName": "Konu adını kaydet",

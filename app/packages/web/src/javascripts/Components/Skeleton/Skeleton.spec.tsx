@@ -8,6 +8,8 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { SkeletonBlock, SkeletonCircle, SkeletonLine, SkeletonList } from '@/Components/Skeleton/Skeleton'
+import EditorLoadingPlaceholder from '@/Components/NoteView/EditorLoadingPlaceholder'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -25,6 +27,34 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+})
+
+it('updates the mounted editor loading messages with the active language', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  try {
+    act(() => {
+      root.render(
+        <>
+          <EditorLoadingPlaceholder />
+          <EditorLoadingPlaceholder redNote />
+          <SkeletonList />
+        </>,
+      )
+    })
+    const [editor, redNote, generic] = container.querySelectorAll('[role="status"]')
+    expect(editor.textContent).toBe('Loading editor…')
+    expect(redNote.textContent).toBe('Loading the Red Note editor…')
+    expect(generic.textContent).toBe('Loading…')
+
+    await act(() => changeLanguage('ru'))
+    expect(Array.from(container.querySelectorAll('[role="status"]'))).toEqual([editor, redNote, generic])
+    expect(editor.textContent).toBe('Загрузка редактора…')
+    expect(redNote.textContent).toBe('Загрузка редактора Red Note…')
+    expect(generic.textContent).toBe('Загрузка…')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 describe('Skeleton primitives', () => {

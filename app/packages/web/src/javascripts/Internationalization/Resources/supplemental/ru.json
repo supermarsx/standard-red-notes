@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "noteEditorFeatureLoading": "Загрузка: {{name}}…",
+    "noteEditorNoWriteAccess": "У вас нет разрешения на редактирование этой заметки",
+    "noteEditorEmpty": "Пустая заметка.",
+    "noteEditorEncryptedLoading": "Загрузка зашифрованной заметки…",
+    "noteEditorAccessChanging": "Редактор недоступен, пока меняется доступ к зашифрованной заметке…",
+    "noteEditorLoading": "Загрузка редактора…",
+    "noteRedEditorLoading": "Загрузка редактора Red Note…",
     "noteSaveSaving": "Сохранение…",
     "noteSaveSaved": "Все изменения сохранены",
     "noteSaveSavedOffline": "Все изменения сохранены без подключения к сети",
@@ -2412,6 +2419,7 @@
     "baseColumns": "Столбцы"
   },
   "notes": {
+    "trashActionDraft": "Это временная заметка. Откройте другую заметку, чтобы она исчезла из списка.",
     "noteRegionLabel": "Заметка",
     "topicContextTitle": "Параметры темы",
     "topicContextSaveName": "Сохранить название темы",

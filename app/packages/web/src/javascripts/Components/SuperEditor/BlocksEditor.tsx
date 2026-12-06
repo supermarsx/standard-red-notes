@@ -1,5 +1,6 @@
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FocusEvent, FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin'
@@ -131,6 +132,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
   isChecklistOwnerActive,
   onChecklistOwnerReady,
 }) => {
+  const { t } = useTranslation('editor')
   const interactiveOwner = isInteractiveChecklistEditorOwner(backgroundOwner)
   const { localMultiCursorEnabled, formBuilderEnabled } = useEditorBehavior(interactiveOwner ? application : undefined)
   const [didIgnoreFirstChange, setDidIgnoreFirstChange] = useState(false)
@@ -339,7 +341,11 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
     return (
       <>
         {!isMobile && toolbar}
-        <SkeletonList className="flex-grow p-4" rowClassName="even:w-4/5" label="Loading encrypted note…" />
+        <SkeletonList
+          className="flex-grow p-4"
+          rowClassName="even:w-4/5"
+          label={t('noteEditorEncryptedLoading', { defaultValue: 'Loading encrypted note…' })}
+        />
         {isMobile && toolbar}
       </>
     )

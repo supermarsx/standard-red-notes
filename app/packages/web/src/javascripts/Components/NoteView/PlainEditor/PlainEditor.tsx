@@ -30,6 +30,7 @@ import {
   useState,
   FocusEvent,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { applyAction, decideBackspace, decideInsertion } from '@/Components/SuperEditor/Utils/AutoPair/autoPair'
 
@@ -50,6 +51,7 @@ export type PlainEditorInterface = {
 
 export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
   ({ application, spellcheck, controller, locked, onFocus, onBlur, customBackgroundColor, customTextColor }, ref) => {
+    const { t } = useTranslation(['editor', 'common'])
     const [editorText, setEditorText] = useState<string | undefined>()
     const [showPreview, setShowPreview] = useState(false)
     const [pasteNotice, setPasteNotice] = useState('')
@@ -397,7 +399,7 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
             )}
             onClick={() => setShowPreview(false)}
           >
-            Edit
+            {t('common:edit', { defaultValue: 'Edit' })}
           </button>
           <button
             type="button"
@@ -407,7 +409,7 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
             )}
             onClick={() => setShowPreview(true)}
           >
-            Markdown preview
+            {t('markdownPreviewTitle', { defaultValue: 'Markdown preview' })}
           </button>
         </div>
         {showPreview ? (

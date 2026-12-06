@@ -1,4 +1,5 @@
 const trashActions = {
+  trashActionDraft: 'This is a placeholder note. Open another note to remove it from the list.',
   trashActionBar: 'Trash actions',
   trashActionRestoreSelected: 'Restore selected',
   trashActionDeleteSelected: 'Delete selected permanently',

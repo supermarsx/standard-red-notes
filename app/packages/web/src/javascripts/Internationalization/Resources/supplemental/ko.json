@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "noteEditorFeatureLoading": "{{name}} 불러오는 중…",
+    "noteEditorNoWriteAccess": "이 노트를 편집할 권한이 없습니다",
+    "noteEditorEmpty": "빈 노트입니다.",
+    "noteEditorEncryptedLoading": "암호화된 노트를 불러오는 중…",
+    "noteEditorAccessChanging": "암호화된 노트에 대한 접근 권한을 변경하는 동안 편집기를 사용할 수 없습니다…",
+    "noteEditorLoading": "편집기를 불러오는 중…",
+    "noteRedEditorLoading": "Red Note 편집기를 불러오는 중…",
     "noteSaveSaving": "저장 중…",
     "noteSaveSaved": "모든 변경 사항을 저장했습니다",
     "noteSaveSavedOffline": "모든 변경 사항을 오프라인으로 저장했습니다",
@@ -2376,6 +2383,7 @@
     "baseColumns": "열"
   },
   "notes": {
+    "trashActionDraft": "임시 노트입니다. 목록에서 제거하려면 다른 노트를 여세요.",
     "noteRegionLabel": "노트",
     "topicContextTitle": "주제 옵션",
     "topicContextSaveName": "주제 이름 저장",

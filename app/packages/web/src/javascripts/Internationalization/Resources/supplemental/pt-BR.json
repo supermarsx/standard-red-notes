@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Lista indisponível"
   },
   "editor": {
+    "noteEditorFeatureLoading": "Carregando {{name}}…",
+    "noteEditorNoWriteAccess": "Você não tem permissão para editar esta nota",
+    "noteEditorEmpty": "Nota vazia.",
+    "noteEditorEncryptedLoading": "Carregando a nota criptografada…",
+    "noteEditorAccessChanging": "O editor está indisponível enquanto o acesso à nota criptografada é atualizado…",
+    "noteEditorLoading": "Carregando o editor…",
+    "noteRedEditorLoading": "Carregando o editor Red Note…",
     "noteSaveSaving": "Salvando…",
     "noteSaveSaved": "Todas as alterações foram salvas",
     "noteSaveSavedOffline": "Todas as alterações foram salvas off-line",
@@ -2180,6 +2187,7 @@
     "baseColumns": "Colunas"
   },
   "notes": {
+    "trashActionDraft": "Esta nota é provisória. Abra outra nota para removê-la da lista.",
     "noteRegionLabel": "Nota",
     "noteOptionsMenu": "Menu de opções da nota",
     "noteOptions": "Opções da nota",

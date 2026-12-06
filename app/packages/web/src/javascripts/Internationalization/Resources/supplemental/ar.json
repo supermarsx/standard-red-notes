@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "noteEditorFeatureLoading": "جارٍ تحميل {{name}}…",
+    "noteEditorNoWriteAccess": "ليس لديك إذن لتعديل هذه الملاحظة",
+    "noteEditorEmpty": "ملاحظة فارغة.",
+    "noteEditorEncryptedLoading": "جارٍ تحميل الملاحظة المشفّرة…",
+    "noteEditorAccessChanging": "المحرر غير متاح أثناء تحديث الوصول إلى الملاحظة المشفّرة…",
+    "noteEditorLoading": "جارٍ تحميل المحرر…",
+    "noteRedEditorLoading": "جارٍ تحميل محرر Red Note…",
     "noteSaveSaving": "جارٍ الحفظ…",
     "noteSaveSaved": "تم حفظ جميع التغييرات",
     "noteSaveSavedOffline": "تم حفظ جميع التغييرات دون اتصال",
@@ -2234,6 +2241,7 @@
     "baseColumns": "الأعمدة"
   },
   "notes": {
+    "trashActionDraft": "هذه ملاحظة مؤقتة. افتح ملاحظة أخرى لإزالتها من القائمة.",
     "noteRegionLabel": "ملاحظة",
     "topicContextTitle": "خيارات الموضوع",
     "topicContextSaveName": "حفظ اسم الموضوع",

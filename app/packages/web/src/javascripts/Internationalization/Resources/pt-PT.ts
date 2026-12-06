@@ -683,6 +683,13 @@ const ptPT: LocaleResource = {
     editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },
   editor: {
+    noteEditorFeatureLoading: 'A carregar {{name}}…',
+    noteEditorNoWriteAccess: 'Não tem permissão para editar esta nota',
+    noteEditorEmpty: 'Nota vazia.',
+    noteEditorEncryptedLoading: 'A carregar a nota encriptada…',
+    noteEditorAccessChanging: 'O editor está indisponível enquanto o acesso à nota encriptada é atualizado…',
+    noteEditorLoading: 'A carregar o editor…',
+    noteRedEditorLoading: 'A carregar o editor Red Note…',
     searchFindReplaceInNote: 'Localizar e substituir na nota',
     searchBubbleHint: 'Clique para expandir a pesquisa ou arraste para a mover.',
     searchBubbleWithMatches: '{{find}} ({{matches}})',

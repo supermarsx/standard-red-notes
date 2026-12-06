@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "noteEditorFeatureLoading": "正在加载 {{name}}…",
+    "noteEditorNoWriteAccess": "你没有编辑此笔记的权限",
+    "noteEditorEmpty": "空白笔记。",
+    "noteEditorEncryptedLoading": "正在加载加密笔记…",
+    "noteEditorAccessChanging": "正在更新加密笔记的访问权限，编辑器暂不可用…",
+    "noteEditorLoading": "正在加载编辑器…",
+    "noteRedEditorLoading": "正在加载 Red Note 编辑器…",
     "noteSaveSaving": "正在保存…",
     "noteSaveSaved": "所有更改均已保存",
     "noteSaveSavedOffline": "所有更改均已离线保存",
@@ -2376,6 +2383,7 @@
     "baseColumns": "列"
   },
   "notes": {
+    "trashActionDraft": "这是占位笔记。打开另一篇笔记即可将其从列表中移除。",
     "noteRegionLabel": "笔记",
     "topicContextTitle": "主题选项",
     "topicContextSaveName": "保存主题名称",

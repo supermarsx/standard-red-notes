@@ -26,24 +26,14 @@ export const STRING_MISSING_SYSTEM_TAG = 'We are missing a System Tag.'
 
 /** @editor */
 export const STRING_GENERIC_SAVE_ERROR = 'There was an error saving your note. Please try again.'
-export const STRING_DELETE_PLACEHOLDER_ATTEMPT =
-  'This note is a placeholder and cannot be deleted. To remove from your list, simply navigate to a different note.'
 export const STRING_ARCHIVE_LOCKED_ATTEMPT =
   "This note has editing disabled. If you'd like to archive it, enable editing, and try again."
 export const STRING_UNARCHIVE_LOCKED_ATTEMPT =
   "This note has editing disabled. If you'd like to unarchive it, enable editing, and try again."
-export const STRING_DELETE_LOCKED_ATTEMPT =
-  "This note had editing disabled. If you'd like to delete it, enable editing, and try again."
 export const STRING_EDIT_LOCKED_ATTEMPT =
   "This note has editing disabled. If you'd like to edit its options, enable editing, and try again."
 export const STRING_RESTORE_LOCKED_ATTEMPT =
   "This note has editing disabled. If you'd like to restore it to a previous revision, enable editing and try again."
-export function StringDeleteNote(title: string, permanently: boolean) {
-  const escapedTitle = escapeHtmlString(title)
-  return permanently
-    ? `Are you sure you want to permanently delete ${escapedTitle}?`
-    : `Are you sure you want to move ${escapedTitle} to the trash?`
-}
 /** @account */
 export const STRING_ACCOUNT_MENU_UNCHECK_MERGE =
   'Unchecking this option means any of the notes you have written while you were signed out will be deleted. Are you sure you want to discard these notes?'

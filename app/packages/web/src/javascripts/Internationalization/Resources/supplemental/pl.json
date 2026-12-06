@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "noteEditorFeatureLoading": "Wczytywanie: {{name}}…",
+    "noteEditorNoWriteAccess": "Nie masz uprawnień do edycji tej notatki",
+    "noteEditorEmpty": "Pusta notatka.",
+    "noteEditorEncryptedLoading": "Wczytywanie zaszyfrowanej notatki…",
+    "noteEditorAccessChanging": "Edytor jest niedostępny podczas aktualizowania dostępu do zaszyfrowanej notatki…",
+    "noteEditorLoading": "Wczytywanie edytora…",
+    "noteRedEditorLoading": "Wczytywanie edytora Red Note…",
     "noteSaveSaving": "Zapisywanie…",
     "noteSaveSaved": "Zapisano wszystkie zmiany",
     "noteSaveSavedOffline": "Zapisano wszystkie zmiany offline",
@@ -2202,6 +2209,7 @@
     "baseColumns": "Kolumny"
   },
   "notes": {
+    "trashActionDraft": "Ta notatka jest tymczasowa. Otwórz inną notatkę, aby usunąć ją z listy.",
     "noteRegionLabel": "Notatka",
     "topicContextTitle": "Opcje tematu",
     "topicContextSaveName": "Zapisz nazwę tematu",

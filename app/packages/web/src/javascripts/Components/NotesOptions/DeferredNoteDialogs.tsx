@@ -43,7 +43,7 @@ export default function DeferredNoteDialogs({
     return null
   }
   return (
-    <Suspense fallback={<SkeletonList count={2} className="px-3 py-2" label="Opening…" />}>
+    <Suspense fallback={<SkeletonList count={2} className="px-3 py-2" />}>
       {singleNote && (
         <>
           {open.narration && (

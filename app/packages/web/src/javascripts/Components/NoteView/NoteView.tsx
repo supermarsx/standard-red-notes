@@ -7,10 +7,9 @@ import PinNoteButton from '@/Components/PinNoteButton/PinNoteButton'
 import DictationButton from '@/Components/AudioRecorder/DictationButton'
 import ProtectedItemOverlay from '@/Components/ProtectedItemOverlay/ProtectedItemOverlay'
 import { ElementIds } from '@/Constants/ElementIDs'
-import { StringDeleteNote, STRING_DELETE_LOCKED_ATTEMPT, STRING_DELETE_PLACEHOLDER_ATTEMPT } from '@/Constants/Strings'
 import { log, LoggingDomain } from '@/Logging'
 import { debounce, isDesktopApplication, isMobileScreen } from '@/Utils'
-import { classNames, compareArrayReferences, pluralize } from '@standardnotes/utils'
+import { classNames, compareArrayReferences, escapeHtmlString, pluralize } from '@standardnotes/utils'
 import {
   ApplicationEvent,
   ComponentArea,
@@ -49,7 +48,7 @@ import {
   RefObject,
   Suspense,
 } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Translation, useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import { loadSuperEditor } from '../SuperEditor/loadSuperEditor'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
@@ -959,17 +958,21 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
 
   async deleteNote(permanently: boolean) {
     if (this.controller.isTemplateNote) {
-      this.application.alerts.alert(STRING_DELETE_PLACEHOLDER_ATTEMPT).catch(console.error)
+      this.application.alerts.alert(i18n.t('notes:trashActionDraft')).catch(console.error)
       return
     }
 
     if (this.note.locked) {
-      this.application.alerts.alert(STRING_DELETE_LOCKED_ATTEMPT).catch(console.error)
+      this.application.alerts.alert(i18n.t('notes:trashActionLockedOne')).catch(console.error)
       return
     }
 
-    const title = this.note.title.length ? `'${this.note.title}'` : 'this note'
-    const text = StringDeleteNote(title, permanently)
+    const name = this.note.title
+    const text = name
+      ? i18n.t(permanently ? 'notes:trashActionDeleteNamed' : 'notes:trashActionMoveNamed', {
+          name: escapeHtmlString(name),
+        })
+      : i18n.t(permanently ? 'notes:trashActionDeleteOne' : 'notes:trashActionMoveOne')
     if (
       await confirmDialog({
         text,
@@ -1437,7 +1440,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
         {this.state.readonly && (
           <div className="bg-warning-faded text-accessory-tint-3 flex items-center px-3.5 py-2 text-sm">
             <Icon type="pencil-off" className="mr-3" />
-            You don't have permission to edit this note
+            <Translation ns="editor">{(t) => t('noteEditorNoWriteAccess')}</Translation>
           </div>
         )}
 
@@ -1748,7 +1751,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
               style={{ backgroundColor: this.state.customBackgroundColor, color: this.state.customTextColor }}
             >
               <ComponentErrorBoundary region="editor">
-                <Suspense fallback={<EditorLoadingPlaceholder label="Super editor" />}>
+                <Suspense fallback={<EditorLoadingPlaceholder redNote />}>
                   <SuperEditor
                     key={this.note.uuid}
                     application={this.application}

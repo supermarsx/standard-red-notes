@@ -1,4 +1,5 @@
 import { CSSProperties, FunctionComponent, HTMLAttributes } from 'react'
+import { useTranslation } from 'react-i18next'
 import Spinner from '../Spinner/Spinner'
 import { useSkeletonLoaders } from './LoadingAppearance'
 
@@ -97,13 +98,9 @@ type SkeletonListProps = {
  * carries `role="status"` + `aria-busy` and a visually-hidden label so assistive
  * tech announces the loading state.
  */
-export const SkeletonList: FunctionComponent<SkeletonListProps> = ({
-  count = 6,
-  className,
-  rowClassName,
-  label = 'Loading',
-}) => {
+export const SkeletonList: FunctionComponent<SkeletonListProps> = ({ count = 6, className, rowClassName, label }) => {
   const skeleton = useSkeletonLoaders()
+  const { t } = useTranslation('common')
   return (
     <div className={cx('flex flex-col gap-3', className)} role="status" aria-busy="true" aria-live="polite">
       {skeleton ? (
@@ -118,7 +115,9 @@ export const SkeletonList: FunctionComponent<SkeletonListProps> = ({
       ) : (
         <Spinner className="h-5 w-5" />
       )}
-      <span className={skeleton ? 'sr-only' : 'text-passive-1 text-sm'}>{label}</span>
+      <span className={skeleton ? 'sr-only' : 'text-passive-1 text-sm'}>
+        {label ?? t('loading', { defaultValue: 'Loading…' })}
+      </span>
     </div>
   )
 }

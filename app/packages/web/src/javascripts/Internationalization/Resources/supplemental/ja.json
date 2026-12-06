@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "noteEditorFeatureLoading": "{{name}} を読み込み中…",
+    "noteEditorNoWriteAccess": "このノートを編集する権限がありません",
+    "noteEditorEmpty": "空のノートです。",
+    "noteEditorEncryptedLoading": "暗号化されたノートを読み込み中…",
+    "noteEditorAccessChanging": "暗号化されたノートへのアクセスを更新している間はエディターを使用できません…",
+    "noteEditorLoading": "エディターを読み込み中…",
+    "noteRedEditorLoading": "Red Note エディターを読み込み中…",
     "noteSaveSaving": "保存中…",
     "noteSaveSaved": "すべての変更を保存しました",
     "noteSaveSavedOffline": "すべての変更をオフラインで保存しました",
@@ -2166,6 +2173,7 @@
     "baseColumns": "列"
   },
   "notes": {
+    "trashActionDraft": "これは仮のノートです。別のノートを開くと一覧から消えます。",
     "noteRegionLabel": "ノート",
     "topicContextTitle": "トピックのオプション",
     "topicContextSaveName": "トピック名を保存",

@@ -1,4 +1,5 @@
 const trashActions = {
+  trashActionDraft: 'Esta nota é provisória. Abra outra nota para a remover da lista.',
   trashActionBar: 'Ações do lixo',
   trashActionRestoreSelected: 'Restaurar seleção',
   trashActionDeleteSelected: 'Eliminar seleção definitivamente',

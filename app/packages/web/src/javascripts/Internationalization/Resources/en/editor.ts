@@ -43,6 +43,13 @@ import tableFilter from './tableFilter'
 import tableCellMenu from './tableCellMenu'
 
 const editor = {
+  noteEditorFeatureLoading: 'Loading {{name}}…',
+  noteEditorNoWriteAccess: "You don't have permission to edit this note",
+  noteEditorEmpty: 'Empty note.',
+  noteEditorEncryptedLoading: 'Loading encrypted note…',
+  noteEditorAccessChanging: 'Editor unavailable while encrypted note access is changing…',
+  noteEditorLoading: 'Loading editor…',
+  noteRedEditorLoading: 'Loading the Red Note editor…',
   ...kanbanEditor,
   ...checklistTotals,
   ...accordion,

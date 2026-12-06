@@ -254,7 +254,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
   checklistOwnerLeaseId,
   backgroundOwner = false,
 }) => {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'editor'])
   const markdownPreviewCommandName = t('shortcutSettingsToggleMarkdown', { defaultValue: 'Toggle Markdown preview' })
   const [generatedChecklistOwnerLeaseId] = useState(createChecklistTodoId)
   const effectiveChecklistOwnerLeaseId = checklistOwnerLeaseId ?? generatedChecklistOwnerLeaseId
@@ -1193,7 +1193,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
             <EditorControlsProvider identity={retrievedLifetime}>
               {!authorizedEditorNote ? (
                 <div className="text-passive-1 flex h-full items-center justify-center text-sm">
-                  Editor unavailable while encrypted note access is changing…
+                  {t('editor:noteEditorAccessChanging')}
                 </div>
               ) : (
                 <BlocksEditorComposer

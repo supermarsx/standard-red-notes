@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "noteEditorFeatureLoading": "Завантаження: {{name}}…",
+    "noteEditorNoWriteAccess": "Ви не маєте дозволу редагувати цю нотатку",
+    "noteEditorEmpty": "Порожня нотатка.",
+    "noteEditorEncryptedLoading": "Завантаження зашифрованої нотатки…",
+    "noteEditorAccessChanging": "Редактор недоступний, доки змінюється доступ до зашифрованої нотатки…",
+    "noteEditorLoading": "Завантаження редактора…",
+    "noteRedEditorLoading": "Завантаження редактора Red Note…",
     "noteSaveSaving": "Збереження…",
     "noteSaveSaved": "Усі зміни збережено",
     "noteSaveSavedOffline": "Усі зміни збережено офлайн",
@@ -2202,6 +2209,7 @@
     "baseColumns": "Стовпці"
   },
   "notes": {
+    "trashActionDraft": "Це тимчасова нотатка. Відкрийте іншу нотатку, щоб прибрати її зі списку.",
     "noteRegionLabel": "Нотатка",
     "topicContextTitle": "Параметри теми",
     "topicContextSaveName": "Зберегти назву теми",

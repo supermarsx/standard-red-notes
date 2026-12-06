@@ -9,6 +9,7 @@ import {
   isUIFeatureAnIframeFeature,
 } from '@standardnotes/snjs'
 import { CSSProperties, useCallback, useEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'
 import IframeFeatureView from '../ComponentView/IframeFeatureView'
 import { ErrorBoundary } from '@/Utils/ErrorBoundary'
@@ -35,6 +36,7 @@ export const ReadonlyNoteContent = ({
   shouldSyncScroll?: boolean
   onScroll?: ({ target }: { target: EventTarget | null }) => void
 }) => {
+  const { t } = useTranslation('editor')
   const application = useApplication()
   const linkingController = useLinkingController()
 
@@ -181,7 +183,7 @@ export const ReadonlyNoteContent = ({
             />
           ) : (
             <div className="text-passive-0 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-              Empty note.
+              {t('noteEditorEmpty')}
             </div>
           )}
         </div>

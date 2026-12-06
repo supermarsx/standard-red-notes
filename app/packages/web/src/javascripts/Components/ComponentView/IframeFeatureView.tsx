@@ -56,7 +56,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
   const [isDeprecationMessageDismissed, setIsDeprecationMessageDismissed] = useState(false)
 
   const uiFeature = componentViewer.getComponentOrFeatureItem()
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation('editor')
   const language = i18n.resolvedLanguage ?? i18n.language
   const sendSheetDirection = useCallback(() => {
     if (uiFeature.featureIdentifier === NativeFeatureIdentifier.TYPES.SheetsEditor && language) {
@@ -262,7 +262,11 @@ const IframeFeatureView: FunctionComponent<Props> = ({
       )}
       {isLoading && (
         <div className="loading-overlay">
-          <SkeletonList className="p-4" label={`Loading ${uiFeature.displayName}…`} rowClassName="even:w-4/5" />
+          <SkeletonList
+            className="p-4"
+            label={t('noteEditorFeatureLoading', { name: uiFeature.displayName })}
+            rowClassName="even:w-4/5"
+          />
         </div>
       )}
     </>

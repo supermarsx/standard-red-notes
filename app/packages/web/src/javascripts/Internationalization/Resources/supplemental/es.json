@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Lista no disponible"
   },
   "editor": {
+    "noteEditorFeatureLoading": "Cargando {{name}}…",
+    "noteEditorNoWriteAccess": "No tienes permiso para editar esta nota",
+    "noteEditorEmpty": "Nota vacía.",
+    "noteEditorEncryptedLoading": "Cargando la nota cifrada…",
+    "noteEditorAccessChanging": "El editor no está disponible mientras cambia el acceso a la nota cifrada…",
+    "noteEditorLoading": "Cargando el editor…",
+    "noteRedEditorLoading": "Cargando el editor de Red Note…",
     "noteSaveSaving": "Guardando…",
     "noteSaveSaved": "Se han guardado todos los cambios",
     "noteSaveSavedOffline": "Se han guardado todos los cambios sin conexión",
@@ -2184,6 +2191,7 @@
     "baseColumns": "Columnas"
   },
   "notes": {
+    "trashActionDraft": "Esta nota es provisional. Abre otra nota para quitarla de la lista.",
     "noteRegionLabel": "Nota",
     "topicContextTitle": "Opciones del tema",
     "topicContextSaveName": "Guardar nombre del tema",

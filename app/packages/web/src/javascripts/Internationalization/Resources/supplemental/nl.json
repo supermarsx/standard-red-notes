@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "noteEditorFeatureLoading": "{{name}} laden…",
+    "noteEditorNoWriteAccess": "Je hebt geen toestemming om deze notitie te bewerken",
+    "noteEditorEmpty": "Lege notitie.",
+    "noteEditorEncryptedLoading": "Versleutelde notitie laden…",
+    "noteEditorAccessChanging": "De editor is niet beschikbaar terwijl de toegang tot de versleutelde notitie wordt gewijzigd…",
+    "noteEditorLoading": "Editor laden…",
+    "noteRedEditorLoading": "Red Note-editor laden…",
     "noteSaveSaving": "Wordt opgeslagen…",
     "noteSaveSaved": "Alle wijzigingen opgeslagen",
     "noteSaveSavedOffline": "Alle wijzigingen offline opgeslagen",
@@ -2166,6 +2173,7 @@
     "baseColumns": "Kolommen"
   },
   "notes": {
+    "trashActionDraft": "Dit is een tijdelijke notitie. Open een andere notitie om deze uit de lijst te verwijderen.",
     "noteRegionLabel": "Notitie",
     "topicContextTitle": "Onderwerpopties",
     "topicContextSaveName": "Onderwerpnaam opslaan",

@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Liste indisponible"
   },
   "editor": {
+    "noteEditorFeatureLoading": "Chargement de {{name}}…",
+    "noteEditorNoWriteAccess": "Vous n’avez pas l’autorisation de modifier cette note",
+    "noteEditorEmpty": "Note vide.",
+    "noteEditorEncryptedLoading": "Chargement de la note chiffrée…",
+    "noteEditorAccessChanging": "L’éditeur est indisponible pendant la mise à jour de l’accès à la note chiffrée…",
+    "noteEditorLoading": "Chargement de l’éditeur…",
+    "noteRedEditorLoading": "Chargement de l’éditeur Red Note…",
     "noteSaveSaving": "Enregistrement…",
     "noteSaveSaved": "Toutes les modifications ont été enregistrées",
     "noteSaveSavedOffline": "Toutes les modifications ont été enregistrées hors connexion",
@@ -2184,6 +2191,7 @@
     "baseColumns": "Colonnes"
   },
   "notes": {
+    "trashActionDraft": "Cette note est provisoire. Ouvrez une autre note pour la retirer de la liste.",
     "noteRegionLabel": "Note",
     "topicContextTitle": "Options du thème",
     "topicContextSaveName": "Enregistrer le nom du thème",

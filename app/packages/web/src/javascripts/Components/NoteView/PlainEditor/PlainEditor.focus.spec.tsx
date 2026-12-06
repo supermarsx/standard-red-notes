@@ -22,6 +22,7 @@ import { act, createElement, createRef, RefObject } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { PlainEditor, PlainEditorInterface } from './PlainEditor'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Utils/getPlaintextFontSize', () => ({
   useResponsiveEditorFontSize: () => '',
@@ -132,6 +133,27 @@ afterEach(() => {
 })
 
 describe('focusing the plain body with more than one note open', () => {
+  it('updates the mode controls without closing an open Markdown preview', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    try {
+      const tile = mountEditor({ uuid: 'preview-note' })
+      const [edit, toggle] = tile.container.querySelectorAll('button')
+      toggle.focus()
+      tile.showPreview()
+      const preview = tile.container.querySelector('.markdown-preview')
+      expect(preview).not.toBeNull()
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(edit.textContent).toBe('Editar')
+      expect(toggle.textContent).toBe('Pré-visualização de Markdown')
+      expect(tile.container.querySelector('.markdown-preview')).toBe(preview)
+      expect(document.activeElement).toBe(toggle)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('focuses the second tile’s own textarea, leaving the first tile untouched', () => {
     const first = mountEditor({ uuid: 'note-1' })
     const second = mountEditor({ uuid: 'note-2' })

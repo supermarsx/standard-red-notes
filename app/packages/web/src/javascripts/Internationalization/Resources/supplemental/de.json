@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "noteEditorFeatureLoading": "{{name}} wird geladen…",
+    "noteEditorNoWriteAccess": "Du hast keine Berechtigung, diese Notiz zu bearbeiten",
+    "noteEditorEmpty": "Leere Notiz.",
+    "noteEditorEncryptedLoading": "Verschlüsselte Notiz wird geladen…",
+    "noteEditorAccessChanging": "Der Editor ist nicht verfügbar, während der Zugriff auf die verschlüsselte Notiz geändert wird…",
+    "noteEditorLoading": "Editor wird geladen…",
+    "noteRedEditorLoading": "Red-Note-Editor wird geladen…",
     "noteSaveSaving": "Wird gespeichert…",
     "noteSaveSaved": "Alle Änderungen gespeichert",
     "noteSaveSavedOffline": "Alle Änderungen offline gespeichert",
@@ -2166,6 +2173,7 @@
     "baseColumns": "Spalten"
   },
   "notes": {
+    "trashActionDraft": "Diese Notiz ist ein Platzhalter. Öffne eine andere Notiz, um sie aus der Liste zu entfernen.",
     "noteRegionLabel": "Notiz",
     "topicContextTitle": "Themenoptionen",
     "topicContextSaveName": "Themennamen speichern",
