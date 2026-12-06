@@ -22,12 +22,17 @@ import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 // Desktop layout; `alwaysShowToolbar` (below) then docks the full ribbon.
 jest.mock('@/Hooks/useMediaQuery', () => ({
+  ...jest.requireActual('@/Hooks/useMediaQuery'),
   useMediaQuery: () => false,
-  MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md' },
 }))
+jest.mock('@/Hooks/useLifecycleAnimation', () => {
+  const setElement = () => undefined
+  return { useLifecycleAnimation: ({ open }: { open: boolean }) => [open, setElement] }
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 /**
@@ -102,6 +107,24 @@ const paragraphGroup = () => container.querySelector('[role="group"][aria-label=
 /** Change case is icon-less: it renders the glyph "aA" plus a chevron. */
 const changeCaseButton = () =>
   Array.from(paragraphGroup()?.querySelectorAll('button') ?? []).find((button) => button.textContent?.includes('aA'))
+
+it('translates names in the open text and highlight palettes', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  await mount()
+  const button = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
+  try {
+    act(() => button('Text color').click())
+    expect(button('Text color Red')?.textContent).toBe('Red')
+    await act(() => changeLanguage('pt-PT'))
+    expect(button('Cor do texto Vermelho')?.textContent).toBe('Vermelho')
+    expect(button('Cor do texto Ciano')?.textContent).toBe('Ciano')
+    act(() => button('Cor de destaque').click())
+    expect(button('Cor de destaque Vermelho')).not.toBeNull()
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 describe('the Paragraph group renders Change case', () => {
   it('renders the Paragraph group at all', async () => {

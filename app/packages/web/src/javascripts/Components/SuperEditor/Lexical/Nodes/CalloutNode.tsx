@@ -11,23 +11,25 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 
 export type CalloutVariant = 'info' | 'success' | 'warning' | 'danger'
 export type CalloutData = { variant: CalloutVariant; text: string }
 
 const DEFAULT_CALLOUT: CalloutData = { variant: 'info', text: '' }
 
-const VARIANT_STYLES: Record<CalloutVariant, { border: string; bar: string; label: string }> = {
-  info: { border: 'border-info', bar: 'bg-info', label: 'Info' },
-  success: { border: 'border-success', bar: 'bg-success', label: 'Success' },
-  warning: { border: 'border-warning', bar: 'bg-warning', label: 'Warning' },
-  danger: { border: 'border-danger', bar: 'bg-danger', label: 'Danger' },
-}
+const VARIANT_STYLES = {
+  info: { border: 'border-info', bar: 'bg-info', label: 'calloutInfo' },
+  success: { border: 'border-success', bar: 'bg-success', label: 'calloutSuccess' },
+  warning: { border: 'border-warning', bar: 'bg-warning', label: 'calloutWarning' },
+  danger: { border: 'border-danger', bar: 'bg-danger', label: 'calloutDanger' },
+} as const satisfies Record<CalloutVariant, { border: string; bar: string; label: string }>
 
 const VARIANTS: CalloutVariant[] = ['info', 'success', 'warning', 'danger']
 
 function CalloutComponent({ data, nodeKey }: { data: CalloutData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation('editor')
 
   const mutate = useCallback(
     (patch: Partial<CalloutData>) => {
@@ -54,7 +56,10 @@ function CalloutComponent({ data, nodeKey }: { data: CalloutData; nodeKey: NodeK
           <button
             key={variant}
             type="button"
-            title={variant}
+            title={t(VARIANT_STYLES[variant].label)}
+            aria-label={t(VARIANT_STYLES[variant].label)}
+            aria-pressed={data.variant === variant}
+            data-localize-tooltip=""
             onClick={() => mutate({ variant })}
             className={`h-3 w-3 rounded-full ${VARIANT_STYLES[variant].bar} ${
               data.variant === variant ? 'ring-2 ring-offset-1 ring-offset-transparent' : 'opacity-50'
@@ -67,7 +72,8 @@ function CalloutComponent({ data, nodeKey }: { data: CalloutData; nodeKey: NodeK
         className="text-foreground min-h-[2rem] w-full resize-none bg-transparent text-sm outline-none"
         rows={Math.max(2, data.text.split('\n').length)}
         defaultValue={data.text}
-        placeholder={`${style.label}…`}
+        aria-label={t('calloutText')}
+        placeholder={`${t(style.label)}…`}
         onBlur={(event) => mutate({ text: event.target.value })}
       />
     </div>

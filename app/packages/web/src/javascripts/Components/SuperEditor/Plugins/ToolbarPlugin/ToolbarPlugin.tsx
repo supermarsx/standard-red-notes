@@ -341,17 +341,17 @@ const blockTypeToIconName = {
 }
 
 const COLOR_PRESETS = [
-  '#000000',
-  '#5b5b5b',
-  '#e11d48',
-  '#ea580c',
-  '#ca8a04',
-  '#16a34a',
-  '#0891b2',
-  '#2563eb',
-  '#7c3aed',
-  '#db2777',
-]
+  { value: '#000000', label: 'editorColorBlack' },
+  { value: '#5b5b5b', label: 'notes:paletteGray' },
+  { value: '#e11d48', label: 'notes:paletteRed' },
+  { value: '#ea580c', label: 'notes:paletteOrange' },
+  { value: '#ca8a04', label: 'notes:paletteYellow' },
+  { value: '#16a34a', label: 'notes:paletteGreen' },
+  { value: '#0891b2', label: 'editorColorCyan' },
+  { value: '#2563eb', label: 'notes:paletteBlue' },
+  { value: '#7c3aed', label: 'notes:palettePurple' },
+  { value: '#db2777', label: 'notes:palettePink' },
+] as const
 
 const fontCategoryKeys = {
   System: 'fontPickerSystem',
@@ -360,25 +360,6 @@ const fontCategoryKeys = {
   Monospace: 'fontPickerMonospace',
   Handwriting: 'fontPickerHandwriting',
 } as const satisfies Record<FontCategory, string>
-
-/**
- * Named text-color presets rendered as a labeled dropdown list (swatch chip +
- * human-readable name) in both the anchored and floating toolbar surfaces. Keep
- * the order in sync with COLOR_PRESETS; the "Auto" (reset-to-theme) row is added
- * separately as the first item in each list.
- */
-const TEXT_COLOR_OPTIONS: { value: string; label: string }[] = [
-  { value: '#000000', label: 'Black' },
-  { value: '#5b5b5b', label: 'Gray' },
-  { value: '#e11d48', label: 'Red' },
-  { value: '#ea580c', label: 'Orange' },
-  { value: '#ca8a04', label: 'Yellow' },
-  { value: '#16a34a', label: 'Green' },
-  { value: '#0891b2', label: 'Cyan' },
-  { value: '#2563eb', label: 'Blue' },
-  { value: '#7c3aed', label: 'Purple' },
-  { value: '#db2777', label: 'Pink' },
-]
 
 /** Diagonal "no color" slash used by the Auto text-color chip. */
 const AUTO_COLOR_CHIP_STYLE = {
@@ -2524,6 +2505,7 @@ const ToolbarPlugin = ({
     [ToolbarButtonId.TextColor]: (
       <ToolbarButton
         name={t('textColor')}
+        aria-label={t('textColor')}
         onSelect={() => setIsTextColorMenuOpen(!isTextColorMenuOpen)}
         ref={textColorAnchorRef}
         className={isTextColorMenuOpen ? 'md:bg-default' : ''}
@@ -2537,6 +2519,7 @@ const ToolbarPlugin = ({
     [ToolbarButtonId.HighlightColor]: (
       <ToolbarButton
         name={t('highlightColor')}
+        aria-label={t('highlightColor')}
         onSelect={() => setIsBgColorMenuOpen(!isBgColorMenuOpen)}
         ref={bgColorAnchorRef}
         className={isBgColorMenuOpen ? 'md:bg-default' : ''}
@@ -4757,11 +4740,11 @@ const ToolbarPlugin = ({
             />
             {t('autoTextColor')}
           </button>
-          {TEXT_COLOR_OPTIONS.map(({ value, label }) => (
+          {COLOR_PRESETS.map(({ value, label }) => (
             <button
               key={value}
               type="button"
-              aria-label={t('textColorSwatch', { color: label })}
+              aria-label={t('textColorSwatch', { color: t(label) })}
               className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2.5 rounded px-2 py-1.5 text-start text-sm"
               onClick={() => {
                 applyStyleText({ color: value })
@@ -4773,7 +4756,7 @@ const ToolbarPlugin = ({
                 className="border-border h-5 w-5 shrink-0 rounded border"
                 style={{ backgroundColor: value }}
               />
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -4806,15 +4789,15 @@ const ToolbarPlugin = ({
       >
         <div className="text-text mb-2 text-sm font-semibold">{t('highlightColor')}</div>
         <div className="grid grid-cols-5 gap-2" onMouseDown={(e) => e.preventDefault()}>
-          {COLOR_PRESETS.map((color) => (
+          {COLOR_PRESETS.map(({ value, label }) => (
             <button
-              key={color}
+              key={value}
               type="button"
-              aria-label={t('highlightColorSwatch', { color })}
+              aria-label={t('highlightColorSwatch', { color: t(label) })}
               className="border-border h-8 w-8 touch-manipulation rounded border md:h-6 md:w-6"
-              style={{ backgroundColor: color }}
+              style={{ backgroundColor: value }}
               onClick={() => {
-                applyStyleText({ 'background-color': color })
+                applyStyleText({ 'background-color': value })
                 setIsBgColorMenuOpen(false)
               }}
             />
@@ -5718,12 +5701,12 @@ const ToolbarPlugin = ({
       >
         <div className="flex flex-col py-1 text-sm" onMouseDown={(e) => e.preventDefault()}>
           {[
-            { label: 'Thin', value: '1px currentColor' },
-            { label: 'Medium', value: '2px currentColor' },
-            { label: 'Thick', value: '3px currentColor' },
+            { label: t('outlineStrokeThin'), value: '1px currentColor' },
+            { label: t('outlineStrokeMedium'), value: '2px currentColor' },
+            { label: t('outlineStrokeThick'), value: '3px currentColor' },
           ].map((preset) => (
             <button
-              key={preset.label}
+              key={preset.value}
               type="button"
               className="hover:bg-contrast flex items-center px-3 py-2 text-start"
               onClick={() => applyStyleText({ '-webkit-text-stroke': preset.value })}
@@ -6398,11 +6381,11 @@ const ToolbarPlugin = ({
                 />
                 {t('autoTextColor')}
               </button>
-              {TEXT_COLOR_OPTIONS.map(({ value, label }) => (
+              {COLOR_PRESETS.map(({ value, label }) => (
                 <button
                   key={`fg-${value}`}
                   type="button"
-                  aria-label={t('textColorSwatch', { color: label })}
+                  aria-label={t('textColorSwatch', { color: t(label) })}
                   className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2 rounded px-1.5 py-1 text-start text-xs"
                   onClick={() => applyStyleText({ color: value })}
                 >
@@ -6411,7 +6394,7 @@ const ToolbarPlugin = ({
                     className="border-border h-4 w-4 shrink-0 rounded border"
                     style={{ backgroundColor: value }}
                   />
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
@@ -6419,14 +6402,14 @@ const ToolbarPlugin = ({
           <div className="px-3 py-1.5" onMouseDown={(e) => e.preventDefault()}>
             <div className="text-text mb-1 text-xs font-semibold">{t('highlightColor')}</div>
             <div className="flex flex-wrap gap-1.5">
-              {COLOR_PRESETS.map((color) => (
+              {COLOR_PRESETS.map(({ value, label }) => (
                 <button
-                  key={`bg-${color}`}
+                  key={`bg-${value}`}
                   type="button"
-                  aria-label={t('highlightColorSwatch', { color })}
+                  aria-label={t('highlightColorSwatch', { color: t(label) })}
                   className="border-border h-6 w-6 rounded border"
-                  style={{ backgroundColor: color }}
-                  onClick={() => applyStyleText({ 'background-color': color })}
+                  style={{ backgroundColor: value }}
+                  onClick={() => applyStyleText({ 'background-color': value })}
                 />
               ))}
               <button
