@@ -233,6 +233,42 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantTransportDirectHttp: 'O ponto de acesso do assistente devolveu HTTP {{status}}.',
+  assistantTransportProxyHttp: 'O proxy do assistente no servidor devolveu HTTP {{status}}.',
+  assistantTransportDirectRoute:
+    'Confirme que o URL base corresponde à raiz da API compatível com a OpenAI, por exemplo, http://localhost:1234/v1 no LM Studio. Se pretendia usar este servidor do Standard Red Notes, selecione Proxy do servidor.',
+  assistantTransportProxyRoute: 'A rota do proxy do assistente está indisponível. Atualize e reinicie o servidor.',
+  assistantTransportProxyAuth: 'Inicie sessão novamente e confirme que a sua conta pode utilizar o assistente.',
+  assistantTransportDirectAuth: 'Verifique a chave de API ou a credencial de subscrição configurada.',
+  assistantTransportRateLimit:
+    'Foi atingido o limite de pedidos ou de tokens. Aguarde a reposição do limite ou contacte o administrador.',
+  assistantTransportProviderDetail: 'Mensagem do fornecedor: {{detail}}',
+  assistantTransportRequestCancelled: 'O pedido do assistente foi cancelado.',
+  assistantTransportDirectUnreachable:
+    'Não foi possível contactar o ponto de acesso do assistente. Confirme que o serviço está em execução e que a política CORS autoriza esta aplicação. No LM Studio, ative o servidor local e o suporte CORS.',
+  assistantTransportProxyUnreachable:
+    'Não foi possível contactar o proxy do assistente. Verifique a sua ligação e o estado do servidor do Standard Red Notes.',
+  assistantTransportRunOwnership:
+    'A resposta parou porque esta conversa perdeu o controlo da execução. A resposta parcial foi guardada. Volte a ligar-se antes de pedir para continuar. O pedido não foi reenviado.',
+  assistantTransportTimeout:
+    'A resposta atingiu o limite de tempo. A resposta parcial foi guardada. Pode pedir para continuar. O pedido não foi reenviado.',
+  assistantTransportSession:
+    'A resposta parou porque é necessário renovar a sessão. A resposta parcial foi guardada. Volte a ligar-se antes de pedir para continuar.',
+  assistantTransportStopped: 'A resposta do assistente foi interrompida. A resposta parcial foi guardada.',
+  assistantTransportProxyInterrupted:
+    'A ligação ao proxy foi interrompida durante a resposta. A resposta parcial foi guardada. Pode pedir para continuar. O pedido não foi reenviado.',
+  assistantTransportDirectInterrupted:
+    'A ligação ao ponto de acesso foi interrompida durante a resposta. A resposta parcial foi guardada. Pode pedir para continuar. O pedido não foi reenviado.',
+  assistantTransportDirectIncomplete: 'O fornecedor terminou a resposta sem indicar o motivo da conclusão.',
+  assistantTransportToolIncomplete:
+    'O fornecedor devolveu uma chamada de função incompleta. Nenhuma ferramenta foi executada.',
+  assistantTransportToolMissing: 'O fornecedor não devolveu a chamada de função.',
+  assistantTransportToolArguments: 'O fornecedor devolveu argumentos inválidos para a chamada de função.',
+  assistantTransportDirectMalformed: 'O fornecedor devolveu dados de fluxo malformados.',
+  assistantTransportDirectUnknown: 'Erro desconhecido no ponto de acesso',
+  assistantTransportDirectFailed: 'O fornecedor terminou a resposta com um erro.',
+  assistantTransportProxyMalformed: 'O proxy do assistente devolveu dados de fluxo malformados.',
+  assistantTransportProxyIncomplete: 'O proxy terminou a resposta sem indicar o motivo da conclusão.',
   assistantResearchReportNoWebDisclaimer:
     '⚠️ **Por verificar — sem acesso à Web em tempo real.** Um modelo de linguagem gerou esta pesquisa a partir dos seus dados de treino. As informações podem estar desatualizadas, incompletas ou incorretas. É necessário **verificar as fontes de forma independente** antes de confiar nelas. Confirme cada afirmação.',
   assistantResearchReportWebStatus:

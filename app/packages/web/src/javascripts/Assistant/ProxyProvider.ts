@@ -139,7 +139,7 @@ export class ProxyProvider implements Provider {
             } catch {
               // The malformed stream is already terminal; cancellation is best effort.
             }
-            yield { kind: 'error', message: 'The assistant proxy returned malformed stream data.' }
+            yield { kind: 'error', message: getAssistantCopy('assistantTransportProxyMalformed') }
             yield { kind: 'finish', stopReason: 'error' }
             return
           }
@@ -163,7 +163,7 @@ export class ProxyProvider implements Provider {
 
     const trailing = this.parseFrame(buffer)
     if (trailing === MALFORMED_PROXY_FRAME && !finished) {
-      yield { kind: 'error', message: 'The assistant proxy returned malformed stream data.' }
+      yield { kind: 'error', message: getAssistantCopy('assistantTransportProxyMalformed') }
       yield { kind: 'finish', stopReason: 'error' }
       return
     }
@@ -177,7 +177,7 @@ export class ProxyProvider implements Provider {
         failed = true
         yield {
           kind: 'error',
-          message: 'The assistant proxy ended before reporting a completion reason.',
+          message: getAssistantCopy('assistantTransportProxyIncomplete'),
         }
       }
       yield { kind: 'finish', stopReason: 'error' }

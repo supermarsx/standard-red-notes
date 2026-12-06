@@ -1,7 +1,7 @@
 import { AssistantAttachmentError, assertImageRequestBudget, normalizeAssistantAttachments } from './attachments'
 import { getAssistantCopy } from './assistantCopy'
 import { assistantUsageService, type AssistantUsageService } from './AssistantUsageService'
-import { assistantHttpError, assistantNetworkError } from './AssistantHttpError'
+import { assistantHttpError, assistantNetworkError, assistantStreamError } from './AssistantHttpError'
 import { directEndpointConfigurationError, openAICompatibleEndpointURL } from './OpenAICompatibleEndpoint'
 import { localizeAssistantProviderIssue } from './assistantProviderIssueCopy'
 import { cleanOpenAIStreamErrorMessage, openAIToolNamesForRequest } from './OpenAIToolNameMap'
@@ -158,16 +158,17 @@ export class DirectProvider implements Provider {
       body.tool_choice = 'auto'
     }
 
+    const signal = req.signal ?? this.options.signal
     let response: Response
     try {
       response = await fetch(url, {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
-        signal: req.signal ?? this.options.signal,
+        signal,
       })
     } catch (error) {
-      yield { kind: 'error', message: assistantNetworkError(error, 'direct') }
+      yield { kind: 'error', message: assistantNetworkError(error, 'direct', signal) }
       yield { kind: 'finish', stopReason: 'error' }
       return
     }
@@ -229,7 +230,7 @@ export class DirectProvider implements Provider {
       try {
         chunk = await reader.read()
       } catch (error) {
-        yield { kind: 'error', message: error instanceof Error ? error.message : String(error) }
+        yield { kind: 'error', message: assistantStreamError(error, 'direct', signal) }
         yield { kind: 'finish', stopReason: 'error' }
         return
       }
@@ -273,7 +274,7 @@ export class DirectProvider implements Provider {
     if (!finishReason) {
       yield {
         kind: 'error',
-        message: 'The configured assistant provider ended before reporting a completion reason.',
+        message: getAssistantCopy('assistantTransportDirectIncomplete'),
       }
       yield { kind: 'finish', stopReason: 'error' }
       return
@@ -284,13 +285,13 @@ export class DirectProvider implements Provider {
     if (indexes.length > 0 && finishReason !== 'tool_calls') {
       yield {
         kind: 'error',
-        message: 'The configured assistant provider returned an incomplete function call. No tools were run.',
+        message: getAssistantCopy('assistantTransportToolIncomplete'),
       }
       yield { kind: 'finish', stopReason: 'error' }
       return
     }
     if (finishReason === 'tool_calls' && indexes.length === 0) {
-      yield { kind: 'error', message: 'The configured assistant provider did not return its function call.' }
+      yield { kind: 'error', message: getAssistantCopy('assistantTransportToolMissing') }
       yield { kind: 'finish', stopReason: 'error' }
       return
     }
@@ -304,7 +305,7 @@ export class DirectProvider implements Provider {
       if (!acc || !acc.name) {
         yield {
           kind: 'error',
-          message: 'The configured assistant provider returned malformed function-call arguments.',
+          message: getAssistantCopy('assistantTransportToolArguments'),
         }
         yield { kind: 'finish', stopReason: 'error' }
         return
@@ -313,7 +314,7 @@ export class DirectProvider implements Provider {
       if (!args) {
         yield {
           kind: 'error',
-          message: 'The configured assistant provider returned malformed function-call arguments.',
+          message: getAssistantCopy('assistantTransportToolArguments'),
         }
         yield { kind: 'finish', stopReason: 'error' }
         return
@@ -385,7 +386,7 @@ export class DirectProvider implements Provider {
     try {
       parsed = JSON.parse(data)
     } catch {
-      const message = cleanOpenAIStreamErrorMessage('The configured assistant provider returned malformed stream data.')
+      const message = getAssistantCopy('assistantTransportDirectMalformed')
       setStreamError(message)
       yield { kind: 'error', message }
       return
@@ -394,7 +395,7 @@ export class DirectProvider implements Provider {
     if (parsed.error !== undefined && parsed.error !== null) {
       const message = cleanOpenAIStreamErrorMessage(
         typeof parsed.error === 'string' ? parsed.error : parsed.error.message,
-        'Unknown error from endpoint',
+        getAssistantCopy('assistantTransportDirectUnknown'),
       )
       setStreamError(message)
       yield { kind: 'error', message }
@@ -437,7 +438,7 @@ export class DirectProvider implements Provider {
 
     if (choice.finish_reason) {
       if (choice.finish_reason === 'error') {
-        const message = cleanOpenAIStreamErrorMessage('The configured assistant provider ended with an error.')
+        const message = getAssistantCopy('assistantTransportDirectFailed')
         setStreamError(message)
         yield { kind: 'error', message }
         return

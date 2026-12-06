@@ -1,3 +1,5 @@
+import { getAssistantCopy } from './assistantCopy'
+
 const MAX_PROVIDER_DETAIL_LENGTH = 240
 
 const cleanDetail = (value: unknown): string | undefined => {
@@ -63,26 +65,29 @@ export function assistantJsonHttpError(status: number, data: unknown, target: As
 }
 
 function formatAssistantHttpError(status: number, target: AssistantHttpTarget, detail?: string): string {
-  const prefix = target === 'direct' ? 'Assistant endpoint' : 'Assistant server proxy'
-  let guidance = ''
+  const message = getAssistantCopy(
+    target === 'direct' ? 'assistantTransportDirectHttp' : 'assistantTransportProxyHttp',
+    {
+      status,
+    },
+  )
+  let guidance: Parameters<typeof getAssistantCopy>[0] | undefined
 
   if (target === 'direct' && (status === 404 || status === 405)) {
-    guidance =
-      ' Check that Base URL is the OpenAI-compatible API root (for example http://localhost:1234/v1 for LM Studio). ' +
-      'If you meant this Standard Red Notes server, choose Server proxy.'
+    guidance = 'assistantTransportDirectRoute'
   } else if (target === 'proxy' && status === 404) {
-    guidance = ' The server does not expose the assistant proxy route; update and restart the server deployment.'
+    guidance = 'assistantTransportProxyRoute'
   } else if (status === 401 || status === 403) {
-    guidance =
-      target === 'proxy'
-        ? ' Sign in again and confirm that your account is allowed to use the assistant.'
-        : ' Check the configured API key or subscription credential.'
+    guidance = target === 'proxy' ? 'assistantTransportProxyAuth' : 'assistantTransportDirectAuth'
   } else if (status === 429) {
-    guidance =
-      ' The configured request or token limit has been reached; wait for its reset or contact the administrator.'
+    guidance = 'assistantTransportRateLimit'
   }
 
-  return `${prefix} returned HTTP ${status}.${guidance}${detail ? ` Provider message: ${detail}` : ''}`
+  return [
+    message,
+    ...(guidance ? [getAssistantCopy(guidance)] : []),
+    ...(detail ? [getAssistantCopy('assistantTransportProviderDetail', { detail })] : []),
+  ].join(' ')
 }
 
 /** Map fetch failures to a stable message instead of leaking browser internals. */
@@ -102,34 +107,31 @@ export function assistantNetworkError(error: unknown, target: AssistantHttpTarge
     return assistantStreamError(error, target, signal)
   }
   if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) {
-    return 'Assistant request was cancelled.'
+    return getAssistantCopy('assistantTransportRequestCancelled')
   }
-  const prefix =
-    target === 'direct' ? 'Could not reach the assistant endpoint.' : 'Could not reach the assistant proxy.'
-  const guidance =
-    target === 'direct'
-      ? ' Check that the service is running and that its CORS policy allows this app. For LM Studio, enable its local server and CORS support.'
-      : ' Check your connection and whether the Standard Red Notes server is healthy.'
-  return `${prefix}${guidance}`
+  return getAssistantCopy(
+    target === 'direct' ? 'assistantTransportDirectUnreachable' : 'assistantTransportProxyUnreachable',
+  )
 }
 
 /** A stream has already reached the proxy: a body interruption is not a reachability diagnosis. */
 export function assistantStreamError(error: unknown, target: AssistantHttpTarget, signal?: AbortSignal): string {
   const code = transportErrorCode(signal?.aborted ? signal.reason : error)
   if (code === 'CHAT_RUN_LEASE_LOST') {
-    return 'The assistant response stopped because this chat lost run ownership. The partial answer has been kept. Reconnect before asking it to continue; the request was not replayed.'
+    return getAssistantCopy('assistantTransportRunOwnership')
   }
   if (code === 'DEADLINE_EXCEEDED' || code === 'BACKEND_TIMEOUT') {
-    return 'The assistant response reached its time limit. The partial answer has been kept. You can ask it to continue; the request was not replayed.'
+    return getAssistantCopy('assistantTransportTimeout')
   }
   if (code === 'SESSION_REVOKED' || code === 'SESSION_NOT_AUTHORIZED' || code === 'SESSION_STALE') {
-    return 'The assistant response stopped because the session needs to be renewed. The partial answer has been kept. Reconnect before asking it to continue.'
+    return getAssistantCopy('assistantTransportSession')
   }
   if (signal?.aborted || (error instanceof Error && error.name === 'AbortError') || code === 'CANCELLED') {
-    return 'Assistant response was stopped. The partial answer has been kept.'
+    return getAssistantCopy('assistantTransportStopped')
   }
-  const source = target === 'proxy' ? 'assistant proxy' : 'assistant endpoint'
-  return `The connection to the ${source} was interrupted during the response. The partial answer has been kept. You can ask it to continue; the request was not replayed.`
+  return getAssistantCopy(
+    target === 'proxy' ? 'assistantTransportProxyInterrupted' : 'assistantTransportDirectInterrupted',
+  )
 }
 
 function transportErrorCode(error: unknown): string | undefined {

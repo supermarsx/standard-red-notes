@@ -7,6 +7,7 @@ import { createOpenAIToolNameMap } from './OpenAIToolNameMap'
 import { buildAssistantProvider } from './selectionActions'
 import { TOOL_DEFINITIONS } from './tools'
 import { Provider, ProviderEvent, ProviderRequest } from './types'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const request: ProviderRequest = {
   system: 'Be helpful.',
@@ -54,6 +55,34 @@ describe('DirectProvider endpoint behavior', () => {
       Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: originalFetch })
     } else {
       Reflect.deleteProperty(globalThis, 'fetch')
+    }
+  })
+
+  it('localizes a direct stream interruption using the language selected while the response is pending', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const controller = new AbortController()
+    const read = jest.fn(async () => {
+      await changeLanguage('pt-PT')
+      controller.abort({ code: 'DEADLINE_EXCEEDED' })
+      throw new Error('private browser transport diagnostic')
+    })
+    ;(globalThis.fetch as jest.Mock).mockResolvedValue(
+      response({ ok: true, status: 200, body: { getReader: () => ({ read }) } }),
+    )
+    try {
+      const events = await collect(new DirectProvider({ baseURL: 'https://models.test', model: 'm' }), {
+        ...request,
+        signal: controller.signal,
+      })
+      expect(events).toEqual([
+        { kind: 'error', message: expect.stringContaining('A resposta atingiu o limite de tempo.') },
+        { kind: 'finish', stopReason: 'error' },
+      ])
+      expect(JSON.stringify(events)).not.toContain('private browser transport diagnostic')
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+    } finally {
+      await changeLanguage('en-US')
     }
   })
 
