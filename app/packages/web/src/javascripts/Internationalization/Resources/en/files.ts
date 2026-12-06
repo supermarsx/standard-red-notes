@@ -8,12 +8,14 @@ import cameraCapture from './cameraCapture'
 import fileTopics from './fileTopics'
 import inlineAttachmentPreview from './inlineAttachmentPreview'
 import attachmentList from './attachmentList'
+import attachmentUpload from './attachmentUpload'
 
 const files = {
   ...filesLabels,
   ...fileTopics,
   ...inlineAttachmentPreview,
   ...attachmentList,
+  ...attachmentUpload,
   ...cameraCapture,
   searchAttachmentContents: 'Search file contents',
   attachmentSearchQuery: 'Text to find',

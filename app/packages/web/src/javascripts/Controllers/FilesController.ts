@@ -9,7 +9,6 @@ import {
   IsNativeMobileWeb,
   VaultDisplayServiceInterface,
 } from '@standardnotes/ui-services'
-import { StringUtils } from '@/Constants/Strings'
 import { concatenateUint8Arrays } from '@/Utils/ConcatenateUint8Arrays'
 import { ClassicFileReader, StreamingFileReader, StreamingFileSaver, ClassicFileSaver } from '@standardnotes/filepicker'
 import { parseAndCreateZippableFileName, parseFileName } from '@standardnotes/utils'
@@ -42,13 +41,40 @@ import { RecentActionsState } from '../Application/Recents'
 import { stripImageMetadata } from '@/Utils/StripImageMetadata'
 import { getStripImageMetadataEnabled } from '@/Utils/StripImageMetadataSetting'
 import { achievements, METRICS } from '@/Achievements'
-import { formatFileDownloadError } from '@/Utils/FileErrorMessage'
+import { formatFileDownloadError, sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
 import { BulkFileProgress, BulkFileResult, runBulkFileOperation } from '@/Components/FilesView/bulkFileOperation'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 const UnprotectedFileActions = [FileItemActionType.ToggleFileProtection]
 const NonMutatingFileActions = [FileItemActionType.DownloadFile, FileItemActionType.PreviewFile]
+
+function formatUploadSize(bytes: number): string {
+  return new Intl.NumberFormat(i18n.resolvedLanguage, {
+    style: 'unit',
+    unit: 'megabyte',
+    maximumFractionDigits: 0,
+  }).format(bytes / BYTES_IN_ONE_MEGABYTE)
+}
+
+function uploadProgressCopy(name: string, progress: number, localOnly = false) {
+  const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {
+    style: 'percent',
+    maximumFractionDigits: 2,
+  }).format(progress / 100)
+  return {
+    message: i18n.t(localOnly ? 'files:attachmentUploadSavingLocal' : 'files:inlineAttachmentUploading', {
+      name,
+      percent,
+    }),
+  }
+}
+
+function uploadFailureCopy(name: string, localOnly: boolean, error: unknown) {
+  const message = i18n.t(localOnly ? 'files:attachmentUploadLocalFailed' : 'files:attachmentUploadFailed', { name })
+  const detail = error instanceof ClientDisplayableError ? sanitizeFileErrorDetail(error.text) : undefined
+  return { message: detail ? i18n.t('files:attachmentUploadFailureDetail', { message, detail }) : message }
+}
 
 /**
  * Standard Red Notes: how long the explicit "download/save this file" flow waits
@@ -110,6 +136,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     {
       file: File
       progress: number
+      localOnly?: boolean
     }
   > = new Map()
 
@@ -618,10 +645,8 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     if (!this.shouldUseStreamingAPI && this.maxFileSize && file.size >= this.maxFileSize) {
       this.alerts
         .alert(
-          `This file exceeds the limits supported in this browser. To upload files greater than ${
-            this.maxFileSize / BYTES_IN_ONE_MEGABYTE
-          }MB, please use the desktop application or the Chrome browser.`,
-          StringUtils.cannotUploadFile(file.name),
+          i18n.t('files:attachmentUploadBrowserLimit', { limit: formatUploadSize(this.maxFileSize) }),
+          i18n.t('files:attachmentUploadCannotUpload', { name: escapeHtmlString(file.name) }),
         )
         .catch(console.error)
       return true
@@ -636,12 +661,13 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
    */
   private alertIfFileExceedsLocalMax = (file: File): boolean => {
     if (file.size > MAX_LOCAL_FILE_SIZE) {
-      addToast({
-        type: ToastType.Error,
-        message: `File too large — "${file.name}" is ${Math.round(
-          file.size / BYTES_IN_ONE_MEGABYTE,
-        )}MB. The maximum is ${MAX_LOCAL_FILE_SIZE / BYTES_IN_ONE_MEGABYTE}MB.`,
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: i18n.t('files:attachmentUploadLocalLimit', {
+          name: file.name,
+          size: formatUploadSize(file.size),
+          limit: formatUploadSize(MAX_LOCAL_FILE_SIZE),
+        }),
+      }))
       return true
     }
     return false
@@ -653,13 +679,13 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
    */
   private async confirmLargeLocalOnlyFile(file: File): Promise<boolean> {
     return confirmDialog({
-      title: 'Keep large file on this device only?',
-      text:
-        `"${file.name}" is ${Math.round(file.size / BYTES_IN_ONE_MEGABYTE)}MB, which is over the ` +
-        `${LARGE_FILE_THRESHOLD / BYTES_IN_ONE_MEGABYTE}MB large-file limit. It will be kept on this ` +
-        'device only — it will NOT sync to the server, appear on your other devices, or be backed up. ' +
-        'If you clear this app’s data or switch devices, the file will be lost.',
-      confirmButtonText: 'Keep on this device',
+      title: i18n.t('files:attachmentUploadLocalConfirmTitle'),
+      text: i18n.t('files:attachmentUploadLocalConfirmBody', {
+        name: escapeHtmlString(file.name),
+        size: formatUploadSize(file.size),
+        limit: formatUploadSize(LARGE_FILE_THRESHOLD),
+      }),
+      confirmButtonText: i18n.t('files:attachmentUploadKeepOnDevice'),
       confirmButtonStyle: 'info',
     })
   }
@@ -681,51 +707,43 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     const { showToast, onUploadStart, onUploadFinish } = options
     const minimumChunkSize = this.files.minimumChunkSize()
 
-    let toastId: string | undefined
-    if (showToast) {
-      toastId = addToast({
-        type: ToastType.Progress,
-        message: `Saving file "${fileToUpload.name}" to this device (0%)`,
-        progress: 0,
-      })
-    }
-
     if (onUploadStart) {
       onUploadStart(uuid)
     }
 
-    this.uploadProgressMap.set(uuid, { file: fileToUpload, progress: 0 })
+    this.uploadProgressMap.set(uuid, { file: fileToUpload, progress: 0, localOnly: true })
 
     const operation = this.files.beginNewLocalOnlyFileUpload(fileToUpload.size)
 
+    let percentComplete = 0
+    const progressCopy = () => uploadProgressCopy(fileToUpload.name, percentComplete, true)
+    const toastId = showToast ? addLocalizedToast({ type: ToastType.Progress, progress: 0 }, progressCopy) : undefined
     const onChunk: OnChunkCallbackNoProgress = async ({ data, isLast }) => {
       this.files.pushBytesForLocalOnlyUpload(operation, data, isLast)
 
-      const percentComplete = Math.round((operation.decryptedSize / Math.max(fileToUpload.size, 1)) * 100)
-      this.uploadProgressMap.set(uuid, { file: fileToUpload, progress: percentComplete })
+      percentComplete = Math.round((operation.decryptedSize / Math.max(fileToUpload.size, 1)) * 100)
+      this.uploadProgressMap.set(uuid, { file: fileToUpload, progress: percentComplete, localOnly: true })
       if (toastId) {
-        updateToast(toastId, {
-          message: `Saving file "${fileToUpload.name}" to this device (${percentComplete}%)`,
-          progress: percentComplete,
-        })
+        updateToast(toastId, { ...progressCopy(), progress: percentComplete })
       }
     }
 
-    const fileResult = await this.reader.readFile(fileToUpload, minimumChunkSize, onChunk)
-
-    if (!fileResult.mimeType) {
-      const { ext } = parseFileName(fileToUpload.name)
-      fileResult.mimeType = await this.archiveService.getMimeType(ext)
-    }
-
-    const savedFile = await this.files.finishLocalOnlyUpload(operation, fileResult, uuid)
-
-    if (toastId) {
-      dismissToast(toastId)
+    let savedFile: FileItem | ClientDisplayableError
+    try {
+      const fileResult = await this.reader.readFile(fileToUpload, minimumChunkSize, onChunk)
+      if (!fileResult.mimeType) {
+        const { ext } = parseFileName(fileToUpload.name)
+        fileResult.mimeType = await this.archiveService.getMimeType(ext)
+      }
+      savedFile = await this.files.finishLocalOnlyUpload(operation, fileResult, uuid)
+    } finally {
+      if (toastId) {
+        dismissToast(toastId)
+      }
     }
 
     if (savedFile instanceof ClientDisplayableError) {
-      addToast({ type: ToastType.Error, message: savedFile.text })
+      addLocalizedToast({ type: ToastType.Error }, () => uploadFailureCopy(fileToUpload.name, true, savedFile))
       return undefined
     }
 
@@ -738,11 +756,9 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     })
 
     if (showToast) {
-      addToast({
-        type: ToastType.Success,
-        message: `Saved file "${savedFile.name}" to this device only (not synced)`,
-        autoClose: true,
-      })
+      addLocalizedToast({ type: ToastType.Success, autoClose: true }, () => ({
+        message: i18n.t('files:attachmentUploadSavedLocal', { name: savedFile.name }),
+      }))
     }
 
     return savedFile
@@ -878,7 +894,8 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     let toastId: string | undefined
     let canShowProgressNotification = false
     // Captured for the catch block so a failure alert can name the attachment.
-    let uploadFileName = 'file'
+    let uploadFileName = fileOrHandle.name
+    let localOnly = false
 
     if (showToast && this.mobileDevice && this.platform === Platform.Android) {
       canShowProgressNotification = await this.mobileDevice.canDisplayNotifications()
@@ -922,6 +939,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         if (!confirmed) {
           return undefined
         }
+        localOnly = true
         return await this.uploadLocalOnlyFile(fileToUpload, uuid, { showToast, onUploadStart, onUploadFinish })
       }
 
@@ -942,35 +960,29 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       )
 
       if (operation instanceof ClientDisplayableError) {
-        addToast({
-          type: ToastType.Error,
-          message: operation.text,
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => uploadFailureCopy(fileToUpload.name, false, operation))
         return undefined
       }
 
-      const initialProgress = operation.getProgress().percentComplete
+      let percentComplete = operation.getProgress().percentComplete
+      const progressCopy = () => uploadProgressCopy(fileToUpload.name, percentComplete)
 
       this.uploadProgressMap.set(uuid, {
         file: fileToUpload,
-        progress: initialProgress,
+        progress: percentComplete,
       })
 
       if (showToast) {
         if (this.mobileDevice && canShowProgressNotification) {
           toastId = await this.mobileDevice.displayNotification({
-            title: `Uploading file "${fileToUpload.name}"`,
+            title: i18n.t('files:attachmentUploadNotification', { name: fileToUpload.name }),
             android: {
-              progress: { max: 100, current: initialProgress, indeterminate: true },
+              progress: { max: 100, current: percentComplete, indeterminate: true },
               onlyAlertOnce: true,
             },
           })
         } else {
-          toastId = addToast({
-            type: ToastType.Progress,
-            message: `Uploading file "${fileToUpload.name}" (${initialProgress}%)`,
-            progress: initialProgress,
-          })
+          toastId = addLocalizedToast({ type: ToastType.Progress, progress: percentComplete }, progressCopy)
         }
       }
 
@@ -988,7 +1000,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
           throw pushResult
         }
 
-        const percentComplete = Math.round(operation.getProgress().percentComplete)
+        percentComplete = Math.round(operation.getProgress().percentComplete)
         this.uploadProgressMap.set(uuid, {
           file: fileToUpload,
           progress: percentComplete,
@@ -997,17 +1009,14 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
           if (this.mobileDevice && canShowProgressNotification) {
             await this.mobileDevice.displayNotification({
               id: toastId,
-              title: `Uploading file "${fileToUpload.name}"`,
+              title: i18n.t('files:attachmentUploadNotification', { name: fileToUpload.name }),
               android: {
                 progress: { max: 100, current: percentComplete, indeterminate: false },
                 onlyAlertOnce: true,
               },
             })
           } else {
-            updateToast(toastId, {
-              message: `Uploading file "${fileToUpload.name}" (${percentComplete}%)`,
-              progress: percentComplete,
-            })
+            updateToast(toastId, { ...progressCopy(), progress: percentComplete })
           }
         }
       }
@@ -1022,10 +1031,13 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       const uploadedFile = await this.files.finishUpload(operation, fileResult, uuid)
 
       if (uploadedFile instanceof ClientDisplayableError) {
-        addToast({
-          type: ToastType.Error,
-          message: uploadedFile.text,
-        })
+        if (toastId) {
+          if (this.mobileDevice && canShowProgressNotification) {
+            this.mobileDevice.cancelNotification(toastId).catch(console.error)
+          }
+          dismissToast(toastId)
+        }
+        addLocalizedToast({ type: ToastType.Error }, () => uploadFailureCopy(fileToUpload.name, false, uploadedFile))
         return undefined
       }
 
@@ -1051,11 +1063,11 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
           this.mobileDevice
             .displayNotification({
               id: uploadedFile.uuid,
-              title: `Uploaded file "${uploadedFile.name}"`,
+              title: i18n.t('files:attachmentUploadUploaded', { name: uploadedFile.name }),
               android: {
                 actions: [
                   {
-                    title: 'Open',
+                    title: i18n.t('common:open'),
                     pressAction: {
                       id: 'open-file',
                     },
@@ -1065,12 +1077,11 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
             })
             .catch(console.error)
         } else {
-          addToast({
-            type: ToastType.Success,
-            message: `Uploaded file "${uploadedFile.name}"`,
+          addLocalizedToast({ type: ToastType.Success, autoClose: true }, () => ({
+            message: i18n.t('files:attachmentUploadUploaded', { name: uploadedFile.name }),
             actions: [
               {
-                label: 'Open',
+                label: i18n.t('common:open'),
                 handler: (toastId: string) => {
                   void this.handleFileAction({
                     type: FileItemActionType.PreviewFile,
@@ -1080,8 +1091,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
                 },
               },
             ],
-            autoClose: true,
-          })
+          }))
         }
       }
 
@@ -1089,12 +1099,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     } catch (error) {
       console.error(error)
 
-      // Surface the specific reason when we have one (e.g. a chunk upload failure
-      // carried by a ClientDisplayableError) so the failure is never silent.
-      const reason = error instanceof ClientDisplayableError && error.text ? error.text : undefined
-      const message = reason
-        ? `Attachment "${uploadFileName}" failed to upload and was not saved: ${reason}`
-        : `Attachment "${uploadFileName}" failed to upload and was not saved.`
+      const failureCopy = () => uploadFailureCopy(uploadFileName, localOnly, error)
 
       if (toastId) {
         if (this.mobileDevice && canShowProgressNotification) {
@@ -1105,14 +1110,11 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       if (this.mobileDevice && canShowProgressNotification) {
         this.mobileDevice
           .displayNotification({
-            title: message,
+            title: failureCopy().message,
           })
           .catch(console.error)
       } else {
-        addToast({
-          type: ToastType.Error,
-          message,
-        })
+        addLocalizedToast({ type: ToastType.Error }, failureCopy)
       }
     }
 

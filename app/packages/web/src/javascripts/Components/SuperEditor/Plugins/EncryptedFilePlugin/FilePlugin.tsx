@@ -1,7 +1,8 @@
 import { INSERT_FILE_COMMAND, UPLOAD_AND_INSERT_FILE_COMMAND } from '../Commands'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileNode } from './Nodes/FileNode'
 import {
   $createParagraphNode,
@@ -26,6 +27,8 @@ import { isMobileScreen } from '../../../../Utils'
 export const OPEN_FILE_UPLOAD_MODAL_COMMAND = createCommand('OPEN_FILE_UPLOAD_MODAL_COMMAND')
 
 function UploadFileDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation(['files', 'common'])
+  const inputId = useId()
   const [editor] = useLexicalComposerContext()
 
   const [file, setFile] = useState<File>()
@@ -41,18 +44,31 @@ function UploadFileDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <input
-        type="file"
-        onChange={(event) => {
-          const filesList = event.target.files
-          if (filesList && filesList.length === 1) {
-            setFile(filesList[0])
-          }
-        }}
-      />
+      <div className="flex items-center gap-2">
+        <input
+          id={inputId}
+          type="file"
+          className="peer sr-only"
+          onChange={(event) => {
+            const filesList = event.target.files
+            if (filesList && filesList.length === 1) {
+              setFile(filesList[0])
+            }
+          }}
+        />
+        <label
+          htmlFor={inputId}
+          className="border-border bg-default text-text hover:bg-contrast flex-shrink-0 cursor-pointer rounded border px-2.5 py-1 text-sm peer-focus-visible:outline"
+        >
+          {t('attachmentUploadChooseFile')}
+        </label>
+        <span className="text-passive-0 min-w-0 text-sm [overflow-wrap:anywhere]" aria-live="polite">
+          {file ? <bdi>{file.name}</bdi> : t('attachmentUploadNoSelection')}
+        </span>
+      </div>
       <div className="mt-1.5 flex justify-end">
         <Button onClick={onClick} disabled={!file} small={isMobileScreen()}>
-          Upload
+          {t('common:upload')}
         </Button>
       </div>
     </>
@@ -60,12 +76,14 @@ function UploadFileDialog({ onClose }: { onClose: () => void }) {
 }
 
 export default function FilePlugin({ currentNote }: { currentNote: SNNote }): React.JSX.Element | null {
+  const { t } = useTranslation('files')
   const application = useApplication()
   const [editor] = useLexicalComposerContext()
   const filesController = useFilesController()
   const linkingController = useLinkingController()
 
   const [showFileUploadModal, setShowFileUploadModal] = useState(false)
+  const closeUploadModal = useCallback(() => setShowFileUploadModal(false), [])
 
   useEffect(() => {
     if (!editor.hasNodes([FileNode])) {
@@ -179,8 +197,8 @@ export default function FilePlugin({ currentNote }: { currentNote: SNNote }): Re
 
   if (showFileUploadModal) {
     return (
-      <Modal onClose={() => setShowFileUploadModal(false)} title="Upload File">
-        <UploadFileDialog onClose={() => setShowFileUploadModal(false)} />
+      <Modal onClose={closeUploadModal} title={t('uploadOneFile')}>
+        <UploadFileDialog onClose={closeUploadModal} />
       </Modal>
     )
   }

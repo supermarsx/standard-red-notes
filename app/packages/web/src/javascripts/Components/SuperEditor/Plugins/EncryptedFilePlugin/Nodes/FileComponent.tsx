@@ -202,7 +202,7 @@ function FileComponent({
         <div className="flex flex-col items-center justify-center gap-2 p-4 text-center" ref={setBlockWrapper}>
           <div className="flex items-center gap-2">
             <Spinner className="h-4 w-4" />
-            {t('inlineAttachmentUploading', {
+            {t(uploadProgress.localOnly ? 'attachmentUploadSavingLocal' : 'inlineAttachmentUploading', {
               name: uploadProgress.file.name,
               percent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(
                 progress / 100,
@@ -213,7 +213,9 @@ function FileComponent({
             <div
               className="bg-info h-2 rounded rounded-tl-none transition-[width] duration-100"
               role="progressbar"
-              aria-label={t('inlineAttachmentUploadProgress')}
+              aria-label={t(
+                uploadProgress.localOnly ? 'attachmentUploadLocalProgress' : 'inlineAttachmentUploadProgress',
+              )}
               style={{
                 width: `${progress}%`,
               }}

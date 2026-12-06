@@ -146,6 +146,22 @@ describe('FileComponent live attachment recovery', () => {
     expect(disposeStream).toHaveBeenCalledTimes(1)
   })
 
+  it('relabels device-only progress without restarting the attachment stream', async () => {
+    const file = new File(['report'], 'Quarterly report', { type: 'text/plain' })
+    mockApplication.filesController.uploadProgressMap.set('file-1', { file, localOnly: true, progress: 42 })
+    render()
+    const progressBar = container.querySelector('[role="progressbar"]')
+    expect(progressBar?.getAttribute('aria-valuenow')).toBe('42')
+    expect(progressBar?.getAttribute('aria-label')).toBe('Progress saving file on this device')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="progressbar"]')).toBe(progressBar)
+    expect(progressBar?.getAttribute('aria-valuenow')).toBe('42')
+    expect(progressBar?.getAttribute('aria-label')).toBe('Progresso da gravação neste dispositivo')
+    expect(container.textContent).toContain(file.name)
+    expect(mockApplication.items.streamItems).toHaveBeenCalledTimes(1)
+  })
+
   it('does not mount or decrypt an expanded preview until its host is near the viewport', async () => {
     let intersectionCallback!: IntersectionObserverCallback
     const observe = jest.fn()

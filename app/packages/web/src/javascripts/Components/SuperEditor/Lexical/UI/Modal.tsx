@@ -6,8 +6,9 @@
  *
  */
 
-import { ReactNode, useEffect, useRef, useState } from 'react'
+import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { KeyboardKey } from '@standardnotes/ui-services'
 
@@ -22,6 +23,8 @@ function PortalImpl({
   onClose: () => void
   title: ReactNode
 }) {
+  const { t } = useTranslation('common')
+  const titleId = useId()
   const modalRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -67,6 +70,7 @@ function PortalImpl({
     <div
       className="z-modal fixed inset-0 flex flex-col items-center justify-center bg-[rgba(0,0,0,0.65)]"
       role="dialog"
+      aria-labelledby={titleId}
     >
       <div
         className="border-border bg-default relative flex min-w-[min(80vw,_20rem)] flex-col rounded border"
@@ -74,8 +78,16 @@ function PortalImpl({
         ref={modalRef}
       >
         <div className="border-border flex items-center justify-between border-b px-3.5 py-2">
-          <div className="text-sm font-semibold">{title}</div>
-          <button tabIndex={0} className="hover:bg-contrast ml-2 rounded p-1 font-bold" onClick={onClose}>
+          <div id={titleId} className="text-sm font-semibold">
+            {title}
+          </div>
+          <button
+            type="button"
+            tabIndex={0}
+            className="hover:bg-contrast ms-2 rounded p-1 font-bold"
+            aria-label={t('close')}
+            onClick={onClose}
+          >
             <Icon type="close" />
           </button>
         </div>
