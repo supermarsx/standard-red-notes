@@ -76,7 +76,11 @@ describe('DirectProvider endpoint behavior', () => {
         signal: controller.signal,
       })
       expect(events).toEqual([
-        { kind: 'error', message: expect.stringContaining('A resposta atingiu o limite de tempo.') },
+        {
+          kind: 'error',
+          message: expect.stringContaining('A resposta atingiu o limite de tempo.'),
+          describe: expect.any(Function),
+        },
         { kind: 'finish', stopReason: 'error' },
       ])
       expect(JSON.stringify(events)).not.toContain('private browser transport diagnostic')
@@ -364,6 +368,7 @@ describe('DirectProvider endpoint behavior', () => {
       {
         kind: 'error',
         message: 'The configured assistant provider ended before reporting a completion reason.',
+        describe: expect.any(Function),
       },
       { kind: 'finish', stopReason: 'error' },
     ])
@@ -387,7 +392,11 @@ describe('DirectProvider endpoint behavior', () => {
     )
 
     expect(result).toEqual([
-      { kind: 'error', message: 'The configured assistant provider returned malformed stream data.' },
+      {
+        kind: 'error',
+        message: 'The configured assistant provider returned malformed stream data.',
+        describe: expect.any(Function),
+      },
       { kind: 'finish', stopReason: 'error' },
     ])
     expect(cancel).toHaveBeenCalledTimes(1)
@@ -505,6 +514,7 @@ describe('DirectProvider endpoint behavior', () => {
       {
         kind: 'error',
         message: 'The configured assistant provider returned malformed function-call arguments.',
+        describe: expect.any(Function),
       },
       { kind: 'finish', stopReason: 'error' },
     ])
@@ -542,6 +552,7 @@ describe('DirectProvider endpoint behavior', () => {
       {
         kind: 'error',
         message: 'The configured assistant provider returned an incomplete function call. No tools were run.',
+        describe: expect.any(Function),
       },
       { kind: 'finish', stopReason: 'error' },
     ])

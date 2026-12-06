@@ -250,7 +250,7 @@ describe('ProxyProvider automatic profile routing', () => {
     const events = await collect(new ProxyProvider({ provider: '', model: '', postStream }))
 
     expect(events).toEqual([
-      { kind: 'error', message: 'The assistant proxy returned malformed stream data.' },
+      { kind: 'error', message: 'The assistant proxy returned malformed stream data.', describe: expect.any(Function) },
       { kind: 'finish', stopReason: 'error' },
     ])
     expect(cancel).toHaveBeenCalledTimes(1)
@@ -306,6 +306,7 @@ describe('ProxyProvider automatic profile routing', () => {
         kind: 'error',
         message:
           'The connection to the assistant proxy was interrupted during the response. The partial answer has been kept. You can ask it to continue; the request was not replayed.',
+        describe: expect.any(Function),
       },
       { kind: 'finish', stopReason: 'error' },
     ])
@@ -365,6 +366,7 @@ describe('ProxyProvider interruptions', () => {
     expect(events).toContainEqual({
       kind: 'error',
       message: 'Assistant response was stopped. The partial answer has been kept.',
+      describe: expect.any(Function),
     })
     expect(postStream).toHaveBeenCalledTimes(1)
   })

@@ -1,4 +1,4 @@
-import { getAssistantCopy } from './assistantCopy'
+import { getAssistantCopy, type AssistantCopy } from './assistantCopy'
 
 const MAX_PROVIDER_DETAIL_LENGTH = 240
 
@@ -53,10 +53,21 @@ export const assistantProviderResponseDetail = async (response: Response): Promi
 }
 
 export type AssistantHttpTarget = 'direct' | 'proxy'
+type AssistantCopyKey = Parameters<AssistantCopy>[0]
 
 /** Build a bounded, plain-text and actionable HTTP error without echoing HTML. */
 export async function assistantHttpError(response: Response, target: AssistantHttpTarget): Promise<string> {
-  return formatAssistantHttpError(response.status, target, await assistantProviderResponseDetail(response))
+  const describe = await assistantHttpErrorDescription(response, target)
+  return describe()
+}
+
+export async function assistantHttpErrorDescription(
+  response: Response,
+  target: AssistantHttpTarget,
+): Promise<() => string> {
+  const { status } = response
+  const detail = await assistantProviderResponseDetail(response)
+  return () => formatAssistantHttpError(status, target, detail)
 }
 
 /** Same error contract for an already-decoded authenticated socket JSON response. */
@@ -92,6 +103,14 @@ function formatAssistantHttpError(status: number, target: AssistantHttpTarget, d
 
 /** Map fetch failures to a stable message instead of leaking browser internals. */
 export function assistantNetworkError(error: unknown, target: AssistantHttpTarget, signal?: AbortSignal): string {
+  return getAssistantCopy(assistantNetworkErrorKey(error, target, signal))
+}
+
+export function assistantNetworkErrorKey(
+  error: unknown,
+  target: AssistantHttpTarget,
+  signal?: AbortSignal,
+): AssistantCopyKey {
   const code = transportErrorCode(signal?.aborted ? signal.reason : error)
   if (
     [
@@ -104,34 +123,38 @@ export function assistantNetworkError(error: unknown, target: AssistantHttpTarge
       'CANCELLED',
     ].includes(code ?? '')
   ) {
-    return assistantStreamError(error, target, signal)
+    return assistantStreamErrorKey(error, target, signal)
   }
   if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) {
-    return getAssistantCopy('assistantTransportRequestCancelled')
+    return 'assistantTransportRequestCancelled'
   }
-  return getAssistantCopy(
-    target === 'direct' ? 'assistantTransportDirectUnreachable' : 'assistantTransportProxyUnreachable',
-  )
+  return target === 'direct' ? 'assistantTransportDirectUnreachable' : 'assistantTransportProxyUnreachable'
 }
 
 /** A stream has already reached the proxy: a body interruption is not a reachability diagnosis. */
 export function assistantStreamError(error: unknown, target: AssistantHttpTarget, signal?: AbortSignal): string {
+  return getAssistantCopy(assistantStreamErrorKey(error, target, signal))
+}
+
+export function assistantStreamErrorKey(
+  error: unknown,
+  target: AssistantHttpTarget,
+  signal?: AbortSignal,
+): AssistantCopyKey {
   const code = transportErrorCode(signal?.aborted ? signal.reason : error)
   if (code === 'CHAT_RUN_LEASE_LOST') {
-    return getAssistantCopy('assistantTransportRunOwnership')
+    return 'assistantTransportRunOwnership'
   }
   if (code === 'DEADLINE_EXCEEDED' || code === 'BACKEND_TIMEOUT') {
-    return getAssistantCopy('assistantTransportTimeout')
+    return 'assistantTransportTimeout'
   }
   if (code === 'SESSION_REVOKED' || code === 'SESSION_NOT_AUTHORIZED' || code === 'SESSION_STALE') {
-    return getAssistantCopy('assistantTransportSession')
+    return 'assistantTransportSession'
   }
   if (signal?.aborted || (error instanceof Error && error.name === 'AbortError') || code === 'CANCELLED') {
-    return getAssistantCopy('assistantTransportStopped')
+    return 'assistantTransportStopped'
   }
-  return getAssistantCopy(
-    target === 'proxy' ? 'assistantTransportProxyInterrupted' : 'assistantTransportDirectInterrupted',
-  )
+  return target === 'proxy' ? 'assistantTransportProxyInterrupted' : 'assistantTransportDirectInterrupted'
 }
 
 function transportErrorCode(error: unknown): string | undefined {

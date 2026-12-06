@@ -1,3 +1,4 @@
+import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
 import Spinner from '@/Components/Spinner/Spinner'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
@@ -59,7 +60,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
 
   const [narration, setNarration] = useState<string>('')
   const [generating, setGenerating] = useState(false)
-  const [genError, setGenError] = useState<string | null>(null)
+  const [genError, setGenError] = useState<{ detail?: AssistantCompletionError } | null>(null)
   const [truncated, setTruncated] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -197,7 +198,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
       setNarration(result.narration)
       setTruncated(result.truncated)
     } catch (error) {
-      setGenError(error instanceof Error ? error.message : String(error))
+      setGenError({ detail: error instanceof AssistantCompletionError ? error : undefined })
     } finally {
       setGenerating(false)
       abortRef.current = null
@@ -337,7 +338,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
         {!aiAvailability.available && <p className="text-passive-0 text-xs">{aiAvailability.reason}</p>}
         {genError && (
           <p className="text-danger text-sm" role="alert">
-            {t('narrationGenerateFailed')} <bdi>{genError}</bdi>
+            {t('narrationGenerateFailed')} {genError.detail && <bdi>{genError.detail.describe()}</bdi>}
           </p>
         )}
 

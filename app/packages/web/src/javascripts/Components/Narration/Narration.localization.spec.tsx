@@ -4,6 +4,8 @@ import { NoteType, type SNNote } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { FilesController } from '@/Controllers/FilesController'
 import { generateNarration } from '@/Assistant/narration'
+import { AssistantCompletionError, assistantProviderFailure } from '@/Assistant/AssistantCompletionError'
+import { assistantHttpErrorDescription } from '@/Assistant/AssistantHttpError'
 import { playNarration, type TtsHandle } from '@/Assistant/tts'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import NarrationModal from '../NotesOptions/NarrationModal'
@@ -120,6 +122,44 @@ it('relocalizes a focused narration draft and active playback without restarting
       root.unmount()
       narrationPlayerStore.dismiss()
     })
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})
+
+it('relocalizes a visible narration failure and preserves the provider detail', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const providerDetail = 'Voice endpoint is busy'
+  const failure = await assistantHttpErrorDescription(
+    { status: 429, headers: { get: () => 'text/plain' }, text: async () => providerDetail } as unknown as Response,
+    'direct',
+  )
+  const generate = jest.mocked(generateNarration)
+  generate.mockClear().mockRejectedValueOnce(new AssistantCompletionError(assistantProviderFailure(failure)))
+  try {
+    await act(() =>
+      root.render(
+        <NarrationModal
+          application={{} as WebApplication}
+          note={{ noteType: NoteType.Plain, text: 'Original source' } as SNNote}
+          filesController={{} as FilesController}
+          isOpen
+          close={jest.fn()}
+        />,
+      ),
+    )
+    const rewrite = [...container.querySelectorAll('button')].find((item) => item.textContent === 'Rewrite with AI')
+    await act(async () => rewrite!.click())
+    expect(container.textContent).toContain('Assistant endpoint returned HTTP 429.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('O ponto de acesso do assistente devolveu HTTP 429.')
+    expect(container.textContent).toContain(providerDetail)
+    expect(generate).toHaveBeenCalledTimes(1)
+  } finally {
+    act(() => root.unmount())
     container.remove()
     await changeLanguage('en-US')
   }

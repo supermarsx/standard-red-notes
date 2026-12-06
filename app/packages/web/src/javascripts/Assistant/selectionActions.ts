@@ -1,3 +1,4 @@
+import { AssistantCompletionError } from './AssistantCompletionError'
 import { getAssistantUsageService } from './AssistantUsageService'
 import { declaredDirectImageSupport } from './attachments'
 import { PrefKey } from '@standardnotes/snjs'
@@ -614,7 +615,7 @@ export async function runOneShotCompletion(
       text += event.delta
       options.onDelta?.(text)
     } else if (event.kind === 'error') {
-      throw new Error(event.message)
+      throw new AssistantCompletionError(event)
     } else if (event.kind === 'finish') {
       break
     }

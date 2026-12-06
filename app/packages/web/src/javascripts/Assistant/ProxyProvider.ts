@@ -1,7 +1,7 @@
 import { AssistantAttachmentError, assertImageRequestBudget, normalizeAssistantAttachments } from './attachments'
-import { getAssistantCopy } from './assistantCopy'
 import { assistantUsageService, type AssistantUsageService } from './AssistantUsageService'
-import { assistantHttpError, assistantNetworkError, assistantStreamError } from './AssistantHttpError'
+import { assistantHttpErrorDescription, assistantNetworkErrorKey, assistantStreamErrorKey } from './AssistantHttpError'
+import { assistantProviderFailure } from './AssistantCompletionError'
 import { Provider, ProviderEvent, ProviderRequest } from './types'
 import type { AssistantChatRunProof } from './assistantChatRunLease'
 
@@ -70,12 +70,9 @@ export class ProxyProvider implements Provider {
         }
         assertImageRequestBudget(body)
       } catch (error) {
-        yield {
-          kind: 'error',
-          message: getAssistantCopy(
-            error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorInvalidImage',
-          ),
-        }
+        yield assistantProviderFailure(
+          error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorInvalidImage',
+        )
         yield { kind: 'finish', stopReason: 'error' }
         return
       }
@@ -85,13 +82,13 @@ export class ProxyProvider implements Provider {
     try {
       response = await this.options.postStream(body, signal)
     } catch (error) {
-      yield { kind: 'error', message: assistantNetworkError(error, 'proxy', signal) }
+      yield assistantProviderFailure(assistantNetworkErrorKey(error, 'proxy', signal))
       yield { kind: 'finish', stopReason: 'error' }
       return
     }
 
     if (!response.ok || !response.body) {
-      yield { kind: 'error', message: await assistantHttpError(response, 'proxy') }
+      yield assistantProviderFailure(await assistantHttpErrorDescription(response, 'proxy'))
       yield { kind: 'finish', stopReason: 'error' }
       return
     }
@@ -139,7 +136,7 @@ export class ProxyProvider implements Provider {
             } catch {
               // The malformed stream is already terminal; cancellation is best effort.
             }
-            yield { kind: 'error', message: getAssistantCopy('assistantTransportProxyMalformed') }
+            yield assistantProviderFailure('assistantTransportProxyMalformed')
             yield { kind: 'finish', stopReason: 'error' }
             return
           }
@@ -153,7 +150,7 @@ export class ProxyProvider implements Provider {
       }
     } catch (error) {
       if (!finished) {
-        yield { kind: 'error', message: assistantStreamError(error, 'proxy', signal) }
+        yield assistantProviderFailure(assistantStreamErrorKey(error, 'proxy', signal))
         yield { kind: 'finish', stopReason: 'error' }
         return
       }
@@ -163,7 +160,7 @@ export class ProxyProvider implements Provider {
 
     const trailing = this.parseFrame(buffer)
     if (trailing === MALFORMED_PROXY_FRAME && !finished) {
-      yield { kind: 'error', message: getAssistantCopy('assistantTransportProxyMalformed') }
+      yield assistantProviderFailure('assistantTransportProxyMalformed')
       yield { kind: 'finish', stopReason: 'error' }
       return
     }
@@ -175,10 +172,7 @@ export class ProxyProvider implements Provider {
     if (!finished) {
       if (!failed) {
         failed = true
-        yield {
-          kind: 'error',
-          message: getAssistantCopy('assistantTransportProxyIncomplete'),
-        }
+        yield assistantProviderFailure('assistantTransportProxyIncomplete')
       }
       yield { kind: 'finish', stopReason: 'error' }
     }
