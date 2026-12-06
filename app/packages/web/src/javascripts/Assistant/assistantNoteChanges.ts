@@ -12,6 +12,7 @@ import { AssistantChangeActionError } from './assistantChangeActionError'
 
 const MAX_DIFF_CELLS = 160_000
 const MAX_DIFF_CHARS = 12_000
+export const ASSISTANT_DIFF_TRUNCATION_MARKER = '... diff display truncated ...'
 const DIFF_CONTEXT_LINES = 3
 const MAX_SNAPSHOT_PREVIEW_PLAIN_CHARS = 2_000
 const MAX_SNAPSHOT_PREVIEW_HTML_CHARS = 4_000
@@ -161,7 +162,7 @@ function formatOperations(
       const prefix = operation.kind === 'add' ? '+' : operation.kind === 'delete' ? '-' : ' '
       const line = `${prefix}${operation.line}`
       if (outputChars + line.length + 1 > MAX_DIFF_CHARS) {
-        output.push('... diff display truncated ...')
+        output.push(ASSISTANT_DIFF_TRUNCATION_MARKER)
         truncated = true
         break outer
       }
@@ -244,7 +245,8 @@ export function buildAssistantNoteChange(input: {
     noteTitle: after.title || before.title || 'Untitled note',
     before,
     after,
-    patch: patch.length > MAX_DIFF_CHARS ? `${patch.slice(0, MAX_DIFF_CHARS)}\n... diff display truncated ...` : patch,
+    patch:
+      patch.length > MAX_DIFF_CHARS ? `${patch.slice(0, MAX_DIFF_CHARS)}\n${ASSISTANT_DIFF_TRUNCATION_MARKER}` : patch,
     addedLines: body.addedLines + (titleChanged ? 1 : 0) + (format ? 1 : 0),
     removedLines: body.removedLines + (titleChanged ? 1 : 0) + (format ? 1 : 0),
     truncated: body.truncated || patch.length > MAX_DIFF_CHARS,

@@ -9,6 +9,7 @@ import {
 } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { AssistantChangeActionError } from './assistantChangeActionError'
+import { getAssistantCopy } from './assistantCopy'
 import {
   applyAssistantNoteChange,
   AssistantNoteChange,
@@ -308,7 +309,7 @@ export function appendAssistantChangeRecord(
 ): AssistantChangeLedgerEnvelope {
   const sanitized = sanitizeAssistantChangeRecord(record, note.uuid)
   if (!sanitized) {
-    throw new Error('The encrypted assistant change record exceeds its safe storage bounds.')
+    throw new AssistantChangeActionError('storageLimit', getAssistantCopy('assistantReviewError_storageLimit'))
   }
   return { version: 1, records: trimLedger([sanitized, ...getAssistantChangeLedger(note, now).records], now) }
 }
@@ -377,7 +378,7 @@ export function createAssistantChangeRecord(input: {
   }
   const sanitized = sanitizeAssistantChangeRecord(record, input.noteUuid)
   if (!sanitized) {
-    throw new Error('The encrypted assistant change record exceeds its safe storage bounds.')
+    throw new AssistantChangeActionError('storageLimit', getAssistantCopy('assistantReviewError_storageLimit'))
   }
   return sanitized
 }

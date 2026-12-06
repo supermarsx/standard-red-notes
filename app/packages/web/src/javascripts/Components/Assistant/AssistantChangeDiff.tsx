@@ -1,9 +1,18 @@
 import { useAssistantCopy } from './useAssistantCopy'
 import { memo, useState } from 'react'
 import { classNames } from '@standardnotes/utils'
+import { ASSISTANT_DIFF_TRUNCATION_MARKER } from '@/Assistant/assistantNoteChanges'
 
 /** Collapsed changes must not allocate a DOM row for every line of a large note. */
-export default memo(function AssistantChangeDiff({ patch, noteTitle }: { patch: string; noteTitle: string }) {
+export default memo(function AssistantChangeDiff({
+  patch,
+  noteTitle,
+  truncated,
+}: {
+  patch: string
+  noteTitle: string
+  truncated?: boolean
+}) {
   const copy = useAssistantCopy()
   const [expanded, setExpanded] = useState(false)
   return (
@@ -12,7 +21,8 @@ export default memo(function AssistantChangeDiff({ patch, noteTitle }: { patch: 
       {expanded && (
         <pre
           className="border-border bg-default mt-1 max-h-72 overflow-auto rounded border p-2 font-mono text-[11px] leading-4"
-          aria-label={copy('assistantNoteChanges', { title: noteTitle })}
+          aria-label={copy('assistantNoteChanges', { title: noteTitle || copy('assistantUntitledNote') })}
+          dir="ltr"
         >
           {patch.split('\n').map((line, index) => (
             <span
@@ -26,7 +36,11 @@ export default memo(function AssistantChangeDiff({ patch, noteTitle }: { patch: 
                   'text-passive-0 font-semibold',
               )}
             >
-              {line || ' '}
+              {truncated && line === ASSISTANT_DIFF_TRUNCATION_MARKER ? (
+                <bdi>{copy('assistantReviewFragmentTruncated')}</bdi>
+              ) : (
+                line || ' '
+              )}
             </span>
           ))}
         </pre>

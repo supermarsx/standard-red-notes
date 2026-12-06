@@ -130,6 +130,10 @@ import {
   flushAssistantNoteEditors,
 } from '@/Assistant/assistantNoteChanges'
 import { applyAssistantChangeHistory } from '@/Assistant/assistantChangeLedger'
+import {
+  assistantChangeActionErrorKey,
+  type AssistantChangeActionErrorKey,
+} from '@/Assistant/assistantChangeActionError'
 import AssistantMessageActions from './AssistantMessageActions'
 import { acquireAssistantChatRun, AssistantChatRunGuard } from '@/Assistant/assistantChatRunLease'
 import {
@@ -159,7 +163,7 @@ export type ToolEntry = {
   noteChange?: AssistantNoteChange
   noteChangePosition?: 'before' | 'after'
   noteChangePending?: boolean
-  noteChangeError?: string
+  noteChangeError?: AssistantChangeActionErrorKey
 }
 
 type UIMessage =
@@ -723,7 +727,7 @@ function ConversationPanelImpl({
                   ? {
                       ...entry,
                       noteChangePending: false,
-                      noteChangeError: error instanceof Error ? error.message : String(error),
+                      noteChangeError: assistantChangeActionErrorKey(error),
                     }
                   : entry
               }),
@@ -2903,6 +2907,8 @@ export const ToolActivity = memo(function ToolActivity({
   onApplyNoteChange: (toolId: string, direction: AssistantNoteChangeDirection) => void
 }) {
   const copy = useAssistantCopy()
+  const language = i18n.resolvedLanguage ?? 'en-US'
+  const number = useMemo(() => new Intl.NumberFormat(language), [language])
   const presentation = tool.persistedLabel
     ? { label: tool.persistedLabel }
     : describeAssistantTool(tool.name, tool.args)
@@ -2938,8 +2944,8 @@ export const ToolActivity = memo(function ToolActivity({
         </span>
         {tool.noteChange && tool.outcome === 'succeeded' && (
           <span className="shrink-0 tabular-nums">
-            <span className="text-success">+{tool.noteChange.addedLines}</span>{' '}
-            <span className="text-danger">−{tool.noteChange.removedLines}</span>
+            <bdi className="text-success">+{number.format(tool.noteChange.addedLines)}</bdi>{' '}
+            <bdi className="text-danger">−{number.format(tool.noteChange.removedLines)}</bdi>
           </span>
         )}
         <span
@@ -2957,8 +2963,9 @@ export const ToolActivity = memo(function ToolActivity({
         <div className="border-border mt-2 border-t pt-2">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">
-              Changes · <span className="text-success">+{tool.noteChange.addedLines}</span>{' '}
-              <span className="text-danger">−{tool.noteChange.removedLines}</span>
+              {copy('assistantReviewChanges')} ·{' '}
+              <bdi className="text-success">+{number.format(tool.noteChange.addedLines)}</bdi>{' '}
+              <bdi className="text-danger">−{number.format(tool.noteChange.removedLines)}</bdi>
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -2979,11 +2986,15 @@ export const ToolActivity = memo(function ToolActivity({
               </button>
             </div>
           </div>
-          <AssistantChangeDiff patch={tool.noteChange.patch} noteTitle={tool.noteChange.noteTitle} />
+          <AssistantChangeDiff
+            patch={tool.noteChange.patch}
+            noteTitle={tool.noteChange.after.title || tool.noteChange.before.title}
+            truncated={tool.noteChange.truncated}
+          />
           {tool.noteChangePending && <div className="text-passive-1 mt-1">{copy('assistantApplying')}</div>}
           {tool.noteChangeError && (
             <div className="text-danger mt-1" role="alert">
-              {tool.noteChangeError}
+              {copy(tool.noteChangeError)}
             </div>
           )}
         </div>

@@ -2,7 +2,9 @@
 import { act, type ReactNode, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
 import { NoteType } from '@standardnotes/snjs'
-import { MessageBubble, type ToolEntry } from './ConversationPanel'
+import { MessageBubble, ToolActivity, type ToolEntry } from './ConversationPanel'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { AssistantChangeActionError, assistantChangeActionErrorKey } from '@/Assistant/assistantChangeActionError'
 import AssistantChangeDiff from './AssistantChangeDiff'
 import AssistantMessageContent from './AssistantMessageContent'
 
@@ -72,5 +74,42 @@ it('keeps historical messages and unchanged tool cards out of repeated stream re
     expect(AssistantChangeDiff).toHaveBeenCalledTimes(3)
   } finally {
     act(() => root.unmount())
+  }
+})
+
+it('relabels an already refused chat change action when the interface language changes', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const snapshot = { title: 'Note', text: 'old', previewPlain: 'old', noteType: NoteType.Plain }
+  const error = new AssistantChangeActionError('noteChanged', 'Private implementation detail')
+  const tool: ToolEntry = {
+    id: 'change',
+    name: 'notes.update',
+    args: {},
+    outcome: 'succeeded',
+    noteChangeError: assistantChangeActionErrorKey(error),
+    noteChange: {
+      noteUuid: 'note',
+      noteTitle: 'Note',
+      before: snapshot,
+      after: { ...snapshot, text: 'new' },
+      patch: '-old\n+new',
+      addedLines: 1,
+      removedLines: 1,
+      truncated: false,
+    },
+  }
+  try {
+    act(() => root.render(<ToolActivity tool={tool} onApplyNoteChange={jest.fn()} />))
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('The note changed again')
+    await act(() => changeLanguage('ru'))
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Заметка снова изменилась')
+    expect(container.textContent).not.toContain('Private implementation detail')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
   }
 })

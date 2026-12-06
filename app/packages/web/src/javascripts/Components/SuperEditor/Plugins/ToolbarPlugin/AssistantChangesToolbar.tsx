@@ -5,7 +5,12 @@ import {
   undoAssistantChange,
 } from '@/Assistant/assistantChangeLedger'
 import { useAssistantChangeLedger } from '@/Assistant/useAssistantChangeLedger'
-import { AssistantChangeActionError } from '@/Assistant/assistantChangeActionError'
+import {
+  assistantChangeActionErrorKey,
+  type AssistantChangeActionErrorKey,
+} from '@/Assistant/assistantChangeActionError'
+import { assistantReviewOperation } from '@/Assistant/assistantReviewOperation'
+import { ASSISTANT_DIFF_TRUNCATION_MARKER } from '@/Assistant/assistantNoteChanges'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Icon from '@/Components/Icon/Icon'
 import Popover from '@/Components/Popover/Popover'
@@ -21,11 +26,7 @@ type ActionName = 'accept' | 'dismiss' | 'undo'
 
 type ActionError = {
   changeId: string
-  key:
-    | `assistantReviewError_${AssistantChangeActionError['reason']}`
-    | 'assistantReviewError_generic'
-    | 'assistantReviewDeletedOnly'
-    | 'assistantReviewTargetMoved'
+  key: AssistantChangeActionErrorKey | 'assistantReviewDeletedOnly' | 'assistantReviewTargetMoved'
   reviewSuggested: boolean
 }
 
@@ -63,9 +64,11 @@ function Diff({ record }: { record: AssistantChangeRecord }) {
                 'text-passive-0 font-semibold',
             )}
           >
-            {record.undo.truncated && line === '... diff display truncated ...'
-              ? t('assistantReviewFragmentTruncated')
-              : line || ' '}
+            {record.undo.truncated && line === ASSISTANT_DIFF_TRUNCATION_MARKER ? (
+              <bdi>{t('assistantReviewFragmentTruncated')}</bdi>
+            ) : (
+              line || ' '
+            )}
           </span>
         ))}
       </pre>
@@ -83,7 +86,9 @@ function OperationFragments({ record }: { record: AssistantChangeRecord }) {
       <div className="mt-1 space-y-2">
         {record.operations.map((operation) => (
           <section className="border-border rounded border p-2" key={operation.operationId}>
-            <div className="text-xs font-semibold">{operation.summary}</div>
+            <div className="text-xs font-semibold">
+              {assistantReviewOperation(operation, (key, values) => t(key, { ...values }))}
+            </div>
             <div className="mt-1 grid grid-cols-1 gap-1.5 md:grid-cols-2">
               <div>
                 <div className="text-passive-1 text-[10px] font-semibold tracking-wide uppercase">
@@ -148,10 +153,7 @@ export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: strin
       } catch (error) {
         setActionError({
           changeId: record.changeId,
-          key:
-            error instanceof AssistantChangeActionError
-              ? `assistantReviewError_${error.reason}`
-              : 'assistantReviewError_generic',
+          key: assistantChangeActionErrorKey(error),
           reviewSuggested: action === 'undo',
         })
       } finally {

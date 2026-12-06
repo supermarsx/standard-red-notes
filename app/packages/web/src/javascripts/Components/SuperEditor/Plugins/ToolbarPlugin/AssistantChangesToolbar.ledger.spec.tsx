@@ -181,7 +181,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     registerActualEdit()
     expect(container.textContent).toContain('AI changes (1)')
     open()
-    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Updated the selected paragraph.')
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Replaced text in a block.')
     expect(container.textContent).toContain('before AI edit')
     expect(container.textContent).toContain('after AI edit')
     expect(container.querySelector('pre[aria-label="AI changes made to Tracked note"]')?.textContent).toContain(
@@ -266,6 +266,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     expect(diffDetails.open).toBe(true)
     expect(document.activeElement).toBe(summary)
     expect(diff.textContent).toBe(originalPatch)
+    expect(dialog.textContent).toContain('Substituiu texto num bloco.')
     expect(current).toBe(before)
 
     let finish!: () => void

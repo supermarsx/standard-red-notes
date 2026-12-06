@@ -1,5 +1,8 @@
-import english from '@/Internationalization/Resources/en/assistantExtras'
+import englishExtras from '@/Internationalization/Resources/en/assistantExtras'
+import englishReview from '@/Internationalization/Resources/en/assistantReview'
 import i18n from '@/Internationalization/i18n'
+
+const english = { ...englishExtras, ...englishReview }
 
 export type AssistantCopy = (key: keyof typeof english, values?: Record<string, string | number>) => string
 
