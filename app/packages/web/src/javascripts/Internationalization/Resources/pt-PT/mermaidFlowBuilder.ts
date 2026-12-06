@@ -35,6 +35,17 @@ export default {
   mermaidFlowIdUsedByGroup: 'Já existe um grupo chamado «{{id}}».',
   mermaidFlowIdUsedByLink: 'Já existe uma ligação chamada «{{id}}».',
   mermaidFlowIdUsedByStyle: '«{{id}}» já é o nome de um estilo.',
+  mermaidFlowStyleNodeMissing: 'Não existe nenhuma caixa chamada «{{id}}».',
+  mermaidFlowStyleClassMissing: 'Não existe nenhuma instrução classDef chamada «{{id}}».',
+  mermaidFlowStyleDeclarationMissing: 'Não existe nenhuma declaração para «{{id}}».',
+  mermaidFlowStyleClassFormat:
+    'Comece o nome da classe com uma letra ou um sublinhado. Depois, use letras, algarismos, hífenes ou sublinhados.',
+  mermaidFlowStyleSingleLine: 'Escreva as declarações de estilo numa só linha e separe-as por vírgulas.',
+  mermaidFlowStyleInvalidCss: 'Use declarações de estilo Mermaid, como fill:#fff,stroke:#333.',
+  mermaidFlowStyleShared:
+    'Este estilo é partilhado ou está definido em vários locais. Edite as declarações no código-fonte.',
+  mermaidFlowStyleRequiresSource:
+    'Edite este estilo no código-fonte. O editor visual não o pode reescrever em segurança.',
   mermaidFlowId: 'ID',
   mermaidFlowShape: 'Forma',
   mermaidFlowLabel: 'Rótulo',

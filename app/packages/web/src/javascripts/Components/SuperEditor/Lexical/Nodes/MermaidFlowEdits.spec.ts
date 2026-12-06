@@ -168,7 +168,11 @@ describe('node class membership', () => {
     expect(readingOf(result).nodes[0].classes).toEqual(['external', 'clickable', 'green', 'blue'])
     expect(await edited(source, setMermaidFlowNodeClasses('A', ['red']))).toBe(source)
     expect(await edited(source, setMermaidFlowNodeClasses('A', ['red', 'external', 'clickable']))).toBe(source)
-    expect((await refusal(source, setMermaidFlowNodeClasses('A', ['typo']))).reason).toContain('no classDef')
+    expect(await refusal(source, setMermaidFlowNodeClasses('A', ['typo']))).toMatchObject({
+      copyKey: 'mermaidFlowStyleClassMissing',
+      values: { id: 'typo' },
+      reason: 'There is no classDef called "typo".',
+    })
   })
 
   it('clears consecutive assignments at EOF without disturbing the class definitions', async () => {
@@ -215,9 +219,11 @@ describe('named style definitions', () => {
     }
     const split = src('flowchart TB', '  classDef blue,green fill:red', '  classDef green font-size:12px')
     for (const name of ['blue', 'green']) {
-      expect((await refusal(split, setMermaidFlowClassDefinition(name, 'fill:#222'))).reason).toContain(
-        'shared or defined in several places',
-      )
+      expect(await refusal(split, setMermaidFlowClassDefinition(name, 'fill:#222'))).toMatchObject({
+        copyKey: 'mermaidFlowStyleShared',
+        line: 1,
+        reason: expect.stringContaining('shared or defined in several places'),
+      })
     }
   })
 })

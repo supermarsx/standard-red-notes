@@ -243,36 +243,39 @@ const RESERVED_IDS: ReadonlySet<string> = new Set([
 
 const SAFE_ID = /^[A-Za-z_][A-Za-z0-9_]*$/
 
-function idProblem(copyKey: Extract<MermaidFlowDiagnosticCopy['copyKey'], `mermaidFlowId${string}`>, id?: string) {
+function localizedEditRefusal(copyKey: MermaidFlowDiagnosticCopy['copyKey'], id?: string, line?: number) {
   const reason = englishMermaidFlow[copyKey].replace('{{id}}', () => id ?? '')
-  return { ok: false as const, reason, copyKey, ...(id === undefined ? {} : { values: { id } }) }
+  return { ok: false as const, reason, copyKey, line, ...(id === undefined ? {} : { values: { id } }) }
 }
 
 /** Why `id` cannot be given to a new box or group, or null when it can. */
-export function mermaidFlowIdProblem(id: string, reading: MermaidFlowReading): ReturnType<typeof idProblem> | null {
+export function mermaidFlowIdProblem(
+  id: string,
+  reading: MermaidFlowReading,
+): ReturnType<typeof localizedEditRefusal> | null {
   if (id === '') {
-    return idProblem('mermaidFlowIdRequired')
+    return localizedEditRefusal('mermaidFlowIdRequired')
   }
   if (!SAFE_ID.test(id)) {
-    return idProblem('mermaidFlowIdFormat')
+    return localizedEditRefusal('mermaidFlowIdFormat')
   }
   if (RESERVED_IDS.has(id)) {
-    return idProblem('mermaidFlowIdReserved', id)
+    return localizedEditRefusal('mermaidFlowIdReserved', id)
   }
   if (/^L_.*_\d+$/.test(id) || /^subGraph\d+$/.test(id)) {
-    return idProblem('mermaidFlowIdGenerated', id)
+    return localizedEditRefusal('mermaidFlowIdGenerated', id)
   }
   if (reading.nodes.some((node) => node.id === id)) {
-    return idProblem('mermaidFlowIdUsedByNode', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByNode', id)
   }
   if (reading.groups.some((group) => group.id === id)) {
-    return idProblem('mermaidFlowIdUsedByGroup', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByGroup', id)
   }
   if (reading.edges.some((edge) => edge.id === id)) {
-    return idProblem('mermaidFlowIdUsedByLink', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByLink', id)
   }
   if (reading.classes.some((entry) => entry.id === id)) {
-    return idProblem('mermaidFlowIdUsedByStyle', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByStyle', id)
   }
   return null
 }
@@ -913,13 +916,13 @@ export const setMermaidFlowNodeClasses = (id: string, classes: string[]): Mermai
   operation((bench, reading) => {
     const node = reading.nodes.find((candidate) => candidate.id === id)
     if (!node) {
-      return refuse(`There is no box called "${id}".`)
+      return localizedEditRefusal('mermaidFlowStyleNodeMissing', id)
     }
     const available = new Set(reading.classes.map((entry) => entry.id))
     const wanted = new Set(classes)
     for (const name of wanted) {
       if (!available.has(name) && !node.classes.includes(name)) {
-        return refuse(`There is no classDef called "${name}".`)
+        return localizedEditRefusal('mermaidFlowStyleClassMissing', name)
       }
     }
     const removed = new Set(node.classes.filter((name) => available.has(name) && !wanted.has(name)))
@@ -929,7 +932,13 @@ export const setMermaidFlowNodeClasses = (id: string, classes: string[]): Mermai
     for (const mention of bench.mentionsOf(id)) {
       for (const assignment of mention.classes) {
         if (removed.has(assignment.name)) {
-          bench.requireClean(assignment.span, 'This inline class')
+          if (!bench.isClean(assignment.span)) {
+            return localizedEditRefusal(
+              'mermaidFlowStyleRequiresSource',
+              undefined,
+              bench.lineOf(assignment.span.start),
+            )
+          }
           // Keep a node's shorthand when replacing its only class. Later additions
           // use separate class statements because Mermaid rejects A:::one:::two.
           if (node.classes.length === 1 && toAppend.length && bench.cut(assignment.span) === `:::${assignment.name}`) {
@@ -950,7 +959,9 @@ export const setMermaidFlowNodeClasses = (id: string, classes: string[]): Mermai
       ) {
         continue
       }
-      bench.requireClean(statement.span, 'This class assignment')
+      if (!bench.isClean(statement.span)) {
+        return localizedEditRefusal('mermaidFlowStyleRequiresSource', undefined, bench.lineOf(statement.span.start))
+      }
       const kept = statement.targets.filter((target) => target.id !== id)
       if (kept.length) {
         splices.push({ ...statement.targetsSpan, text: kept.map((target) => bench.cut(target.span)).join(',') })
@@ -969,7 +980,7 @@ export const setMermaidFlowNodeClasses = (id: string, classes: string[]): Mermai
       // Apply after all declarations and click directives so retained class precedence is untouched.
       const last = bench.document.statements.filter((statement) => statement.parent === null).at(-1)
       if (!last) {
-        return refuse(`There is no declaration for "${id}".`)
+        return localizedEditRefusal('mermaidFlowStyleDeclarationMissing', id)
       }
       splices.push(
         bench.linesAfter(
@@ -990,13 +1001,11 @@ export const setMermaidFlowNodeClasses = (id: string, classes: string[]): Mermai
 export const setMermaidFlowClassDefinition = (id: string, declarations: string): MermaidFlowEdit =>
   operation((bench) => {
     if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(id)) {
-      return refuse(
-        'Use a class name starting with a letter or underscore, followed by letters, digits, dashes or underscores.',
-      )
+      return localizedEditRefusal('mermaidFlowStyleClassFormat')
     }
     const styles = declarations.trim()
     if (!styles || /[;\r\n{}<>\u2028\u2029]|%%/.test(declarations)) {
-      return refuse('Write comma-separated style declarations on one line.')
+      return localizedEditRefusal('mermaidFlowStyleSingleLine')
     }
     const line = `classDef ${id} ${styles}`
     const isolated = parseMermaidFlowSource('flowchart TB\n' + line)
@@ -1009,21 +1018,24 @@ export const setMermaidFlowClassDefinition = (id: string, declarations: string):
       isolated.statements[0].kind !== 'classDef' ||
       proposed.styles.some((style) => !/^[\w-]+\s*:\s*\S/.test(style.trim()))
     ) {
-      return refuse('Use Mermaid style declarations such as fill:#fff,stroke:#333.')
+      return localizedEditRefusal('mermaidFlowStyleInvalidCss')
     }
     const definitions = bench.document.statements.filter(
       (s): s is MermaidFlowClassDefinitionStatement => s.kind === 'classDef' && s.ids.includes(id),
     )
     const original = definitions[0]
     if (definitions.length > 1 || (original && original.ids.length !== 1)) {
-      return refuse(
-        'This style is shared or defined in several places; edit its declarations in the code.',
-        original.line,
-      )
+      return localizedEditRefusal('mermaidFlowStyleShared', undefined, original.line)
     }
     let change: Splice
     if (original) {
-      bench.requireClean(original.declarations, 'This class definition')
+      if (!bench.isClean(original.declarations)) {
+        return localizedEditRefusal(
+          'mermaidFlowStyleRequiresSource',
+          undefined,
+          bench.lineOf(original.declarations.start),
+        )
+      }
       change = { ...original.declarations, text: styles }
     } else {
       const top = bench.document.statements.filter((s) => s.parent === null).at(-1)

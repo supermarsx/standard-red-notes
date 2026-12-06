@@ -251,6 +251,39 @@ const typeInto = async (element: Element | null, value: string) => {
   })
 }
 
+it('relocalizes a style validation error while retaining its draft for correction', async () => {
+  const source = src('flowchart TB', '  A --> B')
+  await mountWith(source)
+  const summary = [...builder()!.querySelectorAll('summary')].find((item) => item.textContent === 'Styles (0)')
+  await act(async () => {
+    summary!.click()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  await click(buttonSaying('Add style'))
+  const form = summary!.parentElement!
+  const id = form.querySelector('input')!
+  const declarations = form.querySelector('textarea')!
+  await typeInto(id, 'review')
+  await typeInto(declarations, 'broken')
+  await click(buttonSaying('Create style'))
+
+  const alert = builder()?.querySelector('[role="alert"]')
+  expect(alert?.textContent).toBe('Use Mermaid style declarations such as fill:#fff,stroke:#333.')
+  expect(committedSource()).toBe(source)
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert?.textContent).toBe('Use declarações de estilo Mermaid, como fill:#fff,stroke:#333.')
+    expect(id.value).toBe('review')
+    expect(declarations.value).toBe('broken')
+    expect(committedSource()).toBe(source)
+    await typeInto(declarations, 'fill:#fff,stroke:#333')
+    await click(buttonSaying('Criar estilo'))
+    expect(committedSource()).toContain('classDef review fill:#fff,stroke:#333')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 /** A key pressed in a field, as React hears it. */
 const pressKey = async (element: Element | null, key: string) => {
   expect(element).not.toBeNull()

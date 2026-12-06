@@ -575,6 +575,14 @@ export type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowIdUsedByGroup'
     | 'mermaidFlowIdUsedByLink'
     | 'mermaidFlowIdUsedByStyle'
+    | 'mermaidFlowStyleNodeMissing'
+    | 'mermaidFlowStyleClassMissing'
+    | 'mermaidFlowStyleDeclarationMissing'
+    | 'mermaidFlowStyleClassFormat'
+    | 'mermaidFlowStyleSingleLine'
+    | 'mermaidFlowStyleInvalidCss'
+    | 'mermaidFlowStyleShared'
+    | 'mermaidFlowStyleRequiresSource'
   values?: { id: string }
 }
 
