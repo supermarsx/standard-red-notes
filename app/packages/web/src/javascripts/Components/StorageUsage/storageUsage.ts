@@ -1,48 +1,63 @@
 import type { AccountStorageUsage, AccountStorageComponent } from '@standardnotes/snjs'
 
-export function storageBytes(value: unknown): string {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
-    return 'Not reported'
+const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
+
+export function storageBytes(value: number, locale?: string): string {
+  const index = value === 0 ? 0 : Math.floor(Math.log(value) / Math.log(1024))
+  const unit = units[index]
+  const scaled = value / 1024 ** index
+  if (!unit) {
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(scaled)} PB`
   }
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
-  const index = value === 0 ? 0 : Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1)
-  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value / 1024 ** index)} ${units[index]}`
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: 1,
+  }).format(scaled)
+}
+
+function validReading(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+function componentMeasurement(value: AccountStorageComponent | undefined) {
+  if (value?.complete !== true) {
+    return { state: 'partial' } as const
+  }
+  if (!validReading(value.bytes)) {
+    return { state: 'unreported' } as const
+  }
+  return { state: 'measured', bytes: value.bytes } as const
 }
 
 export function presentStorageUsage(usage: AccountStorageUsage) {
-  const parts: Array<{ key: 'items' | 'files' | 'revisions'; label: string; value?: AccountStorageComponent }> = [
+  const components: Array<{ key: 'items' | 'files' | 'revisions'; value?: AccountStorageComponent }> = [
     {
       key: 'items',
-      label: 'Encrypted items',
       value: usage.components?.items ?? {
         bytes: usage.itemBytesUsed,
         count: usage.itemsMeasured,
         complete: usage.itemsUnmeasured === 0,
       },
     },
-    { key: 'files', label: 'Uploaded files', value: usage.components?.files },
-    { key: 'revisions', label: 'Saved revisions', value: usage.components?.revisions },
+    { key: 'files', value: usage.components?.files },
+    { key: 'revisions', value: usage.components?.revisions },
   ]
-  const measured = parts.every(
-    (part) =>
-      part.value?.complete === true &&
-      typeof part.value.bytes === 'number' &&
-      Number.isSafeInteger(part.value.bytes) &&
-      part.value.bytes >= 0,
-  )
-  const sum = parts.reduce((total, part) => total + (part.value?.bytes ?? 0), 0)
-  const complete = measured && usage.complete === true && usage.totalBytesUsed === sum && Number.isSafeInteger(sum)
+  const parts = components.map(({ key, value }) => ({
+    key,
+    ...componentMeasurement(value),
+    count: validReading(value?.count) ? value.count : undefined,
+  }))
+  const sum = parts.reduce((total, part) => total + (part.state === 'measured' ? part.bytes : 0), 0)
+  const complete =
+    parts.every((part) => part.state === 'measured') &&
+    usage.complete === true &&
+    usage.totalBytesUsed === sum &&
+    Number.isSafeInteger(sum)
   return {
     complete,
-    total: complete ? storageBytes(usage.totalBytesUsed) : 'Unavailable',
-    parts: parts.map((part) => ({
-      key: part.key,
-      label: part.label,
-      text: part.value?.complete === true ? storageBytes(part.value.bytes) : 'Not fully measured',
-      count:
-        typeof part.value?.count === 'number' && Number.isSafeInteger(part.value.count) && part.value.count >= 0
-          ? part.value.count
-          : undefined,
-    })),
+    totalBytes: complete ? sum : undefined,
+    parts,
   }
 }

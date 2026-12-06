@@ -1,0 +1,30 @@
+const storageUsage = {
+  storageUsageTitle: 'Armazenamento',
+  storageUsageLabel: 'Utilização do armazenamento',
+  storageUsageAccountLabel: 'Utilização do armazenamento da conta',
+  storageUsageMeasuring: 'A medir o armazenamento…',
+  storageUsageFailed: 'A utilização do armazenamento está temporariamente indisponível.',
+  storageUsageTotalCompact: 'Total:',
+  storageUsageTotal: 'Espaço total utilizado',
+  storageUsageUnavailable: 'Indisponível',
+  storageUsagePart_items: 'Itens encriptados',
+  storageUsagePart_files: 'Ficheiros carregados',
+  storageUsagePart_revisions: 'Revisões guardadas',
+  storageUsageNotFullyMeasured: 'Medição incompleta',
+  storageUsageNotReported: 'Sem dados',
+  storageUsageRecordCount: 'Registos: {{count, number}}',
+  storageUsagePartialHelp: 'O total só fica disponível quando todas as partes forem medidas por completo.',
+  storageUsageNotMeasured: 'O armazenamento ainda não foi medido.',
+  storageUsageMeasuredAt: 'Medição: {{date}}',
+  storageUsageTimeUnknown: 'Hora indisponível',
+  storageUsageComplete: 'Completa',
+  storageUsagePartial: 'Parcial',
+  storageUsageRead: 'Medir armazenamento',
+  storageUsageRetry: 'Repetir medição do armazenamento',
+  storageUsageRefresh: 'Atualizar medição do armazenamento',
+  storageUsageHelpTitle: 'O que conta para o armazenamento',
+  storageUsageHelpText:
+    'Os itens encriptados incluem as notas e os metadados de outros itens guardados. Os dados dos ficheiros carregados e as revisões guardadas das notas são contabilizados separadamente. A quota de carregamento aplica-se apenas aos ficheiros.',
+}
+
+export default storageUsage

@@ -1,4 +1,4 @@
-import { presentStorageUsage } from './storageUsage'
+import { presentStorageUsage, storageBytes } from './storageUsage'
 const usage = () => ({
   itemBytesUsed: 100,
   itemsMeasured: 2,
@@ -14,11 +14,11 @@ const usage = () => ({
 it('includes all three independently measured components in the exact total', () => {
   expect(presentStorageUsage(usage())).toMatchObject({
     complete: true,
-    total: '600 B',
+    totalBytes: 600,
     parts: [
-      { key: 'items', text: '100 B' },
-      { key: 'files', text: '200 B' },
-      { key: 'revisions', text: '300 B' },
+      { key: 'items', state: 'measured', bytes: 100 },
+      { key: 'files', state: 'measured', bytes: 200 },
+      { key: 'revisions', state: 'measured', bytes: 300 },
     ],
   })
 })
@@ -29,12 +29,12 @@ it('never prints a complete total for missing files, revisions or an incomplete 
   missing.totalBytesUsed = null as unknown as number
   expect(presentStorageUsage(missing)).toMatchObject({
     complete: false,
-    total: 'Unavailable',
-    parts: [{}, { text: 'Not fully measured' }, {}],
+    totalBytes: undefined,
+    parts: [{}, { state: 'partial' }, {}],
   })
   expect(presentStorageUsage({ itemBytesUsed: 100, itemsMeasured: 2, itemsUnmeasured: 0 })).toMatchObject({
     complete: false,
-    total: 'Unavailable',
+    totalBytes: undefined,
   })
 })
 it('distinguishes a fully measured zero from an inconsistent sum', () => {
@@ -44,8 +44,14 @@ it('distinguishes a fully measured zero from an inconsistent sum', () => {
     part.bytes = 0
     part.count = 0
   })
-  expect(presentStorageUsage(zero)).toMatchObject({ complete: true, total: '0 B' })
+  expect(presentStorageUsage(zero)).toMatchObject({ complete: true, totalBytes: 0 })
   const wrong = usage()
   wrong.totalBytesUsed = 999
   expect(presentStorageUsage(wrong).complete).toBe(false)
+})
+
+it('formats byte quantities in the selected locale', () => {
+  expect(storageBytes(1_536, 'en-US')).toBe('1.5 kB')
+  expect(storageBytes(1_536, 'pt-PT')).toBe('1,5 kB')
+  expect(storageBytes(1024 ** 5, 'en-US')).toBe('1 PB')
 })

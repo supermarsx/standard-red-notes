@@ -1,0 +1,30 @@
+const storageUsage = {
+  storageUsageTitle: 'Storage',
+  storageUsageLabel: 'Storage usage',
+  storageUsageAccountLabel: 'Account storage usage',
+  storageUsageMeasuring: 'Measuring storage…',
+  storageUsageFailed: 'Storage usage could not be measured.',
+  storageUsageTotalCompact: 'Total:',
+  storageUsageTotal: 'Total measured storage',
+  storageUsageUnavailable: 'Unavailable',
+  storageUsagePart_items: 'Encrypted items',
+  storageUsagePart_files: 'Uploaded files',
+  storageUsagePart_revisions: 'Saved revisions',
+  storageUsageNotFullyMeasured: 'Not fully measured',
+  storageUsageNotReported: 'Not reported',
+  storageUsageRecordCount: 'Records: {{count, number}}',
+  storageUsagePartialHelp: 'The total stays unavailable until every part has been fully measured.',
+  storageUsageNotMeasured: 'Storage has not been measured.',
+  storageUsageMeasuredAt: 'Measured: {{date}}',
+  storageUsageTimeUnknown: 'Time unavailable',
+  storageUsageComplete: 'Complete',
+  storageUsagePartial: 'Partial',
+  storageUsageRead: 'Measure storage',
+  storageUsageRetry: 'Retry storage measurement',
+  storageUsageRefresh: 'Refresh storage usage',
+  storageUsageHelpTitle: 'What counts toward storage',
+  storageUsageHelpText:
+    'Encrypted items include notes and other stored item metadata. Uploaded file data and saved note revisions are counted separately. The upload quota applies only to files.',
+}
+
+export default storageUsage

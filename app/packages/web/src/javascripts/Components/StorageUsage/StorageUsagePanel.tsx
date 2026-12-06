@@ -1,8 +1,9 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { isErrorResponse, type AccountStorageUsage } from '@standardnotes/snjs'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
-import { presentStorageUsage } from './storageUsage'
+import { presentStorageUsage, storageBytes } from './storageUsage'
 
 type Queue = { active: number; pending: Array<() => void> }
 const queues = new WeakMap<WebApplication, Queue>()
@@ -49,12 +50,14 @@ const StorageUsagePanel = ({
   noteIfForbidden?: (response: { status?: number }) => void
   refreshRevision?: number
 }) => {
+  const { t, i18n } = useTranslation('settings')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const element = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(!lazy)
   const [revision, setRevision] = useState(0)
   const [snapshot, setSnapshot] = useState<{ owner?: string; subject?: string; usage: AccountStorageUsage }>()
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [failed, setFailed] = useState(false)
   const owner = application.sessions.getUser()?.uuid
   useEffect(() => {
     if (!lazy || !element.current || typeof IntersectionObserver === 'undefined') {
@@ -78,7 +81,7 @@ const StorageUsagePanel = ({
     }
     let cancelled = false
     setLoading(true)
-    setError('')
+    setFailed(false)
     void schedule(application, async () => {
       if (cancelled || application.sessions.getUser()?.uuid !== owner) {
         return undefined
@@ -94,7 +97,7 @@ const StorageUsagePanel = ({
         noteIfForbidden?.(response)
         if (isErrorResponse(response) || !response.data) {
           setSnapshot(undefined)
-          setError('Storage usage could not be measured.')
+          setFailed(true)
           return
         }
         setSnapshot({ owner, subject: userUuid, usage: response.data })
@@ -102,7 +105,7 @@ const StorageUsagePanel = ({
       .catch(() => {
         if (!cancelled) {
           setSnapshot(undefined)
-          setError('Storage usage could not be measured.')
+          setFailed(true)
         }
       })
       .finally(() => {
@@ -118,17 +121,24 @@ const StorageUsagePanel = ({
     snapshot?.owner === owner && snapshot?.subject === userUuid && snapshot?.usage
       ? presentStorageUsage(snapshot.usage)
       : undefined
+  const measuredAt = !compact && reading ? snapshot?.usage.measuredAt : undefined
+  const measuredDate =
+    measuredAt && Number.isFinite(Date.parse(measuredAt))
+      ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long', timeZone: 'UTC' }).format(
+          new Date(measuredAt),
+        )
+      : t('storageUsageTimeUnknown')
   return (
     <div
       ref={element}
-      aria-label={compact ? 'Storage usage' : 'Account storage usage'}
+      aria-label={t(compact ? 'storageUsageLabel' : 'storageUsageAccountLabel')}
       className={compact ? 'text-xs' : `border-border bg-contrast rounded-lg border p-4 ${embedded ? 'mt-3' : 'my-3'}`}
     >
-      {!compact && !embedded && <h3 className="mb-3 font-semibold">Storage</h3>}
-      {loading && <p role="status">Measuring storage…</p>}
-      {error && (
+      {!compact && !embedded && <h3 className="mb-3 font-semibold">{t('storageUsageTitle')}</h3>}
+      {loading && <p role="status">{t('storageUsageMeasuring')}</p>}
+      {failed && (
         <p role="alert" className="text-danger">
-          {error}
+          {t('storageUsageFailed')}
         </p>
       )}
       {reading && (
@@ -138,9 +148,13 @@ const StorageUsagePanel = ({
             className={compact ? '' : 'flex flex-wrap items-end justify-between gap-3'}
           >
             <span className={compact ? '' : 'text-passive-1 text-sm'}>
-              {compact ? 'Total: ' : 'Total measured storage'}
+              {compact ? `${t('storageUsageTotalCompact')} ` : t('storageUsageTotal')}
             </span>
-            <strong className={compact ? '' : 'text-2xl leading-none font-bold tabular-nums'}>{reading.total}</strong>
+            <strong className={compact ? '' : 'text-2xl leading-none font-bold tabular-nums'}>
+              {reading.totalBytes === undefined
+                ? t('storageUsageUnavailable')
+                : storageBytes(reading.totalBytes, locale)}
+            </strong>
           </div>
           <dl className={compact ? 'text-passive-1' : 'divide-border mt-4 divide-y'}>
             {reading.parts.map((part) => (
@@ -149,48 +163,45 @@ const StorageUsagePanel = ({
                 data-test-id={compact ? `admin-row-${part.key}` : undefined}
                 className={compact ? '' : 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2 text-sm'}
               >
-                <dt>{part.label}</dt>
-                <dd className={compact ? '' : 'text-right tabular-nums'}>
-                  <span className={compact ? '' : 'font-semibold'}>{part.text}</span>
+                <dt>{t(`storageUsagePart_${part.key}`)}</dt>
+                <dd className={compact ? '' : 'text-end tabular-nums'}>
+                  <span className={compact ? '' : 'font-semibold'}>
+                    {part.state === 'measured'
+                      ? storageBytes(part.bytes, locale)
+                      : t(part.state === 'partial' ? 'storageUsageNotFullyMeasured' : 'storageUsageNotReported')}
+                  </span>
                   {part.count !== undefined && !compact && (
                     <span className="text-passive-1 mt-0.5 block text-xs">
-                      {part.count.toLocaleString()} {part.count === 1 ? 'record' : 'records'}
+                      {t('storageUsageRecordCount', { count: part.count })}
                     </span>
                   )}
                 </dd>
               </div>
             ))}
           </dl>
-          {!reading.complete && (
-            <p className="text-passive-1 text-xs">
-              Some storage could not be measured. The total is unavailable until all three components are measured.
-            </p>
-          )}
+          {!reading.complete && <p className="text-passive-1 text-xs">{t('storageUsagePartialHelp')}</p>}
         </>
       )}
-      {!visible && <p className="text-passive-1">Not measured yet</p>}
+      {!visible && <p className="text-passive-1">{t('storageUsageNotMeasured')}</p>}
       <div
         className={compact ? '' : 'border-border mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3'}
       >
         {!compact && reading && (
           <p className="text-passive-1 text-xs">
-            Measured:{' '}
-            {snapshot?.usage.measuredAt && Number.isFinite(Date.parse(snapshot.usage.measuredAt))
-              ? new Date(snapshot.usage.measuredAt).toISOString().replace('T', ' ').replace('Z', ' UTC')
-              : 'Time unavailable'}
+            {t('storageUsageMeasuredAt', { date: measuredDate })}
             {' · '}
-            {reading.complete ? 'Complete' : 'Partial'}
+            {t(reading.complete ? 'storageUsageComplete' : 'storageUsagePartial')}
           </p>
         )}
         <Button
           small
-          label={
+          label={t(
             !visible
-              ? 'Read storage usage'
-              : error || reading?.complete === false
-                ? 'Retry storage measurement'
-                : 'Refresh storage usage'
-          }
+              ? 'storageUsageRead'
+              : failed || reading?.complete === false
+                ? 'storageUsageRetry'
+                : 'storageUsageRefresh',
+          )}
           disabled={loading}
           onClick={() => {
             setVisible(true)
@@ -200,11 +211,8 @@ const StorageUsagePanel = ({
       </div>
       {!compact && (
         <details className="text-passive-1 mt-3 text-xs">
-          <summary className="cursor-pointer">What counts toward storage</summary>
-          <p className="text-passive-1 mt-2 text-xs">
-            Encrypted items include notes and other stored item metadata. Uploaded file data and saved note revisions
-            are counted separately. Upload quota applies to files separately.
-          </p>
+          <summary className="cursor-pointer">{t('storageUsageHelpTitle')}</summary>
+          <p className="text-passive-1 mt-2 text-xs">{t('storageUsageHelpText')}</p>
         </details>
       )}
     </div>

@@ -44,6 +44,7 @@ import layoutExtras from './pt-PT/layoutExtras'
 import caldavDueDates from './pt-PT/caldavDueDates'
 import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
+import storageUsage from './pt-PT/storageUsage'
 import undecryptedItems from './pt-PT/undecryptedItems'
 import mermaidHighlightSettings from './pt-PT/mermaidHighlightSettings'
 import serverAccessKey from './pt-PT/serverAccessKey'
@@ -339,6 +340,7 @@ const ptPT: LocaleResource = {
     ...syncExtras,
     ...caldavDueDates,
     ...generalExtras,
+    ...storageUsage,
     ...undecryptedItems,
     ...mermaidHighlightSettings,
     ...serverAccessKey,
