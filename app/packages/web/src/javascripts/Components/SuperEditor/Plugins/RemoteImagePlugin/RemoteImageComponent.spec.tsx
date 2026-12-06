@@ -2,6 +2,7 @@
 
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import RemoteImageComponent from './RemoteImageComponent'
 import { RemoteImageNode } from './RemoteImageNode'
 
@@ -38,7 +39,12 @@ describe('RemoteImageComponent failure handling', () => {
   let container: HTMLElement
   let root: Root
 
-  beforeEach(() => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -49,7 +55,7 @@ describe('RemoteImageComponent failure handling', () => {
     container.remove()
   })
 
-  it('uses no-referrer and offers a hardened HTTPS fallback after a load failure', () => {
+  it('uses no-referrer and offers a localized HTTPS fallback after a load failure', async () => {
     act(() => {
       root.render(
         createElement(RemoteImageComponent, {
@@ -80,5 +86,10 @@ describe('RemoteImageComponent failure handling', () => {
     expect(fallback.target).toBe('_blank')
     expect(new Set(fallback.rel.split(/\s+/))).toEqual(new Set(['noopener', 'noreferrer']))
     expect(fallback.getAttribute('referrerpolicy')).toBe('no-referrer')
+    expect(container.querySelector('button')?.textContent).toBe('Retry')
+    expect(fallback.textContent).toBe('Open image in a new tab')
+    await act(() => changeLanguage('pt-PT'))
+    expect(fallback.textContent).toBe('Abrir imagem num novo separador')
+    expect(fallback.href).toBe('https://images.example.test/photo.png')
   })
 })

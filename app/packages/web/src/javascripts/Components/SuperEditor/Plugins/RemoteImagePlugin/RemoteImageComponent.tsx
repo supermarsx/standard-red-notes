@@ -7,6 +7,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { classNames, Platform } from '@standardnotes/snjs'
 import { $getNodeByKey, CLICK_COMMAND, COMMAND_PRIORITY_LOW, ElementFormatType, NodeKey } from 'lexical'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { $createFileNode } from '../EncryptedFilePlugin/Nodes/FileUtils'
 import { RemoteImageNode } from './RemoteImageNode'
 import { isIOS } from '@standardnotes/ui-services'
@@ -133,6 +134,7 @@ const RemoteImageComponent = ({
   float,
   setFloat,
 }: Props) => {
+  const { t } = useTranslation('editor')
   const application = useApplication()
   const [editor] = useLexicalComposerContext()
 
@@ -264,9 +266,7 @@ const RemoteImageComponent = ({
             data-unsafe-image-source={!isSafeSource ? 'true' : undefined}
           >
             <span className="text-passive-0">
-              {isSafeSource
-                ? 'This image could not be loaded.'
-                : 'This image points at a local file on the device it was pasted from, so it could not be loaded.'}
+              {t(isSafeSource ? 'remoteImageLoadFailed' : 'remoteImageLocalSource')}
             </span>
             <div className="flex flex-wrap items-center justify-center gap-2" data-srn-print-exclude="true">
               {isSafeSource ? (
@@ -278,7 +278,7 @@ const RemoteImageComponent = ({
                     setImageFailed(false)
                   }}
                 >
-                  Retry
+                  {t('files:attachmentListRetry')}
                 </button>
               ) : null}
               {openableRemoteUrl ? (
@@ -290,7 +290,7 @@ const RemoteImageComponent = ({
                   className="border-border hover:bg-default rounded border px-2.5 py-1.5 text-sm"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  Open image in a new tab
+                  {t('remoteImageOpenNewTab')}
                 </a>
               ) : null}
             </div>
@@ -337,12 +337,12 @@ const RemoteImageComponent = ({
             {isSaving ? (
               <>
                 <Spinner className="h-4 w-4" />
-                Saving...
+                {t('noteSaveSaving')}
               </>
             ) : (
               <>
                 <Icon type="download" />
-                Save image to Files
+                {t('remoteImageSaveToFiles')}
               </>
             )}
           </button>

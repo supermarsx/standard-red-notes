@@ -20,6 +20,7 @@
 
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import RemoteImageComponent from './RemoteImageComponent'
 import { RemoteImageNode } from './RemoteImageNode'
 
@@ -63,6 +64,7 @@ describe('RemoteImageComponent — what actually lands in <img src>', () => {
   let root: Root
 
   beforeAll(() => {
+    initializeI18n()
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: () => ({
@@ -78,7 +80,8 @@ describe('RemoteImageComponent — what actually lands in <img src>', () => {
     })
   })
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -128,7 +131,7 @@ describe('RemoteImageComponent — what actually lands in <img src>', () => {
     expect(image?.getAttribute('src')).toBe(TRANSPARENT_PNG_DATA_URL)
   })
 
-  it('emits NO <img> at all for a pasted file:/// source, so the browser is never asked to load it', () => {
+  it('emits no image for a pasted file source and updates the explanation with the locale', async () => {
     render('file:///C:/Users/me/AppData/Local/Temp/msohtmlclip1/01/clip_image001.png')
 
     // The assertion that matters: zero image elements in the rendered DOM.
@@ -144,6 +147,9 @@ describe('RemoteImageComponent — what actually lands in <img src>', () => {
     // would only re-emit the same refused request.
     expect(container.querySelector('a')).toBeNull()
     expect(container.textContent).not.toContain('Retry')
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert?.textContent).toContain('A imagem aponta para um ficheiro local')
+    expect(container.querySelector('img')).toBeNull()
   })
 
   it.each(['sn-file://3f2ae1#page=2', 'javascript:alert(1)', 'about:blank'])(

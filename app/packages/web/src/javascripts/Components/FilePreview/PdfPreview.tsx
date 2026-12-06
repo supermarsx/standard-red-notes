@@ -65,6 +65,7 @@ export const PdfPage: FunctionComponent<{
   isActiveMatchPage: boolean
   registerContainer: (pageNumber: number, el: HTMLElement | null) => void
 }> = ({ pdfjs, page, pageNumber, scale, searchQuery, matchCase, isActiveMatchPage, registerContainer }) => {
+  const { t } = useTranslation('files')
   const wrapperRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const textLayerRef = useRef<HTMLDivElement>(null)
@@ -239,7 +240,7 @@ export const PdfPage: FunctionComponent<{
               onClick={loadNow}
               type="button"
             >
-              Load PDF page {pageNumber}
+              {t('pdfLoadPage', { page: pageNumber })}
             </button>
           )}
         </div>

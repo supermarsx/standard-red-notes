@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
 import LinkedItemBubble from '@/Components/LinkedItems/LinkedItemBubble'
 import { createLinkFromItem } from '@/Utils/Items/Search/createLinkFromItem'
@@ -14,6 +15,7 @@ export type BubbleComponentProps = Readonly<{
 }>
 
 export function BubbleComponent({ itemUuid, node }: BubbleComponentProps) {
+  const { t } = useTranslation('editor')
   const application = useApplication()
   const [editor] = useLexicalComposerContext()
   const linkingController = useLinkingController()
@@ -37,7 +39,7 @@ export function BubbleComponent({ itemUuid, node }: BubbleComponentProps) {
   }, [node, editor])
 
   if (!item) {
-    return <div>Unable to find item {itemUuid}</div>
+    return <div>{t('linkedItemMissing', { id: itemUuid })}</div>
   }
 
   const link = createLinkFromItem(item, 'linked')

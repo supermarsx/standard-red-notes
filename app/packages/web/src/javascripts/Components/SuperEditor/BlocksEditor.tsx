@@ -1,6 +1,6 @@
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FocusEvent, FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin'
@@ -435,7 +435,11 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
               }
               placeholder={
                 <div className="text-passive-1 pointer-events-none absolute start-4 top-4 text-(length:--font-size)">
-                  Type <span className="bg-passive-4-opacity-variant rounded p-0.5">/</span> for commands...
+                  <Trans
+                    t={t}
+                    i18nKey="editorCommandPlaceholder"
+                    components={{ slash: <kbd className="bg-passive-4-opacity-variant rounded p-0.5" /> }}
+                  />
                 </div>
               }
               ErrorBoundary={LexicalErrorBoundary}

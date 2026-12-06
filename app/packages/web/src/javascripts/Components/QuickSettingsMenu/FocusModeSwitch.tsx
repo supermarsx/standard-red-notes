@@ -1,5 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { FunctionComponent, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { isMobileScreen } from '@/Utils'
 import { TOGGLE_FOCUS_MODE_COMMAND } from '@standardnotes/ui-services'
 import MenuSwitchButtonItem from '../Menu/MenuSwitchButtonItem'
@@ -12,6 +13,7 @@ type Props = {
 }
 
 const FocusModeSwitch: FunctionComponent<Props> = ({ application, onToggle, onClose, isEnabled }) => {
+  const { t } = useTranslation('editor')
   const toggle = useCallback(() => {
     onToggle(!isEnabled)
     onClose()
@@ -30,7 +32,7 @@ const FocusModeSwitch: FunctionComponent<Props> = ({ application, onToggle, onCl
 
   return (
     <MenuSwitchButtonItem onChange={toggle} shortcut={shortcut} checked={isEnabled}>
-      Focus Mode
+      {t('quickSettingsFocusMode')}
     </MenuSwitchButtonItem>
   )
 }

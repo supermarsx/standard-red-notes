@@ -170,6 +170,7 @@ const files = {
   // PdfPreview
   unableToRenderPdf: 'Unable to render this PDF.',
   pdfCorruptedOrProtected: 'The file may be corrupted or password-protected.',
+  pdfLoadPage: 'Load PDF page {{page, number}}',
   loadingPdf: 'Loading PDF...',
   previousPage: 'Previous page',
   pageNumber: 'Page number',

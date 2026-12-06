@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import {
@@ -24,6 +25,15 @@ const EMPTY_SCENE: ExcalidrawSceneData = { elements: [], appState: { viewBackgro
 // Heavy (@excalidraw/excalidraw) component is lazy-loaded so it's code-split out
 // of the main bundle and only fetched when a drawing is actually rendered.
 const LazyExcalidraw = lazyWithRetry(() => import('./ExcalidrawComponent'))
+
+function DrawingLoading() {
+  const { t } = useTranslation('editor')
+  return (
+    <div className="text-passive-1 my-2 p-4 text-sm" data-srn-print-exclude="true">
+      {t('drawingLoading')}
+    </div>
+  )
+}
 
 export type SerializedExcalidrawNode = Spread<{ data: string }, SerializedLexicalNode>
 
@@ -96,13 +106,7 @@ export class ExcalidrawNode extends DecoratorNode<React.JSX.Element> {
   decorate(_editor: LexicalEditor, _config: EditorConfig): React.JSX.Element {
     return (
       <ComponentErrorBoundary region="drawing">
-        <Suspense
-          fallback={
-            <div className="text-passive-1 my-2 p-4 text-sm" data-srn-print-exclude="true">
-              Loading drawing…
-            </div>
-          }
-        >
+        <Suspense fallback={<DrawingLoading />}>
           <LazyExcalidraw data={this.getSceneData()} nodeKey={this.getKey()} />
         </Suspense>
       </ComponentErrorBoundary>

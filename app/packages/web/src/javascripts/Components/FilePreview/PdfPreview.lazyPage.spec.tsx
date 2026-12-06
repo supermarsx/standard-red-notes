@@ -2,6 +2,7 @@
 
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { PdfPage } from './PdfPreview'
 
 jest.mock('@/Components/Spinner/Spinner', () => ({ __esModule: true, default: () => 'spinner' }))
@@ -17,7 +18,12 @@ describe('PdfPage viewport loading', () => {
   let page: import('pdfjs-dist').PDFPageProxy
   let pdfjs: { TextLayer: new () => { render: () => Promise<void>; cancel: () => void } }
 
-  beforeEach(() => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -86,10 +92,13 @@ describe('PdfPage viewport loading', () => {
     await render()
     expect(renderPage).not.toHaveBeenCalled()
 
+    const loadButton = container.querySelector('button')!
+    expect(loadButton.textContent).toBe('Load PDF page 1')
+    await act(() => changeLanguage('pt-PT'))
+    expect(loadButton.textContent).toBe('Carregar página 1 do PDF')
+    expect(renderPage).not.toHaveBeenCalled()
     await act(async () => {
-      Array.from(container.querySelectorAll('button'))
-        .find((button) => button.textContent === 'Load PDF page 1')
-        ?.click()
+      loadButton.click()
       await Promise.resolve()
       await Promise.resolve()
     })
