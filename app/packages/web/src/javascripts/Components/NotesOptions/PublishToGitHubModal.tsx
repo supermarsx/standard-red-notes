@@ -3,10 +3,11 @@ import { Trans, useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { observer } from 'mobx-react-lite'
 import { SNNote } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
 import type githubPublishCopy from '@/Internationalization/Resources/en/githubPublish'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import {
@@ -49,6 +50,8 @@ const publishErrorKeys = new Map<string, keyof typeof githubPublishCopy>([
   ['unprocessable', 'githubPublishUnprocessable'],
   ['invalid-input', 'githubPublishFailed'],
   ['publish-failed', 'githubPublishFailed'],
+  ['request-unconfirmed', 'githubPublishUnconfirmed'],
+  ['preparation-failed', 'githubPublishPreparationFailed'],
 ])
 
 const getFailureMessage = (t: TFunction<'notes'>, outcome: GitHubPublishError): string => {
@@ -110,10 +113,11 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
       clearRememberedToken()
     }
 
+    let outcome: GitHubPublishOutcome
     try {
       const { markdown } = await noteToMarkdown(application, note)
 
-      const outcome = await publishNoteToGitHub(application, {
+      outcome = await publishNoteToGitHub(application, {
         token: token.trim(),
         owner: parsedRepo.owner,
         repo: parsedRepo.repo,
@@ -122,22 +126,17 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
         message: message.trim(),
         content: markdown,
       })
-
-      setResult(outcome)
-
-      addToast({
-        type: outcome.ok ? ToastType.Success : ToastType.Error,
-        message: outcome.ok
-          ? i18n.t(outcome.created ? 'notes:githubPublishCreated' : 'notes:githubPublishUpdated')
-          : getFailureMessage(i18n.getFixedT(null, 'notes'), outcome),
-      })
-    } catch (error) {
-      const failure: GitHubPublishError = { ok: false, message: error instanceof Error ? error.message : String(error) }
-      setResult(failure)
-      addToast({ type: ToastType.Error, message: getFailureMessage(i18n.getFixedT(null, 'notes'), failure) })
+    } catch {
+      outcome = { ok: false, tag: 'preparation-failed' }
     } finally {
       setSubmitting(false)
     }
+    setResult(outcome)
+    addLocalizedToast({ type: outcome.ok ? ToastType.Success : ToastType.Error }, () => ({
+      message: outcome.ok
+        ? i18n.t(outcome.created ? 'notes:githubPublishCreated' : 'notes:githubPublishUpdated')
+        : getFailureMessage(i18n.getFixedT(null, 'notes'), outcome),
+    }))
   }, [application, note, parsedRepo, repo, branch, pathPrefix, effectivePath, message, token, rememberToken])
 
   return (

@@ -2875,6 +2875,8 @@
     "githubPublishConflict": "GitHub zgłosił konflikt. Gałąź mogła się zmienić. Spróbuj ponownie.",
     "githubPublishUnprocessable": "GitHub nie przetworzył żądania. Sprawdź gałąź i ścieżkę pliku.",
     "githubPublishFailed": "Nie udało się opublikować notatki w GitHubie. Spróbuj ponownie.",
+    "githubPublishUnconfirmed": "Nie udało się potwierdzić publikacji notatki w GitHubie. Sprawdź repozytorium przed ponowną próbą.",
+    "githubPublishPreparationFailed": "Nie udało się przygotować notatki do publikacji. Otwórz ją ponownie i spróbuj jeszcze raz.",
     "githubPublishHttpError": "Publikacja nie powiodła się (HTTP {{status}}).",
     "githubPublishFailureDetail": "Publikacja nie powiodła się: {{detail}}",
     "reviewNewSelectionComment": "Nowy komentarz do zaznaczenia",

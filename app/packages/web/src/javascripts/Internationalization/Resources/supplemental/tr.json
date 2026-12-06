@@ -2837,6 +2837,8 @@
     "githubPublishConflict": "GitHub bir çakışma bildirdi. Dal değişmiş olabilir. Yeniden deneyin.",
     "githubPublishUnprocessable": "GitHub isteği işleyemedi. Dalı ve dosya yolunu kontrol edin.",
     "githubPublishFailed": "Not GitHub’da yayımlanamadı. Yeniden deneyin.",
+    "githubPublishUnconfirmed": "Notun GitHub’da yayımlandığı doğrulanamadı. Yeniden denemeden önce depoyu kontrol edin.",
+    "githubPublishPreparationFailed": "Not yayımlanmaya hazırlanamadı. Notu yeniden açıp tekrar deneyin.",
     "githubPublishHttpError": "Yayımlama başarısız oldu (HTTP {{status}}).",
     "githubPublishFailureDetail": "Yayımlama başarısız oldu: {{detail}}",
     "reviewNewSelectionComment": "Seçime yeni yorum",

@@ -152,7 +152,8 @@ export async function publishNoteToGitHub(
       message: data.error?.message,
       status,
     }
-  } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : String(error) }
+  } catch {
+    // Transport failures can arrive after the server accepts the write.
+    return { ok: false, tag: 'request-unconfirmed' }
   }
 }

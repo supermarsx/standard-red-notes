@@ -3046,6 +3046,8 @@
     "githubPublishConflict": "GitHub 报告了冲突。分支可能已更改，请重试。",
     "githubPublishUnprocessable": "GitHub 无法处理请求。请检查分支和文件路径。",
     "githubPublishFailed": "无法将笔记发布到 GitHub。请重试。",
+    "githubPublishUnconfirmed": "无法确认笔记是否已发布到 GitHub。请先检查仓库，然后再重试。",
+    "githubPublishPreparationFailed": "无法准备要发布的笔记。请重新打开笔记后重试。",
     "githubPublishHttpError": "发布失败（HTTP {{status}}）。",
     "githubPublishFailureDetail": "发布失败：{{detail}}",
     "reviewNewSelectionComment": "为所选内容添加评论",

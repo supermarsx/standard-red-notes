@@ -165,9 +165,9 @@ describe('publishNoteToGitHub', () => {
     expect(result).toEqual({ ok: false, status: 500 })
   })
 
-  it('maps a thrown error to an error outcome', async () => {
+  it('marks a request without a response as unconfirmed', async () => {
     const req = jest.fn().mockRejectedValue(new Error('network down'))
     const result = await publishNoteToGitHub(makeApp(req), params)
-    expect(result).toEqual({ ok: false, message: 'network down' })
+    expect(result).toEqual({ ok: false, tag: 'request-unconfirmed' })
   })
 })

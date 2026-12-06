@@ -2837,6 +2837,8 @@
     "githubPublishConflict": "GitHub で競合が発生しました。ブランチが変更された可能性があります。再試行してください。",
     "githubPublishUnprocessable": "GitHub がリクエストを処理できませんでした。ブランチとファイルパスを確認してください。",
     "githubPublishFailed": "ノートを GitHub に公開できませんでした。再試行してください。",
+    "githubPublishUnconfirmed": "GitHub へのノートの公開を確認できませんでした。再試行する前にリポジトリを確認してください。",
+    "githubPublishPreparationFailed": "ノートを公開する準備ができませんでした。ノートを開き直して再試行してください。",
     "githubPublishHttpError": "公開に失敗しました（HTTP {{status}}）。",
     "githubPublishFailureDetail": "公開に失敗しました：{{detail}}",
     "reviewNewSelectionComment": "選択範囲に新しいコメント",

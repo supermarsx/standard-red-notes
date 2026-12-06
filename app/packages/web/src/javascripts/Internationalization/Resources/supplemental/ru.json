@@ -3084,6 +3084,8 @@
     "githubPublishConflict": "GitHub сообщил о конфликте. Возможно, ветка изменилась. Повторите попытку.",
     "githubPublishUnprocessable": "GitHub не смог обработать запрос. Проверьте ветку и путь к файлу.",
     "githubPublishFailed": "Не удалось опубликовать заметку на GitHub. Повторите попытку.",
+    "githubPublishUnconfirmed": "Не удалось подтвердить публикацию заметки на GitHub. Проверьте репозиторий перед повторной попыткой.",
+    "githubPublishPreparationFailed": "Не удалось подготовить заметку к публикации. Откройте её заново и повторите попытку.",
     "githubPublishHttpError": "Не удалось опубликовать (HTTP {{status}}).",
     "githubPublishFailureDetail": "Не удалось опубликовать: {{detail}}",
     "reviewNewSelectionComment": "Новый комментарий к выделенному",

@@ -2837,6 +2837,8 @@
     "githubPublishConflict": "GitHub meldde een conflict. Mogelijk is de branch gewijzigd. Probeer opnieuw.",
     "githubPublishUnprocessable": "GitHub kon het verzoek niet verwerken. Controleer de branch en het bestandspad.",
     "githubPublishFailed": "De notitie kon niet op GitHub worden gepubliceerd. Probeer opnieuw.",
+    "githubPublishUnconfirmed": "De publicatie van de notitie op GitHub kon niet worden bevestigd. Controleer de repository voordat je het opnieuw probeert.",
+    "githubPublishPreparationFailed": "De notitie kon niet worden voorbereid voor publicatie. Open de notitie opnieuw en probeer het nog eens.",
     "githubPublishHttpError": "Publiceren mislukt (HTTP {{status}}).",
     "githubPublishFailureDetail": "Publiceren mislukt: {{detail}}",
     "reviewNewSelectionComment": "Nieuwe opmerking bij selectie",

@@ -36,6 +36,9 @@ const githubPublish = {
   githubPublishConflict: 'GitHub reported a conflict. The branch may have changed. Try again.',
   githubPublishUnprocessable: 'GitHub could not process the request. Check the branch and file path.',
   githubPublishFailed: 'Could not publish the note to GitHub. Try again.',
+  githubPublishUnconfirmed:
+    'Could not confirm that GitHub published the note. Check the repository before trying again.',
+  githubPublishPreparationFailed: 'Could not prepare the note for publishing. Reopen the note and try again.',
   githubPublishHttpError: 'Publishing failed (HTTP {{status}}).',
   githubPublishFailureDetail: 'Publishing failed: {{detail}}',
 }

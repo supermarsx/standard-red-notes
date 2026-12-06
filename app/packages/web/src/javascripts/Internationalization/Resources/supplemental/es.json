@@ -2856,6 +2856,8 @@
     "githubPublishConflict": "GitHub informó de un conflicto. Puede que la rama haya cambiado. Vuelve a intentarlo.",
     "githubPublishUnprocessable": "GitHub no pudo procesar la solicitud. Comprueba la rama y la ruta del archivo.",
     "githubPublishFailed": "No se pudo publicar la nota en GitHub. Vuelve a intentarlo.",
+    "githubPublishUnconfirmed": "No se pudo confirmar la publicación de la nota en GitHub. Comprueba el repositorio antes de volver a intentarlo.",
+    "githubPublishPreparationFailed": "No se pudo preparar la nota para publicarla. Vuelve a abrir la nota e inténtalo de nuevo.",
     "githubPublishHttpError": "No se pudo publicar (HTTP {{status}}).",
     "githubPublishFailureDetail": "No se pudo publicar: {{detail}}",
     "reviewNewSelectionComment": "Nuevo comentario en la selección",

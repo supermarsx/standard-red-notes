@@ -3046,6 +3046,8 @@
     "githubPublishConflict": "GitHub에서 충돌이 발생했습니다. 브랜치가 변경되었을 수 있습니다. 다시 시도하세요.",
     "githubPublishUnprocessable": "GitHub에서 요청을 처리하지 못했습니다. 브랜치와 파일 경로를 확인하세요.",
     "githubPublishFailed": "GitHub에 노트를 게시하지 못했습니다. 다시 시도하세요.",
+    "githubPublishUnconfirmed": "GitHub에 노트가 게시되었는지 확인할 수 없습니다. 다시 시도하기 전에 리포지터리를 확인하세요.",
+    "githubPublishPreparationFailed": "노트를 게시할 준비를 할 수 없습니다. 노트를 다시 열고 시도하세요.",
     "githubPublishHttpError": "게시 실패 (HTTP {{status}}).",
     "githubPublishFailureDetail": "게시 실패: {{detail}}",
     "reviewNewSelectionComment": "선택 영역에 새 댓글",

@@ -2909,6 +2909,8 @@
     "githubPublishConflict": "أبلغ GitHub عن تعارض. ربما تغيّر الفرع. أعد المحاولة.",
     "githubPublishUnprocessable": "تعذّرت معالجة الطلب على GitHub. تحقق من الفرع ومسار الملف.",
     "githubPublishFailed": "تعذّر نشر الملاحظة على GitHub. أعد المحاولة.",
+    "githubPublishUnconfirmed": "تعذّر تأكيد نشر الملاحظة على GitHub. تحقّق من المستودع قبل إعادة المحاولة.",
+    "githubPublishPreparationFailed": "تعذّر إعداد الملاحظة للنشر. أعد فتح الملاحظة وحاول مرة أخرى.",
     "githubPublishHttpError": "تعذّر النشر (HTTP {{status}}).",
     "githubPublishFailureDetail": "تعذّر النشر: {{detail}}",
     "reviewNewSelectionComment": "إضافة تعليق جديد على التحديد",

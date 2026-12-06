@@ -1,7 +1,7 @@
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { NoteType, type SNNote } from '@standardnotes/snjs'
-import { addToast } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { PUBLISH_ENDPOINT } from '@/Integrations/GitHubPublish'
@@ -39,8 +39,8 @@ jest.mock('@/Components/SuperEditor/Tools/HeadlessSuperConverter', () => ({ Head
 jest.mock('@/Utils/NoteStats', () => ({ extractPlaintextFromNoteText: (text: string) => text }))
 jest.mock('@standardnotes/toast', () => ({
   ToastType: { Error: 'error', Success: 'success' },
-  addToast: jest.fn(),
 }))
+jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
 
 it('relocalizes a draft and in-flight submission while preserving the original GitHub request', async () => {
   initializeI18n()
@@ -58,6 +58,7 @@ it('relocalizes a draft and in-flight submission while preserving the original G
   const serverJsonRequest = jest
     .fn()
     .mockReturnValueOnce(request)
+    .mockRejectedValueOnce(new Error('Untranslated transport exception'))
     .mockResolvedValueOnce({ status: 200, ok: true, data: { created: true, path, contentUrl, commitUrl } })
   const application = { serverJsonRequest } as unknown as WebApplication
   const field = (name: string) => container.querySelector<HTMLInputElement>(`input[id$="-${name}"]`)!
@@ -117,7 +118,20 @@ it('relocalizes a draft and in-flight submission while preserving the original G
     })
     const failure = 'O GitHub rejeitou o token de acesso pessoal. Verifica as permissões e tenta novamente.'
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(failure)
-    expect(addToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: failure }))
+    expect(jest.mocked(addLocalizedToast).mock.calls.at(-1)?.[1]()).toEqual({ message: failure })
+
+    await act(async () => button('Publicar').click())
+    const unconfirmed =
+      'Não foi possível confirmar a publicação da nota no GitHub. Verifica o repositório antes de tentares novamente.'
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(unconfirmed)
+    const getToastCopy = jest.mocked(addLocalizedToast).mock.calls.at(-1)![1]
+    expect(getToastCopy()).toEqual({ message: unconfirmed })
+    await act(() => changeLanguage('ru'))
+    const russian =
+      'Не удалось подтвердить публикацию заметки на GitHub. Проверьте репозиторий перед повторной попыткой.'
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(russian)
+    expect(getToastCopy()).toEqual({ message: russian })
+    await act(() => changeLanguage('pt-PT'))
 
     await act(async () => button('Publicar').click())
     const result = container.querySelector('[role="status"]')!

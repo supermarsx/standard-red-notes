@@ -2875,6 +2875,8 @@
     "githubPublishConflict": "GitHub повідомив про конфлікт. Можливо, гілку було змінено. Повторіть спробу.",
     "githubPublishUnprocessable": "GitHub не зміг обробити запит. Перевірте гілку та шлях до файлу.",
     "githubPublishFailed": "Не вдалося опублікувати нотатку на GitHub. Повторіть спробу.",
+    "githubPublishUnconfirmed": "Не вдалося підтвердити публікацію нотатки на GitHub. Перевірте репозиторій, перш ніж повторити спробу.",
+    "githubPublishPreparationFailed": "Не вдалося підготувати нотатку до публікації. Відкрийте її знову та повторіть спробу.",
     "githubPublishHttpError": "Не вдалося опублікувати (HTTP {{status}}).",
     "githubPublishFailureDetail": "Не вдалося опублікувати: {{detail}}",
     "reviewNewSelectionComment": "Новий коментар до виділеного",

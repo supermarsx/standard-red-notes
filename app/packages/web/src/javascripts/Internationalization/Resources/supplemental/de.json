@@ -2837,6 +2837,8 @@
     "githubPublishConflict": "GitHub meldet einen Konflikt. Der Branch wurde möglicherweise geändert. Versuche es erneut.",
     "githubPublishUnprocessable": "GitHub konnte die Anfrage nicht verarbeiten. Prüfe den Branch und den Dateipfad.",
     "githubPublishFailed": "Die Notiz konnte nicht auf GitHub veröffentlicht werden. Versuche es erneut.",
+    "githubPublishUnconfirmed": "Die Veröffentlichung der Notiz auf GitHub konnte nicht bestätigt werden. Prüfe das Repository, bevor du es erneut versuchst.",
+    "githubPublishPreparationFailed": "Die Notiz konnte nicht für die Veröffentlichung vorbereitet werden. Öffne die Notiz erneut und versuche es noch einmal.",
     "githubPublishHttpError": "Veröffentlichung fehlgeschlagen (HTTP {{status}}).",
     "githubPublishFailureDetail": "Veröffentlichung fehlgeschlagen: {{detail}}",
     "reviewNewSelectionComment": "Neuer Kommentar zur Auswahl",

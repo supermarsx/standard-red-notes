@@ -2856,6 +2856,8 @@
     "githubPublishConflict": "GitHub a signalé un conflit. La branche a peut-être changé. Réessayez.",
     "githubPublishUnprocessable": "GitHub n’a pas pu traiter la demande. Vérifiez la branche et le chemin du fichier.",
     "githubPublishFailed": "Impossible de publier la note sur GitHub. Réessayez.",
+    "githubPublishUnconfirmed": "Impossible de confirmer la publication de la note sur GitHub. Vérifiez le dépôt avant de réessayer.",
+    "githubPublishPreparationFailed": "Impossible de préparer la note pour la publication. Rouvrez la note et réessayez.",
     "githubPublishHttpError": "Échec de la publication (HTTP {{status}}).",
     "githubPublishFailureDetail": "Échec de la publication : {{detail}}",
     "reviewNewSelectionComment": "Nouveau commentaire sur la sélection",

@@ -2857,6 +2857,8 @@
     "githubPublishConflict": "O GitHub informou um conflito. A branch pode ter mudado. Tente novamente.",
     "githubPublishUnprocessable": "O GitHub não conseguiu processar a solicitação. Confira a branch e o caminho do arquivo.",
     "githubPublishFailed": "Não foi possível publicar a nota no GitHub. Tente novamente.",
+    "githubPublishUnconfirmed": "Não foi possível confirmar a publicação da nota no GitHub. Confira o repositório antes de tentar novamente.",
+    "githubPublishPreparationFailed": "Não foi possível preparar a nota para publicação. Abra a nota novamente e tente outra vez.",
     "githubPublishHttpError": "Falha na publicação (HTTP {{status}}).",
     "githubPublishFailureDetail": "Falha na publicação: {{detail}}",
     "reviewNewSelectionComment": "Novo comentário na seleção",

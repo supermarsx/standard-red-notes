@@ -36,6 +36,10 @@ const githubPublish = {
   githubPublishConflict: 'O GitHub comunicou um conflito. O ramo pode ter mudado. Tenta novamente.',
   githubPublishUnprocessable: 'O GitHub não conseguiu processar o pedido. Verifica o ramo e o caminho do ficheiro.',
   githubPublishFailed: 'Não foi possível publicar a nota no GitHub. Tenta novamente.',
+  githubPublishUnconfirmed:
+    'Não foi possível confirmar a publicação da nota no GitHub. Verifica o repositório antes de tentares novamente.',
+  githubPublishPreparationFailed:
+    'Não foi possível preparar a nota para publicação. Volta a abrir a nota e tenta novamente.',
   githubPublishHttpError: 'A publicação falhou (HTTP {{status}}).',
   githubPublishFailureDetail: 'A publicação falhou: {{detail}}',
 }
