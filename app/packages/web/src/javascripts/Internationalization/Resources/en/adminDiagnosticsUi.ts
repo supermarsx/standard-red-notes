@@ -110,6 +110,19 @@ const adminDiagnosticsUi = {
   adminDiagLedgerHistoryEntry: 'Transition {{number}}',
   adminDiagLedgerHistoryEntryNote:
     'A recorded change in order of occurrence, with the new state, reason, socket status, and time elapsed where available.',
+  adminDiagProbeHttpResponse: 'HTTP {{status}}',
+  adminDiagProbeCapabilitiesHttp: 'The capability descriptor returned HTTP {{status}}.',
+  adminDiagProbeCapabilitiesEmpty: 'No capabilities advertised',
+  adminDiagProbeCapabilitiesEmptyDetail:
+    'The endpoint is reachable but advertises an EMPTY capability list. The client will stay on HTTP.',
+  adminDiagProbeCapabilitiesCount: 'Advertised capabilities: {{total}}',
+  adminDiagProbeCapabilitiesListed: 'The server published capabilities for the client to evaluate.',
+  adminDiagProbeTicketIssued: 'Ticket issued',
+  adminDiagProbeTicketIssuedDetail:
+    'The server issued a short-lived, single-use ticket. The check lets it expire unused.',
+  adminDiagProbeTicketDisabled: 'Ticket refused (SYNC_DISABLED)',
+  adminDiagProbeTicketDisabledDetail: 'The sync transport did not start. Check the startup conditions in this section.',
+  adminDiagProbeTicketHttp: 'The ticket request was refused with HTTP {{status}}.',
   adminDiagSyncObservationNeverProbed:
     'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
   adminDiagSyncObservationProbeFailed:

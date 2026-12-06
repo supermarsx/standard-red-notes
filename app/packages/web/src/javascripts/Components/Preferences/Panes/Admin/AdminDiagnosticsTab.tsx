@@ -1452,6 +1452,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               state: 'fail',
               result: answeredStatus(response.status),
               detail: `The capability descriptor answered ${response.status}.`,
+              resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(response.status) } },
+              detailUi: [{ key: 'adminDiagProbeCapabilitiesHttp', values: { status: String(response.status) } }],
             }
           }
 
@@ -1462,6 +1464,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               result: safeConstant('reachable, and advertises nothing'),
               detail:
                 'Reachable, but advertises an EMPTY capability list — the client will not attempt a socket at all.',
+              resultUi: { key: 'adminDiagProbeCapabilitiesEmpty' },
+              detailUi: [{ key: 'adminDiagProbeCapabilitiesEmptyDetail' }],
             }
           }
 
@@ -1475,6 +1479,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               advertised === 1 ? safeConstant('capability entry') : safeConstant('capability entries'),
             ),
             detail: `The server advertises ${advertised} ${noun}.`,
+            resultUi: { key: 'adminDiagProbeCapabilitiesCount', values: { total: String(advertised) } },
+            detailUi: [{ key: 'adminDiagProbeCapabilitiesListed' }],
           }
         } catch (error) {
           return requestThrew(error)
@@ -1494,6 +1500,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               state: 'pass',
               result: safeConstant('issued; never redeemed, and it expires on its own'),
               detail: 'A short-lived single-use ticket was issued. It is not redeemed, and expires on its own.',
+              resultUi: { key: 'adminDiagProbeTicketIssued' },
+              detailUi: [{ key: 'adminDiagProbeTicketIssuedDetail' }],
             }
           }
           if (response.data?.error?.code === 'SYNC_DISABLED') {
@@ -1502,6 +1510,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               result: safeConstant('refused: SYNC_DISABLED'),
               detail:
                 'Refused with SYNC_DISABLED — the sync lane was not composed at boot. The unmet boot conditions in this section say why.',
+              resultUi: { key: 'adminDiagProbeTicketDisabled' },
+              detailUi: [{ key: 'adminDiagProbeTicketDisabledDetail' }],
             }
           }
 
@@ -1509,6 +1519,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             state: 'fail',
             result: safeTokens(safeConstant('refused with HTTP'), safeCount(response.status)),
             detail: `The ticket request was refused with ${response.status}.`,
+            resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(response.status) } },
+            detailUi: [{ key: 'adminDiagProbeTicketHttp', values: { status: String(response.status) } }],
           }
         } catch (error) {
           return requestThrew(error)

@@ -3123,7 +3123,7 @@ describe('AdminDiagnosticsTab — Checks', () => {
 
     const websocket = await openSubtab('WebSocket')
     expect(websocket).toContain('Socket ticket')
-    expect(sectionRow('Socket ticket')[1]).toBe('refused: SYNC_DISABLED')
+    expect(sectionRow('Socket ticket')[1]).toBe('Ticket refused (SYNC_DISABLED)')
     expect(sectionRowStatus('Socket ticket')).toBe('broken')
     expect([...activePanel().querySelectorAll('button')]).toHaveLength(1)
     // The checks block leads the section.
@@ -3837,6 +3837,25 @@ describe('AdminDiagnosticsTab — running one check', () => {
     expect(capabilityCallsBefore).toBe(1)
   })
 
+  it('updates completed capability and ticket results when the administrator changes language', async () => {
+    await renderTab(makeApplication())
+    await openSubtab('Checks')
+    await clickProbe('capabilities')
+    await clickProbe('ticket')
+
+    expect(probeItem('capabilities').textContent).toContain('No capabilities advertised')
+    expect(probeItem('ticket').textContent).toContain('Ticket refused (SYNC_DISABLED)')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(probeItem('capabilities').textContent).toContain('Nenhuma capacidade anunciada')
+      expect(probeItem('capabilities').textContent).toContain('a lista de capacidades está vazia')
+      expect(probeItem('ticket').textContent).toContain('Bilhete recusado (SYNC_DISABLED)')
+      expect(probeItem('ticket').textContent).toContain('Consulte as condições de arranque')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   /**
    * *** THE MERGE, AND THE REASON IT IS NOT A REPLACE. *** Returning only the
    * fresh outcome would blank the other four, which makes "re-run one check"
@@ -3867,7 +3886,7 @@ describe('AdminDiagnosticsTab — running one check', () => {
     responses['/v1/sockets/sync/ticket'] = { status: 200, ok: true, data: {} }
     await clickProbe('ticket')
 
-    expect(probeItem('ticket').textContent).toContain('A short-lived single-use ticket was issued')
+    expect(probeItem('ticket').textContent).toContain('The server issued a short-lived, single-use ticket')
     expect(probeItem('ticket').getAttribute('data-diagnostics-probe-status')).toBe('healthy')
     // The other four survive untouched rather than reverting to "not tested".
     expect(probeItem('capabilities').textContent).toContain('advertises an EMPTY capability list')

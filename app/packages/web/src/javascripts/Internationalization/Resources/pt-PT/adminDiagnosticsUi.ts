@@ -111,6 +111,20 @@ const adminDiagnosticsUi = {
   adminDiagLedgerHistoryEntry: 'Mudança {{number}}',
   adminDiagLedgerHistoryEntryNote:
     'Mudança registada por ordem de ocorrência, com o novo estado, motivo, estado do WebSocket e tempo decorrido quando disponíveis.',
+  adminDiagProbeHttpResponse: 'HTTP {{status}}',
+  adminDiagProbeCapabilitiesHttp: 'O descritor de capacidades devolveu HTTP {{status}}.',
+  adminDiagProbeCapabilitiesEmpty: 'Nenhuma capacidade anunciada',
+  adminDiagProbeCapabilitiesEmptyDetail:
+    'É possível aceder ao ponto de acesso, mas a lista de capacidades está vazia. O cliente continuará a usar HTTP.',
+  adminDiagProbeCapabilitiesCount: 'Capacidades anunciadas: {{total}}',
+  adminDiagProbeCapabilitiesListed: 'O servidor publicou capacidades para o cliente avaliar.',
+  adminDiagProbeTicketIssued: 'Bilhete emitido',
+  adminDiagProbeTicketIssuedDetail:
+    'O servidor emitiu um bilhete de utilização única e de curta duração. O teste deixa-o expirar sem ser utilizado.',
+  adminDiagProbeTicketDisabled: 'Bilhete recusado (SYNC_DISABLED)',
+  adminDiagProbeTicketDisabledDetail:
+    'O transporte de sincronização não arrancou. Consulte as condições de arranque nesta secção.',
+  adminDiagProbeTicketHttp: 'O pedido de bilhete foi recusado com HTTP {{status}}.',
   adminDiagSyncObservationNeverProbed:
     'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
   adminDiagSyncObservationProbeFailed:
