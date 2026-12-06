@@ -3320,6 +3320,16 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "undecryptedItemsTitle": "Elemente konnten nicht entschlüsselt werden",
+    "undecryptedItemsCount": "Anzahl der Elemente, die nicht entschlüsselt werden konnten: {{count, number}}.",
+    "undecryptedItemsExportAll": "Alle exportieren",
+    "undecryptedItemsDeleteAll": "Alle löschen",
+    "undecryptedItemsDeleteConfirm": "Zu löschende Elemente: {{count, number}}. Endgültig löschen?",
+    "undecryptedItemsUnknownType": "Element vom Typ {{type}}",
+    "undecryptedItemsId": "Element-ID: {{id}}",
+    "undecryptedItemsCreated": "Erstellt: {{date}}",
+    "undecryptedItemsModified": "Zuletzt geändert: {{date}}",
+    "undecryptedItemsAttempt": "Entschlüsselung versuchen",
     "mermaidHighlightSettingsTitle": "Mermaid-Diagramme",
     "mermaidHighlightSettingsToggle": "Mermaid-Quelltext hervorheben",
     "mermaidHighlightSettingsHelp": "Verwenden Sie das App-Design, um Schlüsselwörter, Pfeile, Beschriftungen, Kommentare und <syntax>{{directive}}</syntax>-Anweisungen in Mermaid hervorzuheben. Die Option gilt für die Ansichten {{codeView}} und {{splitView}}. Deaktivieren Sie sie für Quelltext ohne Hervorhebung.",

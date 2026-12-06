@@ -3929,6 +3929,16 @@
     "linkExpired": "Истекла"
   },
   "settings": {
+    "undecryptedItemsTitle": "Не удалось расшифровать элементы",
+    "undecryptedItemsCount": "Число элементов, которые не удалось расшифровать: {{count, number}}.",
+    "undecryptedItemsExportAll": "Экспортировать все",
+    "undecryptedItemsDeleteAll": "Удалить все",
+    "undecryptedItemsDeleteConfirm": "Элементов к удалению: {{count, number}}. Удалить безвозвратно?",
+    "undecryptedItemsUnknownType": "Элемент типа {{type}}",
+    "undecryptedItemsId": "Идентификатор элемента: {{id}}",
+    "undecryptedItemsCreated": "Создано: {{date}}",
+    "undecryptedItemsModified": "Последнее изменение: {{date}}",
+    "undecryptedItemsAttempt": "Попытаться расшифровать",
     "mermaidHighlightSettingsTitle": "Диаграммы Mermaid",
     "mermaidHighlightSettingsToggle": "Подсвечивать исходный код Mermaid",
     "mermaidHighlightSettingsHelp": "Использовать тему приложения для подсветки ключевых слов, стрелок, подписей, комментариев и директив <syntax>{{directive}}</syntax> в Mermaid. Настройка действует в режимах «{{codeView}}» и «{{splitView}}». Отключите её, чтобы видеть код без подсветки.",

@@ -15,6 +15,7 @@ import documentationChrome from './documentationChrome'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
+import undecryptedItems from './undecryptedItems'
 import mermaidHighlightSettings from './mermaidHighlightSettings'
 import serverAccessKey from './serverAccessKey'
 import preferencesEditorDefaults from './preferencesEditorDefaults'
@@ -121,6 +122,7 @@ const settings = {
   ...syncExtras,
   ...caldavDueDates,
   ...generalExtras,
+  ...undecryptedItems,
   ...mermaidHighlightSettings,
   ...serverAccessKey,
   ...preferencesEditorDefaults,

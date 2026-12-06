@@ -3354,6 +3354,16 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "undecryptedItemsTitle": "No se pudieron descifrar los elementos",
+    "undecryptedItemsCount": "Elementos que no se pudieron descifrar: {{count, number}}.",
+    "undecryptedItemsExportAll": "Exportar todos",
+    "undecryptedItemsDeleteAll": "Eliminar todos",
+    "undecryptedItemsDeleteConfirm": "Elementos que se van a eliminar: {{count, number}}. ¿Eliminarlos definitivamente?",
+    "undecryptedItemsUnknownType": "Elemento de tipo {{type}}",
+    "undecryptedItemsId": "ID del elemento: {{id}}",
+    "undecryptedItemsCreated": "Creación: {{date}}",
+    "undecryptedItemsModified": "Última modificación: {{date}}",
+    "undecryptedItemsAttempt": "Intentar descifrar",
     "mermaidHighlightSettingsTitle": "Diagramas Mermaid",
     "mermaidHighlightSettingsToggle": "Resaltar el código Mermaid",
     "mermaidHighlightSettingsHelp": "Usa el tema de la aplicación para resaltar palabras clave, flechas, etiquetas, comentarios y directivas <syntax>{{directive}}</syntax> de Mermaid. Esto afecta a las vistas {{codeView}} y {{splitView}}. Desactiva esta opción para ver el código sin resaltado.",

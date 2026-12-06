@@ -3220,6 +3220,16 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "undecryptedItemsTitle": "Não foi possível descriptografar itens",
+    "undecryptedItemsCount": "Itens que não puderam ser descriptografados: {{count, number}}.",
+    "undecryptedItemsExportAll": "Exportar todos",
+    "undecryptedItemsDeleteAll": "Excluir todos",
+    "undecryptedItemsDeleteConfirm": "Itens a excluir: {{count, number}}. Excluir permanentemente?",
+    "undecryptedItemsUnknownType": "Item do tipo {{type}}",
+    "undecryptedItemsId": "ID do item: {{id}}",
+    "undecryptedItemsCreated": "Criação: {{date}}",
+    "undecryptedItemsModified": "Última modificação: {{date}}",
+    "undecryptedItemsAttempt": "Tentar descriptografar",
     "mermaidHighlightSettingsTitle": "Diagramas Mermaid",
     "mermaidHighlightSettingsToggle": "Destacar código-fonte Mermaid",
     "mermaidHighlightSettingsHelp": "Use o tema do aplicativo para destacar palavras-chave, setas, rótulos, comentários e diretivas <syntax>{{directive}}</syntax> do Mermaid. Isso afeta as visualizações {{codeView}} e {{splitView}}. Desative para ver o código como texto simples.",

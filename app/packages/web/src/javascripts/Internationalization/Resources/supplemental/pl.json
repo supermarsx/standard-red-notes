@@ -3388,6 +3388,16 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "undecryptedItemsTitle": "Nie można odszyfrować elementów",
+    "undecryptedItemsCount": "Liczba elementów, których nie udało się odszyfrować: {{count, number}}.",
+    "undecryptedItemsExportAll": "Eksportuj wszystko",
+    "undecryptedItemsDeleteAll": "Usuń wszystko",
+    "undecryptedItemsDeleteConfirm": "Liczba elementów do usunięcia: {{count, number}}. Usunąć trwale?",
+    "undecryptedItemsUnknownType": "Element typu {{type}}",
+    "undecryptedItemsId": "Identyfikator elementu: {{id}}",
+    "undecryptedItemsCreated": "Utworzono: {{date}}",
+    "undecryptedItemsModified": "Ostatnia modyfikacja: {{date}}",
+    "undecryptedItemsAttempt": "Spróbuj odszyfrować",
     "mermaidHighlightSettingsTitle": "Diagramy Mermaid",
     "mermaidHighlightSettingsToggle": "Podświetlaj kod źródłowy Mermaid",
     "mermaidHighlightSettingsHelp": "Użyj motywu aplikacji do wyróżnienia słów kluczowych, strzałek, etykiet, komentarzy i dyrektyw <syntax>{{directive}}</syntax> w Mermaid. Dotyczy to widoków {{codeView}} i {{splitView}}. Wyłącz opcję, aby widzieć kod bez podświetlenia.",

@@ -3451,6 +3451,16 @@
     "linkExpired": "منتهي الصلاحية"
   },
   "settings": {
+    "undecryptedItemsTitle": "تعذّر فك تشفير بعض العناصر",
+    "undecryptedItemsCount": "عدد العناصر التي تعذّر فك تشفيرها: {{count, number}}.",
+    "undecryptedItemsExportAll": "تصدير الكل",
+    "undecryptedItemsDeleteAll": "حذف الكل",
+    "undecryptedItemsDeleteConfirm": "عدد العناصر المراد حذفها: {{count, number}}. هل تريد حذفها نهائيًا؟",
+    "undecryptedItemsUnknownType": "عنصر من النوع {{type}}",
+    "undecryptedItemsId": "معرّف العنصر: {{id}}",
+    "undecryptedItemsCreated": "تاريخ الإنشاء: {{date}}",
+    "undecryptedItemsModified": "آخر تعديل: {{date}}",
+    "undecryptedItemsAttempt": "محاولة فك التشفير",
     "mermaidHighlightSettingsTitle": "مخططات Mermaid",
     "mermaidHighlightSettingsToggle": "تمييز شفرة Mermaid المصدرية",
     "mermaidHighlightSettingsHelp": "استخدم سمة التطبيق لتمييز الكلمات المفتاحية والأسهم والتسميات والتعليقات وتوجيهات <syntax>{{directive}}</syntax> في Mermaid. يؤثر الإعداد في العرضين «{{codeView}}» و«{{splitView}}». عطّله لعرض الشفرة بلا تمييز.",

@@ -3354,6 +3354,16 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "undecryptedItemsTitle": "Impossible de déchiffrer des éléments",
+    "undecryptedItemsCount": "Éléments qui n’ont pas pu être déchiffrés : {{count, number}}.",
+    "undecryptedItemsExportAll": "Tout exporter",
+    "undecryptedItemsDeleteAll": "Tout supprimer",
+    "undecryptedItemsDeleteConfirm": "Éléments à supprimer : {{count, number}}. Les supprimer définitivement ?",
+    "undecryptedItemsUnknownType": "Élément de type {{type}}",
+    "undecryptedItemsId": "Identifiant de l’élément : {{id}}",
+    "undecryptedItemsCreated": "Création : {{date}}",
+    "undecryptedItemsModified": "Dernière modification : {{date}}",
+    "undecryptedItemsAttempt": "Tenter le déchiffrement",
     "mermaidHighlightSettingsTitle": "Diagrammes Mermaid",
     "mermaidHighlightSettingsToggle": "Colorer le code source Mermaid",
     "mermaidHighlightSettingsHelp": "Utilisez le thème de l’application pour distinguer les mots-clés, flèches, libellés, commentaires et directives <syntax>{{directive}}</syntax> de Mermaid. Cela concerne les vues {{codeView}} et {{splitView}}. Désactivez cette option pour afficher le code sans coloration.",

@@ -3320,6 +3320,16 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "undecryptedItemsTitle": "Items konden niet worden ontsleuteld",
+    "undecryptedItemsCount": "Aantal items dat niet kon worden ontsleuteld: {{count, number}}.",
+    "undecryptedItemsExportAll": "Alles exporteren",
+    "undecryptedItemsDeleteAll": "Alles verwijderen",
+    "undecryptedItemsDeleteConfirm": "Te verwijderen items: {{count, number}}. Definitief verwijderen?",
+    "undecryptedItemsUnknownType": "Item van type {{type}}",
+    "undecryptedItemsId": "Item-ID: {{id}}",
+    "undecryptedItemsCreated": "Aangemaakt: {{date}}",
+    "undecryptedItemsModified": "Laatst gewijzigd: {{date}}",
+    "undecryptedItemsAttempt": "Proberen te ontsleutelen",
     "mermaidHighlightSettingsTitle": "Mermaid-diagrammen",
     "mermaidHighlightSettingsToggle": "Mermaid-broncode markeren",
     "mermaidHighlightSettingsHelp": "Gebruik het app-thema om trefwoorden, pijlen, labels, opmerkingen en <syntax>{{directive}}</syntax>-instructies in Mermaid te markeren. Dit geldt voor de weergaven {{codeView}} en {{splitView}}. Schakel dit uit voor broncode zonder markering.",

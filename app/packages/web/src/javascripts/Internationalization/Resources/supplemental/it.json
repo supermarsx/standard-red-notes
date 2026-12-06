@@ -3354,6 +3354,16 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "undecryptedItemsTitle": "Impossibile decifrare gli elementi",
+    "undecryptedItemsCount": "Elementi che non è stato possibile decifrare: {{count, number}}.",
+    "undecryptedItemsExportAll": "Esporta tutti",
+    "undecryptedItemsDeleteAll": "Elimina tutti",
+    "undecryptedItemsDeleteConfirm": "Elementi da eliminare: {{count, number}}. Eliminarli definitivamente?",
+    "undecryptedItemsUnknownType": "Elemento di tipo {{type}}",
+    "undecryptedItemsId": "ID elemento: {{id}}",
+    "undecryptedItemsCreated": "Creazione: {{date}}",
+    "undecryptedItemsModified": "Ultima modifica: {{date}}",
+    "undecryptedItemsAttempt": "Prova a decifrare",
     "mermaidHighlightSettingsTitle": "Diagrammi Mermaid",
     "mermaidHighlightSettingsToggle": "Evidenzia il codice sorgente Mermaid",
     "mermaidHighlightSettingsHelp": "Usa il tema dell’app per evidenziare parole chiave, frecce, etichette, commenti e direttive <syntax>{{directive}}</syntax> di Mermaid. Si applica alle viste {{codeView}} e {{splitView}}. Disattiva l’opzione per vedere il codice senza evidenziazione.",

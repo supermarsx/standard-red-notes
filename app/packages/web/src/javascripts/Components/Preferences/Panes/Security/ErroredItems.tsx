@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite'
-import { Fragment, FunctionComponent, useEffect, useState } from 'react'
+import { Fragment, FunctionComponent, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Text, Title, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import { ButtonType, ClientDisplayableError, ContentType, EncryptedItemInterface } from '@standardnotes/snjs'
 import Button from '@/Components/Button/Button'
@@ -8,10 +9,16 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import { ErrorCircle } from '@/Components/UIElements/ErrorCircle'
 import { useApplication } from '@/Components/ApplicationProvider'
+import { storageNamespaces, translatedContentTypeLabel } from '../Storage/storageDisplay'
 
 const ErroredItems: FunctionComponent = () => {
   const application = useApplication()
+  const { t, i18n } = useTranslation(storageNamespaces)
   const [erroredItems, setErroredItems] = useState(application.items.invalidNonVaultedItems)
+  const dateFormat = useMemo(
+    () => new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium' }),
+    [i18n.resolvedLanguage],
+  )
 
   useEffect(() => {
     return application.items.streamItems(ContentType.TYPES.Any, () => {
@@ -19,17 +26,8 @@ const ErroredItems: FunctionComponent = () => {
     })
   }, [application])
 
-  const getContentTypeDisplay = (item: EncryptedItemInterface): string => {
-    const contentTypeOrError = ContentType.create(item.content_type)
-    let display = null
-    if (!contentTypeOrError.isFailed()) {
-      display = contentTypeOrError.getValue().getDisplayName()
-    }
-    if (display) {
-      return `${display[0].toUpperCase()}${display.slice(1)}`
-    } else {
-      return `Item of type ${item.content_type}`
-    }
+  const displayDate = (date: Date | undefined) => {
+    return date && Number.isFinite(date.getTime()) ? dateFormat.format(date) : '—'
   }
 
   const deleteItem = async (item: EncryptedItemInterface): Promise<void> => {
@@ -38,9 +36,9 @@ const ErroredItems: FunctionComponent = () => {
 
   const deleteItems = async (items: EncryptedItemInterface[]): Promise<void> => {
     const confirmed = await application.alerts.confirm(
-      `Are you sure you want to permanently delete ${items.length} item(s)?`,
+      t('undecryptedItemsDeleteConfirm', { count: items.length }),
       undefined,
-      'Delete',
+      t('common:delete'),
       ButtonType.Danger,
     )
     if (!confirmed) {
@@ -75,13 +73,13 @@ const ErroredItems: FunctionComponent = () => {
       <PreferencesSegment>
         <Title className="flex flex-row items-center gap-2">
           <ErrorCircle />
-          Error decrypting items
+          {t('undecryptedItemsTitle')}
         </Title>
-        <Text>{`${erroredItems.length} items are errored and could not be decrypted.`}</Text>
+        <Text>{t('undecryptedItemsCount', { count: erroredItems.length })}</Text>
         <div className="flex">
           <Button
             className="mt-3 mr-2 min-w-20"
-            label="Export all"
+            label={t('undecryptedItemsExportAll')}
             onClick={() => {
               void application.archiveService.downloadEncryptedItems(erroredItems)
             }}
@@ -89,7 +87,7 @@ const ErroredItems: FunctionComponent = () => {
           <Button
             className="mt-3 mr-2 min-w-20"
             colorStyle="danger"
-            label="Delete all"
+            label={t('undecryptedItemsDeleteAll')}
             onClick={() => {
               void deleteItems(erroredItems)
             }}
@@ -102,20 +100,24 @@ const ErroredItems: FunctionComponent = () => {
             <Fragment key={item.uuid}>
               <div className="flex items-center justify-between">
                 <div className="flex flex-col">
-                  <Subtitle>{`${getContentTypeDisplay(item)} created on ${item.createdAtString}`}</Subtitle>
-                  <Text>Item ID: {item.uuid}</Text>
-                  <Text>Last Modified: {item.updatedAtString}</Text>
+                  <Subtitle>
+                    {translatedContentTypeLabel(item.content_type, t) ??
+                      t('undecryptedItemsUnknownType', { type: item.content_type })}
+                  </Subtitle>
+                  <Text>{t('undecryptedItemsId', { id: item.uuid })}</Text>
+                  <Text>{t('undecryptedItemsCreated', { date: displayDate(item.created_at) })}</Text>
+                  <Text>{t('undecryptedItemsModified', { date: displayDate(item.serverUpdatedAt) })}</Text>
                   <div className="flex">
                     <Button
                       className="mt-3 mr-2 min-w-20"
-                      label="Attempt decryption"
+                      label={t('undecryptedItemsAttempt')}
                       onClick={() => {
                         attemptDecryption(item)
                       }}
                     />
                     <Button
                       className="mt-3 mr-2 min-w-20"
-                      label="Export"
+                      label={t('common:export')}
                       onClick={() => {
                         void application.archiveService.downloadEncryptedItem(item)
                       }}
@@ -123,7 +125,7 @@ const ErroredItems: FunctionComponent = () => {
                     <Button
                       className="mt-3 mr-2 min-w-20"
                       colorStyle="danger"
-                      label="Delete"
+                      label={t('common:delete')}
                       onClick={() => {
                         void deleteItem(item)
                       }}

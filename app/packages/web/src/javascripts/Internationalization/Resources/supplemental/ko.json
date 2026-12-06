@@ -3855,6 +3855,16 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "undecryptedItemsTitle": "항목을 복호화할 수 없음",
+    "undecryptedItemsCount": "복호화할 수 없는 항목: {{count, number}}개.",
+    "undecryptedItemsExportAll": "모두 내보내기",
+    "undecryptedItemsDeleteAll": "모두 삭제",
+    "undecryptedItemsDeleteConfirm": "삭제할 항목은 {{count, number}}개입니다. 영구 삭제하시겠어요?",
+    "undecryptedItemsUnknownType": "{{type}} 유형 항목",
+    "undecryptedItemsId": "항목 ID: {{id}}",
+    "undecryptedItemsCreated": "생성일: {{date}}",
+    "undecryptedItemsModified": "마지막 수정일: {{date}}",
+    "undecryptedItemsAttempt": "복호화 시도",
     "mermaidHighlightSettingsTitle": "Mermaid 다이어그램",
     "mermaidHighlightSettingsToggle": "Mermaid 소스 구문 강조",
     "mermaidHighlightSettingsHelp": "앱 테마를 사용해 Mermaid의 키워드, 화살표, 레이블, 주석 및 <syntax>{{directive}}</syntax> 지시문을 강조합니다. 이 설정은 ‘{{codeView}}’ 및 ‘{{splitView}}’ 보기에 적용됩니다. 끄면 소스 코드에 강조 표시가 적용되지 않습니다.",

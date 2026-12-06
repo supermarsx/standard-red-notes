@@ -3323,6 +3323,16 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "undecryptedItemsTitle": "項目を復号できません",
+    "undecryptedItemsCount": "復号できなかった項目数：{{count, number}} 件。",
+    "undecryptedItemsExportAll": "すべてエクスポート",
+    "undecryptedItemsDeleteAll": "すべて削除",
+    "undecryptedItemsDeleteConfirm": "削除対象：{{count, number}} 件。完全に削除しますか？",
+    "undecryptedItemsUnknownType": "種類が {{type}} の項目",
+    "undecryptedItemsId": "項目 ID：{{id}}",
+    "undecryptedItemsCreated": "作成日：{{date}}",
+    "undecryptedItemsModified": "最終更新日：{{date}}",
+    "undecryptedItemsAttempt": "復号を試す",
     "mermaidHighlightSettingsTitle": "Mermaid 図",
     "mermaidHighlightSettingsToggle": "Mermaid のソースを強調表示",
     "mermaidHighlightSettingsHelp": "アプリのテーマを使い、Mermaid のキーワード、矢印、ラベル、コメント、<syntax>{{directive}}</syntax> ディレクティブを強調表示します。「{{codeView}}」と「{{splitView}}」の表示に適用されます。オフにすると、ソースを強調せずに表示します。",

@@ -3320,6 +3320,16 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "undecryptedItemsTitle": "Öğelerin şifresi çözülemedi",
+    "undecryptedItemsCount": "Şifresi çözülemeyen öğe sayısı: {{count, number}}.",
+    "undecryptedItemsExportAll": "Tümünü dışa aktar",
+    "undecryptedItemsDeleteAll": "Tümünü sil",
+    "undecryptedItemsDeleteConfirm": "Silinecek öğe sayısı: {{count, number}}. Kalıcı olarak silinsin mi?",
+    "undecryptedItemsUnknownType": "{{type}} türünde öğe",
+    "undecryptedItemsId": "Öğe kimliği: {{id}}",
+    "undecryptedItemsCreated": "Oluşturulma: {{date}}",
+    "undecryptedItemsModified": "Son değiştirilme: {{date}}",
+    "undecryptedItemsAttempt": "Şifreyi çözmeyi dene",
     "mermaidHighlightSettingsTitle": "Mermaid diyagramları",
     "mermaidHighlightSettingsToggle": "Mermaid kaynak kodunu vurgula",
     "mermaidHighlightSettingsHelp": "Mermaid anahtar sözcüklerini, oklarını, etiketlerini, yorumlarını ve <syntax>{{directive}}</syntax> yönergelerini uygulama temasıyla vurgula. Bu ayar {{codeView}} ve {{splitView}} görünümlerini etkiler. Kaynak kodu vurgusuz görmek için kapatın.",

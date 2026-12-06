@@ -3855,6 +3855,16 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "undecryptedItemsTitle": "无法解密项目",
+    "undecryptedItemsCount": "无法解密的项目数：{{count, number}}。",
+    "undecryptedItemsExportAll": "全部导出",
+    "undecryptedItemsDeleteAll": "全部删除",
+    "undecryptedItemsDeleteConfirm": "将删除 {{count, number}} 个项目。要永久删除吗？",
+    "undecryptedItemsUnknownType": "类型为 {{type}} 的项目",
+    "undecryptedItemsId": "项目 ID：{{id}}",
+    "undecryptedItemsCreated": "创建时间：{{date}}",
+    "undecryptedItemsModified": "最后修改：{{date}}",
+    "undecryptedItemsAttempt": "尝试解密",
     "mermaidHighlightSettingsTitle": "Mermaid 图表",
     "mermaidHighlightSettingsToggle": "高亮 Mermaid 源代码",
     "mermaidHighlightSettingsHelp": "使用应用主题高亮 Mermaid 的关键字、箭头、标签、注释和 <syntax>{{directive}}</syntax> 指令。此设置影响“{{codeView}}”和“{{splitView}}”视图。关闭后源代码将不再高亮。",
