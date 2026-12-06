@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -19,6 +20,7 @@ import {
   formatZoneOffsetLabel,
   getSupportedTimeZones,
   isValidTimeZone,
+  localizedTimeZoneName,
   timeZoneDisplayLabel,
 } from '@/Timezone/timezone'
 import { getConfiguredTimeZone as getAppConfiguredTimeZone } from '@/Timezone/timezoneService'
@@ -109,6 +111,8 @@ function clone(data: ClockData): ClockData {
 function ClockComponent({ data, nodeKey }: { data: ClockData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
   const application = useApplication()
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const [now, setNow] = useState<Date>(() => new Date())
 
   // Live tick. Interval cleared on unmount / when cadence changes.
@@ -138,7 +142,33 @@ function ClockComponent({ data, nodeKey }: { data: ClockData; nodeKey: NodeKey }
     [editor, nodeKey],
   )
 
-  const zones = getSupportedTimeZones()
+  const describeZone = useCallback(
+    (zone: string) => {
+      const label = timeZoneDisplayLabel(zone)
+      const name = localizedTimeZoneName(zone, locale)
+      return name && name !== label ? t('clockZoneWithName', { name, zone: label }) : label
+    },
+    [locale, t],
+  )
+  const choices = useMemo(() => {
+    const zones = data.worldClock ? [] : getSupportedTimeZones()
+    return {
+      zones: new Set(zones),
+      options: zones.map((zone) => (
+        <option key={zone} value={zone}>
+          {describeZone(zone)}
+        </option>
+      )),
+    }
+  }, [data.worldClock, describeZone])
+  const labels = useMemo(
+    () => ({
+      configured: describeZone(configuredZone),
+      effective: describeZone(effectiveZone),
+      world: data.worldClock ? data.worldZones.map(describeZone) : [],
+    }),
+    [configuredZone, effectiveZone, data.worldClock, data.worldZones, describeZone],
+  )
 
   return (
     <div
@@ -147,15 +177,14 @@ function ClockComponent({ data, nodeKey }: { data: ClockData; nodeKey: NodeKey }
       data-super-widget-layout="compact"
     >
       <div className="border-border text-passive-1 flex items-center justify-between gap-2 border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Clock</span>
+        <span className="font-semibold">{t('blockClock')}</span>
         <label className="flex items-center gap-1" data-srn-print-exclude="true">
           <input
             type="checkbox"
             checked={data.worldClock}
-            aria-label="World clock mode"
             onChange={(e) => mutate((d) => (d.worldClock = e.target.checked))}
           />
-          World clock
+          {t('clockWorldMode')}
         </label>
       </div>
 
@@ -165,11 +194,11 @@ function ClockComponent({ data, nodeKey }: { data: ClockData; nodeKey: NodeKey }
             {data.worldZones.map((zone, index) => (
               <li key={`${zone}-${index}`} className="flex items-baseline justify-between gap-3">
                 <span className="text-foreground text-sm">
-                  {timeZoneDisplayLabel(zone)}
-                  <span className="text-passive-1 ml-1 text-xs">{formatZoneOffsetLabel(now, zone)}</span>
+                  {labels.world[index]}
+                  <span className="text-passive-1 ms-1 text-xs">{formatZoneOffsetLabel(now, zone, locale)}</span>
                 </span>
                 <span className="text-foreground font-mono text-base">
-                  {formatTimeInZone(now, zone, formatOptions)}
+                  {formatTimeInZone(now, zone, formatOptions, locale)}
                 </span>
               </li>
             ))}
@@ -177,12 +206,13 @@ function ClockComponent({ data, nodeKey }: { data: ClockData; nodeKey: NodeKey }
         ) : (
           <div className="flex flex-col items-center">
             <div className="text-foreground font-mono text-3xl">
-              {formatTimeInZone(now, effectiveZone, formatOptions)}
+              {formatTimeInZone(now, effectiveZone, formatOptions, locale)}
             </div>
-            {data.showDate && <div className="text-passive-1 mt-1 text-sm">{formatDateInZone(now, effectiveZone)}</div>}
+            {data.showDate && (
+              <div className="text-passive-1 mt-1 text-sm">{formatDateInZone(now, effectiveZone, locale)}</div>
+            )}
             <div className="text-passive-1 mt-1 text-xs">
-              {timeZoneDisplayLabel(effectiveZone)}
-              {data.timeZone === '' ? ' (configured)' : ''}
+              {data.timeZone === '' ? t('clockFollowingZone', { zone: labels.effective }) : labels.effective}
             </div>
           </div>
         )}
@@ -193,22 +223,16 @@ function ClockComponent({ data, nodeKey }: { data: ClockData; nodeKey: NodeKey }
         data-srn-print-exclude="true"
       >
         <label className="flex items-center gap-1">
-          <input
-            type="checkbox"
-            checked={data.hour24}
-            aria-label="24-hour time"
-            onChange={(e) => mutate((d) => (d.hour24 = e.target.checked))}
-          />
-          24-hour
+          <input type="checkbox" checked={data.hour24} onChange={(e) => mutate((d) => (d.hour24 = e.target.checked))} />
+          {t('clock24HourTime')}
         </label>
         <label className="flex items-center gap-1">
           <input
             type="checkbox"
             checked={data.showSeconds}
-            aria-label="Show seconds"
             onChange={(e) => mutate((d) => (d.showSeconds = e.target.checked))}
           />
-          Seconds
+          {t('clockShowSeconds')}
         </label>
         {!data.worldClock && (
           <>
@@ -216,25 +240,22 @@ function ClockComponent({ data, nodeKey }: { data: ClockData; nodeKey: NodeKey }
               <input
                 type="checkbox"
                 checked={data.showDate}
-                aria-label="Show date"
                 onChange={(e) => mutate((d) => (d.showDate = e.target.checked))}
               />
-              Date
+              {t('clockShowDate')}
             </label>
             <label className="flex items-center gap-1">
-              Timezone
+              {t('settings:timezone')}
               <select
                 className="border-border bg-default text-foreground rounded border px-1 py-0.5"
                 value={data.timeZone}
-                aria-label="Clock timezone"
                 onChange={(e) => mutate((d) => (d.timeZone = e.target.value))}
               >
-                <option value="">Configured ({timeZoneDisplayLabel(configuredZone)})</option>
-                {zones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {timeZoneDisplayLabel(zone)}
-                  </option>
-                ))}
+                <option value="">{t('clockConfiguredZone', { zone: labels.configured })}</option>
+                {data.timeZone && !choices.zones.has(data.timeZone) && (
+                  <option value={data.timeZone}>{labels.effective}</option>
+                )}
+                {choices.options}
               </select>
             </label>
           </>

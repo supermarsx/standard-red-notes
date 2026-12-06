@@ -177,6 +177,7 @@ export function formatTimeInZone(
   instant: Date,
   timeZone: string,
   options: ClockFormatOptions = DEFAULT_CLOCK_FORMAT_OPTIONS,
+  locale?: string,
 ): string {
   const zone = isValidTimeZone(timeZone) ? timeZone : getSystemTimeZone()
   const formatOptions: Intl.DateTimeFormatOptions = {
@@ -189,9 +190,9 @@ export function formatTimeInZone(
     formatOptions.second = '2-digit'
   }
   try {
-    return new Intl.DateTimeFormat(undefined, formatOptions).format(instant)
+    return new Intl.DateTimeFormat(locale, formatOptions).format(instant)
   } catch {
-    return new Intl.DateTimeFormat(undefined, { ...formatOptions, timeZone: undefined }).format(instant)
+    return new Intl.DateTimeFormat(undefined, formatOptions).format(instant)
   }
 }
 
@@ -199,7 +200,7 @@ export function formatTimeInZone(
  * Format the date portion of `instant` in `timeZone` (e.g. "Mon, Jun 21, 2026").
  * Falls back to the system zone if `timeZone` is invalid. Never throws.
  */
-export function formatDateInZone(instant: Date, timeZone: string): string {
+export function formatDateInZone(instant: Date, timeZone: string, locale?: string): string {
   const zone = isValidTimeZone(timeZone) ? timeZone : getSystemTimeZone()
   const formatOptions: Intl.DateTimeFormatOptions = {
     timeZone: zone,
@@ -209,9 +210,9 @@ export function formatDateInZone(instant: Date, timeZone: string): string {
     day: 'numeric',
   }
   try {
-    return new Intl.DateTimeFormat(undefined, formatOptions).format(instant)
+    return new Intl.DateTimeFormat(locale, formatOptions).format(instant)
   } catch {
-    return new Intl.DateTimeFormat(undefined, { ...formatOptions, timeZone: undefined }).format(instant)
+    return new Intl.DateTimeFormat(undefined, formatOptions).format(instant)
   }
 }
 
@@ -219,10 +220,10 @@ export function formatDateInZone(instant: Date, timeZone: string): string {
  * A short UTC-offset label for a zone at a given instant (e.g. "GMT+9"), used in
  * the world-clock list. Returns "" if it can't be computed. Never throws.
  */
-export function formatZoneOffsetLabel(instant: Date, timeZone: string): string {
+export function formatZoneOffsetLabel(instant: Date, timeZone: string, locale = 'en-US'): string {
   const zone = isValidTimeZone(timeZone) ? timeZone : getSystemTimeZone()
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
+    const parts = new Intl.DateTimeFormat(locale, {
       timeZone: zone,
       timeZoneName: 'shortOffset',
       hour: '2-digit',
@@ -231,6 +232,17 @@ export function formatZoneOffsetLabel(instant: Date, timeZone: string): string {
     return tzPart ? tzPart.value : ''
   } catch {
     return ''
+  }
+}
+
+/** A localized zone name when the runtime provides one. */
+export function localizedTimeZoneName(timeZone: string, locale?: string): string | undefined {
+  try {
+    return new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'longGeneric' })
+      .formatToParts()
+      .find((part) => part.type === 'timeZoneName')?.value
+  } catch {
+    return undefined
   }
 }
 
