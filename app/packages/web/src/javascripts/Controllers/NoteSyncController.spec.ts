@@ -95,6 +95,57 @@ describe('NoteSyncController save cancellation', () => {
     expect(sync.sync).not.toHaveBeenCalled()
   })
 
+  it.each([false, true])('checks matching content again after an older write (revert: %s)', async (revert) => {
+    let finishFirstMutation!: () => void
+    const firstMutation = new Promise<SNNote>((resolve) => {
+      finishFirstMutation = () => resolve(item)
+    })
+    mutator.changeItem.mockReturnValueOnce(firstMutation)
+    sync.sync.mockImplementation(async (options) => options?.onPresyncSave?.())
+    const originalText = item.text
+    const updated = { ...item, text: 'edited', dirty: true } as SNNote
+    const firstSave = controller.saveAndAwaitLocalPropagation({ text: updated.text, isUserModified: true })
+    await jest.runOnlyPendingTimersAsync()
+
+    if (!revert) {
+      items.findItem.mockReturnValue(updated)
+    }
+    const replay = controller.saveAndAwaitLocalPropagation({
+      text: revert ? originalText : updated.text,
+      isUserModified: true,
+    })
+    await jest.runOnlyPendingTimersAsync()
+    expect(mutator.changeItem).toHaveBeenCalledTimes(1)
+
+    items.findItem.mockReturnValue(updated)
+    finishFirstMutation()
+    await Promise.all([firstSave, replay])
+    expect(mutator.changeItem).toHaveBeenCalledTimes(revert ? 2 : 1)
+  })
+
+  it('preserves a waiting body revert when a title edit arrives separately', async () => {
+    let finishFirstMutation!: () => void
+    const updated = { ...item, text: 'edited', dirty: true } as SNNote
+    mutator.changeItem.mockReturnValueOnce(
+      new Promise<SNNote>((resolve) => {
+        finishFirstMutation = () => resolve(updated)
+      }),
+    )
+    sync.sync.mockImplementation(async (options) => options?.onPresyncSave?.())
+    const firstSave = controller.saveAndAwaitLocalPropagation({ text: updated.text, isUserModified: true })
+    await jest.runOnlyPendingTimersAsync()
+    const revert = controller.saveAndAwaitLocalPropagation({ text: item.text, isUserModified: true })
+    await jest.runOnlyPendingTimersAsync()
+
+    const rename = controller.saveAndAwaitLocalPropagation({ title: 'Renamed', isUserModified: true })
+    await jest.runOnlyPendingTimersAsync()
+    items.findItem.mockReturnValue({ ...updated, title: 'Renamed' } as SNNote)
+    finishFirstMutation()
+    await Promise.all([firstSave, revert, rename])
+
+    expect(mutator.changeItem).toHaveBeenCalledTimes(3)
+  })
+
   it('continues saving a requested metadata mutation even with an unchanged title', async () => {
     const completion = controller.saveAndAwaitLocalPropagation({
       title: 'Same title',

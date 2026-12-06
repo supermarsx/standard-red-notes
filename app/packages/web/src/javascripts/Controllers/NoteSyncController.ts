@@ -49,6 +49,7 @@ export type NoteSaveFunctionParams = {
 type SaveOperation = {
   completion: ReturnType<typeof Deferred<void>>
   timeout?: ReturnType<typeof setTimeout>
+  mutating?: boolean
 }
 
 type StrictSaveDrain = {
@@ -80,6 +81,8 @@ export class NoteSyncController {
   private statusChangeTimeout?: ReturnType<typeof setTimeout>
   private deallocated = false
   private saveSequence = 0
+  private lastTitleSaveSequence = 0
+  private lastBodySaveSequence = 0
   private destructiveChange?: { from: string; to: string; approved: Promise<boolean> }
   /**
    * Standard Red Notes (work-preservation): set once `undebouncedMutateAndSync` discovers this
@@ -288,6 +291,12 @@ export class NoteSyncController {
     }
 
     const sequence = ++this.saveSequence
+    if (params.title !== undefined || params.customMutate) {
+      this.lastTitleSaveSequence = sequence
+    }
+    if (params.text !== undefined || params.customMutate) {
+      this.lastBodySaveSequence = sequence
+    }
     const supersededOperation = this.queuedSaveOperation
     const operation: SaveOperation = { completion: Deferred<void>() }
     if (!this.savingLocallyPromise) {
@@ -351,6 +360,7 @@ export class NoteSyncController {
           },
         },
         sequence,
+        operation,
       ).catch((error) => {
         console.error(error)
         this.settleSaveOperation(operation, { error })
@@ -499,6 +509,7 @@ export class NoteSyncController {
   private async undebouncedMutateAndSync(
     params: NoteSaveFunctionParams & { localOnly: boolean },
     sequence: number,
+    operation: SaveOperation,
   ): Promise<void> {
     if (!this.maySave(params)) {
       params.onLocalPropagationComplete?.()
@@ -517,10 +528,32 @@ export class NoteSyncController {
       return
     }
 
-    // Replayed editor snapshots and serialization during room bootstrap can request a save
-    // without an edit. Compare after the debounce against the live item and keep any older
-    // mutation in flight visible to the save pipeline.
-    const keepsContent = this.saveOperations.size === 1 && this.editorSaveMatchesContent(params, current)
+    // A snapshot that matches now may be a real revert once an older write lands.
+    // Wait only for earlier mutations already writing, then compare with the resulting item.
+    const keepsContent = this.editorSaveMatchesContent(params, current)
+    if (keepsContent) {
+      const earlierWrites: Promise<void>[] = []
+      for (const pending of this.saveOperations) {
+        if (pending === operation) {
+          break
+        }
+        if (pending.mutating) {
+          earlierWrites.push(pending.completion.promise)
+        }
+      }
+      if (earlierWrites.length > 0) {
+        await Promise.all(earlierWrites)
+        if (
+          this.deallocated ||
+          (params.title !== undefined && this.lastTitleSaveSequence > sequence) ||
+          (params.text !== undefined && this.lastBodySaveSequence > sequence)
+        ) {
+          params.onLocalPropagationComplete?.()
+          return
+        }
+        return this.undebouncedMutateAndSync(params, sequence, operation)
+      }
+    }
     if (keepsContent && this.editorMetadataMatches(params, current)) {
       if (current.dirty) {
         void this.syncWithDeviceReceipt(sequence, params.localOnly)
@@ -580,6 +613,7 @@ export class NoteSyncController {
       }
     }
 
+    operation.mutating = true
     await this.mutator.changeItem(
       this.item,
       (mutator) => {
