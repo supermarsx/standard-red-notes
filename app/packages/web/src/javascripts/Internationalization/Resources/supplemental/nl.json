@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "exportPdfProgress": "Pdf exporteren…",
+    "exportNotesProgress": "Geselecteerde notities exporteren ({{total}})…",
+    "exportNotesFailed": "De notities konden niet worden geëxporteerd. Probeer het opnieuw.",
+    "exportUntitledNote": "Naamloze notitie",
+    "exportArchiveName": "Standard Red Notes-export - {{date}}",
     "formBatchErrorSource": "Het formulier of de bron is niet beschikbaar. Open het formulier opnieuw en kies een toegankelijke bron.",
     "formBatchErrorRange": "De bron overschrijdt de limieten voor batchexport. Verminder het aantal werkbladen, rijen of kolommen.",
     "formBatchErrorWorksheets": "Geen bruikbaar werkblad gevonden. Open het werkbladbestand en controleer de inhoud.",
@@ -2232,6 +2237,12 @@
     "baseColumns": "Kolommen"
   },
   "notes": {
+    "printCalendarDate": "Datum",
+    "printCalendarEvent": "Gebeurtenis",
+    "printChecked": "Aangevinkt",
+    "printUnchecked": "Niet aangevinkt",
+    "printDrawingAlt": "Documenttekening",
+    "printDiagramAlt": "Diagram",
     "trashActionDraft": "Dit is een tijdelijke notitie. Open een andere notitie om deze uit de lijst te verwijderen.",
     "noteRegionLabel": "Notitie",
     "topicContextTitle": "Onderwerpopties",

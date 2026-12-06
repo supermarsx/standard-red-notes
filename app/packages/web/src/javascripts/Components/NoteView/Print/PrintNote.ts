@@ -285,7 +285,7 @@ function copyCanvasPixels(source: HTMLElement, clone: HTMLElement): void {
     try {
       const image = source.ownerDocument.createElement('img')
       image.src = sourceCanvas.toDataURL('image/png')
-      image.alt = sourceCanvas.getAttribute('aria-label') ?? 'Document drawing'
+      image.alt = sourceCanvas.getAttribute('aria-label') ?? printMessage('printDrawingAlt')
       image.width = sourceCanvas.width
       image.height = sourceCanvas.height
       clonedCanvas.replaceWith(image)
@@ -303,7 +303,7 @@ const replaceWithStaticValue = (control: HTMLInputElement | HTMLTextAreaElement)
     const marker = document.createElement('span')
     marker.className = 'srn-print-checkbox'
     marker.setAttribute('role', 'img')
-    marker.setAttribute('aria-label', control.checked ? 'Checked' : 'Unchecked')
+    marker.setAttribute('aria-label', printMessage(control.checked ? 'printChecked' : 'printUnchecked'))
     marker.textContent = control.checked ? '☒' : '☐'
     control.replaceWith(marker)
     return
@@ -337,7 +337,7 @@ const replaceWithStaticValue = (control: HTMLInputElement | HTMLTextAreaElement)
  * a toolbar or an "Add" action reappear on paper.
  */
 export function sanitizePrintBody(body: HTMLElement, sourceBody?: HTMLElement): HTMLElement {
-  projectDiagramsForPrint(body)
+  projectDiagramsForPrint(body, printMessage('printDiagramAlt'))
   // Folding is session-local presentation state, not document content. Restore
   // folded descendants and remove the injected disclosure/ellipsis chrome in
   // the detached clone only; the live editor remains collapsed.
@@ -402,7 +402,7 @@ export function sanitizePrintBody(body: HTMLElement, sourceBody?: HTMLElement): 
     table.setAttribute('data-srn-print-calendar', 'true')
     const tableHead = table.createTHead()
     const headerRow = tableHead.insertRow()
-    for (const heading of ['Date', 'Event']) {
+    for (const heading of [printMessage('printCalendarDate'), printMessage('printCalendarEvent')]) {
       const cell = body.ownerDocument.createElement('th')
       cell.scope = 'col'
       cell.textContent = heading
@@ -419,6 +419,8 @@ export function sanitizePrintBody(body: HTMLElement, sourceBody?: HTMLElement): 
     calendar.replaceWith(table)
   })
 
+  // Remove excluded controls before they can become static print values.
+  body.querySelectorAll('[data-srn-print-exclude]').forEach((element) => element.remove())
   body.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach(replaceWithStaticValue)
 
   // Some persisted document structures use buttons for on-screen navigation
@@ -462,7 +464,6 @@ export function sanitizePrintBody(body: HTMLElement, sourceBody?: HTMLElement): 
         '[role="dialog"]',
         '[role="tooltip"]',
         '[aria-haspopup]',
-        '[data-srn-print-exclude]',
         '[data-radix-popper-content-wrapper]',
         '.draggable-block-menu',
         '.search-highlight-container',

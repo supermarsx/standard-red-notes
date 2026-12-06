@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "exportPdfProgress": "正在导出 PDF…",
+    "exportNotesProgress": "正在导出所选笔记（{{total}} 条）…",
+    "exportNotesFailed": "无法导出笔记。请重试。",
+    "exportUntitledNote": "无标题笔记",
+    "exportArchiveName": "Standard Red Notes 导出 - {{date}}",
     "formBatchErrorSource": "表单或数据源不可用。请重新打开表单并选择可访问的数据源。",
     "formBatchErrorRange": "数据源超出批量导出限制。请减少工作表、行或列的数量。",
     "formBatchErrorWorksheets": "找不到可用的工作表。请打开电子表格并检查内容。",
@@ -2442,6 +2447,12 @@
     "baseColumns": "列"
   },
   "notes": {
+    "printCalendarDate": "日期",
+    "printCalendarEvent": "事件",
+    "printChecked": "已勾选",
+    "printUnchecked": "未勾选",
+    "printDrawingAlt": "文档绘图",
+    "printDiagramAlt": "图表",
     "trashActionDraft": "这是占位笔记。打开另一篇笔记即可将其从列表中移除。",
     "noteRegionLabel": "笔记",
     "topicContextTitle": "主题选项",

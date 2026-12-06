@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "exportPdfProgress": "PDF をエクスポート中…",
+    "exportNotesProgress": "選択したノートをエクスポート中（{{total}} 件）…",
+    "exportNotesFailed": "ノートをエクスポートできませんでした。もう一度お試しください。",
+    "exportUntitledNote": "無題のノート",
+    "exportArchiveName": "Standard Red Notes エクスポート - {{date}}",
     "formBatchErrorSource": "フォームまたはデータソースを利用できません。フォームを開き直し、アクセスできるデータソースを選択してください。",
     "formBatchErrorRange": "データソースが一括エクスポートの上限を超えています。ワークシート、行、列の数を減らしてください。",
     "formBatchErrorWorksheets": "使用できるワークシートがありません。スプレッドシートを開いて内容を確認してください。",
@@ -2232,6 +2237,12 @@
     "baseColumns": "列"
   },
   "notes": {
+    "printCalendarDate": "日付",
+    "printCalendarEvent": "予定",
+    "printChecked": "チェック済み",
+    "printUnchecked": "未チェック",
+    "printDrawingAlt": "文書内の描画",
+    "printDiagramAlt": "図",
     "trashActionDraft": "これは仮のノートです。別のノートを開くと一覧から消えます。",
     "noteRegionLabel": "ノート",
     "topicContextTitle": "トピックのオプション",

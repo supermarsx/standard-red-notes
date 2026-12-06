@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "exportPdfProgress": "PDF dışa aktarılıyor…",
+    "exportNotesProgress": "Seçili notlar dışa aktarılıyor ({{total}})…",
+    "exportNotesFailed": "Notlar dışa aktarılamadı. Tekrar deneyin.",
+    "exportUntitledNote": "Başlıksız not",
+    "exportArchiveName": "Standard Red Notes dışa aktarımı - {{date}}",
     "formBatchErrorSource": "Form veya kaynak kullanılamıyor. Formu yeniden açın ve erişilebilir bir kaynak seçin.",
     "formBatchErrorRange": "Kaynak toplu dışa aktarma sınırlarını aşıyor. Çalışma sayfası, satır veya sütun sayısını azaltın.",
     "formBatchErrorWorksheets": "Kullanılabilir çalışma sayfası bulunamadı. Hesap tablosunu açıp içeriğini kontrol edin.",
@@ -2232,6 +2237,12 @@
     "baseColumns": "Sütunlar"
   },
   "notes": {
+    "printCalendarDate": "Tarih",
+    "printCalendarEvent": "Etkinlik",
+    "printChecked": "İşaretli",
+    "printUnchecked": "İşaretsiz",
+    "printDrawingAlt": "Belge çizimi",
+    "printDiagramAlt": "Diyagram",
     "trashActionDraft": "Bu not geçicidir. Listeden kaldırmak için başka bir not açın.",
     "noteRegionLabel": "Not",
     "topicContextTitle": "Konu seçenekleri",

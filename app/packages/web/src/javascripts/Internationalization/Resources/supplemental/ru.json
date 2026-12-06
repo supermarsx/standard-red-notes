@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "exportPdfProgress": "Экспорт PDF…",
+    "exportNotesProgress": "Экспорт выбранных заметок ({{total}})…",
+    "exportNotesFailed": "Не удалось экспортировать заметки. Повторите попытку.",
+    "exportUntitledNote": "Заметка без названия",
+    "exportArchiveName": "Экспорт Standard Red Notes - {{date}}",
     "formBatchErrorSource": "Форма или источник недоступны. Откройте форму заново и выберите доступный источник.",
     "formBatchErrorRange": "Источник превышает ограничения пакетного экспорта. Уменьшите число листов, строк или столбцов.",
     "formBatchErrorWorksheets": "Подходящий лист не найден. Откройте таблицу и проверьте её содержимое.",
@@ -2478,6 +2483,12 @@
     "baseColumns": "Столбцы"
   },
   "notes": {
+    "printCalendarDate": "Дата",
+    "printCalendarEvent": "Событие",
+    "printChecked": "Отмечено",
+    "printUnchecked": "Не отмечено",
+    "printDrawingAlt": "Рисунок документа",
+    "printDiagramAlt": "Диаграмма",
     "trashActionDraft": "Это временная заметка. Откройте другую заметку, чтобы она исчезла из списка.",
     "noteRegionLabel": "Заметка",
     "topicContextTitle": "Параметры темы",

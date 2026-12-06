@@ -41,6 +41,7 @@ import { BulkNoteMutationResult, NotesControllerInterface } from './NotesControl
 import { CrossControllerEvent } from '../CrossControllerEvent'
 import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
 import { createNoteExport, createQuickPdfExport } from '../../Utils/NoteExportUtils'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { getFullNoteText, isLiteNote, rehydrateNoteForEditing } from '../../Utils/Items/rehydrateLazyDecryptedNote'
 import { exportPreflight } from '../../Utils/exportPreflight'
 import { loadNoteLayout } from '../../Components/SuperEditor/Layout/layoutSettings'
@@ -2161,10 +2162,11 @@ export class NotesController
     if (notes.length === 0) {
       return
     }
-    const toast = addToast({
-      type: ToastType.Progress,
-      message: quickPdf ? 'Exporting PDF…' : `Exporting ${notes.length} ${pluralize(notes.length, 'note', 'notes')}...`,
-    })
+    const toast = addLocalizedToast({ type: ToastType.Progress }, () => ({
+      message: quickPdf
+        ? i18n.t('editor:exportPdfProgress')
+        : i18n.t('editor:exportNotesProgress', { total: notes.length }),
+    }))
     try {
       const result = quickPdf
         ? await createQuickPdfExport(this.application, notes[0], editorSnapshot)
@@ -2183,10 +2185,9 @@ export class NotesController
       })
     } catch (error) {
       console.error(error)
-      addToast({
-        type: ToastType.Error,
-        message: error instanceof Error ? `Could not export notes: ${error.message}` : 'Could not export notes',
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: i18n.t('editor:exportNotesFailed'),
+      }))
     } finally {
       dismissToast(toast)
     }

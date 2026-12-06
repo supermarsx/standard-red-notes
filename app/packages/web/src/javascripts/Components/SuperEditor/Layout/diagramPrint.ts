@@ -1,5 +1,5 @@
 /** Flatten interactive pan/zoom into an isolated image before print sanitization removes SVG styles/IDs. */
-export function projectDiagramsForPrint(body: HTMLElement): void {
+export function projectDiagramsForPrint(body: HTMLElement, diagramAlt: string): void {
   body.querySelectorAll<HTMLElement>('[data-mermaid-viewport]').forEach((viewport) => {
     const original = viewport.querySelector('svg')
     if (!original) {
@@ -27,7 +27,7 @@ export function projectDiagramsForPrint(body: HTMLElement): void {
       }
     })
     const image = body.ownerDocument.createElement('img')
-    image.alt = 'Diagram'
+    image.alt = diagramAlt
     image.setAttribute('data-srn-print-diagram', 'true')
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`
     image.style.cssText = 'display:block;max-width:100%;width:auto;height:auto;object-fit:contain;break-inside:avoid'

@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { ElementIds } from '@/Constants/ElementIDs'
@@ -612,7 +612,7 @@ describe('isolated note printing', () => {
     expect(document.querySelector('.Lexical__folded')?.hasAttribute('hidden')).toBe(true)
   })
 
-  it('replaces a Super Calendar with all persisted events without changing its selected day or month UI', () => {
+  it('prints all persisted calendar events with localized headings while preserving the live editor', async () => {
     document.body.innerHTML = `
       <input id="${ElementIds.NoteTitleEditor}" value="Schedule" />
       <div id="${SuperEditorContentId}">
@@ -624,6 +624,9 @@ describe('isolated note printing', () => {
           <input placeholder="Add an event" value="Pending UI text" />
         </div>
         <p>After calendar</p>
+        <input type="checkbox" checked />
+        <input type="checkbox" />
+        <input data-srn-print-exclude placeholder="Pesquisar" value="Pending search text" />
       </div>
     `
     const liveCalendar = document.querySelector<HTMLElement>('[data-calendar-block="true"]')
@@ -639,24 +642,39 @@ describe('isolated note printing', () => {
       ],
     }))
 
-    const snapshot = createPrintSnapshot()
-    const calendar = snapshot?.querySelector('[data-srn-print-calendar="true"]')
-    expect(calendar?.querySelectorAll('tbody tr')).toHaveLength(3)
-    expect(calendar?.textContent).toContain('2026-07-30')
-    expect(calendar?.textContent).toContain('Off-month planning')
-    expect(calendar?.textContent).toContain('Selected meeting')
-    expect(calendar?.textContent).toContain('2026-09-02')
-    expect(calendar?.textContent).toContain('Future launch')
-    expect(snapshot?.textContent).toContain('Before calendar')
-    expect(snapshot?.textContent).toContain('After calendar')
-    expect(snapshot?.textContent).not.toContain('Previous month')
-    expect(snapshot?.textContent).not.toContain('Selected day 11')
-    expect(snapshot?.textContent).not.toContain('Only selected event')
-    expect(snapshot?.querySelector('button, input')).toBeNull()
-    expect(liveCalendar.innerHTML).toBe(liveMarkup)
-    expect(liveCalendar.dataset.selectedDay).toBe('2026-08-11')
-    expect(liveCalendar.dataset.visibleMonth).toBe('2026-08')
-    unregisterPrintableCalendar(liveCalendar)
+    await changeLanguage('pt-PT')
+    try {
+      const snapshot = createPrintSnapshot()
+      const calendar = snapshot?.querySelector('[data-srn-print-calendar="true"]')
+      expect(Array.from(calendar?.querySelectorAll('thead th') ?? [], (cell) => cell.textContent)).toEqual([
+        'Data',
+        'Evento',
+      ])
+      expect(calendar?.querySelectorAll('tbody tr')).toHaveLength(3)
+      expect(calendar?.textContent).toContain('2026-07-30')
+      expect(calendar?.textContent).toContain('Off-month planning')
+      expect(calendar?.textContent).toContain('Selected meeting')
+      expect(calendar?.textContent).toContain('2026-09-02')
+      expect(calendar?.textContent).toContain('Future launch')
+      expect(snapshot?.textContent).toContain('Before calendar')
+      expect(snapshot?.textContent).toContain('After calendar')
+      expect(snapshot?.textContent).not.toContain('Previous month')
+      expect(snapshot?.textContent).not.toContain('Selected day 11')
+      expect(snapshot?.textContent).not.toContain('Only selected event')
+      expect(snapshot?.textContent).not.toContain('Pending search text')
+      expect(
+        Array.from(snapshot?.querySelectorAll('.srn-print-checkbox') ?? [], (marker) =>
+          marker.getAttribute('aria-label'),
+        ),
+      ).toEqual(['Selecionado', 'Não selecionado'])
+      expect(snapshot?.querySelector('button, input')).toBeNull()
+      expect(liveCalendar.innerHTML).toBe(liveMarkup)
+      expect(liveCalendar.dataset.selectedDay).toBe('2026-08-11')
+      expect(liveCalendar.dataset.visibleMonth).toBe('2026-08')
+    } finally {
+      unregisterPrintableCalendar(liveCalendar)
+      await changeLanguage('en-US')
+    }
   })
 
   it('prints an inactive context-menu note from its persisted title/body without mixing active live DOM', () => {

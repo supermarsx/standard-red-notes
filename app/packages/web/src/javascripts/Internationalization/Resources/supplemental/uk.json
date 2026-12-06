@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "exportPdfProgress": "Експорт PDF…",
+    "exportNotesProgress": "Експорт вибраних нотаток ({{total}})…",
+    "exportNotesFailed": "Не вдалося експортувати нотатки. Спробуйте ще раз.",
+    "exportUntitledNote": "Нотатка без назви",
+    "exportArchiveName": "Експорт Standard Red Notes - {{date}}",
     "formBatchErrorSource": "Форма або джерело недоступні. Відкрийте форму знову та виберіть доступне джерело.",
     "formBatchErrorRange": "Джерело перевищує дозволені межі пакетного експорту. Зменште кількість аркушів, рядків або стовпців.",
     "formBatchErrorWorksheets": "Придатного аркуша не знайдено. Відкрийте електронну таблицю та перевірте її вміст.",
@@ -2268,6 +2273,12 @@
     "baseColumns": "Стовпці"
   },
   "notes": {
+    "printCalendarDate": "Дата",
+    "printCalendarEvent": "Подія",
+    "printChecked": "Позначено",
+    "printUnchecked": "Не позначено",
+    "printDrawingAlt": "Малюнок документа",
+    "printDiagramAlt": "Діаграма",
     "trashActionDraft": "Це тимчасова нотатка. Відкрийте іншу нотатку, щоб прибрати її зі списку.",
     "noteRegionLabel": "Нотатка",
     "topicContextTitle": "Параметри теми",

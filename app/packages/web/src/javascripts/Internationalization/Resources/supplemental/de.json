@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "exportPdfProgress": "PDF wird exportiert…",
+    "exportNotesProgress": "Ausgewählte Notizen werden exportiert ({{total}})…",
+    "exportNotesFailed": "Die Notizen konnten nicht exportiert werden. Versuchen Sie es erneut.",
+    "exportUntitledNote": "Unbenannte Notiz",
+    "exportArchiveName": "Standard Red Notes Export - {{date}}",
     "formBatchErrorSource": "Das Formular oder die Quelle ist nicht verfügbar. Öffnen Sie das Formular erneut und wählen Sie eine zugängliche Quelle.",
     "formBatchErrorRange": "Die Quelle überschreitet die Grenzen für den Stapelexport. Verringern Sie die Zahl der Arbeitsblätter, Zeilen oder Spalten.",
     "formBatchErrorWorksheets": "Kein verwendbares Arbeitsblatt gefunden. Öffnen Sie die Tabelle und prüfen Sie ihren Inhalt.",
@@ -2232,6 +2237,12 @@
     "baseColumns": "Spalten"
   },
   "notes": {
+    "printCalendarDate": "Datum",
+    "printCalendarEvent": "Ereignis",
+    "printChecked": "Aktiviert",
+    "printUnchecked": "Deaktiviert",
+    "printDrawingAlt": "Dokumentzeichnung",
+    "printDiagramAlt": "Diagramm",
     "trashActionDraft": "Diese Notiz ist ein Platzhalter. Öffne eine andere Notiz, um sie aus der Liste zu entfernen.",
     "noteRegionLabel": "Notiz",
     "topicContextTitle": "Themenoptionen",

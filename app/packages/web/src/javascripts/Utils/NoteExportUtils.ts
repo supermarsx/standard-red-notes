@@ -1,5 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { HeadlessSuperConverter } from '@/Components/SuperEditor/Tools/HeadlessSuperConverter'
+import i18n from '@/Internationalization/i18n'
 import { NoteType, PrefKey, SNNote, PrefDefaults, FileItem, PrefValue, isItemExportable } from '@standardnotes/snjs'
 import { WebApplicationInterface } from '@standardnotes/ui-services'
 import { type ZipDirectoryEntry } from '@zip.js/zip.js'
@@ -34,8 +35,15 @@ export const getNoteFormat = (application: WebApplicationInterface, note: SNNote
 
 export const getNoteFileName = (application: WebApplicationInterface, note: SNNote): string => {
   const format = getNoteFormat(application, note)
-  const filename = sanitizeFileName(note.title)
+  const filename = exportNoteBaseName(note)
   return `${filename}.${format}`
+}
+
+function exportNoteBaseName(note: SNNote): string {
+  return (
+    sanitizeFileName(note.title) ||
+    sanitizeFileName(i18n.t('editor:exportUntitledNote', { defaultValue: 'Untitled note' }))
+  )
 }
 
 const headlessSuperConverter = new HeadlessSuperConverter()
@@ -329,7 +337,7 @@ export const createQuickPdfExport = async (application: WebApplication, note: SN
   }
   const noteText = editorSnapshot ?? (await getFullNoteText(application.sync, note))
   const blob = await getNoteBlob(application, note, 'inline', noteText, Date.now(), true)
-  return canExport() ? { blob, fileName: `${sanitizeFileName(note.title)}.pdf` } : undefined
+  return canExport() ? { blob, fileName: `${exportNoteBaseName(note)}.pdf` } : undefined
 }
 
 export const createNoteExport = async (
@@ -443,6 +451,11 @@ export const createNoteExport = async (
 
   return {
     blob: zippedBlob,
-    fileName: `Standard Red Notes Export - ${application.archiveService.formattedDateForExports()}.zip`,
+    fileName: `${sanitizeFileName(
+      i18n.t('editor:exportArchiveName', {
+        date: application.archiveService.formattedDateForExports(),
+        defaultValue: 'Standard Red Notes Export - {{date}}',
+      }),
+    )}.zip`,
   }
 }

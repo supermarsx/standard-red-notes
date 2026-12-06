@@ -1,4 +1,9 @@
 export default {
+  exportPdfProgress: 'Exporting PDF…',
+  exportNotesProgress: 'Exporting selected notes ({{total}})…',
+  exportNotesFailed: 'Could not export the notes. Try again.',
+  exportUntitledNote: 'Untitled note',
+  exportArchiveName: 'Standard Red Notes Export - {{date}}',
   exportNotesTitle: 'Export notes',
   exportChooseFormat: 'Choose export format',
   exportChooseSuperFormat: 'Choose export format for Super notes',

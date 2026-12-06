@@ -1,5 +1,6 @@
 import { ContentType, NoteType, SNNote } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 // The export path must re-hydrate each note's body before reading it: under
 // lazy-decrypt an un-opened note is a body-less "lite" projection (text === ''),
@@ -96,6 +97,23 @@ describe('createNoteExport (lazy-decrypt re-hydration)', () => {
     expect(result).toBeDefined()
     expect(result?.blob.size).toBe(new Blob([REHYDRATED]).size)
     expect(result?.blob.size).toBeGreaterThan(0)
+  })
+
+  it('uses the active language for untitled filenames and preserves authored titles', async () => {
+    initializeI18n()
+    getFullNoteTextMock.mockResolvedValue('body')
+    const application = makeApplication()
+    const untitled = makeLiteNote({ title: '' })
+    const named = makeLiteNote({ title: 'Research notes' })
+    try {
+      await changeLanguage('pt-PT')
+      expect((await createNoteExport(application, [untitled]))?.fileName).toBe('Nota sem título.txt')
+      expect((await createNoteExport(application, [named]))?.fileName).toBe('Research notes.txt')
+      await changeLanguage('ru')
+      expect((await createNoteExport(application, [untitled]))?.fileName).toBe('Заметка без названия.txt')
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('exports EMPTY when the body cannot be re-hydrated (guards the assertion above is meaningful)', async () => {

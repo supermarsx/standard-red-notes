@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "Lista no disponible"
   },
   "editor": {
+    "exportPdfProgress": "Exportando PDF…",
+    "exportNotesProgress": "Exportando las notas seleccionadas ({{total}})…",
+    "exportNotesFailed": "No se pudieron exportar las notas. Vuelve a intentarlo.",
+    "exportUntitledNote": "Nota sin título",
+    "exportArchiveName": "Exportación de Standard Red Notes - {{date}}",
     "formBatchErrorSource": "El formulario o la fuente no están disponibles. Abre de nuevo el formulario y elige una fuente accesible.",
     "formBatchErrorRange": "La fuente supera los límites de exportación por lotes. Reduce el número de hojas, filas o columnas.",
     "formBatchErrorWorksheets": "No se encontró ninguna hoja utilizable. Abre la hoja de cálculo y revisa su contenido.",
@@ -2250,6 +2255,12 @@
     "baseColumns": "Columnas"
   },
   "notes": {
+    "printCalendarDate": "Fecha",
+    "printCalendarEvent": "Evento",
+    "printChecked": "Marcada",
+    "printUnchecked": "Sin marcar",
+    "printDrawingAlt": "Dibujo del documento",
+    "printDiagramAlt": "Diagrama",
     "trashActionDraft": "Esta nota es provisional. Abre otra nota para quitarla de la lista.",
     "noteRegionLabel": "Nota",
     "topicContextTitle": "Opciones del tema",

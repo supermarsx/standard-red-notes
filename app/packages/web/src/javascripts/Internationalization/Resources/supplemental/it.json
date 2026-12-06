@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "Elenco non disponibile"
   },
   "editor": {
+    "exportPdfProgress": "Esportazione del PDF…",
+    "exportNotesProgress": "Esportazione delle note selezionate ({{total}})…",
+    "exportNotesFailed": "Impossibile esportare le note. Riprova.",
+    "exportUntitledNote": "Nota senza titolo",
+    "exportArchiveName": "Esportazione Standard Red Notes - {{date}}",
     "formBatchErrorSource": "Il modulo o l’origine non è disponibile. Riapri il modulo e scegli un’origine accessibile.",
     "formBatchErrorRange": "L’origine supera i limiti dell’esportazione in blocco. Riduci il numero di fogli, righe o colonne.",
     "formBatchErrorWorksheets": "Nessun foglio utilizzabile trovato. Apri il foglio di calcolo e controllane il contenuto.",
@@ -2250,6 +2255,12 @@
     "baseColumns": "Colonne"
   },
   "notes": {
+    "printCalendarDate": "Data",
+    "printCalendarEvent": "Evento",
+    "printChecked": "Selezionato",
+    "printUnchecked": "Non selezionato",
+    "printDrawingAlt": "Disegno del documento",
+    "printDiagramAlt": "Diagramma",
     "trashActionDraft": "Questa nota è provvisoria. Apri un’altra nota per rimuoverla dall’elenco.",
     "noteRegionLabel": "Nota",
     "topicContextTitle": "Opzioni dell’argomento",

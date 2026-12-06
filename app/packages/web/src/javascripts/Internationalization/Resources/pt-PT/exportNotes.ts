@@ -1,4 +1,9 @@
 export default {
+  exportPdfProgress: 'A exportar o PDF…',
+  exportNotesProgress: 'A exportar as notas selecionadas ({{total}})…',
+  exportNotesFailed: 'Não foi possível exportar as notas. Tente novamente.',
+  exportUntitledNote: 'Nota sem título',
+  exportArchiveName: 'Exportação do Standard Red Notes - {{date}}',
   exportNotesTitle: 'Exportar notas',
   exportChooseFormat: 'Escolher o formato de exportação',
   exportChooseSuperFormat: 'Escolher o formato de exportação das notas Super',

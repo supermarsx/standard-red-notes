@@ -28,6 +28,11 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "exportPdfProgress": "جارٍ تصدير PDF…",
+    "exportNotesProgress": "جارٍ تصدير الملاحظات المحددة ({{total}})…",
+    "exportNotesFailed": "تعذّر تصدير الملاحظات. حاول مرة أخرى.",
+    "exportUntitledNote": "ملاحظة بلا عنوان",
+    "exportArchiveName": "تصدير Standard Red Notes - {{date}}",
     "formBatchErrorSource": "النموذج أو المصدر غير متاح. أعد فتح النموذج واختر مصدراً يمكنك الوصول إليه.",
     "formBatchErrorRange": "يتجاوز المصدر حدود بيانات التصدير الدفعي. قلّل عدد أوراق العمل أو الصفوف أو الأعمدة.",
     "formBatchErrorWorksheets": "لم يُعثر على ورقة عمل صالحة للاستخدام. افتح جدول البيانات وتحقّق من محتواه.",
@@ -2300,6 +2305,12 @@
     "baseColumns": "الأعمدة"
   },
   "notes": {
+    "printCalendarDate": "التاريخ",
+    "printCalendarEvent": "الحدث",
+    "printChecked": "محدد",
+    "printUnchecked": "غير محدد",
+    "printDrawingAlt": "رسم المستند",
+    "printDiagramAlt": "مخطط",
     "trashActionDraft": "هذه ملاحظة مؤقتة. افتح ملاحظة أخرى لإزالتها من القائمة.",
     "noteRegionLabel": "ملاحظة",
     "topicContextTitle": "خيارات الموضوع",
