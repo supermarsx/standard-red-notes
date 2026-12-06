@@ -3639,6 +3639,16 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "componentPermissionTitle": "Erweiterungsberechtigungen",
+    "componentPermissionAllow": "Zugriff erlauben",
+    "componentPermissionRequest": "Diese Erweiterung fordert den folgenden Zugriff an.",
+    "componentPermissionContext": "Notizen lesen, die mit dieser Erweiterung geöffnet wurden, und sie bearbeiten, wenn das Bearbeiten erlaubt ist.",
+    "componentPermissionBatch": "Elemente der folgenden Typen lesen. Wenn Änderungen erlaubt sind, kann die Erweiterung diese Elemente auch erstellen oder bearbeiten. Das Löschen erfordert eine separate Bestätigung.",
+    "componentPermissionFileSafeMetadata": "FileSafe-Dateimetadaten",
+    "componentPermissionOtherType": "Elemente vom Typ {{type}}",
+    "componentPermissionOtherAction": "Berechtigungskennung {{permission}}",
+    "componentPermissionNoScope": "Diese Anfrage enthält keinen Zugriffsbereich.",
+    "componentPermissionSaved": "Wenn du den Zugriff erlaubst, werden diese Berechtigungen für diese Erweiterung gespeichert.",
     "otherSessionsTitle": "Alle anderen Sitzungen beenden?",
     "otherSessionsHelp": "Dadurch werden deine anderen Sitzungen beendet und deine Daten von den betroffenen Geräten entfernt, sobald sie wieder mit dem Internet verbunden sind. Du kannst dich auf diesen Geräten jederzeit erneut anmelden.",
     "otherSessionsEnding": "Sitzungen werden beendet…",

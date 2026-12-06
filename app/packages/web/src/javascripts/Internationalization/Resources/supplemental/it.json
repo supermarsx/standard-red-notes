@@ -3675,6 +3675,16 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "componentPermissionTitle": "Autorizzazioni del plugin",
+    "componentPermissionAllow": "Consenti accesso",
+    "componentPermissionRequest": "Questo plugin richiede i seguenti accessi.",
+    "componentPermissionContext": "Leggere le note aperte con questo plugin e modificarle quando la modifica è consentita.",
+    "componentPermissionBatch": "Leggere gli elementi dei tipi indicati sotto. Quando le modifiche sono consentite, il plugin può anche creare o modificare questi elementi. L’eliminazione richiede una conferma separata.",
+    "componentPermissionFileSafeMetadata": "Metadati dei file di FileSafe",
+    "componentPermissionOtherType": "Elementi di tipo {{type}}",
+    "componentPermissionOtherAction": "Identificativo dell’autorizzazione {{permission}}",
+    "componentPermissionNoScope": "La richiesta non specifica l’ambito di accesso.",
+    "componentPermissionSaved": "Consentire l’accesso salva queste autorizzazioni per il plugin.",
     "otherSessionsTitle": "Terminare tutte le altre sessioni?",
     "otherSessionsHelp": "Questa azione termina le altre sessioni e rimuove i tuoi dati dai relativi dispositivi quando si connetteranno di nuovo a Internet. Potrai accedere nuovamente su quei dispositivi in qualsiasi momento.",
     "otherSessionsEnding": "Chiusura delle sessioni…",

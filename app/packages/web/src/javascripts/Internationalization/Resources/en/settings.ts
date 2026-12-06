@@ -19,6 +19,7 @@ import notePaneLayouts from './notePaneLayouts'
 import emailRemindersSettings from './emailRemindersSettings'
 import panelSettings from './panelSettings'
 import storageUsage from './storageUsage'
+import componentPermissions from './componentPermissions'
 import moments from './moments'
 import adminRevisionPolicy from './adminRevisionPolicy'
 import undecryptedItems from './undecryptedItems'
@@ -135,6 +136,7 @@ const settings = {
   ...emailRemindersSettings,
   ...panelSettings,
   ...storageUsage,
+  ...componentPermissions,
   ...moments,
   ...adminRevisionPolicy,
   ...undecryptedItems,

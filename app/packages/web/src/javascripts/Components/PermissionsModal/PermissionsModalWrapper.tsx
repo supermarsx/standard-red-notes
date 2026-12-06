@@ -46,7 +46,7 @@ const PermissionsModalWrapper: FunctionComponent<Props> = ({ application }) => {
           callback={dialog.callback}
           dismiss={dismissPermissionsDialog}
           component={dialog.component}
-          permissionsString={dialog.permissionsString}
+          permissions={dialog.permissions}
         />
       )}
     </ModalOverlay>

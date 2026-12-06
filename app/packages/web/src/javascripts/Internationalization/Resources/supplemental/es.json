@@ -3675,6 +3675,16 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "componentPermissionTitle": "Permisos del complemento",
+    "componentPermissionAllow": "Permitir el acceso",
+    "componentPermissionRequest": "Este complemento solicita el acceso que se describe a continuación.",
+    "componentPermissionContext": "Leer las notas abiertas con este complemento y editarlas cuando la edición esté permitida.",
+    "componentPermissionBatch": "Leer elementos de los tipos que se indican a continuación. Cuando se permitan cambios, el complemento también podrá crear o editar esos elementos. La eliminación requiere una confirmación aparte.",
+    "componentPermissionFileSafeMetadata": "Metadatos de archivos de FileSafe",
+    "componentPermissionOtherType": "Elementos del tipo {{type}}",
+    "componentPermissionOtherAction": "Identificador de permiso {{permission}}",
+    "componentPermissionNoScope": "Esta solicitud no especificó un alcance de acceso.",
+    "componentPermissionSaved": "Al permitir el acceso, se guardan estos permisos para el complemento.",
     "otherSessionsTitle": "¿Cerrar todas las demás sesiones?",
     "otherSessionsHelp": "Esta acción cierra tus demás sesiones y elimina tus datos de esos dispositivos la próxima vez que se conecten a Internet. Puedes volver a iniciar sesión en esos dispositivos en cualquier momento.",
     "otherSessionsEnding": "Cerrando sesiones…",

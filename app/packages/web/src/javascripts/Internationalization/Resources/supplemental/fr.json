@@ -3675,6 +3675,16 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "componentPermissionTitle": "Autorisations de l’extension",
+    "componentPermissionAllow": "Autoriser l’accès",
+    "componentPermissionRequest": "Cette extension demande les accès suivants.",
+    "componentPermissionContext": "Lire les notes ouvertes avec cette extension et les modifier lorsque la modification est autorisée.",
+    "componentPermissionBatch": "Lire les éléments des types indiqués ci-dessous. Lorsque les modifications sont autorisées, l’extension peut aussi créer ou modifier ces éléments. Leur suppression nécessite une confirmation distincte.",
+    "componentPermissionFileSafeMetadata": "Métadonnées des fichiers FileSafe",
+    "componentPermissionOtherType": "Éléments de type {{type}}",
+    "componentPermissionOtherAction": "Identifiant d’autorisation {{permission}}",
+    "componentPermissionNoScope": "Cette demande ne précise pas le périmètre d’accès.",
+    "componentPermissionSaved": "Autoriser l’accès enregistre ces autorisations pour cette extension.",
     "otherSessionsTitle": "Fermer toutes les autres sessions ?",
     "otherSessionsHelp": "Cette action ferme vos autres sessions et efface vos données des appareils concernés à leur prochaine connexion à Internet. Vous pouvez vous reconnecter sur ces appareils à tout moment.",
     "otherSessionsEnding": "Fermeture des sessions…",

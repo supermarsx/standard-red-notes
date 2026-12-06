@@ -1,5 +1,7 @@
-import { ComponentInterface } from '@standardnotes/snjs'
+import { ComponentAction, ComponentPermission } from '@standardnotes/features'
+import { ComponentInterface, ContentType } from '@standardnotes/snjs'
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import ModalDialogButtons from '../Modal/ModalDialogButtons'
 import Modal from '../Modal/Modal'
@@ -8,10 +10,17 @@ type Props = {
   callback: (approved: boolean) => void
   dismiss: () => void
   component: ComponentInterface
-  permissionsString: string
+  permissions: readonly ComponentPermission[]
 }
 
-const PermissionsModal = ({ callback, component, dismiss, permissionsString }: Props) => {
+const batchTypeLabels = new Map<string, string>([
+  [ContentType.TYPES.FilesafeCredentials, 'deviceStorageTypeFileSafeCredentials'],
+  [ContentType.TYPES.FilesafeFileMetadata, 'componentPermissionFileSafeMetadata'],
+  [ContentType.TYPES.FilesafeIntegration, 'deviceStorageTypeFileSafeIntegrations'],
+])
+
+const PermissionsModal = ({ callback, component, dismiss, permissions }: Props) => {
+  const { t } = useTranslation(['settings', 'common'])
   const accept = useCallback(() => {
     callback(true)
     dismiss()
@@ -22,14 +31,31 @@ const PermissionsModal = ({ callback, component, dismiss, permissionsString }: P
     dismiss()
   }, [callback, dismiss])
 
+  const contextRequested = permissions.some(({ name }) => name === ComponentAction.StreamContextItem)
+  const batchTypes = [
+    ...new Set(
+      permissions
+        .filter(({ name }) => name === ComponentAction.StreamItems)
+        .flatMap(({ content_types }) => content_types ?? []),
+    ),
+  ]
+  const otherPermissions = [
+    ...new Set(
+      permissions
+        .map(({ name }) => name)
+        .filter((name) => name !== ComponentAction.StreamContextItem && name !== ComponentAction.StreamItems),
+    ),
+  ]
+  const allow = t('componentPermissionAllow')
+
   return (
     <Modal
-      title="Activate Plugin"
+      title={t('componentPermissionTitle')}
       close={deny}
       actions={[
-        { label: 'Cancel', onClick: deny, type: 'cancel', mobileSlot: 'left' },
+        { label: t('common:cancel'), onClick: deny, type: 'cancel', mobileSlot: 'left' },
         {
-          label: 'Continue',
+          label: allow,
           onClick: accept,
           type: 'primary',
           mobileSlot: 'right',
@@ -38,22 +64,40 @@ const PermissionsModal = ({ callback, component, dismiss, permissionsString }: P
       customFooter={
         <ModalDialogButtons className="hidden md:flex">
           <Button primary fullWidth onClick={accept} className="block">
-            Continue
+            {allow}
           </Button>
         </ModalDialogButtons>
       }
     >
-      <div className="px-4 py-4">
-        <div className="text-base">
-          <strong>{component.displayName}</strong>
-          {' would like to interact with your '}
-          {permissionsString}
-        </div>
-        <div className="sk-panel-row [word-break:break-word]">
-          <p className="sk-p">
-            Plugins use an offline messaging system to communicate and can only access the current note.
-          </p>
-        </div>
+      <div className="flex flex-col gap-3 px-4 py-4 text-sm">
+        <p className="text-base font-semibold [overflow-wrap:anywhere]">
+          <bdi>{component.displayName}</bdi>
+        </p>
+        <p>{t('componentPermissionRequest')}</p>
+        {contextRequested || batchTypes.length || otherPermissions.length ? (
+          <ul className="flex list-disc flex-col gap-2 ps-5">
+            {contextRequested && <li>{t('componentPermissionContext')}</li>}
+            {batchTypes.length > 0 && (
+              <li>
+                {t('componentPermissionBatch')}
+                <ul className="list-disc ps-5 [overflow-wrap:anywhere]">
+                  {batchTypes.map((type) => {
+                    const label = batchTypeLabels.get(type)
+                    return <li key={type}>{label ? t(label) : t('componentPermissionOtherType', { type })}</li>
+                  })}
+                </ul>
+              </li>
+            )}
+            {otherPermissions.map((permission) => (
+              <li key={permission} className="[overflow-wrap:anywhere]">
+                {t('componentPermissionOtherAction', { permission })}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{t('componentPermissionNoScope')}</p>
+        )}
+        <p className="text-passive-0">{t('componentPermissionSaved')}</p>
       </div>
     </Modal>
   )

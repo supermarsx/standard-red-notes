@@ -3778,6 +3778,16 @@
     "linkExpired": "منتهي الصلاحية"
   },
   "settings": {
+    "componentPermissionTitle": "أذونات الإضافة",
+    "componentPermissionAllow": "السماح بالوصول",
+    "componentPermissionRequest": "تطلب هذه الإضافة صلاحيات الوصول التالية.",
+    "componentPermissionContext": "قراءة الملاحظات المفتوحة باستخدام هذه الإضافة وتحريرها عندما يكون التحرير مسموحًا.",
+    "componentPermissionBatch": "قراءة العناصر من الأنواع التالية. يمكن للإضافة أيضًا إنشاء هذه العناصر أو تحريرها حيث يُسمح بالتغيير. يتطلب الحذف تأكيدًا منفصلًا.",
+    "componentPermissionFileSafeMetadata": "بيانات ملفات FileSafe الوصفية",
+    "componentPermissionOtherType": "عناصر من النوع {{type}}",
+    "componentPermissionOtherAction": "معرّف الإذن {{permission}}",
+    "componentPermissionNoScope": "لم يحدد هذا الطلب نطاق الوصول.",
+    "componentPermissionSaved": "يؤدي السماح بالوصول إلى حفظ هذه الأذونات لهذه الإضافة.",
     "otherSessionsTitle": "هل تريد إنهاء جميع الجلسات الأخرى؟",
     "otherSessionsHelp": "يؤدي هذا الإجراء إلى تسجيل الخروج من جلساتك الأخرى وإزالة بياناتك من أجهزتها عند اتصالها بالإنترنت مجددًا. يمكنك تسجيل الدخول مرة أخرى على تلك الأجهزة في أي وقت.",
     "otherSessionsEnding": "جارٍ إنهاء الجلسات…",

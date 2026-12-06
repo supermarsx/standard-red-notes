@@ -3543,6 +3543,16 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "componentPermissionTitle": "Permissões do plugin",
+    "componentPermissionAllow": "Permitir acesso",
+    "componentPermissionRequest": "Este plugin está solicitando o acesso descrito abaixo.",
+    "componentPermissionContext": "Ler as notas abertas com este plugin e editá-las quando a edição for permitida.",
+    "componentPermissionBatch": "Ler itens dos tipos indicados abaixo. Quando alterações forem permitidas, o plugin também poderá criar ou editar esses itens. A exclusão exige confirmação separada.",
+    "componentPermissionFileSafeMetadata": "Metadados de arquivos do FileSafe",
+    "componentPermissionOtherType": "Itens do tipo {{type}}",
+    "componentPermissionOtherAction": "Identificador da permissão {{permission}}",
+    "componentPermissionNoScope": "Esta solicitação não especificou um escopo de acesso.",
+    "componentPermissionSaved": "Permitir o acesso salva estas permissões para este plugin.",
     "otherSessionsTitle": "Encerrar todas as outras sessões?",
     "otherSessionsHelp": "Esta ação encerra suas outras sessões e remove seus dados dos respectivos dispositivos quando se conectarem à internet novamente. Você pode entrar nesses dispositivos a qualquer momento.",
     "otherSessionsEnding": "Encerrando sessões…",

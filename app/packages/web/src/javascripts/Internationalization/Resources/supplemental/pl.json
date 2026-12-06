@@ -3711,6 +3711,16 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "componentPermissionTitle": "Uprawnienia wtyczki",
+    "componentPermissionAllow": "Zezwól na dostęp",
+    "componentPermissionRequest": "Ta wtyczka prosi o poniższy dostęp.",
+    "componentPermissionContext": "Odczyt notatek otwartych za pomocą tej wtyczki i ich edycja, gdy jest ona dozwolona.",
+    "componentPermissionBatch": "Odczyt elementów wymienionych poniżej typów. Gdy wprowadzanie zmian jest dozwolone, wtyczka może też tworzyć lub edytować te elementy. Usunięcie wymaga osobnego potwierdzenia.",
+    "componentPermissionFileSafeMetadata": "Metadane plików FileSafe",
+    "componentPermissionOtherType": "Elementy typu {{type}}",
+    "componentPermissionOtherAction": "Identyfikator uprawnienia {{permission}}",
+    "componentPermissionNoScope": "W tym żądaniu nie określono zakresu dostępu.",
+    "componentPermissionSaved": "Zezwolenie na dostęp zapisze te uprawnienia dla tej wtyczki.",
     "otherSessionsTitle": "Zakończyć wszystkie inne sesje?",
     "otherSessionsHelp": "Ta czynność zakończy inne sesje i usunie Twoje dane z odpowiednich urządzeń, gdy ponownie połączą się z internetem. Na tych urządzeniach możesz zalogować się ponownie w dowolnym momencie.",
     "otherSessionsEnding": "Kończenie sesji…",

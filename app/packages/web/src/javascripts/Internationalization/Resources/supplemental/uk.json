@@ -3711,6 +3711,16 @@
     "linkExpired": "Термін минув"
   },
   "settings": {
+    "componentPermissionTitle": "Дозволи плагіна",
+    "componentPermissionAllow": "Дозволити доступ",
+    "componentPermissionRequest": "Цей плагін запитує наведений нижче доступ.",
+    "componentPermissionContext": "Читання нотаток, відкритих у цьому плагіні, і їх зміна, якщо редагування дозволено.",
+    "componentPermissionBatch": "Читання елементів зазначених нижче типів. Якщо зміни дозволено, плагін також може створювати або редагувати такі елементи. Видалення потребує окремого підтвердження.",
+    "componentPermissionFileSafeMetadata": "Метадані файлів FileSafe",
+    "componentPermissionOtherType": "Елементи типу {{type}}",
+    "componentPermissionOtherAction": "Ідентифікатор дозволу {{permission}}",
+    "componentPermissionNoScope": "У цьому запиті не зазначено область доступу.",
+    "componentPermissionSaved": "Якщо дозволити доступ, надані дозволи буде збережено для цього плагіна.",
     "otherSessionsTitle": "Завершити всі інші сеанси?",
     "otherSessionsHelp": "Ця дія завершить інші сеанси й видалить ваші дані з відповідних пристроїв, коли вони знову підключаться до інтернету. Ви можете будь-коли знову увійти на цих пристроях.",
     "otherSessionsEnding": "Завершення сеансів…",

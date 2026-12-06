@@ -3639,6 +3639,16 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "componentPermissionTitle": "Machtigingen voor plug-in",
+    "componentPermissionAllow": "Toegang toestaan",
+    "componentPermissionRequest": "Deze plug-in vraagt om de volgende toegang.",
+    "componentPermissionContext": "Notities lezen die met deze plug-in zijn geopend en ze bewerken wanneer bewerken is toegestaan.",
+    "componentPermissionBatch": "Items van de volgende typen lezen. Als wijzigingen zijn toegestaan, kan de plug-in deze items ook maken of bewerken. Verwijderen vereist afzonderlijke bevestiging.",
+    "componentPermissionFileSafeMetadata": "Bestandsmetadata van FileSafe",
+    "componentPermissionOtherType": "Items van het type {{type}}",
+    "componentPermissionOtherAction": "Machtigings-ID {{permission}}",
+    "componentPermissionNoScope": "Bij dit verzoek is geen toegangsbereik opgegeven.",
+    "componentPermissionSaved": "Als je toegang toestaat, worden deze machtigingen voor deze plug-in opgeslagen.",
     "otherSessionsTitle": "Alle andere sessies beëindigen?",
     "otherSessionsHelp": "Hiermee beëindig je je andere sessies en worden je gegevens van die apparaten verwijderd zodra ze weer met internet zijn verbonden. Je kunt je op die apparaten op elk moment opnieuw aanmelden.",
     "otherSessionsEnding": "Sessies worden beëindigd…",

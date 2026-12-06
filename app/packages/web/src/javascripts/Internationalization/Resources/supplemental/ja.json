@@ -3642,6 +3642,16 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "componentPermissionTitle": "プラグインの権限",
+    "componentPermissionAllow": "アクセスを許可",
+    "componentPermissionRequest": "このプラグインは次のアクセスを求めています。",
+    "componentPermissionContext": "このプラグインで開いたノートを読み取ります。編集が許可されている場合は編集もできます。",
+    "componentPermissionBatch": "以下の種類の項目を読み取ります。変更が許可されている場合、このプラグインで項目の作成や編集もできます。削除には別途確認が必要です。",
+    "componentPermissionFileSafeMetadata": "FileSafe のファイルメタデータ",
+    "componentPermissionOtherType": "種類が {{type}} の項目",
+    "componentPermissionOtherAction": "権限 ID {{permission}}",
+    "componentPermissionNoScope": "このリクエストにはアクセス範囲の指定がありません。",
+    "componentPermissionSaved": "アクセスを許可すると、このプラグインの権限として保存されます。",
     "otherSessionsTitle": "他のすべてのセッションを終了しますか？",
     "otherSessionsHelp": "この操作で他のセッションからサインアウトし、それらの端末が次にインターネットに接続したときに、その端末からデータを削除します。それらの端末ではいつでも再びサインインできます。",
     "otherSessionsEnding": "セッションを終了中…",

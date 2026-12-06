@@ -4174,6 +4174,16 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "componentPermissionTitle": "插件权限",
+    "componentPermissionAllow": "允许访问",
+    "componentPermissionRequest": "此插件正在请求下列访问权限。",
+    "componentPermissionContext": "读取通过此插件打开的笔记，并在允许编辑时修改这些笔记。",
+    "componentPermissionBatch": "读取下列类型的项目。如果允许更改，插件还可以创建或编辑这些项目。删除项目需要单独确认。",
+    "componentPermissionFileSafeMetadata": "FileSafe 文件元数据",
+    "componentPermissionOtherType": "{{type}} 类型的项目",
+    "componentPermissionOtherAction": "权限标识符 {{permission}}",
+    "componentPermissionNoScope": "此请求未指定访问范围。",
+    "componentPermissionSaved": "允许访问后，将为此插件保存这些权限。",
     "otherSessionsTitle": "要结束其他所有会话吗？",
     "otherSessionsHelp": "此操作会退出你的其他会话，并在相关设备下次连接互联网时从设备中移除你的数据。你可以随时在这些设备上重新登录。",
     "otherSessionsEnding": "正在结束会话…",

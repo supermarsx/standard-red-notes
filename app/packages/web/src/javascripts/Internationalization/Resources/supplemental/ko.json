@@ -4174,6 +4174,16 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "componentPermissionTitle": "플러그인 권한",
+    "componentPermissionAllow": "접근 허용",
+    "componentPermissionRequest": "이 플러그인이 다음 접근 권한을 요청합니다.",
+    "componentPermissionContext": "이 플러그인으로 연 노트를 읽고, 편집이 허용된 경우 편집합니다.",
+    "componentPermissionBatch": "다음 유형의 항목을 읽습니다. 변경이 허용된 경우 플러그인이 이러한 항목을 만들거나 편집할 수도 있습니다. 삭제하려면 별도 확인이 필요합니다.",
+    "componentPermissionFileSafeMetadata": "FileSafe 파일 메타데이터",
+    "componentPermissionOtherType": "{{type}} 유형의 항목",
+    "componentPermissionOtherAction": "권한 식별자 {{permission}}",
+    "componentPermissionNoScope": "이 요청에는 접근 범위가 지정되어 있지 않습니다.",
+    "componentPermissionSaved": "접근을 허용하면 이 플러그인의 권한으로 저장됩니다.",
     "otherSessionsTitle": "다른 모든 세션을 종료할까요?",
     "otherSessionsHelp": "이 작업은 다른 세션에서 로그아웃하고, 해당 기기가 다시 인터넷에 연결되면 기기에서 내 데이터를 제거합니다. 해당 기기에서 언제든지 다시 로그인할 수 있습니다.",
     "otherSessionsEnding": "세션 종료 중…",

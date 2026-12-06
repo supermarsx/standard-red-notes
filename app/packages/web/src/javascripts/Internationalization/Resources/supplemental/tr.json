@@ -3639,6 +3639,16 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "componentPermissionTitle": "Eklenti izinleri",
+    "componentPermissionAllow": "Erişime izin ver",
+    "componentPermissionRequest": "Bu eklenti aşağıdaki erişimi istiyor.",
+    "componentPermissionContext": "Bu eklentiyle açılan notları okumak ve düzenlemeye izin verildiğinde bunları düzenlemek.",
+    "componentPermissionBatch": "Aşağıdaki türlerdeki öğeleri okumak. Değişikliğe izin verildiğinde eklenti bu öğeleri oluşturabilir veya düzenleyebilir. Silme işlemleri ayrı onay gerektirir.",
+    "componentPermissionFileSafeMetadata": "FileSafe dosya üst verileri",
+    "componentPermissionOtherType": "{{type}} türündeki öğeler",
+    "componentPermissionOtherAction": "İzin kimliği {{permission}}",
+    "componentPermissionNoScope": "Bu istekte erişim kapsamı belirtilmedi.",
+    "componentPermissionSaved": "Erişime izin verildiğinde bu izinler eklenti için kaydedilir.",
     "otherSessionsTitle": "Diğer tüm oturumlar sonlandırılsın mı?",
     "otherSessionsHelp": "Bu işlem diğer oturumlarınızı sonlandırır ve ilgili cihazlar internete yeniden bağlandığında verilerinizi o cihazlardan kaldırır. Bu cihazlarda istediğiniz zaman yeniden oturum açabilirsiniz.",
     "otherSessionsEnding": "Oturumlar sonlandırılıyor…",

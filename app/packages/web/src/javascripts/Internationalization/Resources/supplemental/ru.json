@@ -4252,6 +4252,16 @@
     "linkExpired": "Истекла"
   },
   "settings": {
+    "componentPermissionTitle": "Разрешения плагина",
+    "componentPermissionAllow": "Разрешить доступ",
+    "componentPermissionRequest": "Этот плагин запрашивает следующий доступ.",
+    "componentPermissionContext": "Чтение заметок, открытых в этом плагине, и их изменение, если редактирование разрешено.",
+    "componentPermissionBatch": "Чтение элементов следующих типов. Если изменения разрешены, плагин может также создавать или редактировать такие элементы. Для удаления требуется отдельное подтверждение.",
+    "componentPermissionFileSafeMetadata": "Метаданные файлов FileSafe",
+    "componentPermissionOtherType": "Элементы типа {{type}}",
+    "componentPermissionOtherAction": "Идентификатор разрешения {{permission}}",
+    "componentPermissionNoScope": "В запросе не указана область доступа.",
+    "componentPermissionSaved": "Если разрешить доступ, эти разрешения будут сохранены для данного плагина.",
     "otherSessionsTitle": "Завершить все другие сеансы?",
     "otherSessionsHelp": "Это действие завершит другие сеансы и удалит ваши данные с этих устройств при следующем подключении к интернету. Вы можете снова войти на этих устройствах в любое время.",
     "otherSessionsEnding": "Завершение сеансов…",
