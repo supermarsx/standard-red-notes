@@ -8,6 +8,15 @@ const notesAndFolders = {
   localOnly: 'Manter apenas neste dispositivo, sem sincronizar com o servidor',
   localOnlyAvailable:
     'Disponível apenas antes da primeira sincronização. A nota não terá backup nem aparecerá nos seus outros dispositivos.',
+  noteActionHidePreview: 'Ocultar prévia',
+  noteActionAllowEditing: 'Permitir edição',
+  noteActionResumeSync: 'Retomar a sincronização',
+  noteActionBulkOutcome:
+    '“{{action}}” concluído em {{succeeded, number}} de {{total, number}} notas selecionadas. Falhas: {{failed, number}}.',
+  noteActionArchiveLocked: 'Ative a edição das notas selecionadas antes de usar “{{action}}”.',
+  noteActionDuplicateComplete: 'Nota “{{title}}” duplicada',
+  noteActionLocalOnlyBlocked:
+    'Somente notas que nunca foram sincronizadas podem ficar apenas neste dispositivo. Pausar a sincronização não remove cópias existentes no servidor.',
   localOnlyUnavailable:
     'Indisponível porque esta nota já foi sincronizada. Pausar a sincronização não excluiria a cópia no servidor.',
   organize: 'Organizar',

@@ -24,9 +24,10 @@ import {
   SNNote,
   createLitePayloadFromDecrypted,
 } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { NotesController } from './NotesController'
 
 jest.mock('@standardnotes/toast', () => ({
@@ -35,6 +36,8 @@ jest.mock('@standardnotes/toast', () => ({
   updateToast: jest.fn(),
   ToastType: { Error: 'error', Success: 'success', Info: 'info', Progress: 'progress', Regular: 'regular' },
 }))
+
+jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
 
 jest.mock('@standardnotes/ui-services', () => ({
   ...jest.requireActual('@standardnotes/ui-services'),
@@ -246,6 +249,7 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
   beforeEach(async () => {
     await changeLanguage('en-US')
     mockedConfirmDialog.mockResolvedValue(true)
+    jest.mocked(addLocalizedToast).mockImplementation((options, copy) => addToast({ ...options, ...copy() }))
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 
@@ -386,5 +390,60 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
       text: 'Permanently delete all notes and files in the Bin? Notes in the Bin: 3.',
     })
     expect(harness.application.mutator.emptyTrash).not.toHaveBeenCalled()
+  })
+
+  it('relocalizes a partial archive outcome without retrying the affected notes', async () => {
+    const harness = createHarness()
+    harness.seedFullNote('archive-ok')
+    harness.seedLiteNote('archive-unavailable', { onDisk: false })
+    harness.select('archive-ok', 'archive-unavailable')
+
+    await harness.controller.setArchiveSelectedNotes(true)
+    const copy = jest.mocked(addLocalizedToast).mock.lastCall?.[1]
+    expect(copy?.().message).toContain('“Archive” completed for 1 of 2 selected notes. Failed: 1.')
+    await changeLanguage('pt-PT')
+    expect(copy?.().message).toContain('«Arquivar» concluído em 1 de 2 notas selecionadas. Falhas: 1.')
+    expect(harness.changeItems).toHaveBeenCalledTimes(1)
+    expect(harness.items.get('archive-ok')?.archived).toBe(true)
+    expect(harness.items.get('archive-unavailable')?.archived).toBe(false)
+  })
+
+  it('relocalizes a duplicate notification and still opens the duplicate from its action', async () => {
+    const harness = createHarness()
+    const note = harness.seedFullNote('original')
+    const duplicate = harness.seedFullNote('duplicate', 'My note copy')
+    const duplicateItem = jest.fn().mockResolvedValue(duplicate)
+    const selectUuids = jest.fn().mockResolvedValue(undefined)
+    const controller = new NotesController(
+      {
+        ...harness.application,
+        events: { addEventHandler: jest.fn() },
+        preferences: { getValue: jest.fn() },
+        items: { ...harness.application.items, trashedItems: [], addObserver: () => jest.fn() },
+        mutator: { ...harness.application.mutator, duplicateItem },
+        itemListController: { getFilteredSelectedItems: () => [note], selectUuids },
+        keyboardService: { addCommandHandler: () => jest.fn() },
+        itemControllerGroup: { addActiveControllerChangeObserver: () => jest.fn() },
+      } as never,
+      {} as never,
+      {} as never,
+    )
+
+    try {
+      await controller.duplicateSelectedNotes()
+      const copy = jest.mocked(addLocalizedToast).mock.lastCall?.[1]
+      expect(copy?.().message).toBe('Duplicated note “My note copy”')
+      expect(copy?.().actions?.[0].label).toBe('Open')
+      await changeLanguage('pt-PT')
+      const notification = copy?.()
+      expect(notification?.message).toBe('Nota «My note copy» duplicada')
+      expect(notification?.actions?.[0].label).toBe('Abrir')
+      notification?.actions?.[0].handler('duplicate-toast')
+      expect(selectUuids).toHaveBeenCalledWith(['duplicate'], true)
+      expect(dismissToast).toHaveBeenCalledWith('duplicate-toast')
+      expect(duplicateItem).toHaveBeenCalledTimes(1)
+    } finally {
+      controller.deinit()
+    }
   })
 })

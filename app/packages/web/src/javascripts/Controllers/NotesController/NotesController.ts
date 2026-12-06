@@ -8,7 +8,6 @@ import {
   PIN_NOTE_COMMAND,
   STAR_NOTE_COMMAND,
 } from '@standardnotes/ui-services'
-import { StringUtils } from '@/Constants/Strings'
 import {
   SNNote,
   NoteMutator,
@@ -38,7 +37,7 @@ import { makeObservable, observable, action, computed, runInAction, reaction } f
 import { AbstractViewController } from '../Abstract/AbstractViewController'
 import { BulkNoteMutationResult, NotesControllerInterface } from './NotesControllerInterface'
 import { CrossControllerEvent } from '../CrossControllerEvent'
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { dismissToast, ToastType } from '@standardnotes/toast'
 import { createNoteExport, createQuickPdfExport } from '../../Utils/NoteExportUtils'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { getFullNoteText, isLiteNote, rehydrateNoteForEditing } from '../../Utils/Items/rehydrateLazyDecryptedNote'
@@ -410,7 +409,9 @@ export class NotesController
     if (result.changed.length === 0) {
       if (result.failed.length > 0) {
         console.error('Unable to load note for metadata update', note.uuid)
-        addToast({ type: ToastType.Error, message: i18n.t('notes:noteMetadataUnavailable'), autoClose: true })
+        addLocalizedToast({ type: ToastType.Error, autoClose: true }, () => ({
+          message: i18n.t('notes:noteMetadataUnavailable'),
+        }))
       }
       return
     }
@@ -459,12 +460,10 @@ export class NotesController
 
   /**
    * Surfaces a bulk note action that did not fully succeed. Silent on full success.
-   *
-   * @param actionPastTense e.g. 'moved to trash', 'deleted', 'archived'
    */
   private reportBulkNoteFailure(
     result: BulkNoteMutationResult,
-    actionPastTense: string,
+    actionKey: `${'common' | 'notes'}:${string}`,
     trashOutcomeKey?:
       'notes:trashActionRestoreOutcome' | 'notes:trashActionDeleteOutcome' | 'notes:trashActionMoveOutcome',
   ): void {
@@ -477,30 +476,21 @@ export class NotesController
 
     /** Toasting does not replace diagnosis: the failing uuids stay in the console. */
     console.error(
-      `Bulk note action "${actionPastTense}" failed for ${failedCount} of ${total} notes`,
+      `Bulk note action "${actionKey}" failed for ${failedCount} of ${total} notes`,
       result.failed.map((note) => note.uuid),
     )
 
-    const message = trashOutcomeKey
-      ? [
-          i18n.t(trashOutcomeKey, { succeeded: result.changed.length, total, failed: failedCount }),
-          i18n.t(
-            trashOutcomeKey === 'notes:trashActionDeleteOutcome'
-              ? 'notes:trashActionDeleteRemedy'
-              : 'notes:trashActionContentRemedy',
-          ),
-        ].join(' ')
-      : StringUtils.bulkNoteActionFailure(
-          actionPastTense,
-          total,
-          failedCount,
-          StringUtils.noteContentUnavailableRemedy(failedCount),
-        )
-
-    addToast({
-      type: ToastType.Error,
-      message,
-      autoClose: true,
+    const outcome = { succeeded: result.changed.length, total, failed: failedCount }
+    addLocalizedToast({ type: ToastType.Error, autoClose: true }, () => {
+      const summary = trashOutcomeKey
+        ? i18n.t(trashOutcomeKey, outcome)
+        : i18n.t('notes:noteActionBulkOutcome', { ...outcome, action: i18n.t(actionKey) })
+      const remedy = i18n.t(
+        trashOutcomeKey === 'notes:trashActionDeleteOutcome'
+          ? 'notes:trashActionDeleteRemedy'
+          : 'notes:trashActionContentRemedy',
+      )
+      return { message: `${summary} ${remedy}` }
     })
   }
 
@@ -533,9 +523,12 @@ export class NotesController
    * note it could not write. These actions are all subject to the same lazy-decrypt refusal as
    * trash/delete, so none of them may fail silently.
    */
-  private changeSelectedNotesAndReport(mutate: (mutator: NoteMutator) => void, actionPastTense: string): void {
+  private changeSelectedNotesAndReport(
+    mutate: (mutator: NoteMutator) => void,
+    actionKey: `${'common' | 'notes'}:${string}`,
+  ): void {
     this.changeSelectedNotes(mutate)
-      .then((result) => this.reportBulkNoteFailure(result, actionPastTense))
+      .then((result) => this.reportBulkNoteFailure(result, actionKey))
       .catch(console.error)
   }
 
@@ -544,7 +537,7 @@ export class NotesController
       (mutator) => {
         mutator.hidePreview = hide
       },
-      hide ? 'hidden' : 'shown',
+      hide ? 'notes:noteActionHidePreview' : 'notes:showPreview',
     )
   }
 
@@ -553,7 +546,7 @@ export class NotesController
       (mutator) => {
         mutator.locked = lock
       },
-      lock ? 'locked' : 'unlocked',
+      lock ? 'notes:preventEditing' : 'notes:noteActionAllowEditing',
     )
   }
 
@@ -570,7 +563,7 @@ export class NotesController
       const result = await this.changeNotes(restoredNotes, (mutator) => {
         mutator.trashed = trashed
       })
-      this.reportBulkNoteFailure(result, 'restored', 'notes:trashActionRestoreOutcome')
+      this.reportBulkNoteFailure(result, 'common:restore', 'notes:trashActionRestoreOutcome')
       /** Only count notes that were actually written back. */
       for (const note of result.changed) {
         achievements.increment(METRICS.itemsRestoredTotal)
@@ -606,10 +599,9 @@ export class NotesController
       }
       return true
     } catch {
-      addToast({
-        type: ToastType.Error,
+      addLocalizedToast({ type: ToastType.Error }, () => ({
         message: i18n.t('notes:trashActionPendingSave'),
-      })
+      }))
       return false
     }
   }
@@ -667,7 +659,7 @@ export class NotesController
       this.application.itemListController.selectNextItem()
       if (permanently) {
         const result = await this.deleteNotesPermanentlyFromDisk(currentTargets)
-        this.reportBulkNoteFailure(result, 'deleted', 'notes:trashActionDeleteOutcome')
+        this.reportBulkNoteFailure(result, 'common:deletePermanently', 'notes:trashActionDeleteOutcome')
         for (let i = 0; i < result.changed.length; i++) {
           achievements.increment(METRICS.itemsDeletedTotal)
         }
@@ -677,7 +669,7 @@ export class NotesController
         const result = await this.changeNotes(currentTargets, (mutator) => {
           mutator.trashed = true
         })
-        this.reportBulkNoteFailure(result, 'moved to trash', 'notes:trashActionMoveOutcome')
+        this.reportBulkNoteFailure(result, 'common:moveToTrash', 'notes:trashActionMoveOutcome')
         return result.changed.length > 0
       }
     }
@@ -719,7 +711,7 @@ export class NotesController
       (mutator) => {
         mutator.pinned = pinned
       },
-      pinned ? 'pinned' : 'unpinned',
+      pinned ? 'common:pin' : 'common:unpin',
     )
   }
 
@@ -728,7 +720,7 @@ export class NotesController
       (mutator) => {
         mutator.starred = starred
       },
-      starred ? 'starred' : 'unstarred',
+      starred ? 'common:star' : 'common:unstar',
     )
   }
 
@@ -744,16 +736,14 @@ export class NotesController
   async setLocalOnlySelectedNotes(localOnly: boolean): Promise<boolean> {
     const notes = this.selectedNotes
     if (localOnly && !this.canEnableLocalOnlyForNotes(notes)) {
-      await this.application.alerts.alert(
-        'Local-only can only be enabled before a note has synced. An already-synced server copy cannot be retracted by pausing future sync.',
-      )
+      await this.application.alerts.alert(i18n.t('notes:noteActionLocalOnlyBlocked'))
       return false
     }
 
     const result = await this.changeNotes(notes, (mutator) => {
       mutator.localOnly = localOnly
     })
-    this.reportBulkNoteFailure(result, localOnly ? 'made local-only' : 'made syncing')
+    this.reportBulkNoteFailure(result, localOnly ? 'notes:localOnly' : 'notes:noteActionResumeSync')
     return result.failed.length === 0
   }
 
@@ -765,16 +755,19 @@ export class NotesController
 
   async setArchiveSelectedNotes(archived: boolean): Promise<void> {
     const notes = this.getSelectedNotesList()
+    const actionKey = archived ? 'common:archive' : 'common:unarchive'
 
     if (notes.some((note) => note.locked)) {
-      this.application.alerts.alert(StringUtils.archiveLockedNotesAttempt(archived, notes.length)).catch(console.error)
+      this.application.alerts
+        .alert(i18n.t('notes:noteActionArchiveLocked', { action: i18n.t(actionKey) }))
+        .catch(console.error)
       return
     }
 
     const result = await this.changeNotes(notes, (mutator) => {
       mutator.archived = archived
     })
-    this.reportBulkNoteFailure(result, archived ? 'archived' : 'unarchived')
+    this.reportBulkNoteFailure(result, actionKey)
 
     runInAction(() => {
       this.application.itemListController.deselectAll()
@@ -799,7 +792,7 @@ export class NotesController
     // notes first so the mutation is not refused for a note the user hasn't opened. Notes whose
     // body could not be read back are excluded and reported rather than attempted and lost.
     const { changed, failed } = await this.rehydrateLiteNotesForMutation(selectedNotes)
-    this.reportBulkNoteFailure({ changed, failed }, protect ? 'protected' : 'unprotected')
+    this.reportBulkNoteFailure({ changed, failed }, protect ? 'common:protect' : 'common:unprotect')
 
     if (changed.length === 0) {
       return
@@ -827,7 +820,7 @@ export class NotesController
     }
 
     const { changed, failed } = await this.rehydrateLiteNotesForMutation([note])
-    this.reportBulkNoteFailure({ changed, failed }, enabled ? 'protected' : 'unprotected')
+    this.reportBulkNoteFailure({ changed, failed }, enabled ? 'common:protect' : 'common:unprotect')
     if (changed[0] && (await this.application.protections.setItemPasscodeProtection(changed[0], enabled))) {
       await this.application.sync.sync()
     }
@@ -1956,10 +1949,9 @@ export class NotesController
     })
 
     if (parts.length < 2) {
-      addToast({
-        type: ToastType.Regular,
+      addLocalizedToast({ type: ToastType.Regular }, () => ({
         message: i18n.t('notes:splitNoteNoMatch'),
-      })
+      }))
       return []
     }
 
@@ -2011,10 +2003,9 @@ export class NotesController
       this.application.itemListController.selectUuids([firstNote.uuid], true).catch(console.error)
     }
 
-    addToast({
-      type: ToastType.Success,
+    addLocalizedToast({ type: ToastType.Success }, () => ({
       message: i18n.t('notes:splitNoteComplete', { count: createdNotes.length }),
-    })
+    }))
 
     return createdNotes
   }
@@ -2147,7 +2138,7 @@ export class NotesController
       await this.downloadNotes([note], true, text)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('exportPreflightBodyUnavailable') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('editor:exportPreflightBodyUnavailable') }))
     }
   }
 
@@ -2205,20 +2196,18 @@ export class NotesController
         this.application.mutator
           .duplicateItem(note)
           .then((duplicated) =>
-            addToast({
-              type: ToastType.Regular,
-              message: `Duplicated note "${duplicated.title}"`,
+            addLocalizedToast({ type: ToastType.Regular, autoClose: true }, () => ({
+              message: i18n.t('notes:noteActionDuplicateComplete', { title: duplicated.title }),
               actions: [
                 {
-                  label: 'Open',
+                  label: i18n.t('common:open'),
                   handler: (toastId: string) => {
                     this.application.itemListController.selectUuids([duplicated.uuid], true).catch(console.error)
                     dismissToast(toastId)
                   },
                 },
               ],
-              autoClose: true,
-            }),
+            })),
           )
           .catch(console.error),
       ),

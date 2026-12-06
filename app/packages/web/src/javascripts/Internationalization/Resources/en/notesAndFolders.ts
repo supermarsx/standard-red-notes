@@ -7,6 +7,15 @@ const notesAndFolders = {
   pinProtect: 'PIN protect',
   localOnly: "Keep local only — don't sync to the server",
   localOnlyAvailable: 'Available only before first sync. Won’t be backed up or appear on your other devices.',
+  noteActionHidePreview: 'Hide preview',
+  noteActionAllowEditing: 'Allow editing',
+  noteActionResumeSync: 'Resume syncing',
+  noteActionBulkOutcome:
+    '“{{action}}” completed for {{succeeded, number}} of {{total, number}} selected notes. Failed: {{failed, number}}.',
+  noteActionArchiveLocked: 'Enable editing for the selected notes before using “{{action}}”.',
+  noteActionDuplicateComplete: 'Duplicated note “{{title}}”',
+  noteActionLocalOnlyBlocked:
+    'Only notes that have never synced can be made local-only. Pausing sync cannot remove existing server copies.',
   localOnlyUnavailable:
     'Unavailable because this note has already synced; pausing sync would not remove its server copy.',
   organize: 'Organize',
