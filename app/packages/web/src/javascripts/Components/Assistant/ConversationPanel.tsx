@@ -95,12 +95,12 @@ import {
   legacyConfirmBeforeWriteForMode,
   reviewAssistantAction,
   shouldConfirmAssistantTool,
+  AssistantActionReviewReason,
   AssistantToolPermissionMode,
 } from '@/Assistant/assistantActionReview'
 import {
   describeAssistantTool,
   describeAssistantToolConfirmation,
-  AssistantConfirmationPresentation,
   AssistantToolConfirmation,
   isIrreversibleAssistantTool,
 } from '@/Assistant/assistantPresentation'
@@ -477,10 +477,10 @@ function ConversationPanelImpl({
   chatToolPermissionModeRef.current = chatToolPermissionMode
   const [contextItemsRevision, setContextItemsRevision] = useState(0)
   const [pendingConfirmation, setPendingConfirmation] = useState<{
-    presentation: AssistantConfirmationPresentation
     request: AssistantToolConfirmation
+    reviewReason?: AssistantActionReviewReason | 'assistantApprovalTelegramRequired' | 'assistantApprovalPolicyChanged'
   } | null>(null)
-  const [safetyReview, setSafetyReview] = useState<string | null>(null)
+  const [safetyReview, setSafetyReview] = useState<AssistantActionReviewReason | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const runLeaseRef = useRef<AssistantChatRunGuard | null>(null)
   const sharedChatRef = useRef(sharedChat)
@@ -1076,7 +1076,7 @@ function ConversationPanelImpl({
         recordToolAuthorization(request.callId, { decision: 'deny', source: 'user-chat' })
         return Promise.resolve(false)
       }
-      const ask = (reviewReason?: string) => {
+      const ask = (reviewReason?: NonNullable<typeof pendingConfirmation>['reviewReason']) => {
         if (!mountedRef.current || runSignal?.aborted) {
           return Promise.resolve(false)
         }
@@ -1103,13 +1103,7 @@ function ConversationPanelImpl({
             finish(false)
           }
           confirmationResolverRef.current = finish
-          const presentation = describeAssistantToolConfirmation(request)
-          setPendingConfirmation({
-            presentation: reviewReason
-              ? { ...presentation, detail: `${presentation.detail ?? ''} ${reviewReason}`.trim() }
-              : presentation,
-            request,
-          })
+          setPendingConfirmation({ request, reviewReason })
           runSignal?.addEventListener('abort', handleAbort, { once: true })
           if (runSignal?.aborted) {
             handleAbort()
@@ -1118,7 +1112,7 @@ function ConversationPanelImpl({
       }
 
       if (request.name === 'telegram.reply') {
-        return ask('Sending a message to Telegram always requires your approval.')
+        return ask('assistantApprovalTelegramRequired')
       }
 
       if (permissionMode === 'allow-all' && canPreflightAutoAllow(request) && preflightProviderRef.current) {
@@ -1134,14 +1128,14 @@ function ConversationPanelImpl({
               recordToolAuthorization(request.callId, { decision: 'allow', source: 'policy' })
               return true
             }
-            return ask('Permission mode changed while the safety check was running.')
+            return ask('assistantApprovalPolicyChanged')
           }
           if (review.decision === 'allow') {
             recordToolAuthorization(request.callId, { decision: 'allow', source: 'safety-review' })
-            setSafetyReview(`Safety check: allowed — ${review.reason}`)
+            setSafetyReview(review.reason)
             return true
           }
-          return ask(`Safety check: ${review.reason}`)
+          return ask(review.reason)
         })
       }
       return ask()
@@ -2621,7 +2615,8 @@ function ConversationPanelImpl({
           )}
           {pendingConfirmation && (
             <InlineAssistantConfirmation
-              confirmation={pendingConfirmation.presentation}
+              request={pendingConfirmation.request}
+              reviewReason={pendingConfirmation.reviewReason}
               irreversible={isIrreversibleAssistantTool(pendingConfirmation.request)}
               canAllowAll={canPreflightAutoAllow(pendingConfirmation.request)}
               onResolve={resolveConfirmation}
@@ -2636,7 +2631,7 @@ function ConversationPanelImpl({
           )}
           {safetyReview && (
             <div className="border-info bg-info-faded text-info max-w-[85%] self-start rounded border px-3 py-2 text-xs">
-              {safetyReview}
+              {copy(safetyReview)}
             </div>
           )}
         </div>
@@ -3003,24 +2998,30 @@ export const ToolActivity = memo(function ToolActivity({
 })
 
 const InlineAssistantConfirmation = ({
-  confirmation,
+  request,
+  reviewReason,
   irreversible,
   canAllowAll,
   onResolve,
 }: {
-  confirmation: AssistantConfirmationPresentation
+  request: AssistantToolConfirmation
+  reviewReason?: AssistantActionReviewReason | 'assistantApprovalTelegramRequired' | 'assistantApprovalPolicyChanged'
   irreversible: boolean
   canAllowAll: boolean
   onResolve: (approved: boolean, rememberForThisChat?: boolean) => void
 }) => {
   const copy = useAssistantCopy()
+  const confirmation = describeAssistantToolConfirmation(request, copy)
   return (
     <section
       className="border-warning bg-warning-faded max-w-[85%] self-start rounded border p-3 text-sm"
       aria-label={copy('assistantActionApproval')}
     >
       <div className="text-warning font-semibold">{confirmation.label}</div>
-      <p className="text-text mt-1">{confirmation.detail || copy('assistantReadyForChange')}</p>
+      {(confirmation.detail || !reviewReason) && (
+        <p className="text-text mt-1">{confirmation.detail || copy('assistantReadyForChange')}</p>
+      )}
+      {reviewReason && <p className="text-text mt-1">{copy(reviewReason)}</p>}
       {confirmation.fields.length > 0 && (
         <dl className="border-warning/30 bg-default/40 mt-3 space-y-1.5 rounded border p-2 text-xs">
           {confirmation.fields.map((field) => (

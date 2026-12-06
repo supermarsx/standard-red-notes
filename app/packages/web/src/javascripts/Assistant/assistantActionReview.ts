@@ -4,9 +4,18 @@ import {
   isIrreversibleAssistantTool,
 } from './assistantPresentation'
 import { Provider } from './types'
+import { englishAssistantCopy } from './assistantCopy'
 
 export type AssistantToolRisk = 'safe' | 'sensitive' | 'external' | 'irreversible'
-export type AssistantActionReview = { decision: 'allow' | 'ask'; reason: string }
+export type AssistantActionReviewReason =
+  | 'assistantApprovalExplicit'
+  | 'assistantApprovalPreviewIncomplete'
+  | 'assistantApprovalReviewInterrupted'
+  | 'assistantApprovalReviewUnavailable'
+  | 'assistantApprovalReviewAllowed'
+  | 'assistantApprovalReviewNeedsDecision'
+
+export type AssistantActionReview = { decision: 'allow' | 'ask'; reason: AssistantActionReviewReason }
 export type AssistantToolPermissionMode = 'ask' | 'allow-read' | 'allow-safe' | 'allow-all' | 'bypass'
 export type AssistantActionReviewOptions = { signal?: AbortSignal; userIntent?: string }
 
@@ -47,7 +56,8 @@ export function classifyAssistantToolRisk(request: AssistantToolConfirmation): A
 }
 
 export const canPreflightAutoAllow = (request: AssistantToolConfirmation) =>
-  classifyAssistantToolRisk(request) === 'safe' && !describeAssistantToolConfirmation(request).reviewIncomplete
+  classifyAssistantToolRisk(request) === 'safe' &&
+  !describeAssistantToolConfirmation(request, englishAssistantCopy).reviewIncomplete
 
 export function shouldConfirmAssistantTool(
   mode: AssistantToolPermissionMode,
@@ -88,11 +98,11 @@ export async function reviewAssistantAction(
   options: AssistantActionReviewOptions = {},
 ): Promise<AssistantActionReview> {
   if (!canPreflightAutoAllow(request)) {
-    return { decision: 'ask', reason: 'This action requires explicit approval.' }
+    return { decision: 'ask', reason: 'assistantApprovalExplicit' }
   }
-  const presentation = describeAssistantToolConfirmation(request)
+  const presentation = describeAssistantToolConfirmation(request, englishAssistantCopy)
   if (presentation.reviewIncomplete) {
-    return { decision: 'ask', reason: 'The full action does not fit in the bounded safety preview.' }
+    return { decision: 'ask', reason: 'assistantApprovalPreviewIncomplete' }
   }
   const boundedIntent = options.userIntent?.replace(/\s+/g, ' ').trim().slice(0, 1_000)
   const requestText = [
@@ -116,22 +126,22 @@ export async function reviewAssistantAction(
       signal: options.signal,
     })) {
       if (options.signal?.aborted) {
-        return { decision: 'ask', reason: 'Safety review was interrupted.' }
+        return { decision: 'ask', reason: 'assistantApprovalReviewInterrupted' }
       }
       if (event.kind === 'text-delta') {
         output = `${output}${event.delta}`.slice(0, 64)
       }
       if (event.kind === 'error') {
-        return { decision: 'ask', reason: 'Safety review was unavailable.' }
+        return { decision: 'ask', reason: 'assistantApprovalReviewUnavailable' }
       }
       if (event.kind === 'finish') {
         completed = event.stopReason === 'end_turn'
       }
     }
   } catch {
-    return { decision: 'ask', reason: 'Safety review was unavailable.' }
+    return { decision: 'ask', reason: 'assistantApprovalReviewUnavailable' }
   }
   return completed && /^ALLOW\s*$/i.test(output.trim())
-    ? { decision: 'allow', reason: 'Safety review allowed this reversible action.' }
-    : { decision: 'ask', reason: 'Safety review asked for your approval.' }
+    ? { decision: 'allow', reason: 'assistantApprovalReviewAllowed' }
+    : { decision: 'ask', reason: 'assistantApprovalReviewNeedsDecision' }
 }

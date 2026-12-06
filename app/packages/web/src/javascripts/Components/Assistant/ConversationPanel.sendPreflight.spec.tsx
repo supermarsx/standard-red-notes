@@ -299,6 +299,8 @@ describe('Assistant immediate send feedback and preflight fences', () => {
   })
 
   it('always shows outgoing Telegram text for approval even in bypass mode', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     const original = application.getPreference
     application.getPreference = (key, fallback) => (key === PrefKey.AssistantToolPermissionMode ? 'bypass' : fallback)
     try {
@@ -322,10 +324,20 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       expect(settled).toBe(false)
       expect(container.textContent).toContain('Exact approved message')
       expect(container.textContent).toContain('Sending a message to Telegram always requires your approval.')
-      await act(async () => stop()!.click())
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('O envio de mensagens para o Telegram requer sempre a sua aprovação.')
+      expect(container.textContent).toContain('A sua conversa privada associada no Telegram')
+      expect(container.textContent).toContain('Exact approved message')
+      expect(settled).toBe(false)
+      const localizedStop = container.querySelector<HTMLButtonElement>(
+        '[aria-label="Parar o pedido atual do assistente"]',
+      )
+      expect(localizedStop).not.toBeNull()
+      await act(async () => localizedStop!.click())
       expect(await pending).toBe(false)
     } finally {
       application.getPreference = original
+      await act(() => changeLanguage('en-US'))
     }
   })
 

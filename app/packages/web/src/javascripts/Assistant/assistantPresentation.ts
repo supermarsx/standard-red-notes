@@ -253,26 +253,26 @@ export function describeAssistantTool(
 }
 
 /** Format an approval prompt without exposing raw tool protocol or unbounded note text. */
-export function describeAssistantToolConfirmation({
-  name,
-  args,
-}: AssistantToolConfirmation): AssistantConfirmationPresentation {
-  const presentation = describeAssistantTool(name, args)
+export function describeAssistantToolConfirmation(
+  { name, args }: AssistantToolConfirmation,
+  copy: AssistantCopy = getAssistantCopy,
+): AssistantConfirmationPresentation {
+  const presentation = describeAssistantTool(name, args, copy)
   const destructive = isIrreversibleAssistantTool({ name, args })
   const summary = confirmationFields(args)
   const fields =
     name === 'telegram.reply' && typeof args.text === 'string'
       ? [
-          { label: 'Destination', value: 'Your paired private Telegram chat' },
-          { label: 'Reply to update', value: String(args.updateId) },
-          { label: 'Message', value: args.text.slice(0, 4096) },
+          { label: copy('assistantDestination'), value: copy('assistantApprovalTelegramDestination') },
+          { label: copy('assistantApprovalTelegramReplyTo'), value: String(args.updateId) },
+          { label: copy('assistantApprovalMessage'), value: args.text.slice(0, 4096) },
         ]
       : summary.fields
   const reviewIncomplete =
     name === 'telegram.reply' && typeof args.text === 'string' ? args.text.length > 4096 : summary.reviewIncomplete
   return {
-    title: destructive ? 'Confirm assistant action' : 'Allow assistant action',
-    confirmButtonText: destructive ? 'Allow change' : 'Allow',
+    title: copy(destructive ? 'assistantApprovalConfirmTitle' : 'assistantApprovalAllowTitle'),
+    confirmButtonText: copy(destructive ? 'assistantApprovalAllowChange' : 'assistantApprovalAllow'),
     confirmButtonStyle: destructive ? 'danger' : 'info',
     ...presentation,
     fields,

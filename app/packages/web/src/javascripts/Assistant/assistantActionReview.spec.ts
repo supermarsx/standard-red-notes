@@ -33,7 +33,7 @@ describe('assistant action review', () => {
     expect(canPreflightAutoAllow(deleted)).toBe(false)
     await expect(reviewAssistantAction(provider('ALLOW'), deleted)).resolves.toEqual({
       decision: 'ask',
-      reason: 'This action requires explicit approval.',
+      reason: 'assistantApprovalExplicit',
     })
   })
 
