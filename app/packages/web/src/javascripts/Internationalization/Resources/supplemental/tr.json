@@ -3192,6 +3192,9 @@
     "protectedItemNotice": "Bu ürün korunmuştur lütfen önce izin verin."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Not için kasa seç",
+    "noteVaultPickerAdd": "Kasaya ekle",
+    "noteVaultPickerSaveFailed": "Bu notun kaydedilmesi tamamlanamadı. Kasa seçimini yeniden deneyin.",
     "vaultCardId": "Kasa kimliği: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Dosyaların kullandığı alan: {{size}}",
     "vaultCardLock": "Kilitle",

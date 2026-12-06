@@ -3095,6 +3095,9 @@
     "protectedItemNotice": "Este item é protegido. por favor autorize primeiro."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Escolher cofre para a nota",
+    "noteVaultPickerAdd": "Adicionar a um cofre",
+    "noteVaultPickerSaveFailed": "Não foi possível concluir o salvamento desta nota. Tente escolher o cofre novamente.",
     "vaultCardId": "ID do cofre: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Armazenamento usado pelos arquivos: {{size}}",
     "vaultCardLock": "Bloquear",

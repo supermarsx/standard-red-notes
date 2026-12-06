@@ -3192,6 +3192,9 @@
     "protectedItemNotice": "Dit artikel is beschermd.Voorst toestemming geven."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Kluis voor notitie kiezen",
+    "noteVaultPickerAdd": "Toevoegen aan kluis",
+    "noteVaultPickerSaveFailed": "Het opslaan van deze notitie kon niet worden voltooid. Probeer opnieuw een kluis te kiezen.",
     "vaultCardId": "Kluis-ID: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Opslag gebruikt door bestanden: {{size}}",
     "vaultCardLock": "Vergrendelen",

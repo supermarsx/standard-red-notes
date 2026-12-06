@@ -3193,6 +3193,9 @@
     "protectedItemNotice": "この項目は保護されていますので、まず許可してください。"
   },
   "sharing": {
+    "noteVaultPickerTitle": "ノートのボールトを選択",
+    "noteVaultPickerAdd": "ボールトに追加",
+    "noteVaultPickerSaveFailed": "このノートの保存を完了できませんでした。もう一度ボールトを選択してください。",
     "vaultCardId": "保管庫 ID：<identifier>{{id}}</identifier>",
     "vaultCardStorage": "ファイルの使用容量：{{size}}",
     "vaultCardLock": "ロック",

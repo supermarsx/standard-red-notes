@@ -3260,6 +3260,9 @@
     "protectedItemNotice": "Цей пункт захищений, будь ласка, надайте згоду."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Вибрати сховище для нотатки",
+    "noteVaultPickerAdd": "Додати до сховища",
+    "noteVaultPickerSaveFailed": "Не вдалося завершити збереження цієї нотатки. Спробуйте вибрати сховище ще раз.",
     "vaultCardId": "Ідентифікатор сховища: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Файли займають: {{size}}",
     "vaultCardLock": "Заблокувати",

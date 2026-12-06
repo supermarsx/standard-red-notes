@@ -3226,6 +3226,9 @@
     "protectedItemNotice": "Este artículo está protegido, por favor autorice primero."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Elegir bóveda para la nota",
+    "noteVaultPickerAdd": "Añadir a una bóveda",
+    "noteVaultPickerSaveFailed": "No se pudo terminar de guardar esta nota. Vuelve a intentar elegir su bóveda.",
     "vaultCardId": "ID de la bóveda: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Espacio ocupado por los archivos: {{size}}",
     "vaultCardLock": "Bloquear",

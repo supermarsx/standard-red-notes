@@ -3226,6 +3226,9 @@
     "protectedItemNotice": "Ce site est protégé, veuillez en autoriser d'abord."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Choisir le coffre de la note",
+    "noteVaultPickerAdd": "Ajouter à un coffre",
+    "noteVaultPickerSaveFailed": "Impossible de terminer l’enregistrement de cette note. Réessayez de choisir son coffre.",
     "vaultCardId": "Identifiant du coffre : <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Espace occupé par les fichiers : {{size}}",
     "vaultCardLock": "Verrouiller",

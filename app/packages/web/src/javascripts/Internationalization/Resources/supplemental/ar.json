@@ -3323,6 +3323,9 @@
     "protectedItemNotice": "هذا البند محمي، يرجى الموافقة عليه أولاً."
   },
   "sharing": {
+    "noteVaultPickerTitle": "اختيار خزنة للملاحظة",
+    "noteVaultPickerAdd": "إضافة إلى خزنة",
+    "noteVaultPickerSaveFailed": "تعذّر إكمال حفظ هذه الملاحظة. حاول اختيار خزانتها مرة أخرى.",
     "vaultCardId": "معرّف الخزنة: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "مساحة التخزين التي تستخدمها الملفات: {{size}}",
     "vaultCardLock": "قفل",

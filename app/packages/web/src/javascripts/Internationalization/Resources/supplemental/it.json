@@ -3226,6 +3226,9 @@
     "protectedItemNotice": "Questo articolo è protetto, per favore autorizza prima."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Scegli una cassaforte per la nota",
+    "noteVaultPickerAdd": "Aggiungi a una cassaforte",
+    "noteVaultPickerSaveFailed": "Non è stato possibile completare il salvataggio della nota. Riprova a scegliere la cassaforte.",
     "vaultCardId": "ID della cassaforte: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Spazio occupato dai file: {{size}}",
     "vaultCardLock": "Blocca",

@@ -3260,6 +3260,9 @@
     "protectedItemNotice": "Ten artykuł jest chroniony. proszę najpierw zaakceptować."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Wybierz sejf dla notatki",
+    "noteVaultPickerAdd": "Dodaj do sejfu",
+    "noteVaultPickerSaveFailed": "Nie udało się dokończyć zapisywania tej notatki. Spróbuj ponownie wybrać jej sejf.",
     "vaultCardId": "Identyfikator sejfu: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Miejsce zajmowane przez pliki: {{size}}",
     "vaultCardLock": "Zablokuj",

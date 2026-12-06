@@ -3192,6 +3192,9 @@
     "protectedItemNotice": "Dieser Artikel ist geschützt. Bitte autorisieren Sie es zuerst."
   },
   "sharing": {
+    "noteVaultPickerTitle": "Tresor für die Notiz auswählen",
+    "noteVaultPickerAdd": "Zu einem Tresor hinzufügen",
+    "noteVaultPickerSaveFailed": "Die Notiz konnte nicht vollständig gespeichert werden. Versuche erneut, einen Tresor dafür auszuwählen.",
     "vaultCardId": "Tresor-ID: <identifier>{{id}}</identifier>",
     "vaultCardStorage": "Speicherbedarf der Dateien: {{size}}",
     "vaultCardLock": "Sperren",

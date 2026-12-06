@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import type { DecryptedItemInterface, VaultListingInterface } from '@standardnotes/snjs'
 import { useApplication } from '../ApplicationProvider'
 import Icon from '../Icon/Icon'
@@ -15,6 +16,7 @@ export default observer(function NoteVaultPicker({
   vault?: VaultListingInterface
 }) {
   const application = useApplication()
+  const { t, i18n } = useTranslation('sharing')
   const [open, setOpen] = useState(false)
   const [preparing, setPreparing] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
@@ -35,8 +37,9 @@ export default observer(function NoteVaultPicker({
       <button
         type="button"
         ref={anchor}
-        aria-label="Choose note vault"
+        aria-label={t('noteVaultPickerTitle')}
         aria-expanded={open}
+        aria-busy={preparing}
         disabled={disabled}
         className="border-border hover:bg-contrast flex h-6 max-w-52 items-center gap-1 rounded border px-2 text-xs disabled:opacity-50"
         onClick={() => {
@@ -58,17 +61,17 @@ export default observer(function NoteVaultPicker({
             })
             .catch((error) => {
               console.error(error)
-              void application.alerts.alert('Could not finish saving this note. Please try choosing its vault again.')
+              void application.alerts.alert(i18n.t('sharing:noteVaultPickerSaveFailed'))
             })
             .finally(() => setPreparing(false))
         }}
       >
         <Icon type={vault?.iconString ?? 'safe-square'} size="small" />
-        <span className="truncate">{vault?.name ?? 'Add to vault'}</span>
+        <span className="truncate">{vault?.name ?? t('noteVaultPickerAdd')}</span>
         <Icon type="chevron-down" size="small" />
       </button>
       <Popover
-        title="Choose note vault"
+        title={t('noteVaultPickerTitle')}
         open={open}
         togglePopover={() => setOpen(false)}
         anchorElement={anchor}
