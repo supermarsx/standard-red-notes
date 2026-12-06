@@ -82,6 +82,7 @@ import {
   safeCount,
   safeTokens,
   SECTION_IDS,
+  SECTION_TITLE,
   VERDICT_CHIP_LABEL,
   type SectionId,
   type SectionModel,
@@ -1822,7 +1823,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
   /** The server's capture instant, through the report's own rule. */
   const capturedLabel = useMemo(() => describeCaptureInstant(payload?.capturedAt), [payload])
   const verdict = useMemo(() => describeTransport(transport, ui), [transport, ui])
-  const diagnosis = useMemo(() => diagnose(payload, transport, readFailure), [payload, transport, readFailure])
+  const diagnosis = useMemo(() => diagnose(payload, transport, readFailure, ui), [payload, transport, readFailure, ui])
 
   /**
    * What this client knows about its own account, gathered at the one boundary
@@ -2177,6 +2178,11 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
    */
   const overall: Verdict = useMemo(() => triage({ sections }).sectionWorst, [sections])
   const ranked = useMemo(() => rankFindings(sections), [sections])
+  const sectionTitles = new Map<string, string>(
+    SECTION_IDS.map((id) => [SECTION_TITLE[id], diagnosticSectionTitle(id, ui)]),
+  )
+  const findingSource = (sources: readonly string[]) =>
+    ui('adminDiagUiSource', { sources: sources.map((source) => sectionTitles.get(source) ?? source).join(SOURCE_JOIN) })
   const busy = progress !== null || collectionProgress !== null
   const operatorChecks = RUNNABLE_CHECK_IDS.filter((id) => CHECKS[id].mode === 'operator')
 
@@ -2363,10 +2369,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               <ol className="mt-3 flex flex-col gap-2" data-diagnostics-attention="true">
                 {ranked.actions.map((entry) => (
                   <li key={entry.finding.code}>
-                    <FindingCard
-                      finding={entry.finding}
-                      source={ui('adminDiagUiSource', { sources: entry.sources.join(SOURCE_JOIN) })}
-                    />
+                    <FindingCard finding={entry.finding} source={findingSource(entry.sources)} />
                   </li>
                 ))}
               </ol>
@@ -2381,10 +2384,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               <ul className="mt-2 flex list-none flex-col gap-2">
                 {ranked.context.map((entry) => (
                   <li key={entry.finding.code}>
-                    <FindingCard
-                      finding={entry.finding}
-                      source={ui('adminDiagUiSource', { sources: entry.sources.join(SOURCE_JOIN) })}
-                    />
+                    <FindingCard finding={entry.finding} source={findingSource(entry.sources)} />
                   </li>
                 ))}
               </ul>

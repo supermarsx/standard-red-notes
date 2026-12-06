@@ -22,6 +22,34 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagLaneReadError:
+    'Não foi possível ler o diagnóstico do servidor. O estado do transporte mostrado neste ecrã ({{transport}}) foi medido por este cliente e continua válido.',
+  adminDiagLaneUnread: 'O diagnóstico ainda não foi lido do servidor.',
+  adminDiagLaneReady: 'O canal de sincronização em tempo real está totalmente configurado e disponível.',
+  adminDiagLaneConfigured: 'O servidor criou o canal de sincronização em tempo real com todos os requisitos cumpridos.',
+  adminDiagLaneStandby: 'Este separador usa HTTP enquanto o outro separador desta conta detém o socket.',
+  adminDiagLaneConnecting: 'Este separador ainda está a estabelecer a ligação.',
+  adminDiagLaneOffSocket: 'Este separador está fora do canal. A secção WebSocket indica o que impede a ligação.',
+  adminDiagLaneWithheld:
+    'O canal em tempo real está ativo. A sincronização de notas usa HTTP porque SYNC_ITEMS não foi anunciado. O restante tráfego usa o socket.',
+  adminDiagLaneHttp: 'Todo o tráfego usa HTTP porque o canal de sincronização em tempo real está indisponível.',
+  adminDiagLaneUnavailable: 'O canal de sincronização em tempo real está indisponível no servidor.',
+  adminDiagLaneGaps: 'O canal de sincronização em tempo real está disponível com limitações.',
+  adminDiagLaneReadAuthTitle: 'O pedido de diagnóstico não foi autenticado (401)',
+  adminDiagLaneReadAuthDetail:
+    'A autenticação falhou antes da verificação do papel de administrador. Recarregue a página. Se persistir, termine e volte a iniciar sessão. Se a sessão tiver sido renovada desde a ligação, o canal API_RPC pode ainda usar a credencial anterior. Voltar a ligar o socket ou recarregar obtém uma nova credencial.',
+  adminDiagLaneReadForbiddenTitle: 'O pedido de diagnóstico foi recusado (403)',
+  adminDiagLaneReadForbiddenDetail:
+    'O pedido foi autenticado. Esta sessão precisa do papel de administrador para aceder ao endpoint. Atribua-o à conta e volte a iniciar sessão para o aplicar.',
+  adminDiagLaneReadMissingTitle: 'Esta compilação do servidor não tem o endpoint de diagnóstico (404)',
+  adminDiagLaneReadMissingDetail:
+    'O servidor em execução é anterior a /v1/admin/sync-diagnostics. Instale uma compilação com o endpoint. A identidade da instalação neste ecrã indica qual está em execução.',
+  adminDiagLaneReadStatusTitle: 'O endpoint de diagnóstico respondeu com {{status}}',
+  adminDiagLaneReadStatusDetail:
+    'O servidor respondeu sem dados de diagnóstico. Consulte o registo deste pedido no gateway. O estado do socket é medido em separado.',
+  adminDiagLaneReadUnreachableTitle: 'Não foi possível contactar o endpoint de diagnóstico',
+  adminDiagLaneReadUnreachableDetail:
+    'O pedido ficou por concluir. Verifique a ligação do cliente, o proxy e o servidor. O estado do socket é medido em separado.',
   adminDiagUiRefreshReadings: 'Atualizar leituras da secção',
   adminDiagUiRunSection: 'Executar verificações da secção',
   adminDiagUiWrites: 'escreve',

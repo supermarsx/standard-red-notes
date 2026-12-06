@@ -7,7 +7,7 @@ import {
 } from '@/Services/SyncTransport/syncTransportProtocol'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import type { DeploymentTopology } from './diagnosticRemedies'
-import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
+import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import type { DiagnosticUiCopy, DiagnosticUiKey } from './diagnosticsUiCopy'
 
 /**
@@ -976,45 +976,43 @@ export type DiagnosticsReadFailure = {
  * what to check; a mechanism that is merely plausible is named as a possibility,
  * because this panel's only asset is that it can be believed.
  */
-export function describeDiagnosticsReadFailure(failure: DiagnosticsReadFailure): Diagnosis['findings'][number] {
+export function describeDiagnosticsReadFailure(
+  failure: DiagnosticsReadFailure,
+  copy: DiagnosticUiCopy = englishDiagnosticText,
+): Diagnosis['findings'][number] {
   const status = failure.status
 
   if (status === 401) {
     return {
-      title: 'The diagnostics request was not authenticated (401)',
-      detail:
-        'The server rejected the request before it reached any role check, so this is NOT an admin-role problem — this endpoint answers 403 for that, and it answered 401. Reload the page; if that does not clear it, sign out and back in. One mechanism worth knowing on this deployment: an admin request can travel over the websocket API_RPC lane, and that lane carries a session credential captured once when the socket ticket was minted and never refreshed afterwards, so a session renewed since the socket connected can be refused there while plain HTTP requests still succeed. Reconnecting the socket, or a reload, re-mints it.',
+      title: copy('adminDiagLaneReadAuthTitle'),
+      detail: copy('adminDiagLaneReadAuthDetail'),
     }
   }
 
   if (status === 403) {
     return {
-      title: 'The diagnostics request was refused (403)',
-      detail:
-        'The request WAS authenticated and was then refused on authorization: this endpoint requires the admin role and this session does not carry it. Grant the role to the account, then sign out and back in so a new session picks it up — an existing session keeps the roles it was issued with.',
+      title: copy('adminDiagLaneReadForbiddenTitle'),
+      detail: copy('adminDiagLaneReadForbiddenDetail'),
     }
   }
 
   if (status === 404) {
     return {
-      title: 'This server build has no diagnostics endpoint (404)',
-      detail:
-        'The running build predates /v1/admin/sync-diagnostics. No configuration change reaches this one; deploy a build that includes the endpoint. The deployment identity on this screen says which build is actually live.',
+      title: copy('adminDiagLaneReadMissingTitle'),
+      detail: copy('adminDiagLaneReadMissingDetail'),
     }
   }
 
   if (status !== undefined) {
     return {
-      title: `The diagnostics endpoint answered ${status}`,
-      detail:
-        'The request reached the server and came back without a diagnosis, so none of the server-reported sections could be filled in. That is a fault in answering this request; it is not a report about the socket lane. The gateway log for the request is the next place to look.',
+      title: copy('adminDiagLaneReadStatusTitle', { status: String(status) }),
+      detail: copy('adminDiagLaneReadStatusDetail'),
     }
   }
 
   return {
-    title: 'The diagnostics endpoint could not be reached',
-    detail:
-      'The request never completed, so none of the server-reported sections could be filled in. That is a reachability problem between this client and the server — an offline client, a proxy in the way, or a server that is not running — and it says nothing about the socket lane.',
+    title: copy('adminDiagLaneReadUnreachableTitle'),
+    detail: copy('adminDiagLaneReadUnreachableDetail'),
   }
 }
 
@@ -1335,7 +1333,7 @@ export function describeSyncItems(payload: SyncDiagnosticsPayload | undefined): 
  * The server's half of a lane with no finding against it, said on its own so it
  * can be followed by where THIS tab is.
  */
-export const SERVER_LANE_HAS_NOTHING_UNMET = 'The server built the realtime sync lane with nothing unmet.'
+export const SERVER_LANE_HAS_NOTHING_UNMET = englishDiagnosticsUi.adminDiagLaneConfigured
 
 /**
  * What the pane and the report call {@link diagnose}'s sentence. One constant,
@@ -1356,6 +1354,7 @@ export function diagnose(
   payload: SyncDiagnosticsPayload | undefined,
   transport: TransportStatusInput | undefined,
   readFailure?: DiagnosticsReadFailure,
+  copy: DiagnosticUiCopy = englishDiagnosticText,
 ): Diagnosis {
   const findings: Diagnosis['findings'] = []
 
@@ -1375,14 +1374,12 @@ export function diagnose(
      * capability row). The panel maps it to its own chip label, so the unread
      * case can no longer borrow a negative claim about availability.
      */
-    const verdict = describeTransport(transport)
-
     return {
       headline: readFailure
-        ? `Diagnostics could not be READ from the server, so nothing the server reports is known here. This is not a finding about the socket: the transport verdict on this screen (${verdict.label}) is measured by this client, needs no server call, and still stands.`
-        : 'Diagnostics have not been read from the server yet.',
+        ? copy('adminDiagLaneReadError', { transport: describeTransport(transport, copy).label })
+        : copy('adminDiagLaneUnread'),
       tone: 'neutral',
-      findings: readFailure ? [describeDiagnosticsReadFailure(readFailure)] : [],
+      findings: readFailure ? [describeDiagnosticsReadFailure(readFailure, copy)] : [],
     }
   }
 
@@ -1589,7 +1586,7 @@ export function diagnose(
     const carrier = transport === undefined ? undefined : LANE_STATE_CARRIER[transport.state]
     if (carrier === 'socket') {
       return {
-        headline: 'The realtime sync lane is fully configured and available.',
+        headline: copy('adminDiagLaneReady'),
         tone: 'good',
         findings: [],
       }
@@ -1598,13 +1595,13 @@ export function diagnose(
     const standingBy =
       transport?.fallbackReason !== undefined && syncFallbackDisposition(transport.fallbackReason) === 'deferred'
     const where = standingBy
-      ? 'This tab is standing by on HTTP for the tab of this account that holds the socket.'
+      ? 'adminDiagLaneStandby'
       : carrier === 'dialling'
-        ? 'This tab is connecting to it and is not on it yet.'
-        : 'This tab is not on it: the WebSocket section says what stops the socket.'
+        ? 'adminDiagLaneConnecting'
+        : 'adminDiagLaneOffSocket'
 
     return {
-      headline: `${SERVER_LANE_HAS_NOTHING_UNMET} ${where}`,
+      headline: `${copy('adminDiagLaneConfigured')} ${copy(where)}`,
       tone: standingBy ? 'good' : carrier === 'dialling' ? 'neutral' : 'warn',
       findings: [],
     }
@@ -1628,8 +1625,7 @@ export function diagnose(
 
   if (itemsWithheld) {
     return {
-      headline:
-        'The realtime lane is up, but SYNC_ITEMS is not advertised — note syncing is on HTTP while everything else uses the socket.',
+      headline: copy('adminDiagLaneWithheld'),
       tone: 'warn',
       findings,
     }
@@ -1638,9 +1634,9 @@ export function diagnose(
   return {
     headline: blocking
       ? socketDown
-        ? 'Everything is running over HTTP because the realtime sync lane is unavailable.'
-        : 'The realtime sync lane is unavailable on the server.'
-      : 'The realtime sync lane is available, with gaps.',
+        ? copy('adminDiagLaneHttp')
+        : copy('adminDiagLaneUnavailable')
+      : copy('adminDiagLaneGaps'),
     tone: blocking ? 'bad' : 'warn',
     findings,
   }

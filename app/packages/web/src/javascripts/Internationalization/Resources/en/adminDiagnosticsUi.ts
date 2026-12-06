@@ -22,6 +22,34 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagLaneReadAuthTitle: 'The diagnostics request was not authenticated (401)',
+  adminDiagLaneReadAuthDetail:
+    'The server rejected the request before it reached any role check, so this is NOT an admin-role problem — this endpoint answers 403 for that, and it answered 401. Reload the page; if that does not clear it, sign out and back in. One mechanism worth knowing on this deployment: an admin request can travel over the websocket API_RPC lane, and that lane carries a session credential captured once when the socket ticket was minted and never refreshed afterwards, so a session renewed since the socket connected can be refused there while plain HTTP requests still succeed. Reconnecting the socket, or a reload, re-mints it.',
+  adminDiagLaneReadForbiddenTitle: 'The diagnostics request was refused (403)',
+  adminDiagLaneReadForbiddenDetail:
+    'The request WAS authenticated and was then refused on authorization: this endpoint requires the admin role and this session does not carry it. Grant the role to the account, then sign out and back in so a new session picks it up — an existing session keeps the roles it was issued with.',
+  adminDiagLaneReadMissingTitle: 'This server build has no diagnostics endpoint (404)',
+  adminDiagLaneReadMissingDetail:
+    'The running build predates /v1/admin/sync-diagnostics. No configuration change reaches this one; deploy a build that includes the endpoint. The deployment identity on this screen says which build is actually live.',
+  adminDiagLaneReadStatusTitle: 'The diagnostics endpoint answered {{status}}',
+  adminDiagLaneReadStatusDetail:
+    'The request reached the server and came back without a diagnosis, so none of the server-reported sections could be filled in. That is a fault in answering this request; it is not a report about the socket lane. The gateway log for the request is the next place to look.',
+  adminDiagLaneReadUnreachableTitle: 'The diagnostics endpoint could not be reached',
+  adminDiagLaneReadUnreachableDetail:
+    'The request never completed, so none of the server-reported sections could be filled in. That is a reachability problem between this client and the server — an offline client, a proxy in the way, or a server that is not running — and it says nothing about the socket lane.',
+  adminDiagLaneReadError:
+    'Diagnostics could not be READ from the server, so nothing the server reports is known here. This is not a finding about the socket: the transport verdict on this screen ({{transport}}) is measured by this client, needs no server call, and still stands.',
+  adminDiagLaneUnread: 'Diagnostics have not been read from the server yet.',
+  adminDiagLaneReady: 'The realtime sync lane is fully configured and available.',
+  adminDiagLaneConfigured: 'The server built the realtime sync lane with nothing unmet.',
+  adminDiagLaneStandby: 'This tab is standing by on HTTP for the tab of this account that holds the socket.',
+  adminDiagLaneConnecting: 'This tab is connecting to it and is not on it yet.',
+  adminDiagLaneOffSocket: 'This tab is not on it: the WebSocket section says what stops the socket.',
+  adminDiagLaneWithheld:
+    'The realtime lane is up, but SYNC_ITEMS is not advertised — note syncing is on HTTP while everything else uses the socket.',
+  adminDiagLaneHttp: 'Everything is running over HTTP because the realtime sync lane is unavailable.',
+  adminDiagLaneUnavailable: 'The realtime sync lane is unavailable on the server.',
+  adminDiagLaneGaps: 'The realtime sync lane is available, with gaps.',
   adminDiagUiRefreshReadings: 'Refresh section readings',
   adminDiagUiRunSection: 'Run section checks',
   adminDiagUiWrites: 'writes',

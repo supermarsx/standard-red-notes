@@ -3396,6 +3396,29 @@ describe('AdminDiagnosticsTab — an unreadable diagnostics endpoint', () => {
     expect(report).toContain('NOT an admin-role problem')
     expect(report).not.toContain('check that your session carries the admin role')
   })
+
+  it('updates the live lane diagnosis when language changes and keeps the copied report stable', async () => {
+    await renderTab(unreadable(401))
+    await openSubtab('Copyable report')
+    const englishReport = reportText()
+    await openSubtab('Overview')
+    const headline = () => container.querySelector('[data-diagnostics-lane-diagnosis]')?.textContent
+    expect(headline()).toContain('measured by this client')
+    expect(englishReport).toContain('not authenticated (401)')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(headline()).toContain('O estado do transporte mostrado neste ecrã (WebSocket)')
+      expect(container.textContent).toContain('O pedido de diagnóstico não foi autenticado (401)')
+      await openSubtab('Relatório para copiar')
+      const localizedReport = activePanel().querySelector<HTMLTextAreaElement>(
+        'textarea[aria-label="Relatório do diagnóstico"]',
+      )
+      expect(localizedReport?.value).toBe(englishReport)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
 })
 
 describe('AdminDiagnosticsTab — running one check', () => {
