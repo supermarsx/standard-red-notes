@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "stockChartDateRange": "Період",
+    "stockChartYearToDate": "Від початку року",
+    "stockChartAllTime": "За весь час",
+    "stockChartFrameTitle": "Біржовий графік для {{symbol}}",
     "markdownPreviewTitle": "Попередній перегляд Markdown",
     "markdownPreviewPreparing": "Готуємо Markdown…",
     "markdownPreviewFailed": "Не вдалося підготувати попередній перегляд Markdown.",

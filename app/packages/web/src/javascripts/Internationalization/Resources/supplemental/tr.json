@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "stockChartDateRange": "Tarih aralığı",
+    "stockChartYearToDate": "Yılbaşından bugüne",
+    "stockChartAllTime": "Tüm zamanlar",
+    "stockChartFrameTitle": "{{symbol}} için hisse senedi grafiği",
     "markdownPreviewTitle": "Markdown önizlemesi",
     "markdownPreviewPreparing": "Markdown hazırlanıyor…",
     "markdownPreviewFailed": "Markdown önizlemesi hazırlanamadı.",

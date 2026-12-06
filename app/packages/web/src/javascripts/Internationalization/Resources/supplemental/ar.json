@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "stockChartDateRange": "النطاق الزمني",
+    "stockChartYearToDate": "من بداية العام",
+    "stockChartAllTime": "كل الفترات",
+    "stockChartFrameTitle": "مخطط أسعار السهم {{symbol}}",
     "markdownPreviewTitle": "معاينة Markdown",
     "markdownPreviewPreparing": "جارٍ إعداد Markdown…",
     "markdownPreviewFailed": "تعذّر إعداد معاينة Markdown.",

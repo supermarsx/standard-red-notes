@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "stockChartDateRange": "日期范围",
+    "stockChartYearToDate": "年初至今",
+    "stockChartAllTime": "全部历史",
+    "stockChartFrameTitle": "{{symbol}} 的股价图",
     "markdownPreviewTitle": "Markdown 预览",
     "markdownPreviewPreparing": "正在准备 Markdown…",
     "markdownPreviewFailed": "无法准备 Markdown 预览。",

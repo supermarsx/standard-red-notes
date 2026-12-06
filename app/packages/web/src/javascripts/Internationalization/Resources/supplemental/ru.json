@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "stockChartDateRange": "Период",
+    "stockChartYearToDate": "С начала года",
+    "stockChartAllTime": "За всё время",
+    "stockChartFrameTitle": "Биржевой график для {{symbol}}",
     "markdownPreviewTitle": "Предпросмотр Markdown",
     "markdownPreviewPreparing": "Подготавливаем Markdown…",
     "markdownPreviewFailed": "Не удалось подготовить предпросмотр Markdown.",

@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "stockChartDateRange": "Zakres dat",
+    "stockChartYearToDate": "Od początku roku",
+    "stockChartAllTime": "Cała historia",
+    "stockChartFrameTitle": "Wykres giełdowy dla {{symbol}}",
     "markdownPreviewTitle": "Podgląd Markdown",
     "markdownPreviewPreparing": "Przygotowywanie Markdown…",
     "markdownPreviewFailed": "Nie udało się przygotować podglądu Markdown.",

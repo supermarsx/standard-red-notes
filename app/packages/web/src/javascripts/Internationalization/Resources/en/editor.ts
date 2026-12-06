@@ -16,6 +16,7 @@ import accordion from './accordion'
 import checklistSettings from './checklistSettings'
 import checklistPanel from './checklistPanel'
 import tradingView from './tradingView'
+import stockChart from './stockChart'
 import markdownPreview from './markdownPreview'
 import baseEditor from './baseEditor'
 import todoAggregate from './todoAggregate'
@@ -45,6 +46,7 @@ const editor = {
   ...checklistSettings,
   ...checklistPanel,
   ...tradingView,
+  ...stockChart,
   ...markdownPreview,
   ...tableOfContents,
   ...dataTable,

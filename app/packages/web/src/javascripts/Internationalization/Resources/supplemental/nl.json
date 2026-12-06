@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "stockChartDateRange": "Datumbereik",
+    "stockChartYearToDate": "Sinds het begin van het jaar",
+    "stockChartAllTime": "Volledige geschiedenis",
+    "stockChartFrameTitle": "Aandelengrafiek voor {{symbol}}",
     "markdownPreviewTitle": "Markdown-voorbeeld",
     "markdownPreviewPreparing": "Markdown wordt voorbereid…",
     "markdownPreviewFailed": "Het Markdown-voorbeeld kon niet worden voorbereid.",

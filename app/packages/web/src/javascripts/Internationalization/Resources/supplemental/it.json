@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Elenco non disponibile"
   },
   "editor": {
+    "stockChartDateRange": "Intervallo di date",
+    "stockChartYearToDate": "Da inizio anno",
+    "stockChartAllTime": "Tutto lo storico",
+    "stockChartFrameTitle": "Grafico azionario di {{symbol}}",
     "markdownPreviewTitle": "Anteprima Markdown",
     "markdownPreviewPreparing": "Preparazione del Markdown…",
     "markdownPreviewFailed": "Impossibile preparare l’anteprima Markdown.",

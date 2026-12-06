@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "stockChartDateRange": "Zeitraum",
+    "stockChartYearToDate": "Seit Jahresbeginn",
+    "stockChartAllTime": "Gesamter Zeitraum",
+    "stockChartFrameTitle": "Aktienchart für {{symbol}}",
     "markdownPreviewTitle": "Markdown-Vorschau",
     "markdownPreviewPreparing": "Markdown wird vorbereitet…",
     "markdownPreviewFailed": "Die Markdown-Vorschau konnte nicht vorbereitet werden.",

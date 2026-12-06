@@ -9,6 +9,15 @@
  */
 
 import { createHeadlessEditor } from '@lexical/headless'
+import { LexicalComposer } from '@lexical/react/LexicalComposer'
+import { ContentEditable } from '@lexical/react/LexicalContentEditable'
+import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
+import { $getRoot, LexicalEditor } from 'lexical'
+import { act, createElement, useEffect } from 'react'
+import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import {
   $createStockChartNode,
@@ -119,12 +128,110 @@ describe('buildStockChartSrcDoc', () => {
   // widget — a backdrop would show through a perfectly healthy chart.
   it('carries a no-JS notice revealed only while the widget container is empty', () => {
     const doc = buildStockChartSrcDoc({ version: 1, symbol: 'NYSE:TSLA', range: 'YTD' }, false)
-    expect(doc).toContain('Price chart not shown')
+    expect(doc).toContain('Chart not shown')
     expect(doc).toContain('s3.tradingview.com')
     expect(doc).toMatch(/#w:empty \+ #fb\{[^}]*display:flex/)
-    expect(doc).toMatch(/id="w"[^>]*><\/div><div id="fb">/)
+    expect(doc).toMatch(/id="w"[^>]*><\/div><div id="fb" lang="en-US" dir="ltr">/)
     expect(doc.match(/<script/g) ?? []).toHaveLength(1)
     // The notice must never be stacked behind this transparent widget.
     expect(doc).not.toMatch(/#fb\{[^}]*z-index/)
+  })
+})
+
+describe('Stock Chart interface language', () => {
+  beforeAll(() => {
+    initializeI18n()
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  })
+
+  it('updates date ranges and labels while preserving the symbol draft and loaded chart', async () => {
+    await changeLanguage('en-US')
+    const container = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(container)
+    let activeEditor: LexicalEditor | undefined
+    const CaptureEditor = () => {
+      const [editor] = useLexicalComposerContext()
+      useEffect(() => {
+        activeEditor = editor
+      }, [editor])
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(
+          createElement(
+            LexicalComposer,
+            {
+              initialConfig: {
+                namespace: 'StockChartLocaleTest',
+                nodes: [StockChartNode],
+                onError: (error: Error) => {
+                  throw error
+                },
+                editorState: () => $getRoot().append($createStockChartNode()),
+              },
+            },
+            createElement(RichTextPlugin, {
+              contentEditable: createElement(ContentEditable, {}),
+              ErrorBoundary: LexicalErrorBoundary,
+            }),
+            createElement(CaptureEditor),
+          ),
+        )
+      })
+      const button = (label: string) =>
+        [...container.querySelectorAll('button')].find((item) => item.textContent === label)!
+      const draft = container.querySelector<HTMLInputElement>('input[aria-label="TradingView symbol"]')!
+      const emptyState = activeEditor!.getEditorState().toJSON()
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(draft, 'NYSE:TSLA')
+        draft.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      draft.setSelectionRange(4, 4)
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Gráfico de ações')
+      expect(container.textContent).toContain('encriptação de ponta a ponta')
+      expect(container.querySelector('input[aria-label="Símbolo do TradingView"]')).toBe(draft)
+      expect(draft.value).toBe('NYSE:TSLA')
+      expect(document.activeElement).toBe(draft)
+      expect(draft.selectionStart).toBe(4)
+      expect(container.querySelector('iframe')).toBeNull()
+      expect(activeEditor!.getEditorState().toJSON()).toEqual(emptyState)
+
+      await act(async () => button('Carregar gráfico').click())
+      await act(async () => button('Desde o início do ano').click())
+      const frame = container.querySelector('iframe')!
+      const srcDoc = frame.getAttribute('srcdoc')
+      const savedState = activeEditor!.getEditorState().toJSON()
+      expect(frame.title).toBe('Gráfico de ações para NYSE:TSLA')
+      expect(srcDoc).toContain('lang="pt-PT" dir="ltr">O gráfico não foi apresentado.')
+      expect(srcDoc).toContain('"dateRange":"YTD"')
+      expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-popups allow-popups-to-escape-sandbox')
+      expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer')
+      expect(container.querySelector('[role="group"][aria-label="Intervalo de datas"]')).not.toBeNull()
+
+      const activeRange = button('Desde o início do ano')
+      activeRange.focus()
+      await act(() => changeLanguage('en-US'))
+      expect(container.querySelector('iframe')).toBe(frame)
+      expect(frame.getAttribute('srcdoc')).toBe(srcDoc)
+      expect(frame.title).toBe('Stock chart for NYSE:TSLA')
+      expect(activeEditor!.getEditorState().toJSON()).toEqual(savedState)
+      expect(container.querySelector('[role="group"][aria-label="Date range"]')).not.toBeNull()
+      expect(button('Year to date')).toBe(activeRange)
+      expect(activeRange.getAttribute('aria-pressed')).toBe('true')
+      expect(document.activeElement).toBe(activeRange)
+
+      await act(async () => button('All time').click())
+      const updatedFrame = container.querySelector('iframe')
+      expect(updatedFrame).not.toBe(frame)
+      expect(updatedFrame?.getAttribute('srcdoc')).toContain('lang="en-US" dir="ltr">Chart not shown.')
+      expect(updatedFrame?.getAttribute('srcdoc')).toContain('"dateRange":"ALL"')
+    } finally {
+      await act(async () => root.unmount())
+      container.remove()
+      await changeLanguage('en-US')
+    }
   })
 })

@@ -11,6 +11,9 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
+import tradingViewLabels from '@/Internationalization/Resources/en/tradingView'
 import { sanitizeSymbol } from './TradingViewNode'
 import { EMBED_BLOCKED_STYLE, EMBED_WIDGET_ID, embedBlockedNotice } from './embedBlockedNotice'
 
@@ -36,14 +39,12 @@ import { EMBED_BLOCKED_STYLE, EMBED_WIDGET_ID, embedBlockedNotice } from './embe
 export const STOCK_CHART_RANGES = ['1D', '1M', 'YTD', '12M', '60M', 'ALL'] as const
 export type StockChartRange = (typeof STOCK_CHART_RANGES)[number]
 
-export const STOCK_CHART_RANGE_LABELS: Record<StockChartRange, string> = {
-  '1D': '1D',
-  '1M': '1M',
-  YTD: 'YTD',
-  '12M': '1Y',
-  '60M': '5Y',
-  ALL: 'All',
-}
+const rangeUnits = {
+  '1D': [1, 'day'],
+  '1M': [1, 'month'],
+  '12M': [1, 'year'],
+  '60M': [5, 'year'],
+} as const satisfies Record<Exclude<StockChartRange, 'YTD' | 'ALL'>, readonly [number, string]>
 
 export const STOCK_CHART_DEFAULT_RANGE: StockChartRange = '12M'
 export const STOCK_CHART_VERSION = 1
@@ -103,7 +104,12 @@ function prefersDark(): boolean {
  * embed-widget-symbol-overview script (which supports `dateRange`). Only the
  * sanitized symbol and an allowlisted range reach the JSON-encoded config.
  */
-export function buildStockChartSrcDoc(data: StockChartData, dark: boolean): string {
+export function buildStockChartSrcDoc(
+  data: StockChartData,
+  dark: boolean,
+  noticeMessage = tradingViewLabels.tradingViewBlocked.replace('{{symbol}}', () => data.symbol),
+  language?: string,
+): string {
   const config = {
     symbols: [[data.symbol]],
     chartOnly: false,
@@ -122,15 +128,31 @@ export function buildStockChartSrcDoc(data: StockChartData, dark: boolean): stri
   // Revealed only while the widget container is still empty. Note this widget sets
   // isTransparent, which is why the notice is a sibling rather than a backdrop —
   // see embedBlockedNotice.ts.
-  const notice = embedBlockedNotice(
-    "Price chart not shown. This app's security policy does not permit loading TradingView's widget " +
-      'script (s3.tradingview.com), so the chart cannot be drawn here. Your note is intact and the ' +
-      `symbol ${data.symbol} is saved — look it up on TradingView to see the chart.`,
-  )
+  const notice = embedBlockedNotice(noticeMessage, getLocaleDescriptor(language))
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#c{margin:0;height:100%;width:100%}${EMBED_BLOCKED_STYLE}</style></head><body><div class="tradingview-widget-container" id="c"><div class="tradingview-widget-container__widget" id="${EMBED_WIDGET_ID}" style="height:100%;width:100%"></div>${notice}<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js" async>${json}</script></div></body></html>`
 }
 
+function StockChartFrame({ data, dark }: { data: StockChartData; dark: boolean }): React.JSX.Element {
+  const { t, i18n } = useTranslation('editor')
+  // Keep the frame's document stable until its chart configuration changes.
+  const [srcDoc] = useState(() =>
+    buildStockChartSrcDoc(data, dark, t('tradingViewBlocked', { symbol: data.symbol }), i18n.language),
+  )
+
+  return (
+    <iframe
+      title={t('stockChartFrameTitle', { symbol: data.symbol })}
+      srcDoc={srcDoc}
+      className="h-full w-full border-0"
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+      referrerPolicy="no-referrer"
+      loading="lazy"
+    />
+  )
+}
+
 function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey: NodeKey }): React.JSX.Element {
+  const { t, i18n } = useTranslation(['editor', 'common'])
   const [editor] = useLexicalComposerContext()
   const [symbolDraft, setSymbolDraft] = useState(data.symbol)
   const [editing, setEditing] = useState(!data.symbol)
@@ -166,8 +188,22 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
 
   const setRange = (range: StockChartRange) => mutate((d) => (d.range = range))
 
+  const rangeOptions = useMemo(
+    () =>
+      STOCK_CHART_RANGES.map((range) => {
+        if (range === 'YTD') {
+          return { range, label: t('stockChartYearToDate') }
+        }
+        if (range === 'ALL') {
+          return { range, label: t('stockChartAllTime') }
+        }
+        const [count, unit] = rangeUnits[range]
+        const label = new Intl.NumberFormat(i18n.language, { style: 'unit', unit, unitDisplay: 'short' }).format(count)
+        return { range, label }
+      }),
+    [i18n.language, t],
+  )
   const dark = prefersDark()
-  const srcDoc = useMemo(() => (data.symbol ? buildStockChartSrcDoc(data, dark) : ''), [data, dark])
   const reloadKey = `${data.symbol}|${data.range}|${dark}`
 
   return (
@@ -177,10 +213,11 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
       data-super-widget-layout="media"
     >
       <div className="border-border text-passive-1 flex flex-wrap items-center justify-between gap-2 border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Stock chart</span>
+        <span className="font-semibold">{t('blockStockChart')}</span>
         <div className="flex flex-wrap items-center gap-1">
-          {!editing && data.symbol
-            ? STOCK_CHART_RANGES.map((range) => (
+          {!editing && data.symbol && (
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('stockChartDateRange')}>
+              {rangeOptions.map(({ range, label }) => (
                 <button
                   key={range}
                   type="button"
@@ -188,16 +225,17 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
                   aria-pressed={data.range === range}
                   onClick={() => setRange(range)}
                 >
-                  {STOCK_CHART_RANGE_LABELS[range]}
+                  {label}
                 </button>
-              ))
-            : null}
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className="hover:bg-contrast rounded px-2 py-0.5"
             onClick={() => (editing ? commitSymbol(symbolDraft) : setEditing(true))}
           >
-            {editing ? 'Load' : 'Edit'}
+            {editing ? t('tradingViewLoad') : t('common:edit')}
           </button>
         </div>
       </div>
@@ -206,7 +244,8 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
         <div className="p-2">
           <input
             className="border-border bg-default text-foreground focus:border-info w-full rounded border px-2 py-1 text-sm outline-none"
-            placeholder="Enter a symbol, e.g. NASDAQ:AAPL or AAPL"
+            aria-label={t('tradingViewSymbol')}
+            placeholder={t('tradingViewSymbolPlaceholder', { first: 'NASDAQ:AAPL', second: 'AAPL' })}
             value={symbolDraft}
             onChange={(e) => setSymbolDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -217,28 +256,19 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
             autoFocus
           />
           <p className="text-passive-1 mt-1 text-xs" data-srn-print-exclude="true">
-            Charts render via TradingView&apos;s embeddable widget. Yahoo Finance has no free embeddable widget and its
-            API is CORS-blocked from the browser, so this shows TradingView data, not Yahoo data.
+            {t('tradingViewPrivacyNotice')}
           </p>
         </div>
-      ) : srcDoc ? (
+      ) : data.symbol ? (
         <div className="h-80 w-full">
           {/* Sandboxed WITHOUT allow-same-origin (opaque origin). allow-scripts is
               required for the widget; allow-popups for its "open on TradingView"
               links. no-referrer avoids leaking the note URL. */}
-          <iframe
-            key={reloadKey}
-            title={`Stock chart for ${data.symbol}`}
-            srcDoc={srcDoc}
-            className="h-full w-full border-0"
-            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-            referrerPolicy="no-referrer"
-            loading="lazy"
-          />
+          <StockChartFrame key={reloadKey} data={data} dark={dark} />
         </div>
       ) : (
         <div className="text-danger p-2 text-sm" data-srn-print-exclude="true">
-          Enter a symbol to load a chart.
+          {t('tradingViewEmpty')}
         </div>
       )}
     </div>

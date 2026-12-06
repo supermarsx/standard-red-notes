@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "stockChartDateRange": "기간",
+    "stockChartYearToDate": "연초부터 현재까지",
+    "stockChartAllTime": "전체 기간",
+    "stockChartFrameTitle": "{{symbol}} 주가 차트",
     "markdownPreviewTitle": "마크다운 미리보기",
     "markdownPreviewPreparing": "마크다운 준비 중…",
     "markdownPreviewFailed": "마크다운 미리보기를 준비하지 못했습니다.",

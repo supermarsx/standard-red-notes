@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "stockChartDateRange": "日付範囲",
+    "stockChartYearToDate": "年初来",
+    "stockChartAllTime": "全期間",
+    "stockChartFrameTitle": "{{symbol}} の株価チャート",
     "markdownPreviewTitle": "Markdown プレビュー",
     "markdownPreviewPreparing": "Markdown を準備中…",
     "markdownPreviewFailed": "Markdown プレビューを準備できませんでした。",

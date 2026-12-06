@@ -28,6 +28,10 @@
     "recoveryListUnavailable": "Liste indisponible"
   },
   "editor": {
+    "stockChartDateRange": "Plage de dates",
+    "stockChartYearToDate": "Depuis le début de l’année",
+    "stockChartAllTime": "Tout l’historique",
+    "stockChartFrameTitle": "Graphique boursier de {{symbol}}",
     "markdownPreviewTitle": "Aperçu Markdown",
     "markdownPreviewPreparing": "Préparation du Markdown…",
     "markdownPreviewFailed": "Impossible de préparer l’aperçu Markdown.",
