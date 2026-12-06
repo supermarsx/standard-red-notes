@@ -48,6 +48,7 @@ import generalExtras from './pt-PT/generalExtras'
 import emailRemindersSettings from './pt-PT/emailRemindersSettings'
 import panelSettings from './pt-PT/panelSettings'
 import storageUsage from './pt-PT/storageUsage'
+import adminRevisionPolicy from './pt-PT/adminRevisionPolicy'
 import undecryptedItems from './pt-PT/undecryptedItems'
 import mermaidHighlightSettings from './pt-PT/mermaidHighlightSettings'
 import serverAccessKey from './pt-PT/serverAccessKey'
@@ -347,6 +348,7 @@ const ptPT: LocaleResource = {
     ...emailRemindersSettings,
     ...panelSettings,
     ...storageUsage,
+    ...adminRevisionPolicy,
     ...undecryptedItems,
     ...mermaidHighlightSettings,
     ...serverAccessKey,

@@ -1,9 +1,12 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import AdminRevisionPolicy, { AdminUserRevisionPolicy } from './AdminRevisionPolicy'
 
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Success: 'success' } }))
+jest.mock('@standardnotes/toast', () => ({ ToastType: { Success: 'success' } }))
+jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (value: { error?: unknown }) => Boolean(value.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
@@ -33,7 +36,10 @@ describe('revision policy management', () => {
   let container: HTMLDivElement, root: Root
   let get: jest.Mock, set: jest.Mock, application: WebApplication
   const forbidden = jest.fn()
-  beforeEach(() => {
+  beforeEach(async () => {
+    jest.clearAllMocks()
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
@@ -53,6 +59,11 @@ describe('revision policy management', () => {
     )
   const button = (label: string) =>
     [...container.querySelectorAll('button')].find((button) => button.textContent === label)!
+  const enterValue = async (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
   it('shows the default retention and saves all supported server-wide limits', async () => {
     await render()
     expect([...container.querySelectorAll('input')].map((input) => input.value)).toEqual([
@@ -124,5 +135,82 @@ describe('revision policy management', () => {
     await render()
     expect(button('Save revision limits').disabled).toBe(true)
     expect(container.querySelector('[role=alert]')?.textContent).toContain('Update the server')
+  })
+  it('updates copy without restarting a pending load or save or reinterpreting a typed MiB value', async () => {
+    let finishLoad!: (value: ReturnType<typeof response>) => void
+    let finishSave!: (value: ReturnType<typeof response>) => void
+    get.mockImplementationOnce(() => new Promise((resolve) => (finishLoad = resolve)))
+    set.mockImplementationOnce(() => new Promise((resolve) => (finishSave = resolve)))
+    await render(userA)
+    expect(container.querySelector('[role=status]')?.textContent).toBe('Loading revision limits…')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role=status]')?.textContent).toBe('A carregar os limites de revisão…')
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(set).not.toHaveBeenCalled()
+    await act(async () => finishLoad(response()))
+    expect(container.querySelector('[role=status]')).toBeNull()
+    expect(container.querySelector('section')?.getAttribute('aria-label')).toBe(
+      'Limites do histórico de revisões do utilizador',
+    )
+    expect(container.querySelector('input')?.placeholder).toBe('Herdar o limite do servidor')
+
+    const storage = container.querySelectorAll('input')[3]
+    await enterValue(storage, '1.125')
+    await act(() => changeLanguage('en-GB'))
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(container.querySelectorAll('input')[3]).toBe(storage)
+    expect(storage.value).toBe('1.125')
+    await act(async () => button('Save revision limits').click())
+    expect(storage.disabled).toBe(true)
+    expect(set).toHaveBeenCalledWith({
+      revisions: {
+        users: { [userA]: { maxCount: 50, maxBytes: 1_179_648, maxCountPerItem: null, retentionDays: null } },
+      },
+    })
+    expect(button('Saving…').disabled).toBe(true)
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(button('A guardar…').disabled).toBe(true)
+    expect(storage.value).toBe('1.125')
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(set).toHaveBeenCalledTimes(1)
+    await act(async () => finishSave(response()))
+    expect(button('Guardar limites de revisão').disabled).toBe(false)
+    expect(jest.mocked(addLocalizedToast).mock.lastCall?.[1]().message).toBe(
+      'Limites do histórico de revisões guardados.',
+    )
+  })
+
+  it('retranslates validation without losing the invalid input or submitting a request', async () => {
+    await render()
+    const retention = container.querySelectorAll('input')[1]
+    await enterValue(retention, '-1')
+    await act(async () => button('Save revision limits').click())
+    expect(container.querySelector('[role=alert]')?.textContent).toBe(
+      'Maximum age (days) must be a non-negative whole count or byte amount.',
+    )
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role=alert]')?.textContent).toBe(
+      'O campo «Idade máxima (dias)» tem de conter uma contagem inteira ou uma quantidade inteira de bytes, igual ou superior a zero.',
+    )
+    expect(retention.value).toBe('-1')
+    expect(set).not.toHaveBeenCalled()
+    expect(get).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a stale save after changing language and switching to another user', async () => {
+    let finishA!: (value: ReturnType<typeof response>) => void
+    set.mockImplementationOnce(() => new Promise((resolve) => (finishA = resolve)))
+    await render(userA)
+    await act(async () => button('Save revision limits').click())
+    await act(() => changeLanguage('ar'))
+    await render(userB)
+    await act(async () => finishA(response()))
+    expect(container.querySelectorAll('input')[2].value).toBe('80')
+    expect(button(i18n.t('settings:adminRevisionPolicySave')).disabled).toBe(false)
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(addLocalizedToast).not.toHaveBeenCalled()
   })
 })

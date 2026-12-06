@@ -1,28 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
+import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 type Limits = Record<string, number>
 type Policy = Limits & { users?: Record<string, Limits> }
-type Field = { key: string; label: string; bytes?: boolean }
+type Field = { key: string; bytes?: boolean }
 const globalFields: Field[] = [
-  { key: 'maxCountPerItem', label: 'Revisions per note' },
-  { key: 'retentionDays', label: 'Maximum age (days)' },
-  { key: 'maxCountPerUser', label: 'Total revisions per user' },
-  { key: 'maxBytesPerUser', label: 'Revision storage per user (MiB)', bytes: true },
-  { key: 'maxCountTotal', label: 'Total revisions on this server' },
-  { key: 'maxBytesTotal', label: 'Total revision storage (MiB)', bytes: true },
-  { key: 'debounceSeconds', label: 'Combine autosaves within (seconds)' },
-  { key: 'checkpointSeconds', label: 'Maximum checkpoint interval (seconds)' },
+  { key: 'maxCountPerItem' },
+  { key: 'retentionDays' },
+  { key: 'maxCountPerUser' },
+  { key: 'maxBytesPerUser', bytes: true },
+  { key: 'maxCountTotal' },
+  { key: 'maxBytesTotal', bytes: true },
+  { key: 'debounceSeconds' },
+  { key: 'checkpointSeconds' },
 ]
 const userFields: Field[] = [
-  { key: 'maxCountPerItem', label: 'Revisions per note' },
-  { key: 'retentionDays', label: 'Maximum age (days)' },
-  { key: 'maxCount', label: 'Total revisions for this user' },
-  { key: 'maxBytes', label: 'Revision storage for this user (MiB)', bytes: true },
+  { key: 'maxCountPerItem' },
+  { key: 'retentionDays' },
+  { key: 'maxCount' },
+  { key: 'maxBytes', bytes: true },
 ]
+
+type RevisionPolicyError = { kind: 'ReadFailed' | 'SaveFailed' | 'Unavailable' } | { kind: 'Invalid'; field: string }
+
+const bytesPerMiB = 1048576
 
 export default function AdminRevisionPolicy({
   application,
@@ -33,19 +39,20 @@ export default function AdminRevisionPolicy({
   userUuid?: string
   noteIfForbidden: (response: { status?: number }) => void
 }) {
+  const { t, i18n } = useTranslation('settings')
   const [policy, setPolicy] = useState<Policy>()
   const [loadedFor, setLoadedFor] = useState<string>()
   const generation = useRef(0)
   const scope = userUuid ?? 'server'
   const ready = policy && loadedFor === scope
   const [values, setValues] = useState<Record<string, string>>({})
-  const [error, setError] = useState('')
+  const [error, setError] = useState<RevisionPolicyError>()
   const [saving, setSaving] = useState(false)
   const fields = userUuid ? userFields : globalFields
   const receive = useCallback(
     (candidate: unknown) => {
       if (!candidate || typeof candidate !== 'object') {
-        throw new Error('Revision policy is unavailable. Update the server and try again.')
+        return false
       }
       const current = candidate as Policy
       setPolicy(current)
@@ -55,10 +62,11 @@ export default function AdminRevisionPolicy({
         Object.fromEntries(
           (userUuid ? userFields : globalFields).map((field) => [
             field.key,
-            typeof source[field.key] === 'number' ? String(source[field.key] / (field.bytes ? 1048576 : 1)) : '',
+            typeof source[field.key] === 'number' ? String(source[field.key] / (field.bytes ? bytesPerMiB : 1)) : '',
           ]),
         ),
       )
+      return true
     },
     [userUuid],
   )
@@ -66,6 +74,7 @@ export default function AdminRevisionPolicy({
     const request = ++generation.current
     setPolicy(undefined)
     setSaving(false)
+    setError(undefined)
     try {
       const response = await application.legacyApi.adminGetServerSettings()
       if (request !== generation.current) {
@@ -74,13 +83,15 @@ export default function AdminRevisionPolicy({
       const data = response.data as { settings?: { revisions?: unknown } } | undefined
       noteIfForbidden(response)
       if (isErrorResponse(response)) {
-        throw new Error('Could not read revision limits.')
+        setError({ kind: 'ReadFailed' })
+        return
       }
-      receive(data?.settings?.revisions)
-      setError('')
-    } catch (failure) {
+      if (!receive(data?.settings?.revisions)) {
+        setError({ kind: 'Unavailable' })
+      }
+    } catch {
       if (request === generation.current) {
-        setError(failure instanceof Error ? failure.message : 'Could not read revision limits.')
+        setError({ kind: 'ReadFailed' })
       }
     }
   }, [application, noteIfForbidden, receive])
@@ -97,13 +108,15 @@ export default function AdminRevisionPolicy({
     }
     const request = generation.current
     setSaving(true)
+    setError(undefined)
     try {
       const limits: Record<string, number | null> = {}
       for (const field of reset ? [] : fields) {
         const value = values[field.key]?.trim() ?? ''
-        const number = Number(value) * (field.bytes ? 1048576 : 1)
+        const number = Number(value) * (field.bytes ? bytesPerMiB : 1)
         if (value && (!Number.isSafeInteger(number) || number < 0)) {
-          throw new Error(`${field.label} must be a non-negative whole count or byte amount.`)
+          setError({ kind: 'Invalid', field: field.key })
+          return
         }
         limits[field.key] = value ? number : null
       }
@@ -117,14 +130,17 @@ export default function AdminRevisionPolicy({
       const data = response.data as { settings?: { revisions?: unknown } } | undefined
       noteIfForbidden(response)
       if (isErrorResponse(response)) {
-        throw new Error('Could not save revision limits.')
+        setError({ kind: 'SaveFailed' })
+        return
       }
-      receive(data?.settings?.revisions)
-      setError('')
-      addToast({ type: ToastType.Success, message: 'Revision history limits saved.' })
-    } catch (failure) {
+      if (!receive(data?.settings?.revisions)) {
+        setError({ kind: 'Unavailable' })
+        return
+      }
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:adminRevisionPolicySaved') }))
+    } catch {
       if (request === generation.current) {
-        setError(failure instanceof Error ? failure.message : 'Could not save revision limits.')
+        setError({ kind: 'SaveFailed' })
       }
     } finally {
       if (request === generation.current) {
@@ -134,28 +150,29 @@ export default function AdminRevisionPolicy({
   }
   return (
     <section
-      aria-label={userUuid ? 'User revision history limits' : 'Server revision history limits'}
+      aria-label={t(userUuid ? 'adminRevisionPolicyUserLabel' : 'adminRevisionPolicyServerLabel')}
       className="flex flex-col gap-3"
     >
-      <p className="text-passive-1 text-sm">
-        Keep the newest revisions within the age limit. Both limits apply. Defaults are 200 revisions per note and 900
-        days.
-      </p>
-      <p className="text-passive-1 text-xs">
-        Oldest saved revisions are permanently removed when limits are exceeded. Current notes are kept. Zero means no
-        additional limit; blank inherits the server setting or environment. User settings cannot exceed server caps.
-      </p>
+      <p className="text-passive-1 text-sm">{t('adminRevisionPolicyDefaults', { revisions: 200, days: 900 })}</p>
+      <p className="text-passive-1 text-xs">{t('adminRevisionPolicySemantics')}</p>
+      {!ready && !error && (
+        <p role="status" className="text-passive-1 text-sm">
+          {t('adminRevisionPolicyLoading')}
+        </p>
+      )}
       {ready && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {fields.map((field) => (
             <label key={field.key} className="flex flex-col gap-1 text-sm">
-              {field.label}
+              {t(`adminRevisionPolicyField_${field.key}`)}
               <input
                 type="number"
                 min="0"
                 step={field.bytes ? 'any' : '1'}
                 value={values[field.key] ?? ''}
-                placeholder={userUuid ? 'Inherit server limit' : 'Use environment/default'}
+                placeholder={t(
+                  userUuid ? 'adminRevisionPolicyInheritPlaceholder' : 'adminRevisionPolicyDefaultPlaceholder',
+                )}
                 disabled={saving}
                 onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
                 className="border-border bg-default text-text rounded border px-2 py-1"
@@ -166,27 +183,32 @@ export default function AdminRevisionPolicy({
       )}
       {error && (
         <p role="alert" className="text-danger text-sm">
-          {error}
+          {error.kind === 'Invalid'
+            ? t('adminRevisionPolicyInvalid', { field: t(`adminRevisionPolicyField_${error.field}`) })
+            : t(`adminRevisionPolicy${error.kind}`)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button
-          label={saving ? 'Saving…' : 'Save revision limits'}
+          label={t(saving ? 'adminRevisionPolicySaving' : 'adminRevisionPolicySave')}
           disabled={!ready || saving}
           onClick={() => void save()}
         />
-        {userUuid && <Button label="Use server limits" disabled={!ready || saving} onClick={() => void save(true)} />}
-        {error && <Button label="Retry revision limits" onClick={() => void load()} />}
+        {userUuid && (
+          <Button label={t('adminRevisionPolicyReset')} disabled={!ready || saving} onClick={() => void save(true)} />
+        )}
+        {error && <Button label={t('adminRevisionPolicyRetry')} onClick={() => void load()} />}
       </div>
     </section>
   )
 }
 
 export function AdminUserRevisionPolicy(props: Parameters<typeof AdminRevisionPolicy>[0]) {
+  const { t } = useTranslation('settings')
   const [open, setOpen] = useState(false)
   return (
     <details className="border-border rounded-lg border p-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer text-sm font-semibold">Revision history limits</summary>
+      <summary className="cursor-pointer text-sm font-semibold">{t('adminRevisionPolicyTitle')}</summary>
       {open && (
         <div className="mt-3">
           <AdminRevisionPolicy {...props} />

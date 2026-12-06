@@ -18,6 +18,7 @@ import generalExtras from './generalExtras'
 import emailRemindersSettings from './emailRemindersSettings'
 import panelSettings from './panelSettings'
 import storageUsage from './storageUsage'
+import adminRevisionPolicy from './adminRevisionPolicy'
 import undecryptedItems from './undecryptedItems'
 import mermaidHighlightSettings from './mermaidHighlightSettings'
 import serverAccessKey from './serverAccessKey'
@@ -130,6 +131,7 @@ const settings = {
   ...emailRemindersSettings,
   ...panelSettings,
   ...storageUsage,
+  ...adminRevisionPolicy,
   ...undecryptedItems,
   ...mermaidHighlightSettings,
   ...serverAccessKey,
