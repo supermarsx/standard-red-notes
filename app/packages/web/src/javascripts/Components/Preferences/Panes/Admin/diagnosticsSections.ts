@@ -1094,6 +1094,7 @@ export type DiagnosticFinding = {
   readonly detail: string
   readonly ui?: {
     readonly title: DiagnosticUiKey
+    readonly titleValues?: DiagnosticUiMessage['values']
     readonly detail: DiagnosticUiKey
     readonly detailValues?: DiagnosticUiMessage['values']
     readonly detailSuffix?: DiagnosticUiMessage

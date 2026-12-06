@@ -22,6 +22,25 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagBootEvidenceUnknownOne: 'The gate reports {{count}} unmet condition this client build does not recognise',
+  adminDiagBootEvidenceUnknownMany: 'The gate reports {{count}} unmet conditions this client build does not recognise',
+  adminDiagBootEvidenceLaneTitle: 'A condition the socket lane itself requires is unmet',
+  adminDiagBootEvidenceSyncTitle: 'A condition that withholds note syncing is unmet',
+  adminDiagBootEvidenceUnknownDetail:
+    'The server is newer than this client and named a condition outside the closed set this build knows, so the panel will not map it onto one it does know and claims no verdict from it. Neither the code nor the server’s own advice for it is echoed — both are strings the server chose, and the remedy was measured going through the redactor intact on this exact path — so they are counted instead. Updating the client restores the explanation; the server’s boot log names the condition meanwhile. This build knows {{codes}}.',
+  adminDiagBootEvidenceLaneDetail:
+    'An unmet lane condition closes the socket outright: no ticket is redeemed, nothing is negotiated, and every request — sync, collaboration, API RPC, invites and files — is an HTTP request. The fix below is the one written for THIS deployment’s topology, which is not always the fix the condition’s own name suggests.',
+  adminDiagBootEvidenceSyncDetail:
+    'This condition withholds SYNC_ITEMS only. The socket stays up and keeps carrying collaboration, API RPC, invite events and files while notes sync over HTTP, which is why the lane can be perfectly healthy with this condition unmet.',
+  adminDiagBootEvidenceUnknownObserved:
+    'that the gate reported a condition code outside the closed set this build knows',
+  adminDiagBootEvidenceUnknownClaim: 'which part of the socket lane that condition closes',
+  adminDiagBootEvidenceBuiltObserved: 'that the boot gate decided to build the socket lane',
+  adminDiagBootEvidenceBuiltClaim: 'that a client is being admitted onto it now',
+  adminDiagBootEvidenceAttachObserved: 'that the composition root recorded a successful gateway attach',
+  adminDiagBootEvidenceAttachClaim: 'that the gateway is still serving sockets now',
+  adminDiagBootEvidenceUnmetObserved: 'that the gate listed no unmet condition',
+  adminDiagBootEvidenceUnmetClaim: 'that every socket operation is actually offered',
   adminDiagSocketBootRecorded: 'Boot gate recorded',
   adminDiagSocketBootRecordedNote:
     'Whether the gateway has written down its boot decision at all. Until it has, nothing else in this block can be read — a request that lands during startup, or a build whose recorder was never wired, reports exactly this. An unrecorded gate is reported as "could not determine", never as a gate that failed.',

@@ -64,7 +64,6 @@ type WitnessOf = (id: WitnessId) => Witness
 import {
   admitMembers,
   buildCapabilityRows,
-  countOf,
   describeRealtimeHealth,
   describeSyncItems,
   describeTransport,
@@ -547,15 +546,6 @@ function necessaryProxy(observed: string, cannotConfirm: string, confirmedBy?: W
     necessaryCondition: true,
     ...(confirmedBy === undefined ? {} : { confirmedBy }),
   })
-}
-
-/**
- * A signal that merely travels with the described thing. Neither direction
- * establishes anything, so NO verdict survives it — which is the honest answer
- * for a condition code this build cannot interpret.
- */
-function correlatedProxy(observed: string, cannotConfirm: string): Evidence {
-  return evidenceProxy({ observed, cannotConfirm, necessaryCondition: false })
 }
 
 /**
@@ -1259,22 +1249,28 @@ function conditionFinding(
   const known: KnownPreconditionCode | undefined = isKnownPreconditionCode(raw) ? raw : undefined
   const laneGating = known !== undefined && LANE_GATING_PRECONDITIONS.includes(known)
 
+  const title =
+    known === undefined
+      ? unnameable === 1
+        ? 'adminDiagBootEvidenceUnknownOne'
+        : 'adminDiagBootEvidenceUnknownMany'
+      : laneGating
+        ? 'adminDiagBootEvidenceLaneTitle'
+        : 'adminDiagBootEvidenceSyncTitle'
+  const detail =
+    known === undefined
+      ? 'adminDiagBootEvidenceUnknownDetail'
+      : laneGating
+        ? 'adminDiagBootEvidenceLaneDetail'
+        : 'adminDiagBootEvidenceSyncDetail'
+  const titleValues = known === undefined ? { count: String(unnameable) } : undefined
+  const detailValues = known === undefined ? { codes: KNOWN_PRECONDITION_CODES.join(', ') } : undefined
+
   return diagnosticFinding({
     code: safeEnum(raw, PRECONDITION_CODES),
-    title:
-      known === undefined
-        ? `The gate reports ${countOf(unnameable, 'unmet condition')} this client build does not recognise`
-        : laneGating
-          ? 'A condition the socket lane itself requires is unmet'
-          : 'A condition that withholds note syncing is unmet',
-    detail:
-      known === undefined
-        ? `The server is newer than this client and named a condition outside the closed set this build knows, so the panel will not map it onto one it does know and claims no verdict from it. Neither the code nor the server’s own advice for it is echoed — both are strings the server chose, and the remedy was measured going through the redactor intact on this exact path — so they are counted instead. Updating the client restores the explanation; the server’s boot log names the condition meanwhile. This build knows ${KNOWN_PRECONDITION_CODES.join(
-            ', ',
-          )}.`
-        : laneGating
-          ? 'An unmet lane condition closes the socket outright: no ticket is redeemed, nothing is negotiated, and every request — sync, collaboration, API RPC, invites and files — is an HTTP request. The fix below is the one written for THIS deployment’s topology, which is not always the fix the condition’s own name suggests.'
-          : 'This condition withholds SYNC_ITEMS only. The socket stays up and keeps carrying collaboration, API RPC, invite events and files while notes sync over HTTP, which is why the lane can be perfectly healthy with this condition unmet.',
+    title: englishDiagnosticText(title, titleValues),
+    detail: englishDiagnosticText(detail, detailValues),
+    ui: { title, titleValues, detail, detailValues },
     // An unrecognised code claims `broken` and is CAPPED, which is the point
     // rather than a quirk: this build suspects an unmet condition closes the
     // lane, its signal is only correlated, and a `broken` claim survives a proxy
@@ -1284,10 +1280,11 @@ function conditionFinding(
     verdict: known === undefined ? 'broken' : laneGating ? 'broken' : 'degraded',
     evidence:
       known === undefined
-        ? correlatedProxy(
-            'that the gate reported a condition code outside the closed set this build knows',
-            'which part of the socket lane that condition closes',
-          )
+        ? evidenceProxy({
+            observed: { key: 'adminDiagBootEvidenceUnknownObserved' },
+            cannotConfirm: { key: 'adminDiagBootEvidenceUnknownClaim' },
+            necessaryCondition: false,
+          })
         : EVIDENCE_DIRECT,
     remedy:
       known === undefined ? remedyForUnrecognisedPreconditions(unnameable) : remedyForPrecondition(known, topology),
@@ -1333,11 +1330,12 @@ function buildGateBlock(
       evidence:
         laneEnabled === undefined
           ? EVIDENCE_ABSENT
-          : necessaryProxy(
-              'that the boot gate decided to build the socket lane',
-              'that a client is being admitted onto it now',
-              witness('negotiation'),
-            ),
+          : evidenceProxy({
+              observed: { key: 'adminDiagBootEvidenceBuiltObserved' },
+              cannotConfirm: { key: 'adminDiagBootEvidenceBuiltClaim' },
+              necessaryCondition: true,
+              confirmedBy: witness('negotiation'),
+            }),
     }),
     diagnosticRow({
       ...attachedCopy,
@@ -1352,11 +1350,12 @@ function buildGateBlock(
       evidence:
         attached === undefined
           ? EVIDENCE_ABSENT
-          : necessaryProxy(
-              'that the composition root recorded a successful gateway attach',
-              'that the gateway is still serving sockets now',
-              witness('negotiation'),
-            ),
+          : evidenceProxy({
+              observed: { key: 'adminDiagBootEvidenceAttachObserved' },
+              cannotConfirm: { key: 'adminDiagBootEvidenceAttachClaim' },
+              necessaryCondition: true,
+              confirmedBy: witness('negotiation'),
+            }),
     }),
     diagnosticRow({
       ...ticketAvailableCopy,
@@ -1379,11 +1378,12 @@ function buildGateBlock(
         unmetCount === undefined
           ? EVIDENCE_ABSENT
           : unmetCount === 0
-            ? necessaryProxy(
-                'that the gate listed no unmet condition',
-                'that every socket operation is actually offered',
-                witness('all-operations'),
-              )
+            ? evidenceProxy({
+                observed: { key: 'adminDiagBootEvidenceUnmetObserved' },
+                cannotConfirm: { key: 'adminDiagBootEvidenceUnmetClaim' },
+                necessaryCondition: true,
+                confirmedBy: witness('all-operations'),
+              })
             : EVIDENCE_DIRECT,
     }),
     observedRow({

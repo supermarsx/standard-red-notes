@@ -23,7 +23,7 @@ export type DiagnosticUiCopy = (key: DiagnosticUiKey, values?: DiagnosticUiValue
 export type DiagnosticUiMessage = { key: DiagnosticUiKey; values?: DiagnosticUiValues }
 
 export function diagnosticFindingTitle(finding: DiagnosticFinding, copy: DiagnosticUiCopy): string {
-  return finding.ui ? copy(finding.ui.title) : finding.title
+  return finding.ui ? copy(finding.ui.title, finding.ui.titleValues) : finding.title
 }
 
 export { englishDiagnosticText }

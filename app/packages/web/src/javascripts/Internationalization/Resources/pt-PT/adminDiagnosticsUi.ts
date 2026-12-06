@@ -22,6 +22,27 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagBootEvidenceUnknownOne:
+    'A verificação de arranque indica {{count}} condição por cumprir que este cliente não reconhece',
+  adminDiagBootEvidenceUnknownMany:
+    'A verificação de arranque indica {{count}} condições por cumprir que este cliente não reconhece',
+  adminDiagBootEvidenceLaneTitle: 'Um requisito do canal do socket não foi cumprido',
+  adminDiagBootEvidenceSyncTitle: 'Um requisito da sincronização de notas não foi cumprido',
+  adminDiagBootEvidenceUnknownDetail:
+    'O servidor comunicou uma condição que este cliente não conhece. O diagnóstico conta-a sem reproduzir o código ou o texto do servidor. Atualize o cliente para obter a explicação ou consulte o registo de arranque do servidor. Condições conhecidas por esta versão: {{codes}}.',
+  adminDiagBootEvidenceLaneDetail:
+    'Quando falta um requisito do canal, nenhum bilhete pode ser utilizado e não há negociação. A sincronização, colaboração, RPC da API, convites e ficheiros passam por HTTP. A correção abaixo tem em conta a topologia desta instalação.',
+  adminDiagBootEvidenceSyncDetail:
+    'Só SYNC_ITEMS fica indisponível. O socket continua a transportar colaboração, chamadas RPC da API, eventos de convites e ficheiros. As notas sincronizam por HTTP.',
+  adminDiagBootEvidenceUnknownObserved:
+    'que a verificação de arranque comunicou um código de condição desconhecido desta versão',
+  adminDiagBootEvidenceUnknownClaim: 'que parte do canal do socket a condição fecha',
+  adminDiagBootEvidenceBuiltObserved: 'que a verificação de arranque decidiu criar o canal do socket',
+  adminDiagBootEvidenceBuiltClaim: 'que o canal está a aceitar um cliente neste momento',
+  adminDiagBootEvidenceAttachObserved: 'que o componente de arranque registou a associação do gateway',
+  adminDiagBootEvidenceAttachClaim: 'que o gateway continua a servir sockets neste momento',
+  adminDiagBootEvidenceUnmetObserved: 'que a verificação de arranque não enumerou condições por cumprir',
+  adminDiagBootEvidenceUnmetClaim: 'que todas as operações do socket estão realmente disponíveis',
   adminDiagSocketBootRecorded: 'Verificação de arranque registada',
   adminDiagSocketBootRecordedNote:
     'Indica se o gateway registou a sua decisão de arranque. Sem esse registo, as outras leituras desta secção ficam por determinar. Isto pode ocorrer durante o arranque ou em versões sem registo da decisão.',
