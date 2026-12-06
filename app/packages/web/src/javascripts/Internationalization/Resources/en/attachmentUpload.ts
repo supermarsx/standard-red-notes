@@ -16,6 +16,10 @@ const attachmentUpload = {
   attachmentUploadUploaded: 'Uploaded “{{name}}”',
   attachmentUploadLocalFailed: 'Could not save “{{name}}” on this device.',
   attachmentUploadFailed: 'Could not complete the upload for “{{name}}”.',
+  attachmentUploadBatchProgress: 'Uploading files ({{done, number}} of {{total, number}})',
+  attachmentUploadBatchSuccess: 'Files uploaded: {{completed, number}}',
+  attachmentUploadBatchPartial:
+    'Completed: {{completed, number}} of {{total, number}}. Skipped or failed: {{failed, number}}.',
   attachmentUploadFailureDetail: '{{message}} {{detail}}',
 }
 

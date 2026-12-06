@@ -234,6 +234,70 @@ describe('ZIP download localization', () => {
   })
 })
 
+describe('Batch upload localization', () => {
+  const inputs = [
+    { file: new File(['first'], 'first.txt'), path: 'Folder/first.txt' },
+    { file: new File(['second'], 'second.txt'), path: 'Folder/second.txt' },
+    { file: new File(['third'], 'third.txt'), path: 'Folder/third.txt' },
+  ]
+
+  it('switches the language while uploading and counts each skipped file or failed follow-up once', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    const controller = Object.create(FilesController.prototype) as FilesController
+    const first = fileFixture()
+    const third = { ...fileFixture(), uuid: 'third-file' } as FileItem
+    const thirdStarted = Deferred<void>()
+    const thirdUpload = Deferred<FileItem>()
+    controller.uploadNewFile = jest
+      .fn()
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(() => {
+        thirdStarted.resolve()
+        return thirdUpload.promise
+      })
+    const onFileUploaded = jest.fn().mockImplementation((_file, path: string) => {
+      if (path === inputs[2].path) {
+        throw new Error('Could not file this upload')
+      }
+    })
+
+    const completion = controller.uploadFiles(inputs, { concurrency: 1, onFileUploaded })
+    try {
+      expect(toastStore.get().at(-1)?.message).toBe('Uploading files (0 of 3)')
+      await Promise.race([thirdStarted.promise, completion])
+      expect(toastStore.get().at(-1)).toMatchObject({ message: 'Uploading files (2 of 3)', progress: 67 })
+      await changeLanguage('pt-PT')
+      expect(toastStore.get().at(-1)).toMatchObject({ message: 'A carregar ficheiros (2 de 3)', progress: 67 })
+
+      thirdUpload.resolve(third)
+      await expect(completion).resolves.toEqual({ uploaded: [first, third], failed: 2 })
+      expect(updateToast).toHaveBeenLastCalledWith('download-progress', expect.objectContaining({ progress: 100 }))
+      expect(toastStore.get().at(-1)?.message).toBe('Concluídos: 1 de 3. Ignorados ou com falha: 2.')
+      await changeLanguage('en-US')
+      expect(toastStore.get().at(-1)?.message).toBe('Completed: 1 of 3. Skipped or failed: 2.')
+      expect(controller.uploadNewFile).toHaveBeenCalledTimes(3)
+      expect(onFileUploaded).toHaveBeenCalledWith(first, inputs[0].path)
+      expect(onFileUploaded).toHaveBeenCalledWith(third, inputs[2].path)
+    } finally {
+      thirdUpload.resolve(third)
+      await completion
+      consoleError.mockRestore()
+    }
+  })
+
+  it.each([
+    [true, ToastType.Success, 'Ficheiros carregados: 3'],
+    [false, ToastType.Error, 'Concluídos: 0 de 3. Ignorados ou com falha: 3.'],
+  ])('localizes the batch outcome when all uploads have success=%s', async (success, type, message) => {
+    const controller = Object.create(FilesController.prototype) as FilesController
+    controller.uploadNewFile = jest.fn().mockResolvedValue(success ? fileFixture() : undefined)
+    await changeLanguage('pt-PT')
+    await controller.uploadFiles(inputs)
+    expect(toastStore.get().at(-1)).toMatchObject({ type, message })
+  })
+})
+
 describe('FilesController explicit download errors', () => {
   let consoleError: jest.SpyInstance
 

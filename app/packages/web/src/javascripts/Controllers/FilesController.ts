@@ -31,7 +31,7 @@ import {
   UuidGenerator,
   VaultServiceInterface,
 } from '@standardnotes/snjs'
-import { addToast, dismissToast, ToastType, updateToast } from '@standardnotes/toast'
+import { dismissToast, ToastType, updateToast } from '@standardnotes/toast'
 import { action, makeObservable, observable, reaction } from 'mobx'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { NotesController } from './NotesController/NotesController'
@@ -817,16 +817,15 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     let failed = 0
     const uploaded: FileItem[] = []
 
-    const batchToastId = addToast({
-      type: ToastType.Progress,
-      message: `Uploading ${total} files (0 of ${total})`,
-      progress: 0,
+    const batchProgressCopy = () => ({
+      message: i18n.t('files:attachmentUploadBatchProgress', { done: completed + failed, total }),
     })
+    const batchToastId = addLocalizedToast({ type: ToastType.Progress, progress: 0 }, batchProgressCopy)
 
     const updateBatchToast = () => {
       const done = completed + failed
       updateToast(batchToastId, {
-        message: `Uploading ${total} files (${done} of ${total})`,
+        ...batchProgressCopy(),
         progress: Math.round((done / total) * 100),
       })
     }
@@ -842,9 +841,9 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         try {
           const result = await this.uploadNewFile(next.file, { note, showToast: false })
           if (result) {
-            completed += 1
             uploaded.push(result)
             await onFileUploaded?.(result, next.path)
+            completed += 1
           } else {
             // uploadNewFile returns undefined when the user declines a large
             // local-only file or the file is rejected by size limits — count it
@@ -863,19 +862,11 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
 
     dismissToast(batchToastId)
 
-    if (failed === 0) {
-      addToast({
-        type: ToastType.Success,
-        message: `Uploaded ${completed} files`,
-        autoClose: true,
-      })
-    } else {
-      addToast({
-        type: completed > 0 ? ToastType.Success : ToastType.Error,
-        message: `Uploaded ${completed} of ${total} files${failed > 0 ? ` (${failed} skipped or failed)` : ''}`,
-        autoClose: true,
-      })
-    }
+    addLocalizedToast({ type: completed > 0 ? ToastType.Success : ToastType.Error, autoClose: true }, () => ({
+      message: failed
+        ? i18n.t('files:attachmentUploadBatchPartial', { completed, total, failed })
+        : i18n.t('files:attachmentUploadBatchSuccess', { completed }),
+    }))
 
     return { uploaded, failed }
   }

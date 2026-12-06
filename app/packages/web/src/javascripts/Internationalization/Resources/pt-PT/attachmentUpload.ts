@@ -16,6 +16,10 @@ const attachmentUpload = {
   attachmentUploadUploaded: '«{{name}}» foi carregado',
   attachmentUploadLocalFailed: 'Não foi possível guardar «{{name}}» neste dispositivo.',
   attachmentUploadFailed: 'Não foi possível concluir o carregamento de «{{name}}».',
+  attachmentUploadBatchProgress: 'A carregar ficheiros ({{done, number}} de {{total, number}})',
+  attachmentUploadBatchSuccess: 'Ficheiros carregados: {{completed, number}}',
+  attachmentUploadBatchPartial:
+    'Concluídos: {{completed, number}} de {{total, number}}. Ignorados ou com falha: {{failed, number}}.',
   attachmentUploadFailureDetail: '{{message}} {{detail}}',
 }
 
