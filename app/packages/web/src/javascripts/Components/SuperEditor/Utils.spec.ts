@@ -10,7 +10,8 @@
 import { createHeadlessEditor } from '@lexical/headless'
 import { $createParagraphNode, $createTextNode, $getRoot, ElementNode, LexicalEditor } from 'lexical'
 
-import { createFlushableDebounce, getFirstTextNodes } from './Utils'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { createFlushableDebounce, getFirstTextNodes, handleEditorChange } from './Utils'
 
 const makeEditor = (): LexicalEditor =>
   createHeadlessEditor({
@@ -20,6 +21,30 @@ const makeEditor = (): LexicalEditor =>
       throw error
     },
   })
+
+it('shows a translated save warning when editor serialization fails', async () => {
+  initializeI18n()
+  await changeLanguage('ru')
+  const alert = jest.spyOn(window, 'alert').mockImplementation(() => undefined)
+  const log = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  const state = makeEditor().getEditorState()
+  const serialization = jest.spyOn(state, 'toJSON').mockImplementation(() => {
+    throw new Error('editor data')
+  })
+  const onChange = jest.fn()
+  try {
+    state.read(() => handleEditorChange(state, undefined, onChange))
+    expect(alert).toHaveBeenCalledWith(
+      'Редактор не смог сохранить это изменение. Последняя сохранённая версия всё ещё доступна.',
+    )
+    expect(onChange).not.toHaveBeenCalled()
+  } finally {
+    serialization.mockRestore()
+    alert.mockRestore()
+    log.mockRestore()
+    await changeLanguage('en-US')
+  }
+})
 
 describe('getFirstTextNodes (FIX 1b early-exit)', () => {
   it('returns the first 2 text nodes in document order', () => {

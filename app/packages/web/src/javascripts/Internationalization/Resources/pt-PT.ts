@@ -1386,6 +1386,23 @@ const ptPT: LocaleResource = {
     // Modal titles
     insertTable: 'Inserir tabela',
     insertImageFromUrl: 'Inserir imagem a partir de URL',
+    sortDialogHelp: 'Ordene as linhas selecionadas por um ou mais campos. O separador escolhido divide os campos.',
+    sortDialogSeparator: 'Separar campos por',
+    sortDialogWhitespace: 'Espaços em branco',
+    sortDialogTab: 'Tabulação',
+    sortDialogComma: 'Vírgula',
+    sortDialogSpace: 'Um espaço',
+    sortDialogThenBy: 'Depois por',
+    sortDialogField: 'Campo',
+    sortDialogType: 'Tipo de campo',
+    sortDialogText: 'Texto',
+    sortDialogNumber: 'Número',
+    sortDialogDirection: 'Sentido da ordenação',
+    sortDialogAscending: 'Crescente',
+    sortDialogDescending: 'Decrescente',
+    sortDialogSubmit: 'Ordenar',
+    changeCodeBlockLanguage: 'Alterar a linguagem do bloco de código',
+    serializationFailed: 'O editor não conseguiu guardar esta alteração. A última versão guardada continua disponível.',
     sortLinesModalTitle: 'Ordenar linhas',
 
     // Block picker

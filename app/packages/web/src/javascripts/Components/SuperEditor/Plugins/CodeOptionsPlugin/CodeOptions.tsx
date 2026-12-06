@@ -9,6 +9,7 @@ import {
   normalizeCodeLanguage as normalizeCodeLang,
 } from '@lexical/code-prism'
 import Dropdown from '@/Components/Dropdown/Dropdown'
+import { useTranslation } from 'react-i18next'
 
 function getCodeLanguageOptions(): [string, string][] {
   const options: [string, string][] = []
@@ -23,6 +24,7 @@ function getCodeLanguageOptions(): [string, string][] {
 const CODE_LANGUAGE_OPTIONS = getCodeLanguageOptions()
 
 const CodeOptionsPlugin = () => {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
 
   const [isCode, setIsCode] = useState(false)
@@ -98,9 +100,9 @@ const CodeOptionsPlugin = () => {
 
   return (
     <>
-      <div className="border-border bg-default absolute top-13 right-6 rounded border p-2">
+      <div className="border-border bg-default absolute end-6 top-13 rounded border p-2">
         <Dropdown
-          label="Change code block language"
+          label={t('changeCodeBlockLanguage')}
           items={CODE_LANGUAGE_OPTIONS.map(([value, label]) => ({
             label,
             value,

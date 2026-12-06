@@ -1,29 +1,29 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MultiKeySortOptions, SortKey, SortKeyType } from './LineSortMultiKey'
 
 type Separator = MultiKeySortOptions['separator']
 
 type KeyRow = {
   enabled: boolean
-  field: number // 1-based in the UI
+  /** Field numbers start at 1 in the dialog. */
+  field: number
   type: SortKeyType
   direction: SortKey['direction']
 }
 
-const SEPARATORS: { value: Separator; label: string }[] = [
-  { value: 'whitespace', label: 'Whitespace' },
-  { value: 'tab', label: 'Tab' },
-  { value: 'comma', label: 'Comma' },
-  { value: 'space', label: 'Single space' },
-]
+const SEPARATORS = {
+  whitespace: 'sortDialogWhitespace',
+  tab: 'sortDialogTab',
+  comma: 'sortDialogComma',
+  space: 'sortDialogSpace',
+} as const satisfies Record<Separator, string>
 
 const DEFAULT_ROWS: KeyRow[] = [
   { enabled: true, field: 1, type: 'text', direction: 'asc' },
   { enabled: false, field: 2, type: 'text', direction: 'asc' },
   { enabled: false, field: 3, type: 'text', direction: 'asc' },
 ]
-
-const ROW_LABELS = ['Sort by', 'Then by', 'Then by']
 
 /**
  * Word-style "Sort" dialog body (rendered inside the Super editor modal): choose a
@@ -36,6 +36,7 @@ const MultiKeySortDialog = ({
   onApply: (options: MultiKeySortOptions) => void
   onClose: () => void
 }) => {
+  const { t } = useTranslation(['editor', 'common', 'notes'])
   const [separator, setSeparator] = useState<Separator>('whitespace')
   const [rows, setRows] = useState<KeyRow[]>(DEFAULT_ROWS)
 
@@ -55,20 +56,18 @@ const MultiKeySortDialog = ({
 
   return (
     <div className="flex w-[min(90vw,30rem)] flex-col gap-3 text-sm">
-      <p className="text-passive-0">
-        Sort the selected lines by one or more fields. Fields are split by the chosen separator.
-      </p>
+      <p className="text-passive-0">{t('sortDialogHelp')}</p>
 
       <label className="flex items-center justify-between gap-2">
-        <span className="font-semibold">Separate fields by</span>
+        <span className="font-semibold">{t('sortDialogSeparator')}</span>
         <select
           className="border-border bg-default rounded border px-2 py-1"
           value={separator}
           onChange={(event) => setSeparator(event.target.value as Separator)}
         >
-          {SEPARATORS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
+          {Object.entries(SEPARATORS).map(([value, key]) => (
+            <option key={value} value={value}>
+              {t(key)}
             </option>
           ))}
         </select>
@@ -83,10 +82,10 @@ const MultiKeySortDialog = ({
                 checked={row.enabled}
                 onChange={(event) => updateRow(index, { enabled: event.target.checked })}
               />
-              <span className="w-16 font-semibold">{ROW_LABELS[index]}</span>
+              <span className="min-w-16 font-semibold">{index === 0 ? t('notes:sortBy') : t('sortDialogThenBy')}</span>
             </label>
             <label className="flex items-center gap-1">
-              Field
+              {t('sortDialogField')}
               <input
                 type="number"
                 min={1}
@@ -97,22 +96,24 @@ const MultiKeySortDialog = ({
               />
             </label>
             <select
+              aria-label={t('sortDialogType')}
               className="border-border bg-default rounded border px-1.5 py-1 disabled:opacity-50"
               value={row.type}
               disabled={!row.enabled}
               onChange={(event) => updateRow(index, { type: event.target.value as SortKeyType })}
             >
-              <option value="text">Text</option>
-              <option value="number">Number</option>
+              <option value="text">{t('sortDialogText')}</option>
+              <option value="number">{t('sortDialogNumber')}</option>
             </select>
             <select
+              aria-label={t('sortDialogDirection')}
               className="border-border bg-default rounded border px-1.5 py-1 disabled:opacity-50"
               value={row.direction}
               disabled={!row.enabled}
               onChange={(event) => updateRow(index, { direction: event.target.value as SortKey['direction'] })}
             >
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
+              <option value="asc">{t('sortDialogAscending')}</option>
+              <option value="desc">{t('sortDialogDescending')}</option>
             </select>
           </div>
         ))}
@@ -120,14 +121,14 @@ const MultiKeySortDialog = ({
 
       <div className="mt-1 flex justify-end gap-2">
         <button type="button" className="border-border hover:bg-contrast rounded border px-3 py-1.5" onClick={onClose}>
-          Cancel
+          {t('common:cancel')}
         </button>
         <button
           type="button"
           className="bg-info text-info-contrast rounded px-3 py-1.5 font-semibold hover:brightness-110"
           onClick={apply}
         >
-          Sort
+          {t('sortDialogSubmit')}
         </button>
       </div>
     </div>

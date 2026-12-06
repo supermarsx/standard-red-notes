@@ -1,4 +1,5 @@
 import { $getRoot, $isElementNode, $isTextNode, EditorState, ElementNode, LexicalNode, TextNode } from 'lexical'
+import i18n from '@/Internationalization/i18n'
 
 export function truncateString(string: string, limit: number) {
   if (string.length <= limit) {
@@ -150,10 +151,6 @@ export function handleEditorChange(
     onChange?.(stringifiedEditorState, previewText)
   } catch (error) {
     console.error(error)
-    window.alert(
-      `An invalid change was made inside the Super editor. Your change was not saved. Please report this error to the team: ${JSON.stringify(
-        error,
-      )}`,
-    )
+    window.alert(i18n.t('editor:serializationFailed'))
   }
 }
