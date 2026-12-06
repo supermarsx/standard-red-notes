@@ -2212,6 +2212,7 @@
     "baseColumns": "الأعمدة"
   },
   "notes": {
+    "noteRegionLabel": "ملاحظة",
     "topicContextTitle": "خيارات الموضوع",
     "topicContextSaveName": "حفظ اسم الموضوع",
     "topicContextMenu": "القائمة السياقية للموضوع",

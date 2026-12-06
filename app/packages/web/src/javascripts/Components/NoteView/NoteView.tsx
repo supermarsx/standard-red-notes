@@ -40,7 +40,16 @@ import {
   KeyboardModifier,
   getPrimaryModifier,
 } from '@standardnotes/ui-services'
-import { ChangeEventHandler, createRef, FocusEvent, KeyboardEventHandler, RefObject, Suspense } from 'react'
+import {
+  ChangeEventHandler,
+  ComponentPropsWithRef,
+  createRef,
+  FocusEvent,
+  KeyboardEventHandler,
+  RefObject,
+  Suspense,
+} from 'react'
+import { useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import { loadSuperEditor } from '../SuperEditor/loadSuperEditor'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
@@ -155,6 +164,11 @@ type State = {
   heroBannerVisible: boolean
 
   conflictedNotes: SNNote[]
+}
+
+function NoteRegion(props: ComponentPropsWithRef<'div'>) {
+  const { t } = useTranslation('notes')
+  return <div {...props} role="region" aria-label={t('noteRegionLabel', { defaultValue: 'Note' })} />
 }
 
 class NoteView extends AbstractComponent<NoteViewProps, State> {
@@ -1399,8 +1413,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     const shouldShowConflictsButton = this.state.conflictedNotes.length > 0 && !this.state.readonly
 
     return (
-      <div
-        aria-label="Note"
+      <NoteRegion
         className="section editor sn-component h-full md:max-h-full"
         ref={this.noteViewElementRef}
         // Standard Red Notes (t112): marks this tile's whole subtree as belonging to one
@@ -1797,7 +1810,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
             })}
           </div>
         </div>
-      </div>
+      </NoteRegion>
     )
   }
 }

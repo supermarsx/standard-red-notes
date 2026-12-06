@@ -2144,6 +2144,7 @@
     "baseColumns": "Spalten"
   },
   "notes": {
+    "noteRegionLabel": "Notiz",
     "topicContextTitle": "Themenoptionen",
     "topicContextSaveName": "Themennamen speichern",
     "topicContextMenu": "Kontextmenü des Themas",

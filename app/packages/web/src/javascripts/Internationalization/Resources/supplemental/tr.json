@@ -2144,6 +2144,7 @@
     "baseColumns": "Sütunlar"
   },
   "notes": {
+    "noteRegionLabel": "Not",
     "topicContextTitle": "Konu seçenekleri",
     "topicContextSaveName": "Konu adını kaydet",
     "topicContextMenu": "Konu bağlam menüsü",

@@ -2158,6 +2158,7 @@
     "baseColumns": "Colunas"
   },
   "notes": {
+    "noteRegionLabel": "Nota",
     "noteOptionsMenu": "Menu de opções da nota",
     "noteOptions": "Opções da nota",
     "topicContextTitle": "Opções do tópico",

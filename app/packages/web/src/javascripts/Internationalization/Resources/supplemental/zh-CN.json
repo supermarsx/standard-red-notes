@@ -2354,6 +2354,7 @@
     "baseColumns": "列"
   },
   "notes": {
+    "noteRegionLabel": "笔记",
     "topicContextTitle": "主题选项",
     "topicContextSaveName": "保存主题名称",
     "topicContextMenu": "主题上下文菜单",

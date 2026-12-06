@@ -2144,6 +2144,7 @@
     "baseColumns": "列"
   },
   "notes": {
+    "noteRegionLabel": "ノート",
     "topicContextTitle": "トピックのオプション",
     "topicContextSaveName": "トピック名を保存",
     "topicContextMenu": "トピックのコンテキストメニュー",

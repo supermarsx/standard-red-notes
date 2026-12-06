@@ -8,6 +8,7 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { $getRoot } from 'lexical'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createEmbedNode, EmbedNode } from './EmbedNode'
+import { $createYouTubeNode, YouTubeNode } from './YouTubeNode'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -25,12 +26,13 @@ it('updates video embed controls and warnings without reloading the iframe or co
         <LexicalComposer
           initialConfig={{
             namespace: 'video-embed-localization',
-            nodes: [EmbedNode],
+            nodes: [EmbedNode, YouTubeNode],
             editorState: () =>
               $getRoot().append(
                 $createEmbedNode({ url: unsupported }),
                 $createEmbedNode({ url: 'https://vimeo.com/12345' }),
                 $createEmbedNode(),
+                $createYouTubeNode('dQw4w9WgXcQ'),
               ),
             onError: (error) => {
               throw error
@@ -42,11 +44,13 @@ it('updates video embed controls and warnings without reloading the iframe or co
       ),
     )
     const frame = container.querySelector('iframe')!
+    const youtube = container.querySelector<HTMLIFrameElement>('iframe[src*="youtube.com"]')!
     const link = container.querySelector('a')!
     const input = container.querySelector('input')!
-    expect(container.querySelectorAll('iframe')).toHaveLength(1)
+    expect(container.querySelectorAll('iframe')).toHaveLength(2)
     expect(frame.src).toBe('https://player.vimeo.com/video/12345')
     expect(frame.title).toBe('Embedded video')
+    expect(youtube.title).toBe('Embedded video')
     expect(link.getAttribute('href')).toBe(unsupported)
 
     await act(async () => {
@@ -56,9 +60,12 @@ it('updates video embed controls and warnings without reloading the iframe or co
       await changeLanguage('pt-PT')
     })
 
-    expect(container.querySelectorAll('iframe')).toHaveLength(1)
+    expect(container.querySelectorAll('iframe')).toHaveLength(2)
     expect(container.querySelector('iframe')).toBe(frame)
     expect(frame.title).toBe('Vídeo incorporado')
+    expect(container.querySelector('iframe[src*="youtube.com"]')).toBe(youtube)
+    expect(youtube.title).toBe('Vídeo incorporado')
+    expect(youtube.src).toBe('https://www.youtube.com/embed/dQw4w9WgXcQ')
     expect(frame.src).toBe('https://player.vimeo.com/video/12345')
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-presentation')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')

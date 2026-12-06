@@ -1676,6 +1676,7 @@ const ptPT: LocaleResource = {
     ocrFailed: 'O OCR falhou. Os dados de idioma podem não ter sido transferidos.',
   },
   notes: {
+    noteRegionLabel: 'Nota',
     ...linkedItems,
     ...reviewRibbon,
     ...splitNote,

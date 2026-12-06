@@ -2180,6 +2180,7 @@
     "baseColumns": "Стовпці"
   },
   "notes": {
+    "noteRegionLabel": "Нотатка",
     "topicContextTitle": "Параметри теми",
     "topicContextSaveName": "Зберегти назву теми",
     "topicContextMenu": "Контекстне меню теми",

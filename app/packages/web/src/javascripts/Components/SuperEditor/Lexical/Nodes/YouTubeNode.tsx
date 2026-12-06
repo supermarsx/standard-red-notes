@@ -20,6 +20,8 @@ import type {
 
 import { BlockWithAlignableContents } from '@lexical/react/LexicalBlockWithAlignableContents'
 import { DecoratorBlockNode, SerializedDecoratorBlockNode } from '@lexical/react/LexicalDecoratorBlockNode'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 
 type YouTubeComponentProps = Readonly<{
   className: Readonly<{
@@ -32,6 +34,8 @@ type YouTubeComponentProps = Readonly<{
 }>
 
 function YouTubeComponent({ className, format, nodeKey, videoID }: YouTubeComponentProps) {
+  const { t } = useTranslation('editor')
+
   return (
     <BlockWithAlignableContents className={className} format={format} nodeKey={nodeKey}>
       <iframe
@@ -42,7 +46,7 @@ function YouTubeComponent({ className, format, nodeKey, videoID }: YouTubeCompon
         frameBorder="0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen={true}
-        title="YouTube video"
+        title={t('videoEmbedFrameTitle')}
       />
     </BlockWithAlignableContents>
   )
@@ -104,7 +108,7 @@ export class YouTubeNode extends DecoratorBlockNode {
       'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
     )
     element.setAttribute('allowfullscreen', 'true')
-    element.setAttribute('title', 'YouTube video')
+    element.setAttribute('title', i18n.t('editor:videoEmbedFrameTitle', { defaultValue: 'Embedded video' }))
     return { element }
   }
 

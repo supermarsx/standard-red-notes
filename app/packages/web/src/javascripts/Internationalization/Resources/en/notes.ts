@@ -27,6 +27,7 @@ import clipper from './clipper'
 import autoOrganizeUi from './autoOrganizeUi'
 
 const notes = {
+  noteRegionLabel: 'Note',
   ...templatesView,
   ...notesAndFolders,
   ...topicContextMenu,

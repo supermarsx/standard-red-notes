@@ -90,6 +90,7 @@ export const ContextMenuCell = ({
 }
 
 export const ItemLinksCell = ({ item }: { item: DecryptedItemInterface }) => {
+  const { t } = useTranslation('notes')
   const [contextMenuVisible, setContextMenuVisible] = useState(false)
   const anchorElementRef = useRef<HTMLButtonElement>(null)
 
@@ -98,6 +99,7 @@ export const ItemLinksCell = ({ item }: { item: DecryptedItemInterface }) => {
       <button
         className="border-border bg-default rounded-full border p-1"
         ref={anchorElementRef}
+        aria-label={t('linkedItemsOpenPanel')}
         onClick={(event) => {
           event.preventDefault()
           event.stopPropagation()
@@ -107,7 +109,7 @@ export const ItemLinksCell = ({ item }: { item: DecryptedItemInterface }) => {
         <Icon type="link" />
       </button>
       <Popover
-        title="Linked items"
+        title={t('linkedItemsTitle')}
         open={contextMenuVisible}
         anchorElement={anchorElementRef}
         togglePopover={() => {
@@ -124,6 +126,7 @@ export const ItemLinksCell = ({ item }: { item: DecryptedItemInterface }) => {
 }
 
 const ItemNameCell = ({ item, hideIcon }: { item: DecryptedItemInterface; hideIcon: boolean }) => {
+  const { t } = useTranslation(['notes', 'files'])
   const application = useApplication()
   const [backupInfo, setBackupInfo] = useState<FileBackupRecord | undefined>(undefined)
   const isItemFile = item instanceof FileItem
@@ -152,8 +155,7 @@ const ItemNameCell = ({ item, hideIcon }: { item: DecryptedItemInterface; hideIc
         {backupInfo && (
           <div
             className="bg-default text-success absolute right-1 bottom-1 translate-x-1/2 translate-y-1/2 rounded-full"
-            title="File is backed up locally"
-            data-localize-tooltip=""
+            title={t('files:fileBackedUpLocally')}
           >
             <Icon size="small" type="check-circle-filled" />
           </div>
@@ -162,8 +164,8 @@ const ItemNameCell = ({ item, hideIcon }: { item: DecryptedItemInterface; hideIc
       <span className="overflow-hidden text-sm font-medium text-ellipsis whitespace-nowrap">{item.title}</span>
       <ListItemVaultInfo item={item} />
       {item.protected && (
-        <span className="flex items-center" title="File is protected" data-localize-tooltip="">
-          <Icon ariaLabel="File is protected" type="lock-filled" className="text-passive-1 h-3.5 w-3.5" size="custom" />
+        <span className="flex items-center" title={t('protected')}>
+          <Icon ariaLabel={t('protected')} type="lock-filled" className="text-passive-1 h-3.5 w-3.5" size="custom" />
         </span>
       )}
     </div>

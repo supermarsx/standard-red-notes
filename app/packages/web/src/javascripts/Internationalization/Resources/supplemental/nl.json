@@ -2144,6 +2144,7 @@
     "baseColumns": "Kolommen"
   },
   "notes": {
+    "noteRegionLabel": "Notitie",
     "topicContextTitle": "Onderwerpopties",
     "topicContextSaveName": "Onderwerpnaam opslaan",
     "topicContextMenu": "Contextmenu van het onderwerp",

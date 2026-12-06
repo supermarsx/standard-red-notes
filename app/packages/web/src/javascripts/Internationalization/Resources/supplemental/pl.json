@@ -2180,6 +2180,7 @@
     "baseColumns": "Kolumny"
   },
   "notes": {
+    "noteRegionLabel": "Notatka",
     "topicContextTitle": "Opcje tematu",
     "topicContextSaveName": "Zapisz nazwę tematu",
     "topicContextMenu": "Menu kontekstowe tematu",

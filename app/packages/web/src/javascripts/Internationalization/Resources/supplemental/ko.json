@@ -2354,6 +2354,7 @@
     "baseColumns": "열"
   },
   "notes": {
+    "noteRegionLabel": "노트",
     "topicContextTitle": "주제 옵션",
     "topicContextSaveName": "주제 이름 저장",
     "topicContextMenu": "주제 상황에 맞는 메뉴",

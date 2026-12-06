@@ -2390,6 +2390,7 @@
     "baseColumns": "Столбцы"
   },
   "notes": {
+    "noteRegionLabel": "Заметка",
     "topicContextTitle": "Параметры темы",
     "topicContextSaveName": "Сохранить название темы",
     "topicContextMenu": "Контекстное меню темы",

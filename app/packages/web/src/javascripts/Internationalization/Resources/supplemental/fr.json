@@ -2162,6 +2162,7 @@
     "baseColumns": "Colonnes"
   },
   "notes": {
+    "noteRegionLabel": "Note",
     "topicContextTitle": "Options du thème",
     "topicContextSaveName": "Enregistrer le nom du thème",
     "topicContextMenu": "Menu contextuel du thème",
