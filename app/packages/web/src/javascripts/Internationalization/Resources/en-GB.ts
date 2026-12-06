@@ -14,6 +14,8 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    assistantRuntimeStepsHelp:
+      'Maximum number of model turns before the agent stops and summarises. Default: {{defaultSteps, number}}. Maximum: {{maxSteps, number}}.',
     tableFilterUnknownOperator:
       'A column filter was skipped because this version does not recognise the filter operator “{{operator}}”.',
     tableWidthUnrecognized:

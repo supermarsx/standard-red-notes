@@ -220,20 +220,32 @@ export default {
     'This report is too long to append to an existing rich note in one safe edit. Choose New note to save the complete findings.',
   assistantRuntimeLimits: 'Agent runtime limits',
   assistantRuntimeLimitsDescription:
-    'Bound how long and how far an assistant run may go, and choose whether to send sampling parameters at all. Stored on this device only.',
-  assistantMaxAgentSteps: 'Max agent steps',
-  assistantUnlimitedRuntimeSteps: '0 = unlimited (not recommended)',
+    'Set limits for agent runs and choose sampling options. These settings are stored on this device.',
+  assistantMaxAgentSteps: 'Maximum agent steps',
+  assistantUnlimitedRuntimeSteps: '0 means unlimited steps (not recommended).',
   assistantUnlimitedRuntimeStepsHelp:
-    'Unlimited steps means a run can loop indefinitely until the time limit or you stop it. Not recommended.',
-  assistantMaxRuntime: 'Max run time',
+    'A run with no step limit can continue until the time limit is reached or you stop it.',
+  assistantMaxRuntime: 'Maximum run time',
   assistantMaxRuntimeHelp:
-    'Wall-clock limit for a single agent run. When exceeded, the request and any cancellable tool work stop. Default 10 minutes; maximum 200 hours.',
+    'This limits the total elapsed time of a run. At the limit, the request and any cancellable tool work stop. Default: {{defaultTime}}. Maximum: {{maxTime}}.',
   assistantHours: 'Hours',
   assistantTemperature: 'Temperature:',
   assistantBackendProfile: 'backend profile',
   assistantProviderDefault: 'provider default',
   assistantUseProviderDefault: 'Use provider default',
   assistantTopP: 'Top-p (nucleus sampling):',
+  assistantRuntimeStepsHelp:
+    'Maximum number of model turns before the agent stops and summarizes. Default: {{defaultSteps, number}}. Maximum: {{maxSteps, number}}.',
+  assistantRuntimeUnit: 'Run time unit',
+  assistantRuntimeSamplingProxy: 'Server proxy uses the backend profile assigned by your administrator.',
+  assistantRuntimeSamplingDirect:
+    'In Direct mode, “{{providerDefault}}” leaves that sampling parameter out of the request.',
+  assistantRuntimeTemperatureHelp:
+    'Higher values make output more varied, while lower values make it more focused. Range: {{minimum, number}} to {{maximum, number}}.',
+  assistantRuntimeTemperatureDefault: 'Use provider default for temperature',
+  assistantRuntimeTopPHelp:
+    'Samples from the most likely tokens whose probabilities add up to this value. Range: {{minimum, number}} to {{maximum, number}}.',
+  assistantRuntimeTopPDefault: 'Use provider default for top-p',
   assistantOpenChatLimit: 'Up to {{count}} chats can stay open',
   assistantRestoreChatsCount: 'Restore ({{count}})',
   assistantMessageContextMenu: 'Message context menu',

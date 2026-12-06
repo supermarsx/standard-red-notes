@@ -1,5 +1,5 @@
-import { useAssistantCopy } from './useAssistantCopy'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import PreferencesGroup from '../Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../Preferences/PreferencesComponents/PreferencesSegment'
 import { Title, Subtitle, Text } from '../Preferences/PreferencesComponents/Content'
@@ -12,6 +12,7 @@ import {
   clampTemperature,
   clampTopP,
   loadSamplingSettings,
+  MAX_RUN_TIME_MAX_MINUTES,
   MAX_STEPS_MAX,
   RunTimeUnit,
   SamplingSettings,
@@ -44,8 +45,16 @@ const AgentRuntimeSettings = ({
   accountScope: string | undefined
   serverProxy: boolean
 }) => {
-  const copy = useAssistantCopy()
+  const { t, i18n } = useTranslation('editor')
   const [sampling, setSampling] = useState<SamplingSettings>(() => loadSamplingSettings(accountScope))
+  const locale = i18n.resolvedLanguage
+  const { decimal, minutes, hours } = useMemo(() => {
+    return {
+      decimal: new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      minutes: new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'long' }),
+      hours: new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', unitDisplay: 'long' }),
+    }
+  }, [locale])
 
   useEffect(() => {
     setSampling(loadSamplingSettings(accountScope))
@@ -77,41 +86,57 @@ const AgentRuntimeSettings = ({
   )
 
   const stepsUnlimited = sampling.maxSteps <= 0
+  const maxHours = MAX_RUN_TIME_MAX_MINUTES / 60
+  const temperatureLabel = t('assistantTemperature')
+  const topPLabel = t('assistantTopP')
+  const backendProfile = t('assistantBackendProfile')
+  const providerDefault = t('assistantProviderDefault')
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>{copy('assistantRuntimeLimits')}</Title>
-        <Text>{copy('assistantRuntimeLimitsDescription')}</Text>
+        <Title>{t('assistantRuntimeLimits')}</Title>
+        <Text>{t('assistantRuntimeLimitsDescription')}</Text>
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>{copy('assistantMaxAgentSteps')}</Subtitle>
+        <Subtitle>{t('assistantMaxAgentSteps')}</Subtitle>
         <Text>
-          How many model turns the agent loop may take before it stops and summarizes. Default{' '}
-          {DEFAULT_SAMPLING_SETTINGS.maxSteps}. Up to {MAX_STEPS_MAX}.{' '}
-          <strong>{copy('assistantUnlimitedRuntimeSteps')}</strong>.
+          {t('assistantRuntimeStepsHelp', {
+            defaultSteps: DEFAULT_SAMPLING_SETTINGS.maxSteps,
+            maxSteps: MAX_STEPS_MAX,
+          })}
+        </Text>
+        <Text>
+          <strong>{t('assistantUnlimitedRuntimeSteps')}</strong>
         </Text>
         <input
           className="border-border bg-default mt-2 w-28 rounded border px-2 py-1.5 text-sm"
           type="number"
+          aria-label={t('assistantMaxAgentSteps')}
           min={0}
           max={MAX_STEPS_MAX}
           value={sampling.maxSteps}
           onChange={(event) => updateSampling({ maxSteps: clampMaxSteps(Number(event.target.value)) })}
         />
-        {stepsUnlimited && <Text className="text-warning mt-1">{copy('assistantUnlimitedRuntimeStepsHelp')}</Text>}
+        {stepsUnlimited && <Text className="text-warning mt-1">{t('assistantUnlimitedRuntimeStepsHelp')}</Text>}
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>{copy('assistantMaxRuntime')}</Subtitle>
-        <Text>{copy('assistantMaxRuntimeHelp')}</Text>
+        <Subtitle>{t('assistantMaxRuntime')}</Subtitle>
+        <Text>
+          {t('assistantMaxRuntimeHelp', {
+            defaultTime: minutes.format(DEFAULT_SAMPLING_SETTINGS.maxRunTime),
+            maxTime: hours.format(maxHours),
+          })}
+        </Text>
         <div className="mt-2 flex items-center gap-2">
           <input
             className="border-border bg-default w-28 rounded border px-2 py-1.5 text-sm"
             type="number"
+            aria-label={t('assistantMaxRuntime')}
             min={sampling.maxRunTimeUnit === 'hours' ? 0 : 1}
-            max={sampling.maxRunTimeUnit === 'hours' ? 200 : 200 * 60}
+            max={sampling.maxRunTimeUnit === 'hours' ? maxHours : MAX_RUN_TIME_MAX_MINUTES}
             step={sampling.maxRunTimeUnit === 'hours' ? 0.5 : 1}
             value={sampling.maxRunTime}
             onChange={(event) =>
@@ -120,35 +145,38 @@ const AgentRuntimeSettings = ({
           />
           <select
             className="border-border bg-default rounded border px-2 py-1.5 text-sm"
+            aria-label={t('assistantRuntimeUnit')}
             value={sampling.maxRunTimeUnit}
             onChange={(event) => handleUnitChange(event.target.value as RunTimeUnit)}
           >
-            <option value="minutes">{copy('assistantMinutes')}</option>
-            <option value="hours">{copy('assistantHours')}</option>
+            <option value="minutes">{t('assistantMinutes')}</option>
+            <option value="hours">{t('assistantHours')}</option>
           </select>
         </div>
 
         <HorizontalSeparator classes="my-4" />
+        <Text className="mb-3">
+          {t(serverProxy ? 'assistantRuntimeSamplingProxy' : 'assistantRuntimeSamplingDirect', {
+            providerDefault: t('assistantUseProviderDefault'),
+          })}
+        </Text>
 
         <div className="flex items-center justify-between">
-          <div className="mr-4 flex flex-col">
+          <div className="me-4 flex flex-col">
             <Subtitle>
-              {copy('assistantTemperature')}{' '}
+              {temperatureLabel}{' '}
               {serverProxy
-                ? copy('assistantBackendProfile')
+                ? backendProfile
                 : sampling.useServerTemperature
-                  ? copy('assistantProviderDefault')
-                  : sampling.temperature.toFixed(2)}
+                  ? providerDefault
+                  : decimal.format(sampling.temperature)}
             </Subtitle>
-            <Text>
-              Higher values make output more random/creative; lower values make it more focused. Range {TEMPERATURE_MIN}
-              –{TEMPERATURE_MAX}. In Direct mode, “Use provider default” omits this parameter. Server proxy always uses
-              the administrator-assigned backend profile.
-            </Text>
+            <Text>{t('assistantRuntimeTemperatureHelp', { minimum: TEMPERATURE_MIN, maximum: TEMPERATURE_MAX })}</Text>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Text className="text-passive-1">{copy('assistantUseProviderDefault')}</Text>
+            <Text className="text-passive-1">{t('assistantUseProviderDefault')}</Text>
             <Switch
+              aria-label={t('assistantRuntimeTemperatureDefault')}
               checked={sampling.useServerTemperature}
               disabled={serverProxy}
               onChange={(value) => updateSampling({ useServerTemperature: value })}
@@ -158,6 +186,7 @@ const AgentRuntimeSettings = ({
         <input
           className="mt-2 w-full disabled:opacity-40"
           type="range"
+          aria-label={temperatureLabel}
           min={TEMPERATURE_MIN}
           max={TEMPERATURE_MAX}
           step={0.05}
@@ -169,24 +198,17 @@ const AgentRuntimeSettings = ({
         <HorizontalSeparator classes="my-4" />
 
         <div className="flex items-center justify-between">
-          <div className="mr-4 flex flex-col">
+          <div className="me-4 flex flex-col">
             <Subtitle>
-              {copy('assistantTopP')}{' '}
-              {serverProxy
-                ? copy('assistantBackendProfile')
-                : sampling.useServerTopP
-                  ? copy('assistantProviderDefault')
-                  : sampling.topP.toFixed(2)}
+              {topPLabel}{' '}
+              {serverProxy ? backendProfile : sampling.useServerTopP ? providerDefault : decimal.format(sampling.topP)}
             </Subtitle>
-            <Text>
-              Limits sampling to the most probable tokens whose cumulative probability reaches this value. Range{' '}
-              {TOP_P_MIN}–{TOP_P_MAX}. In Direct mode, “Use provider default” omits this parameter. Server proxy always
-              uses the administrator-assigned backend profile.
-            </Text>
+            <Text>{t('assistantRuntimeTopPHelp', { minimum: TOP_P_MIN, maximum: TOP_P_MAX })}</Text>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Text className="text-passive-1">{copy('assistantUseProviderDefault')}</Text>
+            <Text className="text-passive-1">{t('assistantUseProviderDefault')}</Text>
             <Switch
+              aria-label={t('assistantRuntimeTopPDefault')}
               checked={sampling.useServerTopP}
               disabled={serverProxy}
               onChange={(value) => updateSampling({ useServerTopP: value })}
@@ -196,6 +218,7 @@ const AgentRuntimeSettings = ({
         <input
           className="mt-2 w-full disabled:opacity-40"
           type="range"
+          aria-label={topPLabel}
           min={TOP_P_MIN}
           max={TOP_P_MAX}
           step={0.05}

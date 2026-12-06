@@ -224,20 +224,31 @@ export default {
     'Este relatório é demasiado extenso para ser acrescentado a uma nota formatada numa única edição segura. Escolha Nova nota para guardar todos os resultados.',
   assistantRuntimeLimits: 'Limites de execução do agente',
   assistantRuntimeLimitsDescription:
-    'Defina a duração e o alcance da execução do assistente e escolha se quer enviar parâmetros de amostragem. Estas definições são guardadas apenas neste dispositivo.',
+    'Defina limites de execução e escolha as opções de amostragem. Estas definições são guardadas neste dispositivo.',
   assistantMaxAgentSteps: 'Número máximo de passos do agente',
-  assistantUnlimitedRuntimeSteps: '0 = ilimitados (não recomendado)',
+  assistantUnlimitedRuntimeSteps: '0 significa passos ilimitados (não recomendado).',
   assistantUnlimitedRuntimeStepsHelp:
-    'Com passos ilimitados, a execução pode repetir-se até atingir o limite de tempo ou até a interromper. Esta opção não é recomendada.',
-  assistantMaxRuntime: 'Duração máxima',
+    'Sem um limite de passos, a execução pode continuar até atingir o limite de tempo ou até a interromper.',
+  assistantMaxRuntime: 'Tempo máximo de execução',
   assistantMaxRuntimeHelp:
-    'Tempo máximo para uma execução do agente. Quando é atingido, o pedido e as operações de ferramentas que permitem cancelamento são interrompidos. O valor predefinido é de 10 minutos e o máximo é de 200 horas.',
+    'Limita a duração total de uma execução. Ao atingir o limite, o pedido e as operações canceláveis são interrompidos. Predefinição: {{defaultTime}}. Máximo: {{maxTime}}.',
   assistantHours: 'Horas',
   assistantTemperature: 'Temperatura:',
   assistantBackendProfile: 'perfil do servidor',
   assistantProviderDefault: 'predefinição do fornecedor',
   assistantUseProviderDefault: 'Usar a predefinição do fornecedor',
   assistantTopP: 'Top-p (amostragem por núcleo):',
+  assistantRuntimeStepsHelp:
+    'Número máximo de interações com o modelo antes de o agente parar e apresentar um resumo. Predefinição: {{defaultSteps, number}}. Máximo: {{maxSteps, number}}.',
+  assistantRuntimeUnit: 'Unidade de tempo de execução',
+  assistantRuntimeSamplingProxy: 'O proxy do servidor usa o perfil atribuído pelo administrador.',
+  assistantRuntimeSamplingDirect: 'No modo Direto, «{{providerDefault}}» omite esse parâmetro de amostragem do pedido.',
+  assistantRuntimeTemperatureHelp:
+    'Valores mais altos produzem respostas mais variadas. Valores mais baixos produzem respostas mais focadas. Intervalo: {{minimum, number}} a {{maximum, number}}.',
+  assistantRuntimeTemperatureDefault: 'Usar a temperatura predefinida do fornecedor',
+  assistantRuntimeTopPHelp:
+    'Faz a amostragem entre os tokens mais prováveis cuja probabilidade acumulada atinge este valor. Intervalo: {{minimum, number}} a {{maximum, number}}.',
+  assistantRuntimeTopPDefault: 'Usar o top-p predefinido do fornecedor',
   assistantOpenChatLimit: 'Podem ficar abertas até {{count}} conversas',
   assistantRestoreChatsCount: 'Restaurar ({{count}})',
   assistantMessageContextMenu: 'Menu de contexto da mensagem',
