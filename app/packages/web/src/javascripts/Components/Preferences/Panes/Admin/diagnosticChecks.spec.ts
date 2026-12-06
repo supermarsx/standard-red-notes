@@ -1067,7 +1067,7 @@ describe('a check that never answers', () => {
       codes.add(String(block?.findings[0]?.code))
       expect(block?.findings[0]?.verdict).toBe('broken')
       expect(block?.findings[0]?.remedy?.summary).toContain(
-        id === 'sync' ? 'Locate where application sync is waiting' : 'accepting requests and not answering them',
+        id === 'sync' ? 'Locate where application sync is waiting' : 'Check connectivity and gateway logs',
       )
     }
     expect([...codes]).toEqual(['SERVER_NOT_ANSWERING', 'SYNC_OPERATION_TIMED_OUT'])
@@ -1079,12 +1079,12 @@ describe('a check that never answers', () => {
     expect(answered?.findings.map((finding) => String(finding.code))).toEqual(['SYNC_ROUND_TRIP_DID_NOT_PASS'])
   })
 
-  it('reports running out of time as not working, in whole seconds, and says it is not a refusal', () => {
+  it('reports a timeout in whole seconds and leaves request delivery unconfirmed', () => {
     const outcome = describeCheckTimeout(20_000)
 
     expect(outcome.state).toBe('fail')
     expect(String(outcome.result)).toBe('no answer within 20 s')
-    expect(outcome.detail).toContain('That is not a refusal')
+    expect(outcome.detail).toContain('Request delivery and server acceptance are unconfirmed')
     expect(String(describeCheckTimeout(45_400).result)).toBe('no answer within 45 s')
     expect(String(describeCheckTimeout(0).result)).toBe('no answer within 1 s')
   })

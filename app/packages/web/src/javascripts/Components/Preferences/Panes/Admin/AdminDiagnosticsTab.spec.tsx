@@ -2972,6 +2972,16 @@ describe('AdminDiagnosticsTab — Checks', () => {
     await openSubtab('Database & internal comms')
     expect(sectionRow('Sync round trip')[1]).toBe('completed over HTTP')
     expect(container.querySelector('[data-diagnostics-progress]')).toBeNull()
+    await openSubtab('WebSocket')
+    try {
+      await act(() => changeLanguage('ru'))
+      const finding = activePanel().querySelector('[data-diagnostics-finding="SERVER_NOT_ANSWERING"]')
+      expect(finding?.textContent).toContain('Проверка сервера завершилась по тайм-ауту')
+      expect(finding?.textContent).toContain('docker compose ps')
+      expect(finding?.textContent).toContain('Доставка запроса и его принятие сервером не подтверждены.')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('says the pane’s own read did not answer, instead of leaving an old reading on screen', async () => {
@@ -4449,6 +4459,16 @@ describe('Diagnostics sync operation accuracy', () => {
     expect(report).toContain('Locate where application sync is waiting')
     expect(report).not.toContain('SERVER_NOT_ANSWERING')
     expect(report).not.toContain('The server is accepting requests and not answering them')
+
+    await openSubtab('Overview')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const finding = activePanel().querySelector('[data-diagnostics-finding="SYNC_OPERATION_TIMED_OUT"]')
+      expect(finding?.textContent).toContain('O teste de sincronização não terminou')
+      expect(finding?.textContent).toContain('Consulte a atividade de sincronização')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
 
     await openSubtab('Checks')
     try {

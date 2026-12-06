@@ -215,6 +215,26 @@ const adminDiagnosticsUi = {
   adminDiagCheckCardObserved: 'The check ran from this pane and reported the result shown above.',
   adminDiagCheckCardSectionHelp:
     'Each row shows the result of a check. Open the Checks tab to see what it does or run it on its own.',
+  adminDiagTimeoutRequestTitle: 'A server check timed out',
+  adminDiagTimeoutRequestDetail:
+    'At least one server check received no response before its deadline. This can happen when the gateway cannot reach a dependency or when the network path stalls.',
+  adminDiagTimeoutRequestAction: 'Check connectivity and gateway logs to find where the request stalled.',
+  adminDiagTimeoutRequestHost:
+    'On the host, use docker compose ps to check for stopped or restarting services, including the cache and database.',
+  adminDiagTimeoutRequestLogs: 'Read the gateway logs for connection errors and dependencies it is waiting on.',
+  adminDiagTimeoutRequestRefresh: 'Refresh diagnostics after connectivity or the affected service has recovered.',
+  adminDiagTimeoutRequestEvidence:
+    'Request delivery and server acceptance are unconfirmed. This finding groups server checks that exceed their deadline.',
+  adminDiagTimeoutSyncTitle: 'Sync round-trip check did not finish',
+  adminDiagTimeoutSyncAction: 'Locate where application sync is waiting before diagnosing a server outage.',
+  adminDiagTimeoutSyncHistory:
+    'Review sync activity and recovery state in the app, then compare transport history with the server logs.',
+  adminDiagTimeoutSyncOtherProbes:
+    'Run the control-plane and file-transfer checks to test those paths independently. Use the sync activity to see whether this operation left the app queue.',
+  adminDiagTimeoutSyncRetry:
+    'Rerun the check after the pending operation settles. A sync already sent can still complete after a diagnostic is cancelled or times out.',
+  adminDiagTimeoutSyncEvidence:
+    'The app’s sync check exceeded its deadline. Network dispatch and server acceptance are unconfirmed.',
   adminDiagSyncObservationNeverProbed:
     'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
   adminDiagSyncObservationProbeFailed:

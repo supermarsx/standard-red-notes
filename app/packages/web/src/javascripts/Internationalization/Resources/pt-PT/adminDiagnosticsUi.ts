@@ -223,6 +223,29 @@ const adminDiagnosticsUi = {
   adminDiagCheckCardObserved: 'O teste foi executado neste painel e devolveu o resultado acima.',
   adminDiagCheckCardSectionHelp:
     'Cada linha apresenta o resultado de um teste. Abra o separador de testes para consultar o que faz ou executá-lo individualmente.',
+  adminDiagTimeoutRequestTitle: 'Um teste ao servidor excedeu o tempo limite',
+  adminDiagTimeoutRequestDetail:
+    'Pelo menos um teste ao servidor ficou sem resposta dentro do prazo. Isto pode ocorrer quando o gateway não consegue aceder a uma dependência ou a ligação de rede fica bloqueada.',
+  adminDiagTimeoutRequestAction:
+    'Verifique a conectividade e os registos do gateway para identificar onde o pedido ficou bloqueado.',
+  adminDiagTimeoutRequestHost:
+    'No anfitrião, use docker compose ps para detetar serviços parados ou a reiniciar, incluindo a cache e a base de dados.',
+  adminDiagTimeoutRequestLogs:
+    'Consulte os registos do gateway para procurar erros de ligação e dependências em espera.',
+  adminDiagTimeoutRequestRefresh: 'Atualize o diagnóstico depois de recuperar a ligação ou o serviço afetado.',
+  adminDiagTimeoutRequestEvidence:
+    'A entrega do pedido e a sua aceitação pelo servidor continuam por confirmar. Este aviso agrupa os testes ao servidor que excederam o tempo limite.',
+  adminDiagTimeoutSyncTitle: 'O teste de sincronização não terminou',
+  adminDiagTimeoutSyncAction:
+    'Identifique onde a sincronização da aplicação está à espera antes de diagnosticar uma falha no servidor.',
+  adminDiagTimeoutSyncHistory:
+    'Consulte a atividade de sincronização e o estado de recuperação na aplicação. Compare depois o histórico de transporte com os registos do servidor.',
+  adminDiagTimeoutSyncOtherProbes:
+    'Execute os testes do canal de controlo e da transferência de ficheiros para verificar esses percursos em separado. Consulte a atividade de sincronização para saber se a operação saiu da fila.',
+  adminDiagTimeoutSyncRetry:
+    'Repita o teste quando a operação pendente terminar. Uma sincronização já enviada pode concluir-se após o cancelamento ou o fim do tempo limite do diagnóstico.',
+  adminDiagTimeoutSyncEvidence:
+    'O teste de sincronização da aplicação excedeu o prazo. O envio pela rede e a aceitação pelo servidor continuam por confirmar.',
   adminDiagSyncObservationNeverProbed:
     'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
   adminDiagSyncObservationProbeFailed:

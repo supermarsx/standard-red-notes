@@ -8,6 +8,7 @@ import {
 } from './diagnosticFileTransfer'
 import type { Remedy, RemedyEffort } from './diagnosticRemedies'
 import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
+import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   diagnosticFinding,
   diagnosticRow,
@@ -290,7 +291,7 @@ export type CheckOutcome = {
   readonly resultUiParts?: readonly (SafeValue | DiagnosticUiMessage)[]
   readonly unavailableReasonKey?: DiagnosticUiKey
   /**
-   * The check ran out of time: its request was accepted and never answered.
+   * The check exceeded its deadline without a result.
    * Carried as a fact of its own because every check that times out is the SAME
    * fault — a server that is not answering — and they raise one finding between
    * them instead of one each.
@@ -540,59 +541,46 @@ const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
  * Direct-request checks share this code; application sync has its own finding because it can wait locally. The Overview — which keeps
  * one entry per code — shows one card and lists the sections that saw it.
  */
-const SERVER_NOT_ANSWERING = safeConstant('SERVER_NOT_ANSWERING')
-
-function serverNotAnsweringFinding(reading: CheckReading): DiagnosticFinding {
-  const remedy: Remedy = {
-    code: String(SERVER_NOT_ANSWERING),
-    summary:
-      'The server is accepting requests and not answering them. Look at it from the host: a gateway waiting on a cache or a database it cannot reach behaves exactly like this, and cannot say so because it cannot answer.',
-    steps: [
-      'On the host, see which of this deployment’s containers or services is stopped or restarting (docker compose ps). The cache and the database are the two the gateway waits on for every request.',
-      'Read the gateway’s own log for what it is waiting for. Nothing in this pane can read further: every reading it shows comes from the server that is not answering.',
-      'Press Refresh here once the dependency is back. A dependency that was simply stopped needs nothing reconfigured.',
-    ],
+const TIMEOUT_FINDINGS = {
+  request: {
+    code: safeConstant('SERVER_NOT_ANSWERING'),
+    title: 'adminDiagTimeoutRequestTitle',
+    detail: 'adminDiagTimeoutRequestDetail',
+    summary: 'adminDiagTimeoutRequestAction',
+    steps: ['adminDiagTimeoutRequestHost', 'adminDiagTimeoutRequestLogs', 'adminDiagTimeoutRequestRefresh'],
+    because: ['adminDiagTimeoutRequestEvidence'],
     effort: 'peer-service',
-    basis: 'verified',
-    because: [
-      `“${reading.definition.title}” sent its request and got no answer within its deadline. That is not a refusal: the connection was accepted.`,
-      'Every check that runs out of time raises this same finding, so however many did, it is listed once.',
-    ],
-  }
+    basis: 'generic',
+  },
+  sync: {
+    code: safeConstant('SYNC_OPERATION_TIMED_OUT'),
+    title: 'adminDiagTimeoutSyncTitle',
+    detail: 'adminDiagProbeSyncDeadlineDetail',
+    summary: 'adminDiagTimeoutSyncAction',
+    steps: ['adminDiagTimeoutSyncHistory', 'adminDiagTimeoutSyncOtherProbes', 'adminDiagTimeoutSyncRetry'],
+    because: ['adminDiagTimeoutSyncEvidence'],
+    effort: 'device',
+    basis: 'generic',
+  },
+} as const
 
-  return diagnosticFinding({
-    code: SERVER_NOT_ANSWERING,
-    title: 'The server is accepting requests and not answering them',
-    detail:
-      'At least one check sent a request that was accepted and never answered. The checks that depend on the server will all read the same way, and none of them is the fault: the server is waiting on something it cannot reach, and cannot report it.',
-    verdict: 'broken',
-    evidence: EVIDENCE_DIRECT,
-    remedy,
-  })
-}
-
-function syncOperationTimedOutFinding(): DiagnosticFinding {
-  const code = safeConstant('SYNC_OPERATION_TIMED_OUT')
+function timeoutFinding(kind: keyof typeof TIMEOUT_FINDINGS): DiagnosticFinding {
+  const { code, title, detail, summary, steps, because, effort, basis } = TIMEOUT_FINDINGS[kind]
   return diagnosticFinding({
     code,
-    title: 'Sync round-trip check did not finish',
-    detail:
-      'The application sync check did not finish within its deadline. It may be waiting in the app queue, recovering earlier work, waiting for a server response, or observing transport completion. This check does not establish that a network request was dispatched or accepted.',
+    title: englishDiagnosticText(title),
+    detail: englishDiagnosticText(detail),
+    ui: { title, detail },
     verdict: 'broken',
     evidence: EVIDENCE_DIRECT,
     remedy: {
       code: String(code),
-      summary: 'Locate where application sync is waiting before diagnosing a server outage.',
-      steps: [
-        'Inspect the app’s sync activity and recovery state, then compare its transport history with the server logs.',
-        'Use the independent control-plane and file-transfer checks to assess those paths. Their results do not establish whether this sync operation left the app queue.',
-        'Re-run this check after the pending operation settles. A cancelled or timed-out diagnostic does not roll back a sync already dispatched.',
-      ],
-      effort: 'device',
-      basis: 'generic',
-      because: [
-        'The awaited application sync check exceeded its deadline; network dispatch and server acceptance were not established.',
-      ],
+      summary: englishDiagnosticText(summary),
+      steps: steps.map((key) => englishDiagnosticText(key)),
+      effort,
+      basis,
+      because: because.map((key) => englishDiagnosticText(key)),
+      ui: { summary: { key: summary }, steps, because },
     },
   })
 }
@@ -600,7 +588,7 @@ function syncOperationTimedOutFinding(): DiagnosticFinding {
 function checkFinding(reading: CheckReading): DiagnosticFinding | undefined {
   const { definition, outcome } = reading
   if (outcome?.timedOut === true) {
-    return definition.id === 'sync' ? syncOperationTimedOutFinding() : serverNotAnsweringFinding(reading)
+    return timeoutFinding(definition.id === 'sync' ? 'sync' : 'request')
   }
   const copy = CHECK_FAILURE[definition.id]
   if (copy === undefined || outcome === undefined || (outcome.state !== 'fail' && outcome.state !== 'degraded')) {
@@ -1739,7 +1727,7 @@ export function describeCheckTimeout(deadlineMs: number): Omit<CheckOutcome, 'id
   return {
     state: 'fail',
     result: safeTokens(safeConstant('no answer within'), safeCount(seconds), safeConstant('s')),
-    detail: `The check sent its request and nothing came back in ${seconds} seconds. That is not a refusal: something accepted the request and never answered it, which is what a server waiting on a dependency it cannot reach looks like.`,
+    detail: `The check did not receive a response within ${seconds} seconds. Request delivery and server acceptance are unconfirmed.`,
     resultUi: { key: 'adminDiagProbeDeadline', values: { seconds: String(seconds) } },
     detailUi: [{ key: 'adminDiagProbeDeadlineDetail' }],
     timedOut: true,
