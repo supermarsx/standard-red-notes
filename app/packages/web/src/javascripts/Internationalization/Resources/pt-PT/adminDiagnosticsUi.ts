@@ -22,6 +22,20 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagRemedyWithoutTopologyToken:
+    'Defina WEB_SOCKET_CONNECTION_TOKEN_SECRET com um valor aleatório forte. Use o mesmo valor em todas as réplicas do gateway que partilham o estado dos bilhetes e reinicie. O gateway recusa-se a assinar bilhetes do socket com uma chave vazia.',
+  adminDiagRemedyWithoutTopologyDisabled:
+    'A configuração desativa a sincronização em tempo real. Remova WEBSOCKET_SYNC_ENABLED ou defina-o como “true” e reinicie. Só o valor exato “false” desativa o canal.',
+  adminDiagRemedyWithoutTopologyRedis:
+    'Configure o Redis partilhado de que o canal em tempo real precisa. Numa instalação com vários contentores, defina REDIS_URL e confirme que CACHE_TYPE não seleciona a cache em memória, pois isso impede a ligação ao Redis. Num único contentor, o canal funciona no mesmo processo e dispensa o Redis.',
+  adminDiagRemedyWithoutTopologyGrpc:
+    'A correção depende do tipo de instalação, que esta versão do servidor não comunicou. Num único contentor, este requisito não se aplica, pois o serviço durável é chamado no mesmo processo. Com vários contentores, ajuste SERVICE_PROXY_TYPE. O gateway só lê o URL quando usa gRPC. Configurar apenas SYNCING_SERVER_GRPC_URL não basta.',
+  adminDiagRemedyWithoutTopologyNamespace:
+    'Corrija WEBSOCKET_REDIS_NAMESPACE. Use 1 a 64 caracteres, entre letras minúsculas, algarismos, dois pontos, barras baixas e hífenes, sem dois pontos no início ou no fim. Também pode remover a variável para repor a predefinição. Use o mesmo valor em todos os processos da instalação e reinicie.',
+  adminDiagRemedyWithoutTopologyEvidence:
+    'Esta versão do servidor não comunicou a topologia da instalação. Estas instruções baseiam-se apenas no requisito em falta. Confirme se se aplicam à sua instalação antes de as seguir.',
+  adminDiagRemedyWithoutTopologyPublicReport:
+    'O servidor envia uma explicação para este requisito. Como este ecrã e o relatório podem ser partilhados publicamente, apresentamos a explicação da aplicação para o requisito reconhecido.',
   adminDiagRedisNamespaceRemedySummary:
     'O gateway recusou o valor de WEBSOCKET_REDIS_NAMESPACE e não se associou. Corrija ou remova a variável e reinicie o contentor. Não é preciso reconstruir.',
   adminDiagRedisNamespaceRemedyFormat:

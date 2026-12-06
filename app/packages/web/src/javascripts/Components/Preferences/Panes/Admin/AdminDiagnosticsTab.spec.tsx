@@ -658,6 +658,31 @@ describe('AdminDiagnosticsTab — the shell', () => {
     }
   })
 
+  it('translates startup advice when deployment details are unavailable', async () => {
+    await renderTab(
+      makeApplication(
+        answering({
+          status: 200,
+          ok: true,
+          data: { ...unavailablePayload, deployment: undefined },
+        }),
+      ),
+    )
+    await openSubtab('WebSocket')
+    const remedy = () => activePanel().querySelector('[data-diagnostics-finding="SYNCING_SERVER_GRPC_UNBOUND"]')
+    expect(remedy()?.textContent).toContain('Which setting fixes this depends on the deployment')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(remedy()?.textContent).toContain('Com vários contentores, ajuste SERVICE_PROXY_TYPE.')
+      expect(remedy()?.querySelector('ul')?.textContent).toContain(
+        'Esta versão do servidor não comunicou a topologia da instalação.',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates realtime findings without showing names the server sent outside the known lists', async () => {
     const unknownCode = 'TEST_UNKNOWN_LANE_OPERATION'
     await renderTab(

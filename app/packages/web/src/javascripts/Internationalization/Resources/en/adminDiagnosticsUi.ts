@@ -22,6 +22,20 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagRemedyWithoutTopologyToken:
+    'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value — the same value on every gateway replica that shares ticket state — and restart. The gateway refuses to sign socket tickets with an empty key.',
+  adminDiagRemedyWithoutTopologyDisabled:
+    'Realtime sync is switched off by configuration. Unset WEBSOCKET_SYNC_ENABLED, or set it to exactly "true", and restart. Only the exact string "false" disables the lane.',
+  adminDiagRemedyWithoutTopologyRedis:
+    'Bind the shared Redis state the realtime lane needs — REDIS_URL on a multi-container deployment — and check that CACHE_TYPE is not selecting the memory cache, which suppresses the binding entirely. A single container needs no Redis for realtime and reports an in-process plane instead.',
+  adminDiagRemedyWithoutTopologyGrpc:
+    'Which setting fixes this depends on the deployment, and this server build did not report which one it is. On a single container the condition is not applicable at all — the durable backend is called in-process — and on a multi-container stack the switch is SERVICE_PROXY_TYPE rather than the URL, because the gateway reads the URL only inside the gRPC branch. Do not set SYNCING_SERVER_GRPC_URL on its own.',
+  adminDiagRemedyWithoutTopologyNamespace:
+    'Fix WEBSOCKET_REDIS_NAMESPACE — lowercase letters, digits, colon, underscore or hyphen, 1 to 64 characters, with no leading or trailing colon — or unset it entirely, which is the default. Use the same value on every process in the stack, and restart.',
+  adminDiagRemedyWithoutTopologyEvidence:
+    'This server build did not report its deployment topology, so the advice above is derived from the condition alone and not from this deployment. It may not apply here — check it before acting on it.',
+  adminDiagRemedyWithoutTopologyPublicReport:
+    'The server sends a sentence of its own for this condition and it is deliberately not reproduced: it is prose the server chose, and this screen and the copyable report it generates are written to be pasted in public. What is printed instead is this build’s own copy for a condition this build recognises.',
   adminDiagRedisNamespaceRemedySummary:
     'WEBSOCKET_REDIS_NAMESPACE is set to a value the gateway will not use, so it attached nothing. Fix or unset it. Restart only — no rebuild.',
   adminDiagRedisNamespaceRemedyFormat:

@@ -336,29 +336,23 @@ export type EveryTopologyMemberIsListed = AssertNever<UnlistedTopologyMember>
  * deployment — only from the condition's name. That distinction is the whole
  * reason the field exists.
  */
-const WITHOUT_TOPOLOGY_SUMMARY: Record<KnownPreconditionCode, string> = {
-  WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING:
-    'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value — the same value on every gateway replica that shares ticket state — and restart. The gateway refuses to sign socket tickets with an empty key.',
-  WEBSOCKET_SYNC_DISABLED_BY_CONFIGURATION:
-    'Realtime sync is switched off by configuration. Unset WEBSOCKET_SYNC_ENABLED, or set it to exactly "true", and restart. Only the exact string "false" disables the lane.',
-  REDIS_UNBOUND:
-    'Bind the shared Redis state the realtime lane needs — REDIS_URL on a multi-container deployment — and check that CACHE_TYPE is not selecting the memory cache, which suppresses the binding entirely. A single container needs no Redis for realtime and reports an in-process plane instead.',
-  SYNCING_SERVER_GRPC_UNBOUND:
-    'Which setting fixes this depends on the deployment, and this server build did not report which one it is. On a single container the condition is not applicable at all — the durable backend is called in-process — and on a multi-container stack the switch is SERVICE_PROXY_TYPE rather than the URL, because the gateway reads the URL only inside the gRPC branch. Do not set SYNCING_SERVER_GRPC_URL on its own.',
-  WEBSOCKET_REDIS_NAMESPACE_INVALID:
-    'Fix WEBSOCKET_REDIS_NAMESPACE — lowercase letters, digits, colon, underscore or hyphen, 1 to 64 characters, with no leading or trailing colon — or unset it entirely, which is the default. Use the same value on every process in the stack, and restart.',
+const WITHOUT_TOPOLOGY_SUMMARY: Record<KnownPreconditionCode, DiagnosticUiKey> = {
+  WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING: 'adminDiagRemedyWithoutTopologyToken',
+  WEBSOCKET_SYNC_DISABLED_BY_CONFIGURATION: 'adminDiagRemedyWithoutTopologyDisabled',
+  REDIS_UNBOUND: 'adminDiagRemedyWithoutTopologyRedis',
+  SYNCING_SERVER_GRPC_UNBOUND: 'adminDiagRemedyWithoutTopologyGrpc',
+  WEBSOCKET_REDIS_NAMESPACE_INVALID: 'adminDiagRemedyWithoutTopologyNamespace',
 }
 
 const withoutTopology = (code: KnownPreconditionCode): Remedy => ({
   code,
-  summary: WITHOUT_TOPOLOGY_SUMMARY[code],
-  steps: [],
+  ...localizedRemedyCopy(
+    WITHOUT_TOPOLOGY_SUMMARY[code],
+    [],
+    ['adminDiagRemedyWithoutTopologyEvidence', 'adminDiagRemedyWithoutTopologyPublicReport'],
+  ),
   effort: 'restart',
   basis: 'generic',
-  because: [
-    'This server build did not report its deployment topology, so the advice above is derived from the condition alone and not from this deployment. It may not apply here — check it before acting on it.',
-    'The server sends a sentence of its own for this condition and it is deliberately not reproduced: it is prose the server chose, and this screen and the copyable report it generates are written to be pasted in public. What is printed instead is this build’s own copy for a condition this build recognises.',
-  ],
 })
 
 /**
