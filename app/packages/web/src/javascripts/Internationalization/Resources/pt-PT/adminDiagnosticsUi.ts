@@ -22,6 +22,18 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagRedisNamespaceRemedySummary:
+    'O gateway recusou o valor de WEBSOCKET_REDIS_NAMESPACE e não se associou. Corrija ou remova a variável e reinicie o contentor. Não é preciso reconstruir.',
+  adminDiagRedisNamespaceRemedyFormat:
+    'Defina WEBSOCKET_REDIS_NAMESPACE com 1 a 64 caracteres, usando letras minúsculas, algarismos, dois pontos, barras baixas ou hífenes. O valor não pode começar nem terminar com dois pontos. Também pode remover a variável para repor o comportamento predefinido e manter os nomes atuais dos canais e das chaves.',
+  adminDiagRedisNamespaceRemedyDedicated:
+    'Pode remover a variável em segurança se esta instalação tiver uma instância Redis dedicada. O espaço de nomes impede que duas instalações que partilham a mesma instância Redis leiam os canais uma da outra.',
+  adminDiagRedisNamespaceRemedyMatch:
+    'Use o mesmo valor em todos os processos da instalação. Se o gateway e o servidor principal usarem valores diferentes, irão publicar e subscrever em canais diferentes. Nenhum recebe os eventos do outro e nenhum apresenta um erro.',
+  adminDiagRedisNamespaceRemedyIsolation:
+    'O processo recusou associar o gateway porque, com os nomes sem espaço de nomes, os eventos desta instalação seriam publicados nos canais de outra instalação.',
+  adminDiagRedisNamespaceRemedyBoot:
+    'O canal pode aparecer como configurado sem entregar eventos. As quatro condições de arranque foram cumpridas, mas o processo recusou a associação depois dessa verificação.',
   adminDiagConnectionTokenRemedySummary:
     'Defina WEB_SOCKET_CONNECTION_TOKEN_SECRET com um valor aleatório forte. Basta reiniciar, sem reconstruir.',
   adminDiagConnectionTokenRemedySetSecret:

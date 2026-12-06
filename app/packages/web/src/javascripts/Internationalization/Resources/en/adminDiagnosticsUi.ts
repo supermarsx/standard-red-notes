@@ -22,6 +22,18 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagRedisNamespaceRemedySummary:
+    'WEBSOCKET_REDIS_NAMESPACE is set to a value the gateway will not use, so it attached nothing. Fix or unset it. Restart only — no rebuild.',
+  adminDiagRedisNamespaceRemedyFormat:
+    'Set WEBSOCKET_REDIS_NAMESPACE to lowercase letters, digits, colon, underscore or hyphen, 1 to 64 characters, with no leading or trailing colon — or unset it entirely, which is the default and keeps today’s channel and key names.',
+  adminDiagRedisNamespaceRemedyDedicated:
+    'Unsetting it is safe on a Redis this deployment does not share. The namespace exists to keep two stacks on one Redis from reading each other’s channels; with a single stack there is nothing to separate.',
+  adminDiagRedisNamespaceRemedyMatch:
+    'Use the SAME value on every process in the stack. A gateway and a home server that disagree publish and subscribe on different channels and deliver nothing to each other, with no error on either side.',
+  adminDiagRedisNamespaceRemedyIsolation:
+    'The host refused to attach rather than fall back to the un-namespaced names, because that fallback would publish this stack’s events onto a sibling stack’s channels.',
+  adminDiagRedisNamespaceRemedyBoot:
+    'This is why the lane can read as configured while nothing is delivered: the gate’s four conditions were all met, and the host declined afterwards.',
   adminDiagConnectionTokenRemedySummary:
     'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value. Restart only — no rebuild.',
   adminDiagConnectionTokenRemedySetSecret:

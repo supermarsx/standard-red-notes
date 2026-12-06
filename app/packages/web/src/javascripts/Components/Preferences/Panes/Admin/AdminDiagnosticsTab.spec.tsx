@@ -671,6 +671,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
               recorded: true,
               syncLaneEnabled: true,
               gatewayAttached: false,
+              host: { unmetCondition: 'WEBSOCKET_REDIS_NAMESPACE_INVALID' },
               unmetPreconditions: [
                 { code: 'SYNCING_SERVER_GRPC_UNBOUND' },
                 { code: 'WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING' },
@@ -732,6 +733,15 @@ describe('AdminDiagnosticsTab — the shell', () => {
         'Use o mesmo valor em todas as réplicas do gateway que partilham o estado dos bilhetes.',
       )
       expect(tokenFinding?.querySelector('ul')?.textContent).toContain('O valor chegou após o arranque')
+      const namespaceFinding = activePanel().querySelector(
+        '[data-diagnostics-finding="WEBSOCKET_REDIS_NAMESPACE_INVALID"]',
+      )
+      expect(namespaceFinding?.querySelector('ol')?.textContent).toContain(
+        'Defina WEBSOCKET_REDIS_NAMESPACE com 1 a 64 caracteres',
+      )
+      expect(namespaceFinding?.querySelector('ul')?.textContent).toContain(
+        'os eventos desta instalação seriam publicados nos canais de outra instalação',
+      )
       const fileFinding = activePanel().querySelector('[data-diagnostics-finding="FILES_V1_WITHHELD"]')
       const files = activePanel().querySelector('[data-diagnostics-block="FILES_V1 sub-gate"]')
       expect(files?.querySelector('summary')?.textContent).toContain('Requisitos de FILES_V1')
