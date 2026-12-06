@@ -22,6 +22,23 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagGrpcRemedyHomeSummary:
+    'Not applicable on a single-container (home-server) deployment: the durable backend is called in-process, so there is no gRPC proxy to bind. Do not set SYNCING_SERVER_GRPC_URL — it will never be read.',
+  adminDiagGrpcRemedyHomeProxy:
+    'MODE is home-server — the single container — so the gateway binds the in-process direct-call service proxy.',
+  adminDiagGrpcRemedyHomeBranch:
+    'The block that constructs a gRPC syncing proxy is the other branch of that same check, so it cannot run in this mode.',
+  adminDiagGrpcRemedyHomeUrlIgnored: 'SYNCING_SERVER_GRPC_URL is already set on this deployment, and is being ignored.',
+  adminDiagGrpcRemedyHomeUrlMissing: 'SYNCING_SERVER_GRPC_URL is not set, and setting it would change nothing.',
+  adminDiagGrpcRemedyHomeBoot:
+    'The bundled home-server boot path reports this condition as satisfied by construction, because its durable backend is in-process. Seeing it unmet means the gate was recorded by the standalone api-gateway boot file.',
+  adminDiagGrpcRemedyConsequence:
+    'This withholds SYNC_ITEMS only. The socket still carries collaboration, API RPC, invite events and files, and note syncing transparently falls back to HTTP.',
+  adminDiagGrpcRemedyWaitingSummary:
+    'SERVICE_PROXY_TYPE is "grpc" and the branch that binds the proxy should have run, but the gate did not observe a bound proxy. Do not change configuration on this alone.',
+  adminDiagGrpcRemedyWaitingReachable: 'SERVICE_PROXY_TYPE is "grpc", so the construction block is reachable.',
+  adminDiagGrpcRemedyWaitingLog:
+    'The gate observation may predate the binding, or the container may still be starting. Refresh this page; if it persists, the gateway log records the construction failure.',
   adminDiagRedisBindingRemedyMemorySummary:
     'CACHE_TYPE is "memory", which suppresses the Redis binding entirely. REDIS_URL is not read while it is set that way. Restart only — no rebuild.',
   adminDiagRedisBindingRemedySetCache: 'Unset CACHE_TYPE, or set CACHE_TYPE=redis.',

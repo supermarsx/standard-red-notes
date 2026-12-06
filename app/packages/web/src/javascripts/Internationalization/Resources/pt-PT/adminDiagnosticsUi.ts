@@ -22,6 +22,24 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagGrpcRemedyHomeSummary:
+    'Este requisito não se aplica a uma instalação com um único contentor (home-server). O serviço durável é chamado no próprio processo e não precisa de um proxy gRPC. Não defina SYNCING_SERVER_GRPC_URL, pois a variável não é lida neste modo.',
+  adminDiagGrpcRemedyHomeProxy:
+    'Em MODE=home-server, com um único contentor, o gateway usa o proxy que chama os serviços diretamente no mesmo processo.',
+  adminDiagGrpcRemedyHomeBranch:
+    'O proxy de sincronização por gRPC é criado pelo outro ramo desta verificação, que fica inativo neste modo.',
+  adminDiagGrpcRemedyHomeUrlIgnored: 'SYNCING_SERVER_GRPC_URL já está definido nesta instalação, mas é ignorado.',
+  adminDiagGrpcRemedyHomeUrlMissing: 'SYNCING_SERVER_GRPC_URL não está definido. Defini-lo não teria efeito.',
+  adminDiagGrpcRemedyHomeBoot:
+    'O arranque incluído no modo home-server dá este requisito como cumprido, pois o serviço durável funciona no próprio processo. Se o requisito aparecer por cumprir, foi o ficheiro de arranque do api-gateway autónomo que registou o resultado.',
+  adminDiagGrpcRemedyConsequence:
+    'Só SYNC_ITEMS fica indisponível. O socket continua a transportar colaboração, chamadas RPC da API, eventos de convites e ficheiros. A sincronização de notas passa automaticamente para HTTP.',
+  adminDiagGrpcRemedyWaitingSummary:
+    'SERVICE_PROXY_TYPE está definido como “grpc”, pelo que o proxy já devia estar ligado. A verificação de arranque não registou essa ligação. Confirme a causa antes de alterar a configuração.',
+  adminDiagGrpcRemedyWaitingReachable:
+    'Como SERVICE_PROXY_TYPE está definido como “grpc”, o código que cria o proxy pode ser executado.',
+  adminDiagGrpcRemedyWaitingLog:
+    'A verificação pode ter ocorrido antes da ligação do proxy ou o contentor pode ainda estar a arrancar. Atualize esta página. Se o problema persistir, consulte o registo do gateway para ver a falha na criação do proxy.',
   adminDiagRedisBindingRemedyMemorySummary:
     'CACHE_TYPE está definido como “memory”, o que impede por completo a ligação ao Redis. Nesse modo, REDIS_URL não é lido. Basta reiniciar, sem reconstruir.',
   adminDiagRedisBindingRemedySetCache: 'Remova CACHE_TYPE ou defina CACHE_TYPE=redis.',

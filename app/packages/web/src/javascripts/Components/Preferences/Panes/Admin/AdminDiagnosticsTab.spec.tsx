@@ -1107,6 +1107,16 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
     expect(text).toContain('Not fixable here')
     expect(text).toContain('Do not set SYNCING_SERVER_GRPC_URL')
     expect(text).not.toContain('SERVICE_PROXY_TYPE=grpc')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const finding = activePanel().querySelector('[data-diagnostics-finding="SYNCING_SERVER_GRPC_UNBOUND"]')
+      expect(finding?.textContent).toContain('Este requisito não se aplica a uma instalação com um único contentor')
+      expect(finding?.querySelector('ul')?.textContent).toContain(
+        'A sincronização de notas passa automaticamente para HTTP.',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**

@@ -406,9 +406,6 @@ export function remedyForUnrecognisedPreconditions(count: number): Remedy {
  * an operator told "the realtime lane is unavailable" goes looking for a dead
  * socket, finds a live one, and stops believing the panel.
  */
-const GRPC_CONSEQUENCE =
-  'This withholds SYNC_ITEMS only. The socket still carries collaboration, API RPC, invite events and files, and note syncing transparently falls back to HTTP.'
-
 function grpcRemedy(topology: DeploymentTopology): Remedy {
   const code = 'SYNCING_SERVER_GRPC_UNBOUND'
   const urlSet = present(topology, 'SYNCING_SERVER_GRPC_URL')
@@ -418,20 +415,19 @@ function grpcRemedy(topology: DeploymentTopology): Remedy {
   if (topology.grpcProxyBindableInThisMode === false) {
     return {
       code,
-      summary:
-        'Not applicable on a single-container (home-server) deployment: the durable backend is called in-process, so there is no gRPC proxy to bind. Do not set SYNCING_SERVER_GRPC_URL — it will never be read.',
-      steps: [],
+      ...localizedRemedyCopy(
+        'adminDiagGrpcRemedyHomeSummary',
+        [],
+        [
+          'adminDiagGrpcRemedyHomeProxy',
+          'adminDiagGrpcRemedyHomeBranch',
+          urlSet ? 'adminDiagGrpcRemedyHomeUrlIgnored' : 'adminDiagGrpcRemedyHomeUrlMissing',
+          'adminDiagGrpcRemedyHomeBoot',
+          'adminDiagGrpcRemedyConsequence',
+        ],
+      ),
       effort: 'none',
       basis: 'verified',
-      because: [
-        'MODE is home-server — the single container — so the gateway binds the in-process direct-call service proxy.',
-        'The block that constructs a gRPC syncing proxy is the other branch of that same check, so it cannot run in this mode.',
-        urlSet
-          ? 'SYNCING_SERVER_GRPC_URL is already set on this deployment, and is being ignored.'
-          : 'SYNCING_SERVER_GRPC_URL is not set, and setting it would change nothing.',
-        'The bundled home-server boot path reports this condition as satisfied by construction, because its durable backend is in-process. Seeing it unmet means the gate was recorded by the standalone api-gateway boot file.',
-        GRPC_CONSEQUENCE,
-      ],
     }
   }
 
@@ -484,22 +480,20 @@ function grpcRemedy(topology: DeploymentTopology): Remedy {
         urlSet
           ? 'SYNCING_SERVER_GRPC_URL IS set — which is why the stock advice to "configure SYNCING_SERVER_GRPC_URL" would have led nowhere.'
           : 'SYNCING_SERVER_GRPC_URL is not set.',
-        GRPC_CONSEQUENCE,
+        englishDiagnosticText('adminDiagGrpcRemedyConsequence'),
       ],
     }
   }
 
   return {
     code,
-    summary:
-      'SERVICE_PROXY_TYPE is "grpc" and the branch that binds the proxy should have run, but the gate did not observe a bound proxy. Do not change configuration on this alone.',
-    steps: [],
+    ...localizedRemedyCopy(
+      'adminDiagGrpcRemedyWaitingSummary',
+      [],
+      ['adminDiagGrpcRemedyWaitingReachable', 'adminDiagGrpcRemedyWaitingLog'],
+    ),
     effort: 'wait',
     basis: 'verified',
-    because: [
-      'SERVICE_PROXY_TYPE is "grpc", so the construction block is reachable.',
-      'The gate observation may predate the binding, or the container may still be starting. Refresh this page; if it persists, the gateway log records the construction failure.',
-    ],
   }
 }
 
