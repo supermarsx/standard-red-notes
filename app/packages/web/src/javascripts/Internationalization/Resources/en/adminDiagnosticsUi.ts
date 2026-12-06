@@ -22,6 +22,54 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagSocketDescCount: 'Capability entries advertised',
+  adminDiagSocketDescCountNote:
+    'What the capability descriptor offers. An EMPTY list is conclusive in the bad direction: the transport reads this before it will attempt a socket at all, so an empty list means no client on this deployment ever tries, and the fallback reason above reads capability-unavailable. A non-empty list is necessary and not sufficient, which is why it is reported as undetermined.',
+  adminDiagSocketDescId: 'Socket capability id',
+  adminDiagSocketDescIdNote:
+    'The id the transport looks for. Admitted against the one value this build knows, so an entry a newer gateway adds is refused rather than printed.',
+  adminDiagSocketDescVersion: 'Protocol version advertised',
+  adminDiagSocketDescVersionNote:
+    'The version in the descriptor. Read against the protocol version the server reports in the block above: a disagreement between the two is a gateway and an api-gateway from different builds.',
+  adminDiagSocketDescEndpoint: 'Socket endpoint advertised',
+  adminDiagSocketDescEndpointNote:
+    'A compile-time constant of the gateway, not a configured address, which is why it can be printed at all. Admitted against this build’s own value: an endpoint the descriptor reported that does not match is refused rather than echoed.',
+  adminDiagSocketDescriptorHeading: 'Advertised socket capability',
+  adminDiagSocketDescriptorDescription:
+    'The descriptor a client reads before it attempts a socket. It is in the diagnostics payload and was rendered nowhere until now, which left "the client never tried" looking exactly like "the socket failed".',
+  adminDiagSocketDescriptorObserved: 'that the gateway advertises at least one capability entry',
+  adminDiagSocketDescriptorClaim: 'that a client can open and authenticate a socket',
+  adminDiagSocketRefusalCount: 'Live refusal reasons reported',
+  adminDiagSocketRefusalCountNote:
+    'How many reasons the gateway gives for refusing a ticket at the moment the diagnostics were captured. Zero is informational rather than healthy: a gateway with nothing to refuse and a gateway nobody asked look identical from here, and the ticket-minting row above is the one that carries that verdict.',
+  adminDiagSocketRefusalHeading: 'Live refusals',
+  adminDiagSocketRefusalDescription1:
+    'What the gateway says when asked for a ticket right now. The lane itself did not come up on this deployment, so any live reason restates the boot gate above rather than adding to it, and none is reported here.',
+  adminDiagSocketRefusalDescription2:
+    'What the gateway says when asked for a ticket right now. These are reported only because the lane DID come up, which makes each one an independent fault rather than an echo of a condition already named above.',
+  adminDiagSocketRefusalObserved: 'that the gateway named a refusal reason outside the closed set this build knows',
+  adminDiagSocketRefusalClaim: 'what that reason refuses, or for how long',
+  adminDiagSocketRefusalUnknownTitle: 'The gateway reported a refusal reason this client build does not recognise',
+  adminDiagSocketRefusalKnownTitle: 'The gateway is refusing tickets, and named why',
+  adminDiagSocketRefusalUnknownDetail:
+    'The reason is outside the closed set this build knows, so it is refused rather than paraphrased and no verdict is claimed from it. The reason itself is not echoed; a client update restores the explanation.',
+  adminDiagSocketRefusalKnownDetail:
+    'The boot gate passed and the gateway is still refusing. That makes this an independent fault rather than a restatement of the gate, which is why it is reported at all — a live reason printed on top of an unmet gate is the same problem twice.',
+  adminDiagSocketFilesAdvert: 'FILES_V1 at the boot gate',
+  adminDiagSocketFilesAdvertNote:
+    'A sub-gate of its own: the file transport can be waived at boot while every other operation is offered. Withheld, file uploads and downloads use ordinary HTTP requests — slower, and no other symptom — which is why this is a degradation rather than an outage. What this client actually negotiated is the FILES_V1 row in the capabilities block.',
+  adminDiagSocketFilesCondition: 'FILES_V1 unmet condition',
+  adminDiagSocketFilesConditionNote:
+    'Which precondition the composition found missing. FILES_INTERNAL_URL covers the whole internal-URL group, because any one of them satisfies the requirement; TRANSPORT_CONSTRUCTION is the residual case where every value was present and the adapter still threw, and its thrown message stays in the boot log because it can embed the resolved files-service address.',
+  adminDiagSocketFilesHeading: 'FILES_V1 sub-gate',
+  adminDiagSocketFilesDescription:
+    'The file transport has its own boot condition, so it can be withheld while the rest of the socket is healthy. Kept as its own block because its causes are different variables from the lane’s and from note syncing’s.',
+  adminDiagSocketFilesObserved: 'that the boot gate advertised the realtime file transport',
+  adminDiagSocketFilesClaim: 'that this client’s socket negotiated FILES_V1',
+  adminDiagSocketFilesAdvertised: 'Advertised',
+  adminDiagSocketFilesWithheld: 'Withheld',
+  adminDiagSocketFilesNoCondition:
+    'The sub-gate reports FILES_V1 as advertised, so there is no unmet condition for it to name.',
   adminDiagCapabilitySync: 'SYNC_ITEMS — note syncing',
   adminDiagCapabilityLiveEditing: 'AUTHORIZE_COLLABORATION — live editing',
   adminDiagCapabilityControlPlane: 'API_RPC — control-plane reads',

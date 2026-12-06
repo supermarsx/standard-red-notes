@@ -683,7 +683,11 @@ describe('AdminDiagnosticsTab — the shell', () => {
                 remedy: 'Check the syncing server configuration.',
               },
             },
-            live: { unavailabilityReasons: ['no-allowed-origins', unknownCode], ticketAvailable: false },
+            live: {
+              capabilities: [{ id: 'ws-sync', endpoint: '/sockets/sync', version: 1 }],
+              unavailabilityReasons: ['no-allowed-origins', unknownCode],
+              ticketAvailable: false,
+            },
             protocol: { version: 1, serverOperations: ['SYNC_ITEMS', unknownCode] },
           },
         }),
@@ -705,7 +709,17 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(findings()).not.toContain(unknownCode)
       expect(findings()).not.toContain('TEST_UNKNOWN_REQUIREMENT')
       await openSubtab('WebSocket')
+      const discovery = activePanel().querySelector('[data-diagnostics-block="Advertised socket capability"]')
+      expect(discovery?.querySelector('summary')?.textContent).toContain('Capacidade do socket anunciada')
+      expect(discovery?.textContent).toContain('Endpoint do socket anunciado')
+      expect(discovery?.textContent).toContain('/sockets/sync')
+      const refusals = activePanel().querySelector('[data-diagnostics-block="Live refusals"]')
+      expect(refusals?.textContent).toContain('O gateway recusou bilhetes e comunicou a causa')
+      expect(refusals?.textContent).not.toContain(unknownCode)
       const fileFinding = activePanel().querySelector('[data-diagnostics-finding="FILES_V1_WITHHELD"]')
+      const files = activePanel().querySelector('[data-diagnostics-block="FILES_V1 sub-gate"]')
+      expect(files?.querySelector('summary')?.textContent).toContain('Requisitos de FILES_V1')
+      expect(files?.textContent).toContain('Retido')
       expect(fileFinding?.textContent).toContain('O transporte de ficheiros em tempo real foi desativado no arranque')
       expect(fileFinding?.textContent).toContain('VALET_TOKEN_SECRET não estava definido')
       const syncFinding = activePanel().querySelector('[data-diagnostics-finding="SYNC_ITEMS_WITHHELD"]')

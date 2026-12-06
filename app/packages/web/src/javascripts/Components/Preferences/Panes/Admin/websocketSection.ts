@@ -515,18 +515,24 @@ function absentOr(observed: unknown, verdict: Verdict): { verdict: Verdict; evid
     : { verdict, evidence: EVIDENCE_DIRECT }
 }
 
+function socketRowCopy(label: DiagnosticUiKey, note: DiagnosticUiKey) {
+  return { label: safeConstant(englishDiagnosticsUi[label]), note: englishDiagnosticText(note), ui: { label, note } }
+}
+
 function observedRow(input: {
   label: SafeValue
   observed: unknown
   value: SafeValue
   verdict: Verdict
   note: string
+  ui?: DiagnosticRow['ui']
 }): DiagnosticRow {
   return diagnosticRow({
     label: input.label,
     value: input.value,
     ...absentOr(input.observed, input.verdict),
     note: input.note,
+    ui: input.ui,
   })
 }
 
@@ -1820,7 +1826,7 @@ function buildDescriptorBlock(
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Capability entries advertised'),
+      ...socketRowCopy('adminDiagSocketDescCount', 'adminDiagSocketDescCountNote'),
       value: safeCount(count),
       verdict: count === undefined ? 'undetermined' : count === 0 ? 'broken' : 'healthy',
       evidence:
@@ -1828,40 +1834,37 @@ function buildDescriptorBlock(
           ? EVIDENCE_ABSENT
           : count === 0
             ? EVIDENCE_DIRECT
-            : necessaryProxy(
-                'that the gateway advertises at least one capability entry',
-                'that a client can open and authenticate a socket',
-                witness('negotiation'),
-              ),
-      note: 'What the capability descriptor offers. An EMPTY list is conclusive in the bad direction: the transport reads this before it will attempt a socket at all, so an empty list means no client on this deployment ever tries, and the fallback reason above reads capability-unavailable. A non-empty list is necessary and not sufficient, which is why it is reported as undetermined.',
+            : evidenceProxy({
+                observed: { key: 'adminDiagSocketDescriptorObserved' },
+                cannotConfirm: { key: 'adminDiagSocketDescriptorClaim' },
+                necessaryCondition: true,
+                confirmedBy: witness('negotiation'),
+              }),
     }),
     observedRow({
-      label: safeConstant('Socket capability id'),
+      ...socketRowCopy('adminDiagSocketDescId', 'adminDiagSocketDescIdNote'),
       observed: sync?.id,
       value: safeEnum(sync?.id, SOCKET_CAPABILITY_IDS),
       verdict: 'informational',
-      note: 'The id the transport looks for. Admitted against the one value this build knows, so an entry a newer gateway adds is refused rather than printed.',
     }),
     observedRow({
-      label: safeConstant('Protocol version advertised'),
+      ...socketRowCopy('adminDiagSocketDescVersion', 'adminDiagSocketDescVersionNote'),
       observed: sync?.version,
       value: safeCount(sync?.version),
       verdict: 'informational',
-      note: 'The version in the descriptor. Read against the protocol version the server reports in the block above: a disagreement between the two is a gateway and an api-gateway from different builds.',
     }),
     observedRow({
-      label: safeConstant('Socket endpoint advertised'),
+      ...socketRowCopy('adminDiagSocketDescEndpoint', 'adminDiagSocketDescEndpointNote'),
       observed: sync?.endpoint,
       value: safeEnum(sync?.endpoint, SOCKET_ENDPOINTS),
       verdict: 'informational',
-      note: 'A compile-time constant of the gateway, not a configured address, which is why it can be printed at all. Admitted against this build’s own value: an endpoint the descriptor reported that does not match is refused rather than echoed.',
     }),
   ]
 
   return {
     heading: safeConstant('Advertised socket capability'),
-    description:
-      'The descriptor a client reads before it attempts a socket. It is in the diagnostics payload and was rendered nowhere until now, which left "the client never tried" looking exactly like "the socket failed".',
+    description: englishDiagnosticText('adminDiagSocketDescriptorDescription'),
+    ui: { heading: 'adminDiagSocketDescriptorHeading', description: 'adminDiagSocketDescriptorDescription' },
     rows,
     findings: [],
   }
@@ -1891,10 +1894,9 @@ function buildRefusalBlock(
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Live refusal reasons reported'),
+      ...socketRowCopy('adminDiagSocketRefusalCount', 'adminDiagSocketRefusalCountNote'),
       value: safeCount(reasons?.length),
       ...absentOr(reasons, reasons !== undefined && reasons.length > 0 ? 'degraded' : 'informational'),
-      note: 'How many reasons the gateway gives for refusing a ticket at the moment the diagnostics were captured. Zero is informational rather than healthy: a gateway with nothing to refuse and a gateway nobody asked look identical from here, and the ticket-minting row above is the one that carries that verdict.',
     }),
   ]
 
@@ -1912,28 +1914,26 @@ function buildRefusalBlock(
 
       const known = KNOWN_LIVE_REFUSAL_REASONS.find((candidate) => candidate === reason)
       const remedy = known === undefined ? undefined : remedyForLiveReason(known, topology)
+      const title = known === undefined ? 'adminDiagSocketRefusalUnknownTitle' : 'adminDiagSocketRefusalKnownTitle'
+      const detail = known === undefined ? 'adminDiagSocketRefusalUnknownDetail' : 'adminDiagSocketRefusalKnownDetail'
 
       findings.push(
         diagnosticFinding({
           code,
-          title:
-            known === undefined
-              ? 'The gateway reported a refusal reason this client build does not recognise'
-              : 'The gateway is refusing tickets, and named why',
-          detail:
-            known === undefined
-              ? 'The reason is outside the closed set this build knows, so it is refused rather than paraphrased and no verdict is claimed from it. The reason itself is not echoed; a client update restores the explanation.'
-              : 'The boot gate passed and the gateway is still refusing. That makes this an independent fault rather than a restatement of the gate, which is why it is reported at all — a live reason printed on top of an unmet gate is the same problem twice.',
+          title: englishDiagnosticText(title),
+          detail: englishDiagnosticText(detail),
+          ui: { title, detail },
           // Capped for the same reason the unrecognised precondition is: the
           // suspicion is stated, and a `broken` claim does not survive a merely
           // correlated signal.
           verdict: 'broken',
           evidence:
             known === undefined
-              ? correlatedProxy(
-                  'that the gateway named a refusal reason outside the closed set this build knows',
-                  'what that reason refuses, or for how long',
-                )
+              ? evidenceProxy({
+                  observed: { key: 'adminDiagSocketRefusalObserved' },
+                  cannotConfirm: { key: 'adminDiagSocketRefusalClaim' },
+                  necessaryCondition: false,
+                })
               : EVIDENCE_DIRECT,
           ...(remedy === undefined ? {} : { remedy }),
         }),
@@ -1941,11 +1941,11 @@ function buildRefusalBlock(
     }
   }
 
+  const description = laneDown ? 'adminDiagSocketRefusalDescription1' : 'adminDiagSocketRefusalDescription2'
   return {
     heading: safeConstant('Live refusals'),
-    description: laneDown
-      ? 'What the gateway says when asked for a ticket right now. The lane itself did not come up on this deployment, so any live reason restates the boot gate above rather than adding to it, and none is reported here.'
-      : 'What the gateway says when asked for a ticket right now. These are reported only because the lane DID come up, which makes each one an independent fault rather than an echo of a condition already named above.',
+    description: englishDiagnosticText(description),
+    ui: { heading: 'adminDiagSocketRefusalHeading', description },
     rows,
     findings,
   }
@@ -2137,35 +2137,42 @@ function buildFilesBlock(
   // that named no condition is a server that withheld and did not say why.
   const nothingUnmet = advertised === true && (condition === undefined || condition === null)
 
+  const advertisement = socketRowCopy('adminDiagSocketFilesAdvert', 'adminDiagSocketFilesAdvertNote')
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('FILES_V1 at the boot gate'),
+      ...advertisement,
+      ui: {
+        ...advertisement.ui,
+        ...(advertised === undefined
+          ? {}
+          : { value: { key: advertised ? 'adminDiagSocketFilesAdvertised' : 'adminDiagSocketFilesWithheld' } }),
+      },
       value: safeState(advertised, 'advertised', 'withheld'),
       verdict: advertised === true ? 'healthy' : advertised === false ? 'degraded' : 'undetermined',
       evidence:
         advertised === undefined
           ? EVIDENCE_ABSENT
           : advertised === true
-            ? necessaryProxy(
-                'that the boot gate advertised the realtime file transport',
-                'that this client’s socket negotiated FILES_V1',
-                witness('files-lane'),
-              )
+            ? evidenceProxy({
+                observed: { key: 'adminDiagSocketFilesObserved' },
+                cannotConfirm: { key: 'adminDiagSocketFilesClaim' },
+                necessaryCondition: true,
+                confirmedBy: witness('files-lane'),
+              })
             : EVIDENCE_DIRECT,
-      note: 'A sub-gate of its own: the file transport can be waived at boot while every other operation is offered. Withheld, file uploads and downloads use ordinary HTTP requests — slower, and no other symptom — which is why this is a degradation rather than an outage. What this client actually negotiated is the FILES_V1 row in the capabilities block.',
     }),
     diagnosticRow({
-      label: safeConstant('FILES_V1 unmet condition'),
+      ...socketRowCopy('adminDiagSocketFilesCondition', 'adminDiagSocketFilesConditionNote'),
       value: nothingUnmet ? safeNothingToReport('no condition is unmet') : safeEnum(condition, FILES_UNMET_CONDITIONS),
       ...(nothingUnmet
         ? {
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
-              'The sub-gate reports FILES_V1 as advertised, so there is no unmet condition for it to name.',
+              englishDiagnosticText('adminDiagSocketFilesNoCondition'),
+              'adminDiagSocketFilesNoCondition',
             ),
           }
         : absentOr(condition, 'informational')),
-      note: 'Which precondition the composition found missing. FILES_INTERNAL_URL covers the whole internal-URL group, because any one of them satisfies the requirement; TRANSPORT_CONSTRUCTION is the residual case where every value was present and the adapter still threw, and its thrown message stays in the boot log because it can embed the resolved files-service address.',
     }),
   ]
 
@@ -2202,8 +2209,8 @@ function buildFilesBlock(
 
   return {
     heading: safeConstant('FILES_V1 sub-gate'),
-    description:
-      'The file transport has its own boot condition, so it can be withheld while the rest of the socket is healthy. Kept as its own block because its causes are different variables from the lane’s and from note syncing’s.',
+    description: englishDiagnosticText('adminDiagSocketFilesDescription'),
+    ui: { heading: 'adminDiagSocketFilesHeading', description: 'adminDiagSocketFilesDescription' },
     rows,
     findings,
   }

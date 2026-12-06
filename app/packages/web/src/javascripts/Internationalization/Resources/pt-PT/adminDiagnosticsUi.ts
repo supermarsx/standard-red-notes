@@ -22,6 +22,54 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagSocketDescCount: 'Capacidades anunciadas',
+  adminDiagSocketDescCountNote:
+    'O cliente consulta esta lista antes de abrir um socket. Se estiver vazia, não tenta a ligação e indica capability-unavailable. Uma lista com entradas permite tentar a ligação.',
+  adminDiagSocketDescId: 'Identificador da capacidade do socket',
+  adminDiagSocketDescIdNote:
+    'Identificador procurado pelo cliente. Só são apresentados os valores conhecidos por esta versão.',
+  adminDiagSocketDescVersion: 'Versão do protocolo anunciada',
+  adminDiagSocketDescVersionNote:
+    'Uma diferença face à versão comunicada pelo servidor pode indicar que o gateway e o gateway da API usam versões diferentes.',
+  adminDiagSocketDescEndpoint: 'Endpoint do socket anunciado',
+  adminDiagSocketDescEndpointNote:
+    'Caminho fixo do gateway. Só é apresentado se corresponder a um caminho conhecido nesta versão.',
+  adminDiagSocketDescriptorHeading: 'Capacidade do socket anunciada',
+  adminDiagSocketDescriptorDescription:
+    'O cliente lê este descritor antes de tentar abrir um socket. Mostra se recebeu a informação necessária para iniciar a ligação.',
+  adminDiagSocketDescriptorObserved: 'o anúncio de pelo menos uma capacidade pelo gateway',
+  adminDiagSocketDescriptorClaim: 'a abertura e autenticação de um socket pelo cliente',
+  adminDiagSocketRefusalCount: 'Motivos de recusa de bilhetes comunicados',
+  adminDiagSocketRefusalCountNote:
+    'Número de motivos comunicados no momento da recolha. O resultado da emissão de bilhetes é apresentado acima.',
+  adminDiagSocketRefusalHeading: 'Recusas atuais',
+  adminDiagSocketRefusalDescription1:
+    'O canal não arrancou. Os requisitos de arranque acima explicam por que não são emitidos bilhetes.',
+  adminDiagSocketRefusalDescription2:
+    'O canal arrancou. Cada recusa de bilhete apresentada aqui corresponde a um problema ocorrido depois do arranque.',
+  adminDiagSocketRefusalObserved: 'a indicação de um motivo de recusa que esta versão não reconhece',
+  adminDiagSocketRefusalClaim: 'o que foi recusado ou por quanto tempo',
+  adminDiagSocketRefusalUnknownTitle: 'O gateway comunicou um motivo de recusa desconhecido',
+  adminDiagSocketRefusalKnownTitle: 'O gateway recusou bilhetes e comunicou a causa',
+  adminDiagSocketRefusalUnknownDetail:
+    'O motivo não é reconhecido nesta versão. Atualize o cliente para consultar a explicação.',
+  adminDiagSocketRefusalKnownDetail:
+    'Os requisitos de arranque foram cumpridos. A recusa de bilhetes tem a causa indicada.',
+  adminDiagSocketFilesAdvert: 'FILES_V1 no arranque',
+  adminDiagSocketFilesAdvertNote:
+    'O transporte em tempo real de ficheiros pode ser desativado mesmo com outras operações no socket. Os carregamentos e as transferências passam a usar HTTP. Consulte Capacidades para ver o resultado da negociação.',
+  adminDiagSocketFilesCondition: 'Requisito de FILES_V1 por cumprir',
+  adminDiagSocketFilesConditionNote:
+    'FILES_INTERNAL_URL representa as variáveis de URL interno, das quais basta uma. TRANSPORT_CONSTRUCTION indica que o adaptador falhou com a configuração presente. Consulte o registo de arranque para ver o erro.',
+  adminDiagSocketFilesHeading: 'Requisitos de FILES_V1',
+  adminDiagSocketFilesDescription:
+    'O transporte de ficheiros tem os seus próprios requisitos e pode ser desativado com o socket operacional.',
+  adminDiagSocketFilesObserved: 'o anúncio do transporte de ficheiros em tempo real no arranque',
+  adminDiagSocketFilesClaim: 'a negociação de FILES_V1 no socket deste cliente',
+  adminDiagSocketFilesAdvertised: 'Anunciado',
+  adminDiagSocketFilesWithheld: 'Retido',
+  adminDiagSocketFilesNoCondition:
+    'O servidor anunciou FILES_V1, pelo que não foi comunicado nenhum requisito por cumprir.',
   adminDiagCapabilitySync: 'SYNC_ITEMS — sincronização de notas',
   adminDiagCapabilityLiveEditing: 'AUTHORIZE_COLLABORATION — edição em tempo real',
   adminDiagCapabilityControlPlane: 'API_RPC — leituras administrativas',
