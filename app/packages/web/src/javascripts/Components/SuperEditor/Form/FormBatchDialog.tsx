@@ -19,6 +19,7 @@ import {
   buildFormBatchRecords,
   fillPdfFormFields,
   FORM_BATCH_TABLE_LIMIT,
+  FormBatchError,
   MAX_FORM_BATCH_ARCHIVE_BYTES,
   MAX_FORM_BATCH_RECORDS,
 } from './formBatch'
@@ -32,25 +33,41 @@ function readTable(editor: LexicalEditor, key: string): SpreadsheetGrid['rows'] 
   return editor.getEditorState().read(() => {
     const table = $getNodeByKey(key)
     if (!$isTableNode(table)) {
-      return []
+      throw new FormBatchError('formBatchErrorSource')
     }
     if (table.getChildrenSize() > FORM_BATCH_TABLE_LIMIT.rows) {
-      throw new Error('Table has too many rows')
+      throw new FormBatchError('formBatchErrorRange')
     }
     return table.getChildren().map((row) => {
       if (!$isTableRowNode(row)) {
         return []
       }
       if (row.getChildrenSize() > FORM_BATCH_TABLE_LIMIT.columns) {
-        throw new Error('Table has too many columns')
+        throw new FormBatchError('formBatchErrorRange')
       }
       return row.getChildren().map((cell) => cell.getTextContent())
     })
   })
 }
 
+function readWorksheets(text: string): SpreadsheetGrid[] {
+  if (text.length > 3_000_000) {
+    throw new FormBatchError('formBatchErrorRange')
+  }
+  let sheets: SpreadsheetGrid[]
+  try {
+    sheets = parseSpreadsheetGrids(text, FORM_BATCH_TABLE_LIMIT)
+  } catch {
+    throw new FormBatchError('formBatchErrorRange')
+  }
+  if (!sheets.length) {
+    throw new FormBatchError('formBatchErrorWorksheets')
+  }
+  return sheets
+}
+
 export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor: LexicalEditor; close: () => void }) {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
   const application = useApplication()
   const [tables] = useState(() =>
     editor.getEditorState().read(() => $dfs().flatMap(({ node }) => ($isTableNode(node) ? [node.getKey()] : []))),
@@ -67,8 +84,8 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
   const [sheet, setSheet] = useState(0)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [progress, setProgress] = useState('')
-  const [error, setError] = useState(false)
+  const [progress, setProgress] = useState<{ current: number; total: number }>()
+  const [error, setError] = useState<FormBatchError>()
   const mounted = useRef(false)
   const spreadsheetId = source.startsWith('note:') ? source.slice(5) : undefined
 
@@ -88,23 +105,19 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
       try {
         const current = readSourceNote(application, spreadsheetId)
         if (!current || current.noteType !== NoteType.Spreadsheet) {
-          throw new Error('Spreadsheet is unavailable')
+          throw new FormBatchError('formBatchErrorSource')
         }
         const text = await getFullNoteText(application.sync, current)
         if (cancelled) {
           return
         }
-        if (!readSourceNote(application, spreadsheetId) || text.length > 3_000_000) {
-          throw new Error('Spreadsheet is unavailable')
+        if (!readSourceNote(application, spreadsheetId)) {
+          throw new FormBatchError('formBatchErrorSource')
         }
-        const grids = parseSpreadsheetGrids(text, FORM_BATCH_TABLE_LIMIT)
-        if (!grids.length) {
-          throw new Error('No worksheets')
-        }
-        setSheets(grids)
-      } catch {
+        setSheets(readWorksheets(text))
+      } catch (failure) {
         if (!cancelled) {
-          setError(true)
+          setError(failure instanceof FormBatchError ? failure : new FormBatchError('formBatchErrorSource'))
         }
       } finally {
         if (!cancelled) {
@@ -129,31 +142,34 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
       Boolean(readSourceNote(application, note.uuid)) &&
       (!spreadsheetId || Boolean(readSourceNote(application, spreadsheetId)))
     if (!canExport()) {
+      setError(new FormBatchError('formBatchErrorSource'))
       return
     }
     setBusy(true)
-    setError(false)
-    setProgress('')
+    setError(undefined)
+    setProgress(undefined)
     try {
       const currentWorksheet = spreadsheetId ? sheets[sheet] : undefined
       if (spreadsheetId && !currentWorksheet) {
-        throw new Error('No worksheet')
+        throw new FormBatchError('formBatchErrorWorksheets')
       }
-      let rows = readTable(editor, source.slice(6))
+      let rows: SpreadsheetGrid['rows']
       if (spreadsheetId) {
         const current = readSourceNote(application, spreadsheetId)
         if (!current || current.noteType !== NoteType.Spreadsheet) {
-          throw new Error('Spreadsheet is unavailable')
+          throw new FormBatchError('formBatchErrorSource')
         }
         const text = await getFullNoteText(application.sync, current)
-        if (!canExport() || text.length > 3_000_000) {
-          throw new Error('Spreadsheet is unavailable')
+        if (!canExport()) {
+          throw new FormBatchError('formBatchErrorSource')
         }
-        const fresh = parseSpreadsheetGrids(text, FORM_BATCH_TABLE_LIMIT)[sheet]
+        const fresh = readWorksheets(text)[sheet]
         if (!fresh || fresh.name !== currentWorksheet?.name) {
-          throw new Error('Worksheet changed')
+          throw new FormBatchError('formBatchErrorWorksheetChanged')
         }
         rows = fresh.rows
+      } else {
+        rows = readTable(editor, source.slice(6))
       }
       const records = buildFormBatchRecords(rows)
       const snapshot = JSON.stringify(editor.getEditorState().toJSON())
@@ -195,15 +211,15 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
             for (const [index, record] of records.entries()) {
               signal.throwIfAborted()
               if (!canExport()) {
-                throw new Error('The form is unavailable')
+                throw new FormBatchError('formBatchErrorSource')
               }
-              setProgress(t('formBatchProgress', { current: index + 1, total: records.length }))
+              setProgress({ current: index + 1, total: records.length })
               const pdf = await validatePDFBlob(
                 await renderPDFInWorker(fillPdfFormFields(nodes, record), size, fonts, useCustomFonts, options),
               )
               archiveBytes += pdf.size
               if (archiveBytes > MAX_FORM_BATCH_ARCHIVE_BYTES) {
-                throw new Error('Batch archive is too large')
+                throw new FormBatchError('formBatchErrorArchive')
               }
               await archive.add(`record-${index + 1}.pdf`, new zip.BlobReader(pdf))
             }
@@ -222,18 +238,22 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
         platform: application.platform,
         mobileDevice: application.mobileDevice,
         blob,
-        filename: `${sanitizeFileName(note.title) || 'Form'}-batch.zip`,
+        filename: `${sanitizeFileName(
+          i18n.t('editor:formBatchArchiveName', {
+            title: sanitizeFileName(note.title) || i18n.t('editor:formBatchUntitledForm'),
+          }),
+        )}.zip`,
         isNativeMobileWeb: application.isNativeMobileWeb(),
       })
       close()
-    } catch {
+    } catch (failure) {
       if (mounted.current) {
-        setError(true)
+        setError(failure instanceof FormBatchError ? failure : new FormBatchError('formBatchError'))
       }
     } finally {
       if (mounted.current) {
         setBusy(false)
-        setProgress('')
+        setProgress(undefined)
       }
     }
   }
@@ -267,7 +287,7 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
                 setSheet(0)
                 setSheets([])
                 setLoading(next.startsWith('note:'))
-                setError(false)
+                setError(undefined)
               }}
             >
               <option value="">{t('formFieldChoose')}</option>
@@ -302,12 +322,12 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
           )}
           {(progress || loading) && (
             <p role="status" className="text-sm">
-              {progress || t('formBatchLoading')}
+              {progress ? t('formBatchProgress', progress) : t('formBatchLoading')}
             </p>
           )}
           {error && (
             <p role="alert" className="text-danger text-sm">
-              {t('formBatchError')}
+              {t(error.key, error.values ?? {})}
             </p>
           )}
         </div>

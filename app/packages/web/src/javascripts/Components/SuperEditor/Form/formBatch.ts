@@ -5,13 +5,36 @@ export const MAX_FORM_BATCH_RECORDS = 100
 export const FORM_BATCH_TABLE_LIMIT = { rows: 251, columns: 100, sheets: 20 }
 export const MAX_FORM_BATCH_ARCHIVE_BYTES = 64_000_000
 
+type FormBatchErrorKey =
+  | 'formBatchError'
+  | 'formBatchErrorSource'
+  | 'formBatchErrorRange'
+  | 'formBatchErrorWorksheets'
+  | 'formBatchErrorWorksheetChanged'
+  | 'formBatchErrorHeader'
+  | 'formBatchErrorDuplicateColumns'
+  | 'formBatchErrorRowCount'
+  | 'formBatchErrorInvalidField'
+  | 'formBatchErrorRequiredField'
+  | 'formBatchErrorNoMatches'
+  | 'formBatchErrorArchive'
+
+export class FormBatchError extends Error {
+  constructor(
+    readonly key: FormBatchErrorKey,
+    readonly values?: { field?: string; max?: number },
+  ) {
+    super(key)
+  }
+}
+
 type Cell = string | number | boolean | null
 export type FormBatchRecord = Map<string, Cell>
 
 export function buildFormBatchRecords(rows: readonly (readonly Cell[])[]) {
   const [header, ...data] = rows
   if (!header?.length) {
-    throw new Error('Empty header row')
+    throw new FormBatchError('formBatchErrorHeader')
   }
   const indexes = new Map<string, number>()
   for (const [index, cell] of header.entries()) {
@@ -20,19 +43,19 @@ export function buildFormBatchRecords(rows: readonly (readonly Cell[])[]) {
       continue
     }
     if (indexes.has(name)) {
-      throw new Error('Duplicate column names')
+      throw new FormBatchError('formBatchErrorDuplicateColumns')
     }
     indexes.set(name, index)
   }
   if (!indexes.size) {
-    throw new Error('Empty header row')
+    throw new FormBatchError('formBatchErrorHeader')
   }
 
   const records = data
     .filter((row) => row.some((cell) => cell != null && String(cell).trim()))
     .map((row): FormBatchRecord => new Map([...indexes].map(([name, index]) => [name, row[index] ?? null])))
   if (!records.length || records.length > MAX_FORM_BATCH_RECORDS) {
-    throw new Error('Invalid batch size')
+    throw new FormBatchError('formBatchErrorRowCount', { max: MAX_FORM_BATCH_RECORDS })
   }
   return records
 }
@@ -53,7 +76,7 @@ function fieldWithRecord(field: FormField, record: FormBatchRecord): FormField {
       field.kind === 'dropdown' ||
       (field.kind === 'checkbox' && !/^(false|no|0|off)$/iu.test(String(raw).trim())))
   ) {
-    throw new Error(`Invalid value for ${field.name}`)
+    throw new FormBatchError('formBatchErrorInvalidField', { field: field.name })
   }
   return value === field.value ? field : { ...field, value }
 }
@@ -70,7 +93,7 @@ export function fillPdfFormFields(nodes: readonly PDFDataNode[], record: FormBat
       }
       const field = fieldWithRecord(node.field, record)
       if (field.required && !field.value) {
-        throw new Error(`Required field ${field.name} has no value`)
+        throw new FormBatchError('formBatchErrorRequiredField', { field: field.name })
       }
       return field === node.field ? node : { ...node, field }
     }
@@ -78,7 +101,7 @@ export function fillPdfFormFields(nodes: readonly PDFDataNode[], record: FormBat
   }
   const filled = nodes.map(fill)
   if (!matches) {
-    throw new Error('No matching fields')
+    throw new FormBatchError('formBatchErrorNoMatches')
   }
   return filled
 }

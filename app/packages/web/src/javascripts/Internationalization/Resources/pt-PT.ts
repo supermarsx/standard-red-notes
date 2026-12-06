@@ -868,6 +868,24 @@ const ptPT: LocaleResource = {
     formBatchLoading: 'A carregar folhas…',
     formBatchDownload: 'Transferir PDFs',
     formBatchProgress: 'A criar o PDF {{current}} de {{total}}…',
+    formBatchErrorSource:
+      'O formulário ou a origem não está disponível. Volte a abrir o formulário e escolha uma origem acessível.',
+    formBatchErrorRange:
+      'A origem excede os limites da exportação em lote. Reduza o número de folhas de cálculo, linhas ou colunas.',
+    formBatchErrorWorksheets:
+      'Não foi encontrada nenhuma folha utilizável. Abra a folha de cálculo e verifique o conteúdo.',
+    formBatchErrorWorksheetChanged:
+      'A folha selecionada foi alterada. Volte a selecionar a folha de cálculo antes de exportar.',
+    formBatchErrorHeader: 'Adicione nomes de colunas à primeira linha da origem.',
+    formBatchErrorDuplicateColumns: 'Use um nome diferente para cada coluna na primeira linha.',
+    formBatchErrorRowCount: 'A origem deve conter entre 1 e {{max}} linhas de dados preenchidas abaixo do cabeçalho.',
+    formBatchErrorInvalidField:
+      'Um valor de «{{field}}» é incompatível com o tipo de campo ou com as opções disponíveis.',
+    formBatchErrorRequiredField: 'Falta, numa linha de dados, um valor para o campo obrigatório «{{field}}».',
+    formBatchErrorNoMatches: 'Use os nomes dos campos do formulário como cabeçalhos das colunas na origem.',
+    formBatchErrorArchive: 'O arquivo PDF é demasiado grande. Exporte menos linhas de cada vez.',
+    formBatchArchiveName: '{{title}}-lote',
+    formBatchUntitledForm: 'Formulário',
     formBatchError:
       'Não foi possível exportar o lote. Verifique a origem, os nomes das colunas, os limites e os campos obrigatórios.',
     trackedChangesYou: 'Você',

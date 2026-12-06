@@ -41,12 +41,12 @@ test('matches worksheet headings without mutating the reusable template', () => 
   expect(values(fillPdfFormFields(template, records[1]))).toEqual(['2027-01-02', 'A', ''])
   expect(values(template)).toEqual(['', '', ''])
   expect(() => fillPdfFormFields(template, buildFormBatchRecords([['Due date'], ['2026-02-31']])[0])).toThrow(
-    'Invalid value',
+    'formBatchErrorInvalidField',
   )
   expect(() =>
     buildFormBatchRecords([
       ['Group', ' group '],
       ['A', 'B'],
     ]),
-  ).toThrow('Duplicate column names')
+  ).toThrow('formBatchErrorDuplicateColumns')
 })
