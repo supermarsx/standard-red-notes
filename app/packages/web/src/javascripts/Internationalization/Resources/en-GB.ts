@@ -79,6 +79,8 @@ const enGB: typeof en = {
     assistantEmptyTrash: 'Bin is empty.',
     assistantSummarizingEvidence: 'Summarising evidence',
     assistantTransportRequestCancelled: 'Assistant request was cancelled.',
+    assistantReportSaveErrorInterrupted:
+      'The account changed or saving was cancelled. Try again in the current account.',
     assistantStorageChatTrashed: 'This chat is in the bin. Restore it before continuing.',
     assistantStorageChatLimit: 'The active chat limit has been reached. Move an older chat to the bin to free a slot.',
     assistantWorkspaceCleanupFailed: 'Automatic chat bin cleanup could not complete. {{detail}}',

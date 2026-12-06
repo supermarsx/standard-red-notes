@@ -9,6 +9,7 @@ import {
 } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { saveResearchReport } from './saveResearchReport'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 jest.mock('@/Components/SuperEditor/Tools/HeadlessSuperConverter', () => ({ HeadlessSuperConverter: class {} }))
 function harness() {
   let userUuid = 'account-a'
@@ -108,4 +109,21 @@ it('does not create an export in a read-only session', async () => {
     saveResearchReport(h.application, { report: 'Report', reportId: 'report', target: { kind: 'new', title: '' } }),
   ).rejects.toThrow('read-only')
   expect(h.mutator.insertItem).not.toHaveBeenCalled()
+})
+
+it('uses the current locale for an empty title and preserves the report content', async () => {
+  initializeI18n()
+  await changeLanguage('pt-PT')
+  const h = harness()
+  try {
+    const uuid = await saveResearchReport(h.application, {
+      report: '# Finding\n\nOriginal report',
+      reportId: 'report',
+      target: { kind: 'new', title: '   ' },
+    })
+    expect(h.saved.get(uuid)?.title).toBe('Resultados da pesquisa')
+    expect(h.saved.get(uuid)?.text).toBe('# Finding\n\nOriginal report')
+  } finally {
+    await changeLanguage('en-US')
+  }
 })

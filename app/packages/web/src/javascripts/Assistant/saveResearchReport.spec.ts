@@ -53,7 +53,7 @@ it('reports a conflict instead of claiming a save or creating a fallback note', 
       reportId: 'report',
       target: { kind: 'existing', noteUuid: 'note-1' },
     }),
-  ).rejects.toThrow('Note changed')
+  ).rejects.toMatchObject({ issue: 'assistantReportSaveErrorConflict' })
   expect(mockCall).toHaveBeenCalledTimes(1)
 })
 it('refuses inaccessible notes and cancelled saves before tools', async () => {
@@ -69,7 +69,7 @@ it('refuses inaccessible notes and cancelled saves before tools', async () => {
   const signal = AbortSignal.abort()
   await expect(
     saveResearchReport(app(), { report: 'Findings', reportId: 'report', target: { kind: 'new', title: '' } }, signal),
-  ).rejects.toThrow('cancelled')
+  ).rejects.toMatchObject({ issue: 'assistantReportSaveErrorInterrupted' })
   expect(mockCall).not.toHaveBeenCalled()
 })
 

@@ -2,7 +2,13 @@ import { useAssistantCopy } from './useAssistantCopy'
 import { NoteType } from '@standardnotes/features'
 import { useRef, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
-import { researchReportTargets, saveResearchReport } from '@/Assistant/saveResearchReport'
+import {
+  MAX_RESEARCH_REPORT_RICH_APPEND_LENGTH,
+  ResearchReportSaveError,
+  researchReportSaveErrorMessage,
+  researchReportTargets,
+  saveResearchReport,
+} from '@/Assistant/saveResearchReport'
 import Button from '../Button/Button'
 
 /** Explicit, deterministic save of completed findings; rendering never creates a note. */
@@ -20,21 +26,23 @@ export default function SaveResearchReport({
   const copy = useAssistantCopy()
   const [expanded, setExpanded] = useState(false)
   const [target, setTarget] = useState('new')
-  const [title, setTitle] = useState('Research findings')
+  const [customTitle, setCustomTitle] = useState<string>()
   const [notes, setNotes] = useState(() => researchReportTargets(application))
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<ResearchReportSaveError['issue']>()
   const [saved, setSaved] = useState(false)
   const inFlight = useRef(false)
+  const title = customTitle ?? copy('assistantReportSaveDefaultTitle')
   const appendTooLarge =
-    report.length > 16384 && notes.some((note) => note.uuid === target && note.noteType === NoteType.Super)
+    report.length > MAX_RESEARCH_REPORT_RICH_APPEND_LENGTH &&
+    notes.some((note) => note.uuid === target && note.noteType === NoteType.Super)
   const save = async () => {
     if (inFlight.current || appendTooLarge) {
       return
     }
     inFlight.current = true
     setBusy(true)
-    setError('')
+    setError(undefined)
     try {
       const noteUuid = await saveResearchReport(application, {
         report,
@@ -45,7 +53,7 @@ export default function SaveResearchReport({
       setExpanded(false)
       onSaved?.(noteUuid)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'The findings could not be saved. Try again.')
+      setError(failure instanceof ResearchReportSaveError ? failure.issue : 'assistantReportSaveErrorUnexpected')
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -97,7 +105,7 @@ export default function SaveResearchReport({
                 value={title}
                 maxLength={200}
                 disabled={busy}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => setCustomTitle(event.target.value)}
                 className="border-border bg-default text-default rounded border px-2 py-1"
               />
             )}
@@ -128,7 +136,7 @@ export default function SaveResearchReport({
       {appendTooLarge && <p className="text-passive-1 mt-1">{copy('assistantResearchTooLong')}</p>}
       {error && (
         <p role="alert" className="text-danger mt-1">
-          {error}
+          {researchReportSaveErrorMessage(error, copy)}
         </p>
       )}
     </div>

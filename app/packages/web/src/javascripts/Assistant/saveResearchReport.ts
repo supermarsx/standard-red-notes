@@ -5,6 +5,30 @@ import { AssistantTools } from './tools'
 import { AssistantNoteSnapshot, captureAssistantNoteSnapshot, flushAssistantNoteEditors } from './assistantNoteChanges'
 import { captureAssistantSessionPrincipal, assistantSessionPrincipalMatches } from './assistantSessionPrincipal'
 import { assistantSuperRevision, AssistantStructureRead } from './assistantSuperNotePatch'
+import { getAssistantCopy, type AssistantCopy } from './assistantCopy'
+import i18n from '@/Internationalization/i18n'
+
+export const MAX_RESEARCH_REPORT_RICH_APPEND_LENGTH = 16_384
+type ResearchReportSaveIssue = Extract<Parameters<AssistantCopy>[0], `assistantReportSaveError${string}`>
+
+export class ResearchReportSaveError extends Error {
+  constructor(
+    readonly issue: ResearchReportSaveIssue,
+    cause?: unknown,
+  ) {
+    super(researchReportSaveErrorMessage(issue), { cause })
+    this.name = 'ResearchReportSaveError'
+  }
+}
+
+export function researchReportSaveErrorMessage(issue: ResearchReportSaveIssue, copy = getAssistantCopy): string {
+  if (issue === 'assistantReportSaveErrorAppendLimit') {
+    return copy(issue, {
+      limit: new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en-US').format(MAX_RESEARCH_REPORT_RICH_APPEND_LENGTH),
+    })
+  }
+  return copy(issue)
+}
 
 export type ResearchReportTarget = { kind: 'new'; title: string } | { kind: 'existing'; noteUuid: string }
 export function researchReportTargets(application: WebApplication): SNNote[] {
@@ -20,7 +44,7 @@ export async function saveResearchReport(
   signal?: AbortSignal,
 ): Promise<string> {
   if (!input.report.trim()) {
-    throw new Error('There are no findings to save.')
+    throw new ResearchReportSaveError('assistantReportSaveErrorEmpty')
   }
   const principal = captureAssistantSessionPrincipal(application.sessions)
   const current = () =>
@@ -28,20 +52,20 @@ export async function saveResearchReport(
     assistantSessionPrincipalMatches(principal, captureAssistantSessionPrincipal(application.sessions))
   const check = () => {
     if (!current()) {
-      throw new Error('The account changed or saving was cancelled. Try again in the current account.')
+      throw new ResearchReportSaveError('assistantReportSaveErrorInterrupted')
     }
   }
   check()
   if (input.target.kind === 'new') {
     if (application.sessions.isCurrentSessionReadOnly?.()) {
-      throw new Error('The current session is read-only; findings cannot be saved to a new note.')
+      throw new ResearchReportSaveError('assistantReportSaveErrorReadOnly')
     }
     // This is an explicit user export, not an agent edit. Preserve the complete
     // Markdown verbatim without the reversible tool ledger's per-note size cap.
     const items = application.items
     const mutator = application.mutator
     const template = items.createTemplateItem<NoteContent, SNNote>(ContentType.TYPES.Note, {
-      title: input.target.title.trim() || 'Research findings',
+      title: input.target.title.trim() || getAssistantCopy('assistantReportSaveDefaultTitle'),
       text: input.report,
       references: [],
     })
@@ -49,7 +73,7 @@ export async function saveResearchReport(
     const discard = async () => {
       await mutator.setItemToBeDeleted(template)
       if (items.findItem(template.uuid)) {
-        throw new Error('The generated note could not safely be discarded after saving was interrupted.')
+        throw new ResearchReportSaveError('assistantReportSaveErrorCleanup')
       }
     }
     try {
@@ -77,7 +101,7 @@ export async function saveResearchReport(
       candidate.locked ||
       !application.isAuthorizedToRenderItem(candidate)
     ) {
-      throw new Error('This note is not available for saving findings.')
+      throw new ResearchReportSaveError('assistantReportSaveErrorNoteUnavailable')
     }
     await flushAssistantNoteEditors(application, candidate.uuid)
     check()
@@ -89,7 +113,7 @@ export async function saveResearchReport(
       latest.locked ||
       !application.isAuthorizedToRenderItem(latest)
     ) {
-      throw new Error('This note is no longer available.')
+      throw new ResearchReportSaveError('assistantReportSaveErrorNoteUnavailable')
     }
     note = latest
     snapshots.set(note.uuid, captureAssistantNoteSnapshot(note))
@@ -112,10 +136,8 @@ export async function saveResearchReport(
   )
   let result: unknown
   if (note?.noteType === NoteType.Super) {
-    if (input.report.length > 16384) {
-      throw new Error(
-        'Appending to an existing rich note supports findings up to 16,384 characters. Save the complete report to a new note instead.',
-      )
+    if (input.report.length > MAX_RESEARCH_REPORT_RICH_APPEND_LENGTH) {
+      throw new ResearchReportSaveError('assistantReportSaveErrorAppendLimit')
     }
     const structure = (await tools.call('notes.readBlocks', {
       uuid: note.uuid,
@@ -126,13 +148,21 @@ export async function saveResearchReport(
     // Parse only the already-authorized snapshot to locate the final top-level block,
     // even when the structural read's display limit omits it. The returned revision guards the patch.
     const snapshotRevision = await assistantSuperRevision(note.text)
-    if (snapshotRevision.contentHash !== structure.revision.contentHash) {
-      throw new Error('The note changed while preparing the save. Try again.')
+    if (!structure?.revision?.contentHash) {
+      throw new ResearchReportSaveError('assistantReportSaveErrorStructure')
     }
-    const parsed = JSON.parse(note.text) as { root?: { children?: unknown[] } }
-    const children = parsed.root?.children
+    if (snapshotRevision.contentHash !== structure.revision.contentHash) {
+      throw new ResearchReportSaveError('assistantReportSaveErrorConflict')
+    }
+    let children: unknown
+    try {
+      const parsed = JSON.parse(note.text) as { root?: { children?: unknown[] } } | null
+      children = parsed?.root?.children
+    } catch (error) {
+      throw new ResearchReportSaveError('assistantReportSaveErrorStructure', error)
+    }
     if (!Array.isArray(children)) {
-      throw new Error('The note structure could not be read safely.')
+      throw new ResearchReportSaveError('assistantReportSaveErrorStructure')
     }
     if (!children.length) {
       result = await tools.call('notes.updateSuper', { uuid: note.uuid, markdown: input.report, fullReplacement: true })
@@ -157,13 +187,16 @@ export async function saveResearchReport(
     })
   }
   const response = result as
-    { ok?: boolean; cancelled?: boolean; reason?: string; note?: { uuid?: string } } | undefined
+    { ok?: boolean; cancelled?: boolean; status?: string; note?: { uuid?: string } } | undefined
   if (!response?.ok || response.cancelled) {
-    throw new Error(response?.reason || 'The findings could not be saved. Reopen the note and try again.')
+    check()
+    throw new ResearchReportSaveError(
+      response?.status === 'conflict' ? 'assistantReportSaveErrorConflict' : 'assistantReportSaveErrorRetry',
+    )
   }
   const uuid = response.note?.uuid ?? note?.uuid
   if (!uuid) {
-    throw new Error('The saved note could not be identified.')
+    throw new ResearchReportSaveError('assistantReportSaveErrorUnknownNote')
   }
   return uuid
 }

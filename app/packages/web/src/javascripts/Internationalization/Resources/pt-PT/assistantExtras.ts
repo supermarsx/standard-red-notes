@@ -233,6 +233,21 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantReportSaveDefaultTitle: 'Resultados da pesquisa',
+  assistantReportSaveErrorEmpty: 'Não existem resultados para guardar.',
+  assistantReportSaveErrorInterrupted: 'A conta mudou ou a gravação foi cancelada. Tente novamente na conta atual.',
+  assistantReportSaveErrorReadOnly:
+    'A sessão atual é só de leitura. Não é possível guardar os resultados numa nota nova.',
+  assistantReportSaveErrorCleanup:
+    'Não foi possível eliminar em segurança a nota criada após a interrupção da gravação.',
+  assistantReportSaveErrorNoteUnavailable: 'Esta nota não está disponível para guardar os resultados.',
+  assistantReportSaveErrorAppendLimit:
+    'Pode acrescentar até {{limit}} caracteres a uma nota com formatação existente. Guarde o relatório completo numa nota nova.',
+  assistantReportSaveErrorStructure: 'Não foi possível ler a estrutura da nota em segurança.',
+  assistantReportSaveErrorConflict: 'A nota mudou durante a preparação da gravação. Tente novamente.',
+  assistantReportSaveErrorRetry: 'Não foi possível guardar os resultados. Volte a abrir a nota e tente novamente.',
+  assistantReportSaveErrorUnknownNote: 'Não foi possível identificar a nota guardada.',
+  assistantReportSaveErrorUnexpected: 'Não foi possível guardar os resultados. Tente novamente.',
   assistantStorageQuota:
     'O armazenamento do navegador está cheio. Liberte espaço em disco antes de voltar a guardar a conversa.',
   assistantStorageUnavailable: 'As conversas sincronizadas ficam disponíveis depois de carregar e desbloquear a conta.',
