@@ -9,6 +9,7 @@ import sharingOverview from './sharingOverview'
 import noteComments from './noteComments'
 import shareLinkModal from './shareLinkModal'
 import sharedViewPlaceholders from './sharedViewPlaceholders'
+import vaultInviteUi from './vaultInviteUi'
 
 const sharing = {
   ...vaultModal,
@@ -17,6 +18,7 @@ const sharing = {
   ...noteComments,
   ...shareLinkModal,
   ...sharedViewPlaceholders,
+  ...vaultInviteUi,
   vaultSelectionMenu: 'Vault selection menu',
   vaultOptionsMenu: 'Vault options menu',
   vaultOptions: 'Vault options',

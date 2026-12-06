@@ -1,5 +1,11 @@
 import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { describeContactInviteFailures, sendContactInvites } from './SendContactInvites'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 const vault = { systemIdentifier: 'vault-1' } as unknown as SharedVaultListingInterface
 
@@ -81,9 +87,7 @@ describe('sendContactInvites', () => {
     })
 
     expect(invite).not.toHaveBeenCalled()
-    expect(result.failures).toEqual([
-      { contactName: 'Unknown contact', message: 'This contact is no longer available to invite.' },
-    ])
+    expect(result.failures).toEqual([{ message: 'This contact is no longer available to invite.' }])
   })
 
   it('records every successful invite when nothing fails', async () => {

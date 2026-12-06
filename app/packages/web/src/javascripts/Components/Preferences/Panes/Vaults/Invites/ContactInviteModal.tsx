@@ -10,6 +10,7 @@ import {
 } from '@standardnotes/snjs'
 import Spinner from '@/Components/Spinner/Spinner'
 import Dropdown from '@/Components/Dropdown/Dropdown'
+import i18n from '@/Internationalization/i18n'
 import { describeContactInviteFailures, sendContactInvites } from './SendContactInvites'
 
 type Props = {
@@ -77,12 +78,12 @@ const ContactInviteModal: FunctionComponent<Props> = ({
       setSelectedContacts((selectedContacts) =>
         selectedContacts.filter((selectedContact) => !result.sentContactUuids.includes(selectedContact.uuid)),
       )
-      void application.alerts.alert(describeContactInviteFailures(result), t('inviteFailed'))
+      void application.alerts.alert(describeContactInviteFailures(result), i18n.t('sharing:inviteFailed'))
       return
     }
 
     handleDialogClose()
-  }, [handleDialogClose, selectedContacts, contacts, application.vaultInvites, application.alerts, vault, t])
+  }, [handleDialogClose, selectedContacts, contacts, application.vaultInvites, application.alerts, vault])
 
   const toggleContact = useCallback(
     (contact: TrustedContactInterface) => {
@@ -104,7 +105,11 @@ const ContactInviteModal: FunctionComponent<Props> = ({
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: isInvitingContacts ? <Spinner contrast className="h-5 w-5" /> : t('inviteSelected'),
+        label: isInvitingContacts ? (
+          <Spinner contrast className="h-5 w-5" label={t('vaultInviteSending')} />
+        ) : (
+          t('inviteSelected')
+        ),
         onClick: inviteSelectedContacts,
         type: 'primary',
         mobileSlot: 'right',
@@ -122,7 +127,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({
   )
 
   return (
-    <Modal title={t('addNewContact')} close={handleDialogClose} actions={modalActions}>
+    <Modal title={t('invitePeople')} close={handleDialogClose} actions={modalActions}>
       <div className={classNames('flex w-full flex-col gap-3 px-4.5 py-4', isLoadingContacts && 'items-center')}>
         {!isLoadingContacts && contacts.length > 0 && (
           <div className="border-warning bg-warning-faded text-warning rounded border border-solid p-3">
@@ -131,7 +136,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({
           </div>
         )}
         {isLoadingContacts ? (
-          <Spinner className="h-5 w-5" />
+          <Spinner className="h-5 w-5" label={t('notes:loading')} />
         ) : contacts.length > 0 ? (
           contacts.map((contact) => {
             const selectedContact = selectedContacts.find((c) => c.uuid === contact.uuid)
@@ -150,8 +155,12 @@ const ContactInviteModal: FunctionComponent<Props> = ({
                   onChange={() => toggleContact(contact)}
                 />
                 <label htmlFor={contact.uuid} className="col-start-2">
-                  <div className="text-sm font-semibold">{contact.name}</div>
-                  <div className="opacity-90">{contact.contactUuid}</div>
+                  <div className="text-sm font-semibold">
+                    <bdi>{contact.name}</bdi>
+                  </div>
+                  <div className="opacity-90">
+                    <bdi dir="ltr">{contact.contactUuid}</bdi>
+                  </div>
                 </label>
                 {isSelected && (
                   <Dropdown

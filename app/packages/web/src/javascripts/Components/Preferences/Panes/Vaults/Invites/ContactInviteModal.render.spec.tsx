@@ -15,9 +15,9 @@
  *   (b) a failing invite alerts with the reason and keeps the modal OPEN;
  *   (c) a succeeding invite closes the modal and raises no alert.
  */
-import { act, createElement } from 'react'
+import { act, createElement, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
+import { InviteRecord, Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
 
 // Modal's responsive layout reads matchMedia, which jsdom does not implement.
 Object.defineProperty(window, 'matchMedia', {
@@ -40,9 +40,10 @@ jest.mock('@standardnotes/toast', () => ({
 }))
 
 import ContactInviteModal from './ContactInviteModal'
+import InviteItem from './InviteItem'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 beforeAll(() => initializeI18n().changeLanguage('en'))
 
@@ -67,6 +68,10 @@ const NoSelfContactFailure =
 const makeApplication = (inviteResult: Result<unknown> | Promise<Result<unknown>>) => {
   const alert = jest.fn().mockResolvedValue(undefined)
   const inviteContactToSharedVault = jest.fn().mockResolvedValue(inviteResult)
+  const getInvitableContactsForSharedVault = jest.fn().mockResolvedValue([alice])
+  const acceptInvite = jest.fn().mockResolvedValue(inviteResult)
+  const getCollaborationIDFromInvite = jest.fn().mockReturnValue('collaboration-id')
+  const addTrustedContactFromCollaborationID = jest.fn()
 
   const application = {
     alerts: { alert },
@@ -75,29 +80,47 @@ const makeApplication = (inviteResult: Result<unknown> | Promise<Result<unknown>
     addNativeMobileEventListener: () => () => undefined,
     isNativeMobileWeb: () => false,
     vaultUsers: { getFormattedMemberPermission: (permission: string) => permission },
+    contacts: {
+      getCollaborationIDFromInvite,
+      findSenderContactForInvite: () => undefined,
+      addTrustedContactFromCollaborationID,
+    },
     vaultInvites: {
-      getInvitableContactsForSharedVault: async () => [alice],
+      getInvitableContactsForSharedVault,
       inviteContactToSharedVault,
+      acceptInvite,
     },
   } as unknown as import('@/Application/WebApplication').WebApplication
 
-  return { application, alert, inviteContactToSharedVault }
+  return {
+    application,
+    alert,
+    inviteContactToSharedVault,
+    getInvitableContactsForSharedVault,
+    acceptInvite,
+    addTrustedContactFromCollaborationID,
+  }
 }
 
 let container: HTMLElement
 let root: Root
+const originalAnimate = HTMLElement.prototype.animate
 
 beforeEach(() => {
+  HTMLElement.prototype.animate = () =>
+    ({ currentTime: 0, finished: Promise.resolve(), cancel: () => undefined }) as unknown as Animation
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
 })
 
-afterEach(() => {
+afterEach(async () => {
   act(() => {
     root.unmount()
   })
   container.remove()
+  HTMLElement.prototype.animate = originalAnimate
+  await changeLanguage('en-US')
 })
 
 const buttons = () => Array.from(container.querySelectorAll('button')) as HTMLButtonElement[]
@@ -111,9 +134,9 @@ const click = async (element: Element | undefined) => {
   })
 }
 
-const render = async (
+const renderInProviders = async (
   application: import('@/Application/WebApplication').WebApplication,
-  onCloseDialog: () => void,
+  children: ReactNode,
 ) => {
   await act(async () => {
     root.render(
@@ -121,7 +144,7 @@ const render = async (
         application,
         children: createElement(AndroidBackHandlerProvider, {
           application,
-          children: createElement(ContactInviteModal, { vault, onCloseDialog }),
+          children,
         }),
       }),
     )
@@ -131,6 +154,9 @@ const render = async (
     await Promise.resolve()
   })
 }
+
+const render = (application: import('@/Application/WebApplication').WebApplication, onCloseDialog: () => void) =>
+  renderInProviders(application, createElement(ContactInviteModal, { vault, onCloseDialog }))
 
 describe('ContactInviteModal surfaces invites that never leave the client', () => {
   it('(a) renders the loaded contact and a visible invite action', async () => {
@@ -171,5 +197,86 @@ describe('ContactInviteModal surfaces invites that never leave the client', () =
 
     expect(alert).not.toHaveBeenCalled()
     expect(onCloseDialog).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the selected contact and permission during a pending send and reports the failure in the active language', async () => {
+    let settle!: (result: Result<unknown>) => void
+    const pending = new Promise<Result<unknown>>((resolve) => (settle = resolve))
+    const onCloseDialog = jest.fn()
+    const { application, alert, inviteContactToSharedVault, getInvitableContactsForSharedVault } =
+      makeApplication(pending)
+    await render(application, onCloseDialog)
+
+    const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    await click(checkbox)
+    const permission = container.querySelector('[role="combobox"]')!
+    expect(permission.textContent).toContain('Read-only')
+    await click(findButton('Invite Selected Contacts'))
+    expect(findButton('Sending invites…')?.disabled).toBe(true)
+
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.querySelector('input[type="checkbox"]')).toBe(checkbox)
+    expect(checkbox.checked).toBe(true)
+    expect(permission.textContent).toContain('Apenas leitura')
+    expect(findButton('A enviar convites…')?.disabled).toBe(true)
+    expect(getInvitableContactsForSharedVault).toHaveBeenCalledTimes(1)
+    expect(inviteContactToSharedVault).toHaveBeenCalledTimes(1)
+
+    await act(async () => settle(Result.fail(NoSelfContactFailure)))
+    expect(alert).toHaveBeenCalledWith(
+      expect.stringContaining('Alice: Não foi possível criar o seu próprio contacto'),
+      'Não foi possível enviar os convites',
+    )
+    expect(checkbox.checked).toBe(true)
+    expect(onCloseDialog).not.toHaveBeenCalled()
+    expect(inviteContactToSharedVault).toHaveBeenCalledWith(vault, alice, 'read')
+  })
+})
+
+describe('Incoming vault invitations', () => {
+  const invitation = {
+    trusted: true,
+    invite: { permission: 'write' },
+    message: { data: { metadata: { name: 'Team vault', description: 'Project notes' } } },
+  } as unknown as InviteRecord
+
+  it('changes the invite action and permission without repeating an acceptance in progress', async () => {
+    let settle!: (result: Result<unknown>) => void
+    const pending = new Promise<Result<unknown>>((resolve) => (settle = resolve))
+    const { application, acceptInvite, alert } = makeApplication(pending)
+    await renderInProviders(application, createElement(InviteItem, { inviteRecord: invitation }))
+    const accept = findButton('Accept invite')
+    await click(accept)
+
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Permissão: Leitura e escrita')
+    expect(findButton('Aceitar convite')).toBe(accept)
+    expect(container.textContent).toContain('Team vault')
+    expect(container.textContent).toContain('Project notes')
+    expect(acceptInvite).toHaveBeenCalledTimes(1)
+    expect(acceptInvite).toHaveBeenCalledWith(invitation)
+
+    await act(async () => settle(Result.fail('Could not accept vault invitation: upstream detail')))
+    expect(alert).toHaveBeenCalledWith('Não foi possível aceitar o convite para o cofre: upstream detail')
+  })
+
+  it('keeps the trusted contact draft and CollaborationID while translating the open modal', async () => {
+    const { application, acceptInvite, addTrustedContactFromCollaborationID } = makeApplication(Result.ok({}))
+    await renderInProviders(application, createElement(InviteItem, { inviteRecord: { ...invitation, trusted: false } }))
+    await click(findButton('Add trusted contact'))
+    const name = document.querySelector<HTMLInputElement>('#invite-name-input')!
+    const id = document.querySelector<HTMLInputElement>('#invite-email-input')!
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setValue.call(name, 'Draft contact name')
+      name.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => changeLanguage('pt-PT'))
+    expect(document.querySelector('#invite-name-input')).toBe(name)
+    expect(name.value).toBe('Draft contact name')
+    expect(id.value).toBe('collaboration-id')
+    expect(name.closest('label')?.textContent).toContain('Nome')
+    expect(acceptInvite).not.toHaveBeenCalled()
+    expect(addTrustedContactFromCollaborationID).not.toHaveBeenCalled()
   })
 })

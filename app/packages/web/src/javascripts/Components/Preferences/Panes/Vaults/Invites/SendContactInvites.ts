@@ -1,4 +1,6 @@
 import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
+import i18n from '@/Internationalization/i18n'
+import { describeSendVaultInviteFailure } from './vaultInviteErrors'
 
 export type ContactInviteSelection = {
   uuid: string
@@ -6,7 +8,7 @@ export type ContactInviteSelection = {
 }
 
 export type ContactInviteFailure = {
-  contactName: string
+  contactName?: string
   message: string
 }
 
@@ -21,10 +23,8 @@ type InviteFunction = (
   permission: string,
 ) => Promise<Result<unknown>>
 
-const UnknownContactLabel = 'Unknown contact'
-
-function labelForContact(contact: TrustedContactInterface): string {
-  return contact.name || contact.contactUuid || UnknownContactLabel
+function labelForContact(contact: TrustedContactInterface): string | undefined {
+  return contact.name || contact.contactUuid || undefined
 }
 
 function messageForThrownError(error: unknown): string {
@@ -60,7 +60,6 @@ export async function sendContactInvites(params: {
     const contact = params.contacts.find((candidate) => candidate.uuid === selected.uuid)
     if (!contact) {
       failures.push({
-        contactName: UnknownContactLabel,
         message: 'This contact is no longer available to invite.',
       })
       continue
@@ -86,12 +85,19 @@ export function describeContactInviteFailures(result: SendContactInvitesResult):
   const total = result.sentContactUuids.length + result.failures.length
   const heading =
     result.sentContactUuids.length > 0
-      ? `${result.failures.length} of ${total} invites could not be sent:`
+      ? i18n.t('sharing:vaultInvitePartialError', { failed: result.failures.length, total })
       : result.failures.length === 1
-        ? 'The invite could not be sent:'
-        : 'None of the invites could be sent:'
+        ? i18n.t('sharing:vaultInviteOneError')
+        : i18n.t('sharing:vaultInviteAllError')
 
-  const details = result.failures.map((failure) => `${failure.contactName}: ${failure.message}`).join('\n')
+  const details = result.failures
+    .map((failure) =>
+      i18n.t('sharing:vaultInviteFailureDetail', {
+        contact: failure.contactName ?? i18n.t('sharing:vaultInviteUnknownContact'),
+        reason: describeSendVaultInviteFailure(failure.message),
+      }),
+    )
+    .join('\n')
 
   return `${heading}\n\n${details}`
 }

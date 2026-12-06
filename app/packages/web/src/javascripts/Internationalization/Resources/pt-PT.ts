@@ -29,6 +29,7 @@ import smartViewBuilder from './pt-PT/smartViewBuilder'
 import toolbarCommands from './pt-PT/toolbarCommands'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import vaultModal from './pt-PT/vaultModal'
+import vaultInviteUi from './pt-PT/vaultInviteUi'
 import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
 import noteComments from './pt-PT/noteComments'
@@ -1996,6 +1997,7 @@ const ptPT: LocaleResource = {
   },
   sharing: {
     ...vaultModal,
+    ...vaultInviteUi,
     ...collaboration,
     ...sharingOverview,
     ...noteComments,

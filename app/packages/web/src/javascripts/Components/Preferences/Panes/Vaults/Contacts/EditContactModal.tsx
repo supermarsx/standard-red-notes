@@ -8,6 +8,7 @@ import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { ClientDisplayableError, InviteRecord, TrustedContactInterface } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
+import i18n from '@/Internationalization/i18n'
 import ScanCollaborationIDModal, { isQRScanningSupported } from './ScanCollaborationIDModal'
 
 type Props = {
@@ -89,7 +90,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
           onAddContact?.(contact)
           handleDialogClose()
         } else {
-          void application.alerts.alert(t('contactCreateFailed'))
+          void application.alerts.alert(i18n.t('sharing:contactCreateFailed'))
         }
       } catch (error) {
         if (error instanceof ClientDisplayableError) {
@@ -98,16 +99,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
         console.error(error)
       }
     }
-  }, [
-    editingContact,
-    application.contacts,
-    application.alerts,
-    name,
-    collaborationID,
-    handleDialogClose,
-    onAddContact,
-    t,
-  ])
+  }, [editingContact, application.contacts, application.alerts, name, collaborationID, handleDialogClose, onAddContact])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
