@@ -11,6 +11,7 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 import { shapeSqlResult, SqlResultTable, SqlExecResult } from './sqlQueryResult'
 
 /**
@@ -125,6 +126,7 @@ export async function runSqlQuery(setup: string, query: string): Promise<SqlResu
 
 function SqlQueryComponent({ data, nodeKey }: { data: SqlQueryData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation('editor')
   const [setupDraft, setSetupDraft] = useState(data.setup)
   const [queryDraft, setQueryDraft] = useState(data.query)
   const [result, setResult] = useState<SqlResultTable | null>(null)
@@ -187,20 +189,20 @@ function SqlQueryComponent({ data, nodeKey }: { data: SqlQueryData; nodeKey: Nod
       data-super-widget-layout="data"
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">SQL query (local, in-browser)</span>
+        <span className="font-semibold">{t('blockSqlQuery')}</span>
         <button
           type="button"
           className="bg-info text-info-contrast rounded px-2 py-0.5 disabled:opacity-50"
           disabled={running}
           onClick={() => void run()}
         >
-          {running ? 'Running…' : 'Run query'}
+          {t(running ? 'sqlQueryRunning' : 'sqlQueryRun')}
         </button>
       </div>
 
       <div className="flex flex-col gap-2 p-2">
         <label className="text-passive-1 flex flex-col gap-1 text-xs">
-          Data (CREATE TABLE / INSERT, or any setup SQL)
+          {t('sqlQuerySetup')}
           <textarea
             className="border-border bg-default text-foreground focus:border-info w-full resize-y rounded border p-2 font-mono text-sm outline-none"
             rows={Math.max(3, Math.min(10, setupDraft.split('\n').length + 1))}
@@ -213,7 +215,7 @@ function SqlQueryComponent({ data, nodeKey }: { data: SqlQueryData; nodeKey: Nod
         </label>
 
         <label className="text-passive-1 flex flex-col gap-1 text-xs">
-          Query
+          {t('sqlQueryInput')}
           <textarea
             className="border-border bg-default text-foreground focus:border-info w-full resize-y rounded border p-2 font-mono text-sm outline-none"
             rows={Math.max(2, Math.min(8, queryDraft.split('\n').length + 1))}
@@ -226,23 +228,28 @@ function SqlQueryComponent({ data, nodeKey }: { data: SqlQueryData; nodeKey: Nod
         </label>
 
         <p className="text-passive-1 text-xs" data-srn-print-exclude="true">
-          Runs against a fresh in-memory SQLite database built only from the data above. It does not connect to any
-          external or real database.
+          {t('sqlQueryLocalHelp')}
         </p>
 
         {error ? (
           <div
-            className="border-danger bg-contrast text-danger rounded border p-2 font-mono text-xs"
+            className="border-danger bg-contrast text-danger rounded border p-2 text-xs"
             data-srn-print-exclude="true"
           >
-            {error}
+            <p role="alert">{t('sqlQueryFailed')}</p>
+            <details className="mt-1">
+              <summary className="cursor-pointer">{t('diagramTechnicalDetails')}</summary>
+              <pre dir="ltr" className="mt-1 break-words whitespace-pre-wrap">
+                {error}
+              </pre>
+            </details>
           </div>
         ) : null}
 
         {result && !error ? (
           result.empty ? (
             <div className="text-passive-1 text-xs" data-srn-print-exclude="true">
-              Query executed successfully. No rows returned.
+              {t('sqlQueryNoRows')}
             </div>
           ) : (
             <div className="overflow-auto">
@@ -271,9 +278,7 @@ function SqlQueryComponent({ data, nodeKey }: { data: SqlQueryData; nodeKey: Nod
                   ))}
                 </tbody>
               </table>
-              <div className="text-passive-1 mt-1 text-xs">
-                {result.rowCount} {result.rowCount === 1 ? 'row' : 'rows'}
-              </div>
+              <div className="text-passive-1 mt-1 text-xs">{t('sqlQueryRows', { count: result.rowCount })}</div>
             </div>
           )
         ) : null}
