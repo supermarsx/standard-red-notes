@@ -233,6 +233,57 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantStorageQuota:
+    'O armazenamento do navegador está cheio. Liberte espaço em disco antes de voltar a guardar a conversa.',
+  assistantStorageUnavailable: 'As conversas sincronizadas ficam disponíveis depois de carregar e desbloquear a conta.',
+  assistantStorageHistoryInvalid:
+    'O ponto de gravação da conversa não passou na validação do armazenamento encriptado.',
+  assistantStorageSessionChanged: 'A conta mudou antes de guardar a conversa.',
+  assistantStorageOwnershipLost:
+    'Esta conversa perdeu o controlo do ponto de gravação. Tente novamente quando o recuperar.',
+  assistantStorageAttachmentLimit: 'Os anexos excedem o limite de armazenamento encriptado.',
+  assistantStorageWriteFailed:
+    'Não foi possível guardar o ponto de gravação. As mensagens atuais permanecem neste separador.',
+  assistantStorageUnknownFailure:
+    'Não foi possível concluir o ponto de gravação. As mensagens atuais permanecem neste separador.',
+  assistantStorageSyncFailed:
+    'Não foi possível concluir a sincronização do ponto de gravação encriptado. As mensagens atuais permanecem neste separador. Verifique a ligação e tente novamente.',
+  assistantStorageReadOnly: 'Esta sessão não pode guardar conversas sincronizadas.',
+  assistantStorageChatTrashed: 'A conversa está no lixo. Restaure-a antes de continuar.',
+  assistantStorageChatLimit:
+    'Foi atingido o limite de conversas ativas. Mova uma conversa antiga para o lixo para libertar uma vaga.',
+  assistantStorageWriterLimit:
+    'Foi atingido o limite de dispositivos de escrita desta conversa. Inicie outra conversa para continuar.',
+  assistantStorageRecordSize: 'O registo encriptado é demasiado grande. Encurte a conversa ou inicie outra.',
+  assistantStorageRecordLimit:
+    'O armazenamento encriptado atingiu o limite de registos. Elimine conversas antigas definitivamente para libertar espaço.',
+  assistantStorageSizeLimit:
+    'O armazenamento encriptado atingiu o limite de tamanho. Elimine conversas antigas definitivamente ou encurte esta conversa.',
+  assistantStorageBudget:
+    'O armazenamento encriptado das conversas está cheio. Abra o Histórico para consultar a utilização e eliminar conversas ou limpar registos eliminados.',
+  assistantStorageInvalidChat: 'Identificador de conversa sincronizada inválido.',
+  assistantStorageWriterUnavailable:
+    'Este navegador não consegue coordenar em segurança a escrita de conversas encriptadas.',
+  assistantStorageCheckpointMissing: 'O ponto de gravação da conversa desapareceu antes de ser guardado.',
+  assistantWorkspaceMetadataSyncFailed:
+    'Não foi possível sincronizar os detalhes da conversa. Tente novamente quando o armazenamento estiver disponível.',
+  assistantWorkspaceRefreshFailed:
+    'Não foi possível atualizar as conversas sincronizadas. A conversa atual permanece aberta. Tente novamente quando o armazenamento estiver disponível.',
+  assistantWorkspaceImportIncomplete:
+    'Não foi possível importar algumas conversas locais antigas para o histórico sincronizado. As cópias locais foram conservadas.',
+  assistantWorkspaceStorageLocked:
+    'O armazenamento de conversas encriptadas está indisponível. Tente novamente depois de carregar e desbloquear a conta.',
+  assistantWorkspaceTransientBusy:
+    'O armazenamento persistente está indisponível ou em uso por outra vista do assistente. Este espaço de trabalho permanece privado neste separador.',
+  assistantWorkspaceTransientFinishing:
+    'Um espaço de trabalho anterior do assistente está a concluir uma gravação local. Esta vista permanece privada neste separador.',
+  assistantWorkspaceMetadataSaveFailed:
+    'Não foi possível guardar de forma persistente os metadados encriptados da conversa. Este espaço permanece privado neste separador para proteger a cópia guardada.',
+  assistantWorkspaceCleanupFailed: 'Não foi possível limpar automaticamente o lixo das conversas. {{detail}}',
+  assistantWorkspaceRenameFailed:
+    'Não foi possível guardar o título da conversa. Tente mudar-lhe o nome quando o armazenamento estiver disponível.',
+  assistantWorkspaceHistoryActionFailed:
+    'Não foi possível concluir a ação no histórico. Verifique o armazenamento e a ligação e tente novamente.',
   assistantSendAccountUnverified: 'O assistente não conseguiu confirmar a conta ativa para este pedido.',
   assistantSendAccountSettingsUnavailable: 'O assistente não conseguiu isolar as definições da conta ativa.',
   assistantSendEditorRequestExpired: 'O pedido do editor expirou quando a conta ativa mudou.',

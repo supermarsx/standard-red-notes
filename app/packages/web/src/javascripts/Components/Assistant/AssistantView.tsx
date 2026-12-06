@@ -1,4 +1,4 @@
-import { getAssistantCopy, useAssistantCopy } from './useAssistantCopy'
+import { getAssistantCopy, useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { assistantDirectiveContextMatches, AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
@@ -29,9 +29,11 @@ import ConversationPanel from './ConversationPanel'
 import {
   AssistantSyncedChats,
   ASSISTANT_CHAT_TRASH_RETENTION_DAYS,
+  assistantChatStorageMessage,
   getAssistantChatStorageFailure,
   reconcileSyncedChatSnapshots,
   type SyncedChat,
+  type AssistantChatStorageFailureCode,
 } from '@/Assistant/assistantSyncedChats'
 import { AssistantHistoryPanel, AssistantRecentChats, assistantWorkTabIcon } from './AssistantHistoryPanel'
 import {
@@ -78,6 +80,20 @@ const createTab = (kind: AssistantWorkTabKind = 'chat', number = 1): ChatTab => 
 /** Anchor + tab the tab context menu is open against. */
 type MenuState = { tabId: string; x: number; y: number }
 type RoutedDirective = { directive: AssistantChatDirective; targetTabId: string }
+type WorkspacePersistenceNotice =
+  | Extract<Parameters<AssistantCopy>[0], `assistantWorkspace${string}`>
+  | { code: AssistantChatStorageFailureCode; duringCleanup?: true }
+
+function workspacePersistenceMessage(notice: WorkspacePersistenceNotice | undefined, copy: AssistantCopy): string {
+  if (!notice) {
+    return copy('assistantTransientWorkspace')
+  }
+  if (typeof notice === 'string') {
+    return copy(notice)
+  }
+  const detail = assistantChatStorageMessage(notice.code, copy)
+  return notice.duringCleanup ? copy('assistantWorkspaceCleanupFailed', { detail }) : detail
+}
 
 const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
   const copy = useAssistantCopy()
@@ -111,7 +127,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
   // while React catches up with a sign-in/account switch.
   const [loadedChatAccountScope, setLoadedChatAccountScope] = useState('')
   const [workspacePersistence, setWorkspacePersistence] = useState<'pending' | 'durable' | 'transient'>('pending')
-  const [workspacePersistenceNotice, setWorkspacePersistenceNotice] = useState('')
+  const [workspacePersistenceNotice, setWorkspacePersistenceNotice] = useState<WorkspacePersistenceNotice>()
   const [manifestTabIds, setManifestTabIds] = useState<string[]>([])
   const [retainedCleanupTabIds, setRetainedCleanupTabIds] = useState<string[]>([])
   // Tab whose label is currently an inline-editable input, if any.
@@ -166,13 +182,13 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         .then(() => {
           if (sharedStoreRef.current === store && !workspaceLockedRef.current) {
             setWorkspacePersistenceNotice((notice) => {
-              return notice === 'Chat details could not be synced. Try again when storage is available.' ? '' : notice
+              return notice === 'assistantWorkspaceMetadataSyncFailed' ? undefined : notice
             })
           }
         })
         .catch(() => {
           if (sharedStoreRef.current === store && !workspaceLockedRef.current) {
-            setWorkspacePersistenceNotice('Chat details could not be synced. Try again when storage is available.')
+            setWorkspacePersistenceNotice('assistantWorkspaceMetadataSyncFailed')
           }
         })
     }, 500)
@@ -240,7 +256,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         chatContextsRef.current.clear()
         setWorkspaceLocked(true)
         setWorkspacePersistence('pending')
-        setWorkspacePersistenceNotice('')
+        setWorkspacePersistenceNotice(undefined)
         setManifestTabIds([])
         setRetainedCleanupTabIds([])
         setLoadedChatAccountScope('')
@@ -283,7 +299,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
     const transition = ++workspaceActivationRef.current
     workspaceLockedRef.current = true
     setWorkspacePersistence('pending')
-    setWorkspacePersistenceNotice('')
+    setWorkspacePersistenceNotice(undefined)
     setManifestTabIds([])
     setRetainedCleanupTabIds([])
     setLoadedChatAccountScope('')
@@ -418,9 +434,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
               })
             } catch {
               if (!cancelled && transition === workspaceActivationRef.current) {
-                setWorkspacePersistenceNotice(
-                  'Synced chats could not be refreshed. Your current conversation remains open; retry after storage is available.',
-                )
+                setWorkspacePersistenceNotice('assistantWorkspaceRefreshFailed')
               }
             }
           }
@@ -459,11 +473,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           setSharedReady(true)
           setLoadedChatAccountScope(chatAccountScope)
           setWorkspacePersistence('durable')
-          setWorkspacePersistenceNotice(
-            incompleteImports
-              ? 'Some older local chats could not be imported into synced history. Their existing local copies were kept.'
-              : '',
-          )
+          setWorkspacePersistenceNotice(incompleteImports ? 'assistantWorkspaceImportIncomplete' : undefined)
           setWorkspaceLocked(false)
           workspaceLockedRef.current = false
           setKeyEpoch((epoch) => epoch + 1)
@@ -471,9 +481,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           if (!cancelled && transition === workspaceActivationRef.current) {
             setLoadedChatAccountScope(chatAccountScope)
             setWorkspacePersistence('transient')
-            setWorkspacePersistenceNotice(
-              'Encrypted synced chat storage is unavailable. Retry when this account is loaded and unlocked.',
-            )
+            setWorkspacePersistenceNotice('assistantWorkspaceStorageLocked')
             setWorkspaceLocked(false)
             workspaceLockedRef.current = false
           }
@@ -570,10 +578,10 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       setWorkspacePersistence(durable ? 'durable' : 'transient')
       setWorkspacePersistenceNotice(
         durable
-          ? ''
+          ? undefined
           : priorReleasesSettled
-            ? 'Durable chat storage is unavailable or already owned by another live Assistant view. This workspace stays private to this tab.'
-            : 'A previous encrypted Assistant workspace is still finishing a local save. This view stays private to this tab instead of waiting indefinitely.',
+            ? 'assistantWorkspaceTransientBusy'
+            : 'assistantWorkspaceTransientFinishing',
       )
       setWorkspaceLocked(false)
       workspaceLockedRef.current = false
@@ -754,9 +762,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       workspaceClaimRef.current = null
       setManifestTabIds([])
       setWorkspacePersistence('transient')
-      setWorkspacePersistenceNotice(
-        'Encrypted chat metadata could not be saved durably. This workspace stays private to this tab to protect the saved copy.',
-      )
+      setWorkspacePersistenceNotice('assistantWorkspaceMetadataSaveFailed')
       await releaseWorkspaceClaim(claim)
     })
   }, [
@@ -909,7 +915,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
             setChatStorageStats(stats)
           } catch (error) {
             if (!cancelled && sharedStoreRef.current === store) {
-              setWorkspacePersistenceNotice(getAssistantChatStorageFailure(error).message)
+              setWorkspacePersistenceNotice({ code: getAssistantChatStorageFailure(error).code })
             }
           }
         }
@@ -973,15 +979,13 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         .then(() => {
           if (current()) {
             setWorkspacePersistenceNotice((notice) => {
-              return notice.startsWith('Automatic chat trash cleanup could not complete.') ? '' : notice
+              return typeof notice === 'object' && notice.duringCleanup ? undefined : notice
             })
           }
         })
         .catch((error: unknown) => {
           if (current()) {
-            setWorkspacePersistenceNotice(
-              `Automatic chat trash cleanup could not complete. ${getAssistantChatStorageFailure(error).message}`,
-            )
+            setWorkspacePersistenceNotice({ code: getAssistantChatStorageFailure(error).code, duringCleanup: true })
           }
         })
         .finally(() => {
@@ -1020,7 +1024,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           await sharedStore.trash(tabId)
         } catch (error) {
           if (sharedStoreRef.current === sharedStore && !workspaceLockedRef.current) {
-            setWorkspacePersistenceNotice(getAssistantChatStorageFailure(error).message)
+            setWorkspacePersistenceNotice({ code: getAssistantChatStorageFailure(error).code })
           }
           return false
         }
@@ -1173,7 +1177,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         return !!current()
       } catch (error) {
         if (current()) {
-          setWorkspacePersistenceNotice(getAssistantChatStorageFailure(error).message)
+          setWorkspacePersistenceNotice({ code: getAssistantChatStorageFailure(error).code })
         }
         return false
       } finally {
@@ -1212,9 +1216,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       seededChatIdsRef.current.add(tabId)
       void store.updateMetadata({ ...current, title, userRenamed: true }).catch(() => {
         if (sharedStoreRef.current === store && !workspaceLockedRef.current) {
-          setWorkspacePersistenceNotice(
-            'The chat title could not be saved. Try renaming it again when storage is available.',
-          )
+          setWorkspacePersistenceNotice('assistantWorkspaceRenameFailed')
         }
       })
     }
@@ -1519,7 +1521,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       {(workspacePersistence === 'transient' || workspacePersistenceNotice) &&
         loadedChatAccountScope === chatAccountScope && (
           <div className="border-warning bg-warning-faded text-text border-b px-3 py-2 text-xs">
-            {workspacePersistenceNotice || copy('assistantTransientWorkspace')}
+            {workspacePersistenceMessage(workspacePersistenceNotice, copy)}
             {application.sessions.getUser()?.uuid && !sharedReady && (
               <button
                 type="button"
@@ -1639,7 +1641,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                                 !current ||
                                 workspaceLockedRef.current
                               ) {
-                                throw new Error('Synced chat storage is unavailable.')
+                                throw new Error(getAssistantCopy('assistantStorageUnavailable'))
                               }
                               await sharedStore.checkpointComposer(tab.id, patch, current)
                               const canonical = await sharedStore.read()
@@ -1648,7 +1650,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                                 application.sessions.getUser()?.uuid !== accountScope ||
                                 workspaceLockedRef.current
                               ) {
-                                throw new Error('Synced chat storage is unavailable.')
+                                throw new Error(getAssistantCopy('assistantStorageUnavailable'))
                               }
                               seededChatIdsRef.current.add(tab.id)
                               return canonical.find((chat) => chat.tab.id === tab.id)
@@ -1660,7 +1662,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                                 application.sessions.getUser()?.uuid !== accountScope ||
                                 workspaceLockedRef.current
                               ) {
-                                throw new Error('Synced chat storage is unavailable.')
+                                throw new Error(getAssistantCopy('assistantStorageUnavailable'))
                               }
                               await sharedStore.removeMessage(tab.id, messageId)
                             },
@@ -1671,14 +1673,14 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                                 application.sessions.getUser()?.uuid !== accountScope ||
                                 workspaceLockedRef.current
                               ) {
-                                throw new Error('Synced chat storage is unavailable.')
+                                throw new Error(getAssistantCopy('assistantStorageUnavailable'))
                               }
                               await application.sync.sync({
                                 sourceDescription: 'Refresh Assistant chat before generation',
                               })
                               const latest = await sharedStore.read()
                               if (sharedStoreRef.current !== sharedStore || workspaceLockedRef.current) {
-                                throw new Error('Synced chat storage is unavailable.')
+                                throw new Error(getAssistantCopy('assistantStorageUnavailable'))
                               }
                               return latest.find((chat) => chat.tab.id === tab.id)
                             },
@@ -1692,7 +1694,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                                 !current ||
                                 workspaceLockedRef.current
                               ) {
-                                throw new Error('Synced chat storage is unavailable.')
+                                throw new Error(getAssistantCopy('assistantStorageUnavailable'))
                               }
                               if (
                                 !seededChatIdsRef.current.has(tab.id) &&
@@ -1713,7 +1715,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                                 application.sessions.getUser()?.uuid !== accountScope ||
                                 workspaceLockedRef.current
                               ) {
-                                throw new Error('Synced chat storage is unavailable.')
+                                throw new Error(getAssistantCopy('assistantStorageUnavailable'))
                               }
                               return canonical.find((chat) => chat.tab.id === tab.id)
                             },

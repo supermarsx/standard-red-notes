@@ -11,38 +11,36 @@ import { WebApplication } from '@/Application/WebApplication'
 import { PersistedAssistantMessage, sanitizeAssistantChatMessages } from './assistantChatHistory'
 import type { AssistantWorkTabKind, ChatTab } from './chatTabs'
 import { AssistantConversationMode, isAssistantConversationMode } from './conversationModes'
+import { getAssistantCopy, type AssistantCopy } from './assistantCopy'
 
 /** Closed diagnostics: never expose exception text, note contents or provider credentials. */
-export const ASSISTANT_CHAT_STORAGE_MESSAGES = {
-  QUOTA_EXCEEDED: 'Browser storage is full. Free some disk space, then retry saving this chat.',
-  STORAGE_UNAVAILABLE: 'Synced chats are unavailable until this account is loaded and unlocked.',
-  HISTORY_NOT_READY: 'Chat history is still loading. Wait for it to finish, then retry.',
-  HISTORY_INVALID: 'Chat checkpoint did not pass encrypted storage validation.',
-  SESSION_CHANGED: 'The account changed before this chat could be saved.',
-  OWNERSHIP_LOST: 'This chat no longer owns its save checkpoint. Retry after chat ownership is re-established.',
-  ATTACHMENT_LIMIT: 'The chat attachments exceed the supported encrypted storage limit.',
-  WRITE_FAILED: 'The chat checkpoint could not be saved. Your current messages remain in this tab.',
-  UNKNOWN_FAILURE: 'The chat checkpoint could not be completed. Your current messages remain in this tab.',
-  SYNC_FAILED:
-    'The encrypted chat checkpoint could not complete syncing. Your current messages remain in this tab. Check your connection and retry.',
-  READ_ONLY: 'This session cannot save synced chats.',
-  CHAT_TRASHED: 'This chat is in the trash. Restore it before continuing.',
-  CHAT_DELETED: 'This chat was deleted on another device.',
-  CHAT_LIMIT: 'The active chat limit has been reached. Move an older chat to Trash to free a slot.',
-  WRITER_LIMIT: 'This chat has reached its writer limit. Start a new chat to continue.',
-  RECORD_SIZE_LIMIT: 'This encrypted chat record is too large. Shorten the chat or start a new one.',
-  STORAGE_RECORD_LIMIT: 'Encrypted chat storage has reached its record limit. Purge older chats to free space.',
-  STORAGE_SIZE_LIMIT:
-    'Encrypted chat storage has reached its size limit. Purge older chats or shorten this chat to free space.',
-  STORAGE_BUDGET:
-    'The encrypted chat storage budget is full. Open History to inspect storage usage and permanently delete unwanted chats or clean deleted records.',
-  INVALID_CHAT: 'Invalid synced chat identity.',
-  WRITER_UNAVAILABLE: 'This browser cannot coordinate encrypted chat writers safely.',
-  CHECKPOINT_MISSING: 'The chat checkpoint disappeared before saving.',
-} as const
-export type AssistantChatStorageFailureCode = keyof typeof ASSISTANT_CHAT_STORAGE_MESSAGES
+const storageMessageKeys = {
+  QUOTA_EXCEEDED: 'assistantStorageQuota',
+  STORAGE_UNAVAILABLE: 'assistantStorageUnavailable',
+  HISTORY_NOT_READY: 'assistantSendHistoryLoading',
+  HISTORY_INVALID: 'assistantStorageHistoryInvalid',
+  SESSION_CHANGED: 'assistantStorageSessionChanged',
+  OWNERSHIP_LOST: 'assistantStorageOwnershipLost',
+  ATTACHMENT_LIMIT: 'assistantStorageAttachmentLimit',
+  WRITE_FAILED: 'assistantStorageWriteFailed',
+  UNKNOWN_FAILURE: 'assistantStorageUnknownFailure',
+  SYNC_FAILED: 'assistantStorageSyncFailed',
+  READ_ONLY: 'assistantStorageReadOnly',
+  CHAT_TRASHED: 'assistantStorageChatTrashed',
+  CHAT_DELETED: 'assistantSendChatDeleted',
+  CHAT_LIMIT: 'assistantStorageChatLimit',
+  WRITER_LIMIT: 'assistantStorageWriterLimit',
+  RECORD_SIZE_LIMIT: 'assistantStorageRecordSize',
+  STORAGE_RECORD_LIMIT: 'assistantStorageRecordLimit',
+  STORAGE_SIZE_LIMIT: 'assistantStorageSizeLimit',
+  STORAGE_BUDGET: 'assistantStorageBudget',
+  INVALID_CHAT: 'assistantStorageInvalidChat',
+  WRITER_UNAVAILABLE: 'assistantStorageWriterUnavailable',
+  CHECKPOINT_MISSING: 'assistantStorageCheckpointMissing',
+} as const satisfies Record<string, Parameters<AssistantCopy>[0]>
+export type AssistantChatStorageFailureCode = keyof typeof storageMessageKeys
 export const ASSISTANT_CHAT_STORAGE_FAILURE_CODES = Object.keys(
-  ASSISTANT_CHAT_STORAGE_MESSAGES,
+  storageMessageKeys,
 ) as readonly AssistantChatStorageFailureCode[]
 export const ASSISTANT_CHAT_STORAGE_FAILURE_STAGES = [
   'read',
@@ -66,15 +64,19 @@ export type AssistantChatStorageFailure = {
   cause?: AssistantChatStorageFailureCause
   code: AssistantChatStorageFailureCode
   stage: AssistantChatStorageFailureStage
-  message: string
 }
+
+export function assistantChatStorageMessage(code: AssistantChatStorageFailureCode, copy = getAssistantCopy): string {
+  return copy(storageMessageKeys[code])
+}
+
 export class AssistantChatStorageError extends Error {
   constructor(
     readonly code: AssistantChatStorageFailureCode,
     readonly stage: AssistantChatStorageFailureStage,
     readonly cause?: AssistantChatStorageFailureCause,
   ) {
-    super(ASSISTANT_CHAT_STORAGE_MESSAGES[code])
+    super(assistantChatStorageMessage(code))
     this.name = 'AssistantChatStorageError'
   }
 }
@@ -94,7 +96,7 @@ const isQuotaFailure = (error: unknown): boolean => storageCause(error) === 'quo
 export function getAssistantChatStorageFailure(error: unknown): AssistantChatStorageFailure {
   const known =
     error instanceof AssistantChatStorageError &&
-    Object.hasOwn(ASSISTANT_CHAT_STORAGE_MESSAGES, error.code) &&
+    Object.hasOwn(storageMessageKeys, error.code) &&
     ASSISTANT_CHAT_STORAGE_FAILURE_STAGES.includes(error.stage)
       ? error
       : new AssistantChatStorageError(
@@ -105,7 +107,6 @@ export function getAssistantChatStorageFailure(error: unknown): AssistantChatSto
   return {
     code: known.code,
     stage: known.stage,
-    message: ASSISTANT_CHAT_STORAGE_MESSAGES[known.code],
     ...(known.cause && ASSISTANT_CHAT_STORAGE_FAILURE_CAUSES.includes(known.cause) ? { cause: known.cause } : {}),
   }
 }

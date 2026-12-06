@@ -4,7 +4,7 @@ import Spinner from '@/Components/Spinner/Spinner'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
 import {
   AssistantChatStorageError,
-  getAssistantChatStorageFailure,
+  assistantChatStorageMessage,
   type AssistantChatStorageFailure,
   type AssistantSharedChatBinding,
 } from '@/Assistant/assistantSyncedChats'
@@ -357,8 +357,8 @@ function ConversationPanelImpl({
   const historyReadFailed = initialHistoryRead.status === 'error'
   const [historyFailure, setHistoryFailure] = useState<'read' | 'write' | null>(historyReadFailed ? 'read' : null)
   const historyDiagnosticSource = JSON.stringify([accountScope, tabId])
-  const [historyFailureDetail, setHistoryFailureDetail] = useState<ReturnType<typeof getAssistantChatStorageFailure>>()
-  const historyFailureDetailRef = useRef<ReturnType<typeof getAssistantChatStorageFailure> | undefined>(undefined)
+  const [historyFailureDetail, setHistoryFailureDetail] = useState<AssistantChatStorageFailure>()
+  const historyFailureDetailRef = useRef<AssistantChatStorageFailure | undefined>(undefined)
   const effectivePersistenceAllowed = persistenceAllowed && historyFailure !== 'read'
   const [messages, setMessages] = useState<UIMessage[]>(() =>
     hydrateAssistantHistory(initialHistoryRead.status === 'found' ? initialHistoryRead.messages : []),
@@ -1766,7 +1766,7 @@ function ConversationPanelImpl({
         if (!initiallyPersisted && isSessionCurrent() && !controller.signal.aborted) {
           restoreSubmission([pendingUserMessage.id, assistantId])
           const failure = historyFailureDetailRef.current
-          const detail = failure?.message ?? getAssistantCopy('assistantRetryStorage')
+          const detail = failure ? assistantChatStorageMessage(failure.code) : getAssistantCopy('assistantRetryStorage')
           const summary = getAssistantCopy('assistantSendHistoryWriteFailed', { detail })
           const text = failure ? `${summary} ${formatChatStorageDiagnostic(failure, getAssistantCopy)}` : summary
           setMessagesSynced((current) => [
@@ -2487,7 +2487,9 @@ function ConversationPanelImpl({
           {historyFailure === 'read'
             ? copy('assistantChatReadFailed')
             : copy('assistantChatWriteFailed', {
-                detail: historyFailureDetail?.message ?? copy('assistantRetryStorage'),
+                detail: historyFailureDetail
+                  ? assistantChatStorageMessage(historyFailureDetail.code, copy)
+                  : copy('assistantRetryStorage'),
               })}
           {historyFailureDetail && <span> {formatChatStorageDiagnostic(historyFailureDetail, copy)}</span>}
         </div>

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { SyncedChat } from '@/Assistant/assistantSyncedChats'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AssistantView from './AssistantView'
 import ConversationPanel from './ConversationPanel'
 
@@ -233,6 +234,8 @@ it('keeps untouched new drafts out of a full synced catalog and seeds history wi
 })
 
 it('keeps real existing-chat metadata failures visible and clears that warning only after a successful retry', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] })
   mockRows = [chat('existing', 'Saved message')]
   mockListeners.clear()
@@ -261,17 +264,23 @@ it('keeps real existing-chat metadata failures visible and clears that warning o
       await jest.advanceTimersByTimeAsync(600)
     })
     expect(container.textContent).toContain('Chat details could not be synced')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Não foi possível sincronizar os detalhes da conversa.')
+    await act(() => changeLanguage('ru'))
+    expect(container.textContent).toContain('Не удалось синхронизировать сведения о чате.')
+    expect(mockMetadata).toHaveBeenCalledTimes(1)
     mockMetadata.mockResolvedValue(undefined)
     await act(async () => {
       activeProps().onModeChange?.('agent')
       await jest.advanceTimersByTimeAsync(600)
     })
     expect(mockMetadata).toHaveBeenCalledTimes(2)
-    expect(container.textContent).not.toContain('Chat details could not be synced')
+    expect(container.textContent).not.toContain('Не удалось синхронизировать сведения о чате.')
   } finally {
     await act(async () => root.unmount())
     container.remove()
     jest.useRealTimers()
+    await changeLanguage('en-US')
   }
 })
 

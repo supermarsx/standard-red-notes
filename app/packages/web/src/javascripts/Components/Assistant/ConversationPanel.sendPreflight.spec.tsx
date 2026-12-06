@@ -645,7 +645,14 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       expect(container.querySelector('textarea')!.value).toBe('Keep this message')
       expect(runConversationMode).not.toHaveBeenCalled()
       expect(container.textContent).toContain('Сообщение не отправлено, поскольку не удалось сохранить')
+      expect(container.textContent).toContain('Не удалось синхронизировать зашифрованную точку сохранения.')
       expect(container.textContent).toContain('Диагностика: SYNC_FAILED (checkpoint / TypeError).')
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Não foi possível guardar o histórico da conversa.')
+      expect(container.textContent).toContain(
+        'Não foi possível concluir a sincronização do ponto de gravação encriptado.',
+      )
+      expect(container.textContent).toContain('Diagnóstico: SYNC_FAILED (checkpoint / TypeError).')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

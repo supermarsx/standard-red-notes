@@ -41,7 +41,7 @@ export function AssistantHistoryPanel({
   const [selected, setSelected] = useState<string[]>([])
   const [editing, setEditing] = useState<{ id: string; title: string }>()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(false)
   const busyRef = useRef(false)
   const ordered = useMemo(() => assistantTabsByActivity(visibleTabs), [visibleTabs])
   const tabIds = useMemo(() => new Set(visibleTabs.map((tab) => tab.id)), [visibleTabs])
@@ -54,13 +54,13 @@ export function AssistantHistoryPanel({
     }
     busyRef.current = true
     setBusy(true)
-    setError('')
+    setError(false)
     try {
       if (await action(ids)) {
         setSelected((previous) => previous.filter((id) => !ids.includes(id)))
       }
     } catch {
-      setError('The history action could not be completed. Retry after checking storage and your connection.')
+      setError(true)
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -191,7 +191,7 @@ export function AssistantHistoryPanel({
       </div>
       {error && (
         <p role="alert" className="text-danger mt-2 text-xs">
-          {error}
+          {copy('assistantWorkspaceHistoryActionFailed')}
         </p>
       )}
       <ul className="mt-3 space-y-2">

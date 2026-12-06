@@ -231,6 +231,48 @@ export default {
   assistantResearchBudgetDefaults:
     'Defaults: 600 sources and 90 minutes. Research may finish earlier when evidence is sufficient. Keep the tab open; Stop ends the run. These budgets apply to new runs on this browser. Provider usage limits still apply.',
   assistantDeepResearchUnavailable: 'Deep research is unavailable.',
+  assistantStorageQuota: 'Browser storage is full. Free some disk space, then retry saving this chat.',
+  assistantStorageUnavailable: 'Synced chats are unavailable until this account is loaded and unlocked.',
+  assistantStorageHistoryInvalid: 'Chat checkpoint did not pass encrypted storage validation.',
+  assistantStorageSessionChanged: 'The account changed before this chat could be saved.',
+  assistantStorageOwnershipLost:
+    'This chat no longer owns its save checkpoint. Retry after chat ownership is re-established.',
+  assistantStorageAttachmentLimit: 'The chat attachments exceed the supported encrypted storage limit.',
+  assistantStorageWriteFailed: 'The chat checkpoint could not be saved. Your current messages remain in this tab.',
+  assistantStorageUnknownFailure:
+    'The chat checkpoint could not be completed. Your current messages remain in this tab.',
+  assistantStorageSyncFailed:
+    'The encrypted chat checkpoint could not complete syncing. Your current messages remain in this tab. Check your connection and retry.',
+  assistantStorageReadOnly: 'This session cannot save synced chats.',
+  assistantStorageChatTrashed: 'This chat is in the trash. Restore it before continuing.',
+  assistantStorageChatLimit: 'The active chat limit has been reached. Move an older chat to Trash to free a slot.',
+  assistantStorageWriterLimit: 'This chat has reached its writer limit. Start a new chat to continue.',
+  assistantStorageRecordSize: 'This encrypted chat record is too large. Shorten the chat or start a new one.',
+  assistantStorageRecordLimit: 'Encrypted chat storage has reached its record limit. Purge older chats to free space.',
+  assistantStorageSizeLimit:
+    'Encrypted chat storage has reached its size limit. Purge older chats or shorten this chat to free space.',
+  assistantStorageBudget:
+    'The encrypted chat storage budget is full. Open History to inspect storage usage and permanently delete unwanted chats or clean deleted records.',
+  assistantStorageInvalidChat: 'Invalid synced chat identity.',
+  assistantStorageWriterUnavailable: 'This browser cannot coordinate encrypted chat writers safely.',
+  assistantStorageCheckpointMissing: 'The chat checkpoint disappeared before saving.',
+  assistantWorkspaceMetadataSyncFailed: 'Chat details could not be synced. Try again when storage is available.',
+  assistantWorkspaceRefreshFailed:
+    'Synced chats could not be refreshed. Your current conversation remains open; retry after storage is available.',
+  assistantWorkspaceImportIncomplete:
+    'Some older local chats could not be imported into synced history. Their existing local copies were kept.',
+  assistantWorkspaceStorageLocked:
+    'Encrypted synced chat storage is unavailable. Retry when this account is loaded and unlocked.',
+  assistantWorkspaceTransientBusy:
+    'Durable chat storage is unavailable or already owned by another live Assistant view. This workspace stays private to this tab.',
+  assistantWorkspaceTransientFinishing:
+    'A previous encrypted Assistant workspace is still finishing a local save. This view stays private to this tab instead of waiting indefinitely.',
+  assistantWorkspaceMetadataSaveFailed:
+    'Encrypted chat metadata could not be saved durably. This workspace stays private to this tab to protect the saved copy.',
+  assistantWorkspaceCleanupFailed: 'Automatic chat trash cleanup could not complete. {{detail}}',
+  assistantWorkspaceRenameFailed: 'The chat title could not be saved. Try renaming it again when storage is available.',
+  assistantWorkspaceHistoryActionFailed:
+    'The history action could not be completed. Retry after checking storage and your connection.',
   assistantSendAccountUnverified: 'The assistant could not verify the active account for this request.',
   assistantSendAccountSettingsUnavailable: 'The assistant could not isolate settings for the active account.',
   assistantSendEditorRequestExpired: 'That editor request expired when the signed-in account changed.',
