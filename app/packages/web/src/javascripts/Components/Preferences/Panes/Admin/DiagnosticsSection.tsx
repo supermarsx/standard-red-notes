@@ -5,19 +5,23 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { FindingCard, StatusChip } from './diagnosticsPresentation'
-import { diagnosticSectionTitle, diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
+import {
+  diagnosticReadingKeys,
+  diagnosticSectionTitle,
+  diagnosticVerdictCensus,
+  diagnosticVerdictKeys,
+  diagnosticVerdictMeaningKeys,
+  useDiagnosticUiCopy,
+  type DiagnosticUiCopy,
+} from './diagnosticsUiCopy'
 import {
   blockWorstVerdict,
   BLOCKS_OK,
-  describeVerdictCensus,
   isBlockEmpty,
   readingCensus,
   readingOf,
-  READING_MEANING,
-  READING_TAG,
   ROW_READINGS,
   verdictCensus,
-  VERDICT_MEANING,
   VERDICT_SEVERITY,
   VERDICTS,
   type DiagnosticBlock,
@@ -93,17 +97,18 @@ import {
  * those by index. A fifth cell would renumber them, and renumbering sixty
  * assertions to add a tag is how a test gets weakened on the way past.
  */
-const ReadingTag: FunctionComponent<{ reading: RowReading }> = ({ reading }) => {
+const ReadingTag: FunctionComponent<{ reading: RowReading; copy: DiagnosticUiCopy }> = ({ reading, copy }) => {
   if (reading === 'answered') {
     return null
   }
 
+  const { label, detail } = diagnosticReadingKeys[reading]
   return (
     <span
-      className="bg-contrast text-neutral mr-2 rounded px-1.5 py-0.5 align-middle text-[0.65rem] font-semibold tracking-wide uppercase"
-      title={READING_MEANING[reading]}
+      className="bg-contrast text-neutral me-2 rounded px-1.5 py-0.5 align-middle text-[0.65rem] font-semibold tracking-wide uppercase"
+      title={copy(detail)}
     >
-      {READING_TAG[reading]}
+      {copy(label)}
     </span>
   )
 }
@@ -127,7 +132,7 @@ export function blockOpensByDefault(block: DiagnosticBlock): boolean {
 }
 
 const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => {
-  const { copy } = useDiagnosticUiCopy()
+  const { copy, locale } = useDiagnosticUiCopy()
   const checkCopy = useDiagnosticCheckCopy()
   const worst = blockWorstVerdict(block)
   // The initial value is read ONCE, on mount. It must not be re-applied from the
@@ -167,23 +172,20 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
           <StatusChip verdict={worst} label={copy(diagnosticVerdictKeys[worst])} />
           {block.rows.length > 0 && (
             <span className="text-passive-0 text-xs" data-diagnostics-block-counts="true">
-              {describeVerdictCensus(verdicts)}
+              {diagnosticVerdictCensus(verdicts, copy, locale)}
             </span>
           )}
           {block.findings.length > 0 && (
-            <span className="text-xs font-semibold">{`${block.findings.length} finding(s)`}</span>
+            <span className="text-xs font-semibold">
+              {copy('adminDiagUiFindingCount', { count: block.findings.length.toLocaleString(locale) })}
+            </span>
           )}
         </span>
       </summary>
 
       <div className="text-passive-0 mt-1 text-sm">{block.description}</div>
 
-      {isBlockEmpty(block) && (
-        <div className="mt-2 text-sm">
-          {block.emptyNote ??
-            'Nothing was reported for this block, so no verdict is claimed. That is not the same as everything being fine.'}
-        </div>
-      )}
+      {isBlockEmpty(block) && <div className="mt-2 text-sm">{block.emptyNote ?? copy('adminDiagUiEmptyBlock')}</div>}
 
       {block.findings.length > 0 && (
         <ul className="mt-3 flex list-none flex-col gap-2">
@@ -206,7 +208,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
           index. Only how they are laid out changed, and the roles are spelled
           out because a row that is displayed as a grid loses its implicit one. */}
       {block.rows.length > 0 && (
-        <table className="mt-2 block w-full text-left text-sm" role="table">
+        <table className="mt-2 block w-full text-start text-sm" role="table">
           <tbody className="block" role="rowgroup">
             {block.rows.map((row) => (
               <tr
@@ -226,7 +228,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                   <StatusChip verdict={row.verdict} label={copy(diagnosticVerdictKeys[row.verdict])} />
                 </td>
                 <td role="cell" className="text-passive-0 col-span-3 break-words whitespace-normal">
-                  <ReadingTag reading={readingOf(row.value)} />
+                  <ReadingTag reading={readingOf(row.value)} copy={copy} />
                   {row.caveat !== undefined && <div className="text-text mb-1">{row.caveat}</div>}
                   {row.check === undefined
                     ? row.note
@@ -246,10 +248,8 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
 /**
  * The legend, printed once per section.
  *
- * Composed from the same exhaustive `Record`s the chips, the tags and the copyable
- * report read, so the screen and the paste cannot describe a status differently.
- * Every status is listed WITH its chip, so the legend is also the one place a
- * reader can see all seven shapes side by side.
+ * The legend and the rows use the same labels and explanations for readings.
+ * Every verdict appears with its status chip.
  */
 const StatusLegend: FunctionComponent = () => {
   const { copy } = useDiagnosticUiCopy()
@@ -262,23 +262,26 @@ const StatusLegend: FunctionComponent = () => {
           .map((verdict) => (
             <li key={verdict} className="flex flex-wrap items-center gap-2">
               <StatusChip verdict={verdict} label={copy(diagnosticVerdictKeys[verdict])} />
-              <span className="text-passive-0">{VERDICT_MEANING[verdict]}</span>
+              <span className="text-passive-0">{copy(diagnosticVerdictMeaningKeys[verdict])}</span>
             </li>
           ))}
       </ul>
-      <Text className="mt-2">
-        {`A value in the value column means ${READING_MEANING.answered}. `}
-        {ROW_READINGS.filter((reading) => reading !== 'answered')
-          .map((reading) => `“${READING_TAG[reading]}” means ${READING_MEANING[reading]}`)
-          .join('. ')}
-        {'. Blocks with something to act on are open; the rest are collapsed and nothing is omitted.'}
-      </Text>
+      <Text className="mt-2">{copy('adminDiagUiReadingAnswered')}</Text>
+      <dl className="text-passive-0 mt-1 flex flex-col gap-1 text-sm">
+        {Object.values(diagnosticReadingKeys).map(({ label, detail }) => (
+          <div key={label} className="flex flex-wrap gap-x-2">
+            <dt className="font-semibold">{copy(label)}</dt>
+            <dd>{copy(detail)}</dd>
+          </div>
+        ))}
+      </dl>
+      <Text className="mt-2">{copy('adminDiagUiCollapsedBlocks')}</Text>
     </details>
   )
 }
 
 const DiagnosticsSection: FunctionComponent<{ model: SectionModel }> = ({ model }) => {
-  const { copy } = useDiagnosticUiCopy()
+  const { copy, locale } = useDiagnosticUiCopy()
   return (
     <PreferencesSegment>
       <div data-diagnostics-section={model.id} className="flex flex-col">
@@ -286,17 +289,13 @@ const DiagnosticsSection: FunctionComponent<{ model: SectionModel }> = ({ model 
           <Subtitle>{diagnosticSectionTitle(model.id, copy)}</Subtitle>
           <StatusChip verdict={model.worstVerdict} label={copy(diagnosticVerdictKeys[model.worstVerdict])} />
           <span className="text-passive-0 text-xs" data-diagnostics-section-counts="true">
-            {describeVerdictCensus(model.counts)}
+            {diagnosticVerdictCensus(model.counts, copy, locale)}
           </span>
         </div>
         {model.headline !== undefined && (
           <Text className="mt-1">{`${copy(diagnosticVerdictKeys[model.headline.verdict])}: ${model.headline.title}`}</Text>
         )}
-        {model.blocks.length === 0 && (
-          <Text className="mt-2">
-            This section produced no blocks, which means nothing it reads was available. No verdict is claimed.
-          </Text>
-        )}
+        {model.blocks.length === 0 && <Text className="mt-2">{copy('adminDiagUiEmptySection')}</Text>}
         {model.blocks.length > 0 && <StatusLegend />}
         {model.blocks.map((block, index) => (
           <div key={block.heading}>

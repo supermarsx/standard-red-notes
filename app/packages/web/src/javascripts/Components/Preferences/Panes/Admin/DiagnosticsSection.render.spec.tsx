@@ -19,6 +19,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import DiagnosticsSection from './DiagnosticsSection'
 import {
@@ -125,6 +126,11 @@ const model = (): SectionModel =>
 
 let container: HTMLElement
 let root: Root
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -364,13 +370,16 @@ describe('DiagnosticsSection', () => {
       }),
     )
 
-    expect(text).toContain('not the same as everything being fine')
+    expect(text).toContain('Nothing was reported for this block, so no verdict is claimed.')
+    expect(container.querySelector('[data-diagnostics-block="Secure context"] summary')?.textContent).toContain(
+      'Unknown',
+    )
   })
 
   it('claims nothing for a section with no blocks at all', async () => {
     const text = await render(buildSectionModel({ id: 'account', blocks: [] }))
 
-    expect(text).toContain('no blocks')
+    expect(text).toContain('No readings were available for this section, so no verdict is claimed.')
     expect(chips()).toContain('Unknown')
     expect(chips()).not.toContain('OK')
   })
@@ -581,6 +590,37 @@ describe('DiagnosticsSection — the silences', () => {
     expect(text).toContain(READING_MEANING['not-applicable'])
     expect(text).toContain(READING_MEANING.unavailable)
     expect(text).toContain(READING_TAG.unanswered)
+  })
+
+  it('updates the visible counts, reading tags and legend when the language changes', async () => {
+    try {
+      await render(threeReadings())
+      const block = container.querySelector('[data-diagnostics-block="Readings"]')
+      const row = block?.querySelector('[data-diagnostics-reading="unanswered"]')
+      const legend = container.querySelector('[data-diagnostics-legend]')
+
+      expect(row?.querySelector('[title]')?.getAttribute('title')).toBe(READING_MEANING.unanswered)
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(block?.querySelector('[data-diagnostics-block-counts]')?.textContent).toContain('1 desconhecido')
+      expect(row?.querySelector('[title]')?.textContent).toBe('sem resposta')
+      expect(row?.querySelector('[title]')?.getAttribute('title')).toBe(
+        'esta versão pediu o valor e não recebeu resposta',
+      )
+      expect(legend?.textContent).toContain('a funcionar com limitações')
+
+      await act(() => changeLanguage('ar'))
+      expect(block?.querySelector('[data-diagnostics-block-counts]')?.textContent).toContain(
+        `غير معروف (${(1).toLocaleString('ar')})`,
+      )
+      expect(row?.querySelector('[title]')?.textContent).toBe('لا إجابة')
+      expect(legend?.textContent).toContain('يعمل مع قيود')
+      expect(block?.getAttribute('data-diagnostics-census')).toBe(
+        'answered=1,unanswered=1,untested=1,not-applicable=1,unavailable=2',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 

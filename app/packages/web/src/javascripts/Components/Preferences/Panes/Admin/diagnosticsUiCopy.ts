@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
-import type { SectionId, Verdict } from './diagnosticsSections'
+import { VERDICT_SEVERITY, VERDICTS, type RowReading, type SectionId, type Verdict } from './diagnosticsSections'
 
 export type DiagnosticUiKey = keyof typeof englishDiagnosticsUi
 type DiagnosticUiValues = Record<string, string>
@@ -42,3 +42,35 @@ export const diagnosticVerdictKeys = {
   'not-applicable': 'adminDiagUiStatusNa',
   informational: 'adminDiagUiStatusInfo',
 } as const satisfies Record<Verdict, DiagnosticUiKey>
+
+export const diagnosticVerdictMeaningKeys = {
+  healthy: 'adminDiagUiMeaningOk',
+  degraded: 'adminDiagUiMeaningDegraded',
+  broken: 'adminDiagUiMeaningBroken',
+  undetermined: 'adminDiagUiMeaningUnknown',
+  untested: 'adminDiagUiMeaningUntested',
+  'not-applicable': 'adminDiagUiMeaningNa',
+  informational: 'adminDiagUiMeaningInfo',
+} as const satisfies Record<Verdict, DiagnosticUiKey>
+
+export const diagnosticReadingKeys = {
+  unanswered: { label: 'adminDiagUiReadingNoAnswer', detail: 'adminDiagUiReadingNoAnswerDetail' },
+  untested: { label: 'adminDiagUiReadingUntested', detail: 'adminDiagUiReadingUntestedDetail' },
+  'not-applicable': { label: 'adminDiagUiReadingNothing', detail: 'adminDiagUiReadingNothingDetail' },
+  unavailable: { label: 'adminDiagUiReadingUnavailable', detail: 'adminDiagUiReadingUnavailableDetail' },
+} as const satisfies Record<Exclude<RowReading, 'answered'>, { label: DiagnosticUiKey; detail: DiagnosticUiKey }>
+
+const verdictsBySeverity = [...VERDICTS].sort((left, right) => VERDICT_SEVERITY[right] - VERDICT_SEVERITY[left])
+
+export function diagnosticVerdictCensus(census: Record<Verdict, number>, copy: DiagnosticUiCopy, locale?: string) {
+  const parts = verdictsBySeverity
+    .filter((verdict) => census[verdict] > 0)
+    .map((verdict) => {
+      const label = copy(diagnosticVerdictKeys[verdict])
+      return copy('adminDiagUiCountByStatus', {
+        count: census[verdict].toLocaleString(locale),
+        status: verdict === 'healthy' ? label : label.toLocaleLowerCase(locale),
+      })
+    })
+  return parts.length === 0 ? copy('adminDiagUiNoRows') : parts.join(' · ')
+}

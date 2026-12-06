@@ -7,6 +7,7 @@ import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import {
+  diagnosticVerdictCensus,
   diagnosticVerdictKeys,
   diagnosticSectionTitle,
   englishDiagnosticText,
@@ -74,7 +75,6 @@ import {
 } from './diagnosticChecks'
 import {
   BLOCKS_OK,
-  describeVerdictCensus,
   safeConstant,
   safeCount,
   safeTokens,
@@ -2317,7 +2317,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                 </div>
                 <div className="text-passive-0 min-w-0 flex-1 basis-64">
                   <div className="text-xs" data-diagnostics-router-cell="counts">
-                    {describeVerdictCensus(model.counts)}
+                    {diagnosticVerdictCensus(model.counts, ui, locale)}
                   </div>
                   <div data-diagnostics-router-cell="reason">{sectionReason(model)}</div>
                 </div>
