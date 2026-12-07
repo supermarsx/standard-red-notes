@@ -3749,7 +3749,13 @@
     "uploadOneFile": "Dosya yükle",
     "noFilesMatchQuery": "“{{query}}” ile eşleşen dosya yok.",
     "fileTypeByExtension": "{{extension}} dosyası",
-    "fileTypeUnknown": "Bilinmeyen tür"
+    "fileTypeUnknown": "Bilinmeyen tür",
+    "contentTableColumnName": "Ad",
+    "contentTableColumnUploadDate": "Yükleme tarihi",
+    "contentTableColumnSize": "Boyut",
+    "contentTableColumnAttachedTo": "Bağlı olduğu öğeler",
+    "contentTableMoreLinks_one": "ve {{count, number}} tane daha…",
+    "contentTableMoreLinks_other": "ve {{count, number}} tane daha…"
   },
   "auth": {
     "emailConfirmTitle": "E-posta doğrulama",

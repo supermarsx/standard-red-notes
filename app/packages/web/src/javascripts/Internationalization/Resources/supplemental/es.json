@@ -3783,7 +3783,14 @@
     "uploadOneFile": "Subir archivo",
     "noFilesMatchQuery": "Ningún archivo coincide con «{{query}}».",
     "fileTypeByExtension": "Archivo {{extension}}",
-    "fileTypeUnknown": "Tipo desconocido"
+    "fileTypeUnknown": "Tipo desconocido",
+    "contentTableColumnName": "Nombre",
+    "contentTableColumnUploadDate": "Fecha de subida",
+    "contentTableColumnSize": "Tamaño",
+    "contentTableColumnAttachedTo": "Vinculado a",
+    "contentTableMoreLinks_one": "y {{count, number}} más…",
+    "contentTableMoreLinks_many": "y {{count, number}} más…",
+    "contentTableMoreLinks_other": "y {{count, number}} más…"
   },
   "auth": {
     "emailConfirmTitle": "Confirmación del correo electrónico",

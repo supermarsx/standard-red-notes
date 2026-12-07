@@ -9,6 +9,7 @@ import fileTopics from './fileTopics'
 import inlineAttachmentPreview from './inlineAttachmentPreview'
 import attachmentList from './attachmentList'
 import attachmentUpload from './attachmentUpload'
+import contentTable from './contentTable'
 
 const files = {
   ...filesLabels,
@@ -16,6 +17,7 @@ const files = {
   ...inlineAttachmentPreview,
   ...attachmentList,
   ...attachmentUpload,
+  ...contentTable,
   ...cameraCapture,
   searchAttachmentContents: 'Search file contents',
   attachmentSearchQuery: 'Text to find',

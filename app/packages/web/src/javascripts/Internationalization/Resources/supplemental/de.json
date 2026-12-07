@@ -3749,7 +3749,13 @@
     "uploadOneFile": "Datei hochladen",
     "noFilesMatchQuery": "Keine Dateien entsprechen „{{query}}“.",
     "fileTypeByExtension": "{{extension}}-Datei",
-    "fileTypeUnknown": "Unbekannter Typ"
+    "fileTypeUnknown": "Unbekannter Typ",
+    "contentTableColumnName": "Name",
+    "contentTableColumnUploadDate": "Hochgeladen am",
+    "contentTableColumnSize": "Größe",
+    "contentTableColumnAttachedTo": "Verknüpft mit",
+    "contentTableMoreLinks_one": "und {{count, number}} weiteres…",
+    "contentTableMoreLinks_other": "und {{count, number}} weitere…"
   },
   "auth": {
     "emailConfirmTitle": "E-Mail-Bestätigung",

@@ -3817,7 +3817,15 @@
     "uploadOneFile": "Завантажити файл",
     "noFilesMatchQuery": "За запитом «{{query}}» файлів не знайдено.",
     "fileTypeByExtension": "Файл {{extension}}",
-    "fileTypeUnknown": "Невідомий тип"
+    "fileTypeUnknown": "Невідомий тип",
+    "contentTableColumnName": "Назва",
+    "contentTableColumnUploadDate": "Дата завантаження",
+    "contentTableColumnSize": "Розмір",
+    "contentTableColumnAttachedTo": "Пов’язано з",
+    "contentTableMoreLinks_one": "і ще {{count, number}}…",
+    "contentTableMoreLinks_few": "і ще {{count, number}}…",
+    "contentTableMoreLinks_many": "і ще {{count, number}}…",
+    "contentTableMoreLinks_other": "і ще {{count, number}}…"
   },
   "auth": {
     "emailConfirmTitle": "Підтвердження електронної пошти",

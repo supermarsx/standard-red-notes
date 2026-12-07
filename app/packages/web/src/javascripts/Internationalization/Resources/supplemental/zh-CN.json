@@ -4151,7 +4151,13 @@
     "uploadOneFile": "上传文件",
     "noFilesMatchQuery": "没有与“{{query}}”匹配的文件。",
     "fileTypeByExtension": "{{extension}} 文件",
-    "fileTypeUnknown": "未知类型"
+    "fileTypeUnknown": "未知类型",
+    "contentTableColumnName": "名称",
+    "contentTableColumnUploadDate": "上传日期",
+    "contentTableColumnSize": "大小",
+    "contentTableColumnAttachedTo": "关联到",
+    "contentTableMoreLinks_one": "及另外 {{count, number}} 项…",
+    "contentTableMoreLinks_other": "及另外 {{count, number}} 项…"
   },
   "search": {
     "placeholder": "搜索...",

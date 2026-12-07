@@ -4221,7 +4221,15 @@
     "uploadOneFile": "Загрузить файл",
     "noFilesMatchQuery": "Нет файлов по запросу «{{query}}».",
     "fileTypeByExtension": "Файл {{extension}}",
-    "fileTypeUnknown": "Неизвестный тип"
+    "fileTypeUnknown": "Неизвестный тип",
+    "contentTableColumnName": "Название",
+    "contentTableColumnUploadDate": "Дата загрузки",
+    "contentTableColumnSize": "Размер",
+    "contentTableColumnAttachedTo": "Связано с",
+    "contentTableMoreLinks_one": "и ещё {{count, number}}…",
+    "contentTableMoreLinks_few": "и ещё {{count, number}}…",
+    "contentTableMoreLinks_many": "и ещё {{count, number}}…",
+    "contentTableMoreLinks_other": "и ещё {{count, number}}…"
   },
   "search": {
     "placeholder": "Искать...",

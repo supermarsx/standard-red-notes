@@ -70,6 +70,7 @@ import fileTopics from './pt-PT/fileTopics'
 import inlineAttachmentPreview from './pt-PT/inlineAttachmentPreview'
 import attachmentList from './pt-PT/attachmentList'
 import attachmentUpload from './pt-PT/attachmentUpload'
+import contentTable from './pt-PT/contentTable'
 import cameraCapture from './pt-PT/cameraCapture'
 import checklistTotals from './pt-PT/checklistTotals'
 import accordion from './pt-PT/accordion'
@@ -1685,6 +1686,7 @@ const ptPT: LocaleResource = {
     ...inlineAttachmentPreview,
     ...attachmentList,
     ...attachmentUpload,
+    ...contentTable,
     ...cameraCapture,
     searchAttachmentContents: 'Pesquisar conteúdo de ficheiros',
     attachmentSearchQuery: 'Texto a procurar',

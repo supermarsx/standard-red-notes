@@ -3645,7 +3645,14 @@
     "uploadOneFile": "Enviar arquivo",
     "noFilesMatchQuery": "Nenhum arquivo corresponde a “{{query}}”.",
     "fileTypeByExtension": "Arquivo {{extension}}",
-    "fileTypeUnknown": "Tipo desconhecido"
+    "fileTypeUnknown": "Tipo desconhecido",
+    "contentTableColumnName": "Nome",
+    "contentTableColumnUploadDate": "Data de envio",
+    "contentTableColumnSize": "Tamanho",
+    "contentTableColumnAttachedTo": "Vinculado a",
+    "contentTableMoreLinks_one": "e mais {{count, number}}…",
+    "contentTableMoreLinks_many": "e mais {{count, number}}…",
+    "contentTableMoreLinks_other": "e mais {{count, number}}…"
   },
   "auth": {
     "emailConfirmTitle": "Confirmação de e-mail",

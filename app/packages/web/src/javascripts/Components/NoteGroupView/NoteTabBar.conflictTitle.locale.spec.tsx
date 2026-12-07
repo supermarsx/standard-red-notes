@@ -1,0 +1,84 @@
+/** @jest-environment jsdom */
+
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { WebApplication } from '@/Application/WebApplication'
+import type { ViewTab } from '@/Controllers/PaneController/ViewTab'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import NoteTabBar from './NoteTabBar'
+
+jest.mock('../Icon/Icon', () => () => null)
+jest.mock('../Popover/Popover', () => () => null)
+jest.mock('./PaneLayoutMenu', () => () => null)
+jest.mock('@/View/editorBehavior', () => ({ useEditorBehavior: () => ({ hideSingleTab: false }) }))
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const conflictTab = (noteUuid: string, title: string): ViewTab => ({
+  id: `conflict:${noteUuid}`,
+  kind: 'conflict',
+  noteUuid,
+  title,
+  icon: 'merge',
+})
+
+it('never shows a stored English conflict placeholder as a tab title', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const notes: Record<string, { title: string }> = { titled: { title: 'Budget' }, untitled: { title: '' } }
+  const application = {
+    items: { findItem: (uuid: string) => notes[uuid] },
+  } as unknown as WebApplication
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const noop = () => undefined
+  const tabLabels = () =>
+    Array.from(container.querySelectorAll('[role="tab"]')).map((tab) => tab.getAttribute('aria-label'))
+
+  try {
+    act(() => {
+      root.render(
+        <NoteTabBar
+          application={application}
+          controllers={[]}
+          onSelect={noop}
+          onClose={noop}
+          viewTabs={[
+            // Restored after a restart (workspace state writes 'Conflicts').
+            conflictTab('titled', 'Conflicts'),
+            // Opened from an untitled note by an older build.
+            conflictTab('untitled', 'Conflict'),
+            // A real stored name is kept as it is.
+            conflictTab('other', 'Imported comparison'),
+          ]}
+          onSelectViewTab={noop}
+          onCloseViewTab={noop}
+          onToggleSplit={noop}
+          isSplit={false}
+          canSplit={false}
+          onCloseTab={noop}
+          onCloseOtherTabs={noop}
+          onCloseTabsToRight={noop}
+          onCloseAllTabs={noop}
+        />,
+      )
+    })
+    expect(tabLabels()).toEqual(['Budget', 'Sync conflict', 'Imported comparison'])
+
+    await act(() => changeLanguage('pt-PT'))
+    const [budget, untitled, imported] = tabLabels()
+    expect(budget).toBe('Budget')
+    expect(untitled).not.toBe('Sync conflict')
+    expect(untitled).not.toMatch(/^Conflicts?$/)
+    expect(imported).toBe('Imported comparison')
+
+    await act(() => changeLanguage('de'))
+    expect(tabLabels()[1]).not.toBe(untitled)
+    expect(tabLabels()[1]).not.toMatch(/^(Sync conflict|Conflicts?)$/)
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})

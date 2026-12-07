@@ -3750,7 +3750,13 @@
     "uploadOneFile": "ファイルをアップロード",
     "noFilesMatchQuery": "「{{query}}」に一致するファイルはありません。",
     "fileTypeByExtension": "{{extension}} ファイル",
-    "fileTypeUnknown": "種類不明"
+    "fileTypeUnknown": "種類不明",
+    "contentTableColumnName": "名前",
+    "contentTableColumnUploadDate": "アップロード日",
+    "contentTableColumnSize": "サイズ",
+    "contentTableColumnAttachedTo": "リンク先",
+    "contentTableMoreLinks_one": "他 {{count, number}} 件…",
+    "contentTableMoreLinks_other": "他 {{count, number}} 件…"
   },
   "auth": {
     "emailConfirmTitle": "メールアドレスの確認",

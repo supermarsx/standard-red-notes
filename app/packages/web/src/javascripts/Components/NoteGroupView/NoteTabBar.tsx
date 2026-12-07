@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, useRef, useState, useEffect } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
+import type { SNNote } from '@standardnotes/snjs'
 import { useEditorBehavior } from '@/View/editorBehavior'
 import { classNames } from '@standardnotes/utils'
 import Icon from '../Icon/Icon'
@@ -13,6 +14,13 @@ import MenuItem from '../Menu/MenuItem'
 import MenuItemSeparator from '../Menu/MenuItemSeparator'
 import { resolveTabLabel, TabCustomNames } from '@/Tabs/tabCustomNames'
 import PaneLayoutMenu, { PaneLayoutOptions } from './PaneLayoutMenu'
+
+/**
+ * English placeholders older builds stored as a conflict tab's title: NoteView used
+ * 'Conflict' for an untitled note and workspace restore writes 'Conflicts'. They are
+ * never shown; the tab falls back to the note's live title or a translated label.
+ */
+const STORED_CONFLICT_TITLE_FALLBACKS = new Set(['Conflict', 'Conflicts'])
 
 type Controller = NoteViewController | FileViewController
 
@@ -159,6 +167,13 @@ const NoteTabBar: FunctionComponent<Props> = ({
 }) => {
   const { t } = useTranslation('settings')
   const titleForController = (controller: Controller) => controller.item?.title?.trim() || t('sharing:untitled')
+  const conflictTabTitle = (tab: Extract<ViewTab, { kind: 'conflict' }>) => {
+    const stored = tab.title.trim()
+    if (stored && !STORED_CONFLICT_TITLE_FALLBACKS.has(stored)) {
+      return stored
+    }
+    return application?.items.findItem<SNNote>(tab.noteUuid)?.title?.trim() || t('conflictToastTitle')
+  }
   const { hideSingleTab } = useEditorBehavior(application)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const tabStrip = useRef<HTMLDivElement>(null)
@@ -283,7 +298,9 @@ const NoteTabBar: FunctionComponent<Props> = ({
               ? t('newTab')
               : tab.kind === 'settings'
                 ? t('preferences:title')
-                : tab.title
+                : tab.kind === 'conflict'
+                  ? conflictTabTitle(tab)
+                  : tab.title
           return (
             <div
               key={tab.id}

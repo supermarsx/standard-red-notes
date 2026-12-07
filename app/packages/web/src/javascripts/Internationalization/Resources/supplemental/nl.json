@@ -3749,7 +3749,13 @@
     "uploadOneFile": "Bestand uploaden",
     "noFilesMatchQuery": "Geen bestanden komen overeen met ‘{{query}}’.",
     "fileTypeByExtension": "{{extension}}-bestand",
-    "fileTypeUnknown": "Onbekend type"
+    "fileTypeUnknown": "Onbekend type",
+    "contentTableColumnName": "Naam",
+    "contentTableColumnUploadDate": "Uploaddatum",
+    "contentTableColumnSize": "Grootte",
+    "contentTableColumnAttachedTo": "Gekoppeld aan",
+    "contentTableMoreLinks_one": "en nog {{count, number}}…",
+    "contentTableMoreLinks_other": "en nog {{count, number}}…"
   },
   "auth": {
     "emailConfirmTitle": "E-mailbevestiging",

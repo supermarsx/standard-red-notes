@@ -1567,9 +1567,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                   primary
                   colorStyle="warning"
                   small
-                  onClick={() =>
-                    this.application.paneController.openConflictTab(this.note.uuid, this.note.title || 'Conflict')
-                  }
+                  onClick={() => this.application.paneController.openConflictTab(this.note.uuid, this.note.title)}
                 >
                   <Icon type="merge" size="small" className="mr-2" />
                   {this.state.conflictedNotes.length}{' '}

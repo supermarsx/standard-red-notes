@@ -3880,7 +3880,17 @@
     "uploadOneFile": "رفع ملف",
     "noFilesMatchQuery": "لا توجد ملفات تطابق «{{query}}».",
     "fileTypeByExtension": "ملف {{extension}}",
-    "fileTypeUnknown": "نوع غير معروف"
+    "fileTypeUnknown": "نوع غير معروف",
+    "contentTableColumnName": "الاسم",
+    "contentTableColumnUploadDate": "تاريخ الرفع",
+    "contentTableColumnSize": "الحجم",
+    "contentTableColumnAttachedTo": "مرتبط بـ",
+    "contentTableMoreLinks_zero": "و{{count, number}} أخرى…",
+    "contentTableMoreLinks_one": "و{{count, number}} آخر…",
+    "contentTableMoreLinks_two": "و{{count, number}} آخران…",
+    "contentTableMoreLinks_few": "و{{count, number}} أخرى…",
+    "contentTableMoreLinks_many": "و{{count, number}} أخرى…",
+    "contentTableMoreLinks_other": "و{{count, number}} أخرى…"
   },
   "auth": {
     "emailConfirmTitle": "تأكيد البريد الإلكتروني",

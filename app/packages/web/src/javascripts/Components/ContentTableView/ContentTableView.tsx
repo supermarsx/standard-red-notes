@@ -173,6 +173,7 @@ const ItemNameCell = ({ item, hideIcon }: { item: DecryptedItemInterface; hideIc
 }
 
 const AttachedToCell = ({ item }: { item: DecryptedItemInterface }) => {
+  const { t } = useTranslation('files')
   const { notesLinkedToItem, notesLinkingToItem, filesLinkedToItem, filesLinkingToItem, tagsLinkedToItem } =
     useItemLinks(item)
   const application = useApplication()
@@ -199,7 +200,7 @@ const AttachedToCell = ({ item }: { item: DecryptedItemInterface }) => {
         }}
         isBidirectional={false}
       />
-      {allLinks.length - 1 >= 1 && <span>and {allLinks.length - 1} more...</span>}
+      {allLinks.length - 1 >= 1 && <span>{t('contentTableMoreLinks', { count: allLinks.length - 1 })}</span>}
     </div>
   )
 }
@@ -210,6 +211,7 @@ type Props = {
 }
 
 const ContentTableView = ({ application, items }: Props) => {
+  const { t } = useTranslation('files')
   const listHasFiles = items.some((item) => item instanceof FileItem)
 
   const { sortBy: rawSortBy, sortDirection } = application.itemListController.displayOptions
@@ -255,12 +257,12 @@ const ContentTableView = ({ application, items }: Props) => {
   const columnDefs: TableColumn<DecryptedItemInterface>[] = useMemo(
     () => [
       {
-        name: 'Name',
+        name: t('contentTableColumnName'),
         sortBy: 'title',
         cell: (item) => <ItemNameCell item={item} hideIcon={hideIcon} />,
       },
       {
-        name: 'Upload date',
+        name: t('contentTableColumnUploadDate'),
         sortBy: 'created_at',
         cell: (item) => {
           return formatDateForContextMenu(item.created_at)
@@ -268,7 +270,7 @@ const ContentTableView = ({ application, items }: Props) => {
         hidden: isSmallBreakpoint || hideDate,
       },
       {
-        name: 'Size',
+        name: t('contentTableColumnSize'),
         sortBy: 'decryptedSize',
         cell: (item) => {
           return item instanceof FileItem ? formatSizeToReadableString(item.decryptedSize) : null
@@ -276,12 +278,12 @@ const ContentTableView = ({ application, items }: Props) => {
         hidden: isSmallBreakpoint || !listHasFiles,
       },
       {
-        name: 'Attached to',
+        name: t('contentTableColumnAttachedTo'),
         hidden: isSmallBreakpoint || isMediumBreakpoint || isLargeBreakpoint || hideTags,
         cell: (item) => <AttachedToCell item={item} />,
       },
     ],
-    [hideDate, hideIcon, hideTags, isLargeBreakpoint, isMediumBreakpoint, isSmallBreakpoint, listHasFiles],
+    [hideDate, hideIcon, hideTags, isLargeBreakpoint, isMediumBreakpoint, isSmallBreakpoint, listHasFiles, t],
   )
 
   const getRowId = useCallback((item: DecryptedItemInterface) => item.uuid, [])

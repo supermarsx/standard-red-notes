@@ -3783,7 +3783,14 @@
     "uploadOneFile": "Carica file",
     "noFilesMatchQuery": "Nessun file corrisponde a «{{query}}».",
     "fileTypeByExtension": "File {{extension}}",
-    "fileTypeUnknown": "Tipo sconosciuto"
+    "fileTypeUnknown": "Tipo sconosciuto",
+    "contentTableColumnName": "Nome",
+    "contentTableColumnUploadDate": "Data di caricamento",
+    "contentTableColumnSize": "Dimensione",
+    "contentTableColumnAttachedTo": "Collegato a",
+    "contentTableMoreLinks_one": "e {{count, number}} altro…",
+    "contentTableMoreLinks_many": "e altri {{count, number}}…",
+    "contentTableMoreLinks_other": "e altri {{count, number}}…"
   },
   "auth": {
     "emailConfirmTitle": "Conferma dell’indirizzo email",

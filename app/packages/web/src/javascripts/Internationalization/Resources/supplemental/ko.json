@@ -4151,7 +4151,13 @@
     "uploadOneFile": "파일 업로드",
     "noFilesMatchQuery": "‘{{query}}’와 일치하는 파일이 없습니다.",
     "fileTypeByExtension": "{{extension}} 파일",
-    "fileTypeUnknown": "알 수 없는 유형"
+    "fileTypeUnknown": "알 수 없는 유형",
+    "contentTableColumnName": "이름",
+    "contentTableColumnUploadDate": "업로드 날짜",
+    "contentTableColumnSize": "크기",
+    "contentTableColumnAttachedTo": "연결 대상",
+    "contentTableMoreLinks_one": "외 {{count, number}}개…",
+    "contentTableMoreLinks_other": "외 {{count, number}}개…"
   },
   "search": {
     "placeholder": "검색...",

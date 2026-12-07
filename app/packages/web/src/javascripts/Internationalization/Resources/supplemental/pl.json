@@ -3817,7 +3817,15 @@
     "uploadOneFile": "Prześlij plik",
     "noFilesMatchQuery": "Brak plików pasujących do „{{query}}”.",
     "fileTypeByExtension": "Plik {{extension}}",
-    "fileTypeUnknown": "Nieznany typ"
+    "fileTypeUnknown": "Nieznany typ",
+    "contentTableColumnName": "Nazwa",
+    "contentTableColumnUploadDate": "Data przesłania",
+    "contentTableColumnSize": "Rozmiar",
+    "contentTableColumnAttachedTo": "Powiązano z",
+    "contentTableMoreLinks_one": "i jeszcze {{count, number}}…",
+    "contentTableMoreLinks_few": "i jeszcze {{count, number}}…",
+    "contentTableMoreLinks_many": "i jeszcze {{count, number}}…",
+    "contentTableMoreLinks_other": "i jeszcze {{count, number}}…"
   },
   "auth": {
     "emailConfirmTitle": "Potwierdzenie adresu e-mail",
