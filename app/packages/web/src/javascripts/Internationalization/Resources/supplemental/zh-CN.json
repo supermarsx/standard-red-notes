@@ -8505,6 +8505,7 @@
     "survivorSwitchCreateTitle": "创建不活跃时共享",
     "survivorSwitchScope": "共享内容",
     "survivorSwitchWholeAccount": "整个账户（笔记数：{{count, number}}）",
+    "survivorSwitchAllNotesTitle": "所有笔记",
     "survivorSwitchRecipient": "收件人电子邮件地址",
     "survivorSwitchIntervalInput": "活动确认间隔（天）",
     "survivorSwitchMessage": "给收件人的消息（可选）",

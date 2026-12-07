@@ -7962,6 +7962,7 @@
     "survivorSwitchCreateTitle": "Verzenden bij inactiviteit instellen",
     "survivorSwitchScope": "Wat wil je delen?",
     "survivorSwitchWholeAccount": "Hele account (notities: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "Alle notities",
     "survivorSwitchRecipient": "E-mailadres van de ontvanger",
     "survivorSwitchIntervalInput": "Interval voor activiteitsbevestiging (dagen)",
     "survivorSwitchMessage": "Bericht aan de ontvanger (optioneel)",

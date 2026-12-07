@@ -8005,6 +8005,7 @@
     "survivorSwitchCreateTitle": "Crea un invio in caso di inattività",
     "survivorSwitchScope": "Cosa condividere",
     "survivorSwitchWholeAccount": "Intero account (note: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "Tutte le note",
     "survivorSwitchRecipient": "Email del destinatario",
     "survivorSwitchIntervalInput": "Intervallo di conferma dell’attività (giorni)",
     "survivorSwitchMessage": "Messaggio per il destinatario (facoltativo)",

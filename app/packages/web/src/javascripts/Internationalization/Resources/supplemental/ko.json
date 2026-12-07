@@ -8505,6 +8505,7 @@
     "survivorSwitchCreateTitle": "비활성 시 공유 만들기",
     "survivorSwitchScope": "공유할 내용",
     "survivorSwitchWholeAccount": "전체 계정(노트 {{count, number}}개)",
+    "survivorSwitchAllNotesTitle": "모든 노트",
     "survivorSwitchRecipient": "받는 사람의 이메일 주소",
     "survivorSwitchIntervalInput": "활동 확인 주기(일)",
     "survivorSwitchMessage": "받는 사람에게 보낼 메시지(선택 사항)",

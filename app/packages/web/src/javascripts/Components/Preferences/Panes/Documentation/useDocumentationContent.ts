@@ -36,7 +36,8 @@ export function useDocumentationContent(language: string) {
   const translations = catalogCache.get(code) ?? (catalog?.code === code ? catalog.translations : undefined)
 
   useEffect(() => {
-    if (code.startsWith('en') || catalogCache.has(code)) {
+    // en-US is the bundled source; en-GB loads a catalog with UK spelling and wording (Bin, organise).
+    if (code === 'en-US' || catalogCache.has(code)) {
       return
     }
 

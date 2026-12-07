@@ -7965,6 +7965,7 @@
     "survivorSwitchCreateTitle": "無操作時の共有を作成",
     "survivorSwitchScope": "共有する内容",
     "survivorSwitchWholeAccount": "アカウント全体（ノート数：{{count, number}}）",
+    "survivorSwitchAllNotesTitle": "すべてのノート",
     "survivorSwitchRecipient": "受信者のメールアドレス",
     "survivorSwitchIntervalInput": "利用状況を確認する間隔（日）",
     "survivorSwitchMessage": "受信者へのメッセージ（任意）",

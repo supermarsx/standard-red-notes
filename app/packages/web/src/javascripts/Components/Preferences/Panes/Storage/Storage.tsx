@@ -65,6 +65,20 @@ const capBytesToCustomParts = (bytes: number): { amount: string; unit: CapUnit }
   return { amount: String(Math.max(1, Math.round(bytes / BYTES_PER_MB))), unit: 'MB' }
 }
 
+/** The locale's short unit symbol for the custom-cap unit picker (MB → "Mo" in French, "МБ" in Russian). */
+const capUnitLabel = (unit: CapUnit, locale: string | undefined): string => {
+  try {
+    const parts = new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: unit === 'GB' ? 'gigabyte' : 'megabyte',
+      unitDisplay: 'short',
+    }).formatToParts(1)
+    return parts.find((part) => part.type === 'unit')?.value ?? unit
+  } catch {
+    return unit
+  }
+}
+
 /** Custom inputs → byte cap; undefined when the amount isn't a usable positive number. */
 const encodeCustomCap = (amount: string, unit: CapUnit): number | undefined => {
   const parsed = Number(amount)
@@ -434,8 +448,8 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                     applyCustomCap(customCapAmount, unit)
                   }}
                 >
-                  <option value="MB">MB</option>
-                  <option value="GB">GB</option>
+                  <option value="MB">{capUnitLabel('MB', locale)}</option>
+                  <option value="GB">{capUnitLabel('GB', locale)}</option>
                 </select>
               </>
             )}

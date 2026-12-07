@@ -8052,6 +8052,7 @@
     "survivorSwitchCreateTitle": "Налаштувати надсилання за відсутності активності",
     "survivorSwitchScope": "Чим поділитися",
     "survivorSwitchWholeAccount": "Увесь обліковий запис (нотаток: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "Усі нотатки",
     "survivorSwitchRecipient": "Електронна пошта отримувача",
     "survivorSwitchIntervalInput": "Інтервал підтвердження активності (дні)",
     "survivorSwitchMessage": "Повідомлення отримувачу (необов’язково)",

@@ -92,6 +92,15 @@ it('preserves the custom storage cap, raw stored type and selection during a liv
     expect(setPreference).not.toHaveBeenCalledWith(PrefKey.StorageMaxUsageBytes, expect.anything())
     expect(estimateStorage).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem(cacheKeyFor(identifier))).toBe(cached)
+
+    const unitOptions = () =>
+      Array.from(container.querySelectorAll<HTMLOptionElement>('select option[value="MB"], select option[value="GB"]'))
+    expect(unitOptions().map((option) => option.textContent)).toEqual(['MB', 'GB'])
+    await act(async () => changeLanguage('fr'))
+    expect(unitOptions().map((option) => option.textContent)).toEqual(['Mo', 'Go'])
+    await act(async () => changeLanguage('ru'))
+    expect(unitOptions().map((option) => option.textContent)).toEqual(['МБ', 'ГБ'])
+    expect(unitOptions()[0].parentElement).toHaveProperty('value', 'GB')
   } finally {
     await act(async () => root.unmount())
     container.remove()

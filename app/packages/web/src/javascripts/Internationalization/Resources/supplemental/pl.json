@@ -8052,6 +8052,7 @@
     "survivorSwitchCreateTitle": "Utwórz wysyłkę po okresie nieaktywności",
     "survivorSwitchScope": "Co udostępnić",
     "survivorSwitchWholeAccount": "Całe konto (notatki: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "Wszystkie notatki",
     "survivorSwitchRecipient": "Adres e-mail odbiorcy",
     "survivorSwitchIntervalInput": "Odstęp między potwierdzeniami aktywności (dni)",
     "survivorSwitchMessage": "Wiadomość do odbiorcy (opcjonalna)",

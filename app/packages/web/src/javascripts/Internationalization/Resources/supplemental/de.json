@@ -7962,6 +7962,7 @@
     "survivorSwitchCreateTitle": "Versand bei Inaktivität einrichten",
     "survivorSwitchScope": "Was möchten Sie teilen?",
     "survivorSwitchWholeAccount": "Gesamtes Konto (Notizen: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "Alle Notizen",
     "survivorSwitchRecipient": "E-Mail-Adresse der Empfängerperson",
     "survivorSwitchIntervalInput": "Intervall für Aktivitätsbestätigung (Tage)",
     "survivorSwitchMessage": "Nachricht an die Empfängerperson (optional)",

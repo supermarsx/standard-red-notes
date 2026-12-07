@@ -102,7 +102,8 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
     if (scope === WHOLE_ACCOUNT) {
       return {
         kind: 'tag',
-        title: 'All notes',
+        // The recipient sees this as the shared collection's title, frozen in the sender's language.
+        title: i18n.t('settings:survivorSwitchAllNotesTitle'),
         notes: notes.map((note) => ({ title: note.title, text: note.text })),
       }
     }
@@ -112,7 +113,7 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
       return null
     }
     return { kind: 'note', title: note.title, text: note.text }
-  }, [scope, notes])
+  }, [scope, notes, i18n])
 
   const handleSubmit = useCallback(async () => {
     if (!recipientEmail.trim()) {

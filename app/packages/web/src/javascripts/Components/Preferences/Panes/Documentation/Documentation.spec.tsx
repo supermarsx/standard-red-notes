@@ -192,7 +192,22 @@ it.each([
   expect(document.documentElement.dir).toBe(direction)
 })
 
-const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
+it('uses UK wording for en-GB and keeps the bundled source for en-US', async () => {
+  await clickButton(host, 'Pinning, starring, archiving & trash')
+  expect(host.querySelector('article')?.textContent).toContain('empty the Trash')
+
+  await act(async () => changeLanguage('en-GB'))
+  expect(heading('article > h2')).toBe('Pinning, starring, archiving & the Bin')
+  expect(host.querySelector('article')?.textContent).toContain('empty the Bin')
+  expect(host.querySelector('article')?.textContent).not.toContain('Trash')
+  expect(host.querySelector('article [lang="en-US"]')).toBeNull()
+
+  await act(async () => changeLanguage('en-US'))
+  expect(heading('article > h2')).toBe('Pinning, starring, archiving & trash')
+  expect(host.querySelector('article')?.textContent).toContain('empty the Trash')
+})
+
+const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => language !== 'en-US')
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
 const pages = DOC_CATEGORIES.flatMap((category) => category.pages)
 

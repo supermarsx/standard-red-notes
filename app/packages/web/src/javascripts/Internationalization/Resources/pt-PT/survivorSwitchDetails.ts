@@ -7,6 +7,7 @@ const survivorSwitchDetails = {
   survivorSwitchCreateTitle: 'Criar uma partilha por inatividade',
   survivorSwitchScope: 'O que partilhar',
   survivorSwitchWholeAccount: 'Toda a conta (notas: {{count, number}})',
+  survivorSwitchAllNotesTitle: 'Todas as notas',
   survivorSwitchRecipient: 'E-mail do destinatário',
   survivorSwitchIntervalInput: 'Intervalo de confirmação de atividade (dias)',
   survivorSwitchMessage: 'Mensagem para o destinatário (opcional)',

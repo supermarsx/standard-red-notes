@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { addToast } from '@standardnotes/toast'
 import { encryptShare } from '@/Components/SharedView/shareCrypto'
 import SurvivorSwitch from './SurvivorSwitch'
@@ -126,6 +126,23 @@ it('preserves the form and keeps the encrypted share and schedule payload stable
     shareUrl: `${window.location.origin}/?shared=share-123#aabb`,
   })
   expect(addToast).toHaveBeenCalledWith({ type: 'success', message: 'Partilha por inatividade criada.' })
+})
+
+it.each([
+  ['en-US', 'All notes'],
+  ['pt-PT', 'Todas as notas'],
+  ['de', 'Alle Notizen'],
+])('titles a whole-account snapshot in the sender language (%s)', async (locale, title) => {
+  await act(async () => changeLanguage(locale))
+  await enter('input[type="email"]', 'trusted@example.com')
+  await click(i18n.t('settings:survivorSwitchCreate'))
+
+  expect(encryptShare).toHaveBeenCalledWith({
+    kind: 'tag',
+    title,
+    notes: [{ title: 'Private draft', text: 'Original' }],
+  })
+  expect(fixture.legacyApi.createShare).toHaveBeenCalledWith({ type: 'account', encryptedPayload: 'encrypted-fixture' })
 })
 
 it('localizes a rejected schedule, successful check-in and cancellable deletion', async () => {

@@ -7962,6 +7962,7 @@
     "survivorSwitchCreateTitle": "Etkinlik olmadığında gönderim ayarla",
     "survivorSwitchScope": "Paylaşılacak içerik",
     "survivorSwitchWholeAccount": "Hesabın tamamı (notlar: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "Tüm notlar",
     "survivorSwitchRecipient": "Alıcının e-posta adresi",
     "survivorSwitchIntervalInput": "Etkinlik onay aralığı (gün)",
     "survivorSwitchMessage": "Alıcıya mesaj (isteğe bağlı)",

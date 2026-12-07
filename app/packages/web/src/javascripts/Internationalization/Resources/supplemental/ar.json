@@ -8137,6 +8137,7 @@
     "survivorSwitchCreateTitle": "إنشاء مشاركة عند انقطاع النشاط",
     "survivorSwitchScope": "المحتوى المراد مشاركته",
     "survivorSwitchWholeAccount": "الحساب بالكامل (عدد الملاحظات: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "كل الملاحظات",
     "survivorSwitchRecipient": "البريد الإلكتروني للمستلم",
     "survivorSwitchIntervalInput": "الفترة بين تأكيدات النشاط (بالأيام)",
     "survivorSwitchMessage": "رسالة إلى المستلم (اختياري)",

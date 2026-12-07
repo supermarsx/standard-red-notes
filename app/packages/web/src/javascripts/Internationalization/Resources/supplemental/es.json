@@ -8005,6 +8005,7 @@
     "survivorSwitchCreateTitle": "Crear una entrega por inactividad",
     "survivorSwitchScope": "Qué compartir",
     "survivorSwitchWholeAccount": "Cuenta completa (notas: {{count, number}})",
+    "survivorSwitchAllNotesTitle": "Todas las notas",
     "survivorSwitchRecipient": "Correo del destinatario",
     "survivorSwitchIntervalInput": "Intervalo de confirmación de actividad (días)",
     "survivorSwitchMessage": "Mensaje para el destinatario (opcional)",

@@ -7,6 +7,7 @@ const survivorSwitchDetails = {
   survivorSwitchCreateTitle: 'Create a survivor switch',
   survivorSwitchScope: 'What to share',
   survivorSwitchWholeAccount: 'Whole account (notes: {{count, number}})',
+  survivorSwitchAllNotesTitle: 'All notes',
   survivorSwitchRecipient: 'Recipient email',
   survivorSwitchIntervalInput: 'Check-in interval (days)',
   survivorSwitchMessage: 'Message to recipient (optional)',
