@@ -1,4 +1,6 @@
+import adminBackendDiagnostics from './adminBackendDiagnostics'
 const adminDiagnosticsUi = {
+  ...adminBackendDiagnostics,
   adminDiagLiveSocketAbsent: 'no realtime transport in this client; syncing over HTTP',
   adminDiagLiveSocketAbsentDetail:
     'No realtime transport is installed in this client, so everything it sends goes over HTTP. Live updates are unavailable.',

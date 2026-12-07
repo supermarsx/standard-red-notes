@@ -1,5 +1,7 @@
+import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import { buildChecksBlock, witnessFrom, type CheckReading, type WitnessBoard, type WitnessId } from './diagnosticChecks'
-import type { DeploymentTopology, Remedy, RemedyEffort } from './diagnosticRemedies'
+import { localizedRemedyCopy, type DeploymentTopology, type Remedy, type RemedyEffort } from './diagnosticRemedies'
+import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import {
   buildSectionModel,
   diagnosticFinding,
@@ -719,13 +721,57 @@ function observedRow(input: {
   value: SafeValue
   verdict: Verdict
   note: string
+  ui?: DiagnosticRow['ui']
 }): DiagnosticRow {
   return diagnosticRow({
     label: input.label,
     value: input.value,
     ...absentOr(input.observed, input.verdict),
     note: input.note,
+    ...(input.ui === undefined ? {} : { ui: input.ui }),
   })
+}
+
+/**
+ * A row's label and note from this build's own copy, with the keys the pane
+ * localizes them by. The English stays in `label` and `note` because the copyable
+ * report is English by design; `ui` is what the screen renders.
+ */
+function rowCopy(
+  label: DiagnosticUiKey,
+  note: DiagnosticUiKey,
+  ui: Omit<NonNullable<DiagnosticRow['ui']>, 'label' | 'note'> = {},
+): { label: SafeValue; note: string; ui: NonNullable<DiagnosticRow['ui']> } {
+  return {
+    label: safeConstant(englishDiagnosticsUi[label]),
+    note: englishDiagnosticText(note),
+    ui: { label, note, ...ui },
+  }
+}
+
+/** A finding's title and detail from this build's own copy, keyed for the screen. */
+function findingCopy(
+  title: DiagnosticUiKey,
+  detail: DiagnosticUiKey,
+): { title: string; detail: string; ui: NonNullable<DiagnosticFinding['ui']> } {
+  return { title: englishDiagnosticText(title), detail: englishDiagnosticText(detail), ui: { title, detail } }
+}
+
+/** A block's heading and description from this build's own copy, keyed for the screen. */
+function blockCopy(
+  heading: DiagnosticUiKey,
+  description: DiagnosticUiKey,
+): Pick<DiagnosticBlock, 'heading' | 'description' | 'ui'> {
+  return {
+    heading: safeConstant(englishDiagnosticsUi[heading]),
+    description: englishDiagnosticText(description),
+    ui: { heading, description },
+  }
+}
+
+/** A value message, for a reading that is present; an absent one keeps its own wording. */
+function valueMessage(present: unknown, key: DiagnosticUiKey): Pick<NonNullable<DiagnosticRow['ui']>, 'value'> {
+  return present === undefined || present === null ? {} : { value: { key } }
 }
 
 /**
@@ -767,64 +813,64 @@ const CONFIG_AND_RESTART: RemedyEffort = 'restart'
 function remedyForAuthDatabaseDown(): Remedy {
   return {
     code: 'AUTH_DATABASE_NOT_ANSWERING',
-    summary:
-      "The auth service's own readiness check reports its database not answering. Sign-in, session validation and every socket command that revalidates a session fail while this holds. The fix is on the database service, not in any setting on this screen.",
-    steps: [
-      'Check the database service is running and accepting connections. On the bundled compose stack that is the db service; on the single container it is the bundled database under supervisord.',
-      'Check the database has disk. A full volume answers connections and fails writes, which presents as this check passing intermittently rather than failing outright.',
-      'Do not change the auth database settings first. This check is a round trip over the connection the auth service ALREADY built at boot, so it failing means the far end stopped answering — a changed setting would not be read until a restart anyway.',
-      'Re-read this pane once the database answers. Nothing here needs restarting for the check to recover.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendAuthDbRemedySummary',
+      [
+        'adminDiagBackendAuthDbRemedyStepRunning',
+        'adminDiagBackendAuthDbRemedyStepDisk',
+        'adminDiagBackendAuthDbRemedyStepSettings',
+        'adminDiagBackendAuthDbRemedyStepReread',
+      ],
+      [
+        'adminDiagBackendAuthDbRemedyBecauseCheck',
+        'adminDiagBackendAuthDbRemedyBecauseNecessary',
+        'adminDiagBackendAuthDbRemedyBecauseNoAddress',
+      ],
+    ),
     effort: REPAIR_ANOTHER_SERVICE,
     basis: 'verified',
-    because: [
-      "The auth service's readiness endpoint ran its database check and reported it failing. That is a real round trip, taken by the service that owns the connection.",
-      'A failing database check is a necessary condition of sign-in failing, which is why the finding above keeps its verdict rather than capping it.',
-      'No address, port or database name is read or reported by this pane, so this remedy cannot tell you WHICH database — only that the one the auth service holds is not answering.',
-    ],
   }
 }
 
 function remedyForSharedCacheUnreachable(requirement: CacheRequirement | undefined): Remedy {
   return {
     code: 'SHARED_CACHE_NOT_ANSWERING',
-    summary:
-      'This gateway has a Redis client and the ping did not answer. The cache service is the thing to repair; no variable on this deployment changes the outcome while it is down.',
-    steps: [
-      'Check the cache service is running and reachable from the gateway. A client that was bound at boot and now times out is a far-end failure, not a configuration one.',
-      requirement === 'required'
-        ? 'Treat this as load-bearing on this topology: the realtime lane keeps its tickets, command leases and per-user socket budget in shared state, so while the cache is down new sockets are refused and the lane cannot be re-established.'
-        : 'Read the requirement row beside this one before acting. If this topology does not need shared state, a cache that was configured anyway is worth fixing or removing, but it is not what is breaking the lane.',
-      'Do not switch CACHE_TYPE to memory to make this row go green. That silences the symptom and removes the shared state a multi-process deployment needs; the configuration rows for it live in the Environment & setup section.',
-      'Re-read this pane once the cache answers. The ping is taken fresh on every status read.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendCacheDownRemedySummary',
+      [
+        'adminDiagBackendCacheDownRemedyStepRunning',
+        requirement === 'required'
+          ? 'adminDiagBackendCacheDownRemedyStepRequired'
+          : 'adminDiagBackendCacheDownRemedyStepNotRequired',
+        'adminDiagBackendCacheDownRemedyStepNoMemory',
+        'adminDiagBackendCacheDownRemedyStepReread',
+      ],
+      [
+        'adminDiagBackendCacheDownRemedyBecausePing',
+        requirement === 'required'
+          ? 'adminDiagBackendCacheDownRemedyBecauseRequired'
+          : 'adminDiagBackendCacheDownRemedyBecauseUnknown',
+      ],
+    ),
     effort: REPAIR_ANOTHER_SERVICE,
     basis: 'verified',
-    because: [
-      'The gateway reported that it holds a Redis client and that its ping did not succeed within the status endpoint timeout.',
-      requirement === 'required'
-        ? 'The reported deployment shape is the bundled compose stack, where shared cache state is required rather than optional.'
-        : 'The deployment shape was not reported, so whether this cache is required here could not be established — the finding above caps its claim accordingly.',
-    ],
   }
 }
 
 function remedyForSharedCacheAbsentWhereRequired(): Remedy {
   return {
     code: 'SHARED_CACHE_ABSENT',
-    summary:
-      'This deployment shape needs shared cache state and this gateway has no Redis client at all. Configure one and restart — no rebuild.',
-    steps: [
-      'Open the Environment & setup section and read the CACHE_TYPE and REDIS_URL rows. Those are the two settings that decide whether a client is bound, and that section is where their presence and relevance are reported; this one only reports that the client is missing.',
-      'Set the cache type and the connection for the cache service, then restart the gateway. The binding is made once, when the container is configured — a value that arrives afterwards is not read.',
-      'Do not expect the realtime lane to work in the meantime. Tickets, command leases and the per-user socket budget are the shared state this client holds, and one process cannot hold them for a fleet.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendCacheAbsentRemedySummary',
+      [
+        'adminDiagBackendCacheAbsentRemedyStepRows',
+        'adminDiagBackendCacheAbsentRemedyStepConfigure',
+        'adminDiagBackendCacheAbsentRemedyStepLane',
+      ],
+      ['adminDiagBackendCacheAbsentRemedyBecauseNoClient', 'adminDiagBackendCacheAbsentRemedyBecauseSingle'],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      'The gateway reported no Redis client, and the reported deployment shape is the bundled compose stack rather than the single container.',
-      'On the single container this would be correct and expected — the one process holding the sockets also holds that state — which is why this finding is raised only on a shape that needs it.',
-    ],
   }
 }
 
@@ -917,60 +963,56 @@ function remedyForProbeNearDeadline(): Remedy {
 function remedyForRefusedWrites(): Remedy {
   return {
     code: 'DATABASE_WRITES_REFUSED',
-    summary:
-      "The database accepted a read and refused a statement that changes nothing, so it will refuse every real write. The fix is on the database or on the grant, not on this deployment's configuration.",
-    steps: [
-      'Check whether the server is open read-only, or whether the address this service was given points at a READ REPLICA. A replica answers every read on this screen perfectly and refuses all DML, which is exactly this reading.',
-      'Check the UPDATE grant on the database user this service connects as. A revoked write grant produces the same outcome with the server fully writable.',
-      'Check for a full volume on the database host. A store with no room left refuses writes while reads keep being served from what is already there.',
-      'Do not restart this app to clear it. The probe is re-run on every read of this pane, so the row answers again the moment the store accepts a write.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendWritesRemedySummary',
+      [
+        'adminDiagBackendWritesRemedyStepReadOnly',
+        'adminDiagBackendWritesRemedyStepGrant',
+        'adminDiagBackendWritesRemedyStepVolume',
+        'adminDiagBackendWritesRemedyStepNoRestart',
+      ],
+      ['adminDiagBackendWritesRemedyBecauseRefused', 'adminDiagBackendWritesRemedyBecauseReads'],
+    ),
     effort: 'peer-service',
     basis: 'verified',
-    because: [
-      'The service that owns the connection reported that a zero-row write statement was REFUSED. It matches no row, takes no lock and writes no undo record, so nothing about the statement itself can be the cause.',
-      'Every read-based check on this screen — including the auth readiness query — passes in this state, which is why it is worth a row of its own rather than being inferred from latency.',
-    ],
   }
 }
 
 function remedyForDatabaseHandleNotConnected(): Remedy {
   return {
     code: 'DATABASE_HANDLE_NOT_CONNECTED',
-    summary:
-      'A durable service reports holding a database handle that was never connected. This is a code defect, not a setting: the handle is rebuilt on every read, so the connected one is discarded and consumers wired after boot get a dead object.',
-    steps: [
-      'Upgrade to a build whose data-source getter caches the instance it connected. No environment variable reaches this — the defect is in the accessor, and configuration cannot change which object it returns.',
-      'Expect the symptom to be total and silent while it holds: the process starts, readiness passes, and every durable command fails on a connection that was never opened.',
-      'Check the services that still carry the uncached shape rather than only the one reporting it. The revisions and websockets packages have the same accessor, latent only while nothing reads the getter twice.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendHandleRemedySummary',
+      [
+        'adminDiagBackendHandleRemedyStepUpgrade',
+        'adminDiagBackendHandleRemedyStepSymptom',
+        'adminDiagBackendHandleRemedyStepOthers',
+      ],
+      ['adminDiagBackendHandleRemedyBecauseState', 'adminDiagBackendHandleRemedyBecauseHistory'],
+    ),
     effort: 'rebuild',
     basis: 'verified',
-    because: [
-      'The service reported a handle in the "handle-only" state: an instance exists and it was never initialized.',
-      'This repo has shipped exactly this defect once, in the syncing server, and it broke every durable sync command on every topology while the container reported ready.',
-    ],
   }
 }
 
 function remedyForPendingMigrations(pending: number | undefined): Remedy {
   return {
     code: 'DATABASE_MIGRATIONS_PENDING',
-    summary:
+    ...localizedRemedyCopy(
       pending === undefined
-        ? 'The live schema is behind the build. Run the migrations and restart — no rebuild.'
-        : `The live schema is ${pending === 1 ? 'one migration' : `${pending} migrations`} behind the build. Run them and restart — no rebuild.`,
-    steps: [
-      'Let the service run its own migrations on start, or run them explicitly, depending on how this deployment is configured to migrate.',
-      'Do not read a partially migrated schema as a healthy one. It answers readiness, serves most routes, and fails exactly the routes that touch the new columns — which presents as one broken feature rather than as a database problem.',
-      'Restart the service after migrating, then re-read this pane.',
-    ],
+        ? 'adminDiagBackendMigrationsRemedySummaryUnknown'
+        : pending === 1
+          ? 'adminDiagBackendMigrationsRemedySummaryOne'
+          : { key: 'adminDiagBackendMigrationsRemedySummaryMany', values: { pending: String(pending) } },
+      [
+        'adminDiagBackendMigrationsRemedyStepRun',
+        'adminDiagBackendMigrationsRemedyStepPartial',
+        'adminDiagBackendMigrationsRemedyStepRestart',
+      ],
+      ['adminDiagBackendMigrationsRemedyBecauseApplied', 'adminDiagBackendMigrationsRemedyBecauseCount'],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      'The service reported that not every migration this build ships has been applied.',
-      'A count is reported and no schema, table or column name is: the diagnostic fact is how far behind, and the names are a fact about your data.',
-    ],
   }
 }
 
@@ -992,41 +1034,26 @@ const READ_FAILURE_EFFORT: Record<BackendReadFailure, RemedyEffort> = {
   other: 'wait',
 }
 
-const READ_FAILURE_SUMMARY: Record<BackendReadFailure, string> = {
-  'bad-gateway':
-    'The proxy answered HTTP 502 (Bad Gateway). The app or backend may be down, restarting, or unreachable from the reverse proxy. A wrong upstream host or port can cause the same response; this does not establish that the database is down.',
-  unauthorized:
-    'The status endpoint answered 401. This session is not authenticated to it, so this whole section has no data — which is NOT a report that the services are down.',
-  forbidden:
-    'The status endpoint answered 403. It requires the admin role and this account does not hold it, so this whole section has no data — which is NOT a report that the services are down.',
-  'not-found':
-    'This gateway build has no admin status endpoint, so none of this section can be read. Upgrading the server image is the only thing that changes it.',
-  unreachable:
-    'The status endpoint could not be reached at all. The gateway that serves it is the thing to look at, and until it answers nothing in this section is known either way.',
-  other:
-    'The status read failed for a reason this build does not classify. Nothing in this section is known; re-read before changing anything.',
+const READ_FAILURE_SUMMARY: Record<BackendReadFailure, DiagnosticUiKey> = {
+  'bad-gateway': 'adminDiagBackendReadSummaryBadGateway',
+  unauthorized: 'adminDiagBackendReadSummaryUnauthorized',
+  forbidden: 'adminDiagBackendReadSummaryForbidden',
+  'not-found': 'adminDiagBackendReadSummaryNotFound',
+  unreachable: 'adminDiagBackendReadSummaryUnreachable',
+  other: 'adminDiagBackendReadSummaryOther',
 }
 
-const READ_FAILURE_STEPS: Record<BackendReadFailure, string[]> = {
+const READ_FAILURE_STEPS: Record<BackendReadFailure, DiagnosticUiKey[]> = {
   'bad-gateway': [
-    'Check whether the app and server containers are running or restarting, then read their startup logs.',
-    'Check the reverse proxy error log and confirm its upstream host and port point to the running deployment. Connection refused means that upstream listener was unavailable.',
-    'Refresh diagnostics after the upstream answers again. HTTP 502 is a proxy response, not a request timeout.',
+    'adminDiagBackendReadStepBadGatewayContainers',
+    'adminDiagBackendReadStepBadGatewayProxy',
+    'adminDiagBackendReadStepBadGatewayRefresh',
   ],
   unauthorized: [],
   forbidden: [],
-  'not-found': [
-    'Upgrade the server image. The endpoint is server-side, so no client setting reaches it.',
-    'Read the Environment & setup section meanwhile. The deployment identity block there says which build is live, which is the first thing to check against this.',
-  ],
-  unreachable: [
-    'Check the gateway is running and reachable from this browser. Every other section that needs a server read will be empty for the same reason.',
-    'Do not read the empty rows below as negative answers. They report "not reported" precisely so this failure cannot be mistaken for an outage of the services themselves.',
-  ],
-  other: [
-    'Re-read the pane. A single failed read is usually transient, and this section takes no measurement of its own to retry.',
-    'If it persists, the gateway logs for the status endpoint are the next place to look. The error text itself is deliberately not shown here or put in the report: it is the field a failed fetch puts an address into.',
-  ],
+  'not-found': ['adminDiagBackendReadStepNotFoundUpgrade', 'adminDiagBackendReadStepNotFoundIdentity'],
+  unreachable: ['adminDiagBackendReadStepUnreachableGateway', 'adminDiagBackendReadStepUnreachableRows'],
+  other: ['adminDiagBackendReadStepOtherReread', 'adminDiagBackendReadStepOtherLogs'],
 }
 
 /**
@@ -1079,24 +1106,18 @@ function remedyForUnverifiableProbeDepth(): Remedy {
 function remedyForUnreadableStatus(kind: BackendReadFailure): Remedy {
   return {
     code: 'BACKEND_STATUS_UNREADABLE',
-    summary: READ_FAILURE_SUMMARY[kind],
-    steps: READ_FAILURE_STEPS[kind],
+    ...localizedRemedyCopy(READ_FAILURE_SUMMARY[kind], READ_FAILURE_STEPS[kind], [
+      'adminDiagBackendReadBecauseNoPayload',
+      'adminDiagBackendReadBecauseNoErrorText',
+    ]),
     effort: READ_FAILURE_EFFORT[kind],
     basis: 'verified',
-    because: [
-      'The admin status endpoint did not return a payload, and the failure was reduced to one of five closed codes.',
-      'The error message itself is never stored, printed or put in the copyable report. It interpolates whatever the fetch threw, which is the most address-shaped input this section receives.',
-    ],
   }
 }
 
 /* -------------------------------------------------------------------------- */
 /* Block 1: could this section be read at all                                 */
 /* -------------------------------------------------------------------------- */
-
-const LABEL_ENDPOINT = safeConstant('Admin status endpoint')
-
-const LABEL_FAILURE = safeConstant('Why the read failed')
 
 function buildReadBlock(
   status: Record<string, unknown> | undefined,
@@ -1115,9 +1136,26 @@ function buildReadBlock(
   // Missing payload data must not turn a known 401/403 into network silence.
   const answered = status !== undefined ? true : failure !== undefined ? false : undefined
 
+  const endpointValueKey: DiagnosticUiKey | undefined =
+    failure === 'unauthorized'
+      ? 'adminDiagBackendEndpointValue401'
+      : failure === 'forbidden'
+        ? 'adminDiagBackendEndpointValue403'
+        : failure === 'bad-gateway'
+          ? 'adminDiagBackendEndpointValue502'
+          : answered === undefined
+            ? undefined
+            : answered
+              ? 'adminDiagBackendValueAnswered'
+              : 'adminDiagBackendValueDidNotAnswer'
+
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: LABEL_ENDPOINT,
+      ...rowCopy(
+        'adminDiagBackendEndpointLabel',
+        'adminDiagBackendEndpointNote',
+        endpointValueKey === undefined ? {} : { value: { key: endpointValueKey } },
+      ),
       value:
         failure === 'unauthorized'
           ? safeConstant('answered with 401; status data unavailable')
@@ -1127,10 +1165,9 @@ function buildReadBlock(
               ? safeConstant('proxy answered HTTP 502; app or backend may be down')
               : safeState(answered, 'answered', 'did not answer'),
       ...absentOr(answered, answered === true ? 'healthy' : 'broken'),
-      note: 'Whether the payload every other row in this section reads actually arrived. It is the first row on purpose: a section full of "not reported" means one of two completely different things, and this is the row that says which. No read at all is reported as undetermined, never as a failure.',
     }),
     diagnosticRow({
-      label: LABEL_FAILURE,
+      ...rowCopy('adminDiagBackendFailureLabel', 'adminDiagBackendFailureNote'),
       // *** A REASON FOR A FAILURE THAT DID NOT HAPPEN IS NOT A MISSING READING. ***
       // The read answered, so there is no failure to classify — and this row read
       // "not reported" directly under one reading "answered". Settled by that
@@ -1140,14 +1177,14 @@ function buildReadBlock(
             value: safeNothingToReport('the read answered'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
-              'The status endpoint answered, so there is no failure for this row to give a reason for.',
+              englishDiagnosticText('adminDiagBackendFailureNothingEvidence'),
+              'adminDiagBackendFailureNothingEvidence',
             ),
           }
         : {
             value: safeEnum(failure, BACKEND_READ_FAILURES),
             ...absentOr(failure, failure === 'unauthorized' || failure === 'forbidden' ? 'informational' : 'degraded'),
           }),
-      note: 'One of five closed codes, classified by the same function the Server pane copyable report uses, so the two cannot disagree about why a read failed. The error TEXT is never shown and never entered in the report: it interpolates whatever the fetch threw, which is where an address reaches a diagnostic. A 401 or a 403 is reported as informational rather than as a fault — the services are not implicated by a permission answer.',
     }),
   ]
 
@@ -1157,9 +1194,7 @@ function buildReadBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('BACKEND_STATUS_UNREADABLE'),
-        title: 'The admin status endpoint could not be read',
-        detail:
-          'Every row below reads "not reported" as a consequence. That is the panel saying it does not know — not that the database, the cache or any service answered badly. Those are materially different claims, and conflating them is how one 401 once produced a report that appeared to say the server had refused every capability.',
+        ...findingCopy('adminDiagBackendUnreadableTitle', 'adminDiagBackendUnreadableDetail'),
         verdict: failure === 'unauthorized' || failure === 'forbidden' ? 'informational' : 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForUnreadableStatus(failure),
@@ -1168,9 +1203,7 @@ function buildReadBlock(
   }
 
   return {
-    heading: safeConstant('Status endpoint read'),
-    description:
-      'Whether this section has any data at all, and why not when it does not. This section takes no measurement of its own: it reads the probes the admin status endpoint has already run, so that opening a diagnostics pane cannot add six readiness probes to a deployment that is struggling.',
+    ...blockCopy('adminDiagBackendReadHeading', 'adminDiagBackendReadDescription'),
     rows,
     findings,
   }
@@ -1203,7 +1236,8 @@ const NO_POOL = safeNotAvailableHere('this database driver keeps no pool')
  * carried an "unknown" for a figure that cannot exist there.
  */
 const NO_POOL_EVIDENCE = evidenceNotAvailableHere(
-  'The service reported its database block with no pool figure of either kind, which is a driver that keeps no pool — SQLite. There is nothing to saturate, so there is nothing to judge.',
+  englishDiagnosticText('adminDiagBackendPoolNoneEvidence'),
+  'adminDiagBackendPoolNoneEvidence',
 )
 
 /** The schema could not be read at all, which is not "nothing is pending". */
@@ -1244,16 +1278,18 @@ function buildDatabaseBlock(
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Auth database round trip'),
+      ...rowCopy(
+        'adminDiagBackendAuthDbLabel',
+        'adminDiagBackendAuthDbNote',
+        valueMessage(authDb, authDb ? 'adminDiagBackendValueAnswering' : 'adminDiagBackendValueNotAnswering'),
+      ),
       value: safeState(authDb, 'answering', 'not answering'),
       ...absentOr(authDb, authDb === true ? 'healthy' : 'broken'),
-      note: 'The auth service own readiness check, which is a real query over the connection it holds. Direct evidence, and narrow: it establishes that the database answers, and nothing about migration state, pool headroom or write capability. It is also the only database signal any endpoint this pane can read — the syncing server, revisions and files databases have no equivalent here.',
     }),
     diagnosticRow({
-      label: safeConstant('Auth readiness round trip'),
+      ...rowCopy('adminDiagBackendAuthReadinessLabel', 'adminDiagBackendAuthReadinessNote'),
       value: safeDuration(seconds(authProbeMs)),
       ...absentOr(authProbeMs, 'informational'),
-      note: 'How long the whole auth readiness probe took: an internal network hop plus the database query plus the cache ping. It is reported as context rather than as a database measurement, because a slow answer here does not say which of the three was slow. Durations are bucketed to whole seconds, so "under 1s" is the healthy reading and anything printed in seconds is already most of the probe budget.',
     }),
   ]
 
@@ -1302,17 +1338,16 @@ function buildDatabaseBlock(
   if (datastoreSilent) {
     rows.push(
       diagnosticRow({
-        label: safeConstant('Connection, schema, pool and round trips'),
+        ...rowCopy('adminDiagBackendDatastoreSilentLabel', 'adminDiagBackendDatastoreSilentNote'),
         value: safePresence(undefined),
         verdict: 'undetermined',
         evidence: EVIDENCE_ABSENT,
-        note: "Six fields, named here rather than rendered as six empty rows: the data source's connection state, what a real write statement established, whether the live schema matches the build, connections checked out against the pool maximum, and the read and write round trips. They are reported by the service that OWNS the connection and reach this pane through the auth runtime route, so they are absent together and for one reason — a server older than the block, or an auth process that could not be probed, which the Environment & setup section's auth-runtime row states. They are deliberately NOT filled in from the readiness probes above: a probe that says a service answers says nothing about the state of its connection, its schema or its pool. Each appears as its own row the moment that route answers, and this block stays undetermined meanwhile because two answered facts out of eight is not a healthy database.",
       }),
     )
   } else {
     rows.push(
       diagnosticRow({
-        label: safeConstant('Database connection state'),
+        ...rowCopy('adminDiagBackendConnectionStateLabel', 'adminDiagBackendConnectionStateNote'),
         value: safeEnum(datastore.connectionState, DATABASE_CONNECTION_STATES),
         // Gated on the RAW field, not the parsed one: a state this build cannot
         // name was still REPORTED, so the evidence is direct and the value is the
@@ -1331,10 +1366,9 @@ function buildDatabaseBlock(
               ? 'broken'
               : 'informational',
         ),
-        note: 'Whether the durable service holds a CONNECTED data source or merely a handle, reported by the service that owns it. Not an academic row: this repo shipped a getter that rebuilt an unconnected data source on every read, so consumers wired after the connected one was built received a dead object and every durable command failed — on every topology, with the container reporting ready throughout. "handle-only" is exactly that state and is the member no readiness probe can see. "other" is the SERVER collapsing a token its own build could not name, which says nothing about the handle either way and carries no verdict; "other (unrecognised)" instead means this client is behind its server.',
       }),
       diagnosticRow({
-        label: safeConstant('Database write probe'),
+        ...rowCopy('adminDiagBackendWriteProbeLabel', 'adminDiagBackendWriteProbeNote'),
         value: safeEnum(datastore.writeProbe, WRITE_PROBE_OUTCOMES),
         verdict:
           writeProbe === 'accepted'
@@ -1351,9 +1385,8 @@ function buildDatabaseBlock(
             ? EVIDENCE_ABSENT
             : writeProbe === 'accepted' || writeProbe === 'refused'
               ? evidenceProxy({
-                  observed:
-                    'that a statement which changes no row was accepted or refused by the service that owns the connection',
-                  cannotConfirm: 'that a real write, with rows to change, would succeed',
+                  observed: { key: 'adminDiagBackendWriteProbeObserved' },
+                  cannotConfirm: { key: 'adminDiagBackendWriteProbeCannotConfirm' },
                   necessaryCondition: true,
                   // A sync committed over the socket's durable lane IS a real
                   // write to this store: the command is recorded before it is
@@ -1363,10 +1396,23 @@ function buildDatabaseBlock(
                   confirmedBy: witness('durable-sync'),
                 })
               : EVIDENCE_DIRECT,
-        note: 'What a REAL write statement established, which no read can. The probe is a self-assignment under an impossible predicate, so it matches no row, takes no row lock and writes no undo record — and a read-only server, a read-only replica and a revoked UPDATE grant all refuse it while every read on this screen, including the auth readiness query above, still passes. "accepted" is reported as undetermined on purpose: a statement that changes nothing being accepted is necessary for a write to work and does not establish it, because a full volume, a constraint or a trigger refuses the real one. "refused" is conclusive and keeps its verdict. "not-attempted" is a deployment where the probe was not run rather than one that failed it.',
       }),
       diagnosticRow({
-        label: safeConstant('Schema migrations'),
+        ...rowCopy(
+          'adminDiagBackendMigrationsLabel',
+          'adminDiagBackendMigrationsNote',
+          applied === undefined
+            ? { value: { key: 'adminDiagBackendValueSchemaUnreadable' } }
+            : applied
+              ? {}
+              : {
+                  valueParts: [
+                    safeYesNo(false),
+                    pending === undefined ? { key: 'adminDiagBackendValueCountUnreported' } : safeCount(pending),
+                    { key: 'adminDiagBackendValuePending' },
+                  ],
+                },
+        ),
         // An absent `applied` inside a block that DID report is the schema being
         // unreadable, which is its own answer and not a missing field.
         value:
@@ -1380,10 +1426,15 @@ function buildDatabaseBlock(
                   MIGRATIONS_PENDING,
                 ),
         ...absentOr(applied, applied === true ? 'healthy' : 'degraded'),
-        note: 'Whether the live schema matches the build. A schema one migration behind answers readiness, serves most routes and fails exactly the ones that touch the new columns, which presents as a single broken feature rather than as a database problem. A count is reported and no schema, table or column name is. AN ABSENT COUNT IS NOT ZERO: the migration table could not be read, so nothing is known about how far behind the schema is — reporting that as "none pending" would be the panel inventing the most reassuring reading available.',
       }),
       diagnosticRow({
-        label: safeConstant('Connection pool in use'),
+        ...rowCopy(
+          'adminDiagBackendPoolLabel',
+          'adminDiagBackendPoolNote',
+          datastore.poolInUse === undefined && datastore.poolSize === undefined
+            ? {}
+            : { valueParts: [safeCount(poolInUse), { key: 'adminDiagBackendValueOf' }, safeCount(poolSize)] },
+        ),
         /**
          * *** THREE READINGS, NOT TWO. ***
          *
@@ -1403,19 +1454,16 @@ function buildDatabaseBlock(
                 poolSaturation !== undefined && poolSaturation >= 0.9 ? 'degraded' : 'informational',
               ),
             }),
-        note: 'Connections checked out against the pool maximum. Exhaustion presents as latency rather than as an error — every query waits for a free connection and then succeeds — which is the symptom this pane is least able to attribute from a readiness probe alone. Two counts, never a connection string. NO FIGURES IS NOT AN EMPTY POOL: a driver that keeps no pool reports neither, which is the complete and correct answer on the SQLite the bundled single container runs, and there is nothing to exhaust there.',
       }),
       diagnosticRow({
-        label: safeConstant('Database read round trip'),
+        ...rowCopy('adminDiagBackendReadRoundTripLabel', 'adminDiagBackendReadRoundTripNote'),
         value: safeDuration(seconds(readMs)),
         ...absentOr(readMs, 'informational'),
-        note: 'A read measured by the service that owns the connection, with no network hop or HTTP framing in it — the number the auth readiness duration above is a poor stand-in for, because that one also contains an internal hop and a cache ping. Absent means that probe did not complete, which is not a round trip of zero.',
       }),
       diagnosticRow({
-        label: safeConstant('Database write round trip'),
+        ...rowCopy('adminDiagBackendWriteRoundTripLabel', 'adminDiagBackendWriteRoundTripNote'),
         value: safeDuration(seconds(writeMs)),
         ...absentOr(writeMs, 'informational'),
-        note: 'Reported separately from the read on purpose: a read-only replica, a full volume and a long lock wait all pass a read and fail a write. WHETHER the write was accepted at all is the probe row above — this is only how long it took — and absent here means the attempt did not complete rather than that it was instant.',
       }),
     )
   }
@@ -1426,9 +1474,7 @@ function buildDatabaseBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('AUTH_DATABASE_NOT_ANSWERING'),
-        title: "The auth service's database is not answering",
-        detail:
-          'Sign-in, session validation and every socket command that revalidates its session fail while this holds, because all of them read the auth database. The database service itself is what has to be repaired; nothing on this screen is a setting that changes the outcome.',
+        ...findingCopy('adminDiagBackendAuthDbDownTitle', 'adminDiagBackendAuthDbDownDetail'),
         verdict: 'broken',
         // The ONE place in this section that claims necessity, and it is a real
         // one: the auth database answering is a necessary condition of sign-in
@@ -1436,8 +1482,8 @@ function buildDatabaseBlock(
         // service that owns the connection, so there is no probe-address gap
         // here of the kind that caps every service finding below.
         evidence: evidenceProxy({
-          observed: "that the auth service's own readiness check reports its database not answering",
-          cannotConfirm: 'which operations are already failing for users',
+          observed: { key: 'adminDiagBackendAuthDbDownObserved' },
+          cannotConfirm: { key: 'adminDiagBackendAuthDbDownCannotConfirm' },
           necessaryCondition: true,
         }),
         remedy: remedyForAuthDatabaseDown(),
@@ -1449,9 +1495,7 @@ function buildDatabaseBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('DATABASE_HANDLE_NOT_CONNECTED'),
-        title: 'A durable service holds a data source that was never connected',
-        detail:
-          'The connected instance was replaced by a fresh, unconnected one, so consumers wired after boot received a dead object. Readiness passes and the process looks healthy; every durable command against that handle fails. This is a code defect and no configuration reaches it.',
+        ...findingCopy('adminDiagBackendHandleTitle', 'adminDiagBackendHandleDetail'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForDatabaseHandleNotConnected(),
@@ -1463,13 +1507,11 @@ function buildDatabaseBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('DATABASE_WRITES_REFUSED'),
-        title: 'The database refused a statement that changes nothing',
-        detail:
-          'The probe is a self-assignment under an impossible predicate: it matches no row, takes no lock and writes no undo record, so a store that refuses it refuses every real write too. Three deployments land here and all three pass every read on this screen — a server opened read-only, a read-only replica being written to, and a database user whose UPDATE grant was revoked. The symptom is that sign-in, sync and sharing all read fine and nothing can be saved.',
+        ...findingCopy('adminDiagBackendWritesRefusedTitle', 'adminDiagBackendWritesRefusedDetail'),
         verdict: 'broken',
         evidence: evidenceProxy({
-          observed: 'that the service owning the connection had a zero-row write statement refused',
-          cannotConfirm: 'which of the three causes applies on this deployment',
+          observed: { key: 'adminDiagBackendWritesRefusedObserved' },
+          cannotConfirm: { key: 'adminDiagBackendWritesRefusedCannotConfirm' },
           necessaryCondition: true,
         }),
         remedy: remedyForRefusedWrites(),
@@ -1481,9 +1523,7 @@ function buildDatabaseBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('DATABASE_MIGRATIONS_PENDING'),
-        title: 'The live schema is behind the build',
-        detail:
-          'A partially migrated schema is the failure that looks like a feature bug: readiness passes, most routes work, and the routes touching the new columns answer 500. The count beside this says how far behind, which is the only part of a schema this pane will report.',
+        ...findingCopy('adminDiagBackendMigrationsPendingTitle', 'adminDiagBackendMigrationsPendingDetail'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForPendingMigrations(pending),
@@ -1492,9 +1532,7 @@ function buildDatabaseBlock(
   }
 
   return {
-    heading: safeConstant('Durable storage'),
-    description:
-      'The server\'s own database: one readiness query taken by the auth service, plus the connection state, write probe, schema, pool and round trips reported by the service that OWNS the handle. Those six arrive together through the auth runtime route and are collapsed into a single named row when that route did not answer, because six rows each reading "not reported" is read as six failures and is in fact one absent input; they are never filled in from the probes either, since a probe that says a service answers says nothing at all about the state of its connection, its schema or its pool. ABSENT IS NOT ZERO in any of them, and each absence has its own wording: an unreadable schema, a driver that keeps no pool, a probe that did not complete. No connection string, host, port or database name is read or reported anywhere in this section. A count of dead outbox rows is deliberately NOT shown as an empty row: there is still no producer for it, and an empty count invites the reading that it is zero.',
+    ...blockCopy('adminDiagBackendStorageHeading', 'adminDiagBackendStorageDescription'),
     rows,
     findings,
   }
@@ -1508,6 +1546,12 @@ const CACHE_OUTCOME_VALUE: Record<CacheOutcome, SafeValue> = {
   answering: safeConstant('answering'),
   'not-answering': safeConstant('not answering'),
   'none-configured': safeConstant('no client bound'),
+}
+
+const CACHE_OUTCOME_VALUE_KEY: Record<CacheOutcome, DiagnosticUiKey> = {
+  answering: 'adminDiagBackendValueAnswering',
+  'not-answering': 'adminDiagBackendValueNotAnswering',
+  'none-configured': 'adminDiagBackendValueNoClientBound',
 }
 
 /**
@@ -1572,25 +1616,30 @@ function buildCacheBlock(
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Gateway cache ping'),
+      ...rowCopy(
+        'adminDiagBackendGatewayCacheLabel',
+        'adminDiagBackendGatewayCacheNote',
+        gatewayCache === undefined ? {} : { value: { key: CACHE_OUTCOME_VALUE_KEY[gatewayCache] } },
+      ),
       value: gatewayCache === undefined ? safePresence(undefined) : CACHE_OUTCOME_VALUE[gatewayCache],
       ...absentOr(
         gatewayCache,
         gatewayCache === 'answering' ? 'healthy' : gatewayCache === 'not-answering' ? 'broken' : 'informational',
       ),
-      note: 'A real ping on the client this gateway holds, taken fresh on every status read. Four states and not two: "no client bound" is a reported fact and is CORRECT on the single container, where the realtime shared state lives in the one process holding the sockets — so it is informational, not a fault. A client that exists and does not answer is the broken one.',
     }),
     diagnosticRow({
-      label: safeConstant('Auth cache ping'),
+      ...rowCopy(
+        'adminDiagBackendAuthCacheLabel',
+        'adminDiagBackendAuthCacheNote',
+        valueMessage(authCache, authCache ? 'adminDiagBackendValueAnswering' : 'adminDiagBackendValueNotAnswering'),
+      ),
       value: safeState(authCache, 'answering', 'not answering'),
       ...absentOr(authCache, authCache === true ? 'healthy' : 'degraded'),
-      note: 'A DIFFERENT client, in a different process, from the row above. The two fail independently and have different fixes, which is why they are two rows: the auth service uses its cache for session and rate-limit state, and the gateway uses its own for realtime tickets, leases and socket budgets.',
     }),
     diagnosticRow({
-      label: safeConstant('Shared cache needed here'),
+      ...rowCopy('adminDiagBackendCacheNeededLabel', 'adminDiagBackendCacheNeededNote'),
       value: safeEnum(requirement, CACHE_REQUIREMENTS),
       ...absentOr(requirement, 'informational'),
-      note: 'Derived from the reported deployment shape, and the row that decides whether "no client bound" above is a problem or the intended configuration. It carries no verdict of its own. The SETTINGS behind it — CACHE_TYPE, the connection variables, and whether this topology reads them at all — are the Environment & setup section to report, and are not restated here.',
     }),
   ]
 
@@ -1600,9 +1649,7 @@ function buildCacheBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('SHARED_CACHE_NOT_ANSWERING'),
-        title: 'The gateway holds a cache client that is not answering',
-        detail:
-          'A client bound at boot that now fails its ping is a far-end failure. On a topology that needs shared state this closes the realtime lane: tickets cannot be minted, command leases cannot be taken, and the per-user socket budget cannot be read.',
+        ...findingCopy('adminDiagBackendCacheDownTitle', 'adminDiagBackendCacheDownDetail'),
         verdict: 'broken',
         // The relation is DERIVED, not asserted. Shared cache state is a
         // necessary condition of the realtime lane only on a shape that has more
@@ -1610,8 +1657,8 @@ function buildCacheBlock(
         // panel has no evidence for necessity and the claim caps to
         // undetermined instead of borrowing one.
         evidence: evidenceProxy({
-          observed: 'that the cache client this gateway holds did not answer its ping',
-          cannotConfirm: 'that the realtime lane is failing as a result',
+          observed: { key: 'adminDiagBackendCacheDownObserved' },
+          cannotConfirm: { key: 'adminDiagBackendCacheDownCannotConfirm' },
           necessaryCondition: requirement === 'required',
         }),
         remedy: remedyForSharedCacheUnreachable(requirement),
@@ -1623,9 +1670,7 @@ function buildCacheBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('SHARED_CACHE_ABSENT'),
-        title: 'This deployment shape needs shared cache state and has none',
-        detail:
-          'The reported shape is the bundled compose stack, where more than one process has to agree about tickets, command leases and socket budgets. One process cannot hold that state for a fleet, so the realtime lane cannot work here until a cache client is bound.',
+        ...findingCopy('adminDiagBackendCacheAbsentTitle', 'adminDiagBackendCacheAbsentDetail'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForSharedCacheAbsentWhereRequired(),
@@ -1634,9 +1679,7 @@ function buildCacheBlock(
   }
 
   return {
-    heading: safeConstant('Shared cache'),
-    description:
-      'The two cache clients this deployment holds, reported as the independent facts they are. Both rows are a real round trip rather than a configuration reading — whether a connection variable is set, and whether this topology even reads it, belongs to Environment & setup and is not repeated here.',
+    ...blockCopy('adminDiagBackendCacheHeading', 'adminDiagBackendCacheDescription'),
     rows,
     findings,
   }

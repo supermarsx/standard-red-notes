@@ -1,4 +1,6 @@
+import adminBackendDiagnostics from './adminBackendDiagnostics'
 const adminDiagnosticsUi = {
+  ...adminBackendDiagnostics,
   adminDiagLiveSocketAbsent: 'transporte em tempo real indisponível · sincronização por HTTP',
   adminDiagLiveSocketAbsentDetail:
     'Este cliente sincroniza por HTTP porque o transporte em tempo real está indisponível.',
