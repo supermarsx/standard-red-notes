@@ -65,8 +65,8 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
     const {
       completedFullSync,
       createNewNote,
-      optionsSubtitle,
-      panelTitle,
+      displayOptions,
+      isFiltering,
       items,
       isCurrentNoteTemplate,
       isTableViewEnabled,
@@ -263,14 +263,15 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
       return application.commands.addWithShortcut(
         CREATE_NEW_NOTE_KEYBOARD_COMMAND,
         'General',
-        'Create new note',
+        t('settings:commandTitle_global-create-note'),
         (event) => {
           event?.preventDefault()
           void addNewItem()
         },
         'add',
+        'settings:commandTitle_global-create-note',
       )
-    }, [addNewItem, application.commands, createShortcutOwnedByViewTab])
+    }, [addNewItem, application.commands, createShortcutOwnedByViewTab, t])
 
     const dailyMode = selectedAsTag?.isDailyEntry
 
@@ -311,12 +312,13 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
             {selectedTag && (
               <ContentListHeader
                 application={application}
-                panelTitle={panelTitle}
+                searchResultCount={isFiltering ? items.length : undefined}
                 icon={icon}
                 addButtonLabel={addButtonLabel}
                 addNewItem={addNewItem}
                 isTableViewEnabled={isTableViewEnabled}
-                optionsSubtitle={optionsSubtitle}
+                includePinned={displayOptions.includePinned}
+                includeProtected={displayOptions.includeProtected}
                 selectedTag={selectedTag}
                 itemListController={itemListController}
                 paneController={paneController}

@@ -16,6 +16,8 @@ import { ItemListController } from '@/Controllers/ItemList/ItemListController'
 import { PaneController } from '@/Controllers/PaneController/PaneController'
 import ListItemVaultInfo from '../ListItemVaultInfo'
 import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
+import { getSystemViewLabelKey } from '@/Components/Tags/systemViewLabelKey'
+import i18nInstance from '@/Internationalization/i18n'
 
 /**
  * Whether the header shows the touch navigation menu button. The desktop
@@ -31,12 +33,13 @@ export const getNavigationControlVisibility = (isTabletOrMobile: boolean, usesTa
 
 type Props = {
   application: WebApplication
-  panelTitle: string
+  searchResultCount?: number
   icon?: VectorIconNameOrEmoji
   addButtonLabel: string
   addNewItem: () => void
   isTableViewEnabled: boolean
-  optionsSubtitle?: string
+  includePinned?: boolean
+  includeProtected?: boolean
   selectedTag: AnyTag
   itemListController: ItemListController
   paneController: PaneController
@@ -44,17 +47,30 @@ type Props = {
 
 const ContentListHeader = ({
   application,
-  panelTitle,
+  searchResultCount,
   icon,
   addButtonLabel,
   addNewItem,
   isTableViewEnabled,
-  optionsSubtitle,
+  includePinned,
+  includeProtected,
   selectedTag,
   itemListController,
   paneController,
 }: Props) => {
-  const { t } = useTranslation('notes')
+  const { t, i18n } = useTranslation(['notes', 'navigation'])
+  const systemViewLabelKey = getSystemViewLabelKey(selectedTag.uuid)
+  const panelTitle =
+    searchResultCount !== undefined
+      ? t('contentListSearchResults', { total: searchResultCount })
+      : systemViewLabelKey
+        ? t(`navigation:${systemViewLabelKey}`)
+        : selectedTag.title
+  const optionsSubtitle = !includePinned
+    ? t(includeProtected ? 'contentListExcludePinned' : 'contentListExcludePinnedAndProtected')
+    : !includeProtected
+      ? t('contentListExcludeProtected')
+      : undefined
   const displayOptionsContainerRef = useRef<HTMLDivElement>(null)
   const displayOptionsButtonRef = useRef<HTMLButtonElement>(null)
   const isDailyEntry = isTag(selectedTag) && selectedTag.isDailyEntry
@@ -67,14 +83,27 @@ const ContentListHeader = ({
 
   const { showNavigationMenu } = getNavigationControlVisibility(isTabletOrMobile, isTablet)
 
-  const [syncSubtitle, setSyncSubtitle] = useState('')
+  const [syncStatusLabel, setSyncStatusLabel] = useState<'syncing' | { current: number; total: number }>()
   const [outOfSync, setOutOfSync] = useState(false)
+  const syncSubtitle = (() => {
+    if (syncStatusLabel === 'syncing') {
+      return t('syncing')
+    }
+    if (syncStatusLabel) {
+      const format = new Intl.NumberFormat(i18n.resolvedLanguage)
+      return t('loadingItemsProgress', {
+        current: format.format(syncStatusLabel.current),
+        total: format.format(syncStatusLabel.total),
+      })
+    }
+    return undefined
+  })()
   const showSyncSubtitle = isMobileScreen && (!!syncSubtitle || outOfSync)
 
   useEffect(() => {
     return application.addEventObserver(async (event) => {
       if (event === ApplicationEvent.CompletedInitialSync) {
-        setSyncSubtitle('')
+        setSyncStatusLabel(undefined)
         return
       }
 
@@ -92,23 +121,23 @@ const ContentListHeader = ({
       const { localDataDone, localDataCurrent, localDataTotal } = syncStatus.getStats()
 
       if (event === ApplicationEvent.SyncStatusChanged) {
-        setSyncSubtitle(
-          syncStatus.syncInProgress && !application.sync.completedOnlineDownloadFirstSync ? t('syncing') : '',
+        setSyncStatusLabel(
+          syncStatus.syncInProgress && !application.sync.completedOnlineDownloadFirstSync ? 'syncing' : undefined,
         )
         return
       }
 
       if (event === ApplicationEvent.LocalDataIncrementalLoad || event === ApplicationEvent.LocalDataLoaded) {
         if (localDataDone) {
-          setSyncSubtitle('')
+          setSyncStatusLabel(undefined)
           return
         }
 
-        setSyncSubtitle(t('loadingItemsProgress', { current: localDataCurrent, total: localDataTotal }))
+        setSyncStatusLabel({ current: localDataCurrent, total: localDataTotal })
         return
       }
     })
-  }, [application, t])
+  }, [application])
 
   const [showDisplayOptionsMenu, setShowDisplayOptionsMenu] = useState(false)
 
@@ -120,7 +149,9 @@ const ContentListHeader = ({
     () =>
       application.commands.add(
         'open-display-opts-menu',
-        'Open display options menu',
+        // The singleton, not the hook's i18n: react-i18next hands out a new wrapper on
+        // every language change, which would re-register the command each time.
+        () => i18nInstance.t('notes:displayOptionsMenu'),
         toggleDisplayOptionsMenu,
         'sort-descending',
       ),
@@ -182,7 +213,9 @@ const ContentListHeader = ({
             />
           )}
           <div className="mr-2 flex min-w-0 flex-col break-words">
-            <div className="text-text text-2xl font-semibold md:text-lg">{panelTitle}</div>
+            <div className="text-text text-2xl font-semibold md:text-lg">
+              <bdi>{panelTitle}</bdi>
+            </div>
             {showSyncSubtitle && (
               <div className={classNames('-mt-1 text-xs md:mt-0', outOfSync ? 'text-warning' : 'text-passive-0')}>
                 {outOfSync ? t('potentiallyOutOfSync') : syncSubtitle}

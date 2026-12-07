@@ -28,7 +28,6 @@ import {
   ApplicationEvent,
   CollectionSort,
   ContentType,
-  findInArray,
   PrefKey,
   SmartView,
   SNNote,
@@ -122,7 +121,6 @@ export class ItemListController
   private noteSearchGeneration = 0
   notes: SNNote[] = []
   items: ListableContentItem[] = []
-  panelTitle = 'Notes'
   /**
    * Standard Red Notes: uuid -> index map over `this.items`, rebuilt once each
    * time `this.items` is reassigned in performReloadItems. Selection helpers
@@ -391,7 +389,6 @@ export class ItemListController
       noteFilterText: observable,
       noteSearchPending: observable,
       notes: observable,
-      panelTitle: observable,
       items: observable,
       showDisplayOptionsMenu: observable,
       relevanceSortActive: observable,
@@ -417,7 +414,6 @@ export class ItemListController
       clearAiContextualOrder: action,
       setAiContextualLoading: action,
       setSearchCaseSensitive: action,
-      reloadPanelTitle: action,
       reloadDisplayPreferences: action,
       setCompletedFullSync: action,
       setNoteFilterText: action,
@@ -425,7 +421,6 @@ export class ItemListController
       onFilterEnter: action,
       handleFilterTextChanged: action,
 
-      optionsSubtitle: computed,
       activeControllerItem: computed,
       isRelevanceSortAvailable: computed,
       parsedSearchQuery: computed,
@@ -498,27 +493,14 @@ export class ItemListController
     )
 
     this.disposers.push(
-      itemManager.streamItems<SNTag>(
-        [ContentType.TYPES.Tag, ContentType.TYPES.SmartView],
-        async ({ changed, inserted }) => {
-          const tags = [...changed, ...inserted]
-
-          const { didReloadItems } = await this.reloadDisplayPreferences({ userTriggered: false })
-          if (!didReloadItems) {
-            /** A tag could have changed its relationships, so we need to reload the filter */
-            this.reloadNotesDisplayOptions()
-            void this.reloadItems(ItemsReloadSource.ItemStream)
-          }
-
-          if (
-            this.navigationController.selected &&
-            findInArray(tags, 'uuid', this.navigationController.selected.uuid)
-          ) {
-            /** Tag title could have changed */
-            this.reloadPanelTitle()
-          }
-        },
-      ),
+      itemManager.streamItems<SNTag>([ContentType.TYPES.Tag, ContentType.TYPES.SmartView], async () => {
+        const { didReloadItems } = await this.reloadDisplayPreferences({ userTriggered: false })
+        if (!didReloadItems) {
+          /** A tag could have changed its relationships, so we need to reload the filter */
+          this.reloadNotesDisplayOptions()
+          void this.reloadItems(ItemsReloadSource.ItemStream)
+        }
+      }),
     )
 
     this.disposers.push(
@@ -1144,19 +1126,6 @@ export class ItemListController
     return items.filter((item) => predicate(this.toSearchableNote(item)))
   }
 
-  reloadPanelTitle = () => {
-    let title = this.panelTitle
-
-    if (this.isFiltering) {
-      const resultCount = this.items.length
-      title = `${resultCount} search results`
-    } else if (this.navigationController.selected) {
-      title = `${this.navigationController.selected.title}`
-    }
-
-    this.panelTitle = title
-  }
-
   reloadItems = async (source: ItemsReloadSource): Promise<void> => {
     if (this.reloadItemsPromise) {
       await this.reloadItemsPromise
@@ -1189,8 +1158,6 @@ export class ItemListController
     })
 
     await this.recomputeSelectionAfterItemsReload(source)
-
-    this.reloadPanelTitle()
   }
 
   /**
@@ -2245,20 +2212,6 @@ export class ItemListController
     }
 
     return this.createNewNote()
-  }
-
-  get optionsSubtitle(): string | undefined {
-    if (!this.displayOptions.includePinned && !this.displayOptions.includeProtected) {
-      return 'Excluding pinned and protected'
-    }
-    if (!this.displayOptions.includePinned) {
-      return 'Excluding pinned'
-    }
-    if (!this.displayOptions.includeProtected) {
-      return 'Excluding protected'
-    }
-
-    return undefined
   }
 
   getFirstNonProtectedItem = () => {

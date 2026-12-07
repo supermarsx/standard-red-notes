@@ -1931,6 +1931,10 @@ const ptPT: LocaleResource = {
   notes: {
     sharedTextNoteCreated: 'Foi criada uma nota a partir do texto partilhado.',
     noteCreatedNotice: 'Foi criada uma nova nota.',
+    contentListSearchResults: 'Resultados da pesquisa ({{total, number}})',
+    contentListExcludePinned: 'A excluir itens fixados',
+    contentListExcludeProtected: 'A excluir itens protegidos',
+    contentListExcludePinnedAndProtected: 'A excluir itens fixados e protegidos',
     noteRegionLabel: 'Nota',
     ...linkedItems,
     ...reviewRibbon,

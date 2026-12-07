@@ -29,6 +29,10 @@ import autoOrganizeUi from './autoOrganizeUi'
 const notes = {
   sharedTextNoteCreated: 'Created a note from shared text.',
   noteCreatedNotice: 'New note created.',
+  contentListSearchResults: 'Search results ({{total, number}})',
+  contentListExcludePinned: 'Excluding pinned',
+  contentListExcludeProtected: 'Excluding protected',
+  contentListExcludePinnedAndProtected: 'Excluding pinned and protected',
   noteRegionLabel: 'Note',
   ...templatesView,
   ...notesAndFolders,
