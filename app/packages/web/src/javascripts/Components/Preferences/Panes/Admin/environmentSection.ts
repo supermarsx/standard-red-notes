@@ -6,7 +6,10 @@ import {
   type EnvironmentRow,
   type KnownEnvKey,
 } from './diagnosticEnvironment'
+import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
+import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import {
+  localizedRemedyCopy,
   remedyForLiveReason,
   remedyForUnstampedDeployment,
   type DeploymentTopology,
@@ -283,15 +286,62 @@ export type AuthRuntimeProbe = (typeof AUTH_RUNTIME_PROBES)[number]
  * *** EXHAUSTIVE `Record` ON PURPOSE. *** What each probe outcome means, and in
  * particular which of them are ordinary.
  */
-const AUTH_PROBE_NOTE: Record<AuthRuntimeProbe, string> = {
-  answered:
-    'The auth process answered its runtime route, so the four auth-owned facts below were read from the process that owns them.',
-  unreachable:
-    "The dial did not complete. ORDINARY ON THE SINGLE CONTAINER, where auth runs in-process and has no HTTP listener at all — the rows below are absent there by design, not by fault. On a multi-container deployment it means the auth service did not answer on the address this gateway probes, and whether that service is up is the Database & internal comms section's row rather than this one.",
-  'not-configured':
-    'This gateway has no auth probe address, so nothing was dialled. The four facts below cannot be read on this deployment and their absence is explained rather than left blank.',
-  unreadable:
-    'Auth answered and the body carried nothing this gateway could admit: an auth older than the route, or something else answering on that port. The gateway reads that body by allowlist, so an unreadable answer yields no fields rather than fields of unknown provenance.',
+const AUTH_PROBE_NOTE = {
+  answered: 'adminDiagEnvAuthProbeAnswered',
+  unreachable: 'adminDiagEnvAuthProbeUnreachable',
+  'not-configured': 'adminDiagEnvAuthProbeNotConfigured',
+  unreadable: 'adminDiagEnvAuthProbeUnreadable',
+} as const satisfies Record<AuthRuntimeProbe, DiagnosticUiKey>
+
+/**
+ * Standard Red Notes: the English copy below is the support report's, read from
+ * the same catalog entry the screen localises, so the two can never drift. A row
+ * carries its catalog keys in `ui`; the report keeps the English strings.
+ */
+const en = englishDiagnosticText
+
+function joinedNote(note: DiagnosticUiKey, suffix?: DiagnosticUiKey): string {
+  return suffix === undefined ? en(note) : `${en(note)} ${en(suffix)}`
+}
+
+/** A row's label and note, as report English plus the screen's catalog keys. */
+function rowCopy(
+  label: DiagnosticUiKey | undefined,
+  note: DiagnosticUiKey,
+  extra: { noteSuffix?: DiagnosticUiKey; value?: DiagnosticUiMessage; valueParts?: DiagnosticRowValueParts } = {},
+): { note: string; ui: NonNullable<DiagnosticRow['ui']> } {
+  return {
+    note: joinedNote(note, extra.noteSuffix),
+    ui: {
+      ...(label === undefined ? {} : { label }),
+      note,
+      ...(extra.noteSuffix === undefined ? {} : { noteSuffix: extra.noteSuffix }),
+      ...(extra.value === undefined ? {} : { value: extra.value }),
+      ...(extra.valueParts === undefined ? {} : { valueParts: extra.valueParts }),
+    },
+  }
+}
+
+type DiagnosticRowValueParts = NonNullable<NonNullable<DiagnosticRow['ui']>['valueParts']>
+
+/** A finding's title and detail, as report English plus the screen's catalog keys. */
+function findingCopy(
+  title: DiagnosticUiKey,
+  detail: DiagnosticUiKey,
+): { title: string; detail: string; ui: NonNullable<DiagnosticFinding['ui']> } {
+  return { title: en(title), detail: en(detail), ui: { title, detail } }
+}
+
+/** A block's heading and description, as report English plus the screen's catalog keys. */
+function blockCopy<Heading extends DiagnosticUiKey>(
+  heading: Heading,
+  description: DiagnosticUiKey,
+): { heading: SafeValue; description: string; ui: { heading: Heading; description: DiagnosticUiKey } } {
+  return {
+    heading: safeConstant(englishDiagnosticsUi[heading as DiagnosticUiKey]),
+    description: en(description),
+    ui: { heading, description },
+  }
 }
 
 /** The lanes the per-call gRPC fallback is counted on. Closed, server-side. */
@@ -497,11 +547,18 @@ export type EveryRelevanceIsClassified = AssertNever<UnclassifiedRelevance>
  * value, so a report line reads `- REDIS_URL: set (never read here)` rather than
  * leaving the operator to pair a row with a legend.
  */
+const RELEVANCE_SUFFIX_KEY = {
+  required: 'adminDiagEnvRelevanceRequired',
+  optional: 'adminDiagEnvRelevanceOptional',
+  inert: 'adminDiagEnvRelevanceInert',
+  unknown: 'adminDiagEnvRelevanceUnknown',
+} as const satisfies Record<EnvironmentRelevance, DiagnosticUiKey>
+
 const RELEVANCE_SUFFIX: Record<EnvironmentRelevance, SafeValue> = {
-  required: safeConstant('(required here)'),
-  optional: safeConstant('(optional)'),
-  inert: safeConstant('(never read here)'),
-  unknown: safeConstant('(relevance not established)'),
+  required: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.required]),
+  optional: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.optional]),
+  inert: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.inert]),
+  unknown: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.unknown]),
 }
 
 /**
@@ -514,23 +571,26 @@ const RELEVANCE_SUFFIX: Record<EnvironmentRelevance, SafeValue> = {
  * called that branch "the bundled single-container image" once and sent compose
  * operators looking for a container they do not run.
  */
+const MODE_SHAPE_KEY = {
+  'home-server': 'adminDiagEnvShapeHomeServer',
+  'self-hosted': 'adminDiagEnvShapeSelfHosted',
+  unset: 'adminDiagEnvShapeUnset',
+  other: 'adminDiagEnvShapeOther',
+} as const satisfies Record<DeploymentModeToken, DiagnosticUiKey>
+
 const MODE_SHAPE: Record<DeploymentModeToken, SafeValue> = {
-  'home-server': safeConstant('single container (home server)'),
-  'self-hosted': safeConstant('bundled compose stack'),
-  unset: safeConstant('started outside the shipped entrypoints'),
-  other: safeConstant('unrecognised MODE, behaves as unset'),
+  'home-server': safeConstant(englishDiagnosticsUi[MODE_SHAPE_KEY['home-server']]),
+  'self-hosted': safeConstant(englishDiagnosticsUi[MODE_SHAPE_KEY['self-hosted']]),
+  unset: safeConstant(englishDiagnosticsUi[MODE_SHAPE_KEY.unset]),
+  other: safeConstant(englishDiagnosticsUi[MODE_SHAPE_KEY.other]),
 }
 
-const MODE_NOTE: Record<DeploymentModeToken, string> = {
-  'home-server':
-    'One process holds everything. The durable command port is bound in-process and unconditionally, so no gRPC variable is read in this shape at all and this pane will not recommend one. Redis is not needed for realtime here either: the ticket, lease and socket-budget state a fleet would share has nowhere else it needs to be.',
-  'self-hosted':
-    'The shipped multi-container compose stack. The gRPC branch IS reachable here, but only when SERVICE_PROXY_TYPE resolves to exactly "grpc" — which the supervisor wrapper now decides for itself, with a reason, reported in the next block.',
-  unset:
-    'No MODE at all, which is a process started outside the shipped entrypoints — a bare yarn start, or a test harness — rather than an ordinary deployment. Topology-conditional advice is still derived from the other fields, but this is the one shape whose remedies were never exercised on a real deployment.',
-  other:
-    'MODE is set to something this build does not recognise. The container behaves as if it were unset, and the value itself is refused rather than printed.',
-}
+const MODE_NOTE = {
+  'home-server': 'adminDiagEnvModeNoteHomeServer',
+  'self-hosted': 'adminDiagEnvModeNoteSelfHosted',
+  unset: 'adminDiagEnvModeNoteUnset',
+  other: 'adminDiagEnvModeNoteOther',
+} as const satisfies Record<DeploymentModeToken, DiagnosticUiKey>
 
 /* -------------------------------------------------------------------------- */
 /* Row helpers                                                                */
@@ -584,12 +644,14 @@ function observedRow(input: {
   value: SafeValue
   verdict: Verdict
   note: string
+  ui?: DiagnosticRow['ui']
 }): DiagnosticRow {
   return diagnosticRow({
     label: input.label,
     value: input.value,
     ...absentOr(input.observed, input.verdict),
     note: input.note,
+    ...(input.ui === undefined ? {} : { ui: input.ui }),
   })
 }
 
@@ -608,8 +670,8 @@ function observedRow(input: {
  */
 function presenceProxy(key: string, confirmedBy?: Witness): Evidence {
   return evidenceProxy({
-    observed: `that ${key} is set to a non-empty value`,
-    cannotConfirm: 'that its value is one this deployment accepts',
+    observed: { key: 'adminDiagEnvPresenceObserved', values: { key } },
+    cannotConfirm: { key: 'adminDiagEnvPresenceClaim' },
     necessaryCondition: true,
     ...(confirmedBy === undefined ? {} : { confirmedBy }),
   })
@@ -675,22 +737,21 @@ const REPAIR_ANOTHER_SERVICE: RemedyEffort = 'peer-service'
 function remedyForShortInternalSecret(present: boolean): Remedy {
   return {
     code: 'GRPC_SECRET_TOO_SHORT',
-    summary:
-      'The internal gRPC auth secret is not usable, so the durable command port never reports ready. Set it to at least 32 bytes, identically on both sides. Restart only — no rebuild.',
-    steps: [
-      'Set SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET to a strong random value of at least 32 bytes.',
-      'Set the SAME value on the syncing server. Two valid secrets that disagree fail exactly like one short secret: the connection succeeds and readiness never arrives.',
-      'Below 32 bytes the adapter counts the secret as unconfigured. There is no partial credit, and no log line that names the length.',
-      'Restart both containers, then re-read this pane.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagEnvRemedyShortSummary',
+      [
+        'adminDiagEnvRemedyShortStepSet',
+        'adminDiagEnvRemedyShortStepSame',
+        'adminDiagEnvRemedyShortStepMinimum',
+        'adminDiagEnvRemedyRestartBoth',
+      ],
+      [
+        present ? 'adminDiagEnvRemedyShortBecausePresent' : 'adminDiagEnvRemedyShortBecauseAbsent',
+        'adminDiagEnvRemedyShortBecauseNoLength',
+      ],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      present
-        ? 'The variable IS set, and the boot-time lane resolver measured it below the 32-byte minimum. This is the state the stock advice to "configure the secret" reads as already done.'
-        : 'The variable is not set, and the boot-time lane resolver recorded that as the reason it declined the gRPC lane.',
-      'No length is reported on this screen or in the copyable report, deliberately: the threshold is the diagnostic fact, the length is a fact about a secret.',
-    ],
   }
 }
 
@@ -710,25 +771,21 @@ function remedyForShortInternalSecret(present: boolean): Remedy {
 function remedyForUndurableInternalSecret(ephemeral: boolean): Remedy {
   return {
     code: 'GRPC_SECRET_NOT_DURABLE',
-    summary: ephemeral
-      ? 'The durable-command secret was minted for this process only and never written down, so it changes on the next start. Supply it explicitly, or make its persistence path writable. Restart only — no rebuild.'
-      : 'The launcher could not obtain or mint a durable-command secret at all, so the durable command port never reports ready. Supply one explicitly. Restart only — no rebuild.',
-    steps: [
-      'Set SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET to a strong random value of at least 32 bytes, in the place this deployment actually reads — on the bundled compose stack that is the .env compose forwards, not the container environment directly.',
-      'Set the SAME value on the syncing server. A supplied secret is the one state that does not depend on anything surviving a restart.',
-      ephemeral
-        ? 'If you would rather the container keep minting it, give the data volume the launcher persists it to a writable mount. An ephemeral mint is not a safe steady state: it is correct until one half restarts without the other, and then both sides hold valid secrets that disagree.'
-        : 'If you would rather the container mint it, give the data volume the launcher persists it to a writable mount. Nothing was minted here, so a read-only or absent mount is the first thing to check.',
-      'Restart both containers, then re-read this pane.',
-    ],
+    ...localizedRemedyCopy(
+      ephemeral ? 'adminDiagEnvRemedyEphemeralSummary' : 'adminDiagEnvRemedyMintFailedSummary',
+      [
+        'adminDiagEnvRemedyDurableStepSet',
+        'adminDiagEnvRemedyDurableStepSame',
+        ephemeral ? 'adminDiagEnvRemedyDurableStepVolumeEphemeral' : 'adminDiagEnvRemedyDurableStepVolumeFailed',
+        'adminDiagEnvRemedyRestartBoth',
+      ],
+      [
+        ephemeral ? 'adminDiagEnvRemedyDurableBecauseEphemeral' : 'adminDiagEnvRemedyDurableBecauseFailed',
+        'adminDiagEnvRemedyDurableBecauseHealthy',
+      ],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      ephemeral
-        ? 'The launcher recorded that it minted the secret and could not persist it. That is reported as a state and never as a value, and this pane never receives the secret itself.'
-        : 'The launcher recorded that minting the secret failed. That is reported as a state and never as a value, and this pane never receives the secret itself.',
-      'This is the failure that presents as healthy from outside: the socket stays up and carries everything except note syncing, which is withheld rather than refused.',
-    ],
   }
 }
 
@@ -745,95 +802,87 @@ function remedyForUndurableInternalSecret(ephemeral: boolean): Remedy {
 function remedyForUnreachableGrpcListener(decision: ProxyDecision): Remedy {
   return {
     code: 'GRPC_LISTENER_UNREACHABLE',
-    summary:
-      'A gRPC listener this gateway dials did not answer, so the lane resolver kept HTTP. Nothing on THIS container fixes it — the action is on the service that should be listening, and it clears by itself once that answers.',
-    steps: [
-      decision === 'auth-grpc-unreachable'
-        ? 'Check that the auth server is up and that its gRPC listener is reachable from the gateway container.'
-        : 'Check that the syncing server is up and that its gRPC listener is reachable from the gateway container.',
-      'Do not set SERVICE_PROXY_TYPE=grpc by hand to force it. The resolver declined gRPC precisely because the listener did not answer, and forcing it removes the HTTP fallback that is currently carrying every call.',
-      'Re-read this pane once the listener answers. The resolver runs again on the next container start, and the per-call fallback recovers without one.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagEnvRemedyListenerSummary',
+      [
+        decision === 'auth-grpc-unreachable'
+          ? 'adminDiagEnvRemedyListenerStepAuth'
+          : 'adminDiagEnvRemedyListenerStepSyncing',
+        'adminDiagEnvRemedyListenerStepNoForce',
+        'adminDiagEnvRemedyListenerStepReread',
+      ],
+      [
+        { key: 'adminDiagEnvRemedyListenerBecauseDecision', values: { decision } },
+        'adminDiagEnvRemedyListenerBecauseHttp',
+      ],
+    ),
     effort: REPAIR_ANOTHER_SERVICE,
     basis: 'verified',
-    because: [
-      `The boot-time lane resolver recorded "${decision}", which it sets only after a dial target was configured and the port did not answer.`,
-      'HTTP is carrying the calls in the meantime, which is why this presents as latency and a withheld operation rather than as an error.',
-    ],
   }
 }
 
 function remedyForGrpcServingHttp(): Remedy {
   return {
     code: 'GRPC_BOUND_SERVING_HTTP',
-    summary:
-      'This gateway bound the gRPC proxy and is serving calls over HTTP anyway. The boot-time topology cannot show this — it was recorded before the listener went away — so these counters are the only place it appears.',
-    steps: [
-      'Check the gRPC listener on the service named in the lane row: a listener that died after this container started leaves the bound-proxy row reading "grpc" forever.',
-      'Read the refused-calls row beside this one. A degraded call was re-delivered over HTTP and then succeeded or failed on its own merits; a REFUSED call failed outright, because a second delivery would have risked duplicating a write.',
-      'Nothing here needs a configuration change. If the listener is healthy and the count is historical, restart the gateway to clear the counters and confirm.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagEnvRemedyServingSummary',
+      [
+        'adminDiagEnvRemedyServingStepListener',
+        'adminDiagEnvRemedyServingStepRefused',
+        'adminDiagEnvRemedyServingStepRestart',
+      ],
+      ['adminDiagEnvRemedyServingBecauseTopology', 'adminDiagEnvRemedyServingBecauseInvisible'],
+    ),
     effort: REPAIR_ANOTHER_SERVICE,
     basis: 'verified',
-    because: [
-      'The topology reports a bound gRPC service proxy and the runtime ledger reports at least one call served over HTTP instead.',
-      'Those two facts together are the state that used to be invisible: "HTTP by configuration" and "gRPC healthy" were already distinguishable, and "gRPC bound, HTTP serving" was not.',
-    ],
   }
 }
 
 function remedyForGrpcCallsRefused(): Remedy {
   return {
     code: 'GRPC_CALLS_REFUSED',
-    summary:
-      'Some internal gRPC calls failed and were not retried over HTTP. Inspect the reported lane and failure class; these refused-call counters do not establish that HTTP carried any calls.',
-    steps: [
-      'Match the reported lane and failure class to the service logs at the failure time. A server fault can be an exception inside a reachable service.',
-      'Keep refused calls separate from calls served over HTTP. The gateway does not replay a call when a second delivery could duplicate its effects.',
-      'Re-read the counters after repairing the cause. Historical refusals can remain recorded while current checks pass.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagEnvRemedyRefusedSummary',
+      [
+        'adminDiagEnvRemedyRefusedStepLogs',
+        'adminDiagEnvRemedyRefusedStepSeparate',
+        'adminDiagEnvRemedyRefusedStepReread',
+      ],
+      ['adminDiagEnvRemedyRefusedBecause'],
+    ),
     effort: REPAIR_ANOTHER_SERVICE,
     basis: 'verified',
-    because: ['The runtime ledger recorded at least one call refused rather than retried.'],
   }
 }
 
 function remedyForPartitionedWithoutSecure(): Remedy {
   return {
     code: 'COOKIE_PARTITIONED_WITHOUT_SECURE',
-    summary:
-      'The session cookie asks for CHIPS partitioning without Secure, which no browser will store. Set COOKIE_SECURE=true, or turn partitioning off. Restart only — no rebuild.',
-    steps: [
-      'Set COOKIE_SECURE=true and serve the app over HTTPS. This is the right fix on anything that is not a local trial.',
-      'For a plain-HTTP trial, set COOKIE_PARTITIONED=false instead. Partitioning is only needed where the app is embedded cross-site.',
-      'Do not leave both as they are. The Partitioned attribute REQUIRES Secure, and a browser that sees one without the other drops the whole cookie rather than the one attribute — so sign-in appears to succeed and the session is gone on the next request.',
-      'Restart the auth service, then sign in again.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagEnvRemedyPartitionedSummary',
+      [
+        'adminDiagEnvRemedyPartitionedStepSecure',
+        'adminDiagEnvRemedyPartitionedStepHttp',
+        'adminDiagEnvRemedyPartitionedStepBoth',
+        'adminDiagEnvRemedyRestartAuth',
+      ],
+      ['adminDiagEnvRemedyPartitionedBecauseFlags', 'adminDiagEnvRemedyPartitionedBecauseQuickstart'],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      'COOKIE_PARTITIONED resolves to true and COOKIE_SECURE resolves to false on this deployment. Both default to TRUE when unset, so an explicit COOKIE_SECURE=false is what produces this pair.',
-      'This exact combination broke the quickstart once: nothing logs an error, because the browser discards the cookie silently and the server only ever sees a request without one.',
-    ],
   }
 }
 
 function remedyForE2eTestMode(): Remedy {
   return {
     code: 'E2E_TEST_MODE_ENABLED',
-    summary:
-      'E2E_TESTING is enabled, which forces legacy header sessions for every user on this deployment. Unset it. Restart only — no rebuild.',
-    steps: [
-      'Unset E2E_TESTING, or set it to anything other than the exact string "true".',
-      'Restart the auth service, then sign in again — sessions issued in the legacy mode keep behaving that way until they are reissued.',
-      'Read the rest of this pane with that in mind. While this flag is on, the deployment is in a mode where cookie-session faults cannot occur, so a clean bill of health here does not transfer to a deployment without it.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagEnvRemedyE2eSummary',
+      ['adminDiagEnvRemedyE2eStepUnset', 'adminDiagEnvRemedyE2eStepRestart', 'adminDiagEnvRemedyE2eStepRead'],
+      ['adminDiagEnvRemedyE2eBecauseFlag', 'adminDiagEnvRemedyE2eBecauseHarness'],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      'E2E_TESTING reads "true", which binds FORCE_LEGACY_SESSIONS in the auth container.',
-      'This is a test-harness switch. On a real deployment it changes the session mechanism for everyone, and it is the reason a whole e2e suite can be green about cookie sessions it never exercises.',
-    ],
   }
 }
 
@@ -850,36 +899,35 @@ function remedyForE2eTestMode(): Remedy {
 function remedyForAbsentRequiredConfig(keys: readonly KnownEnvKey[]): Remedy {
   return {
     code: 'REQUIRED_CONFIG_ABSENT',
-    summary: `${keys.length === 1 ? 'A variable this topology reads is' : `${keys.length} variables this topology reads are`} not set: ${keys.join(', ')}. Restart only — no rebuild.`,
-    steps: [
-      'Set each variable listed above. Every row in the configuration blocks carries its own note saying which branch of the bootstrap reads it in THIS topology.',
-      'Set them where this deployment actually reads them. On the bundled compose stack that is the .env compose forwards, not the container environment directly.',
-      'Restart the container, then re-read this pane. A value that arrives after boot is not read: several conditions on this screen distinguish "set now" from "set when the container was configured".',
-    ],
+    ...localizedRemedyCopy(
+      keyListMessage(keys, 'adminDiagEnvRemedyAbsentSummaryOne', 'adminDiagEnvRemedyAbsentSummaryMany'),
+      ['adminDiagEnvRemedyAbsentStepSet', 'adminDiagEnvRemedyAbsentStepWhere', 'adminDiagEnvRemedyAbsentStepRestart'],
+      ['adminDiagEnvRemedyAbsentBecauseTopology', 'adminDiagEnvRemedyAbsentBecausePresence'],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      'The deployment reported its topology, and each of these keys is read on the branch this topology takes.',
-      'Presence is all that is known. A variable that IS set may still be wrong, which is why the rows above cap a positive reading rather than calling it healthy.',
-    ],
   }
+}
+
+/** The one/many summary for a list of variable names; the names stay verbatim. */
+function keyListMessage(
+  keys: readonly KnownEnvKey[],
+  one: DiagnosticUiKey,
+  many: DiagnosticUiKey,
+): DiagnosticUiMessage {
+  return { key: keys.length === 1 ? one : many, values: { count: String(keys.length), keys: keys.join(', ') } }
 }
 
 function remedyForInertConfig(keys: readonly KnownEnvKey[]): Remedy {
   return {
     code: 'CONFIG_SET_BUT_NEVER_READ',
-    summary: `${keys.length === 1 ? 'A variable is' : `${keys.length} variables are`} set and never read in this topology: ${keys.join(', ')}. Nothing is broken by it, and it is why a correct-looking configuration can have no effect.`,
-    steps: [
-      'Read each row above. The note says which switch decides whether that branch runs at all, and that switch is what to change if the variable was meant to be doing something.',
-      'Do not set these variables again, or more carefully. They are read by a branch this deployment does not take, so a different value changes nothing.',
-      'Remove them, or leave them. They are inert either way; the only cost is that they look configured.',
-    ],
+    ...localizedRemedyCopy(
+      keyListMessage(keys, 'adminDiagEnvRemedyInertSummaryOne', 'adminDiagEnvRemedyInertSummaryMany'),
+      ['adminDiagEnvRemedyInertStepRead', 'adminDiagEnvRemedyInertStepDont', 'adminDiagEnvRemedyInertStepRemove'],
+      ['adminDiagEnvRemedyInertBecauseExpensive', 'adminDiagEnvRemedyInertBecauseTopology'],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      'This is the most expensive failure in this area: a variable that is set, visible in every compose file and printenv, and read by nobody. It is how SYNCING_SERVER_GRPC_URL sat configured on a deployment whose realtime lane was off for days.',
-      'The judgement is made against the topology this server reported, not against an assumed one. Without a reported topology no row is marked inert at all.',
-    ],
   }
 }
 
@@ -897,19 +945,17 @@ function remedyForInertConfig(keys: readonly KnownEnvKey[]): Remedy {
  * and would also double-count a real auth outage, which the Database & internal
  * comms section reports with its own probe and its own findings.
  */
-function authProbeNote(reported: string | undefined): string {
-  const base =
-    "Whether the gateway could read the AUTH process's runtime route, which is where the two effective cookie attributes, the legacy-session switch and auth's own uptime come from. It carries NO verdict in any state: on the bundled single container auth runs in-process with no HTTP listener, so a dial that does not complete is correct there, and whether the auth SERVICE is up is the Database & internal comms section's probe rather than this one."
+function authProbeNoteSuffix(reported: string | undefined): DiagnosticUiKey {
   const outcome = AUTH_RUNTIME_PROBES.find((candidate) => candidate === reported)
 
   if (reported === undefined) {
-    return `${base} Nothing was reported for it: a server older than this block, which is also why the four rows it gates are absent.`
+    return 'adminDiagEnvAuthProbeUnreported'
   }
   if (outcome === undefined) {
-    return `${base} The server reported an outcome this build has no name for, and the value itself is refused rather than printed. The gap is on the CLIENT; a client update names it.`
+    return 'adminDiagEnvAuthProbeUnrecognised'
   }
 
-  return `${base} ${AUTH_PROBE_NOTE[outcome]}`
+  return AUTH_PROBE_NOTE[outcome]
 }
 
 function buildShapeBlock(topology: DeploymentTopology | undefined, runtime: EnvironmentRuntimeView): DiagnosticBlock {
@@ -920,86 +966,87 @@ function buildShapeBlock(topology: DeploymentTopology | undefined, runtime: Envi
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Deployment shape'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvShapeHeading),
       value: mode === undefined ? safeConstant('not reported') : MODE_SHAPE[mode],
       ...absentOr(mode, 'informational'),
-      note:
-        mode === undefined
-          ? 'This server build does not report its topology, so every remedy in this section falls back to generic advice. That is stated rather than hidden: advice chosen against an assumed topology is the confidently wrong answer this pane exists to end.'
-          : MODE_NOTE[mode],
+      ...rowCopy(
+        'adminDiagEnvShapeHeading',
+        mode === undefined ? 'adminDiagEnvShapeUnreportedNote' : MODE_NOTE[mode],
+        mode === undefined ? {} : { value: { key: MODE_SHAPE_KEY[mode] } },
+      ),
     }),
     observedRow({
       label: safeConstant('MODE'),
       observed: mode,
       value: safeEnum(mode, DEPLOYMENT_MODES),
       verdict: 'informational',
-      note: 'The raw setting behind the row above, printed because it is what an operator greps their compose file for. An unrecognised value collapses to "other" and is never echoed.',
+      ...rowCopy(undefined, 'adminDiagEnvModeRawNote'),
     }),
     diagnosticRow({
-      label: safeConstant('gRPC variables apply here'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvGrpcAppliesLabel),
       value: safeYesNo(bindable),
       ...absentOr(bindable, 'informational'),
-      note: 'The single field that stops this pane recommending a variable this deployment never reads. On a single container the gRPC construction block is the other branch of the home-server check, so no environment variable reaches it — and the durable command port is bound in-process regardless, which is why nothing is lost by that.',
+      ...rowCopy('adminDiagEnvGrpcAppliesLabel', 'adminDiagEnvGrpcAppliesNote'),
     }),
     observedRow({
       label: safeConstant('SERVICE_PROXY_TYPE'),
       observed: recorded ? topology?.serviceProxySetting : undefined,
       value: safeEnum(recorded ? topology?.serviceProxySetting : undefined, SERVICE_PROXY_SETTINGS),
       verdict: 'informational',
-      note: 'Only the exact string "grpc" selects the gRPC branch. The other two documented values are deliberate rather than mistakes and are reported as themselves: "http" is an explicit pin to the HTTP proxies, and "auto" is the self-configuring default the setup script writes. Read any of them together with the decision row in the next block: since the lane became self-configuring, neither "auto" nor "unset" here means nobody decided — it means the resolver decided, and recorded why.',
+      ...rowCopy(undefined, 'adminDiagEnvProxySettingNote'),
     }),
     observedRow({
-      label: safeConstant('Service proxy in use'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvProxyBoundLabel),
       observed: recorded ? topology?.boundServiceProxy : undefined,
       value: safeEnum(recorded ? topology?.boundServiceProxy : undefined, BOUND_SERVICE_PROXIES),
       verdict: 'informational',
-      note: 'The branch that actually ran when the container was configured, not a re-derivation of the conditions. It is a BOOT-TIME fact and cannot change afterwards, which is exactly why the runtime counters in the next block exist.',
+      ...rowCopy('adminDiagEnvProxyBoundLabel', 'adminDiagEnvProxyBoundNote'),
     }),
     observedRow({
       label: safeConstant('CACHE_TYPE'),
       observed: recorded ? topology?.cacheSetting : undefined,
       value: safeEnum(recorded ? topology?.cacheSetting : undefined, CACHE_SETTINGS),
       verdict: 'informational',
-      note: '"memory" suppresses the Redis binding entirely, so REDIS_URL is not read while it is set that way. On a single container this is forced to memory on purpose and is not a misconfiguration.',
+      ...rowCopy(undefined, 'adminDiagEnvCacheNote'),
     }),
     diagnosticRow({
-      label: safeConstant('Redis client bound'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvRedisBoundLabel),
       value: safeYesNo(recorded ? topology?.redisBound : undefined),
       ...absentOr(recorded ? topology?.redisBound : undefined, 'informational'),
-      note: 'Whether a Redis client exists in this container. Deliberately informational: "no" is expected and correct on a single container, where the realtime shared state lives in the one process holding the sockets, and it only means something on a multi-replica deployment.',
+      ...rowCopy('adminDiagEnvRedisBoundLabel', 'adminDiagEnvRedisBoundNote'),
     }),
     observedRow({
-      label: safeConstant('Realtime sync switch'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvSyncSwitchLabel),
       observed: switchSetting,
       value: safeEnum(switchSetting, SYNC_SWITCH_SETTINGS),
       verdict: switchSetting === 'false' ? 'degraded' : 'informational',
-      note: 'WEBSOCKET_SYNC_ENABLED. Only the exact string "false" is the kill switch, and it is a deliberate one — someone turned the lane off. Any other non-empty value makes the gateway refuse to start, so it cannot be the cause of a running-but-broken lane. What the socket is actually doing is the WebSocket section\'s to report; this row is the setting only.',
+      ...rowCopy('adminDiagEnvSyncSwitchLabel', 'adminDiagEnvSyncSwitchNote'),
     }),
     diagnosticRow({
-      label: safeConstant('Time since this process started'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvUptimeLabel),
       value: safeDuration(runtime.processUptimeSeconds),
       ...absentOr(runtime.processUptimeSeconds, 'informational'),
-      note: 'The answer to "I changed the setting and restarted — did it take?", which is the most-asked question in this area. A duration rather than a start instant: the question is whether the restart happened after the edit, and a duration answers it without putting a clock into a public report. This is the GATEWAY process; the auth process has its own row below, because the two differ exactly when one half restarted alone — the state in which a setting took on one container and not the other. Read the row below against this one rather than either alone.',
+      ...rowCopy('adminDiagEnvUptimeLabel', 'adminDiagEnvUptimeNote'),
     }),
     diagnosticRow({
-      label: safeConstant('Time since the auth process started'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvAuthUptimeLabel),
       value: safeDuration(runtime.authProcessUptimeSeconds),
       ...absentOr(runtime.authProcessUptimeSeconds, 'informational'),
-      note: 'The same question asked of the other half. A large gap between this and the row above is not a fault in itself — containers do restart independently — but it is the single fact that explains a setting which "did not take": one process re-read the configuration and the other did not. Absent whenever the auth runtime probe did not answer, which the probe row states; on the single container auth has no HTTP listener and this is absent by design.',
+      ...rowCopy('adminDiagEnvAuthUptimeLabel', 'adminDiagEnvAuthUptimeNote'),
     }),
     observedRow({
-      label: safeConstant('Auth runtime read'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvAuthProbeLabel),
       observed: runtime.authRuntimeProbe,
       value: safeEnum(runtime.authRuntimeProbe, AUTH_RUNTIME_PROBES),
       verdict: 'informational',
-      note: authProbeNote(runtime.authRuntimeProbe),
+      ...rowCopy('adminDiagEnvAuthProbeLabel', 'adminDiagEnvAuthProbeNote', {
+        noteSuffix: authProbeNoteSuffix(runtime.authRuntimeProbe),
+      }),
     }),
   ]
 
   return {
-    heading: safeConstant('Deployment shape'),
-    description:
-      'What kind of deployment this is, which decides which remedies even apply. Nothing here is a verdict about whether the deployment works — these rows are the context every other row in this section is read against.',
+    ...blockCopy('adminDiagEnvShapeHeading', 'adminDiagEnvShapeDescription'),
     rows,
     findings: [],
   }
@@ -1085,23 +1132,22 @@ export function describeInternalGrpcSecret(
   return decision === undefined ? 'unreported' : 'unmeasured'
 }
 
-const SECRET_LABEL = safeConstant('Internal gRPC auth secret')
+const SECRET_LABEL = safeConstant(englishDiagnosticsUi.adminDiagEnvSecretLabel)
 
-const SECRET_SUFFICIENT = safeConstant('at least 32 bytes')
+const SECRET_SUFFICIENT = safeConstant(englishDiagnosticsUi.adminDiagEnvSecretSufficient)
 
-const SECRET_TOO_SHORT = safeConstant('set, shorter than 32 bytes')
+const SECRET_TOO_SHORT = safeConstant(englishDiagnosticsUi.adminDiagEnvSecretTooShort)
 
 const SECRET_ABSENT = safeConstant('not set')
 
-const SECRET_UNMEASURED = safeConstant('(length not established)')
+const SECRET_UNMEASURED = safeConstant(englishDiagnosticsUi.adminDiagEnvSecretUnmeasured)
 
-const SECRET_THRESHOLD_UNREPORTED = safeConstant('(threshold not established: no lane decision reported)')
+const SECRET_THRESHOLD_UNREPORTED = safeConstant(englishDiagnosticsUi.adminDiagEnvSecretThresholdUnreported)
 
-const SECRET_UNREPORTED_NOTE =
-  ' The threshold check did not run here, and this row says so rather than leaving a blank where its answer belongs. What measures this secret against the minimum is the boot-time lane resolver, and the only way its answer reaches this pane is the lane DECISION — a closed enum, one of whose members is the resolver declining because the secret fell short. This deployment reported no decision this row can read, which is one of two things: a server older than the field, or a server reporting that no launcher recorded one at all — a gateway started outside the shipped supervisor, where the resolver never runs. The decision row above says which. The missing fact is an enum member, not a measurement: this pane never reads the secret, never receives it, and could not measure it if it did. Until a decision arrives, presence is all that is observed, and it is reported as the proxy it is.'
-
-const SECRET_NOTE =
-  'Three states, never a length and never the value. A secret below 32 bytes counts as UNCONFIGURED to the durable adapter, which then never reports ready — so a short secret and an absent one have the same consequence and completely different fixes. "At least 32 bytes" is reported as undetermined on purpose: the length passing is necessary and not sufficient, because the gateway and the syncing server must also hold the SAME secret, and two valid secrets that disagree fail exactly like one short one.'
+/** The secret row's label and note keys, with an optional value and note suffix. */
+function secretCopy(extra: Parameters<typeof rowCopy>[2] = {}) {
+  return rowCopy('adminDiagEnvSecretLabel', 'adminDiagEnvSecretNote', extra)
+}
 
 function secretRow(
   state: GrpcSecretState | undefined,
@@ -1133,9 +1179,10 @@ function secretRow(
       value: safeNothingToReport('the durable backend runs in this process'),
       verdict: 'not-applicable',
       evidence: evidenceNothingToReport(
-        'The server reports its service proxy as direct-call: the gateway calls the durable backend in-process, so no internal gRPC secret is read and there is none to judge.',
+        en('adminDiagEnvSecretInProcessEvidence'),
+        'adminDiagEnvSecretInProcessEvidence',
       ),
-      note: SECRET_NOTE,
+      ...secretCopy(),
     })
   }
 
@@ -1145,7 +1192,7 @@ function secretRow(
       value: safePresence(undefined),
       verdict: 'undetermined',
       evidence: EVIDENCE_ABSENT,
-      note: SECRET_NOTE,
+      ...secretCopy(),
     })
   }
 
@@ -1155,12 +1202,12 @@ function secretRow(
       value: SECRET_SUFFICIENT,
       verdict: 'healthy',
       evidence: evidenceProxy({
-        observed: 'that the boot-time lane resolver measured the secret at or above the 32-byte minimum',
-        cannotConfirm: 'that the gateway and the syncing server hold the same secret',
+        observed: { key: 'adminDiagEnvSecretObserved' },
+        cannotConfirm: { key: 'adminDiagEnvSecretClaim' },
         necessaryCondition: true,
         confirmedBy: sameOnBothSides,
       }),
-      note: SECRET_NOTE,
+      ...secretCopy({ value: { key: 'adminDiagEnvSecretSufficient' } }),
     })
   }
 
@@ -1170,7 +1217,10 @@ function secretRow(
       value: safeTokens(safePresence(present), SECRET_THRESHOLD_UNREPORTED),
       verdict: present === true ? 'healthy' : 'broken',
       evidence: presenceProxy('SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET', sameOnBothSides),
-      note: `${SECRET_NOTE}${SECRET_UNREPORTED_NOTE}`,
+      ...secretCopy({
+        noteSuffix: 'adminDiagEnvSecretUnreportedNote',
+        valueParts: [safePresence(present), { key: 'adminDiagEnvSecretThresholdUnreported' }],
+      }),
     })
   }
 
@@ -1180,7 +1230,10 @@ function secretRow(
       value: safeTokens(safePresence(present), SECRET_UNMEASURED),
       verdict: present === true ? 'healthy' : 'broken',
       evidence: presenceProxy('SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET', sameOnBothSides),
-      note: `${SECRET_NOTE} The boot-time lane resolver returned before it reached the length test on this deployment, so presence is all that was observed.`,
+      ...secretCopy({
+        noteSuffix: 'adminDiagEnvSecretUnmeasuredNote',
+        valueParts: [safePresence(present), { key: 'adminDiagEnvSecretUnmeasured' }],
+      }),
     })
   }
 
@@ -1189,7 +1242,7 @@ function secretRow(
     value: state === 'too-short' ? SECRET_TOO_SHORT : SECRET_ABSENT,
     verdict: 'broken',
     evidence: EVIDENCE_DIRECT,
-    note: SECRET_NOTE,
+    ...secretCopy(state === 'too-short' ? { value: { key: 'adminDiagEnvSecretTooShort' } } : {}),
   })
 }
 
@@ -1197,7 +1250,7 @@ function secretRow(
 /* The same secret, asked a different question: how did it come to be          */
 /* -------------------------------------------------------------------------- */
 
-const SECRET_ORIGIN_LABEL = safeConstant('Internal gRPC secret origin')
+const SECRET_ORIGIN_LABEL = safeConstant(englishDiagnosticsUi.adminDiagEnvSecretOriginLabel)
 
 /**
  * *** EXHAUSTIVE `Record` ON PURPOSE. *** What each origin state means, and what
@@ -1209,24 +1262,16 @@ const SECRET_ORIGIN_LABEL = safeConstant('Internal gRPC secret origin')
  * container: the socket stays up, carries collaboration, API RPC, invites and
  * files, and withholds note syncing only.
  */
-const SECRET_ORIGIN_NOTE: Record<InternalGrpcSecretOrigin, string> = {
-  supplied:
-    'The operator supplied the secret, so it is a value they hold and can rotate in their own configuration rather than one living on a volume. This is the state that survives every restart and every volume reset. It still says nothing about whether the syncing server holds the SAME value, which is the row above.',
-  persisted:
-    'The secret was read back from the launcher\'s persistence path, so it survives a restart. Worth telling apart from "supplied": rotating it means replacing a file on a volume, not editing a variable, and a volume reset will mint a new one.',
-  'minted-persisted':
-    'The launcher minted the secret and wrote it down, so it survives a restart. This is the ordinary state of a deployment nobody configured by hand, and it is a correct one.',
-  'minted-ephemeral':
-    'THE STATE THAT LOOKS LIKE SUCCESS. The launcher minted a secret and could not persist it, so it exists for the life of this process and nowhere else. It is correct right now and stops being correct the moment one half of the deployment restarts without the other: both halves then hold valid secrets that disagree, which fails exactly like one short secret — the connection succeeds and readiness never arrives — and nothing logs the divergence.',
-  'not-colocated':
-    'There is no co-located syncing server to share a durable-command secret with, so the launcher prepared none. Correct rather than missing: this is the same deployment shape that makes HTTP the right transport, and no value set here would change it.',
-  'mint-failed':
-    'The launcher had no secret supplied, none persisted, and could not mint one. There is nothing for the durable adapter to authenticate with, so the durable command port never reports ready and note syncing is withheld while the socket carries everything else.',
-  unset:
-    "No launcher recorded a state. That is an image older than the fix that made the launcher EXPORT its decisions — until then the value was set in the launcher's own shell and no child process, the gateway included, could see it — or a gateway started outside the shipped supervisor, where the launcher does not run at all. It is not a statement that no secret was prepared.",
-  other:
-    'The LAUNCHER recorded a state its own gateway could not name, which is what this token is: the server collapsed it rather than passing the value on. Nothing is known about the secret beyond the row above.',
-}
+const SECRET_ORIGIN_NOTE = {
+  supplied: 'adminDiagEnvSecretOriginSupplied',
+  persisted: 'adminDiagEnvSecretOriginPersisted',
+  'minted-persisted': 'adminDiagEnvSecretOriginMintedPersisted',
+  'minted-ephemeral': 'adminDiagEnvSecretOriginMintedEphemeral',
+  'not-colocated': 'adminDiagEnvSecretOriginNotColocated',
+  'mint-failed': 'adminDiagEnvSecretOriginMintFailed',
+  unset: 'adminDiagEnvSecretOriginUnset',
+  other: 'adminDiagEnvSecretOriginOther',
+} as const satisfies Record<InternalGrpcSecretOrigin, DiagnosticUiKey>
 
 /**
  * The note for a token outside the set entirely — this build being behind the
@@ -1235,8 +1280,7 @@ const SECRET_ORIGIN_NOTE: Record<InternalGrpcSecretOrigin, string> = {
  * gateway could not name; this one says the gateway named it and this client
  * cannot.
  */
-const SECRET_ORIGIN_UNRECOGNISED_NOTE =
-  "The server reported an origin state this build has no name for, and the value itself is refused rather than printed. The gap is on the CLIENT: a newer server knows a state this one does not, so a client update is what explains it, and the server's own boot log names it in the meantime."
+const SECRET_ORIGIN_UNRECOGNISED_NOTE = 'adminDiagEnvSecretOriginUnrecognised' satisfies DiagnosticUiKey
 
 /**
  * *** EXHAUSTIVE `Record` ON PURPOSE. *** The verdict each origin carries.
@@ -1269,12 +1313,14 @@ function secretOriginRow(reported: string | undefined): DiagnosticRow {
     label: SECRET_ORIGIN_LABEL,
     value: safeEnum(reported, INTERNAL_GRPC_SECRET_STATES),
     ...absentOr(reported, state === undefined ? 'informational' : SECRET_ORIGIN_VERDICT[state]),
-    note:
+    ...rowCopy(
+      'adminDiagEnvSecretOriginLabel',
       state === undefined
         ? reported === undefined
-          ? 'How the durable-command secret the socket SYNC_ITEMS lane needs came to be — supplied, read back from a persistence path, minted, or not prepared at all. A state, never the secret and never its length. This server did not report one: either it predates the field, or it predates the fix that made the launcher export its decisions to the gateway process at all.'
+          ? 'adminDiagEnvSecretOriginUnreported'
           : SECRET_ORIGIN_UNRECOGNISED_NOTE
         : SECRET_ORIGIN_NOTE[state],
+    ),
   })
 }
 
@@ -1288,15 +1334,19 @@ export const GRPC_HEALTH_STATES = [
 
 export type GrpcHealthState = (typeof GRPC_HEALTH_STATES)[number]
 
-const GRPC_HEALTH_VALUE: Record<GrpcHealthState, SafeValue> = {
-  'http-by-configuration': safeConstant('HTTP by configuration'),
-  'in-process-direct-call': safeConstant('in-process, no transport'),
-  'grpc-no-fallback-recorded': safeConstant('gRPC, no fallback recorded'),
-  'grpc-serving-http': safeConstant('gRPC bound, HTTP serving'),
-}
+const GRPC_HEALTH_VALUE_KEY = {
+  'http-by-configuration': 'adminDiagEnvGrpcHealthHttpConfig',
+  'in-process-direct-call': 'adminDiagEnvGrpcHealthInProcess',
+  'grpc-no-fallback-recorded': 'adminDiagEnvGrpcHealthNoFallback',
+  'grpc-serving-http': 'adminDiagEnvGrpcHealthServingHttp',
+} as const satisfies Record<GrpcHealthState, DiagnosticUiKey>
 
-const GRPC_HEALTH_NOTE =
-  'The row the boot-time topology could not produce. "Service proxy in use" is recorded once, when the container is configured, so a gRPC listener that dies afterwards leaves it reading "grpc" forever while every call is served over HTTP. Read with the per-call counters below, three states separate where there used to be two — and "no fallback recorded" is reported as undetermined because an idle gateway reads identically to a healthy one.'
+const GRPC_HEALTH_VALUE: Record<GrpcHealthState, SafeValue> = {
+  'http-by-configuration': safeConstant(englishDiagnosticsUi[GRPC_HEALTH_VALUE_KEY['http-by-configuration']]),
+  'in-process-direct-call': safeConstant(englishDiagnosticsUi[GRPC_HEALTH_VALUE_KEY['in-process-direct-call']]),
+  'grpc-no-fallback-recorded': safeConstant(englishDiagnosticsUi[GRPC_HEALTH_VALUE_KEY['grpc-no-fallback-recorded']]),
+  'grpc-serving-http': safeConstant(englishDiagnosticsUi[GRPC_HEALTH_VALUE_KEY['grpc-serving-http']]),
+}
 
 type LaneTotals = {
   degraded: number | undefined
@@ -1388,24 +1438,24 @@ function laneTotals(fallback: TransportFallbackView | undefined): LaneTotals {
  * Collapsing any pair of those produces a confident statement about an observation
  * that was not made, which is the one thing this pane's contract forbids outright.
  */
-function decisionNote(reported: string | undefined, decision: ProxyDecision | undefined): string {
-  const base =
-    'The self-configuring lane records WHICH condition declined gRPC, and that reason is the difference between a deployment where HTTP is correct ("not-colocated": there is no co-located syncing server to speak gRPC to) and one where something is wrong ("syncing-grpc-unreachable": a dial target was configured and the port did not answer). It is also the only thing on the wire that carries the resolver\'s measurement of the internal secret: "no-secret" is the resolver declining because that secret fell short, which is what the threshold row below reads.'
-
+function decisionNoteSuffix(
+  reported: string | undefined,
+  decision: ProxyDecision | undefined,
+): DiagnosticUiKey | undefined {
   if (reported === undefined) {
-    return `${base} Nothing was reported for it here. The field is on the deployment block, so this is a server older than it rather than a fact nobody publishes — and the reason is undetermined, which is not the same as the variable having been unset.`
+    return 'adminDiagEnvDecisionUnreported'
   }
   if (reported === 'unset') {
-    return `${base} This deployment reports that NO LAUNCHER RECORDED A DECISION, which is a different fact from the reason being undetermined. It is an image older than the export fix, or a gateway started outside the shipped supervisor — a bare start, or a harness — where the resolver does not run at all. Nothing is wrong with the transport on the strength of this row.`
+    return 'adminDiagEnvDecisionUnset'
   }
   if (reported === 'other') {
-    return `${base} The launcher recorded a token its own gateway could not name, so the server collapsed it to this sentinel rather than passing the value on. Its boot log names the raw token.`
+    return 'adminDiagEnvDecisionOther'
   }
   if (decision === undefined) {
-    return `${base} The server reported a decision code this build has no name for, and the value itself is refused rather than printed. The gap is on the CLIENT: a client update is what names it, and the server's boot log names it in the meantime.`
+    return 'adminDiagEnvDecisionUnrecognised'
   }
 
-  return base
+  return undefined
 }
 
 function buildTransportBlock(
@@ -1443,9 +1493,7 @@ function buildTransportBlock(
   const noFailure = {
     value: safeNothingToReport('no gRPC failure recorded'),
     verdict: 'not-applicable' as const,
-    evidence: evidenceNothingToReport(
-      'The gateway reported its gRPC fallback counters and both read zero, so there is no failure for this row to describe.',
-    ),
+    evidence: evidenceNothingToReport(en('adminDiagEnvNoFailureEvidence'), 'adminDiagEnvNoFailureEvidence'),
   }
 
   const health: GrpcHealthState | undefined =
@@ -1461,15 +1509,17 @@ function buildTransportBlock(
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Why this transport was chosen'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvDecisionLabel),
       value: safeEnum(reportedDecision, SERVICE_PROXY_DECISIONS),
       ...absentOr(reportedDecision, decision === 'no-secret' || unreachable ? 'degraded' : 'informational'),
-      note: decisionNote(reportedDecision, decision),
+      ...rowCopy('adminDiagEnvDecisionLabel', 'adminDiagEnvDecisionNote', {
+        noteSuffix: decisionNoteSuffix(reportedDecision, decision),
+      }),
     }),
     secretRow(secret, secretPresent, witness, recorded && bound === 'direct-call'),
     secretOriginRow(secretOrigin),
     diagnosticRow({
-      label: safeConstant('gRPC transport health'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvGrpcHealthLabel),
       value: health === undefined ? safePresence(undefined) : GRPC_HEALTH_VALUE[health],
       verdict:
         health === 'grpc-serving-http'
@@ -1482,8 +1532,8 @@ function buildTransportBlock(
           ? EVIDENCE_ABSENT
           : health === 'grpc-no-fallback-recorded'
             ? evidenceProxy({
-                observed: 'that no gRPC call has fallen back to HTTP since this process started',
-                cannotConfirm: 'that the gRPC lane is carrying calls at all',
+                observed: { key: 'adminDiagEnvGrpcHealthObserved' },
+                cannotConfirm: { key: 'adminDiagEnvGrpcHealthClaim' },
                 necessaryCondition: true,
                 // The session behind every authenticated request is validated over
                 // this lane when gRPC is the bound proxy, so the admin read this
@@ -1491,40 +1541,44 @@ function buildTransportBlock(
                 confirmedBy: witness('admin-read'),
               })
             : EVIDENCE_DIRECT,
-      note: GRPC_HEALTH_NOTE,
+      ...rowCopy(
+        'adminDiagEnvGrpcHealthLabel',
+        'adminDiagEnvGrpcHealthNote',
+        health === undefined ? {} : { value: { key: GRPC_HEALTH_VALUE_KEY[health] } },
+      ),
     }),
     diagnosticRow({
-      label: safeConstant('Calls served over HTTP instead of gRPC'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvDegradedCallsLabel),
       value: safeCount(totals.degraded),
       ...absentOr(totals.degraded, totals.degraded !== undefined && totals.degraded > 0 ? 'degraded' : 'informational'),
-      note: "A gRPC attempt failed in a replay-safe way and the HTTP transport took the call. The request itself was served; what is lost is the operator's belief that they are on gRPC. A count of zero is informational rather than healthy, because an idle gateway produces the same zero.",
+      ...rowCopy('adminDiagEnvDegradedCallsLabel', 'adminDiagEnvDegradedCallsNote'),
     }),
     diagnosticRow({
-      label: safeConstant('Calls refused rather than retried'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvRefusedCallsLabel),
       value: safeCount(totals.refused),
       ...absentOr(totals.refused, totals.refused !== undefined && totals.refused > 0 ? 'degraded' : 'informational'),
-      note: 'A gRPC attempt failed and a second delivery over HTTP would not have been safe — a write with nothing to deduplicate it against, on a failure class that cannot prove the write was not already applied. These requests FAILED, and that is the intended outcome: a duplicated write materialises as a conflicted-copy note, which is worse than an error the client retries. The number is here so that a degradation count cannot be read as the gateway having absorbed an outage.',
+      ...rowCopy('adminDiagEnvRefusedCallsLabel', 'adminDiagEnvRefusedCallsNote'),
     }),
     diagnosticRow({
-      label: safeConstant('Most recent gRPC failure'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvLastFailureLabel),
       ...(noFailureRecorded
         ? noFailure
         : { value: safeEnum(totals.lastClass, GRPC_FAILURE_CLASSES), ...absentOr(totals.lastClass, 'informational') }),
-      note: '"channel-unavailable" is the listener being gone, and is the usual reading. "method-unimplemented" means the two sides disagree about the protocol, which no restart fixes. "application" means the backend deliberately answered that way, and no transport change helps.',
+      ...rowCopy('adminDiagEnvLastFailureLabel', 'adminDiagEnvLastFailureNote'),
     }),
     diagnosticRow({
-      label: safeConstant('Lane of the most recent gRPC failure'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvLastLaneLabel),
       ...(noFailureRecorded
         ? noFailure
         : { value: safeEnum(totals.lastLane, GRPC_FALLBACK_LANES), ...absentOr(totals.lastLane, 'informational') }),
-      note: 'Which call path failed. "session-validation" degrades every authenticated request on this gateway; "items-sync" degrades note syncing only. They are kept apart because the first is a whole-deployment symptom and the second is not.',
+      ...rowCopy('adminDiagEnvLastLaneLabel', 'adminDiagEnvLastLaneNote'),
     }),
     diagnosticRow({
-      label: safeConstant('Time since the last gRPC failure'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvLastAgeLabel),
       ...(noFailureRecorded
         ? noFailure
         : { value: safeDuration(totals.lastAgeSeconds), ...absentOr(totals.lastAgeSeconds, 'informational') }),
-      note: 'How long ago, not when. A failure ten seconds old is a live outage; one that happened hours ago and has not recurred is history — and the counters beside it do not reset on their own.',
+      ...rowCopy('adminDiagEnvLastAgeLabel', 'adminDiagEnvLastAgeNote'),
     }),
   ]
 
@@ -1534,12 +1588,10 @@ function buildTransportBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('GRPC_SECRET_TOO_SHORT'),
-        title:
-          secret === 'too-short'
-            ? 'The internal gRPC auth secret is shorter than the minimum'
-            : 'The internal gRPC auth secret is not set',
-        detail:
-          "The durable command port counts a secret below 32 bytes as unconfigured and never reports ready, so note syncing is withheld while the socket stays up and carries everything else. This is a configuration fact; what the socket is actually advertising is the WebSocket section's to report, and is not restated here.",
+        ...findingCopy(
+          secret === 'too-short' ? 'adminDiagEnvSecretTooShortTitle' : 'adminDiagEnvSecretAbsentTitle',
+          'adminDiagEnvSecretShortDetail',
+        ),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForShortInternalSecret(secret === 'too-short'),
@@ -1572,12 +1624,9 @@ function buildTransportBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('GRPC_SECRET_NOT_DURABLE'),
-        title: ephemeral
-          ? 'The durable-command secret exists only in this process'
-          : 'The launcher could not obtain a durable-command secret',
-        detail: ephemeral
-          ? 'The launcher minted the secret and could not write it down, so it is correct for exactly as long as this process lives. It stops being correct the moment one half of the deployment restarts without the other: both halves then hold valid secrets that disagree, which fails exactly like one short secret — readiness never arrives — and nothing logs the divergence. This is the state that looks like a working deployment from outside.'
-          : 'Nothing was supplied, nothing was persisted and minting failed, so the durable adapter has no credential and never reports ready. Note syncing is withheld while the socket stays up and carries collaboration, API RPC, invites and files, which is why every other panel looks healthy.',
+        ...(ephemeral
+          ? findingCopy('adminDiagEnvSecretEphemeralTitle', 'adminDiagEnvSecretEphemeralDetail')
+          : findingCopy('adminDiagEnvSecretMintFailedTitle', 'adminDiagEnvSecretMintFailedDetail')),
         verdict: ephemeral ? 'degraded' : 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForUndurableInternalSecret(ephemeral),
@@ -1589,9 +1638,7 @@ function buildTransportBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('GRPC_LISTENER_UNREACHABLE'),
-        title: 'A gRPC listener this gateway dials did not answer',
-        detail:
-          'The lane resolver probed the configured dial target at boot, got no answer, and kept HTTP rather than selecting a transport with no fallback. That is the correct behaviour, and it is also the reason the gRPC variables on this deployment look configured and do nothing.',
+        ...findingCopy('adminDiagEnvListenerTitle', 'adminDiagEnvListenerDetail'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForUnreachableGrpcListener(decision),
@@ -1603,9 +1650,7 @@ function buildTransportBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('GRPC_BOUND_SERVING_HTTP'),
-        title: 'This gateway bound gRPC and is serving over HTTP',
-        detail:
-          'At least one call has fallen back. The boot-time topology still reports a bound gRPC proxy — correctly, because that is what happened at boot — so this state is invisible everywhere except these counters.',
+        ...findingCopy('adminDiagEnvServingHttpTitle', 'adminDiagEnvServingHttpDetail'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForGrpcServingHttp(),
@@ -1617,9 +1662,7 @@ function buildTransportBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('GRPC_CALLS_REFUSED'),
-        title: 'Calls failed rather than being retried on HTTP',
-        detail:
-          'A second delivery of these calls could have duplicated a write, so the gateway surfaced the failure instead of absorbing it. The requests failed and the clients saw errors. This is the intended trade and it must stay visible, because a degradation count on its own reads as an outage that was handled.',
+        ...findingCopy('adminDiagEnvRefusedTitle', 'adminDiagEnvRefusedDetail'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForGrpcCallsRefused(),
@@ -1628,9 +1671,7 @@ function buildTransportBlock(
   }
 
   return {
-    heading: safeConstant('Durable backend transport'),
-    description:
-      'How this gateway reaches the durable backend, why that transport was chosen, and whether it is actually being used. The boot-time branch and the runtime counters are both here on purpose: either one alone has been read as healthy over a deployment that was not.',
+    ...blockCopy('adminDiagEnvTransportHeading', 'adminDiagEnvTransportDescription'),
     rows,
     findings,
   }
@@ -1647,10 +1688,11 @@ function buildSessionBlock(
 ): DiagnosticBlock {
   const jwtSecret = presenceOf(topology, 'AUTH_JWT_SECRET')
   const partitionedWithoutSecure = runtime.cookiePartitioned === true && runtime.cookieSecure === false
-  const secureOffOnPlainHttp =
-    runtime.cookieSecure === false && servedOverHttps === false
-      ? ' THIS page was served over plain HTTP, where "off" is the setting sign-in needs: a browser does not send a Secure cookie over HTTP at all. So it is not counted against this deployment — what it is missing is HTTPS, which the Browser section reports.'
-      : ''
+  const secureOffOnPlainHttp: DiagnosticUiKey | undefined =
+    runtime.cookieSecure === false && servedOverHttps === false ? 'adminDiagEnvCookieSecurePlainHttp' : undefined
+  function flagValue(flag: boolean | undefined): { value?: DiagnosticUiMessage } {
+    return flag === undefined ? {} : { value: { key: flag ? 'adminDiagEnvFlagOn' : 'adminDiagEnvFlagOff' } }
+  }
 
   /**
    * *** THREE EMPTY ROWS OR ONE SENTENCE — AND THEY RETURN NOW. ***
@@ -1681,7 +1723,7 @@ function buildSessionBlock(
   const rows: DiagnosticRow[] = runtimeFlagsReported
     ? [
         diagnosticRow({
-          label: safeConstant('Cookie Secure flag'),
+          label: safeConstant(englishDiagnosticsUi.adminDiagEnvCookieSecureLabel),
           value: safeState(runtime.cookieSecure, 'on', 'off'),
           // *** "OFF" IS ONLY A FAULT WHERE THE PAGE IS SERVED OVER HTTPS. *** A
           // browser will not send a Secure cookie over plain HTTP, so on a
@@ -1695,34 +1737,40 @@ function buildSessionBlock(
             runtime.cookieSecure,
             runtime.cookieSecure === false && servedOverHttps !== false ? 'degraded' : 'informational',
           ),
-          note:
-            'The EFFECTIVE value, read off the attributes the auth process actually puts on the session cookie — not whether COOKIE_SECURE is set. The distinction is the whole reason this is asked of the server: the variable defaults to true when unset, so "not set" and "off" are opposite answers and a presence boolean would invert the diagnosis. It is not observable from here either: the session cookie is HttpOnly, and a cookie\'s attributes are never exposed to a page even when the cookie is. Off is legitimate on a plain-HTTP local trial and wrong on anything reachable from elsewhere.' +
-            secureOffOnPlainHttp,
+          ...rowCopy('adminDiagEnvCookieSecureLabel', 'adminDiagEnvCookieSecureNote', {
+            noteSuffix: secureOffOnPlainHttp,
+            ...flagValue(runtime.cookieSecure),
+          }),
         }),
         diagnosticRow({
-          label: safeConstant('Cookie Partitioned flag'),
+          label: safeConstant(englishDiagnosticsUi.adminDiagEnvCookiePartitionedLabel),
           value: safeState(runtime.cookiePartitioned, 'on', 'off'),
           ...absentOr(runtime.cookiePartitioned, partitionedWithoutSecure ? 'broken' : 'informational'),
-          note: 'CHIPS partitioning, also the EFFECTIVE attribute rather than the variable, and it also defaults to true when unset. The Partitioned attribute REQUIRES Secure: a browser that sees one without the other drops the whole cookie rather than the one attribute, so the session is silently never stored. Nothing logs an error on either side, which is how this broke the quickstart once.',
+          ...rowCopy(
+            'adminDiagEnvCookiePartitionedLabel',
+            'adminDiagEnvCookiePartitionedNote',
+            flagValue(runtime.cookiePartitioned),
+          ),
         }),
         diagnosticRow({
-          label: safeConstant('End-to-end test mode'),
+          label: safeConstant(englishDiagnosticsUi.adminDiagEnvE2eLabel),
           value: safeYesNo(runtime.e2eTesting),
           ...absentOr(runtime.e2eTesting, runtime.e2eTesting === true ? 'broken' : 'healthy'),
-          note: 'E2E_TESTING forces legacy HEADER sessions for every user on this deployment. A real deployment running with it on is in a mode where cookie-session faults cannot occur — which is worth knowing twice over, because it also means a green end-to-end suite proves nothing about cookie sessions.',
+          ...rowCopy('adminDiagEnvE2eLabel', 'adminDiagEnvE2eNote'),
         }),
       ]
     : [
         diagnosticRow({
-          label: safeConstant('Effective cookie and session-mode flags'),
+          label: safeConstant(englishDiagnosticsUi.adminDiagEnvSessionFlagsLabel),
           value: safePresence(undefined),
           verdict: 'undetermined',
           evidence: EVIDENCE_ABSENT,
-          note: `Three flags, named here rather than rendered as three empty rows: the effective Secure and Partitioned attributes on the session cookie, and whether E2E_TESTING is forcing legacy header sessions. All three are read by the AUTH process and arrive through its runtime route, so they are absent together and for one reason — which the "Auth runtime read" row above states. ${
+          ...rowCopy(
+            'adminDiagEnvSessionFlagsLabel',
             runtime.authRuntimeProbe === undefined
-              ? 'Nothing reported that outcome either, so this is a server older than the whole block.'
-              : 'That outcome is reported above; on the bundled single container, where auth has no HTTP listener, these three are absent by design rather than by fault.'
-          } Each appears as its own row the moment the route answers. Presence of the variables would not substitute: both cookie flags default to ON when unset, so "unset" and "off" are opposite answers and a presence reading would invert the diagnosis. They cannot be observed from the browser at all — the session cookie is HttpOnly, and a cookie's attributes are never exposed to a page in any case.`,
+              ? 'adminDiagEnvSessionFlagsNoteUnreported'
+              : 'adminDiagEnvSessionFlagsNoteReported',
+          ),
         }),
       ]
 
@@ -1732,9 +1780,7 @@ function buildSessionBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('COOKIE_PARTITIONED_WITHOUT_SECURE'),
-        title: 'The session cookie asks for Partitioned without Secure',
-        detail:
-          'No browser will store this cookie. Sign-in appears to succeed and the very next request arrives without a session, with nothing logged anywhere — the browser discards the cookie, and the server only ever sees a request that does not carry one.',
+        ...findingCopy('adminDiagEnvPartitionedTitle', 'adminDiagEnvPartitionedDetail'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForPartitionedWithoutSecure(),
@@ -1746,9 +1792,7 @@ function buildSessionBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('E2E_TEST_MODE_ENABLED'),
-        title: 'This deployment is running in end-to-end test mode',
-        detail:
-          'E2E_TESTING binds FORCE_LEGACY_SESSIONS, so every session on this deployment is a legacy header session rather than a cookie one. That is a different authentication mechanism from the one this fork ships, and it is almost certainly not what was intended on a deployment real enough to be reading this pane.',
+        ...findingCopy('adminDiagEnvE2eTitle', 'adminDiagEnvE2eDetail'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForE2eTestMode(),
@@ -1761,9 +1805,7 @@ function buildSessionBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('SESSION_SIGNING_KEY_ABSENT'),
-        title: 'AUTH_JWT_SECRET is not set',
-        detail:
-          'This is the second configuration cause of a socket that refuses everything, and the one that had no name on this screen until now: every socket command revalidates the original session token before it runs, so an empty AUTH_JWT_SECRET closes the lane outright rather than withholding one operation. It is a different variable from the internal gRPC secret above and from the connection-token secret, with a different consequence and the shortest fix of the three.',
+        ...findingCopy('adminDiagEnvJwtTitle', 'adminDiagEnvJwtDetail'),
         verdict: 'broken',
         evidence: presenceProxy('AUTH_JWT_SECRET'),
         ...(remedy === undefined ? {} : { remedy }),
@@ -1772,9 +1814,7 @@ function buildSessionBlock(
   }
 
   return {
-    heading: safeConstant('Sessions and cookies'),
-    description:
-      'How a signed-in session is held, which is where a deployment that looks perfect fails at the last step. The two cookie flags are reported as effective values rather than as presence, because both default to ON and a presence reading of them would be backwards.',
+    ...blockCopy('adminDiagEnvSessionHeading', 'adminDiagEnvSessionDescription'),
     rows,
     findings,
   }
@@ -1797,11 +1837,18 @@ export const IDENTITY_STATES = ['published', 'unstamped-marker', 'no-identity', 
 
 export type IdentityState = (typeof IDENTITY_STATES)[number]
 
+const IDENTITY_VALUE_KEY = {
+  published: 'adminDiagEnvIdentityPublished',
+  'unstamped-marker': 'adminDiagEnvIdentityUnstamped',
+  'no-identity': 'adminDiagEnvIdentityNone',
+  'malformed-marker': 'adminDiagEnvIdentityMalformed',
+} as const satisfies Record<IdentityState, DiagnosticUiKey>
+
 const IDENTITY_VALUE: Record<IdentityState, SafeValue> = {
-  published: safeConstant('published'),
-  'unstamped-marker': safeConstant('explicitly unstamped'),
-  'no-identity': safeConstant('no identity published'),
-  'malformed-marker': safeConstant('marker in an unrecognised format'),
+  published: safeConstant(englishDiagnosticsUi[IDENTITY_VALUE_KEY.published]),
+  'unstamped-marker': safeConstant(englishDiagnosticsUi[IDENTITY_VALUE_KEY['unstamped-marker']]),
+  'no-identity': safeConstant(englishDiagnosticsUi[IDENTITY_VALUE_KEY['no-identity']]),
+  'malformed-marker': safeConstant(englishDiagnosticsUi[IDENTITY_VALUE_KEY['malformed-marker']]),
 }
 
 /**
@@ -1814,11 +1861,17 @@ const IDENTITY_VALUE: Record<IdentityState, SafeValue> = {
  * `DEPLOY_REVISION` pattern the copyable report admits the literal revision
  * with, so the two cannot disagree about what counts as published.
  */
-const REVISION_LABEL = safeConstant('Build revision')
+const REVISION_LABEL = safeConstant(englishDiagnosticsUi.adminDiagEnvRevisionLabel)
 
-const REVISION_UNSTAMPED = safeConstant('unstamped (stated by the build)')
+const REVISION_UNSTAMPED = safeConstant(englishDiagnosticsUi.adminDiagEnvRevisionUnstamped)
 
-const REVISION_NONE = safeConstant('none published')
+const REVISION_NONE = safeConstant(englishDiagnosticsUi.adminDiagEnvRevisionNone)
+
+/** Only the two sentinel states have words to translate; a published revision is a hash. */
+const REVISION_VALUE_KEY: Partial<Record<IdentityState, DiagnosticUiKey>> = {
+  'unstamped-marker': 'adminDiagEnvRevisionUnstamped',
+  'no-identity': 'adminDiagEnvRevisionNone',
+}
 
 /**
  * *** EXHAUSTIVE `Record` ON PURPOSE. *** What the revision row prints in each
@@ -1841,9 +1894,6 @@ const REVISION_VALUE: Record<IdentityState, (identity: DeploymentIdentityView) =
   'unstamped-marker': () => REVISION_UNSTAMPED,
   'no-identity': () => REVISION_NONE,
 }
-
-const REVISION_NOTE =
-  'The commit this build was stamped with, admitted by SHAPE: exactly the 40 lowercase hex characters app/Dockerfile itself validates, through the same rule the copyable reports admit it with. Anything else is withheld rather than printed — the marker is served by whatever fronts the web bundle, so it is untrusted input, and it has already leaked a secret-shaped revision once. This row carries no verdict of its own; the row above it is where "can this deployment say which commit it is" is answered.'
 
 export function describeIdentityState(marker: unknown): IdentityState {
   const view = describeDeployment(marker)
@@ -1888,45 +1938,58 @@ function buildIdentityBlock(topology: DeploymentTopology | undefined, marker: un
   const state = identity === undefined ? undefined : describeIdentityState(marker)
   const revisionVariable = presenceOf(topology, 'SRN_DEPLOY_REVISION')
   const versionVariable = presenceOf(topology, 'SRN_DEPLOY_VERSION')
+  const revisionKey = state === undefined || identity === undefined ? undefined : REVISION_VALUE_KEY[state]
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Deployment identity'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagEnvIdentityHeading),
       value: state === undefined ? safePresence(undefined) : IDENTITY_VALUE[state],
       ...absentOr(state, state === 'published' ? 'healthy' : 'degraded'),
-      note: 'Whether the running build can say which commit it is. "Published" means the runtime values and the marker baked into the image agreed; anything else means "is the running build current?" cannot be answered from here, which is the first question of every incident. The revision itself is the row below; the VERSION is printed in the copyable report under its own Deployment heading, admitted there by shape.',
+      ...rowCopy(
+        'adminDiagEnvIdentityHeading',
+        'adminDiagEnvIdentityNote',
+        state === undefined ? {} : { value: { key: IDENTITY_VALUE_KEY[state] } },
+      ),
     }),
     diagnosticRow({
       label: REVISION_LABEL,
       value: state === undefined || identity === undefined ? safePresence(undefined) : REVISION_VALUE[state](identity),
       ...absentOr(state, 'informational'),
-      note: REVISION_NOTE,
+      ...rowCopy(
+        'adminDiagEnvRevisionLabel',
+        'adminDiagEnvRevisionNote',
+        revisionKey === undefined ? {} : { value: { key: revisionKey } },
+      ),
     }),
   ]
 
   const findings: DiagnosticFinding[] = []
 
   if (state !== undefined && state !== 'published') {
-    const revisionEvidence =
-      revisionVariable === true
-        ? "SRN_DEPLOY_REVISION IS set in this container's environment, which is consistent with both causes: setting it on a running container never stamps an image, so it neither confirms nor rules out the second."
-        : revisionVariable === false
-          ? "SRN_DEPLOY_REVISION is not set in this container's environment, which again settles nothing — the stamp lives in the image, not in the environment."
-          : 'Nothing was reported about the runtime variables, so there is no evidence here either way.'
-    const versionEvidence =
-      versionVariable === false
-        ? ' SRN_DEPLOY_VERSION is not set, which is the state the second cause requires — and also the ordinary state of a correctly built image, because the build derives the version when it is not given one.'
-        : ''
+    const detailParts: DiagnosticUiMessage[] = [
+      { key: 'adminDiagEnvUnstampedCauses' },
+      {
+        key:
+          revisionVariable === true
+            ? 'adminDiagEnvUnstampedRevisionSet'
+            : revisionVariable === false
+              ? 'adminDiagEnvUnstampedRevisionUnset'
+              : 'adminDiagEnvUnstampedRevisionUnreported',
+      },
+      ...(versionVariable === false ? [{ key: 'adminDiagEnvUnstampedVersionUnset' } as const] : []),
+      { key: 'adminDiagEnvUnstampedRebuild' },
+    ]
 
     findings.push(
       diagnosticFinding({
         code: safeConstant('DEPLOYMENT_UNSTAMPED'),
-        title: 'This deployment publishes no usable build identity',
-        detail: `Two different causes produce this and this panel cannot tell them apart: the image may have been built with no revision at all, or a revision may have been supplied while SRN_DEPLOY_VERSION was empty — in which case the build baked a derived version, the runtime computed none, the two disagreed, and the entire identity was discarded. ${revisionEvidence}${versionEvidence} Treat the rebuild instruction below as necessary rather than sufficient: if a revision was already being passed, pass the version too, or confirm the running server derives it.`,
+        title: en('adminDiagEnvUnstampedTitle'),
+        detail: detailParts.map((part) => en(part.key)).join(' '),
+        ui: { title: 'adminDiagEnvUnstampedTitle', detailParts },
         verdict: 'degraded',
         evidence: evidenceProxy({
-          observed: 'that this server publishes no verified deployment identity',
-          cannotConfirm: 'which of the two causes of an unstamped identity applies here',
+          observed: { key: 'adminDiagEnvUnstampedObserved' },
+          cannotConfirm: { key: 'adminDiagEnvUnstampedClaim' },
           necessaryCondition: false,
         }),
         remedy: remedyForUnstampedDeployment(),
@@ -1935,9 +1998,7 @@ function buildIdentityBlock(topology: DeploymentTopology | undefined, marker: un
   }
 
   return {
-    heading: safeConstant('Deployment identity'),
-    description:
-      'Which build is actually live. Moved here from the Overview, where it was a header line with no remedy beside it and no room to say that its one piece of advice has a trap in it.',
+    ...blockCopy('adminDiagEnvIdentityHeading', 'adminDiagEnvIdentityDescription'),
     rows,
     findings,
   }
@@ -1966,15 +2027,50 @@ function buildIdentityBlock(topology: DeploymentTopology | undefined, marker: un
  * in a block of this file's own making, below.
  */
 const GROUP_HEADING: Readonly<Partial<Record<string, SafeValue>>> = {
-  'Realtime transport': safeConstant('Realtime transport'),
-  'Shared state': safeConstant('Shared state'),
-  'Durable backend': safeConstant('Durable backend configuration'),
-  'Files lane': safeConstant('Files lane'),
-  'Event fan-out': safeConstant('Event fan-out'),
-  'Deployment identity': safeConstant('Deployment identity variables'),
+  'Realtime transport': safeConstant(englishDiagnosticsUi.adminDiagEnvGroupRealtime),
+  'Shared state': safeConstant(englishDiagnosticsUi.adminDiagEnvGroupSharedState),
+  'Durable backend': safeConstant(englishDiagnosticsUi.adminDiagEnvGroupDurable),
+  'Files lane': safeConstant(englishDiagnosticsUi.adminDiagEnvGroupFiles),
+  'Event fan-out': safeConstant(englishDiagnosticsUi.adminDiagEnvGroupFanOut),
+  'Deployment identity': safeConstant(englishDiagnosticsUi.adminDiagEnvGroupIdentity),
+}
+
+/**
+ * The screen copy for each group's heading and its "title — description" line.
+ * The report keeps the group's own English, printed verbatim as before; a group
+ * added over there without an entry here keeps its English on screen too.
+ */
+const GROUP_UI: Readonly<Partial<Record<string, { heading: DiagnosticUiKey; description: DiagnosticUiKey }>>> = {
+  'Realtime transport': {
+    heading: 'adminDiagEnvGroupRealtime',
+    description: 'adminDiagEnvGroupRealtimeDescription',
+  },
+  'Shared state': { heading: 'adminDiagEnvGroupSharedState', description: 'adminDiagEnvGroupSharedStateDescription' },
+  'Durable backend': { heading: 'adminDiagEnvGroupDurable', description: 'adminDiagEnvGroupDurableDescription' },
+  'Files lane': { heading: 'adminDiagEnvGroupFiles', description: 'adminDiagEnvGroupFilesDescription' },
+  'Event fan-out': { heading: 'adminDiagEnvGroupFanOut', description: 'adminDiagEnvGroupFanOutDescription' },
+  'Deployment identity': {
+    heading: 'adminDiagEnvGroupIdentity',
+    description: 'adminDiagEnvGroupIdentityDescription',
+  },
 }
 
 const GROUP_HEADING_FALLBACK = safeConstant('Other configuration')
+
+/**
+ * A configuration row's note and value parts. The classifier's own note wins
+ * when it wrote one, through its catalog key; otherwise the relevance's default.
+ */
+function configCopy(row: EnvironmentRow, fallback: DiagnosticUiKey) {
+  const note = row.noteKey ?? fallback
+  return {
+    note: row.note || en(fallback),
+    ui: {
+      note,
+      valueParts: [safePresence(row.present), { key: RELEVANCE_SUFFIX_KEY[row.relevance] }],
+    },
+  }
+}
 
 /**
  * One row from `buildEnvironmentPresence`, as a contract row.
@@ -2004,9 +2100,7 @@ function configRow(row: EnvironmentRow, witness: WitnessOf): DiagnosticRow {
       value,
       verdict: row.present ? 'healthy' : 'broken',
       evidence: presenceProxy(row.key, confirming === undefined ? undefined : witness(confirming)),
-      note:
-        row.note ||
-        'Read on the branch this topology takes. Presence is all that is known, which is why a positive reading is reported as undetermined rather than as healthy.',
+      ...configCopy(row, 'adminDiagEnvConfigRequiredNote'),
     })
   }
 
@@ -2035,9 +2129,7 @@ function configRow(row: EnvironmentRow, witness: WitnessOf): DiagnosticRow {
       value,
       verdict: 'informational',
       evidence: EVIDENCE_DIRECT,
-      note:
-        row.note ||
-        'Not read in this topology. Set and inert is the state worth NAMING — the operator believes it is doing something — and it impairs nothing on its own, so it carries no verdict. The variable this topology does read is a row of its own, and it is the one with a verdict.',
+      ...configCopy(row, 'adminDiagEnvConfigInertNote'),
     })
   }
 
@@ -2047,7 +2139,7 @@ function configRow(row: EnvironmentRow, witness: WitnessOf): DiagnosticRow {
       value,
       verdict: 'informational',
       evidence: EVIDENCE_DIRECT,
-      note: row.note || 'Absence is a supported configuration here, so this row carries no verdict either way.',
+      ...configCopy(row, 'adminDiagEnvConfigOptionalNote'),
     })
   }
 
@@ -2056,9 +2148,7 @@ function configRow(row: EnvironmentRow, witness: WitnessOf): DiagnosticRow {
     value,
     verdict: 'informational',
     evidence: EVIDENCE_DIRECT,
-    note:
-      row.note ||
-      "The variable's presence was reported; whether this topology reads it was not, because the topology itself was not reported. No claim is made about whether it matters.",
+    ...configCopy(row, 'adminDiagEnvConfigUnknownNote'),
   })
 }
 
@@ -2066,6 +2156,7 @@ function configBlocks(groups: readonly EnvironmentGroup[], witness: WitnessOf): 
   return groups.map((group) => ({
     heading: GROUP_HEADING[group.title] ?? GROUP_HEADING_FALLBACK,
     description: `${group.title} — ${group.description}`,
+    ...(GROUP_UI[group.title] === undefined ? {} : { ui: GROUP_UI[group.title] }),
     rows: group.rows.map((row) => configRow(row, witness)),
     findings: [],
   }))
@@ -2087,16 +2178,14 @@ function configBlocks(groups: readonly EnvironmentGroup[], witness: WitnessOf): 
  */
 function unrecognisedBlock(unrecognised: number): DiagnosticBlock {
   return {
-    heading: safeConstant('Reported by a newer server'),
-    description:
-      'Configuration this server reports that this client build has no guidance for. Counted here, never named.',
+    ...blockCopy('adminDiagEnvUnrecognisedHeading', 'adminDiagEnvUnrecognisedDescription'),
     rows: [
       diagnosticRow({
-        label: safeConstant('Variables this build does not recognise'),
+        label: safeConstant(englishDiagnosticsUi.adminDiagEnvUnrecognisedLabel),
         value: safeCount(unrecognised),
         verdict: 'informational',
         evidence: EVIDENCE_DIRECT,
-        note: 'Variables the server reported that this build has no row for. They are not dropped — an unknown-but-reported variable is still evidence — and they are not named, because the KEYS of a presence map are chosen by the server exactly as its values would be, and this pane feeds a report written to be pasted in public. A non-zero reading here is a statement about the CLIENT: this build is older than the server it is talking to, so it cannot say whether those variables matter in this topology, and a client update is what closes that.',
+        ...rowCopy('adminDiagEnvUnrecognisedLabel', 'adminDiagEnvUnrecognisedNote'),
       }),
     ],
     findings: [],
@@ -2153,13 +2242,16 @@ export function buildEnvironmentSection(input: EnvironmentSectionInput = {}): Se
   // the one claim this section must never make.
   if (!presence.reported) {
     blocks.push({
-      heading: safeConstant('Configuration presence'),
-      description:
-        'Which variables are set, and which of them this topology actually reads. Nothing was reported for this deployment.',
+      heading: safeConstant(englishDiagnosticsUi.adminDiagEnvPresenceHeading),
+      description: en('adminDiagEnvPresenceDescription'),
+      ui: {
+        heading: 'adminDiagEnvPresenceHeading',
+        description: 'adminDiagEnvPresenceDescription',
+        emptyNote: 'adminDiagEnvPresenceEmpty',
+      },
       rows: [],
       findings: [],
-      emptyNote:
-        'This server build reports no configuration presence at all, so no variable can be marked required, optional or inert. Upgrade to a build that reports its deployment block; until then the blocks above are all that is knowable.',
+      emptyNote: en('adminDiagEnvPresenceEmpty'),
     })
   } else {
     blocks.push(...configured, unrecognisedBlock(presence.unrecognised))
@@ -2177,13 +2269,11 @@ export function buildEnvironmentSection(input: EnvironmentSectionInput = {}): Se
       verdictFindings.push(
         diagnosticFinding({
           code: safeConstant('REQUIRED_CONFIG_ABSENT'),
-          title: 'Variables this topology reads are not set',
-          detail:
-            'Each of these is read on the branch this deployment actually takes, so each is a real gap rather than an unused option. The rows above name them and say what reads them.',
+          ...findingCopy('adminDiagEnvAbsentTitle', 'adminDiagEnvAbsentDetail'),
           verdict: 'broken',
           evidence: evidenceProxy({
-            observed: 'that these variables are not set to a non-empty value',
-            cannotConfirm: 'which subsystem fails first as a result',
+            observed: { key: 'adminDiagEnvAbsentObserved' },
+            cannotConfirm: { key: 'adminDiagEnvAbsentClaim' },
             necessaryCondition: true,
           }),
           remedy: remedyForAbsentRequiredConfig(absentRequired),
@@ -2195,9 +2285,7 @@ export function buildEnvironmentSection(input: EnvironmentSectionInput = {}): Se
       verdictFindings.push(
         diagnosticFinding({
           code: safeConstant('CONFIG_SET_BUT_NEVER_READ'),
-          title: 'Variables are set that this topology never reads',
-          detail:
-            'Dead configuration, and worth naming for one reason: it is why a deployment can look correctly configured and behave as if it were not — the switch that decides whether the branch runs at all is a different variable from the one that was set. On its own it impairs NOTHING, which is why it is reported as a notice and not as a degradation. When being unread actually matters, the variable this topology DOES read is unset, and that is reported separately as REQUIRED_CONFIG_ABSENT from the same presence rows — read the two together: this finding alone is untidiness, the pair is a misconfiguration.',
+          ...findingCopy('adminDiagEnvInertTitle', 'adminDiagEnvInertDetail'),
           /**
            * `informational`, not `degraded`. Set-and-unread configuration impairs
            * nothing by itself, and rating it a degradation took this section's
@@ -2216,9 +2304,7 @@ export function buildEnvironmentSection(input: EnvironmentSectionInput = {}): Se
 
     if (verdictFindings.length > 0) {
       blocks.push({
-        heading: safeConstant('Configuration verdict'),
-        description:
-          'What the presence rows above add up to, so the two states worth acting on are not left for the reader to spot across six groups.',
+        ...blockCopy('adminDiagEnvVerdictHeading', 'adminDiagEnvVerdictDescription'),
         rows: [],
         findings: verdictFindings,
       })

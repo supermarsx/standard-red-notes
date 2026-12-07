@@ -1,4 +1,6 @@
+import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import type { DeploymentTopology } from './diagnosticRemedies'
+import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import type { Tone } from './syncDiagnostics'
 
 /**
@@ -70,6 +72,8 @@ export type EnvironmentRow = {
   tone: Tone
   /** Why this row is interesting, or empty when it is simply ordinary. */
   note: string
+  /** The catalog entry `note` was read from, so a screen can show it in its own language. */
+  noteKey?: DiagnosticUiKey
 }
 
 export type EnvironmentGroup = {
@@ -212,11 +216,15 @@ const OPTIONAL_KEYS: ReadonlySet<KnownEnvKey> = new Set<KnownEnvKey>([
  * bootstrap reads a variable, and each is drawn from the topology the server
  * reported rather than assumed.
  */
+function noteIf(condition: boolean, noteKey: DiagnosticUiKey): { noteKey?: DiagnosticUiKey } {
+  return condition ? { noteKey } : {}
+}
+
 function classify(
   key: KnownEnvKey,
   present: boolean,
   topology: DeploymentTopology,
-): { relevance: EnvironmentRelevance; note: string } {
+): { relevance: EnvironmentRelevance; noteKey?: DiagnosticUiKey } {
   const grpcBranchRuns = topology.serviceProxySetting === 'grpc' && topology.grpcProxyBindableInThisMode !== false
   const homeServer = topology.mode === 'home-server'
 
@@ -224,28 +232,28 @@ function classify(
     if (!grpcBranchRuns) {
       return {
         relevance: 'inert',
-        note: homeServer
-          ? 'Never read in home-server mode: the durable backend is called in-process, so no gRPC client is constructed.'
+        noteKey: homeServer
+          ? 'adminDiagEnvKeyGrpcUrlHomeServer'
           : present
-            ? 'Set, and NOT read: the gRPC branch runs only when SERVICE_PROXY_TYPE is exactly "grpc".'
-            : 'Not read here: the gRPC branch runs only when SERVICE_PROXY_TYPE is exactly "grpc".',
+            ? 'adminDiagEnvKeyGrpcUrlSetUnread'
+            : 'adminDiagEnvKeyGrpcUrlUnread',
       }
     }
 
     return {
       relevance: 'required',
-      note: present ? '' : 'Read with no default once SERVICE_PROXY_TYPE=grpc — the gateway will not start without it.',
+      ...noteIf(!present, 'adminDiagEnvKeyGrpcUrlRequired'),
     }
   }
 
   if (key === 'SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET') {
     if (!grpcBranchRuns) {
-      return { relevance: 'inert', note: 'Only used by the gRPC durable adapter, which is not constructed here.' }
+      return { relevance: 'inert', noteKey: 'adminDiagEnvKeySecretUnused' }
     }
 
     return {
       relevance: 'required',
-      note: 'Must be at least 32 bytes and identical on the syncing server. Anything shorter counts as unconfigured and the durable adapter never reports ready.',
+      noteKey: 'adminDiagEnvKeySecretRequired',
     }
   }
 
@@ -253,19 +261,17 @@ function classify(
     if (homeServer) {
       return {
         relevance: 'inert',
-        note: 'Not used in home-server mode: the gateway container is pinned to an in-memory cache, and the realtime lane reads REDIS_HOST instead.',
+        noteKey: 'adminDiagEnvKeyRedisUrlHomeServer',
       }
     }
     if (topology.cacheSetting === 'memory') {
       return {
         relevance: 'inert',
-        note: present
-          ? 'Set, and NOT read: CACHE_TYPE=memory suppresses the Redis binding entirely.'
-          : 'Not read while CACHE_TYPE=memory suppresses the Redis binding.',
+        noteKey: present ? 'adminDiagEnvKeyRedisUrlMemorySet' : 'adminDiagEnvKeyRedisUrlMemory',
       }
     }
 
-    return { relevance: 'required', note: present ? '' : 'This is the variable that binds Redis in this topology.' }
+    return { relevance: 'required', ...noteIf(!present, 'adminDiagEnvKeyRedisUrlRequired') }
   }
 
   if (key === 'REDIS_HOST') {
@@ -277,24 +283,20 @@ function classify(
       // REQUIRED_CONFIG_ABSENT, a red "not working", on every healthy one.
       return {
         relevance: 'optional',
-        note: present
-          ? 'Set, so the home-server realtime lane shares its state through this Redis instead of keeping it in the process.'
-          : 'Not needed on a single container: realtime state lives in the one process holding the sockets. Set it only to keep that state in a Redis instead.',
+        noteKey: present ? 'adminDiagEnvKeyRedisHostHomeSet' : 'adminDiagEnvKeyRedisHostHome',
       }
     }
 
     return {
       relevance: 'inert',
-      note: present
-        ? 'Set, but this topology binds Redis from REDIS_URL only — this alone does not satisfy the Redis condition.'
-        : 'Not used for the gateway Redis binding in this topology; REDIS_URL is.',
+      noteKey: present ? 'adminDiagEnvKeyRedisHostSet' : 'adminDiagEnvKeyRedisHost',
     }
   }
 
   if (key === 'REDIS_PORT' && !homeServer) {
     return {
       relevance: 'inert',
-      note: 'Paired with REDIS_HOST, which this topology does not use for the gateway binding.',
+      noteKey: 'adminDiagEnvKeyRedisPort',
     }
   }
 
@@ -323,17 +325,13 @@ function classify(
     if (homeServer) {
       return {
         relevance: 'optional',
-        note: present
-          ? 'Set, and nothing on a single container needs it: this shape forces in-process event fan-out, and one process cannot split a queue with itself. Harmless.'
-          : 'Not needed on a single container, which forces in-process event fan-out. There is no sibling consumer here to take a queue of its own from.',
+        noteKey: present ? 'adminDiagEnvKeyGatewayQueueHomeSet' : 'adminDiagEnvKeyGatewayQueueHome',
       }
     }
 
     return {
       relevance: 'optional',
-      note: present
-        ? 'Set, which is the evidence that this gateway has a queue of its own rather than the one the workers consume. Presence only — no address is read — and it cannot show that the two queues are actually different, nor that a second consumer exists.'
-        : 'Not set, so this gateway reads whatever the bare SQS_QUEUE_URL points at. That is correct on a deployment with no other consumer and is the measured defect on one with workers: a queue delivers each message once, so two consumers SPLIT the traffic instead of each seeing it. The Database & internal comms section reads this same pair as a prefix state.',
+      noteKey: present ? 'adminDiagEnvKeyGatewayQueueSet' : 'adminDiagEnvKeyGatewayQueue',
     }
   }
 
@@ -344,17 +342,15 @@ function classify(
   if (key === 'WEBSOCKET_SYNC_FILES_URL' && homeServer) {
     return {
       relevance: 'optional',
-      note: present
-        ? 'Set, and a single container does not need it: the socket’s file lane reaches the files service in this same process.'
-        : 'Not needed on a single container: the socket’s file lane reaches the files service in this same process, with no address to configure.',
+      noteKey: present ? 'adminDiagEnvKeyFilesUrlHomeSet' : 'adminDiagEnvKeyFilesUrlHome',
     }
   }
 
   if (OPTIONAL_KEYS.has(key)) {
-    return { relevance: 'optional', note: '' }
+    return { relevance: 'optional' }
   }
 
-  return { relevance: 'required', note: '' }
+  return { relevance: 'required' }
 }
 
 const TONES: Record<EnvironmentRelevance, (present: boolean) => Tone> = {
@@ -383,11 +379,18 @@ export function buildEnvironmentPresence(topology: DeploymentTopology | undefine
       .filter((key) => isKnownEnvKey(key) && key in presence)
       .map((key) => {
         const present = presence[key] === true
-        const { relevance, note } = recorded
+        const { relevance, noteKey } = recorded
           ? classify(key, present, topology as DeploymentTopology)
-          : { relevance: 'unknown' as EnvironmentRelevance, note: '' }
+          : { relevance: 'unknown' as EnvironmentRelevance, noteKey: undefined }
 
-        return { key, present, relevance, tone: TONES[relevance](present), note }
+        return {
+          key,
+          present,
+          relevance,
+          tone: TONES[relevance](present),
+          note: noteKey === undefined ? '' : englishDiagnosticText(noteKey),
+          ...(noteKey === undefined ? {} : { noteKey }),
+        }
       }),
   })).filter((group) => group.rows.length > 0)
 

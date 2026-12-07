@@ -1,5 +1,7 @@
+import adminDiagnosticsEnvironment from './adminDiagnosticsEnvironment'
 import adminBackendDiagnostics from './adminBackendDiagnostics'
 const adminDiagnosticsUi = {
+  ...adminDiagnosticsEnvironment,
   ...adminBackendDiagnostics,
   adminDiagLiveSocketAbsent: 'transporte em tempo real indisponível · sincronização por HTTP',
   adminDiagLiveSocketAbsentDetail:

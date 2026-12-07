@@ -1,5 +1,7 @@
+import adminDiagnosticsEnvironment from './adminDiagnosticsEnvironment'
 import adminBackendDiagnostics from './adminBackendDiagnostics'
 const adminDiagnosticsUi = {
+  ...adminDiagnosticsEnvironment,
   ...adminBackendDiagnostics,
   adminDiagLiveSocketAbsent: 'no realtime transport in this client; syncing over HTTP',
   adminDiagLiveSocketAbsentDetail:
