@@ -84,7 +84,6 @@ import {
   safeTokens,
   SECTION_IDS,
   SECTION_TITLE,
-  VERDICT_CHIP_LABEL,
   type SectionId,
   type SectionModel,
   type Verdict,
@@ -117,7 +116,7 @@ import {
   type BrowserRuntime,
 } from './browserSection'
 import { buildDiagnosticsReport, buildDiagnosticsSummary, describeCaptureInstant } from './diagnosticsReport'
-import { admitToken, DEPLOY_REVISION, VERSION_TOKEN } from './reportAllowlist'
+import { admitToken, DEPLOY_REVISION, NOT_REPORTED, VERSION_TOKEN, WITHHELD } from './reportAllowlist'
 import { estimateStorage } from '@/Utils/StorageQuota'
 
 type Props = {
@@ -204,16 +203,15 @@ type AccountSpaceReading = {
  * exists to keep apart, so the summary does not collapse them into "nothing to
  * report".
  */
-const SECTION_NO_FINDING: Record<Verdict, string> = {
-  healthy: 'Everything this section read is working.',
-  degraded: 'At least one row in this section is degraded.',
-  broken: 'At least one row in this section reads as not working.',
-  undetermined:
-    'At least one reading in this section did not arrive, so no verdict is claimed for it. That is NOT the same as everything being fine.',
-  untested: 'Nothing read here is wrong; at least one check in this section has not been run.',
-  'not-applicable': 'Nothing in this section applies here.',
-  informational: 'This section carries context only — nothing in it is a verdict.',
-}
+const SECTION_NO_FINDING = {
+  healthy: 'adminDiagUiSectionNoFindingOk',
+  degraded: 'adminDiagUiSectionNoFindingDegraded',
+  broken: 'adminDiagUiSectionNoFindingBroken',
+  undetermined: 'adminDiagUiSectionNoFindingUnknown',
+  untested: 'adminDiagUiSectionNoFindingUntested',
+  'not-applicable': 'adminDiagUiSectionNoFindingNa',
+  informational: 'adminDiagUiSectionNoFindingInfo',
+} as const satisfies Record<Verdict, DiagnosticUiKey>
 
 /**
  * The ONE line the summary prints beside a section: why it has the status it has.
@@ -229,21 +227,36 @@ const SECTION_NO_FINDING: Record<Verdict, string> = {
  * whose worst is `healthy` has dozens of rows at that verdict and no reader wants
  * the first of them.
  */
-export function sectionReason(model: SectionModel, copy: DiagnosticUiCopy = englishDiagnosticText): string {
+export function sectionReason(
+  model: SectionModel,
+  copy: DiagnosticUiCopy = englishDiagnosticText,
+  { checkTitle, locale }: { checkTitle?: (id: CheckId) => string; locale?: string } = {},
+): string {
   const worst = model.worstVerdict
   if (model.headline !== undefined && model.headline.verdict === worst) {
     return diagnosticFindingTitle(model.headline, copy)
   }
   if (!BLOCKS_OK[worst]) {
-    return SECTION_NO_FINDING[worst]
+    return copy(SECTION_NO_FINDING[worst])
   }
 
   const rows = model.blocks.flatMap((block) => block.rows.filter((row) => row.verdict === worst))
   if (rows.length === 0) {
-    return SECTION_NO_FINDING[worst]
+    return copy(SECTION_NO_FINDING[worst])
   }
 
-  return `${VERDICT_CHIP_LABEL[worst]}: ${rows[0].label}${rows.length > 1 ? `, and ${rows.length - 1} more` : ''}`
+  // Named the way the section's own table names it, so the summary and the row agree.
+  const first = rows[0]
+  const row =
+    first.check !== undefined && checkTitle
+      ? checkTitle(first.check.id)
+      : first.ui?.label
+        ? copy(first.ui.label, first.ui.labelValues)
+        : String(first.label)
+  const status = copy(diagnosticVerdictKeys[worst])
+  return rows.length > 1
+    ? copy('adminDiagUiSectionReasonRowsMore', { status, row, more: (rows.length - 1).toLocaleString(locale) })
+    : copy('adminDiagUiSectionReasonRow', { status, row })
 }
 
 /**
@@ -1829,12 +1842,33 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
    */
   const deploymentIdentity = useMemo(() => {
     const marker = describeDeployment(deployment)
+    // `admitToken`'s two refusal sentinels are worded for the screen; an admitted token is printed as is.
+    const admittedWord = (admitted: string): string => {
+      if (admitted === WITHHELD) {
+        return ui('adminDiagValueWithheld')
+      }
+      return admitted === NOT_REPORTED ? ui('adminDiagValueNotReported') : admitted
+    }
     return marker.unstamped
-      ? `${marker.revision} (not stamped)`
-      : `${admitToken(marker.revision, DEPLOY_REVISION)} (version ${admitToken(marker.version, VERSION_TOKEN)})`
-  }, [deployment])
-  /** The server's capture instant, through the report's own rule. */
-  const capturedLabel = useMemo(() => describeCaptureInstant(payload?.capturedAt), [payload])
+      ? ui('adminDiagUiIdentityUnstamped')
+      : ui('adminDiagUiIdentityVersion', {
+          revision: admittedWord(admitToken(marker.revision, DEPLOY_REVISION)),
+          version: admittedWord(admitToken(marker.version, VERSION_TOKEN)),
+        })
+  }, [deployment, ui])
+  /**
+   * The server's capture instant, through the report's own rule. An admitted
+   * instant is printed as admitted; the rule's two refusals are worded here, so
+   * the pane speaks the interface language while the report stays in English.
+   */
+  const capturedLabel = useMemo(() => {
+    const capturedAt = payload?.capturedAt
+    const admitted = describeCaptureInstant(capturedAt)
+    if (capturedAt !== undefined && admitted === capturedAt) {
+      return admitted
+    }
+    return ui(capturedAt === undefined ? 'adminDiagValueNotReported' : 'adminDiagValueWithheld')
+  }, [payload, ui])
   const verdict = useMemo(() => describeTransport(transport, ui), [transport, ui])
   const diagnosis = useMemo(() => diagnose(payload, transport, readFailure, ui), [payload, transport, readFailure, ui])
 
@@ -2341,7 +2375,9 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                   <div className="text-xs" data-diagnostics-router-cell="counts">
                     {diagnosticVerdictCensus(model.counts, ui, locale)}
                   </div>
-                  <div data-diagnostics-router-cell="reason">{sectionReason(model, ui)}</div>
+                  <div data-diagnostics-router-cell="reason">
+                    {sectionReason(model, ui, { checkTitle: checkCopy.title, locale })}
+                  </div>
                 </div>
                 <div className="flex-shrink-0" data-diagnostics-router-cell="open">
                   <Button small onClick={() => setActiveTab(sectionTabId(id))}>

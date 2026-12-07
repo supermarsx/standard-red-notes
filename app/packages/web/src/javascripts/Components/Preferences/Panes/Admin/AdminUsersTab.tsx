@@ -411,6 +411,23 @@ const positiveLimitOrUndefined = (value: string): number | undefined => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined
 }
 
+/**
+ * The short unit symbol the locale writes for a byte unit ("MB" in English, "Mo"
+ * in French, "МБ" in Russian), from the platform's own unit data rather than a
+ * catalog entry. Falls back to the SI symbol on a runtime without unit support.
+ */
+export const localizedByteUnit = (unit: 'megabyte' | 'gigabyte', language: string | undefined): string => {
+  const fallback = unit === 'gigabyte' ? 'GB' : 'MB'
+  try {
+    const part = new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: 'short' })
+      .formatToParts(1)
+      .find((candidate) => candidate.type === 'unit')
+    return part?.value.trim() || fallback
+  } catch {
+    return fallback
+  }
+}
+
 const withPerUserTokenLimit = (window: AdminUserTokenUsageWindow, override: string): AdminUserTokenUsageWindow => {
   const limit = positiveLimitOrUndefined(override)
   return limit === undefined ? window : { ...window, limitTokens: limit }
@@ -2605,8 +2622,8 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                     <Dropdown
                       label={t('adminUserFeatureLimitUnit')}
                       items={[
-                        { label: 'MB', value: 'MB' },
-                        { label: 'GB', value: 'GB' },
+                        { label: localizedByteUnit('megabyte', i18n.resolvedLanguage), value: 'MB' },
+                        { label: localizedByteUnit('gigabyte', i18n.resolvedLanguage), value: 'GB' },
                         { label: t('deviceStorageUnlimited'), value: 'unlimited' },
                       ]}
                       value={storageLimitUnit}
