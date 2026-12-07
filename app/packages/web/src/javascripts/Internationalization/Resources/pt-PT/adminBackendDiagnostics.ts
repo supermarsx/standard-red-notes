@@ -220,6 +220,194 @@ const adminBackendDiagnostics = {
     'O gateway indicou que não tem cliente Redis, e a forma de implementação comunicada é a stack compose incluída e não o contentor único.',
   adminDiagBackendCacheAbsentRemedyBecauseSingle:
     'No contentor único isto seria correto e esperado — o único processo que detém os sockets também detém esse estado —, e é por isso que esta conclusão só é levantada numa forma que precisa dele.',
+  adminDiagBackendCommsHeading: 'Comunicação entre serviços internos',
+  adminDiagBackendCommsDescription:
+    'Indica se este gateway chega aos outros serviços, com que latência e com que tipo de falha. Cada linha indica o que foi MEDIDO — o resultado de uma sonda de prontidão — e não um veredito sobre o serviço, porque a sonda resolve o seu próprio endereço base e esse endereço pode ser diferente do que as chamadas reais usam; as conclusões fazem essa inferência à parte e limitam-na. O TRANSPORTE que o gateway usa para chegar à autenticação e ao servidor de sincronização, e os respetivos contadores por chamada, cabem a Ambiente e configuração e não se repetem aqui. Nada neste módulo lê o detalhe de falha por serviço: é texto livre do servidor e é exatamente onde uma falha de sonda coloca o endereço que não conseguiu alcançar.',
+  adminDiagBackendServiceLabelApiGateway: 'Este gateway, autodeclarado',
+  adminDiagBackendServiceLabelAuth: 'Sonda do serviço de autenticação',
+  adminDiagBackendServiceLabelSyncingServer: 'Sonda do servidor de sincronização',
+  adminDiagBackendServiceLabelFiles: 'Sonda do serviço de ficheiros',
+  adminDiagBackendServiceLabelRevisions: 'Sonda do serviço de revisões',
+  adminDiagBackendServiceLabelWebsocketGateway: 'Sonda do gateway de WebSocket',
+  adminDiagBackendValueAnsweringNotReady: 'a responder, não está pronto',
+  adminDiagBackendValueAnsweringRefusing: 'a responder, a recusar',
+  adminDiagBackendValueDidNotConnect: 'não ligou',
+  adminDiagBackendValueNotConfigured: 'não configurado',
+  adminDiagBackendServiceNoteApiGateway:
+    'Não é uma sonda. O processo que respondeu a este pedido acrescenta-se à lista como acessível, incondicionalmente, por isso esta linha é uma constante e é indicada como indeterminada em vez de verde. Mantém-se porque a sua ausência seria significativa: um payload sem a entrada própria não é um payload que esta versão compreenda.',
+  adminDiagBackendServiceNoteAuth:
+    'A única sonda com uma verificação de dependências por trás: a rota de prontidão da autenticação faz uma consulta à base de dados e um ping à cache antes de responder, por isso esta linha a falhar e as linhas de armazenamento a falhar são o mesmo evento visto duas vezes. Todos os pedidos autenticados nesta implementação passam por este serviço.',
+  adminDiagBackendServiceNoteSyncingServer:
+    'O backend persistente das notas. Esta sonda a falhar é a causa de comunicação interna mais clara para a sincronização de notas passar para HTTP — mas não o prova: a sonda resolve o seu próprio endereço base, que pode ser diferente daquele em que este gateway faz as chamadas reais.',
+  adminDiagBackendServiceNoteFiles:
+    'Apenas o canal de ficheiros. Com esta sonda a falhar, as notas continuam a sincronizar normalmente enquanto os carregamentos e as transferências falham, e é por isso que tem uma linha própria em vez de fazer parte de um veredito único do backend.',
+  adminDiagBackendServiceNoteRevisions:
+    'Histórico de notas. Uma falha aqui é invisível até alguém abrir uma lista de revisões, por isso é a sonda com mais probabilidade de ficar a vermelho durante dias sem queixas.',
+  adminDiagBackendServiceNoteWebsocketGateway:
+    'Espera-se "não configurado" no contentor único, onde o gateway é composto no próprio processo e não há um serviço separado para sondar. Não defina um endereço de sonda para pôr esta linha a verde: transformaria um "não configurado" correto num "inacessível" incorreto e não mudaria nada no canal em tempo real.',
+  adminDiagBackendFilesTargetConfigured:
+    'FILES_SERVER_PROBE_URL está definido, por isso a sonda contactou o endereço interno que esta implementação configurou para o serviço de ficheiros.',
+  adminDiagBackendFilesTargetColocated:
+    'FILES_SERVER_PROBE_URL não está definido, por isso a sonda recorreu ao loopback na porta dos ficheiros — e, em todas as topologias que este repositório publica, isso É o processo de ficheiros: tanto a stack compose incluída como o contentor único o executam ao lado do gateway, pelo que não foi preciso configurar nenhum endereço. A única configuração que o contornaria é um serviço de ficheiros a correr num contentor próprio sem esta variável definida, e isso não se distingue daqui; defina FILES_SERVER_PROBE_URL se for essa a sua implementação. Seja como for, a questão em aberto não é o endereço — é a credencial.',
+  adminDiagBackendFilesTargetUnknown:
+    'Não foi possível determinar se foi configurado um endereço de sonda: esta implementação não comunicou nenhuma entrada de presença para FILES_SERVER_PROBE_URL. Nas topologias publicadas, o recurso alternativo chega na mesma ao processo de ficheiros, por isso nada se afirma num sentido ou noutro.',
+  adminDiagBackendInProcessEvidence:
+    'Num contentor único, o gateway chama este serviço no próprio processo, por isso a sua rota de prontidão não tem listener para a sonda contactar. Uma sonda que não ligou nada diz, portanto, sobre o serviço. É a verificação que o exercita — uma sincronização, uma leitura de revisão, uma ida e volta de ficheiro — que informa sobre ele.',
+  adminDiagBackendSelfReportObserved: 'que o gateway que respondeu a este pedido se listou a si próprio como acessível',
+  adminDiagBackendSelfReportCannotConfirm: 'que este gateway está saudável em qualquer aspeto que não testou',
+  adminDiagBackendProbeObserved:
+    'que {{service}} respondeu a uma rota de prontidão não autenticada no endereço em que este gateway o sonda',
+  adminDiagBackendProbeCannotConfirm:
+    'que um pedido AUTORIZADO a este serviço é bem-sucedido — a sonda não é autenticada, por isso uma credencial que o outro lado recuse é-lhe invisível, e nenhuma sonda conclui uma leitura parcial',
+  adminDiagBackendCallPathObserved: 'que a sonda de prontidão que este gateway fez a esse serviço não respondeu',
+  adminDiagBackendCallPathCannotConfirm:
+    'que o endereço em que este gateway faz as chamadas da aplicação também está a falhar',
+  adminDiagBackendSlowestLabel: 'Sonda interna mais lenta',
+  adminDiagBackendSlowestNote:
+    'A resposta mais lenta de qualquer serviço sondado, com a parte do tempo permitido que usou. A fração é a metade útil: uma sonda a quatro quintos do prazo não falhou, mas está a uma resposta lenta de ser indicada como inacessível — que é o que um operador vê como um serviço "intermitente". O prazo é uma constante desta versão, por isso nenhuma configuração é lida para o obter.',
+  adminDiagBackendValueOfDeadline: 'do prazo',
+  adminDiagBackendNearestLabel: 'Serviço mais perto do prazo',
+  adminDiagBackendNearestNote:
+    'A que sonda pertence a duração ao lado. Nomeado a partir da lista fechada de serviços desta versão; um nome comunicado por um gateway mais recente é contado na linha abaixo e nunca é mostrado.',
+  adminDiagBackendReportedLabel: 'Serviços comunicados',
+  adminDiagBackendReportedNote:
+    'Quantas entradas o payload trazia. Uma contagem em vez de uma lista, porque as linhas acima são construídas a partir dos nomes fechados desta versão: um serviço comunicado por um gateway mais recente é contado aqui e nunca se torna o rótulo de uma linha.',
+  adminDiagBackendUnrecognisedLabel: 'Serviços não reconhecidos comunicados',
+  adminDiagBackendUnrecognisedNote:
+    'Entradas cujo nome não tem linha nesta versão. Não são descartadas em silêncio — um serviço desconhecido mas comunicado continua a ser uma prova — nem são nomeadas, porque um nome vindo da rede é o único campo deste payload que pode vir a conter um endereço.',
+  adminDiagBackendFileTransferTitle: 'A transferência de ficheiros não foi testada',
+  adminDiagBackendFileTransferDetail:
+    'A sonda de ficheiros vale alguma coisa: a sua rota de prontidão só responde 200 quando a verificação de armazenamento do serviço de ficheiros passou e, onde o Redis está configurado para ele, o Redis respondeu — por isso uma sonda verde exclui que o processo esteja em baixo e que o armazenamento ou o Redis estejam inacessíveis. O que nenhuma linha aqui faz é exercitar o caminho autorizado que uma transferência real percorre: emitir um token valet na autenticação, apresentá-lo ao serviço de ficheiros, fazer com que este o aceite e concluir uma leitura parcial. Uma credencial que o outro lado recuse é invisível para uma sonda não autenticada, e o mesmo acontece com um pedido parcial que fique parado. Uma nota sobre topologia, para não o mandar atrás de um mecanismo que não se aplica: dois serviços com valores de VALET_TOKEN_SECRET ou AUTH_JWT_SECRET não vazios mas DIFERENTES satisfariam todas as linhas aqui e recusariam todas as transferências — mas nas imagens que este repositório publica isso não pode acontecer, porque o entrypoint exporta ambas as chaves uma vez, sem prefixo, antes de o supervisord arrancar, sem ambiente por programa, e a autenticação e os ficheiros leem essa mesma chave desse mesmo ambiente de processo. Só é uma hipótese real onde os serviços são configurados separadamente. Leia as linhas de ficheiros como "nada visível está mal configurado", nunca como "as transferências de ficheiros funcionam": se os anexos estão a falhar, este ecrã não validou o canal de ficheiros, e o campo que o faria é indicado no cabeçalho desta secção.',
+  adminDiagBackendProbeDepthTitle:
+    'Não é possível determinar a profundidade destas sondas numa versão não identificada',
+  adminDiagBackendProbeDepthDetail:
+    'Cada sonda pergunta primeiro a uma rota de prontidão e recorre a uma simples rota de atividade quando essa responde 404 — e indica o resultado superficial como "ok", com a distinção num campo de texto livre que este painel não lê porque pode conter um endereço. Numa imagem atual, esse recurso não pode ser usado para o serviço de ficheiros: a sua rota de prontidão não tem middleware e só responde 200 ou 503. Mas esta versão não registou nenhuma revisão, por isso nada aqui estabelece que a imagem em execução é atual, e as duas incógnitas somam-se: uma profundidade de sonda inverificável numa versão não identificável. Marque a versão (SRN_DEPLOY_REVISION na criação da imagem) e isto resolve-se sozinho — a secção Ambiente e configuração tem essa linha. Até lá, leia cada "a responder" neste ecrã como "respondeu alguma coisa" e veja no cabeçalho desta secção o único campo que indicaria diretamente a profundidade da sonda.',
+  adminDiagBackendProbeDepthObserved:
+    'que esta versão não registou nenhuma revisão e que a sonda não indica a profundidade',
+  adminDiagBackendProbeDepthCannotConfirm: 'se uma dada sonda verificou a prontidão ou apenas a atividade',
+  adminDiagBackendProbeFailedTitleOne: 'Uma sonda de prontidão interna está a falhar',
+  adminDiagBackendProbeFailedTitleMany: 'Várias sondas de prontidão internas estão a falhar',
+  adminDiagBackendProbeFailedDetail:
+    'As linhas acima indicam quais e de que forma. NÃO se afirma que as chamadas da aplicação deste gateway a esses serviços também estejam a falhar: a sonda resolve o seu próprio endereço base, que pode ser diferente do que as chamadas reais usam, por isso a sonda acompanha o caminho das chamadas sem ser exigida por ele.',
+  adminDiagBackendWsNotProbedTitle: 'Nenhum gateway de WebSocket é sondado nesta implementação',
+  adminDiagBackendWsNotProbedDetail:
+    'Apresentado como conclusão em vez de ficar numa linha discreta, porque a ação óbvia a tomar é a errada. No contentor único, o gateway é composto no próprio processo e não há nada para sondar, por isso esta é a leitura esperada e definir um endereço de sonda pioraria a linha, em vez de a melhorar.',
+  adminDiagBackendNearDeadlineTitle: 'Uma sonda interna está perto do prazo',
+  adminDiagBackendNearDeadlineDetail:
+    'Nada falhou. É o estado que antecede um serviço a parecer alternar entre a responder e inacessível, e é o único aviso disponível antes do primeiro tempo limite — uma sonda ou está dentro do prazo ou é uma falha, sem meio-termo.',
+  adminDiagBackendFileTransferRemedySummary:
+    'Execute "Ida e volta da transferência de ficheiros". Nada aqui está mal configurado, tanto quanto este ecrã consegue ver, e nada aqui estabelece que uma transferência funciona: um carregamento real com leitura de volta resolve a questão.',
+  adminDiagBackendFileTransferRemedyStepRun:
+    'Prima Executar todas as verificações, ou execute "Ida e volta da transferência de ficheiros" no separador Verificações. Carrega um objeto descartável de bytes aleatórios, lê-o de volta, compara-o e elimina-o; não cria nenhum ficheiro na sua conta nem toca em nenhum dos seus. Anexar um ficheiro pequeno a uma nota e voltar a abri-lo estabelece o mesmo manualmente. Isso exercita todo o caminho autorizado — um token valet emitido na autenticação, apresentado ao serviço de ficheiros, aceite, e uma leitura parcial concluída —, que é a parte em que nenhuma sonda deste ecrã toca.',
+  adminDiagBackendFileTransferRemedyStepRows:
+    'Se isso falhar, leia as linhas de ficheiros acima como "o processo está ativo e o armazenamento respondeu" e nada mais. Uma credencial que o outro lado recuse e um pedido parcial parado são ambos invisíveis para uma sonda de prontidão não autenticada.',
+  adminDiagBackendFileTransferRemedyStepSecrets:
+    'Verifique se VALET_TOKEN_SECRET e AUTH_JWT_SECRET coincidem entre a autenticação e o serviço de ficheiros apenas onde esses serviços são configurados SEPARADAMENTE. Nas imagens que este repositório publica, o entrypoint exporta ambas as chaves uma vez, sem prefixo, antes de o supervisord arrancar, por isso não pode surgir aí nenhuma divergência e procurá-la é um beco sem saída.',
+  adminDiagBackendFileTransferRemedyBecauseProbe:
+    'A rota de prontidão dos ficheiros respondeu, o que exclui que o processo esteja em baixo e que o armazenamento ou o Redis estejam inacessíveis — e nada estabelece sobre uma transferência autorizada.',
+  adminDiagBackendFileTransferRemedyBecauseAlways:
+    'Esta conclusão é levantada sempre que a sonda de ficheiros é comunicada, incluindo quando a leitura é perfeita. É a falta de um teste mais forte, não um sintoma.',
+  adminDiagBackendProbeDepthRemedySummary:
+    'Marque a imagem com a sua revisão e isto resolve-se sozinho. Não pode ser corrigido no contentor em execução: a identidade só é publicada quando o marcador incorporado e o valor em runtime coincidem, por isso definir a variável agora não muda nada.',
+  adminDiagBackendProbeDepthRemedyStepRebuild:
+    'Reconstrua E reinicie com a revisão no ambiente de todo o comando: SRN_DEPLOY_REVISION=$(git rev-parse HEAD) docker compose up -d --build. A secção Ambiente e configuração tem a mesma instrução junto à linha de identidade a que pertence, e esta conclusão desaparece com ela.',
+  adminDiagBackendProbeDepthRemedyStepRead:
+    'Até lá, leia cada "a responder" neste ecrã como "respondeu alguma coisa". Um serviço cuja rota de prontidão responde 404 é sondado de novo quanto à atividade e continua a indicar ok, com a distinção num campo de texto livre que este painel se recusa a ler porque pode conter um endereço.',
+  adminDiagBackendProbeDepthRemedyStepNotFault:
+    'Não trate isto como uma falha de serviço. Nada é indicado como em baixo por causa disto: é o painel a dizer que não consegue determinar a profundidade das suas próprias sondas.',
+  adminDiagBackendProbeDepthRemedyBecauseRevision:
+    'Esta versão não registou nenhuma revisão, por isso nada aqui estabelece que a imagem em execução é recente o suficiente para o caminho de sonda superficial ser impossível.',
+  adminDiagBackendProbeDepthRemedyBecauseCompound:
+    'As duas incógnitas somam-se: uma profundidade de sonda inverificável numa versão não identificável. Cada uma isoladamente seria comunicável; juntas, não são.',
+  adminDiagBackendProbeFailedRemedySummaryOne:
+    'Uma sonda de prontidão que este gateway faz está a falhar: {{services}}. São os serviços sondados que têm de ser reparados; nada neste ecrã é uma definição que mude o resultado.',
+  adminDiagBackendProbeFailedRemedySummaryMany:
+    'Sondas de prontidão deste gateway a falhar ({{failed}}): {{services}}. São os serviços sondados que têm de ser reparados; nada neste ecrã é uma definição que mude o resultado.',
+  adminDiagBackendProbeFailedRemedyStepUnreachable:
+    'Verifique se cada serviço indicado está em execução. Uma sonda que não liga é um serviço parado ou um caminho de rede que não existe, e ambos estão do outro lado.',
+  adminDiagBackendProbeFailedRemedyStepAlive:
+    'Verifique os registos de cada serviço indicado. Responderam à sonda, por isso os processos estão vivos e algo de que dependem não está — na maioria das vezes, a sua própria base de dados ou cache.',
+  adminDiagBackendProbeFailedRemedyStepLatency:
+    'Leia a linha de latência ao lado. Uma sonda que falhou devagar estava à espera do prazo; uma que falhou de imediato foi recusada logo à partida, o que é outro lado diferente e outra correção.',
+  adminDiagBackendProbeFailedRemedyStepNotProof:
+    'Não trate uma sonda falhada como prova de que as chamadas da aplicação estão a falhar. A sonda resolve o seu próprio endereço base, que pode ser diferente daquele em que este gateway faz as chamadas reais — é exatamente por isso que a conclusão acima é indicada como indeterminada em vez de afirmar uma indisponibilidade.',
+  adminDiagBackendProbeFailedRemedyStepReread:
+    'Volte a ler este painel depois de reparar o serviço. Cada sonda é feita de novo a cada leitura do estado; nada fica em cache e nada aqui precisa de reinício.',
+  adminDiagBackendProbeFailedRemedyBecauseUnreachable:
+    'Pelo menos uma sonda indicou o serviço como inacessível: a própria ligação não se concluiu.',
+  adminDiagBackendProbeFailedRemedyBecauseReachable:
+    'Todas as sondas a falhar indicaram o serviço como acessível: respondeu, e a resposta não foi de prontidão.',
+  adminDiagBackendProbeFailedRemedyBecauseNoAddress:
+    'Este painel nunca indica que endereço foi sondado. Os serviços são nomeados a partir da lista fechada desta versão, e nenhum endereço, porta ou caminho é lido do payload.',
+  adminDiagBackendWsNotProbedRemedySummary:
+    'Nenhum gateway de WebSocket é sondado nesta implementação, e no contentor único isso está correto: o gateway é composto no próprio processo, por isso não há um serviço separado para sondar. Não defina WEB_SOCKET_SERVER_URL para pôr esta linha a verde.',
+  adminDiagBackendWsNotProbedRemedyBecauseUnset:
+    'A sonda indicou este serviço como não configurado, que é o único caso em que nunca houve um endereço para contactar.',
+  adminDiagBackendWsNotProbedRemedyBecauseWorse:
+    'Definir um endereço de sonda para um serviço que não está em execução transformaria um "não configurado" correto num "inacessível" incorreto, e não mudaria nada quanto ao funcionamento do canal em tempo real.',
+  adminDiagBackendWsNotProbedRemedyBecauseSection:
+    'O que o canal em tempo real está realmente a fazer cabe à secção WebSocket indicar, e não depende desta linha.',
+  adminDiagBackendNearDeadlineRemedySummary:
+    'Uma sonda de prontidão interna usou a maior parte do tempo permitido. Não falhou, mas com esta latência está a uma resposta lenta de ser indicada como inacessível.',
+  adminDiagBackendNearDeadlineRemedyStepService:
+    'Olhe para o serviço indicado na linha acima e não para este gateway. A sonda é um único pedido de prontidão; uma resposta lenta é o outro lado a ser lento.',
+  adminDiagBackendNearDeadlineRemedyStepDeps:
+    'Verifique primeiro a base de dados e a cache de que esse serviço depende. O esgotamento do pool e as esperas por bloqueios apresentam-se como latência, que é o sintoma que este painel tem mais dificuldade em atribuir sozinho.',
+  adminDiagBackendNearDeadlineRemedyStepFlap:
+    'Enquanto isto se mantiver, conte com a linha ao lado a alternar entre "a responder" e "inacessível". Essa alternância é esta latência, não duas falhas diferentes.',
+  adminDiagBackendNearDeadlineRemedyBecauseFraction:
+    'A sonda comunicada mais lenta usou pelo menos três quartos do prazo que este gateway lhe dá.',
+  adminDiagBackendNearDeadlineRemedyBecauseConstant:
+    'O prazo é uma constante desta versão, copiada dos tempos limite das sondas do próprio gateway, por isso a fração é obtida sem ler nenhuma configuração.',
+  adminDiagBackendQueueHeading: 'Entrega de eventos e filas',
+  adminDiagBackendQueueDescription:
+    'Para que fila apontam as duas metades desta implementação. Se o ciclo do consumidor está de facto a funcionar, se há uma ponte de notificações ligada e quantas notificações foram despachadas cabe à secção WebSocket indicar, e não se repete aqui. Nada neste bloco lê ou comunica um endereço de fila, um endpoint ou uma credencial: um ESTADO de separação responde à pergunta do diagnóstico, e um endereço não responderia a nada do que este bloco pergunta.',
+  adminDiagBackendFanOutLabel: 'Distribuição de eventos',
+  adminDiagBackendFanOutNote:
+    'Como os eventos de domínio e as notificações em tempo real saem deste processo: por uma fila ou no próprio processo. Deduzido de haver ou não uma fila configurada, o que é um booleano de presença — nenhum endereço de fila é lido, nem poderia ser. Ambos os modos são configurações corretas, por isso esta linha não tem veredito; é o contexto para ler a linha de separação abaixo.',
+  adminDiagBackendTopicLabel: 'Tópico de eventos configurado',
+  adminDiagBackendTopicNote:
+    'Indica se está configurado um tópico de publicação a par da fila. Apenas presença. Ausente é uma configuração suportada numa implementação de nó único, que distribui os eventos no próprio processo, por isso nunca é uma falha por si só.',
+  adminDiagBackendPrefixLabel: 'Prefixo da fila de eventos do gateway',
+  adminDiagBackendPrefixNoteUnknown:
+    'Indica se este gateway tem uma fila PRÓPRIA, deduzido de dois booleanos de presença: o `API_GATEWAY_SQS_QUEUE_URL` com prefixo e o `SQS_QUEUE_URL` sem prefixo. Não é dedutível aqui — o nome com prefixo não foi comunicado, ou está ausente enquanto o nome sem prefixo também não foi comunicado, e esse par é compatível tanto com uma fila herdada como com nenhuma fila. Nenhum endereço é lido em caso algum. Esta linha não tem veredito: indica uma configuração, e a linha de separação abaixo é onde está a pergunta a que responde em parte.',
+  adminDiagBackendPrefixNoteOwn:
+    'Este gateway tem uma fila própria: a variável com prefixo está definida, e o contentor escreve o dotenv do gateway a partir desse prefixo. É a correção do defeito medido abaixo a estar EM VIGOR. Não prova a separação — a presença não consegue comparar dois endereços, e nada aqui lê nenhum —, mas a sua ausência é a forma como o defeito acontece.',
+  adminDiagBackendPrefixNoteNotOwn:
+    'Há uma fila configurada e este gateway não tem nenhuma própria, por isso está a ler aquela para que o nome sem prefixo aponte. CORRETO numa implementação sem outro consumidor, e exatamente a configuração do defeito medido numa implementação com workers: uma fila entrega cada mensagem uma vez, por isso dois consumidores dividem o tráfego em vez de cada um o ver. Qual dos casos é este não se deduz da presença, e a linha abaixo di-lo em vez de adivinhar.',
+  adminDiagBackendPrefixNoteNone:
+    'Nenhum dos nomes está definido, por isso não há fila para as metades desta implementação partilharem. Os eventos são distribuídos no próprio processo, o que é uma configuração suportada e a predefinição de nó único.',
+  adminDiagBackendPrefixNotePresenceOnly:
+    'Apenas presença — nenhum endereço de fila, endpoint ou credencial é lido, nem poderia ser. Esta linha não tem veredito próprio, porque os mesmos dois booleanos são produzidos por uma implementação em que isto é correto e por outra em que é a falha.',
+  adminDiagBackendConsumersLabel: 'Consumidores de fila no mesmo grupo',
+  adminDiagBackendConsumersNote:
+    'Quantos consumidores de fila existem NESTE grupo de processos: o gateway, quando tem uma fila configurada, mais um por cada worker do supervisord ao seu lado. Uma cardinalidade, nunca um endereço, e PROVA DE APOIO e não um veredito — e é por isso que não tem tom, seja qual for a leitura. UM NÃO SIGNIFICA "SEM COLISÃO": significa "o único consumidor que consigo ver", que é exatamente o que comunica uma implementação cujos workers correm noutro contentor. AUSENTE TAMBÉM NÃO SIGNIFICA ZERO OU UM: nada significa que o canal de controlo não respondeu, por isso não foi feito nenhum recenseamento. O veredito que isto alimenta é a linha abaixo, que o servidor deduz desta contagem e do par de presença da fila em conjunto, uma única vez, para que os dois não possam discordar.',
+  adminDiagBackendConsumersNothingEvidence:
+    'O servidor indicou que esta implementação distribui os eventos no próprio processo, sem fila configurada. Não há consumidores de fila para contar.',
+  adminDiagBackendSeparationLabel: 'Separação de filas',
+  adminDiagBackendValueUnclassifiable: 'não classificável a partir daqui',
+  adminDiagBackendSeparationNote:
+    'Indica se as metades desta implementação consomem filas SEPARADAS ou uma partilhada — o facto mais valioso deste bloco, e um defeito medido deste repositório e não uma hipótese: os workers chegaram a herdar o endereço da fila do gateway, ambas as metades consumiam de uma única fila, e cerca de quatro em cada cinco notificações em tempo real, mais os eventos de revisões e de e-mail, iam para o consumidor que ganhasse a corrida e eram depois eliminados, sem nada registado, porque ambos os consumidores eram bem-sucedidos em mensagens diferentes. O veredito é deduzido UMA vez, no servidor, a partir do par de presença da fila e do recenseamento de consumidores acima, para que esta linha e essa contagem não possam divergir.',
+  adminDiagBackendSeparationNoteOld: 'Nada foi comunicado aqui: um servidor anterior a este bloco.',
+  adminDiagBackendSeparationNoteWithheld:
+    'O SERVIDOR VERIFICOU E RETEVE O VEREDITO, o que é uma resposta diferente de não verificar e é a única forma que este facto tem de o dizer. Acontece numa implementação que lê uma fila sem prefixo sem um segundo consumidor no mesmo grupo para comparar, ou onde não foi possível fazer recenseamento algum — e pode ainda existir um segundo consumidor noutro contentor, que este processo não consegue ver. Por isso, nenhum veredito, em vez do tranquilizador.',
+  adminDiagBackendSeparationNoteVerdicts:
+    'Só "inherited-shared-queue" tem veredito aqui, e é o comprovado: uma fila sem prefixo com um segundo consumidor no mesmo grupo a esvaziá-la. "none" fica sem veredito de propósito — o servidor chega a ele apenas a partir do MODO da implementação, e uma implementação compose sem workers distribui os eventos no próprio processo perfeitamente, por isso um tom aí seria um juízo sobre que serviços estão em execução feito a partir de um campo que não o diz. "in-process-fan-out" é o contentor único, onde a distribuição é uma chamada de função e está correta, não em falta.',
+  adminDiagBackendQueueSharedTitle: 'Dois consumidores estão a ler a mesma fila de eventos',
+  adminDiagBackendQueueSharedDetail:
+    'Cada mensagem é entregue ao consumidor que a apanhar primeiro e depois eliminada, por isso a outra metade da implementação nunca a vê. O sintoma visível é intermitente: a maioria das notificações em tempo real não chega, os eventos de revisões e de e-mail desaparecem, e cada componente parece saudável porque está a processar as mensagens que ganhou.',
+  adminDiagBackendQueueSharedRemedySummary:
+    'Dê ao gateway no próprio processo uma fila própria em vez da que os workers consomem. Na stack compose incluída é o prefixo API_GATEWAY_SQS_*, que o entrypoint projeta separadamente. Basta reiniciar — sem reconstruir.',
+  adminDiagBackendQueueSharedRemedyStepSet:
+    'Defina as variáveis API_GATEWAY_SQS_* para que o gateway no próprio processo tenha a sua própria fila, endpoint e credenciais, em vez de herdar o SQS_QUEUE_URL sem prefixo que os workers leem.',
+  adminDiagBackendQueueSharedRemedyStepSplit:
+    'Não aponte ambas as metades para uma única fila à espera de distribuição. Uma fila entrega cada mensagem uma vez; dois consumidores nela dividem o tráfego, não o copiam.',
+  adminDiagBackendQueueSharedRemedyStepConfirm:
+    'Reinicie e confirme vendo as notificações chegar a um segundo dispositivo, em vez de voltar a ler esta linha — a linha indica a separação da configuração, e o que está de facto a verificar é a entrega.',
+  adminDiagBackendQueueSharedRemedyBecauseInherited:
+    'A implementação indicou que o gateway no próprio processo consome uma fila que não configurou para si.',
+  adminDiagBackendQueueSharedRemedyBecauseMeasured:
+    'Este estado exato foi medido em produção na stack compose incluída e custou cerca de quatro em cada cinco notificações em tempo real. Fica registado aqui porque nada no sistema o regista: ambos os consumidores são bem-sucedidos, em mensagens diferentes.',
 }
 
 export default adminBackendDiagnostics

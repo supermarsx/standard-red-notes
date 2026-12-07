@@ -744,7 +744,12 @@ function rowCopy(
 ): { label: SafeValue; note: string; ui: NonNullable<DiagnosticRow['ui']> } {
   return {
     label: safeConstant(englishDiagnosticsUi[label]),
-    note: englishDiagnosticText(note),
+    // The screen renders `noteSuffix` after the note with one space, so the
+    // report's English carries it the same way.
+    note:
+      ui.noteSuffix === undefined
+        ? englishDiagnosticText(note)
+        : `${englishDiagnosticText(note)} ${englishDiagnosticText(ui.noteSuffix)}`,
     ui: { label, note, ...ui },
   }
 }
@@ -787,8 +792,8 @@ function valueMessage(present: unknown, key: DiagnosticUiKey): Pick<NonNullable<
  * this direct.
  */
 const CALL_PATH_PROXY: Evidence = evidenceProxy({
-  observed: 'that the readiness probe this gateway took for that service did not answer',
-  cannotConfirm: 'that the address this gateway makes its application calls on is failing too',
+  observed: { key: 'adminDiagBackendCallPathObserved' },
+  cannotConfirm: { key: 'adminDiagBackendCallPathCannotConfirm' },
   necessaryCondition: false,
 })
 
@@ -886,23 +891,30 @@ function remedyForSharedCacheAbsentWhereRequired(): Remedy {
 function remedyForInternalServiceUnreachable(failed: readonly KnownService[], anyUnreachable: boolean): Remedy {
   return {
     code: 'INTERNAL_SERVICE_PROBE_FAILED',
-    summary: `${failed.length === 1 ? 'A readiness probe this gateway takes is' : `${failed.length} readiness probes this gateway takes are`} failing: ${failed.join(', ')}. The services they probe are what has to be repaired; nothing on this screen is a setting that changes the outcome.`,
-    steps: [
-      anyUnreachable
-        ? 'Check that each service listed is running. A probe that does not connect is either a stopped service or a network path that does not exist, and both are on the other end.'
-        : 'Check the logs of each service listed. They answered the probe, so the processes are alive and something they depend on is not — most often their own database or cache.',
-      'Read the latency row beside them. A probe that failed slowly was waiting for its deadline; one that failed instantly was refused outright, which is a different far end and a different fix.',
-      'Do not treat a failed probe as proof that application calls are failing. The probe resolves its own base address, which can differ from the one this gateway makes real calls on — that is exactly why the finding above reports as undetermined instead of claiming an outage.',
-      'Re-read this pane after repairing the service. Every probe is taken fresh on each status read; nothing is cached, and nothing here needs a restart.',
-    ],
+    ...localizedRemedyCopy(
+      failed.length === 1
+        ? { key: 'adminDiagBackendProbeFailedRemedySummaryOne', values: { services: failed.join(', ') } }
+        : {
+            key: 'adminDiagBackendProbeFailedRemedySummaryMany',
+            values: { failed: String(failed.length), services: failed.join(', ') },
+          },
+      [
+        anyUnreachable
+          ? 'adminDiagBackendProbeFailedRemedyStepUnreachable'
+          : 'adminDiagBackendProbeFailedRemedyStepAlive',
+        'adminDiagBackendProbeFailedRemedyStepLatency',
+        'adminDiagBackendProbeFailedRemedyStepNotProof',
+        'adminDiagBackendProbeFailedRemedyStepReread',
+      ],
+      [
+        anyUnreachable
+          ? 'adminDiagBackendProbeFailedRemedyBecauseUnreachable'
+          : 'adminDiagBackendProbeFailedRemedyBecauseReachable',
+        'adminDiagBackendProbeFailedRemedyBecauseNoAddress',
+      ],
+    ),
     effort: REPAIR_ANOTHER_SERVICE,
     basis: 'verified',
-    because: [
-      anyUnreachable
-        ? 'At least one probe reported the service unreachable: the connection itself did not complete.'
-        : 'Every failing probe reported the service reachable: it answered, and the answer was not a ready one.',
-      'This pane never reports which address was probed. The services are named from this build own closed list, and no address, port or path is read from the payload at all.',
-    ],
   }
 }
 
@@ -920,35 +932,34 @@ function remedyForInternalServiceUnreachable(failed: readonly KnownService[], an
 function remedyForWebsocketGatewayNotProbed(): Remedy {
   return {
     code: 'WEBSOCKET_GATEWAY_NOT_PROBED',
-    summary:
-      'No websocket gateway is probed on this deployment, and on the single container that is correct: the gateway is composed in-process, so there is no separate service to probe. Do not set WEB_SOCKET_SERVER_URL to make this row go green.',
-    steps: [],
+    ...localizedRemedyCopy(
+      'adminDiagBackendWsNotProbedRemedySummary',
+      [],
+      [
+        'adminDiagBackendWsNotProbedRemedyBecauseUnset',
+        'adminDiagBackendWsNotProbedRemedyBecauseWorse',
+        'adminDiagBackendWsNotProbedRemedyBecauseSection',
+      ],
+    ),
     effort: 'none',
     basis: 'verified',
-    because: [
-      'The probe reported this service as not configured, which is the one branch that never had an address to dial.',
-      'Setting a probe address for a service that does not run would turn an accurate "not configured" into an inaccurate "unreachable", and change nothing about whether the realtime lane works.',
-      'What the realtime lane is actually doing is the WebSocket section to report, and it does not depend on this row.',
-    ],
   }
 }
 
 function remedyForProbeNearDeadline(): Remedy {
   return {
     code: 'INTERNAL_PROBE_NEAR_DEADLINE',
-    summary:
-      'An internal readiness probe took most of the time it is allowed. It has not failed, and at this latency it is one slow response away from being reported unreachable.',
-    steps: [
-      'Look at the service named in the row above rather than at this gateway. The probe is a single readiness request; a slow answer is the far end being slow.',
-      'Check the database and cache that service depends on first. Pool exhaustion and lock waits present as latency, which is the symptom this pane is least able to attribute on its own.',
-      'Expect the row beside this one to flip between "answering" and "unreachable" while this holds. That alternation is this latency, not two different faults.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendNearDeadlineRemedySummary',
+      [
+        'adminDiagBackendNearDeadlineRemedyStepService',
+        'adminDiagBackendNearDeadlineRemedyStepDeps',
+        'adminDiagBackendNearDeadlineRemedyStepFlap',
+      ],
+      ['adminDiagBackendNearDeadlineRemedyBecauseFraction', 'adminDiagBackendNearDeadlineRemedyBecauseConstant'],
+    ),
     effort: REPAIR_ANOTHER_SERVICE,
     basis: 'verified',
-    because: [
-      'The slowest reported probe used at least three quarters of the deadline this gateway gives it.',
-      'The deadline is a constant of this build, mirrored from the gateway own probe timeouts, so the fraction is derived without reading any configuration.',
-    ],
   }
 }
 
@@ -1068,38 +1079,34 @@ const READ_FAILURE_STEPS: Record<BackendReadFailure, DiagnosticUiKey[]> = {
 function remedyForUnverifiedFileTransfer(): Remedy {
   return {
     code: 'FILE_TRANSFER_UNVERIFIED',
-    summary:
-      'Run “File transfer round trip”. Nothing here is misconfigured as far as this screen can see, and nothing here establishes that a transfer works either: one real upload and read-back settles it.',
-    steps: [
-      'Press Run all checks, or run “File transfer round trip” on the Checks tab. It uploads one throwaway object of random bytes, reads it back, compares it and deletes it; it creates no file in your account and touches none of yours. Attaching a small file to a note and opening it again establishes the same thing by hand. That exercises the whole authorized path — a valet token minted at auth, presented to the files service, accepted, and a ranged read completed — which is the part no probe on this screen touches.',
-      'If that fails, read the files rows above as "the process is up and its storage answered" and nothing more. A credential the far end refuses and a stalled range request are both invisible to an unauthenticated readiness probe.',
-      'Check VALET_TOKEN_SECRET and AUTH_JWT_SECRET agree across auth and the files service only where those services are configured SEPARATELY. On the images this repo ships the entrypoint exports both keys once, unprefixed, before supervisord starts, so a disagreement cannot arise there and chasing one is a dead end.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendFileTransferRemedySummary',
+      [
+        'adminDiagBackendFileTransferRemedyStepRun',
+        'adminDiagBackendFileTransferRemedyStepRows',
+        'adminDiagBackendFileTransferRemedyStepSecrets',
+      ],
+      ['adminDiagBackendFileTransferRemedyBecauseProbe', 'adminDiagBackendFileTransferRemedyBecauseAlways'],
+    ),
     effort: 'device',
     basis: 'verified',
-    because: [
-      'The files readiness route answered, which rules out the process being down and its storage or Redis being unreachable — and establishes nothing about an authorized transfer.',
-      'This finding is raised whenever the files probe is reported at all, including when it reads perfectly. It is the absence of a stronger test, not a symptom.',
-    ],
   }
 }
 
 function remedyForUnverifiableProbeDepth(): Remedy {
   return {
     code: 'PROBE_DEPTH_UNVERIFIABLE',
-    summary:
-      'Stamp the image with its revision and this resolves itself. It cannot be fixed on the running container: the identity is only published when the baked marker and the runtime value agree, so setting the variable now changes nothing.',
-    steps: [
-      'Rebuild AND restart with the revision in the environment for the whole command: SRN_DEPLOY_REVISION=$(git rev-parse HEAD) docker compose up -d --build. The Environment & setup section carries the same instruction against the identity row it belongs to, and this finding clears with it.',
-      'Until then, read every "answering" on this screen as "answered something". A service whose readiness route 404s is re-probed for liveness and still reports ok, with the distinction in a free-form field this pane refuses to read because it can carry an address.',
-      'Do not treat this as a service fault. Nothing is reported down by it: it is the pane saying it cannot establish how deep its own probes went.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagBackendProbeDepthRemedySummary',
+      [
+        'adminDiagBackendProbeDepthRemedyStepRebuild',
+        'adminDiagBackendProbeDepthRemedyStepRead',
+        'adminDiagBackendProbeDepthRemedyStepNotFault',
+      ],
+      ['adminDiagBackendProbeDepthRemedyBecauseRevision', 'adminDiagBackendProbeDepthRemedyBecauseCompound'],
+    ),
     effort: 'rebuild',
     basis: 'verified',
-    because: [
-      'This build recorded no revision, so nothing here establishes that the running image is new enough for the shallow probe path to be impossible.',
-      'The two unknowns compound: an unverifiable probe depth on an unidentifiable build. Either one alone would be reportable; together they are not.',
-    ],
   }
 }
 
@@ -1689,13 +1696,13 @@ function buildCacheBlock(
 /* Block 4: internal service communication                                    */
 /* -------------------------------------------------------------------------- */
 
-const SERVICE_LABEL: Record<KnownService, SafeValue> = {
-  'api-gateway': safeConstant('This gateway, self-reported'),
-  auth: safeConstant('Auth service probe'),
-  'syncing-server': safeConstant('Syncing server probe'),
-  files: safeConstant('Files service probe'),
-  revisions: safeConstant('Revisions service probe'),
-  'websocket-gateway': safeConstant('WebSocket gateway probe'),
+const SERVICE_LABEL: Record<KnownService, DiagnosticUiKey> = {
+  'api-gateway': 'adminDiagBackendServiceLabelApiGateway',
+  auth: 'adminDiagBackendServiceLabelAuth',
+  'syncing-server': 'adminDiagBackendServiceLabelSyncingServer',
+  files: 'adminDiagBackendServiceLabelFiles',
+  revisions: 'adminDiagBackendServiceLabelRevisions',
+  'websocket-gateway': 'adminDiagBackendServiceLabelWebsocketGateway',
 }
 
 const SERVICE_OUTCOME_VALUE: Record<ServiceOutcome, SafeValue> = {
@@ -1706,22 +1713,33 @@ const SERVICE_OUTCOME_VALUE: Record<ServiceOutcome, SafeValue> = {
   'not-configured': safeConstant('not configured'),
 }
 
+const SERVICE_OUTCOME_VALUE_KEY: Record<ServiceOutcome, DiagnosticUiKey> = {
+  answering: 'adminDiagBackendValueAnswering',
+  degraded: 'adminDiagBackendValueAnsweringNotReady',
+  refusing: 'adminDiagBackendValueAnsweringRefusing',
+  unreachable: 'adminDiagBackendValueDidNotConnect',
+  'not-configured': 'adminDiagBackendValueNotConfigured',
+}
+
 /**
  * *** EXHAUSTIVE `Record` ON PURPOSE. *** What each service's probe means when it
  * reads badly — and, for two of them, when it does not.
  */
-const SERVICE_NOTE: Record<KnownService, string> = {
-  'api-gateway':
-    'Not a probe. The process that answered this request adds itself to the list as reachable, unconditionally, so this row is a constant and is reported as undetermined rather than green. It is kept because its absence would be meaningful: a payload with no self-entry is not a payload this build understands.',
-  auth: 'The one probe with a dependency check behind it: the auth readiness route runs a database query and a cache ping before answering, so this row failing and the storage rows failing are the same event seen twice. Every authenticated request on this deployment passes through this service.',
-  'syncing-server':
-    'The durable backend for notes. This probe failing is the clearest internal-communication cause of note syncing falling back to HTTP — but it is not proof of it: the probe resolves its own base address, which can differ from the one this gateway makes real calls on.',
-  files:
-    'The files lane only. This probe failing leaves notes syncing normally while uploads and downloads fail, which is why it is its own row rather than part of a single backend verdict.',
-  revisions:
-    'Note history. A failure here is invisible until someone opens a revision list, so it is the probe most likely to be red for days without a complaint.',
-  'websocket-gateway':
-    'Expected to read "not configured" on the single container, where the gateway is composed in-process and there is no separate service to probe. Do not set a probe address to make this row go green: it would turn an accurate "not configured" into an inaccurate "unreachable" and change nothing about the realtime lane.',
+const SERVICE_NOTE: Record<KnownService, DiagnosticUiKey> = {
+  'api-gateway': 'adminDiagBackendServiceNoteApiGateway',
+  auth: 'adminDiagBackendServiceNoteAuth',
+  'syncing-server': 'adminDiagBackendServiceNoteSyncingServer',
+  files: 'adminDiagBackendServiceNoteFiles',
+  revisions: 'adminDiagBackendServiceNoteRevisions',
+  'websocket-gateway': 'adminDiagBackendServiceNoteWebsocketGateway',
+}
+
+/** A service row's label, note and (when reported) outcome value, keyed for the screen. */
+function serviceRowCopy(service: KnownService, outcome: ServiceOutcome | undefined, noteSuffix?: DiagnosticUiKey) {
+  return rowCopy(SERVICE_LABEL[service], SERVICE_NOTE[service], {
+    ...(outcome === undefined ? {} : { value: { key: SERVICE_OUTCOME_VALUE_KEY[outcome] } }),
+    ...(noteSuffix === undefined ? {} : { noteSuffix }),
+  })
 }
 
 /**
@@ -1822,8 +1840,7 @@ function slowestProbe(services: ServicesReading): SlowestProbe {
  * fact and loses the claim, which is this contract's own mechanism applied to the
  * row that needed it.
  */
-const PROBE_CANNOT_CONFIRM =
-  'that an AUTHORIZED request to this service succeeds — the probe is unauthenticated, so a credential the far end refuses is invisible to it, and no probe completes a ranged read'
+const PROBE_CANNOT_CONFIRM = { key: 'adminDiagBackendProbeCannotConfirm' } as const
 
 /**
  * The direct observation of an AUTHORIZED request to each service succeeding —
@@ -1858,7 +1875,7 @@ function probeEvidence(service: KnownService, outcome: ServiceOutcome, witness: 
   const confirming = PROBE_WITNESS[service]
 
   return evidenceProxy({
-    observed: `that ${service} answered an unauthenticated readiness route at the address this gateway probes it on`,
+    observed: { key: 'adminDiagBackendProbeObserved', values: { service } },
     cannotConfirm: PROBE_CANNOT_CONFIRM,
     necessaryCondition: true,
     ...(confirming === undefined ? {} : { confirmedBy: witness(confirming) }),
@@ -1911,13 +1928,10 @@ export function filesProbeTarget(topology: DeploymentTopology | undefined): File
   return configured ? 'configured' : 'colocated-by-default'
 }
 
-const FILES_PROBE_TARGET_NOTE: Record<FilesProbeTarget, string> = {
-  configured:
-    ' FILES_SERVER_PROBE_URL is set, so the probe dialled the internal address this deployment configured for the files service.',
-  'colocated-by-default':
-    ' FILES_SERVER_PROBE_URL is not set, so the probe fell back to loopback on the files port — and on every topology this repo ships that IS the files process: both the bundled compose stack and the single container run it beside the gateway, so no address needed configuring. The one arrangement that would defeat it is a files service running in a container of its own without this variable set, and that cannot be told apart from here; set FILES_SERVER_PROBE_URL if that is your deployment. Either way the address is not the open question — the credential is.',
-  unknown:
-    ' Whether a probe address was configured could not be established: this deployment reported no presence entry for FILES_SERVER_PROBE_URL. On the shipped topologies the fallback reaches the files process anyway, so nothing is claimed either way.',
+const FILES_PROBE_TARGET_NOTE: Record<FilesProbeTarget, DiagnosticUiKey> = {
+  configured: 'adminDiagBackendFilesTargetConfigured',
+  'colocated-by-default': 'adminDiagBackendFilesTargetColocated',
+  unknown: 'adminDiagBackendFilesTargetUnknown',
 }
 
 /**
@@ -1949,7 +1963,8 @@ const IN_PROCESS_ON_DIRECT_CALL: ReadonlySet<KnownService> = new Set<KnownServic
 const IN_PROCESS_VALUE = safeNotAvailableHere('runs inside this process; there is nothing to probe')
 
 const IN_PROCESS_EVIDENCE = evidenceNotAvailableHere(
-  'On a single container the gateway calls this service in-process, so its readiness route has no listener for the probe to dial. A probe that did not connect therefore says nothing about the service. The check that exercises it — a sync, a revision read, a file round trip — is what reports on it.',
+  englishDiagnosticText('adminDiagBackendInProcessEvidence'),
+  'adminDiagBackendInProcessEvidence',
 )
 
 function runsInProcess(
@@ -1982,11 +1997,10 @@ function buildCommunicationBlock(
     if (runsInProcess(service, outcome, topology)) {
       rows.push(
         diagnosticRow({
-          label: SERVICE_LABEL[service],
+          ...serviceRowCopy(service, undefined),
           value: IN_PROCESS_VALUE,
           verdict: 'not-applicable',
           evidence: IN_PROCESS_EVIDENCE,
-          note: SERVICE_NOTE[service],
         }),
       )
       continue
@@ -1999,22 +2013,21 @@ function buildCommunicationBlock(
       // applied to its most obvious instance.
       rows.push(
         diagnosticRow({
-          label: SERVICE_LABEL[service],
+          ...serviceRowCopy(service, outcome),
           value: outcome === undefined ? safePresence(undefined) : SERVICE_OUTCOME_VALUE[outcome],
           verdict: outcome === undefined ? 'undetermined' : 'healthy',
           evidence:
             outcome === undefined
               ? EVIDENCE_ABSENT
               : evidenceProxy({
-                  observed: 'that the gateway which answered this request listed itself as reachable',
-                  cannotConfirm: 'that this gateway is healthy in any respect it did not test',
+                  observed: { key: 'adminDiagBackendSelfReportObserved' },
+                  cannotConfirm: { key: 'adminDiagBackendSelfReportCannotConfirm' },
                   necessaryCondition: false,
                   // The one respect that IS tested from here: it authenticated and
                   // answered this pane's own admin read. The witness says exactly
                   // that and no more, and the row's note keeps the rest.
                   confirmedBy: witness('admin-read'),
                 }),
-          note: SERVICE_NOTE[service],
         }),
       )
       continue
@@ -2023,11 +2036,10 @@ function buildCommunicationBlock(
     if (service === 'files') {
       rows.push(
         diagnosticRow({
-          label: SERVICE_LABEL[service],
+          ...serviceRowCopy(service, outcome, FILES_PROBE_TARGET_NOTE[filesTarget]),
           value: outcome === undefined ? safePresence(undefined) : SERVICE_OUTCOME_VALUE[outcome],
           verdict: outcome === undefined ? 'undetermined' : SERVICE_VERDICT[outcome],
           evidence: outcome === undefined ? EVIDENCE_ABSENT : probeEvidence(service, outcome, witness),
-          note: `${SERVICE_NOTE[service]}${FILES_PROBE_TARGET_NOTE[filesTarget]}`,
         }),
       )
       continue
@@ -2035,11 +2047,10 @@ function buildCommunicationBlock(
 
     rows.push(
       diagnosticRow({
-        label: SERVICE_LABEL[service],
+        ...serviceRowCopy(service, outcome),
         value: outcome === undefined ? safePresence(undefined) : SERVICE_OUTCOME_VALUE[outcome],
         verdict: outcome === undefined ? 'undetermined' : SERVICE_VERDICT[outcome],
         evidence: outcome === undefined ? EVIDENCE_ABSENT : probeEvidence(service, outcome, witness),
-        note: SERVICE_NOTE[service],
       }),
     )
   }
@@ -2049,7 +2060,19 @@ function buildCommunicationBlock(
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('Slowest internal probe'),
+      ...rowCopy(
+        'adminDiagBackendSlowestLabel',
+        'adminDiagBackendSlowestNote',
+        slowest.seconds === undefined
+          ? {}
+          : {
+              valueParts: [
+                safeDuration(slowest.seconds),
+                safePercentBucket(slowest.fractionOfDeadline),
+                { key: 'adminDiagBackendValueOfDeadline' },
+              ],
+            },
+      ),
       value:
         slowest.seconds === undefined
           ? safePresence(undefined)
@@ -2059,25 +2082,21 @@ function buildCommunicationBlock(
               safeConstant('of its deadline'),
             ),
       ...absentOr(slowest.seconds, nearDeadline ? 'degraded' : 'informational'),
-      note: 'The slowest answer any probed service gave, with how much of its allowed time it used. The fraction is the actionable half: a probe at four fifths of its deadline has not failed, and is one slow response away from being reported as unreachable — which is what an operator sees as a service that "flaps". The deadline is a constant of this build, so no configuration is read to derive it.',
     }),
     diagnosticRow({
-      label: safeConstant('Service nearest its deadline'),
+      ...rowCopy('adminDiagBackendNearestLabel', 'adminDiagBackendNearestNote'),
       value: safeEnum(slowest.service, KNOWN_SERVICES),
       ...absentOr(slowest.service, 'informational'),
-      note: "Which probe the duration beside this belongs to. Named from this build's own closed list of services; a name reported by a newer gateway is counted in the row below and never printed.",
     }),
     diagnosticRow({
-      label: safeConstant('Services reported'),
+      ...rowCopy('adminDiagBackendReportedLabel', 'adminDiagBackendReportedNote'),
       value: safeCount(services.reported),
       ...absentOr(services.reported, 'informational'),
-      note: 'How many entries the payload carried. A count rather than a list, because the rows above are built from this build own closed names: a service a newer gateway reports is counted here and is never turned into a row label.',
     }),
     diagnosticRow({
-      label: safeConstant('Unrecognised services reported'),
+      ...rowCopy('adminDiagBackendUnrecognisedLabel', 'adminDiagBackendUnrecognisedNote'),
       value: safeCount(services.unrecognised),
       ...absentOr(services.unrecognised, 'informational'),
-      note: 'Entries whose name this build has no row for. They are not dropped silently — an unknown-but-reported service is still evidence — and they are not named either, because a name off the wire is the one field in this payload with an address-shaped future.',
     }),
   )
 
@@ -2107,9 +2126,7 @@ function buildCommunicationBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('FILE_TRANSFER_UNVERIFIED'),
-        title: 'File transfer has not been tested',
-        detail:
-          'The files probe is worth more than nothing: its readiness route answers 200 only when the files service\'s storage check passed and, where Redis is configured for it, Redis answered — so a green probe rules out the process being down and its storage or Redis being unreachable. What no row here does is exercise the authorized path a real transfer takes: mint a valet token at auth, present it to the files service, have the files service accept it, and complete a ranged read. A credential the far end refuses is invisible to an unauthenticated probe, and so is a stalled range request. One topology note, so this does not send you after a mechanism that cannot apply: two services holding non-empty VALET_TOKEN_SECRET or AUTH_JWT_SECRET values that DISAGREE would satisfy every row here and refuse every transfer — but on the images this repo ships that cannot happen, because the entrypoint exports both keys once, unprefixed, before supervisord starts, with no per-program environment, and auth and files read that same key from that same process environment. It is a live hypothesis only where the services are configured separately. Read the files rows as "nothing visible is misconfigured", never as "file transfers work": if attachments are failing, this screen has not cleared the files lane, and the field that would is named in this section’s header.',
+        ...findingCopy('adminDiagBackendFileTransferTitle', 'adminDiagBackendFileTransferDetail'),
         // `untested` and not `undetermined`: nothing failed to arrive. A transfer
         // is a thing that can be tested and has not been, and the finding says how.
         verdict: 'untested',
@@ -2139,13 +2156,11 @@ function buildCommunicationBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('PROBE_DEPTH_UNVERIFIABLE'),
-        title: 'How deep these probes went cannot be established on an unidentified build',
-        detail:
-          'Each probe asks a readiness route first and falls back to a plain liveness route when that answers 404 — and it reports the shallow result as "ok", with the distinction in a free-form field this pane does not read because it can carry an address. On a current image that fallback cannot fire for the files service: its readiness route has no middleware and answers only 200 or 503. But this build recorded no revision, so nothing here establishes that the running image is current, and the two unknowns compound: an unverifiable probe depth on an unidentifiable build. Stamp the build (SRN_DEPLOY_REVISION at image build time) and this resolves itself — the Environment & setup section carries that row. Until then, read every "answering" on this screen as "answered something", and see this section’s header for the one field that would report probe depth directly.',
+        ...findingCopy('adminDiagBackendProbeDepthTitle', 'adminDiagBackendProbeDepthDetail'),
         verdict: 'undetermined',
         evidence: evidenceProxy({
-          observed: 'that this build recorded no revision, and that the probe reports no depth',
-          cannotConfirm: 'whether any given probe verified readiness or only liveness',
+          observed: { key: 'adminDiagBackendProbeDepthObserved' },
+          cannotConfirm: { key: 'adminDiagBackendProbeDepthCannotConfirm' },
           necessaryCondition: false,
         }),
         remedy: remedyForUnverifiableProbeDepth(),
@@ -2169,12 +2184,10 @@ function buildCommunicationBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('INTERNAL_SERVICE_PROBE_FAILED'),
-        title:
-          failed.length === 1
-            ? 'An internal readiness probe is failing'
-            : 'Several internal readiness probes are failing',
-        detail:
-          'The rows above name which ones and in what way. The inference that this gateway application calls to those services are failing too is NOT claimed: the probe resolves its own base address and it can differ from the one real calls use, so the probe travels with the call path without being required by it.',
+        ...findingCopy(
+          failed.length === 1 ? 'adminDiagBackendProbeFailedTitleOne' : 'adminDiagBackendProbeFailedTitleMany',
+          'adminDiagBackendProbeFailedDetail',
+        ),
         verdict: 'broken',
         evidence: CALL_PATH_PROXY,
         remedy: remedyForInternalServiceUnreachable(failed, anyUnreachable),
@@ -2186,9 +2199,7 @@ function buildCommunicationBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('WEBSOCKET_GATEWAY_NOT_PROBED'),
-        title: 'No websocket gateway is probed on this deployment',
-        detail:
-          'Stated as a finding rather than left as a quiet row because the obvious action on it is the wrong one. On the single container the gateway is composed in-process and there is nothing to probe, so this is the expected reading and setting a probe address would make the row worse, not better.',
+        ...findingCopy('adminDiagBackendWsNotProbedTitle', 'adminDiagBackendWsNotProbedDetail'),
         verdict: 'informational',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForWebsocketGatewayNotProbed(),
@@ -2200,9 +2211,7 @@ function buildCommunicationBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('INTERNAL_PROBE_NEAR_DEADLINE'),
-        title: 'An internal probe is close to its deadline',
-        detail:
-          'Nothing has failed. This is the state that precedes a service appearing to flap between answering and unreachable, and it is the only warning available before the first timeout — a probe is either inside its deadline or it is a failure, with nothing in between.',
+        ...findingCopy('adminDiagBackendNearDeadlineTitle', 'adminDiagBackendNearDeadlineDetail'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForProbeNearDeadline(),
@@ -2211,9 +2220,7 @@ function buildCommunicationBlock(
   }
 
   return {
-    heading: safeConstant('Internal service communication'),
-    description:
-      'Whether this gateway reaches the other services, with what latency and in what failure class. Every row states what was MEASURED — a readiness probe outcome — rather than a verdict about the service, because the probe resolves its own base address and that address can differ from the one real calls use; the findings carry that inference separately and cap it. Which TRANSPORT the gateway uses to reach auth and the syncing server, and the per-call counters for it, are Environment & setup to report and are not restated here. Per-service failure detail is read by nothing in this module: it is free-form server text and is exactly where a probe failure puts the address it could not reach.',
+    ...blockCopy('adminDiagBackendCommsHeading', 'adminDiagBackendCommsDescription'),
     rows,
     findings,
   }
@@ -2258,13 +2265,10 @@ function queuePrefixOf(prefixed: boolean | undefined, bare: boolean | undefined)
   return bare ? 'not-own-prefixed' : 'no-queue-configured'
 }
 
-const QUEUE_PREFIX_NOTE: Record<GatewayQueuePrefix, string> = {
-  'own-prefixed':
-    "This gateway has a queue of its own: the prefixed variable is set, and the container writes the gateway's dotenv from that prefix. That is the fix for the measured defect below being IN PLACE. It is not proof of separation — presence cannot compare two addresses, and nothing here reads one — but its absence is how the defect happens.",
-  'not-own-prefixed':
-    'A queue is configured and this gateway has none of its own, so it is reading whatever the bare name points at. CORRECT on a deployment with no other consumer, and the exact configuration of the measured defect on one with workers: a queue delivers each message once, so two consumers split the traffic instead of each seeing it. Which of those this is cannot be derived from presence, and the row below says so rather than guessing.',
-  'no-queue-configured':
-    'Neither name is set, so there is no queue for the halves of this deployment to share. Events fan out in-process, which is a supported configuration and is the single-node default.',
+const QUEUE_PREFIX_NOTE: Record<GatewayQueuePrefix, DiagnosticUiKey> = {
+  'own-prefixed': 'adminDiagBackendPrefixNoteOwn',
+  'not-own-prefixed': 'adminDiagBackendPrefixNoteNotOwn',
+  'no-queue-configured': 'adminDiagBackendPrefixNoteNone',
 }
 
 /**
@@ -2298,30 +2302,28 @@ function buildQueueBlock(topology: DeploymentTopology | undefined, queues: Queue
 
   const rows: DiagnosticRow[] = [
     observedRow({
-      label: safeConstant('Event fan-out'),
+      ...rowCopy('adminDiagBackendFanOutLabel', 'adminDiagBackendFanOutNote'),
       observed: fanOut,
       value: safeEnum(fanOut, FAN_OUT_MODES),
       verdict: 'informational',
-      note: 'How domain events and realtime pushes leave this process: over a queue, or in-process. Derived from whether a queue is configured at all, which is a presence boolean — no queue address is read, and none could be. Both modes are correct configurations, so this row carries no verdict; it is the context the separation row below is read against.',
     }),
     diagnosticRow({
-      label: safeConstant('Event topic configured'),
+      ...rowCopy('adminDiagBackendTopicLabel', 'adminDiagBackendTopicNote'),
       value: safePresence(topicConfigured),
       ...absentOr(topicConfigured, 'informational'),
-      note: 'Whether a publish topic is configured alongside the queue. Presence only. Absent is a supported configuration on a single-node deployment, which fans events out in-process instead, so this is never a fault on its own.',
     }),
     observedRow({
-      label: safeConstant('Gateway event queue prefix'),
+      ...(prefix === undefined
+        ? rowCopy('adminDiagBackendPrefixLabel', 'adminDiagBackendPrefixNoteUnknown')
+        : rowCopy('adminDiagBackendPrefixLabel', QUEUE_PREFIX_NOTE[prefix], {
+            noteSuffix: 'adminDiagBackendPrefixNotePresenceOnly',
+          })),
       observed: prefix,
       value: safeEnum(prefix, GATEWAY_QUEUE_PREFIXES),
       verdict: 'informational',
-      note:
-        prefix === undefined
-          ? 'Whether this gateway has a queue of its OWN, derived from two presence booleans: the prefixed `API_GATEWAY_SQS_QUEUE_URL` and the bare `SQS_QUEUE_URL`. Not derivable here — the prefixed name was not reported, or it is absent while the bare name was not reported either, and that pair is consistent both with an inherited queue and with no queue at all. No address is read in any case. This row carries no verdict: it reports a configuration, and the separation row below is where the question it half-answers lives.'
-          : `${QUEUE_PREFIX_NOTE[prefix]} Presence only — no queue address, endpoint or credential is read, and none could be. This row carries no verdict of its own, because the same two booleans are produced by a deployment where this is correct and by one where it is the fault.`,
     }),
     diagnosticRow({
-      label: safeConstant('Co-resident queue consumers'),
+      ...rowCopy('adminDiagBackendConsumersLabel', 'adminDiagBackendConsumersNote'),
       // No census is taken where there is no queue: the server said events fan
       // out in-process, which is the reading, and "not reported" beside it was a
       // question nobody had asked.
@@ -2330,14 +2332,24 @@ function buildQueueBlock(topology: DeploymentTopology | undefined, queues: Queue
             value: safeNothingToReport('events fan out in-process; no queue is consumed'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
-              'The server reported that this deployment fans events out in-process, with no queue configured. There are no queue consumers to count.',
+              englishDiagnosticText('adminDiagBackendConsumersNothingEvidence'),
+              'adminDiagBackendConsumersNothingEvidence',
             ),
           }
         : { value: safeCount(consumers), ...absentOr(consumers, 'informational') }),
-      note: 'How many queue consumers live in THIS process group: the gateway, when a queue is configured for it, plus one for each supervisord worker beside it. A cardinality, never an address, and SUPPORTING EVIDENCE rather than a verdict — which is why it carries no tone whatever it reads. A ONE DOES NOT MEAN "NO COLLISION": it means "the only consumer I can see", which is exactly what a deployment whose workers run in another container reports. ABSENT DOES NOT MEAN ZERO OR ONE either: nothing at all means the control channel did not answer, so no census was taken. The verdict this feeds is the row below, which the server derives from this count and the queue presence pair together, once, so the two cannot disagree.',
     }),
     diagnosticRow({
-      label: safeConstant('Queue separation'),
+      ...rowCopy('adminDiagBackendSeparationLabel', 'adminDiagBackendSeparationNote', {
+        noteSuffix:
+          reported.separation === undefined
+            ? queues === undefined
+              ? 'adminDiagBackendSeparationNoteOld'
+              : 'adminDiagBackendSeparationNoteWithheld'
+            : 'adminDiagBackendSeparationNoteVerdicts',
+        ...(reported.separation === undefined && queues !== undefined
+          ? { value: { key: 'adminDiagBackendValueUnclassifiable' } }
+          : {}),
+      }),
       value:
         reported.separation === undefined
           ? queues === undefined
@@ -2350,13 +2362,6 @@ function buildQueueBlock(topology: DeploymentTopology | undefined, queues: Queue
       // in-process perfectly well. A verdict there would be a judgement about which
       // services the operator runs, made from a field that does not say.
       ...absentOr(separation, separation === 'inherited-shared-queue' ? 'broken' : 'informational'),
-      note: `Whether the halves of this deployment consume SEPARATE queues or one between them — the highest-value fact in this block, and a measured defect of this repo rather than a hypothetical: workers once inherited the gateway queue address, both halves consumed from one queue, and roughly four in five realtime pushes plus revision and e-mail events went to whichever consumer won the race and were then deleted, with nothing logged, because both consumers succeeded on different messages. The verdict is derived ONCE, on the server, from the queue presence pair and the consumer census above, so this row and that count cannot drift apart. ${
-        reported.separation === undefined
-          ? queues === undefined
-            ? 'Nothing was reported here: a server older than this block.'
-            : 'THE SERVER LOOKED AND WITHHELD A VERDICT, which is a different answer from not looking and is the only form this fact has for saying so. It happens on a deployment reading a bare queue with no second co-resident consumer to compare against, or where no census could be taken at all — and a second consumer may still exist in another container, which this process cannot see. So no verdict, rather than the reassuring one.'
-          : 'Only "inherited-shared-queue" carries a verdict here, and it is the proven one: a bare queue with a second co-resident consumer draining it. "none" is deliberately left without one — the server reaches it from the deployment MODE alone, and a compose deployment running no workers fans events out in-process perfectly well, so a tone there would be a judgement about which services are running made from a field that does not say. "in-process-fan-out" is the single container, where the fan-out is a function call and is correct rather than missing.'
-      }`,
     }),
   ]
 
@@ -2366,35 +2371,29 @@ function buildQueueBlock(topology: DeploymentTopology | undefined, queues: Queue
     findings.push(
       diagnosticFinding({
         code: safeConstant('EVENT_QUEUE_SHARED'),
-        title: 'Two consumers are reading one event queue',
-        detail:
-          'Each message is delivered to whichever consumer takes it first and is then deleted, so the other half of the deployment never sees it. The visible symptom is intermittent: most realtime pushes do not arrive, revision and e-mail events go missing, and every individual component looks healthy because each one is processing the messages it did win.',
+        ...findingCopy('adminDiagBackendQueueSharedTitle', 'adminDiagBackendQueueSharedDetail'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: {
           code: 'EVENT_QUEUE_SHARED',
-          summary:
-            'Give the in-process gateway its own queue instead of the one the workers consume. On the bundled compose stack that is the API_GATEWAY_SQS_* prefix, which the entrypoint projects separately. Restart only — no rebuild.',
-          steps: [
-            'Set the API_GATEWAY_SQS_* variables so the in-process gateway has its own queue, endpoint and credentials rather than inheriting the bare SQS_QUEUE_URL the workers read.',
-            'Do not point both halves at one queue and expect fan-out. A queue delivers each message once; two consumers on it is a split of the traffic, not a copy of it.',
-            'Restart, then confirm by watching pushes arrive on a second device rather than by re-reading this row — the row reports configuration separation, and delivery is what you are actually checking.',
-          ],
+          ...localizedRemedyCopy(
+            'adminDiagBackendQueueSharedRemedySummary',
+            [
+              'adminDiagBackendQueueSharedRemedyStepSet',
+              'adminDiagBackendQueueSharedRemedyStepSplit',
+              'adminDiagBackendQueueSharedRemedyStepConfirm',
+            ],
+            ['adminDiagBackendQueueSharedRemedyBecauseInherited', 'adminDiagBackendQueueSharedRemedyBecauseMeasured'],
+          ),
           effort: CONFIG_AND_RESTART,
           basis: 'verified',
-          because: [
-            'The deployment reported that the in-process gateway consumes a queue it did not configure for itself.',
-            'This exact state was measured live on the bundled compose stack and cost roughly four in five realtime pushes. It is recorded here because nothing in the system logs it: both consumers succeed, on different messages.',
-          ],
         },
       }),
     )
   }
 
   return {
-    heading: safeConstant('Event delivery and queues'),
-    description:
-      'Which queue the halves of this deployment are pointed at. Whether the consumer loop is actually turning, whether a push bridge is attached and how many pushes have been dispatched are the WebSocket section to report, and are not restated here. Nothing in this block reads or reports a queue address, an endpoint or a credential: a separation STATE answers the diagnostic question, and an address would answer nothing this block asks.',
+    ...blockCopy('adminDiagBackendQueueHeading', 'adminDiagBackendQueueDescription'),
     rows,
     findings,
   }

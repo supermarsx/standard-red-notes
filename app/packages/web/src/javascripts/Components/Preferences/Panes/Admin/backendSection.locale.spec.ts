@@ -74,6 +74,50 @@ const SCENARIOS: Record<string, BackendSectionInput> = {
     datastore: { connectionState: 'connected' },
   },
   datastoreSilent: { serverStatus: status(true, true), topology: topology({ mode: 'home-server' }) },
+  probesFailing: {
+    serverStatus: {
+      ...status(true, true),
+      services: [
+        { name: 'api-gateway', reachable: true, status: 'ok' },
+        { name: 'auth', reachable: true, status: 'degraded', responseTimeMs: 2900 },
+        { name: 'syncing-server', reachable: true, status: 'down', responseTimeMs: 40 },
+        { name: 'files', reachable: false, status: 'down', responseTimeMs: 2500 },
+        { name: 'revisions', reachable: true, status: 'ok', responseTimeMs: 30 },
+        { name: 'websocket-gateway', reachable: false, status: 'unknown' },
+        { name: 'something-newer', reachable: true, status: 'ok' },
+      ],
+    },
+    topology: topology({
+      presence: { FILES_SERVER_PROBE_URL: true, SQS_QUEUE_URL: true, API_GATEWAY_SQS_QUEUE_URL: false },
+    }),
+    buildIdentified: false,
+    queues: { separation: 'inherited-shared-queue', consumerCount: 2 },
+  },
+  oneProbeAnswering: {
+    serverStatus: {
+      ...status(true, true),
+      services: [
+        { name: 'syncing-server', reachable: true, status: 'down' },
+        { name: 'files', reachable: true, status: 'ok', responseTimeMs: 20 },
+      ],
+    },
+    topology: topology({
+      presence: { FILES_SERVER_PROBE_URL: false, SQS_QUEUE_URL: true, API_GATEWAY_SQS_QUEUE_URL: true },
+    }),
+    queues: {},
+  },
+  inProcess: {
+    serverStatus: {
+      ...status(true, true),
+      services: [{ name: 'syncing-server', reachable: false, status: 'unknown' }],
+    },
+    topology: topology({
+      mode: 'home-server',
+      boundServiceProxy: 'direct-call',
+      presence: { SQS_QUEUE_URL: false, API_GATEWAY_SQS_QUEUE_URL: false },
+    }),
+    queues: { separation: 'in-process-fan-out' },
+  },
 }
 
 const messageOf = (text: DiagnosticUiKey | DiagnosticUiMessage): DiagnosticUiMessage =>
@@ -210,5 +254,18 @@ describe('backendSection localisation', () => {
     await changeLanguage('de')
     expect(translate({ key: 'adminDiagBackendValueNoClientBound' })).toBe('kein Client gebunden')
     expect(translate(migrations as DiagnosticUiMessage)).toContain('ausstehend: 3')
+  })
+
+  it('keeps service names and counts verbatim inside the localised probe remedy', async () => {
+    const failing = emitted(buildBackendSection(SCENARIOS.probesFailing))
+    const summary = failing.find(({ message }) => message.key === 'adminDiagBackendProbeFailedRemedySummaryMany')
+
+    expect(summary?.message.values).toEqual({ failed: '3', services: 'auth, syncing-server, files' })
+
+    await changeLanguage('ar')
+    const arabic = translate(summary?.message as DiagnosticUiMessage)
+    expect(arabic).toContain('auth, syncing-server, files')
+    expect(arabic).toContain('3')
+    expect(arabic).not.toContain('readiness probes')
   })
 })
