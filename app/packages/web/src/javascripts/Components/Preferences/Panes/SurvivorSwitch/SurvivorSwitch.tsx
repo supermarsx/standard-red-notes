@@ -1,6 +1,7 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import { ContentType, SNNote, isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
 
@@ -49,8 +50,8 @@ function createSwitchErrorKey(message?: string) {
 }
 
 const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
-  const { t, i18n } = useTranslation(['settings', 'common'])
-  const language = i18n.resolvedLanguage ?? i18n.language
+  const { t, i18n: activeI18n } = useTranslation(['settings', 'common'])
+  const language = activeI18n.resolvedLanguage ?? activeI18n.language
   const dayFormat = useMemo(
     () => new Intl.NumberFormat(language, { style: 'unit', unit: 'day', unitDisplay: 'long' }),
     [language],
@@ -113,7 +114,7 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
       return null
     }
     return { kind: 'note', title: note.title, text: note.text }
-  }, [scope, notes, i18n])
+  }, [scope, notes])
 
   const handleSubmit = useCallback(async () => {
     if (!recipientEmail.trim()) {
@@ -172,7 +173,7 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
     } finally {
       setSubmitting(false)
     }
-  }, [application, recipientEmail, intervalDays, message, scope, buildPayload, loadSwitches, i18n])
+  }, [application, recipientEmail, intervalDays, message, scope, buildPayload, loadSwitches])
 
   const handleCheckIn = useCallback(
     async (id: string) => {
@@ -189,7 +190,7 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
         addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchCheckInFailed') })
       }
     },
-    [application, loadSwitches, i18n],
+    [application, loadSwitches],
   )
 
   const handleDelete = useCallback(
@@ -215,7 +216,7 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
         addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchDeleteFailed') })
       }
     },
-    [application, loadSwitches, i18n],
+    [application, loadSwitches],
   )
 
   return (
