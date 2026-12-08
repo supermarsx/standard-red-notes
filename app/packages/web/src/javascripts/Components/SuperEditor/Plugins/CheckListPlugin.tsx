@@ -808,6 +808,55 @@ export function CheckListPlugin({
         COMMAND_PRIORITY_LOW,
       ),
       editor.registerRootListener((rootElement, prevElement) => {
+        /**
+         * The one toggle path for pointer input: the checkbox click and the
+         * touch double-tap both come through here, so personal ticks,
+         * recurrence, the rapid-completion guard and auto-move behave the same.
+         */
+        function toggleItemElement(domNode: HTMLElement, isTouchEvent: boolean) {
+          if (!editor.isEditable()) {
+            return
+          }
+
+          editor.update(
+            () => {
+              const node = $getNearestNodeFromDOMNode(domNode)
+
+              if (!$isListItemNode(node)) {
+                return
+              }
+
+              if ($isChecklistItemNode(node)) {
+                $ensureChecklistTodoId(node)
+              }
+
+              const isFocusWithinEditor = editor.getRootElement()?.contains(document.activeElement)
+              if (!isTouchEvent && !isFocusWithinEditor) {
+                // on desktop, we want to focus & select the list item so that if you then press the up or down arrow keys,
+                // the caret moves in the editor instead of triggering the note navigation shortcuts.
+                // however on mobile, focusing the editor brings up the keyboard even if you just want to quickly toggle
+                // an item. the keyboard also causes a layout shift which might end up leading to an incorrect toggle.
+                node.selectStart()
+              }
+
+              const changed = $toggleWithRapidCompletionGuard(node)
+
+              // Issue 3928: optionally relocate the just-toggled item so
+              // completed tasks sink to the bottom and active ones bubble up.
+              // Opt-in (default off) so existing behavior is unchanged. Done
+              // here (on the toggle) rather than on every change so we never
+              // fight the caret while the user types.
+              if (changed && !$isChecklistPerPerson(node) && getChecklistAutoMoveEnabled()) {
+                $reorderCheckListForItem(node)
+              }
+            },
+            {
+              // without this lexical will reconcile the new selection to the dom and focus the editor causing the keyboard to show up
+              tag: isTouchEvent ? SKIP_DOM_SELECTION_TAG : undefined,
+            },
+          )
+        }
+
         function handleCheckItemEvent(event: PointerEvent, callback: () => void) {
           const target = event.target
 
@@ -873,53 +922,9 @@ export function CheckListPlugin({
             }
           }
           handleCheckItemEvent(event as PointerEvent, () => {
-            const isTouchEvent = (event as PointerEvent).pointerType === 'touch'
-            if (!editor.isEditable()) {
-              return
+            if (event.target instanceof HTMLElement) {
+              toggleItemElement(event.target, (event as PointerEvent).pointerType === 'touch')
             }
-
-            editor.update(
-              () => {
-                const domNode = event.target
-                if (!(domNode instanceof HTMLElement)) {
-                  return
-                }
-
-                const node = $getNearestNodeFromDOMNode(domNode)
-
-                if (!$isListItemNode(node)) {
-                  return
-                }
-
-                if ($isChecklistItemNode(node)) {
-                  $ensureChecklistTodoId(node)
-                }
-
-                const isFocusWithinEditor = editor.getRootElement()?.contains(document.activeElement)
-                if (!isTouchEvent && !isFocusWithinEditor) {
-                  // on desktop, we want to focus & select the list item so that if you then press the up or down arrow keys,
-                  // the caret moves in the editor instead of triggering the note navigation shortcuts.
-                  // however on mobile, focusing the editor brings up the keyboard even if you just want to quickly toggle
-                  // an item. the keyboard also causes a layout shift which might end up leading to an incorrect toggle.
-                  node.selectStart()
-                }
-
-                const changed = $toggleWithRapidCompletionGuard(node)
-
-                // Issue 3928: optionally relocate the just-toggled item so
-                // completed tasks sink to the bottom and active ones bubble up.
-                // Opt-in (default off) so existing behavior is unchanged. Done
-                // here (on the toggle) rather than on every change so we never
-                // fight the caret while the user types.
-                if (changed && !$isChecklistPerPerson(node) && getChecklistAutoMoveEnabled()) {
-                  $reorderCheckListForItem(node)
-                }
-              },
-              {
-                // without this lexical will reconcile the new selection to the dom and focus the editor causing the keyboard to show up
-                tag: isTouchEvent ? SKIP_DOM_SELECTION_TAG : undefined,
-              },
-            )
           })
         }
 
@@ -942,6 +947,7 @@ export function CheckListPlugin({
           rootElement.addEventListener('pointerdown', handlePointerDown)
           disposeTouchGestures = registerChecklistTouchGestures(rootElement, {
             isEnabled: () => editor.isEditable(),
+            onDoubleTap: (item) => toggleItemElement(item, true),
             onTap: (item, target, point) => {
               if (!shouldPlaceChecklistCaretAtEnd(item, target, point)) {
                 return false

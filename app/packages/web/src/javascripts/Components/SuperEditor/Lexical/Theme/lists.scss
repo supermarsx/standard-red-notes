@@ -132,11 +132,14 @@
  *   schedule panel is open (or that holds focus) stays expanded, or the panel
  *   would be clipped. Read-only notes never collapse: there is no caret there
  *   to expand a row with.
+ * - `touch-action: manipulation` stops a double-tap (which toggles the row)
+ *   from zooming.
  * Mouse and trackpad layouts are untouched. */
 @media (hover: none) and (pointer: coarse) {
   [contenteditable='true'] .Lexical__listItemChecked:not(.Lexical__nestedListItem),
   [contenteditable='true'] .Lexical__listItemUnchecked:not(.Lexical__nestedListItem) {
     display: flow-root;
+    touch-action: manipulation;
 
     > .checklist-due-shell {
       float: inline-end;

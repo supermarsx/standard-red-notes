@@ -107,6 +107,11 @@ const flushUpdates = () =>
     await Promise.resolve()
   })
 
+const checkedStates = () =>
+  (editor as LexicalEditor)
+    .getEditorState()
+    .read(() => ($getRoot().getFirstChild() as ListNode).getChildren().map((row) => (row as ListItemNode).getChecked()))
+
 const rowNodes = () =>
   (editor as LexicalEditor)
     .getEditorState()
@@ -143,6 +148,47 @@ describe('checklist touch gestures through the real plugin', () => {
 
   const rows = () => Array.from(container.querySelectorAll<HTMLElement>('li'))
   const textOf = (index: number) => rows()[index].querySelector('span[data-lexical-text]') as HTMLElement
+
+  const tap = (target: Element) => {
+    touch('touchstart', target)
+    jest.advanceTimersByTime(40)
+    return touch('touchend', target)
+  }
+
+  it('toggles a row on a double-tap of its text, through the checkbox toggle path', async () => {
+    expect(checkedStates()).toEqual([false, false, false])
+    expect(tap(textOf(1))).toBe(false)
+    jest.advanceTimersByTime(120)
+    expect(tap(textOf(1))).toBe(true)
+    await flushUpdates()
+    expect(checkedStates()).toEqual([false, true, false])
+    jest.advanceTimersByTime(400)
+    tap(textOf(1))
+    jest.advanceTimersByTime(120)
+    tap(textOf(1))
+    await flushUpdates()
+    expect(checkedStates()).toEqual([false, false, false])
+  })
+
+  it('does not toggle on two slow taps or on a mouse click on the text', async () => {
+    tap(textOf(0))
+    jest.advanceTimersByTime(600)
+    tap(textOf(0))
+    act(() => {
+      textOf(0).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 120, clientY: 8 }))
+    })
+    await flushUpdates()
+    expect(checkedStates()).toEqual([false, false, false])
+  })
+
+  it('does nothing while the editor is read-only', async () => {
+    act(() => (editor as LexicalEditor).setEditable(false))
+    tap(textOf(0))
+    jest.advanceTimersByTime(100)
+    tap(textOf(0))
+    await flushUpdates()
+    expect(checkedStates()).toEqual([false, false, false])
+  })
 
   it('puts the caret at the end when a tap lands on a collapsed row’s ellipsis', async () => {
     const row = rows()[0]

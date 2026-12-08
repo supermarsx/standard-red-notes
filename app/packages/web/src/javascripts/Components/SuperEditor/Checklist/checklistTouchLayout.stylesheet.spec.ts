@@ -69,6 +69,11 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     expect(collapsed!.selector.startsWith('[contenteditable=true] ')).toBe(true)
   })
 
+  it('stops a double-tap from zooming', () => {
+    const row = rules(touchBlock()).find(({ body }) => declares(body, 'touch-action: manipulation'))
+    expect(row?.selector).toContain('.Lexical__listItemUnchecked:not(.Lexical__nestedListItem)')
+  })
+
   it('leaves desktop layouts alone: nothing outside the touch block floats the shell', () => {
     const source = css()
     const outside = source.replace(touchBlock(), '')
