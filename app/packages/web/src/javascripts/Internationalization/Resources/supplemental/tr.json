@@ -10219,7 +10219,14 @@
     "conflictCount_one": "{{count, number}} çakışma",
     "conflictCount_other": "{{count, number}} çakışma",
     "conflictTabCompare": "Sürümleri karşılaştır",
-    "conflictTabMerge": "Birleştir"
+    "conflictTabMerge": "Birleştir",
+    "conflictOriginLocal": "Bu cihazdaki düzenleme",
+    "conflictOriginRemote": "Sunucudan",
+    "conflictOriginUnknownHint": "Hangi sürümün kendi düzenlemesi, hangisinin sunucudan geldiğini yalnızca bu çakışmayı algılayan cihaz kaydeder.",
+    "conflictModifiedAt": "Değiştirilme: {{date}}",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "Kırmızı: yalnızca {{version}} içinde",
+    "conflictDiffOnlyInSecond": "Yeşil: yalnızca {{version}} içinde"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "kaydedilen bir aşırı kazanç sunucunun çevresinden geçer; 'varsayılan' anlamına gelir, ayarlanmaz.",

@@ -10315,7 +10315,14 @@
     "conflictCount_many": "{{count, number}} конфліктів",
     "conflictCount_other": "{{count, number}} конфлікту",
     "conflictTabCompare": "Порівняти версії",
-    "conflictTabMerge": "Об’єднати"
+    "conflictTabMerge": "Об’єднати",
+    "conflictOriginLocal": "Зміна на цьому пристрої",
+    "conflictOriginRemote": "Із сервера",
+    "conflictOriginUnknownHint": "Лише пристрій, який виявив цей конфлікт, запам’ятовує, яка версія була його власною зміною, а яка надійшла із сервера.",
+    "conflictModifiedAt": "Змінено {{date}}",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "Червоний: лише у «{{version}}»",
+    "conflictDiffOnlyInSecond": "Зелений: лише у «{{version}}»"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "збережений перелік перевищує серверну середовище; «дефальт» означає, що ні в якому разі не встановлюється.",

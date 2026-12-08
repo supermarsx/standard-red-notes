@@ -8,6 +8,8 @@ import CheckIndicator from '../../Checkbox/CheckIndicator'
 import { VisuallyHidden } from '@ariakit/react'
 import Icon from '../../Icon/Icon'
 import StyledTooltip from '../../StyledTooltip/StyledTooltip'
+import { ConflictOriginBadge } from './ConflictVersionLabels'
+import type { ConflictVersionLabel } from './conflictVersionOrigin'
 
 export const ConflictListItem = ({
   isSelected,
@@ -15,12 +17,14 @@ export const ConflictListItem = ({
   title,
   note,
   disabled,
+  originLabel,
 }: {
   isSelected: boolean
   disabled: boolean
   onClick: MouseEventHandler<HTMLButtonElement>
   title: string
   note: SNNote
+  originLabel?: ConflictVersionLabel
 }) => {
   const application = useApplication()
   const { t } = useTranslation(['notes', 'settings'])
@@ -43,6 +47,7 @@ export const ConflictListItem = ({
       <div className="mb-1.5 flex items-center gap-2">
         <CheckIndicator checked={isSelected} />
         <div className="font-semibold">{title}</div>
+        <ConflictOriginBadge label={originLabel} />
       </div>
       <div className="text-neutral w-full text-sm lg:text-xs">
         <div className="mb-1.5 flex items-center gap-2">

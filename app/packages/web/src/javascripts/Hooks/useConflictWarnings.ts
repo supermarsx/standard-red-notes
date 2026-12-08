@@ -5,6 +5,10 @@ import { useEffect } from 'react'
 import { canMergeConflict } from '@/Components/Preferences/Panes/Conflicts/useConflicts'
 import { getPhraseChoices } from '@/Components/Preferences/Panes/Conflicts/mergeText'
 import i18n from '@/Internationalization/i18n'
+import {
+  conflictCopyOriginsFromEmission,
+  recordConflictCopyOrigins,
+} from '@/Components/NoteView/NoteConflictResolutionModal/conflictVersionOrigin'
 
 export type ConflictWarning = { title: string; message: string }
 
@@ -117,6 +121,12 @@ export const useConflictWarnings = (application: WebApplication): void => {
         }
         return
       }
+
+      // The one moment the copy's origin (this device's edit or the server's) is
+      // provable; see conflictVersionOrigin.
+      recordConflictCopyOrigins(
+        conflictCopyOriginsFromEmission(inserted, (uuid) => application.items.findItem<SNNote>(uuid)),
+      )
 
       for (const note of changed.concat(inserted)) {
         if (note.trashed) {

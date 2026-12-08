@@ -10762,7 +10762,14 @@
     "conflictCount_one": "{{count, number}} 个冲突",
     "conflictCount_other": "{{count, number}} 个冲突",
     "conflictTabCompare": "比较版本",
-    "conflictTabMerge": "合并"
+    "conflictTabMerge": "合并",
+    "conflictOriginLocal": "本设备的编辑",
+    "conflictOriginRemote": "来自服务器",
+    "conflictOriginUnknownHint": "只有检测到此冲突的设备才会记录哪个版本是它自己的编辑、哪个版本来自服务器。",
+    "conflictModifiedAt": "修改于 {{date}}",
+    "conflictVersionWithOrigin": "{{version}}（{{origin}}）",
+    "conflictDiffOnlyInFirst": "红色：仅在{{version}}中",
+    "conflictDiffOnlyInSecond": "绿色：仅在{{version}}中"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存的超级胜利超过服务器环境;“默认”意味着也不设置。",

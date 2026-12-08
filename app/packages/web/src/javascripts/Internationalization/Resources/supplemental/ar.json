@@ -10385,7 +10385,14 @@
     "conflictCount_many": "{{count, number}} تعارضًا",
     "conflictCount_other": "{{count, number}} تعارض",
     "conflictTabCompare": "مقارنة الإصدارات",
-    "conflictTabMerge": "دمج"
+    "conflictTabMerge": "دمج",
+    "conflictOriginLocal": "تعديل هذا الجهاز",
+    "conflictOriginRemote": "من الخادم",
+    "conflictOriginUnknownHint": "لا يسجّل أيّ الإصدارين كان تعديله وأيّهما جاء من الخادم إلا الجهاز الذي اكتشف هذا التعارض.",
+    "conflictModifiedAt": "عُدّل في {{date}}",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "الأحمر: موجود فقط في {{version}}",
+    "conflictDiffOnlyInSecond": "الأخضر: موجود فقط في {{version}}"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "الفوز على الرافعة المالية المحفوظة فوق بيئة الخادم؛ \"المعياري\" يعني أنه لا يتم تعيينها.",

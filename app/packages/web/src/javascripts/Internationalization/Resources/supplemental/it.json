@@ -10267,7 +10267,14 @@
     "conflictCount_many": "{{count, number}} conflitti",
     "conflictCount_other": "{{count, number}} conflitti",
     "conflictTabCompare": "Confronta versioni",
-    "conflictTabMerge": "Unisci"
+    "conflictTabMerge": "Unisci",
+    "conflictOriginLocal": "Modifica di questo dispositivo",
+    "conflictOriginRemote": "Dal server",
+    "conflictOriginUnknownHint": "Solo il dispositivo che ha rilevato questo conflitto registra quale versione era la sua modifica e quale proveniva dal server.",
+    "conflictModifiedAt": "Modificato il {{date}}",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "Rosso: solo in {{version}}",
+    "conflictDiffOnlyInSecond": "Verde: solo in {{version}}"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un'eccellenza salata vince sopra l'ambiente server; 'default' significa che non viene nemmeno impostato.",

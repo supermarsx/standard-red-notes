@@ -8,4 +8,12 @@ export default {
   conflictCount_other: '{{count, number}} conflitos',
   conflictTabCompare: 'Comparar versões',
   conflictTabMerge: 'Combinar',
+  conflictOriginLocal: 'Edição deste dispositivo',
+  conflictOriginRemote: 'Do servidor',
+  conflictOriginUnknownHint:
+    'Só o dispositivo que detetou este conflito regista qual das versões era a sua própria edição e qual veio do servidor.',
+  conflictModifiedAt: 'Modificado em {{date}}',
+  conflictVersionWithOrigin: '{{version}} ({{origin}})',
+  conflictDiffOnlyInFirst: 'Vermelho: só em {{version}}',
+  conflictDiffOnlyInSecond: 'Verde: só em {{version}}',
 }

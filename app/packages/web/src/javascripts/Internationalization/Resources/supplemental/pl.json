@@ -10315,7 +10315,14 @@
     "conflictCount_many": "{{count, number}} konfliktów",
     "conflictCount_other": "{{count, number}} konfliktu",
     "conflictTabCompare": "Porównaj wersje",
-    "conflictTabMerge": "Scal"
+    "conflictTabMerge": "Scal",
+    "conflictOriginLocal": "Edycja z tego urządzenia",
+    "conflictOriginRemote": "Z serwera",
+    "conflictOriginUnknownHint": "Tylko urządzenie, które wykryło ten konflikt, zapisuje, która wersja była jego własną edycją, a która pochodzi z serwera.",
+    "conflictModifiedAt": "Zmodyfikowano {{date}}",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "Czerwony: tylko w {{version}}",
+    "conflictDiffOnlyInSecond": "Zielony: tylko w {{version}}"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "przechowywany przełom wygrywa nad środowiskiem serwera; „default” oznacza, że nie jest ustawiony.",

@@ -10864,7 +10864,14 @@
     "conflictCount_many": "{{count, number}} конфликтов",
     "conflictCount_other": "{{count, number}} конфликта",
     "conflictTabCompare": "Сравнить версии",
-    "conflictTabMerge": "Объединить"
+    "conflictTabMerge": "Объединить",
+    "conflictOriginLocal": "Изменение на этом устройстве",
+    "conflictOriginRemote": "С сервера",
+    "conflictOriginUnknownHint": "Только устройство, обнаружившее этот конфликт, запоминает, какая версия была его собственным изменением, а какая пришла с сервера.",
+    "conflictModifiedAt": "Изменено {{date}}",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "Красный: только в «{{version}}»",
+    "conflictDiffOnlyInSecond": "Зелёный: только в «{{version}}»"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "Сохранённое значение имеет приоритет над переменной окружения сервера. «По умолчанию» означает, что ни одно из них не задано.",

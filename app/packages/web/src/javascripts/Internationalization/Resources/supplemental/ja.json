@@ -10222,7 +10222,14 @@
     "conflictCount_one": "競合 {{count, number}} 件",
     "conflictCount_other": "競合 {{count, number}} 件",
     "conflictTabCompare": "バージョンを比較",
-    "conflictTabMerge": "マージ"
+    "conflictTabMerge": "マージ",
+    "conflictOriginLocal": "このデバイスでの編集",
+    "conflictOriginRemote": "サーバーから",
+    "conflictOriginUnknownHint": "どちらのバージョンが自分の編集で、どちらがサーバーから来たかは、この競合を検出したデバイスだけが記録します。",
+    "conflictModifiedAt": "{{date}} に変更",
+    "conflictVersionWithOrigin": "{{version}}（{{origin}}）",
+    "conflictDiffOnlyInFirst": "赤: {{version}} にのみ存在",
+    "conflictDiffOnlyInSecond": "緑: {{version}} にのみ存在"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存されたオーバーラインはサーバー環境を上回る; 「デフォルト」は設定されていないことを意味します。",

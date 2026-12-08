@@ -10219,7 +10219,14 @@
     "conflictCount_one": "{{count, number}} conflict",
     "conflictCount_other": "{{count, number}} conflicten",
     "conflictTabCompare": "Versies vergelijken",
-    "conflictTabMerge": "Samenvoegen"
+    "conflictTabMerge": "Samenvoegen",
+    "conflictOriginLocal": "Bewerking op dit apparaat",
+    "conflictOriginRemote": "Van de server",
+    "conflictOriginUnknownHint": "Alleen het apparaat dat dit conflict heeft gedetecteerd, houdt bij welke versie zijn eigen bewerking was en welke van de server kwam.",
+    "conflictModifiedAt": "Gewijzigd op {{date}}",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "Rood: alleen in {{version}}",
+    "conflictDiffOnlyInSecond": "Groen: alleen in {{version}}"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "een opgeslagen overlijden over de serveromgeving; 'default' betekent ook niet ingesteld.",

@@ -25,6 +25,12 @@ import StyledTooltip from '../../StyledTooltip/StyledTooltip'
 import { DiffView } from './DiffView'
 import { ReadonlyNoteContent } from '../ReadonlyNoteContent'
 import { ConflictListItem } from './ConflictListItem'
+import {
+  ConflictDiffLegend,
+  ConflictVersionHeader,
+  conflictVersionWithOrigin,
+  useConflictVersionLabels,
+} from './ConflictVersionLabels'
 
 type ConflictAction = 'move-to-trash' | 'delete-permanently'
 type MultipleSelectionMode = 'preview' | 'diff'
@@ -58,6 +64,12 @@ const NoteConflictResolutionView = ({
   const selectedNotes = useMemo(() => {
     return allVersions.filter((note) => selectedVersions.includes(note.uuid))
   }, [allVersions, selectedVersions])
+
+  const versionLabels = useConflictVersionLabels(currentNote, conflictedNotes)
+  const versionName = (note: SNNote) => {
+    const index = allVersions.findIndex((version) => version.uuid === note.uuid)
+    return index === 0 ? t('conflictCurrentVersion') : t('conflictNumberedVersion', { version: index + 1 })
+  }
 
   const trashNote = useCallback(
     async (note: SNNote) => {
@@ -214,6 +226,7 @@ const NoteConflictResolutionView = ({
               }}
               key={note.uuid}
               title={index === 0 ? t('conflictCurrentVersion') : t('conflictNumberedVersion', { version: index + 1 })}
+              originLabel={versionLabels.get(note.uuid)}
               note={note}
             />
           ))}
@@ -233,19 +246,38 @@ const NoteConflictResolutionView = ({
               style={!isMobileScreen ? { gridTemplateColumns: `repeat(${selectedNotes.length}, 1fr)` } : undefined}
             >
               {selectedNotes.map((note) => (
-                <ReadonlyNoteContent
-                  note={note}
-                  content={note.content}
-                  key={note.uuid}
-                  scrollPos={comparisonScrollPos}
-                  shouldSyncScroll={shouldSyncComparisonScroll}
-                  onScroll={onScroll}
-                />
+                <div key={note.uuid} className="flex min-h-0 min-w-0 flex-grow flex-col overflow-hidden">
+                  <ConflictVersionHeader name={versionName(note)} label={versionLabels.get(note.uuid)} note={note} />
+                  <div className="min-h-0 flex-grow">
+                    <ReadonlyNoteContent
+                      note={note}
+                      content={note.content}
+                      scrollPos={comparisonScrollPos}
+                      shouldSyncScroll={shouldSyncComparisonScroll}
+                      onScroll={onScroll}
+                    />
+                  </div>
+                </div>
               ))}
             </div>
           )}
           {!isPreviewMode && selectedNotes.length === 2 && (
-            <DiffView selectedNotes={selectedNotes} convertSuperToMarkdown={compareSuperMarkdown} />
+            <>
+              {/* DiffView paints text only in the first version red and text only in the second green. */}
+              <ConflictDiffLegend
+                first={conflictVersionWithOrigin(
+                  versionName(selectedNotes[0]),
+                  versionLabels.get(selectedNotes[0].uuid),
+                  t,
+                )}
+                second={conflictVersionWithOrigin(
+                  versionName(selectedNotes[1]),
+                  versionLabels.get(selectedNotes[1].uuid),
+                  t,
+                )}
+              />
+              <DiffView selectedNotes={selectedNotes} convertSuperToMarkdown={compareSuperMarkdown} />
+            </>
           )}
           {selectedNotes.length === 2 && (
             <div className="border-border flex min-h-11 items-center justify-center gap-2 border-t px-4 py-1.5">

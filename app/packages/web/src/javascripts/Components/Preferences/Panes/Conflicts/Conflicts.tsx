@@ -27,6 +27,11 @@ import {
 import { autoMergeText, buildManualMergeStartingText, getPhraseChoices, hasUnresolvedMergeMarkers } from './mergeText'
 import { runAiConflictMerge } from './conflictMerge'
 import { ConflictAiSettings, loadConflictAiSettings, saveConflictAiSettings } from './conflictAiSettings'
+import { conflictVersionWithOrigin } from '@/Components/NoteView/NoteConflictResolutionModal/ConflictVersionLabels'
+import {
+  labelConflictVersions,
+  readConflictCopyOrigin,
+} from '@/Components/NoteView/NoteConflictResolutionModal/conflictVersionOrigin'
 
 type Props = {
   application: WebApplication
@@ -134,6 +139,11 @@ const ConflictRow: FunctionComponent<{
     [canMerge, remoteText, localText],
   )
   const [showFullDiff, setShowFullDiff] = useState(false)
+  // The diff's red side is the original and its green side the copy; say which was this device's edit.
+  const versionLabels = useMemo(
+    () => labelConflictVersions(pair.original.uuid, [pair.id], (uuid) => readConflictCopyOrigin(uuid)),
+    [pair.id, pair.original.uuid],
+  )
   const staleDraft =
     mergeSource &&
     (mergeSource.original.payload !== pair.original.payload ||
@@ -275,8 +285,8 @@ const ConflictRow: FunctionComponent<{
           <RevisionDiffView
             oldContent={pair.original.content}
             newContent={pair.conflictedCopy.content}
-            oldLabel={t('conflictOriginalVersion')}
-            newLabel={t('conflictCopyVersion')}
+            oldLabel={conflictVersionWithOrigin(t('conflictOriginalVersion'), versionLabels.get(pair.original.uuid), t)}
+            newLabel={conflictVersionWithOrigin(t('conflictCopyVersion'), versionLabels.get(pair.id), t)}
           />
         </div>
       )}

@@ -10762,7 +10762,14 @@
     "conflictCount_one": "충돌 {{count, number}}개",
     "conflictCount_other": "충돌 {{count, number}}개",
     "conflictTabCompare": "버전 비교",
-    "conflictTabMerge": "병합"
+    "conflictTabMerge": "병합",
+    "conflictOriginLocal": "이 기기에서 편집",
+    "conflictOriginRemote": "서버에서 받음",
+    "conflictOriginUnknownHint": "어느 버전이 자기 편집이고 어느 버전이 서버에서 왔는지는 이 충돌을 감지한 기기만 기록합니다.",
+    "conflictModifiedAt": "{{date}}에 수정됨",
+    "conflictVersionWithOrigin": "{{version}} ({{origin}})",
+    "conflictDiffOnlyInFirst": "빨간색: {{version}}에만 있음",
+    "conflictDiffOnlyInSecond": "초록색: {{version}}에만 있음"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "저장된 오버리드가 서버 환경을 넘어서고 ‘기본’은 설정되지 않는다는 것을 의미합니다.",
