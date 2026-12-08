@@ -1,3 +1,4 @@
+import adminAccountDiagnostics from './adminAccountDiagnostics'
 import adminDiagnosticsEnvironment from './adminDiagnosticsEnvironment'
 import adminBackendDiagnostics from './adminBackendDiagnostics'
 const adminDiagnosticsUi = {
@@ -1891,6 +1892,7 @@ const adminDiagnosticsUi = {
     'Outro separador desta conta detém o socket em tempo real. Este separador usa HTTP até o outro fechar, altura em que assume o socket. Este comportamento é esperado.',
   adminDiagUiTransportUnavailableHelp: 'Este cliente não tem um transporte em tempo real. Todos os pedidos usam HTTP.',
   adminDiagUiTransportUnknownHelp: 'Estado de transporte desconhecido.',
+  ...adminAccountDiagnostics,
 }
 
 export default adminDiagnosticsUi

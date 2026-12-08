@@ -1,7 +1,8 @@
 import type { SyncFallbackReason } from '@/Services/SyncTransport/syncTransportProtocol'
 import { buildChecksBlock, witnessFrom, type CheckReading, type WitnessBoard, type WitnessId } from './diagnosticChecks'
-import { remedyForClientGap, type Remedy, type RemedyEffort } from './diagnosticRemedies'
-import { canonicalRoleDescription } from './adminRolesUi'
+import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
+import { localizedRemedyCopy, remedyForClientGap, type Remedy, type RemedyEffort } from './diagnosticRemedies'
+import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import {
   buildSectionModel,
   diagnosticFinding,
@@ -24,7 +25,9 @@ import {
   safeYesNo,
   type DiagnosticBlock,
   type DiagnosticFinding,
+  type DiagnosticFindingInput,
   type DiagnosticRow,
+  type DiagnosticRowInput,
   type Evidence,
   type SafeValue,
   type SectionModel,
@@ -187,22 +190,36 @@ export const ACCOUNT_ROLES = ['ADMIN_USER', 'PRO_USER', 'CORE_USER', 'VAULTS_USE
 
 export type AccountRole = (typeof ACCOUNT_ROLES)[number]
 
-/** *** EXHAUSTIVE `Record` ON PURPOSE. *** The label each role row carries. */
-const ROLE_LABEL: Record<AccountRole, SafeValue> = {
-  ADMIN_USER: safeConstant('Role: Admin user'),
-  PRO_USER: safeConstant('Role: Full user'),
-  CORE_USER: safeConstant('Role: Core user'),
-  VAULTS_USER: safeConstant('Role: Vaults user'),
+/**
+ * A value this section words itself. The English constant is what the copyable
+ * report carries; the key is what the screen renders in the reader's language.
+ * Server enums, counts and the shared readings stay `plain` and are rendered by
+ * the pane's own value vocabulary.
+ */
+type AccountValue = { readonly value: SafeValue; readonly ui?: DiagnosticUiMessage }
+
+function plain(value: SafeValue): AccountValue {
+  return { value }
 }
 
-/** *** EXHAUSTIVE `Record` ON PURPOSE. *** What each role grants, in one clause. */
-const ROLE_NOTE: Record<AccountRole, string> = {
-  ADMIN_USER:
-    'The role every endpoint behind this pane is gated on. Without it the admin endpoints answer 403 and most of this pane has nothing to show; it changes nothing about whether notes sync.',
-  PRO_USER: canonicalRoleDescription('PRO_USER'),
-  CORE_USER: 'A standard account. The ordinary role for a user who was never given another.',
-  VAULTS_USER:
-    'Shared vaults and collaboration. Whether collaboration actually works for this account additionally needs the per-account switch below, which no server reports to a client yet.',
+function worded(key: DiagnosticUiKey): AccountValue {
+  return { value: safeConstant(englishDiagnosticsUi[key]), ui: { key } }
+}
+
+/** `safeState` with both arms worded by this section; absent still reads "not reported". */
+function wordedState(value: boolean | undefined, whenTrue: DiagnosticUiKey, whenFalse: DiagnosticUiKey): AccountValue {
+  return value === true ? worded(whenTrue) : value === false ? worded(whenFalse) : plain(safePresence(undefined))
+}
+
+/**
+ * *** EXHAUSTIVE `Record` ON PURPOSE. *** The row each role reports through: its
+ * label and what the role grants, in one clause.
+ */
+const ROLE_ROW: Record<AccountRole, 'RoleAdmin' | 'RolePro' | 'RoleCore' | 'RoleVaults'> = {
+  ADMIN_USER: 'RoleAdmin',
+  PRO_USER: 'RolePro',
+  CORE_USER: 'RoleCore',
+  VAULTS_USER: 'RoleVaults',
 }
 
 /**
@@ -233,13 +250,13 @@ export const SUBSCRIPTION_STATES = [
 export type SubscriptionState = (typeof SUBSCRIPTION_STATES)[number]
 
 /** *** EXHAUSTIVE `Record` ON PURPOSE. *** What each subscription state prints. */
-const SUBSCRIPTION_VALUE: Record<SubscriptionState, SafeValue> = {
-  active: safeConstant('active'),
-  included: safeConstant('included by this deployment'),
-  'cancelled-until-end': safeConstant('cancelled, active until it ends'),
-  expired: safeConstant('ended'),
-  'offline-only': safeConstant('offline subscription only'),
-  none: safeConstant('none'),
+const SUBSCRIPTION_VALUE: Record<SubscriptionState, AccountValue> = {
+  active: worded('adminDiagAccountValueSubscriptionActive'),
+  included: worded('adminDiagAccountValueSubscriptionIncluded'),
+  'cancelled-until-end': worded('adminDiagAccountValueSubscriptionCancelled'),
+  expired: worded('adminDiagAccountValueSubscriptionEnded'),
+  'offline-only': worded('adminDiagAccountValueSubscriptionOffline'),
+  none: plain(safeConstant('none')),
 }
 
 /**
@@ -254,12 +271,12 @@ export const FILE_QUOTA_STATES = ['unlimited', 'room-available', 'nearly-full', 
 export type FileQuotaState = (typeof FILE_QUOTA_STATES)[number]
 
 /** *** EXHAUSTIVE `Record` ON PURPOSE. *** What the headroom row prints. */
-const FILE_QUOTA_VALUE: Record<FileQuotaState, SafeValue> = {
-  unlimited: safeConstant('no limit set'),
-  'room-available': safeConstant('room available'),
-  'nearly-full': safeConstant('nearly full'),
-  exhausted: safeConstant('at or over the limit'),
-  'no-allowance': safeConstant('no allowance granted'),
+const FILE_QUOTA_VALUE: Record<FileQuotaState, AccountValue> = {
+  unlimited: worded('adminDiagAccountValueQuotaUnlimited'),
+  'room-available': worded('adminDiagAccountValueQuotaRoom'),
+  'nearly-full': worded('adminDiagAccountValueQuotaNearlyFull'),
+  exhausted: worded('adminDiagAccountValueQuotaExhausted'),
+  'no-allowance': worded('adminDiagAccountValueQuotaNoAllowance'),
 }
 
 /**
@@ -411,7 +428,7 @@ export function describeAdminReading(access: AdminAccessReading | undefined): Ad
 
 /** One reading of one request, as it bears on one requirement. */
 type ReadingVerdict = {
-  value: SafeValue
+  value: AccountValue
   verdict: Verdict
   /** True when this status is conclusive about THIS requirement. */
   direct: boolean
@@ -427,25 +444,25 @@ type ReadingVerdict = {
  * "the request failed" feels like it should count against the role.
  */
 const ROLE_READING: Record<AdminReading, ReadingVerdict> = {
-  'payload-read': { value: safeConstant('confirmed by the server'), verdict: 'healthy', direct: true },
-  'refused-403': { value: safeConstant('refused by the server (403)'), verdict: 'broken', direct: true },
+  'payload-read': { value: worded('adminDiagAccountValueConfirmed'), verdict: 'healthy', direct: true },
+  'refused-403': { value: worded('adminDiagAccountValueRefused403'), verdict: 'broken', direct: true },
   'unauthenticated-401': {
-    value: safeConstant('not established: the request was not authenticated (401)'),
+    value: worded('adminDiagAccountValueRoleUnauthenticated401'),
     verdict: 'undetermined',
     direct: false,
   },
   'endpoint-missing-404': {
-    value: safeConstant('not established: this build has no admin endpoint (404)'),
+    value: worded('adminDiagAccountValueRoleNoEndpoint404'),
     verdict: 'undetermined',
     direct: false,
   },
-  'answered-other': { value: safeConstant('not established: the read failed'), verdict: 'undetermined', direct: false },
+  'answered-other': { value: worded('adminDiagAccountValueReadFailed'), verdict: 'undetermined', direct: false },
   'never-completed': {
-    value: safeConstant('not established: the request never completed'),
+    value: worded('adminDiagAccountValueNeverCompleted'),
     verdict: 'undetermined',
     direct: false,
   },
-  'not-attempted': { value: safePresence(undefined), verdict: 'undetermined', direct: false },
+  'not-attempted': { value: plain(safePresence(undefined)), verdict: 'undetermined', direct: false },
 }
 
 /**
@@ -457,25 +474,25 @@ const ROLE_READING: Record<AdminReading, ReadingVerdict> = {
  * `broken` above. A 401 is the opposite pair. No single state could carry both.
  */
 const SESSION_READING: Record<AdminReading, ReadingVerdict> = {
-  'payload-read': { value: safeConstant('accepted'), verdict: 'healthy', direct: true },
+  'payload-read': { value: worded('adminDiagAccountValueAccepted'), verdict: 'healthy', direct: true },
   'refused-403': {
-    value: safeConstant('accepted (refused on the role, not on authentication)'),
+    value: worded('adminDiagAccountValueAcceptedRoleRefused'),
     verdict: 'healthy',
     direct: true,
   },
-  'unauthenticated-401': { value: safeConstant('rejected (401)'), verdict: 'broken', direct: true },
+  'unauthenticated-401': { value: worded('adminDiagAccountValueRejected401'), verdict: 'broken', direct: true },
   'endpoint-missing-404': {
-    value: safeConstant('not established: the route does not exist on this build'),
+    value: worded('adminDiagAccountValueNoRoute'),
     verdict: 'undetermined',
     direct: false,
   },
-  'answered-other': { value: safeConstant('not established: the read failed'), verdict: 'undetermined', direct: false },
+  'answered-other': { value: worded('adminDiagAccountValueReadFailed'), verdict: 'undetermined', direct: false },
   'never-completed': {
-    value: safeConstant('not established: the request never completed'),
+    value: worded('adminDiagAccountValueNeverCompleted'),
     verdict: 'undetermined',
     direct: false,
   },
-  'not-attempted': { value: safePresence(undefined), verdict: 'undetermined', direct: false },
+  'not-attempted': { value: plain(safePresence(undefined)), verdict: 'undetermined', direct: false },
 }
 
 /* -------------------------------------------------------------------------- */
@@ -572,11 +589,11 @@ export type ItemUsageReading = (typeof ITEM_USAGE_READINGS)[number]
  * most misleading value this block could print — it is the answer the operator
  * was already given by a pane that was not measuring notes at all.
  */
-const ITEM_USAGE_ABSENCE: Record<ItemUsageReading, SafeValue> = {
-  'not-attempted': safeConstant('not read by this caller'),
-  'endpoint-absent': safeConstant('not answered by this server build'),
-  'read-threw': safeConstant('the read did not arrive'),
-  reported: safeConstant('not reported'),
+const ITEM_USAGE_ABSENCE: Record<ItemUsageReading, AccountValue> = {
+  'not-attempted': worded('adminDiagAccountValueNotReadByCaller'),
+  'endpoint-absent': worded('adminDiagAccountValueNotAnsweredByBuild'),
+  'read-threw': worded('adminDiagAccountValueReadDidNotArrive'),
+  reported: plain(safeConstant('not reported')),
 }
 
 /**
@@ -634,11 +651,11 @@ export type AccountFlagReading = (typeof ACCOUNT_FLAG_READINGS)[number]
  * row is empty — which is what the operator needs in order to know whether to do
  * anything about it.
  */
-const ACCOUNT_FLAG_ABSENCE: Record<AccountFlagReading, SafeValue> = {
-  'not-attempted': safeConstant('not read by this caller'),
-  'admin-required': safeConstant('readable only by an admin session'),
-  'read-threw': safeConstant('the read did not arrive'),
-  'read-carried-no-flags': safeConstant('not reported'),
+const ACCOUNT_FLAG_ABSENCE: Record<AccountFlagReading, AccountValue> = {
+  'not-attempted': worded('adminDiagAccountValueNotReadByCaller'),
+  'admin-required': worded('adminDiagAccountValueAdminOnly'),
+  'read-threw': worded('adminDiagAccountValueReadDidNotArrive'),
+  'read-carried-no-flags': plain(safeConstant('not reported')),
 }
 
 /**
@@ -936,10 +953,10 @@ export const SOFT_CAP_COMPARISONS = ['no-cap', 'over', 'within'] as const
 
 export type SoftCapComparison = (typeof SOFT_CAP_COMPARISONS)[number]
 
-const SOFT_CAP_VALUE: Record<SoftCapComparison, SafeValue> = {
-  'no-cap': safeConstant('no cap to exceed'),
-  over: safeConstant('over the cap'),
-  within: safeConstant('within the cap'),
+const SOFT_CAP_VALUE: Record<SoftCapComparison, AccountValue> = {
+  'no-cap': worded('adminDiagAccountValueNoCapToExceed'),
+  over: worded('adminDiagAccountValueOverCap'),
+  within: worded('adminDiagAccountValueWithinCap'),
 }
 
 export function describeSoftCapComparison(
@@ -1090,29 +1107,109 @@ function absentOr(observed: unknown, verdict: Verdict): { verdict: Verdict; evid
     : { verdict, evidence: EVIDENCE_DIRECT }
 }
 
-function observedRow(input: {
-  label: SafeValue
-  observed: unknown
-  value: SafeValue
-  verdict: Verdict
-  note: string
-}): DiagnosticRow {
+type AccountRowName =
+  | 'SignedIn'
+  | 'FirstParty'
+  | 'ClientAdmin'
+  | 'ServerAdmin'
+  | 'RolesHeld'
+  | 'RoleAdmin'
+  | 'RolePro'
+  | 'RoleCore'
+  | 'RoleVaults'
+  | 'UnrecognisedRoles'
+  | 'Subscription'
+  | 'SubscriptionPlan'
+  | 'SubscriptionEnds'
+  | 'FileAllowanceUsed'
+  | 'FileAllowance'
+  | 'AllowanceOrigin'
+  | 'FileBytes'
+  | 'ItemBytes'
+  | 'ItemUsageRead'
+  | 'ItemCompleteness'
+  | 'TotalStorage'
+  | 'TotalCoverage'
+  | 'LocalUsage'
+  | 'SoftCap'
+  | 'SoftCapComparison'
+  | 'FileCensus'
+  | 'SessionAccepted'
+  | 'UploadRoom'
+  | 'LiveSync'
+  | 'Collaboration'
+  | 'SharedVaults'
+  | 'Unconsumable'
+  | 'ProtocolVersion'
+
+/** A row's label, note and value: English for the report, keys for the screen. */
+function accountRow(
+  name: AccountRowName,
+  value: AccountValue,
+): Pick<DiagnosticRowInput, 'label' | 'value' | 'note' | 'ui'> {
+  const label = `adminDiagAccount${name}` as const
+  const note = `adminDiagAccount${name}Note` as const
+  return {
+    label: safeConstant(englishDiagnosticsUi[label]),
+    value: value.value,
+    note: englishDiagnosticsUi[note],
+    ui: { label, note, ...(value.ui === undefined ? {} : { value: value.ui }) },
+  }
+}
+
+type AccountFindingName =
+  | 'AdminRole'
+  | 'SpaceReadFailed'
+  | 'UsageUnrecorded'
+  | 'NothingToReport'
+  | 'FigureUnexplained'
+  | 'AllowanceUnreported'
+  | 'SpaceNotRead'
+  | 'StorageEndpointAbsent'
+  | 'StorageReadFailed'
+  | 'StorageNotRead'
+  | 'StoragePartial'
+  | 'SignedOut'
+  | 'QuotaExhausted'
+  | 'QuotaNear'
+  | 'LiveSyncDisabled'
+  | 'ClientGap'
+
+function accountFindingCopy(name: AccountFindingName): Pick<DiagnosticFindingInput, 'title' | 'detail' | 'ui'> {
+  const title = `adminDiagAccountFinding${name}Title` as const
+  const detail = `adminDiagAccountFinding${name}Detail` as const
+  return { title: englishDiagnosticsUi[title], detail: englishDiagnosticsUi[detail], ui: { title, detail } }
+}
+
+function accountBlockCopy(
+  heading: DiagnosticUiKey,
+  description: DiagnosticUiKey,
+): Pick<DiagnosticBlock, 'heading' | 'description' | 'ui'> {
+  return {
+    heading: safeConstant(englishDiagnosticsUi[heading]),
+    description: englishDiagnosticsUi[description],
+    ui: { heading, description },
+  }
+}
+
+function observedRow(
+  input: Pick<DiagnosticRowInput, 'label' | 'value' | 'note' | 'ui'> & { observed: unknown; verdict: Verdict },
+): DiagnosticRow {
   return diagnosticRow({
     label: input.label,
     value: input.value,
     ...absentOr(input.observed, input.verdict),
     note: input.note,
+    ui: input.ui,
   })
 }
 
 /** A row driven by one of the two readings of this pane's own admin request. */
-function readingRow(input: { label: SafeValue; reading: ReadingVerdict; note: string }): DiagnosticRow {
+function readingRow(name: AccountRowName, reading: ReadingVerdict): DiagnosticRow {
   return diagnosticRow({
-    label: input.label,
-    value: input.reading.value,
-    verdict: input.reading.verdict,
-    evidence: input.reading.direct ? EVIDENCE_DIRECT : EVIDENCE_ABSENT,
-    note: input.note,
+    ...accountRow(name, reading.value),
+    verdict: reading.verdict,
+    evidence: reading.direct ? EVIDENCE_DIRECT : EVIDENCE_ABSENT,
   })
 }
 
@@ -1141,36 +1238,30 @@ const ON_THIS_DEVICE: RemedyEffort = 'device'
 function remedyForSignedOut(): Remedy {
   return {
     code: 'ACCOUNT_SIGNED_OUT',
-    summary:
-      'There is no account session in this client, so nothing can sync and nothing on this screen that comes from the server can be filled in. Sign in.',
-    steps: [
-      'Sign in. Until then every note stays in this browser only, and every server-sourced section of this pane is empty because the request was never made rather than because anything is broken.',
-      'If sign-in appears to succeed and this row stays signed out, read the Browser section: blocked cookies make a session impossible to hold, and that failure is silent on both sides.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedySignedOutSummary',
+      ['adminDiagAccountRemedySignedOutStepSignIn', 'adminDiagAccountRemedySignedOutStepCookies'],
+      ['adminDiagAccountRemedySignedOutBecause'],
+    ),
     effort: ON_THIS_DEVICE,
     basis: 'verified',
-    because: [
-      'This client holds no session for an account, which is a local fact and the one precondition everything else in this pane rests on.',
-    ],
   }
 }
 
 function remedyForRefusedAdminRole(): Remedy {
   return {
     code: 'ADMIN_ROLE_NOT_ON_SESSION',
-    summary:
-      'The server authenticated this session and then refused it on the admin role. Grant the role to the account, then sign out and back in — an existing session keeps the roles it was issued with.',
-    steps: [
-      'Sign out and back in. If the role was granted after this session was issued, that is the whole fix: role claims are stamped into a session when it is created and are not re-read afterwards.',
-      'If that does not clear it, the account genuinely does not hold the admin role. Grant it from another admin account, then sign out and back in on this one.',
-      'Do not go looking for a configuration problem. The request reached the server, authenticated, and was refused on authorization — which is a fact about this account, not about the deployment.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyAdminRoleSummary',
+      [
+        'adminDiagAccountRemedyAdminRoleStepResignIn',
+        'adminDiagAccountRemedyAdminRoleStepGrant',
+        'adminDiagAccountRemedyAdminRoleStepNoConfig',
+      ],
+      ['adminDiagAccountRemedyAdminRoleBecause403', 'adminDiagAccountRemedyAdminRoleBecause401'],
+    ),
     effort: ON_THIS_DEVICE,
     basis: 'verified',
-    because: [
-      'The admin-gated endpoint answered 403, which it does only after the request has authenticated and only when the requestor does not hold the admin role.',
-      'A 401 would have meant the opposite and is reported separately, because the role check never runs on one.',
-    ],
   }
 }
 
@@ -1194,203 +1285,182 @@ function remedyForRefusedAdminRole(): Remedy {
 function remedyForFailedSpaceRead(): Remedy {
   return {
     code: 'ACCOUNT_SPACE_READ_FAILED',
-    summary:
-      'No answer arrived for this account’s file figures. These two numbers are per-account settings served by the AUTH service, so a read that will not produce them points at that service or at this session — not at the files service, which neither stores nor serves them.',
-    steps: [
-      'Read the Database & internal comms section. An auth service that is not answering, or whose own database is not, reports there and is the same far end this read could not reach.',
-      'Check this session. The Account and access block above reports whether it is signed in and whether the server accepted it; a session the server will not accept cannot read its own settings either.',
-      'Do not go looking at the files lane on account of this. A deployment whose transfers are completely broken reports these figures perfectly, and one that cannot report them may transfer files without trouble.',
-      'Treat the Space rows as unread, never as zero. Re-read this pane after repairing whichever of the two it was.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedySpaceReadFailedSummary',
+      [
+        'adminDiagAccountRemedySpaceReadFailedStepBackend',
+        'adminDiagAccountRemedySpaceReadFailedStepSession',
+        'adminDiagAccountRemedySpaceReadFailedStepFiles',
+        'adminDiagAccountRemedySpaceReadFailedStepReread',
+      ],
+      ['adminDiagAccountRemedySpaceReadFailedBecause'],
+    ),
     effort: 'peer-service',
     basis: 'verified',
-    because: [
-      'The read was attempted and no answer arrived — a request that never completed, or one this client re-threw. A server that answers carrying no figure is a different state and is reported separately.',
-    ],
   }
 }
 
 function remedyForUnrecordedSpaceUsage(): Remedy {
   return {
     code: 'ACCOUNT_SPACE_USAGE_UNRECORDED',
-    summary:
-      'The request path is fine and the bookkeeping is missing. FILE_UPLOAD_BYTES_USED is written by the auth worker on a successful upload, so an account holding files with no figure means those writes did not land — most often a worker that is not consuming its queue.',
-    steps: [
-      'Check the event queue first. The Database & internal comms section reports whether the in-process gateway is consuming the same queue the workers read; where it is, each message goes to one of them and roughly four in five pushes and bookkeeping writes are lost to the wrong consumer.',
-      'Confirm the auth worker is running and consuming. A worker that is up but not consuming looks identical from here to one that is down.',
-      'Recalculate this account’s usage from Admin → Users once the writes are landing again. The figure is a running total, so a gap in it does not fill itself.',
-      'Expect uploads to keep working throughout. A missing figure refuses nothing; what is lost is the quota, which cannot be enforced or warned about from a total nobody is keeping.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyUsageUnrecordedSummary',
+      [
+        'adminDiagAccountRemedyUsageUnrecordedStepQueue',
+        'adminDiagAccountRemedyUsageUnrecordedStepWorker',
+        'adminDiagAccountRemedyUsageUnrecordedStepRecalculate',
+        'adminDiagAccountRemedyUsageUnrecordedStepUploads',
+      ],
+      ['adminDiagAccountRemedyUsageUnrecordedBecauseMeasured', 'adminDiagAccountRemedyUsageUnrecordedBecauseCause'],
+    ),
     effort: 'peer-service',
     basis: 'verified',
-    because: [
-      'Two facts are measured: this account holds at least one file, and the server answered carrying no usage figure.',
-      'WHY it is missing — never written, or written and later lost — is not established by anything on this screen, which is why the steps above start by checking the commonest cause rather than asserting it.',
-    ],
   }
 }
 
 function remedyForNothingToReport(): Remedy {
   return {
     code: 'ACCOUNT_SPACE_NOTHING_TO_REPORT',
-    summary:
-      'Nothing to do. This account has never uploaded a file, so there is no usage figure for it to have — FILE_UPLOAD_BYTES_USED comes into existence on the first successful upload and not before.',
-    steps: [],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyNothingToReportSummary',
+      [],
+      ['adminDiagAccountRemedyNothingToReportBecauseRead', 'adminDiagAccountRemedyNothingToReportBecauseNotFault'],
+    ),
     effort: 'no-action',
     basis: 'verified',
-    because: [
-      'The read completed, the server carried no figure, and this client’s own item collection reports no file item for this account.',
-      'It is reported at all only so the empty rows above are not mistaken for a failed read. It is not a fault in the deployment, the session or the files lane.',
-    ],
   }
 }
 
 function remedyForUnexplainedSpaceFigure(): Remedy {
   return {
     code: 'ACCOUNT_SPACE_FIGURE_UNEXPLAINED',
-    summary:
-      'Re-read this pane once the app has finished loading. Whether an absent figure is ordinary depends on whether this account has ever uploaded a file, and this client cannot say yet: its item collection is still loading, so an empty file list means "not read" rather than "none".',
-    steps: [
-      'Wait for the app to finish its cold load, then press Refresh on this pane. This resolves itself into one of the two answers with no action at all.',
-      'Do not change anything on the strength of this row. It is left undetermined rather than guessed because guessing the quiet one is how a real loss of upload bookkeeping would be reported as nothing.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyFigureUnexplainedSummary',
+      ['adminDiagAccountRemedyFigureUnexplainedStepWait', 'adminDiagAccountRemedyFigureUnexplainedStepNoChange'],
+      ['adminDiagAccountRemedyFigureUnexplainedBecause'],
+    ),
     effort: 'wait',
     basis: 'verified',
-    because: [
-      'The read completed and carried no figure, and the file census reported "not loaded" rather than present or none.',
-    ],
   }
 }
 
 function remedyForUnreportedAllowance(): Remedy {
   return {
     code: 'ACCOUNT_SPACE_ALLOWANCE_UNREPORTED',
-    summary:
-      'This server does not derive the EFFECTIVE file allowance, so there is no ceiling to measure the usage total against. A newer server answers it; nothing on this one does, and nothing is refused by it.',
-    steps: [
-      'Deploy a server build that derives the effective allowance. The per-account FILE_UPLOAD_BYTES_LIMIT row is legitimately absent on most accounts, and a server that reports only the row reports nothing.',
-      'Do not set a per-account limit to make this row fill in. That changes the policy for this account rather than fixing the reading, and the upload-token minter is already applying the plan default — or unlimited where there is no live subscription.',
-      'Until then, the headroom verdict in the requirements block stays undetermined. Nothing short of attempting an upload establishes it in this state.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyAllowanceUnreportedSummary',
+      [
+        'adminDiagAccountRemedyAllowanceUnreportedStepUpgrade',
+        'adminDiagAccountRemedyAllowanceUnreportedStepNoLimit',
+        'adminDiagAccountRemedyAllowanceUnreportedStepHeadroom',
+      ],
+      ['adminDiagAccountRemedyAllowanceUnreportedBecause'],
+    ),
     effort: 'upgrade-server',
     basis: 'verified',
-    because: [
-      'The read completed, carried a usage total and carried no allowance, which is a server that does not derive the effective figure rather than an account with no allowance.',
-    ],
   }
 }
 
 function remedyForUnaskedSpaceRead(): Remedy {
   return {
     code: 'ACCOUNT_SPACE_NOT_READ',
-    summary:
-      'Nothing asked for these figures. That is a gap in the CALLER, not in the deployment — and not the state the diagnostics tab is in, which reads both from the requesting session’s own subscription settings.',
-    steps: [
-      'Treat the Space rows as unread, never as zero. Nothing about this deployment is established by them.',
-      'If this is the diagnostics tab rather than a test or a future caller, it is a client defect: the tab supplies both figures, so seeing this means the read did not reach the section. Update the client.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedySpaceNotReadSummary',
+      ['adminDiagAccountRemedySpaceNotReadStepUnread', 'adminDiagAccountRemedySpaceNotReadStepClient'],
+      ['adminDiagAccountRemedyCallerNotAttemptedBecause'],
+    ),
     effort: 'client-update',
     basis: 'verified',
-    because: [
-      'The caller stated `not-attempted` explicitly rather than leaving the field absent, so this is a report about the caller and not an inference from silence.',
-    ],
   }
 }
 
 function remedyForAbsentStorageEndpoint(): Remedy {
   return {
     code: 'ACCOUNT_STORAGE_ENDPOINT_ABSENT',
-    summary:
-      'This server build has no route for the stored-item total. Upgrading the server fills it with no migration and no configuration — the total is computed from the item table on each request, so the first read after the upgrade is already correct for everything stored before it.',
-    steps: [
-      'Deploy a newer server build. Nothing is broken on the running one, nothing is refused, and sync, uploads and every other row on this screen are unaffected.',
-      'Do not read the empty rows as an empty account. On this build the file rows cover attachments only, so an account whose storage is entirely notes — which is most accounts — reads as holding nothing at all.',
-      'There is nothing to configure and nothing to restart for this. The route either exists in the image or it does not.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyStorageEndpointAbsentSummary',
+      [
+        'adminDiagAccountRemedyStorageEndpointAbsentStepUpgrade',
+        'adminDiagAccountRemedyStorageEndpointAbsentStepNotEmpty',
+        'adminDiagAccountRemedyStorageEndpointAbsentStepNoConfig',
+      ],
+      ['adminDiagAccountRemedyStorageEndpointAbsentBecause'],
+    ),
     effort: 'upgrade-server',
     basis: 'verified',
-    because: [
-      'The item-usage request completed and the server answered that it has no such route, which is a deployment older than the figure rather than a fault in the one running.',
-    ],
   }
 }
 
 function remedyForFailedStorageRead(): Remedy {
   return {
     code: 'ACCOUNT_STORAGE_READ_FAILED',
-    summary:
-      'No answer arrived for the stored-item total. The figure is served by the SYNCING server on this session’s own credentials, so a read that will not produce it points at that service or at this session.',
-    steps: [
-      'Read the Database & internal comms section. A syncing service that is not answering reports there and is the same far end this read could not reach.',
-      'Check this session in the Account and access block. A session the server will not accept cannot read its own items either.',
-      'Do not read this as evidence about the notes themselves. Syncing can be entirely healthy while this one read fails, and a deployment whose syncing is broken has far louder symptoms than an empty row here.',
-      'Treat the total as unread, never as zero.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyStorageReadFailedSummary',
+      [
+        'adminDiagAccountRemedyStorageReadFailedStepBackend',
+        'adminDiagAccountRemedyStorageReadFailedStepSession',
+        'adminDiagAccountRemedyStorageReadFailedStepNotes',
+        'adminDiagAccountRemedyStorageReadFailedStepUnread',
+      ],
+      ['adminDiagAccountRemedyStorageReadFailedBecause'],
+    ),
     effort: 'peer-service',
     basis: 'verified',
-    because: [
-      'No answer arrived at all — a request that never completed, or one this client re-threw. A server that lacks the route answers, and that answer is reported separately.',
-    ],
   }
 }
 
 function remedyForUnaskedStorageRead(): Remedy {
   return {
     code: 'ACCOUNT_STORAGE_NOT_READ',
-    summary:
-      'Nothing asked how much this account has stored. That is a gap in the CALLER, not in the deployment: the diagnostics tab reads the figure from the requesting session’s own items, carrying no account identifier in either direction.',
-    steps: [
-      'Treat the item rows as unread, never as zero. Nothing about this deployment is established by them.',
-      'If this is the diagnostics tab rather than a test or a future caller, it is a client defect: the tab supplies the figure, so seeing this means the read did not reach the section. Update the client.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyStorageNotReadSummary',
+      ['adminDiagAccountRemedyStorageNotReadStepUnread', 'adminDiagAccountRemedyStorageNotReadStepClient'],
+      ['adminDiagAccountRemedyCallerNotAttemptedBecause'],
+    ),
     effort: 'client-update',
     basis: 'verified',
-    because: [
-      'The caller stated `not-attempted` explicitly rather than leaving the field absent, so this is a report about the caller and not an inference from silence.',
-    ],
   }
 }
 
 function remedyForPartialStorageTotal(): Remedy {
   return {
     code: 'ACCOUNT_STORAGE_TOTAL_PARTIAL',
-    summary:
-      'Some of this account’s items carry no recorded size, so every figure derived from the sum — the account total included — is a lower bound rather than a measurement. Recalculating this account’s usage re-derives the missing sizes and makes it exact.',
-    steps: [
-      'Run the quota recalculation for this account from Admin → Users. It re-derives the missing sizes from the items themselves, applies immediately and needs no restart.',
-      'Expect the row above to read "every item measured" afterwards, and the total to move. It will move UP: the items the sum could not see are real storage.',
-      'Nothing is refused and no data is at risk in the meantime. The only thing that is wrong is the number.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagAccountRemedyStoragePartialSummary',
+      [
+        'adminDiagAccountRemedyStoragePartialStepRecalculate',
+        'adminDiagAccountRemedyStoragePartialStepExpect',
+        'adminDiagAccountRemedyStoragePartialStepSafe',
+      ],
+      ['adminDiagAccountRemedyStoragePartialBecauseReported', 'adminDiagAccountRemedyStoragePartialBecauseMigration'],
+    ),
     effort: 'account-setting',
     basis: 'verified',
-    because: [
-      'The read completed and produced a figure, and the server also reported that some of this account’s items have no recorded payload size.',
-      'The size column is nullable and was added by a migration over a table that already had rows, so items written before it carry none. That is the ordinary cause and it is not a fault.',
-    ],
   }
 }
 
 function remedyForFileQuota(exhausted: boolean): Remedy {
   return {
     code: 'ACCOUNT_FILE_QUOTA_NEARLY_FULL',
-    summary: exhausted
-      ? 'This account is at or over its server file allowance, so the files server refuses new uploads. Note syncing is unaffected, which is why this presents as attachments failing and nothing else.'
-      : 'This account is close to its server file allowance. Uploads start being refused at the ceiling, and nothing else changes when they do.',
-    steps: [
-      'Delete attachments this account no longer needs, or move them off the server. Usage is measured against uploaded file bytes, not against note content.',
-      'Raise the allowance from Admin → Users for this account. It is a per-account subscription setting, so it applies immediately with no restart; -1 is the only value the files server treats as unlimited.',
-      exhausted
-        ? 'Expect uploads to fail outright until usage drops below the allowance. Existing files stay readable, and nothing already uploaded is at risk.'
-        : 'There is still room, so nothing is failing yet. This is the row that gives a warning before the first refused upload rather than after it.',
-    ],
+    ...localizedRemedyCopy(
+      exhausted ? 'adminDiagAccountRemedyQuotaExhaustedSummary' : 'adminDiagAccountRemedyQuotaNearSummary',
+      [
+        'adminDiagAccountRemedyQuotaStepDelete',
+        'adminDiagAccountRemedyQuotaStepRaise',
+        exhausted ? 'adminDiagAccountRemedyQuotaExhaustedStepExpect' : 'adminDiagAccountRemedyQuotaNearStepExpect',
+      ],
+      [
+        exhausted
+          ? 'adminDiagAccountRemedyQuotaExhaustedBecause'
+          : {
+              key: 'adminDiagAccountRemedyQuotaNearBecause',
+              values: { percent: String(Math.round(FILE_QUOTA_NEAR_FRACTION * 100)) },
+            },
+        'adminDiagAccountRemedyQuotaBecauseBuckets',
+      ],
+    ),
     effort: ON_THIS_DEVICE,
     basis: 'verified',
-    because: [
-      exhausted
-        ? 'The reported used bytes are at or above the reported limit for this account.'
-        : `The reported used bytes are at or above ${Math.round(FILE_QUOTA_NEAR_FRACTION * 100)}% of the reported limit for this account.`,
-      'Both figures are reported as a bucket and whole megabytes: the diagnosis needs the magnitude, and the exact size of one person’s files is not this report’s to disclose.',
-    ],
   }
 }
 
@@ -1412,9 +1482,6 @@ function remedyForFileQuota(exhausted: boolean): Remedy {
  */
 const ROLE_NAMES_UNPUBLISHED = safeNotAvailableHere('no client surface exposes the role names')
 
-const ADMIN_ROLE_NOTE =
-  'The server’s own answer, taken from this pane’s own request rather than from a probe invented for the row. A 403 is conclusive: the request authenticated and was then refused on the role. A 401 is NOT evidence about the role at all — the cross-service-token middleware runs before the role check, so the check never happened — and this row reports that as undetermined rather than as a refusal. Confusing the two is the single most common dead end in this area.'
-
 function buildAccessBlock(observed: AccountObservations, reading: AdminReading, witness: WitnessOf): DiagnosticBlock {
   const roles = observed.roles
   const held = (role: AccountRole): boolean | undefined => {
@@ -1427,21 +1494,26 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Signed in'),
-      value: safeState(observed.signedIn, 'signed in', 'signed out'),
+      ...accountRow(
+        'SignedIn',
+        wordedState(observed.signedIn, 'adminDiagAccountValueSignedIn', 'adminDiagAccountValueSignedOut'),
+      ),
       ...absentOr(observed.signedIn, observed.signedIn === true ? 'healthy' : 'broken'),
-      note: 'A LOCAL fact: this client holds a session object. It is deliberately not the same row as "a session the server accepts" in the requirements block below, because a session can be held locally and rejected on every request — which is exactly what a 401 means and what this row cannot see.',
     }),
     observedRow({
-      label: safeConstant('First-party server'),
+      ...accountRow('FirstParty', plain(safeYesNo(observed.firstPartyServer))),
       observed: observed.firstPartyServer,
-      value: safeYesNo(observed.firstPartyServer),
       verdict: 'informational',
-      note: 'Whether this account is signed into a first-party Standard Notes server. Context rather than a verdict: on anything else the subscription and file-allowance rows below cannot be read at all, so "no" here EXPLAINS blank quota rows instead of being a fault in its own right.',
     }),
     diagnosticRow({
-      label: safeConstant('Admin role, as this client sees it'),
-      value: safeState(observed.clientBelievesAdmin, 'believed held', 'not believed held'),
+      ...accountRow(
+        'ClientAdmin',
+        wordedState(
+          observed.clientBelievesAdmin,
+          'adminDiagAccountValueBelievedHeld',
+          'adminDiagAccountValueNotBelievedHeld',
+        ),
+      ),
       verdict:
         observed.clientBelievesAdmin === true
           ? 'healthy'
@@ -1452,21 +1524,16 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
         observed.clientBelievesAdmin === undefined
           ? EVIDENCE_ABSENT
           : evidenceProxy({
-              observed: "this client's own cached role list",
-              cannotConfirm: 'the roles the session carries on the server',
+              observed: { key: 'adminDiagAccountEvidenceCachedRoles' },
+              cannotConfirm: { key: 'adminDiagAccountEvidenceServerRoles' },
               necessaryCondition: false,
               // The server's own answer to the admin-gated read this pane is built
               // from. It is the row below; here it is what lets a cached "held"
               // stop reading as unknown once the server has agreed with it.
               confirmedBy: witness('admin-read'),
             }),
-      note: 'Capped in BOTH directions on purpose, and the clearest example in this section of why. The client’s list and the session’s server-side claims can disagree each way — a role granted after this session was issued is absent from the session, and a role cached here can have been revoked — so neither reading establishes the other. The row below is the one that actually asks the server.',
     }),
-    readingRow({
-      label: safeConstant('Admin role, as the server answered'),
-      reading: ROLE_READING[reading],
-      note: ADMIN_ROLE_NOTE,
-    }),
+    readingRow('ServerAdmin', ROLE_READING[reading]),
   ]
 
   /**
@@ -1491,24 +1558,24 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
   if (roles === undefined) {
     rows.push(
       diagnosticRow({
-        label: safeConstant('Roles held by this account'),
-        value: ROLE_NAMES_UNPUBLISHED,
+        ...accountRow('RolesHeld', plain(ROLE_NAMES_UNPUBLISHED)),
         verdict: 'not-applicable',
         evidence: evidenceNotAvailableHere(
-          'Nothing in this client can produce the list of role names, so there is nothing to wait for and nothing failed. The admin role itself is established by the row above, which asks the server.',
+          englishDiagnosticsUi.adminDiagAccountEvidenceRoleNames,
+          'adminDiagAccountEvidenceRoleNames',
         ),
-        note: 'Not a failed read: nothing in this client can produce the list. The client exposes only `hasRole()` for one name at a time, so a list built here could hold this build’s own four names and could never report a fifth the server knows about — and reporting an unrecognised role as a count is the one job the list has. Four per-role rows and a count of roles outside this build’s taxonomy appear here the moment a surface supplies the names. The row above — the admin role as the server itself answered — is unaffected and is the one that carries a verdict.',
       }),
     )
   } else {
     for (const role of ACCOUNT_ROLES) {
       rows.push(
         observedRow({
-          label: ROLE_LABEL[role],
+          ...accountRow(
+            ROLE_ROW[role],
+            wordedState(held(role), 'adminDiagAccountValueHeld', 'adminDiagAccountValueNotHeld'),
+          ),
           observed: held(role),
-          value: safeState(held(role), 'held', 'not held'),
           verdict: 'informational',
-          note: ROLE_NOTE[role],
         }),
       )
     }
@@ -1517,50 +1584,48 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
   if (roles !== undefined) {
     rows.push(
       diagnosticRow({
-        label: safeConstant('Roles outside this build’s taxonomy'),
-        value: safeCount(unrecognisedRoles),
+        ...accountRow('UnrecognisedRoles', plain(safeCount(unrecognisedRoles))),
         ...absentOr(unrecognisedRoles, 'informational'),
-        note: 'Counted, never printed. A role name is a closed enum only while it is one of the four above; anything else is a server-supplied string of unknown content, and this section is the one place in the pane where such a string could be an identifier. A newer server’s legitimate new role therefore shows up here as a number rather than disappearing.',
       }),
     )
   }
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('Subscription'),
-      value: subscription === undefined ? safePresence(undefined) : SUBSCRIPTION_VALUE[subscription],
+      ...accountRow(
+        'Subscription',
+        subscription === undefined ? plain(safePresence(undefined)) : SUBSCRIPTION_VALUE[subscription],
+      ),
       ...absentOr(subscription, subscription === 'expired' ? 'degraded' : 'informational'),
-      note: 'A STATE, never an identifier. "included by this deployment" is the ordinary state of a self-hosted account on the default entitlement: the server stores no subscription record and entitles the account to the plan anyway, so there is nothing to renew and nothing to expire. "none" is not a fault: this fork is single-tier and entitles every feature, so no subscription is the ordinary state of a self-hosted account and the only thing it changes is the file allowance. "ended" is reported as degraded because it is the state in which a previously granted allowance can have gone away under this account’s feet.',
     }),
     observedRow({
-      label: safeConstant('Subscription plan'),
+      ...accountRow('SubscriptionPlan', plain(safeEnum(observed.subscriptionPlan, SUBSCRIPTION_PLANS))),
       observed: observed.subscriptionPlan,
-      value: safeEnum(observed.subscriptionPlan, SUBSCRIPTION_PLANS),
       verdict: 'informational',
-      note: 'Admitted against the three plans this build knows and collapsed to a constant otherwise, so a plan field carrying anything else — including an identifier — is refused rather than printed. The subscription’s own id is never collected by this section at all.',
     }),
     diagnosticRow({
-      label: safeConstant('Time until the subscription ends'),
       // *** "36499d 23h" WAS NEVER A DURATION. *** An included plan's end date is
       // recomputed on every read as "now, plus a century", so this row counted
       // down from the same number for ever. It does not end; the row says that,
       // on the same evidence that makes the row above read "included".
       ...(subscription === 'included'
         ? {
-            value: safeNothingToReport('an included plan does not expire'),
+            ...accountRow('SubscriptionEnds', plain(safeNothingToReport('an included plan does not expire'))),
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
-              'This account’s plan is included by the deployment: the server holds no subscription record for it, so there is no end date to count down to.',
+              englishDiagnosticsUi.adminDiagAccountEvidenceIncludedPlan,
+              'adminDiagAccountEvidenceIncludedPlan',
             ),
           }
         : {
-            value:
+            ...accountRow(
+              'SubscriptionEnds',
               typeof endsIn === 'number' && Number.isFinite(endsIn) && endsIn <= 0
-                ? safeConstant('already ended')
-                : safeDuration(endsIn),
+                ? worded('adminDiagAccountValueAlreadyEnded')
+                : plain(safeDuration(endsIn)),
+            ),
             ...absentOr(endsIn, 'informational'),
           }),
-      note: 'How long is left, not when it ends. A duration answers the question; an expiry instant would additionally pin this account to a purchase date in a report written to be pasted in public.',
     }),
   )
 
@@ -1570,9 +1635,7 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
     findings.push(
       diagnosticFinding({
         code: safeConstant('ADMIN_ROLE_NOT_ON_SESSION'),
-        title: 'This session does not carry the admin role',
-        detail:
-          'The admin-gated endpoint answered 403, which happens only after the request has authenticated. So the session is fine and the ROLE is missing from it — most often because the role was granted after this session was issued, and a session keeps the role claims it was created with. This is also why most of this pane is empty: the facts it reports were never returned.',
+        ...accountFindingCopy('AdminRole'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForRefusedAdminRole(),
@@ -1581,9 +1644,7 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
   }
 
   return {
-    heading: safeConstant('Account and access'),
-    description:
-      'Who this session is and what it is entitled to. No e-mail address, account id, session id, device id or IP address is collected here or anywhere else in this section — an identifier is not a diagnosis, and this is the one section of the pane where the subject is a person.',
+    ...accountBlockCopy('adminDiagAccountHeadingAccess', 'adminDiagAccountAccessDescription'),
     rows,
     findings,
   }
@@ -1641,98 +1702,94 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Server file allowance used'),
-      value:
+      ...accountRow(
+        'FileAllowanceUsed',
         state === 'unlimited'
           ? FILE_QUOTA_VALUE.unlimited
           : state === 'no-allowance'
             ? FILE_QUOTA_VALUE['no-allowance']
-            : safePercentBucket(fraction),
+            : plain(safePercentBucket(fraction)),
+      ),
       ...absentOr(state, 'informational'),
-      note: 'The share of this account’s uploaded-file allowance in use, as a bucket. A bucket rather than a figure because the bucket answers the question — is an upload about to be refused — and the exact size of one person’s files is not something a pasted report should carry.',
     }),
     diagnosticRow({
-      label: safeConstant('Server file allowance, whole MB'),
-      value: observed.fileUploadBytesLimit === -1 ? FILE_QUOTA_VALUE.unlimited : safeCount(limitMb),
+      ...accountRow(
+        'FileAllowance',
+        observed.fileUploadBytesLimit === -1 ? FILE_QUOTA_VALUE.unlimited : plain(safeCount(limitMb)),
+      ),
       ...absentOr(observed.fileUploadBytesLimit, 'informational'),
-      note: 'The EFFECTIVE allowance — what the files server would actually enforce on the next upload, which is not the same thing as what is stored. An absent FILE_UPLOAD_BYTES_LIMIT row was never an absent allowance: the token minter falls back to the plan default, and to unlimited where there is no live subscription, so a server that reported nothing here was withholding a figure it was about to apply. Rounded down, so 0 means under one megabyte rather than unset. -1 is the ONLY value the files server treats as unlimited and is printed as such; 0 is an allowance of nothing and refuses every upload, which is a different answer from no limit and is never merged with it. Where the figure came from is the next row, and it matters: the same number can be a decision somebody made or a default nobody has looked at.',
     }),
     diagnosticRow({
-      label: safeConstant('Where the file allowance comes from'),
       // The origin as RESOLVED, when it is one this build knows; the raw value
       // goes through the same closed tuple otherwise, so an unrecognised origin
       // still collapses to a constant instead of being printed.
-      value: safeEnum(allowanceOrigin ?? observed.fileAllowanceOrigin, FILE_ALLOWANCE_ORIGINS),
+      ...accountRow(
+        'AllowanceOrigin',
+        plain(safeEnum(allowanceOrigin ?? observed.fileAllowanceOrigin, FILE_ALLOWANCE_ORIGINS)),
+      ),
       ...absentOr(allowanceOrigin, 'informational'),
-      note: 'Whether the allowance above is a per-account setting, the subscription plan’s default, or the unlimited fallback for an account with no live subscription. A closed server enum, admitted rather than printed. It is reported because the figure alone cannot be audited: "set for this account" is a decision with an author, "the plan default" is a ceiling nobody chose, and only the first can be raised from Admin → Users without changing the plan. "not reported" here means the server does not send provenance — every build before the effective-allowance answer — and not that the allowance is unset.',
     }),
     diagnosticRow({
-      label: safeConstant('Server file bytes used, whole MB'),
-      value: safeCount(fileUsedMb),
+      ...accountRow('FileBytes', plain(safeCount(fileUsedMb))),
       ...absentOr(observed.fileUploadBytesUsed, 'informational'),
-      note: 'Uploaded file bytes for this account, rounded down to whole megabytes. Note content is not counted here, which is why a large vault with no attachments reads 0.',
     }),
     diagnosticRow({
-      label: safeConstant('Server item bytes used, whole MB'),
-      value:
+      ...accountRow(
+        'ItemBytes',
         observed.itemBytesUsed === undefined
           ? itemReading === undefined
-            ? safeCount(undefined)
+            ? plain(safeCount(undefined))
             : ITEM_USAGE_ABSENCE[itemReading]
-          : safeCount(itemMb),
+          : plain(safeCount(itemMb)),
+      ),
       ...absentOr(observed.itemBytesUsed, 'informational'),
-      note: 'The NOTES. Every synced item this account owns — notes, tags, editor state, keys — summed from the stored payload size of each one, rounded down to whole megabytes. For most accounts this is the larger half of their storage and the row above it is the smaller, which is why a pane that reported only uploaded files answered "0 MB" to an operator holding a full vault. Derived on the server from the item table itself rather than from any running total, so there is no counter to drift: a note that is created, edited or deleted changes the figure because the figure is recomputed from the items, and a deleted item is excluded twice over — its recorded size is zeroed on deletion AND deleted items are outside the sum. NOT counted here: revisions (note history lives in a different service with its own pruning) and uploaded files (the row above). 0 means under one megabyte, and an empty row is never a zero — the next row says which kind of empty it was.',
     }),
     diagnosticRow({
-      label: safeConstant('Item usage read'),
-      value: safeEnum(observed.itemUsageReading, ITEM_USAGE_READINGS),
+      ...accountRow('ItemUsageRead', plain(safeEnum(observed.itemUsageReading, ITEM_USAGE_READINGS))),
       ...absentOr(itemReading, 'informational'),
-      note: 'What happened when this client asked the server for the figure above, as a closed set. It is the row that keeps an empty item total honest: "not answered by this server build" is a deployment that predates the endpoint and will report the moment it is upgraded, "the read did not arrive" is a symptom worth chasing, and "not read by this caller" is a gap in this panel and not in the deployment. None of them is a zero, and none of them means the account is storing nothing.',
     }),
     diagnosticRow({
-      label: safeConstant('Item byte total completeness'),
-      value: safeState(observed.itemBytesComplete, 'every item measured', 'some items unmeasured'),
+      ...accountRow(
+        'ItemCompleteness',
+        wordedState(
+          observed.itemBytesComplete,
+          'adminDiagAccountValueEveryItemMeasured',
+          'adminDiagAccountValueSomeItemsUnmeasured',
+        ),
+      ),
       ...absentOr(observed.itemBytesComplete, 'informational'),
-      note: 'Whether the item figure covers every item this account holds. The stored size column is nullable — it was added by a migration over a table that already had rows — so an account can hold items whose size was never recorded, and a sum that silently skipped them would be a FLOOR printed as a total. A BOOLEAN rather than a count of unmeasured items, because how many items one person keeps is a fact about that person and the diagnosis needs only whether the figure is whole. The server heals this itself: there is an admin recalculation that rewrites the missing sizes from the items.',
     }),
     diagnosticRow({
-      label: safeConstant('Total account storage, whole MB'),
-      value: safeCount(totalMb),
+      ...accountRow('TotalStorage', plain(safeCount(totalMb))),
       ...absentOr(total, 'informational'),
-      note: 'Everything this ACCOUNT is storing on this server: the item payload plus the uploaded files, rounded down to whole megabytes. This is the one figure the Space block exists to answer and it is composed here rather than on the server, because its two halves are held by two different services and either can be missing while the other is perfect. Absent whenever the ITEM half is — a "total" that quietly contained only attachments would read as an answer and be wrong by most of the account. What it contains is the next row, and that row is not optional reading.',
     }),
     diagnosticRow({
-      label: safeConstant('What the total counts'),
-      value: safeEnum(total?.coverage, STORAGE_TOTAL_COVERAGE),
+      ...accountRow('TotalCoverage', plain(safeEnum(total?.coverage, STORAGE_TOTAL_COVERAGE))),
       ...absentOr(total?.coverage, 'informational'),
-      note: 'Which halves went into the total above, as a closed set. "items and files" is the complete answer. "items and no files" means the account holds no file at all, so the file half contributes nothing and the total is still complete — that is read from the file census and from a server that ANSWERED carrying no usage figure, never from a file read that merely failed. "items only" means the file total is NOT established and the figure is a floor; the file rows above say why, and nothing short of fixing that makes the total whole.',
     }),
     diagnosticRow({
-      label: safeConstant('Local usage, whole MB'),
-      value: safeCount(localUsedMb),
+      ...accountRow('LocalUsage', plain(safeCount(localUsedMb))),
       ...absentOr(observed.localUsageBytes, 'informational'),
-      note: 'What the BROWSER is storing for this origin on this machine, from the same storage estimate the Browser section reports a quota share from. A different number from the server total above and not comparable with it: it is one device’s cache of a vault that may be larger, it includes anything else this origin has written, and the browser rounds it for privacy. It is here because it is the only figure the user’s own soft cap below is about.',
     }),
     diagnosticRow({
-      label: safeConstant('Local usage soft cap'),
-      value: safeState(capSet, 'set', 'no cap'),
+      ...accountRow(
+        'SoftCap',
+        capSet === false ? worded('adminDiagAccountValueNoCap') : plain(safeState(capSet, 'set', 'no cap')),
+      ),
       ...absentOr(capSet, 'informational'),
-      note: 'The user’s OWN advisory cap on local storage (Preferences → Storage), where 0 means unlimited. It is not a quota and the browser does not know about it. The origin’s real quota and the eviction risk that comes with it are the Browser section’s, and are not restated here.',
     }),
     diagnosticRow({
-      label: safeConstant('Local usage against the soft cap'),
-      value:
+      ...accountRow(
+        'SoftCapComparison',
         capComparison === undefined
-          ? safeState(undefined, 'over the cap', 'within the cap')
+          ? plain(safeState(undefined, 'over the cap', 'within the cap'))
           : SOFT_CAP_VALUE[capComparison],
+      ),
       ...absentOr(capComparison, 'informational'),
-      note: 'ADVISORY, and informational even when it reads over: this cap NEVER blocks a save or a sync. It exists so a user who set a budget hears about it, and a row that gave it a tone would read as a fault and send someone looking for a failure that cannot happen. THREE answers, not two: a cap of zero is this preference’s default and means there is no cap, which is established by the cap alone and is said rather than left blank — that emptiness was the commonest reading on every deployment and it invited a hunt for a read that had not failed. "not reported" is now reserved for the one honest absence, a cap that IS set beside a local usage this browser would not report.',
     }),
     diagnosticRow({
-      label: safeConstant('Uploaded files in this account'),
-      value: safeEnum(observed.fileCensus, ACCOUNT_FILE_CENSUS),
+      ...accountRow('FileCensus', plain(safeEnum(observed.fileCensus, ACCOUNT_FILE_CENSUS))),
       ...absentOr(census, 'informational'),
-      note: 'A STATE, never a count, and read from this client’s own synced items rather than from any request. It is here because it is the EVIDENCE for the verdict on an absent usage figure: with no file in the account there is nothing for the server to have a figure about, and with files present a missing figure means the upload bookkeeping was lost. "not loaded" is its own answer on purpose — an item collection answers an empty list both for "none" and for "not read yet", and reading the second as the first is how a pane invents a fact. One known gap: the count is taken over DECRYPTED items, so a file whose key is missing is not counted and such an account reads "none" here.',
     }),
   ]
 
@@ -1815,9 +1872,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_SPACE_READ_FAILED'),
-        title: 'This account’s space figures were asked for and did not arrive',
-        detail:
-          'The rows above are empty because the read FAILED, not because this build does not look. No answer arrived at all — a request that never completed, or one the client re-threw — which is a different state from a server that answered carrying no figure, and that one is reported separately. These two numbers are per-account SETTINGS served by the auth service, so a read that will not produce them points at the session or at auth — not at the files service, which neither stores nor serves them. Do not read this as evidence about attachments: a deployment whose file transfers are completely broken reports these figures perfectly, and a deployment that cannot report them may transfer files without trouble. If attachments are the symptom, the files rows in the Database & internal comms section are the place, together with the finding there saying that nothing on that screen establishes an authorized transfer.',
+        ...accountFindingCopy('SpaceReadFailed'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForFailedSpaceRead(),
@@ -1833,9 +1888,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
       findings.push(
         diagnosticFinding({
           code: safeConstant('ACCOUNT_SPACE_USAGE_UNRECORDED'),
-          title: 'This account has files and the server reports no usage figure for them',
-          detail:
-            'The read completed and carried nothing, so the request path is fine; what is missing is the bookkeeping. FILE_UPLOAD_BYTES_USED is written by the auth worker on a successful upload, so an account holding files with no figure means those writes did not land — most often a worker that is not consuming its queue. Two facts are measured here and the third is not: that this account holds at least one file, and that the server answered carrying no figure. WHY it is missing — never written, or written and later lost — is not established by anything on this screen. Degraded rather than down: uploads are not refused by a missing figure, and the files themselves are unaffected. What it costs is the quota itself, which cannot be enforced or warned about from a total nobody is keeping.',
+          ...accountFindingCopy('UsageUnrecorded'),
           verdict: 'degraded',
           // DIRECT, and the two facts it is direct about are both measured here:
           // this account holds a file item, and the server's answer carried no
@@ -1851,9 +1904,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
       findings.push(
         diagnosticFinding({
           code: safeConstant('ACCOUNT_SPACE_NOTHING_TO_REPORT'),
-          title: 'There is no file usage to report for this account yet',
-          detail:
-            'The read completed and the server carried no figure, and this account holds no file — so there is nothing for it to have a figure about. FILE_UPLOAD_BYTES_USED comes into existence on the first successful upload and not before. This is the ordinary state of an account that has never uploaded anything, it is reported here only so the empty rows above are not mistaken for a failed read, and it is not a fault in the deployment, the session or the files lane.',
+          ...accountFindingCopy('NothingToReport'),
           verdict: 'informational',
           evidence: EVIDENCE_DIRECT,
           remedy: remedyForNothingToReport(),
@@ -1863,9 +1914,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
       findings.push(
         diagnosticFinding({
           code: safeConstant('ACCOUNT_SPACE_FIGURE_UNEXPLAINED'),
-          title: 'The server carried no space figure, and whether that is expected is not established',
-          detail:
-            'The read completed and carried nothing. Whether that is ordinary depends on whether this account has ever uploaded a file, and this client cannot say: its item collection has not finished loading, so an empty file list means "not read yet" rather than "none". Re-run these diagnostics once the app has finished loading and this resolves itself into one of the two answers. It is left undetermined rather than guessed because guessing the quiet one is how a real loss of upload bookkeeping would be reported as nothing at all.',
+          ...accountFindingCopy('FigureUnexplained'),
           verdict: 'undetermined',
           evidence: EVIDENCE_ABSENT,
           remedy: remedyForUnexplainedSpaceFigure(),
@@ -1893,9 +1942,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_SPACE_ALLOWANCE_UNREPORTED'),
-        title: 'This account’s usage is reported and its allowance is not',
-        detail:
-          'The read completed, carried a usage total and carried no allowance. That is a SERVER that does not derive the effective allowance — the per-account FILE_UPLOAD_BYTES_LIMIT row is legitimately absent on most accounts, and a server that reports only the row reports nothing. It is not a fault and nothing is refused by it: the upload-token minter still falls back to the plan default, and to unlimited where there is no live subscription, so uploads go through at a ceiling this client is simply not told. What it costs is the headroom verdict in the requirements block below, which has a usage total and nothing to measure it against and therefore stays undetermined. Nothing short of attempting an upload establishes the headroom in this state.',
+        ...accountFindingCopy('AllowanceUnreported'),
         verdict: 'undetermined',
         evidence: EVIDENCE_ABSENT,
         remedy: remedyForUnreportedAllowance(),
@@ -1912,9 +1959,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_SPACE_NOT_READ'),
-        title: 'This caller did not ask for this account’s own space figures',
-        detail:
-          'The rows above are empty because nothing asked, and that is said here rather than left to look like a quiet deployment with nothing stored. It is a gap in the CALLER, not in the deployment, and it is no longer the state the diagnostics tab is in: it reads both figures from the requesting session’s own subscription settings, which carry no account identifier in either direction. A model built without them — a test, or a future caller — reports this instead of a figure it never looked for. Treat the Space rows as unread, never as zero.',
+        ...accountFindingCopy('SpaceNotRead'),
         verdict: 'undetermined',
         evidence: EVIDENCE_ABSENT,
         remedy: remedyForUnaskedSpaceRead(),
@@ -1949,9 +1994,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_STORAGE_ENDPOINT_ABSENT'),
-        title: 'This server build does not report how much this account has stored',
-        detail:
-          'The item-usage request completed and the server answered that it has no such route. That is a DEPLOYMENT OLDER THAN THE FIGURE, not a fault in the one that is running: nothing is broken, nothing is refused, and sync, uploads and every other row on this screen are unaffected. What is missing is the answer to "how much is this account storing", which is most of what a storage report is for — the file rows above cover attachments only, so on this build an account whose storage is entirely notes reads as holding nothing at all. Upgrading the server fills it with no migration and no configuration: the total is computed from the item table on each request rather than from anything that has to be built up first, so the first read after the upgrade is already correct and already covers everything stored before it.',
+        ...accountFindingCopy('StorageEndpointAbsent'),
         verdict: 'undetermined',
         evidence: EVIDENCE_ABSENT,
         remedy: remedyForAbsentStorageEndpoint(),
@@ -1961,9 +2004,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_STORAGE_READ_FAILED'),
-        title: 'The stored-item total for this account could not be read',
-        detail:
-          'The rows above are empty because the read FAILED, not because this build does not look and not because the server lacks the route — a server that lacks it answers, and that answer is reported separately. No answer arrived at all: a request that never completed, or one this client re-threw. The figure is served by the SYNCING server on the session’s own credentials, so a read that will not produce it points at that service or at the session, and not at the files service, which neither stores nor serves it. Do not read this as evidence about the notes themselves: syncing can be entirely healthy while this one read fails, and a deployment whose syncing is broken has louder symptoms than an empty row here. Treat the total as unread, never as zero.',
+        ...accountFindingCopy('StorageReadFailed'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForFailedStorageRead(),
@@ -1973,9 +2014,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_STORAGE_NOT_READ'),
-        title: 'This caller did not ask how much this account has stored',
-        detail:
-          'The item rows above are empty because nothing asked, and that is said here rather than left to look like an account with nothing in it. It is a gap in the CALLER, not in the deployment: the diagnostics tab reads the figure from the requesting session’s own items, carrying no account identifier in either direction. A model built without it — a test, or a future caller — reports this instead of a figure it never looked for.',
+        ...accountFindingCopy('StorageNotRead'),
         verdict: 'undetermined',
         evidence: EVIDENCE_ABSENT,
         remedy: remedyForUnaskedStorageRead(),
@@ -1985,9 +2024,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_STORAGE_TOTAL_PARTIAL'),
-        title: 'The stored-item total is a floor: some of this account’s items carry no recorded size',
-        detail:
-          'The read completed and produced a figure, and the server also reported that some of this account’s items have no recorded payload size — the column is nullable and was added by a migration over a table that already had rows, so items written before it carry none. Those items are REAL STORAGE that the sum cannot see, so every figure derived from it, including the account total, is a lower bound rather than a measurement. Degraded rather than down: nothing is refused and no data is at risk, and the only thing that is wrong is the number. The server can re-derive the missing sizes from the items themselves — the admin quota recalculation for this account does it — after which this row reads "every item measured" and the total becomes exact.',
+        ...accountFindingCopy('StoragePartial'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForPartialStorageTotal(),
@@ -1996,9 +2033,7 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
   }
 
   return {
-    heading: safeConstant('Space'),
-    description:
-      'How much this ACCOUNT is storing and what room it has — the item payload, the uploaded files, and the total of the two — plus the browser’s own usage on this machine, which is a different number with a different failure: the server-side allowance refuses uploads, the local one evicts the local database. Every row here is a measurement; the verdict about whether an upload will succeed is one row, in the requirements block below.',
+    ...accountBlockCopy('adminDiagAccountHeadingSpace', 'adminDiagAccountSpaceDescription'),
     rows,
     findings,
   }
@@ -2007,9 +2042,6 @@ function buildSpaceBlock(observed: AccountObservations): DiagnosticBlock {
 /* -------------------------------------------------------------------------- */
 /* Block 3: what must be true for this user, right now                       */
 /* -------------------------------------------------------------------------- */
-
-const LIVE_SYNC_NOTE =
-  'The per-account Live sync switch (LIVE_SYNC_ENABLED), which an administrator can turn off for ONE account on a deployment that is otherwise perfect. Read from the admin feature-flags endpoint for the requesting session, as the EFFECTIVE value: the endpoint reports an unset flag as null and the server treats that as enabled, so an unset flag reads "enabled" here because that is what the server will do. The endpoint is admin-gated, so a non-admin session cannot read it and the row says so rather than claiming a fault; the fallback evidence then is the transport being refused with the LIVE_SYNC_DISABLED code, which is conclusive when it happens and silent when it does not. What breaks while it is off: note syncing for this account stays on HTTP. Invites, API RPC, collaboration and files are unaffected, which is what makes it so easy to misread as a broken deployment.'
 
 function buildRequirementsBlock(observed: AccountObservations, reading: AdminReading): DiagnosticBlock {
   const state = describeFileQuota(observed.fileUploadBytesUsed, observed.fileUploadBytesLimit)
@@ -2025,59 +2057,54 @@ function buildRequirementsBlock(observed: AccountObservations, reading: AdminRea
   const unconsumable = unconsumableOperationCount(observed.serverOperations)
 
   const rows: DiagnosticRow[] = [
-    readingRow({
-      label: safeConstant('A session the server accepts'),
-      reading: SESSION_READING[reading],
-      note: 'Not the same row as "Signed in" above, and the difference is the whole point: that one says this client HOLDS a session, this one says the server took it. A 401 proves it did not, and proves nothing about the role. A 403 proves it DID — the request authenticated and was then refused on authorization — so this row reads healthy on the same status the role row reads broken on. What breaks when this fails: every request, including every other section of this pane. One mechanism worth knowing here: an admin request can travel over the websocket API_RPC lane, whose session credential is captured once when the socket ticket is minted and never refreshed, so a session renewed since the socket connected can be refused there while plain HTTP still succeeds. The lane itself is the WebSocket section’s subject.',
-    }),
+    readingRow('SessionAccepted', SESSION_READING[reading]),
     diagnosticRow({
-      label: safeConstant('Room for a file upload'),
-      value: state === undefined ? safePresence(undefined) : FILE_QUOTA_VALUE[state],
+      ...accountRow('UploadRoom', state === undefined ? plain(safePresence(undefined)) : FILE_QUOTA_VALUE[state]),
       ...absentOr(state, exhausted ? 'broken' : state === 'nearly-full' ? 'degraded' : 'healthy'),
-      note: 'The one verdict about the figures in the Space block above. What breaks when this fails: the files server refuses new uploads for this account, with existing files still readable and note syncing entirely unaffected — so the symptom is attachments failing and nothing else, which is why it is so often chased on the transport first. An allowance of nothing ("no allowance granted") refuses every upload and is reported as broken rather than as an absent limit. AN UNREPORTED LIMIT IS STILL NOT AN ABSENT ALLOWANCE, and that is now answered rather than merely warned about: the server derives the EFFECTIVE allowance the token minter would apply — the plan default, or unlimited where there is no live subscription — so this row resolves on a deployment that has never written a limit setting, which used to be every one of them. It stays undetermined where the USAGE total is missing, because headroom cannot be derived from a ceiling alone, and where the server is too old to send an allowance at all; the Space block above says which of those it was. Nothing short of attempting an upload establishes the headroom in either state, and this row does not pretend otherwise.',
     }),
     diagnosticRow({
-      label: safeConstant('Live sync for this account'),
-      value:
+      ...accountRow(
+        'LiveSync',
         liveSyncFlag !== undefined
-          ? safeState(liveSyncFlag, 'enabled', 'disabled')
+          ? plain(safeState(liveSyncFlag, 'enabled', 'disabled'))
           : liveSyncRefused
-            ? safeConstant('disabled (refused on the sync lane)')
+            ? worded('adminDiagAccountValueLiveSyncRefused')
             : ACCOUNT_FLAG_ABSENCE[flagReading],
+      ),
       verdict:
         liveSyncFlag === true ? 'healthy' : liveSyncFlag === false || liveSyncRefused ? 'broken' : 'undetermined',
       evidence: liveSyncFlag !== undefined || liveSyncRefused ? EVIDENCE_DIRECT : EVIDENCE_ABSENT,
-      note: LIVE_SYNC_NOTE,
     }),
     diagnosticRow({
-      label: safeConstant('Collaboration permitted for this account'),
-      value:
+      ...accountRow(
+        'Collaboration',
         observed.collaborationEnabledForAccount === undefined
           ? ACCOUNT_FLAG_ABSENCE[flagReading]
-          : safeState(observed.collaborationEnabledForAccount, 'enabled', 'disabled'),
+          : plain(safeState(observed.collaborationEnabledForAccount, 'enabled', 'disabled')),
+      ),
       ...absentOr(
         observed.collaborationEnabledForAccount,
         observed.collaborationEnabledForAccount === true ? 'healthy' : 'broken',
       ),
-      note: 'The per-account COLLABORATION_ENABLED switch, read from the admin feature-flags endpoint for the requesting session. What breaks while it is off: shared vaults and collaborative editing are refused for this account alone. It is a DIFFERENT fact from the client-side entitlement row below — one is the server permitting it, the other is this client offering it — and either alone is enough to make collaboration not work. The value is EFFECTIVE rather than raw: the endpoint reports an unset flag as null and the server treats that as enabled, so an unset flag reads "enabled" here because that is what the server will do. Empty means the read did not happen or did not land, and the wording says which — most often that the endpoint is admin-gated and this session is not an admin, which is not a fault.',
     }),
     diagnosticRow({
-      label: safeConstant('Shared vaults offered by this client'),
-      value: safeState(observed.entitledToSharedVaults, 'entitled', 'not entitled'),
+      ...accountRow(
+        'SharedVaults',
+        wordedState(
+          observed.entitledToSharedVaults,
+          'adminDiagAccountValueEntitled',
+          'adminDiagAccountValueNotEntitled',
+        ),
+      ),
       ...absentOr(observed.entitledToSharedVaults, 'informational'),
-      note: 'The gate THIS CLIENT applies before it offers shared vaults at all, read directly. Informational on purpose: on this single-tier fork a great many perfectly healthy accounts are not entitled, and a tone here would raise an alarm for all of them. What it costs when it reads "not entitled": the shared-vault and collaboration surfaces are not offered in this client, whatever the deployment permits.',
     }),
     diagnosticRow({
-      label: safeConstant('Operations this client cannot consume'),
-      value: safeCount(unconsumable),
+      ...accountRow('Unconsumable', plain(safeCount(unconsumable))),
       ...absentOr(unconsumable, unconsumable !== undefined && unconsumable > 0 ? 'degraded' : 'healthy'),
-      note: 'Advertised operations this client build has no handler for, counted and never named — an operation this build does not recognise is outside every closed set it owns, so its name is a string of unknown content. What breaks when this is non-zero: nothing on the server can help, and historically it was worse than one missing feature — an unrecognised operation in a handshake used to drop sync, collaboration, RPC and invites to HTTP together. Which operations were in fact NEGOTIATED is the WebSocket section’s table and is not restated here.',
     }),
     diagnosticRow({
-      label: safeConstant('Server sync protocol version'),
-      value: safeCount(observed.protocolVersion),
+      ...accountRow('ProtocolVersion', plain(safeCount(observed.protocolVersion))),
       ...absentOr(observed.protocolVersion, 'informational'),
-      note: 'Context for the row above, and nothing more. A version this client does not expect does not by itself break anything; the count of operations it cannot consume is the fact with a consequence.',
     }),
   ]
 
@@ -2087,9 +2114,7 @@ function buildRequirementsBlock(observed: AccountObservations, reading: AdminRea
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_SIGNED_OUT'),
-        title: 'There is no account session in this client',
-        detail:
-          'Nothing syncs, no file can be reached, and every server-sourced section of this pane is empty because the request was never made. Read the rest of this pane with that in mind: their verdicts describe an absent session, not a broken deployment.',
+        ...accountFindingCopy('SignedOut'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForSignedOut(),
@@ -2101,12 +2126,7 @@ function buildRequirementsBlock(observed: AccountObservations, reading: AdminRea
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_FILE_QUOTA_NEARLY_FULL'),
-        title: exhausted
-          ? 'This account has no room left for file uploads'
-          : 'This account is close to its file allowance',
-        detail: exhausted
-          ? 'Uploads are refused at the server for this account. Nothing already uploaded is at risk and note syncing is untouched, so the only symptom is that attachments fail — which is routinely diagnosed as a transport fault because every other row on every other screen reads healthy.'
-          : 'There is still room, so nothing is failing yet. This finding exists to arrive BEFORE the first refused upload rather than after it, which is the only time the fix is cheap.',
+        ...accountFindingCopy(exhausted ? 'QuotaExhausted' : 'QuotaNear'),
         verdict: exhausted ? 'broken' : 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForFileQuota(exhausted),
@@ -2118,9 +2138,7 @@ function buildRequirementsBlock(observed: AccountObservations, reading: AdminRea
     findings.push(
       diagnosticFinding({
         code: safeConstant('ACCOUNT_LIVE_SYNC_DISABLED'),
-        title: 'Live sync is turned off for this account',
-        detail:
-          'This is not a misconfiguration and not a fault: an administrator turned this account’s Live sync switch off, so note syncing for this ONE account stays on HTTP while invites, API RPC, collaboration and files keep using the socket. Turn it back on from Admin → Users → Live sync (LIVE_SYNC_ENABLED) for this account; it is a per-account setting and applies immediately, with no restart. No remedy chip is attached on purpose — none of the available efforts describes a per-account switch, and a chip reading "Config + restart" or "Not fixable here" would both be wrong.',
+        ...accountFindingCopy('LiveSyncDisabled'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
       }),
@@ -2131,9 +2149,7 @@ function buildRequirementsBlock(observed: AccountObservations, reading: AdminRea
     findings.push(
       diagnosticFinding({
         code: safeConstant('CLIENT_GAP'),
-        title: 'The server advertises operations this client build cannot consume',
-        detail:
-          'The two lists disagree in the direction only a client release can close. The operations themselves are counted rather than named: this build has no handler for them, which means it has no closed set they belong to and no way to vouch for what their names contain.',
+        ...accountFindingCopy('ClientGap'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForClientGap(['the operations counted in the row above']),
@@ -2142,9 +2158,7 @@ function buildRequirementsBlock(observed: AccountObservations, reading: AdminRea
   }
 
   return {
-    heading: safeConstant('General requirements to be working'),
-    description:
-      'What must be true for THIS user, on THIS machine, right now — and for each row, what breaks when it is false. A row that cannot name a consequence does not belong here, which is why the deployment’s own preconditions are not repeated: those are the Environment and WebSocket sections’, and an operator cannot act on them from an account screen.',
+    ...accountBlockCopy('adminDiagAccountHeadingRequirements', 'adminDiagAccountRequirementsDescription'),
     rows,
     findings,
   }
