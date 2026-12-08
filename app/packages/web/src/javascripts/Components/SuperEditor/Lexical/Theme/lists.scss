@@ -140,10 +140,14 @@
  *   ellipsized line the date used to be cut off with the text; on its own line
  *   it is always visible, collapsed or expanded. It is a full-width float that
  *   clears the line, so it is not on the text's line either and the end of the
- *   text stays a caret position. The item's badges (pinned, priority,
- *   personal ticks) share that subline after the date, so a row with badges
- *   and no date gets a badges-only subline. A row with NEITHER keeps the
- *   floated, icon-only shell (or none while collapsed): no empty subline.
+ *   text stays a caret position. A row WITHOUT a due date keeps the floated,
+ *   icon-only shell (or none while collapsed): no empty subline.
+ * - The item's badges (pinned, priority, personal ticks) are icons only, at
+ *   the inline end of the text's FIRST line, collapsed or expanded. They are
+ *   absolutely positioned in the row's end padding, which grows to fit them:
+ *   the text ellipsizes before them, and they are never inline content, so
+ *   they cannot become the non-editable box at the line end that sends a touch
+ *   caret to the next row. A tap on them acts like a tap on the date.
  * Mouse and trackpad layouts are untouched. */
 @media (hover: none) and (pointer: coarse) {
   [contenteditable='true'] .Lexical__listItemChecked:not(.Lexical__nestedListItem),
@@ -163,11 +167,16 @@
       overflow: hidden;
       text-overflow: ellipsis;
 
-      > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]), > .checklist-item-indicators)) {
+      > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]))) {
         display: none;
       }
+      /* No date, but badges: the shell has no box of its own, yet its badges
+       * (positioned against the row) still show. */
+      > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]))):has(> .checklist-item-indicators) {
+        display: contents;
+      }
       /* The caret is elsewhere, so the controls are invisible anyway; without
-       * their reserved box the subline is only as tall as its text. */
+       * their reserved box the subline is only as tall as the date. */
       > .checklist-due-shell > .checklist-due-controls {
         display: none;
       }
@@ -179,21 +188,20 @@
     }
   }
 
-  /* The subline, read-only notes included: the due date, then the item's
-   * badges (pinned, priority, personal ticks), then the controls. It is a
-   * full-width float that clears the text rather than a block: text decoration
-   * propagates into in-flow blocks, so a block would strike the date through on
-   * a completed row, and a float (like the inline-flex shell on desktop) is
-   * exempt. It is ONE line: when space runs short the date ellipsizes first,
-   * then the line clips. Only an open schedule panel may wrap it, or the panel
-   * would be clipped. */
+  /* The due-date subline, read-only notes included. It is a full-width float
+   * that clears the text rather than a block: text decoration propagates into
+   * in-flow blocks, so a block would strike the date through on a completed
+   * row, and a float (like the inline-flex shell on desktop) is exempt. It is
+   * ONE line: the date ellipsizes rather than wraps, and the controls stay
+   * last. Only an open schedule panel may wrap it, or the panel would be
+   * clipped. */
   .Lexical__listItemChecked:not(.Lexical__nestedListItem),
   .Lexical__listItemUnchecked:not(.Lexical__nestedListItem) {
-    &:has(> .checklist-due-shell > :is(.checklist-due-label:not([hidden]), .checklist-item-indicators)) {
+    &:has(> .checklist-due-shell > .checklist-due-label:not([hidden])) {
       display: flow-root;
     }
 
-    > .checklist-due-shell:has(> .checklist-due-label:not([hidden]), > .checklist-item-indicators) {
+    > .checklist-due-shell:has(> .checklist-due-label:not([hidden])) {
       display: flex;
       float: inline-start;
       clear: both;
@@ -209,26 +217,68 @@
       }
 
       > .checklist-due-label {
-        order: 0;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
-      > .checklist-item-indicators {
-        order: 1;
-        flex-shrink: 0;
-        gap: 0.2rem;
-      }
-
-      > .checklist-item-indicators > .checklist-item-badge {
-        padding: 0 0.2rem;
-        line-height: 0.875rem;
-      }
-
       > .checklist-due-controls {
-        order: 2;
         flex-shrink: 0;
+      }
+    }
+
+    /* Badges as icons on the text's first line. The end padding grows by each
+     * icon's slot (pin, flag, ticks + count) so the text stops short of them. */
+    --srn-badge-pin: 0px;
+    --srn-badge-flag: 0px;
+    --srn-badge-ticks: 0px;
+    &:has(> .checklist-due-shell > .checklist-item-indicators) {
+      padding-inline-end: max(
+        calc(var(--checkbox-size) + 0.5rem),
+        calc(var(--srn-badge-pin) + var(--srn-badge-flag) + var(--srn-badge-ticks) + 0.375rem)
+      );
+    }
+    &:has(> .checklist-due-shell > .checklist-item-indicators > .checklist-item-badge--pin) {
+      --srn-badge-pin: 1.125rem;
+    }
+    &:has(
+      > .checklist-due-shell > .checklist-item-indicators > :is(.checklist-item-badge--high, .checklist-item-badge--low)
+    ) {
+      --srn-badge-flag: 1.125rem;
+    }
+    &:has(> .checklist-due-shell > .checklist-item-indicators > .checklist-item-badge--personal) {
+      --srn-badge-ticks: 2.25rem;
+    }
+
+    > .checklist-due-shell > .checklist-item-indicators {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0.125rem;
+      height: var(--line-height);
+      gap: 0.125rem;
+      white-space: nowrap;
+    }
+
+    > .checklist-due-shell > .checklist-item-indicators > .checklist-item-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.0625rem;
+      min-width: 1rem;
+      padding: 0;
+      border: 0;
+      font-size: 0.75rem;
+      line-height: 1rem;
+
+      > .checklist-item-badge-text {
+        display: none;
+      }
+      > .checklist-item-badge-icon {
+        display: inline-flex;
+      }
+      &[data-checklist-badge-count]::after {
+        content: attr(data-checklist-badge-count);
+        font-variant-numeric: tabular-nums;
       }
     }
   }
@@ -560,6 +610,23 @@ $sn-list-depth-list: '.ContentEditable__root :is(ol, ul):not(.Lexical__nestedLis
   line-height: 1rem;
   white-space: nowrap;
   color: var(--sn-stylekit-passive-color-1);
+}
+/* Touch screens show the icon instead of the words (see the touch block). */
+.checklist-item-badge-icon {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.checklist-item-badge-icon > svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.checklist-item-badge-icon--flag::before {
+  content: '⚑';
+  line-height: 1;
 }
 .checklist-item-badge--high {
   color: var(--sn-stylekit-danger-color);
