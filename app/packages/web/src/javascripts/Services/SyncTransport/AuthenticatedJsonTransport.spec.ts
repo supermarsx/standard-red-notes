@@ -1,6 +1,10 @@
 /** @jest-environment node */
 jest.mock('./syncTransport.worker', () => ({ __esModule: true, default: jest.fn() }))
 jest.mock('./syncTransport.sharedworker', () => ({ __esModule: true, default: '/test-shared-worker.js' }))
+// The storage-health toast pulls in i18n -> ui-services -> the browser snjs
+// bundle, which needs `self` and cannot load under the node environment.
+// This suite never reports storage health, so a stub keeps it out.
+jest.mock('@/Utils/LocalStorageHealth', () => ({ reportLocalStorageHealth: jest.fn() }))
 import { ApiVersion, HttpService } from '@standardnotes/api'
 import { Session, SessionToken } from '@standardnotes/domain-core'
 import { Environment } from '@standardnotes/models'

@@ -21,6 +21,7 @@ import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import { $createTableOfContentsNode, TableOfContentsNode } from '../../Lexical/Nodes/TableOfContentsNode'
 import ToolbarPlugin from './ToolbarPlugin'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Hooks/useMediaQuery', () => ({
   useMediaQuery: () => false,
@@ -31,6 +32,11 @@ jest.mock('@/Components/Panes/ResponsivePaneProvider', () => ({
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 jest.setTimeout(30000)
+// The ribbon's tab labels are translated; an uninitialised i18next renders raw keys.
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 let docked = true
 const fakeApp = {
   getPreference: (key: string, fallback: unknown) => {

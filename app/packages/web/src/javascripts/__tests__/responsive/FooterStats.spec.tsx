@@ -22,8 +22,16 @@ import { createRoot, Root } from 'react-dom/client'
 import NoteStats from '@/Components/Footer/NoteStats'
 import ConnectionStatusIndicator from '@/Components/Footer/ConnectionStatus'
 import { setViewport, TARGET_WIDTHS } from '@/TestUtils/viewport'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+// The chips render translated labels; without an initialised i18next they
+// would render raw keys ("wordCount") instead of the US English copy.
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 type ActiveControllerObserver = (controller: unknown) => void
 
@@ -137,7 +145,8 @@ describe('NoteStats chip class contract', () => {
       // Wide variant: full compact line, shown at lg+ (class contract).
       expect(wide).toBeDefined()
       expect(wide?.className).toContain('hidden')
-      expect(wide?.textContent).toMatch(/chars/)
+      expect(wide?.textContent).toMatch(/\bcharacters\b/)
+      expect(wide?.textContent).toMatch(/\bLines: 2\b/)
     })
   })
 
