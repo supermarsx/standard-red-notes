@@ -4,9 +4,10 @@
  * trivially unit-testable and shared by the pure grid view.
  *
  * Each symbol's `name` doubles as the button aria-label/title AND a search
- * target; optional `keywords` widen the match. Category names are literal
- * English strings rendered directly (not routed through i18n) — matching the
- * repo convention for new v1 strings, keeping the new-key surface tiny.
+ * target; optional `keywords` widen the match. Symbol names stay English (they
+ * are also what the English search keywords match). Category names are stable
+ * ids as well as English captions: the dialog translates the caption through
+ * `editor:symbolCategory_<lower-cased name>`.
  *
  * `filterSymbols` mirrors `filterBlockCatalog`/`groupBlockCatalogByCategory` in
  * blockCatalog.ts: filter by name/keywords/char, then drop empty categories.

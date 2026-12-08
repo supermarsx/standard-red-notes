@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useCallback, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Excalidraw } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import { $getNodeByKey, NodeKey } from 'lexical'
@@ -14,6 +15,7 @@ export default function ExcalidrawComponent({
   nodeKey: NodeKey
 }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation('editor')
   const [expanded, setExpanded] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -46,9 +48,14 @@ export default function ExcalidrawComponent({
       data-super-widget-layout="canvas"
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Drawing</span>
-        <button className="hover:bg-contrast rounded px-2 py-0.5" type="button" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? 'Collapse' : 'Expand'}
+        <span className="font-semibold">{t('blockDrawing')}</span>
+        <button
+          className="hover:bg-contrast rounded px-2 py-0.5"
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? t('excalidrawCollapse') : t('excalidrawExpand')}
         </button>
       </div>
       <div style={{ height: expanded ? 640 : 420 }}>

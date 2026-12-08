@@ -14,7 +14,7 @@ import {
   TextNode,
 } from 'lexical'
 import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import { registerLocalMultiCursor } from './localMultiCursor'
 
 /**
@@ -201,14 +201,13 @@ function $replaceAllOccurrences(term: string, replacement: string): number {
 
 export default function MultiCursorPlugin({ enabled = false }: { enabled?: boolean } = {}): null {
   const [editor] = useLexicalComposerContext()
-  const { i18n } = useTranslation('settings')
   useEffect(() => {
     if (enabled) {
       return registerLocalMultiCursor(editor, (count) =>
         i18n.t(count === 1 ? 'settings:localCursorStatus' : 'settings:localCursorStatusMultiple', { count }),
       )
     }
-  }, [editor, enabled, i18n])
+  }, [editor, enabled])
 
   useEffect(() => {
     return mergeRegister(
@@ -254,7 +253,10 @@ export default function MultiCursorPlugin({ enabled = false }: { enabled?: boole
             }
             event.preventDefault()
 
-            const replacement = window.prompt(`Replace all ${occurrenceCount} occurrence(s) of "${term}" with:`, term)
+            const replacement = window.prompt(
+              i18n.t('editor:multiCursorReplaceAllPrompt', { count: occurrenceCount, term }),
+              term,
+            )
             if (replacement === null) {
               return true
             }

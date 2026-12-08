@@ -46,7 +46,10 @@ import { $getNearestNodeOfType } from '@lexical/utils'
 import { $isListNode, ListNode } from '@lexical/list'
 
 export interface ListStylePreset {
+  /** English label; shown as written when there is no `labelKey` (numeral patterns such as `1, 2, 3`). */
   label: string
+  /** `editor` namespace key for a label made of words, translated where it is shown. */
+  labelKey?: string
   /** Stable style key persisted on the node + used to build the CSS class. */
   value: string
   /**
@@ -63,19 +66,19 @@ export interface ListStylePreset {
  * everything else is a custom glyph drawn by the matching CSS class.
  */
 export const BULLET_STYLES: ReadonlyArray<ListStylePreset> = [
-  { label: 'Disc', value: 'disc', listStyleType: 'disc', preview: '•' },
-  { label: 'Circle', value: 'circle', listStyleType: 'circle', preview: '◦' },
-  { label: 'Square', value: 'square', listStyleType: 'square', preview: '▪' },
-  { label: 'Dash', value: 'dash', listStyleType: null, preview: '–' },
-  { label: 'Arrow', value: 'arrow', listStyleType: null, preview: '▸' },
-  { label: 'Alt arrow', value: 'arrow-alt', listStyleType: null, preview: '→' },
-  { label: 'Triangle', value: 'triangle', listStyleType: null, preview: '‣' },
-  { label: 'Diamond', value: 'diamond', listStyleType: null, preview: '◆' },
-  { label: 'Star', value: 'star', listStyleType: null, preview: '★' },
-  { label: 'Chevron', value: 'chevron', listStyleType: null, preview: '»' },
-  { label: 'Tickbox', value: 'tickbox', listStyleType: null, preview: '☐' },
-  { label: 'Cross', value: 'cross', listStyleType: null, preview: '✗' },
-  { label: 'None', value: 'none', listStyleType: 'none', preview: '—' },
+  { label: 'Disc', value: 'disc', labelKey: 'listMarker_disc', listStyleType: 'disc', preview: '•' },
+  { label: 'Circle', value: 'circle', labelKey: 'listMarker_circle', listStyleType: 'circle', preview: '◦' },
+  { label: 'Square', value: 'square', labelKey: 'listMarker_square', listStyleType: 'square', preview: '▪' },
+  { label: 'Dash', value: 'dash', labelKey: 'listMarker_dash', listStyleType: null, preview: '–' },
+  { label: 'Arrow', value: 'arrow', labelKey: 'listMarker_arrow', listStyleType: null, preview: '▸' },
+  { label: 'Alt arrow', value: 'arrow-alt', labelKey: 'listMarker_arrow-alt', listStyleType: null, preview: '→' },
+  { label: 'Triangle', value: 'triangle', labelKey: 'listMarker_triangle', listStyleType: null, preview: '‣' },
+  { label: 'Diamond', value: 'diamond', labelKey: 'listMarker_diamond', listStyleType: null, preview: '◆' },
+  { label: 'Star', value: 'star', labelKey: 'listMarker_star', listStyleType: null, preview: '★' },
+  { label: 'Chevron', value: 'chevron', labelKey: 'listMarker_chevron', listStyleType: null, preview: '»' },
+  { label: 'Tickbox', value: 'tickbox', labelKey: 'listMarker_tickbox', listStyleType: null, preview: '☐' },
+  { label: 'Cross', value: 'cross', labelKey: 'listMarker_cross', listStyleType: null, preview: '✗' },
+  { label: 'None', value: 'none', labelKey: 'listMarker_none', listStyleType: 'none', preview: '—' },
 ]
 
 /**
@@ -90,8 +93,13 @@ export const NUMBER_STYLES: ReadonlyArray<ListStylePreset> = [
   { label: 'I, II, III', value: 'upper-roman', listStyleType: 'upper-roman', preview: 'I.' },
   { label: 'a) b) c)', value: 'lower-alpha-paren', listStyleType: null, preview: 'a)' },
   { label: '1) 2) 3)', value: 'decimal-paren', listStyleType: null, preview: '1)' },
-  { label: '1.1.1 (legal)', value: 'legal', listStyleType: null, preview: '1.1' },
+  { label: '1.1.1 (legal)', value: 'legal', labelKey: 'listMarker_legal', listStyleType: null, preview: '1.1' },
 ]
+
+/** The preset's label in the reader's language. Takes `t` so this module stays free of React. */
+export const listStylePresetLabel = (preset: ListStylePreset, t: (key: string) => string): string => {
+  return preset.labelKey ? t(preset.labelKey) : preset.label
+}
 
 /** Every preset keyed by its stable `value`, for fast lookups when applying. */
 const PRESET_BY_VALUE: ReadonlyMap<string, ListStylePreset> = new Map(

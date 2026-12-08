@@ -51,6 +51,7 @@ export default function SymbolPickerDialog(_props: SymbolPickerDialogProps) {
         search: t('searchSymbols'),
         recents: t('recentSymbols'),
         noResults: t('noSymbolsFound'),
+        category: (name) => t(`symbolCategory_${name.toLowerCase()}`, { defaultValue: name }),
       }}
     />
   )

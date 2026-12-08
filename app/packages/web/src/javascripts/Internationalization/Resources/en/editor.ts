@@ -42,6 +42,7 @@ import canvasEditor from './canvasEditor'
 import ganttChart from './ganttChart'
 import tableFilter from './tableFilter'
 import tableCellMenu from './tableCellMenu'
+import superEditorSurfaces from './superEditorSurfaces'
 
 const editor = {
   linkEditorText: 'Link text',
@@ -86,6 +87,7 @@ const editor = {
   ...ganttChart,
   ...tableFilter,
   ...tableCellMenu,
+  ...superEditorSurfaces,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
   trackedChangesClose: 'Close tracked changes',

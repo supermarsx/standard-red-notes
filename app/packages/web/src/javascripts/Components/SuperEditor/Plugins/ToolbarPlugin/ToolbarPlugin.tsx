@@ -279,6 +279,7 @@ import {
 import {
   BULLET_STYLES,
   NUMBER_STYLES,
+  listStylePresetLabel,
   $setListStyle,
   $setCustomListStyle,
   $getCustomListGlyph,
@@ -480,17 +481,25 @@ const ToolbarMenuItem = ({ name, iconName, active, onClick, ...props }: ToolbarM
  * A single marker preset cell in the bullet/number split-button dropdowns:
  * a glyph preview over its label, styled like the other toolbar swatches.
  */
-const ListMarkerSwatch = ({ preset, onClick }: { preset: ListStylePreset; onClick: () => void }) => (
+const ListMarkerSwatch = ({
+  preset,
+  label,
+  onClick,
+}: {
+  preset: ListStylePreset
+  label: string
+  onClick: () => void
+}) => (
   <button
     type="button"
-    title={preset.label}
+    title={label}
     className="border-border hover:bg-contrast flex flex-col items-center gap-0.5 rounded border px-1 py-1.5"
     onClick={onClick}
     onMouseDown={(e) => e.preventDefault()}
   >
     <span className="text-base leading-none">{preset.preview}</span>
     <span className="text-passive-1 max-w-full overflow-hidden text-[0.65rem] leading-none text-ellipsis whitespace-nowrap">
-      {preset.label}
+      {label}
     </span>
   </button>
 )
@@ -4301,7 +4310,7 @@ const ToolbarPlugin = ({
                             ? [
                                 {
                                   key: 'images',
-                                  caption: 'Images',
+                                  caption: t('insertSectionImages'),
                                   fullHeight: true,
                                   rows: [
                                     [
@@ -5653,26 +5662,26 @@ const ToolbarPlugin = ({
       >
         <Menu a11yLabel={t('sortAndDeduplicateLines')} className="!px-0" onClick={() => setIsSortMenuOpen(false)}>
           <div className="text-passive-0 px-3 py-1 text-xs font-semibold uppercase">{t('sortLines')}</div>
-          {LINE_SORT_MODES.map(({ mode, label }) => (
+          {LINE_SORT_MODES.map(({ mode, label, labelKey }) => (
             <MenuItem
               key={mode}
               className="hover:bg-contrast overflow-hidden md:py-2"
               onClick={() => transformLines(mode)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className="overflow-hidden text-ellipsis whitespace-nowrap">{label}</span>
+              <span className="overflow-hidden text-ellipsis whitespace-nowrap">{labelKey ? t(labelKey) : label}</span>
             </MenuItem>
           ))}
           <MenuItemSeparator />
           <div className="text-passive-0 px-3 py-1 text-xs font-semibold uppercase">{t('deduplicate')}</div>
-          {LINE_DEDUPE_MODES.map(({ mode, label }) => (
+          {LINE_DEDUPE_MODES.map(({ mode, labelKey }) => (
             <MenuItem
               key={mode}
               className="hover:bg-contrast overflow-hidden md:py-2"
               onClick={() => transformLines(mode)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className="overflow-hidden text-ellipsis whitespace-nowrap">{label}</span>
+              <span className="overflow-hidden text-ellipsis whitespace-nowrap">{t(labelKey)}</span>
             </MenuItem>
           ))}
           <MenuItemSeparator />
@@ -6112,7 +6121,7 @@ const ToolbarPlugin = ({
                 className="border-border hover:bg-contrast rounded border px-2 py-0.5 text-xs"
                 onClick={() => applyListStyle(preset.value)}
               >
-                {preset.label}
+                {listStylePresetLabel(preset, t)}
               </button>
             ))}
           </div>
@@ -6125,7 +6134,7 @@ const ToolbarPlugin = ({
                 className="border-border hover:bg-contrast rounded border px-2 py-0.5 text-xs"
                 onClick={() => applyListStyle(preset.value)}
               >
-                {preset.label}
+                {listStylePresetLabel(preset, t)}
               </button>
             ))}
           </div>
@@ -6153,6 +6162,7 @@ const ToolbarPlugin = ({
             <ListMarkerSwatch
               key={preset.value}
               preset={preset}
+              label={listStylePresetLabel(preset, t)}
               onClick={() => {
                 applyListStyleEnsuring('bullet', preset.value)
                 setIsBulletStyleMenuOpen(false)
@@ -6213,6 +6223,7 @@ const ToolbarPlugin = ({
             <ListMarkerSwatch
               key={preset.value}
               preset={preset}
+              label={listStylePresetLabel(preset, t)}
               onClick={() => {
                 applyListStyleEnsuring('number', preset.value)
                 setIsNumberStyleMenuOpen(false)
@@ -6276,14 +6287,14 @@ const ToolbarPlugin = ({
                   <optgroup label={t('bulleted')}>
                     {BULLET_STYLES.map((preset) => (
                       <option key={preset.value} value={preset.value}>
-                        {preset.preview} {preset.label}
+                        {preset.preview} {listStylePresetLabel(preset, t)}
                       </option>
                     ))}
                   </optgroup>
                   <optgroup label={t('numbered')}>
                     {NUMBER_STYLES.map((preset) => (
                       <option key={preset.value} value={preset.value}>
-                        {preset.preview} {preset.label}
+                        {preset.preview} {listStylePresetLabel(preset, t)}
                       </option>
                     ))}
                   </optgroup>

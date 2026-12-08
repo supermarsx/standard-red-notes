@@ -17,6 +17,8 @@ export type SymbolPickerLabels = {
   recents: string
   /** Shown when a query matches nothing. */
   noResults: string
+  /** The caption for a category, given its catalog name; the name itself when absent. */
+  category?: (name: string) => string
 }
 
 export type SymbolPickerGridProps = {
@@ -92,7 +94,7 @@ export default function SymbolPickerGrid({
         {hasResults ? (
           categories.map((category) => (
             <div key={category.name} data-testid={`symbol-category-${category.name}`}>
-              <CategoryCaption>{category.name}</CategoryCaption>
+              <CategoryCaption>{labels.category ? labels.category(category.name) : category.name}</CategoryCaption>
               <div className="grid grid-cols-8 gap-1">
                 {category.symbols.map((symbol) => (
                   <SymbolButton
