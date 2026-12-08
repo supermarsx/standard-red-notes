@@ -140,8 +140,10 @@
  *   ellipsized line the date used to be cut off with the text; on its own line
  *   it is always visible, collapsed or expanded. It is a full-width float that
  *   clears the line, so it is not on the text's line either and the end of the
- *   text stays a caret position. A row WITHOUT a due date keeps the floated,
- *   icon-only shell (or none while collapsed): no empty subline.
+ *   text stays a caret position. The item's badges (pinned, priority,
+ *   personal ticks) share that subline after the date, so a row with badges
+ *   and no date gets a badges-only subline. A row with NEITHER keeps the
+ *   floated, icon-only shell (or none while collapsed): no empty subline.
  * Mouse and trackpad layouts are untouched. */
 @media (hover: none) and (pointer: coarse) {
   [contenteditable='true'] .Lexical__listItemChecked:not(.Lexical__nestedListItem),
@@ -161,11 +163,11 @@
       overflow: hidden;
       text-overflow: ellipsis;
 
-      > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]))) {
+      > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]), > .checklist-item-indicators)) {
         display: none;
       }
       /* The caret is elsewhere, so the controls are invisible anyway; without
-       * their reserved box the subline is only as tall as the date. */
+       * their reserved box the subline is only as tall as its text. */
       > .checklist-due-shell > .checklist-due-controls {
         display: none;
       }
@@ -177,17 +179,21 @@
     }
   }
 
-  /* The due-date subline, read-only notes included. It is a full-width float
-   * that clears the text rather than a block: text decoration propagates into
-   * in-flow blocks, so a block would strike the date through on a completed
-   * row, and a float (like the inline-flex shell on desktop) is exempt. */
+  /* The subline, read-only notes included: the due date, then the item's
+   * badges (pinned, priority, personal ticks), then the controls. It is a
+   * full-width float that clears the text rather than a block: text decoration
+   * propagates into in-flow blocks, so a block would strike the date through on
+   * a completed row, and a float (like the inline-flex shell on desktop) is
+   * exempt. It is ONE line: when space runs short the date ellipsizes first,
+   * then the line clips. Only an open schedule panel may wrap it, or the panel
+   * would be clipped. */
   .Lexical__listItemChecked:not(.Lexical__nestedListItem),
   .Lexical__listItemUnchecked:not(.Lexical__nestedListItem) {
-    &:has(> .checklist-due-shell > .checklist-due-label:not([hidden])) {
+    &:has(> .checklist-due-shell > :is(.checklist-due-label:not([hidden]), .checklist-item-indicators)) {
       display: flow-root;
     }
 
-    > .checklist-due-shell:has(> .checklist-due-label:not([hidden])) {
+    > .checklist-due-shell:has(> .checklist-due-label:not([hidden]), > .checklist-item-indicators) {
       display: flex;
       float: inline-start;
       clear: both;
@@ -196,10 +202,33 @@
       margin-inline-start: 0;
       line-height: 1rem;
 
+      &:not([data-checklist-schedule-open]) {
+        flex-wrap: nowrap;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+
       > .checklist-due-label {
+        order: 0;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+
+      > .checklist-item-indicators {
+        order: 1;
+        flex-shrink: 0;
+        gap: 0.2rem;
+      }
+
+      > .checklist-item-indicators > .checklist-item-badge {
+        padding: 0 0.2rem;
+        line-height: 0.875rem;
+      }
+
+      > .checklist-due-controls {
+        order: 2;
+        flex-shrink: 0;
       }
     }
   }

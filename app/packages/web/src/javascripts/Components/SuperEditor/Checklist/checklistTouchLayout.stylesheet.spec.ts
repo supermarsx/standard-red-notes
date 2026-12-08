@@ -11,6 +11,8 @@ const STYLESHEET = join(__dirname, '..', 'Lexical', 'Theme', 'lists.scss')
 const TOUCH_MEDIA = '@media (hover: none) and (pointer: coarse)'
 
 const css = () => compile(STYLESHEET).css
+/** The touch subline: a shell with a visible due date or with badges. */
+const SUBLINE = '> .checklist-due-shell:has(> .checklist-due-label:not([hidden]), > .checklist-item-indicators)'
 
 /** The body of the touch-screen media block. */
 function touchBlock(): string {
@@ -69,11 +71,9 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     expect(collapsed!.selector.startsWith('[contenteditable=true] ')).toBe(true)
   })
 
-  it('shows a due date as a full-width subline under the text, collapsed or expanded', () => {
+  it('shows a due date or badges as a full-width subline under the text, collapsed or expanded', () => {
     const block = rules(touchBlock())
-    const subline = block.find(({ selector }) =>
-      selector.endsWith('> .checklist-due-shell:has(> .checklist-due-label:not([hidden]))'),
-    )
+    const subline = block.find(({ selector }) => selector.endsWith(SUBLINE))
     expect(subline).toBeDefined()
     // Not scoped to editable notes, and not to an expanded row: the date is always visible.
     expect(subline!.selector).not.toContain('contenteditable')
@@ -98,24 +98,53 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     )
     expect(iconOnly).toBeDefined()
 
-    const label = block.find(({ selector }) => selector.endsWith('> .checklist-due-label'))
+    const label = block.find(({ selector }) => selector.endsWith(`${SUBLINE} > .checklist-due-label`))
     expect(declares(label!.body, 'text-overflow: ellipsis')).toBe(true)
     expect(declares(label!.body, 'min-width: 0')).toBe(true)
 
     const container = block.find(
       ({ selector, body }) =>
-        selector.includes(':has(> .checklist-due-shell > .checklist-due-label:not([hidden]))') &&
-        declares(body, 'display: flow-root'),
+        selector.endsWith(
+          ':has(> .checklist-due-shell > :is(.checklist-due-label:not([hidden]), .checklist-item-indicators))',
+        ) && declares(body, 'display: flow-root'),
     )
     expect(container).toBeDefined()
   })
 
-  it('gives a row without a due date no subline: its shell is hidden while collapsed', () => {
+  it('puts the badges after the date on ONE line, the date ellipsizing first and the controls last', () => {
+    const block = rules(touchBlock())
+    const line = block.find(({ selector }) => selector.endsWith(`${SUBLINE}:not([data-checklist-schedule-open])`))
+    expect(line).toBeDefined()
+    for (const declaration of ['flex-wrap: nowrap', 'overflow: hidden', 'white-space: nowrap']) {
+      expect(declares(line!.body, declaration)).toBe(true)
+    }
+    const part = (name: string) => block.find(({ selector }) => selector.endsWith(`${SUBLINE} > ${name}`))
+    const label = part('.checklist-due-label')
+    const badges = part('.checklist-item-indicators')
+    const controls = part('.checklist-due-controls')
+    expect(declares(label!.body, 'order: 0')).toBe(true)
+    expect(declares(badges!.body, 'order: 1')).toBe(true)
+    expect(declares(controls!.body, 'order: 2')).toBe(true)
+    // Only the date may shrink: the badges and controls keep their size, so the date ellipsizes first.
+    expect(declares(label!.body, 'min-width: 0')).toBe(true)
+    expect(declares(badges!.body, 'flex-shrink: 0')).toBe(true)
+    expect(declares(controls!.body, 'flex-shrink: 0')).toBe(true)
+    // Compact badges: tighter than the base rule, never larger.
+    const badge = block.find(({ selector }) =>
+      selector.endsWith(`${SUBLINE} > .checklist-item-indicators > .checklist-item-badge`),
+    )
+    expect(declares(badge!.body, 'padding: 0 0.2rem')).toBe(true)
+    expect(badge!.body).not.toMatch(/font-size/)
+  })
+
+  it('gives a row with neither a due date nor badges no subline: its shell is hidden while collapsed', () => {
     const block = rules(touchBlock())
     const hidden = block.find(
       ({ selector, body }) =>
         selector.includes(':not([data-checklist-expanded])') &&
-        selector.endsWith('> .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden])))') &&
+        selector.endsWith(
+          '> .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]), > .checklist-item-indicators))',
+        ) &&
         declares(body, 'display: none'),
     )
     expect(hidden).toBeDefined()
@@ -150,6 +179,9 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     expect(outside).not.toMatch(/float:\s*inline-end/)
     expect(outside).not.toMatch(/float:\s*inline-start/)
     expect(outside).not.toMatch(/clear:\s*both/)
+    expect(outside).not.toMatch(/flex-wrap:\s*nowrap/)
+    // Not `border: 1px`: only a whole `order` property counts.
+    expect(outside).not.toMatch(/(?<![\w-])order:\s*\d/)
     expect(outside).not.toMatch(/text-overflow:\s*ellipsis/)
   })
 })
