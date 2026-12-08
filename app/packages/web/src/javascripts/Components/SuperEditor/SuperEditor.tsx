@@ -477,6 +477,14 @@ export const SuperEditor: FunctionComponent<Props> = ({
           initialEditorState: collaborationAccess.initialEditorState,
         }
       : undefined
+  // The lease whose Lexical/Yjs binding the committed composer mounted. A ready
+  // lease can exist without one (the identity is still settling), and a
+  // retrieved body must then still reach that plain composer.
+  const mountedCollaborationLease = useRef<typeof editorLease>(undefined)
+  const mountedCollaborationLeaseValue = collaboration?.editorLease
+  useLayoutEffect(() => {
+    mountedCollaborationLease.current = mountedCollaborationLeaseValue
+  }, [mountedCollaborationLeaseValue])
   // The initial encrypted editor starts empty and receives its body exactly once
   // from the canonical provider. Do not first paint a standalone editor only to
   // replace it with an empty collaborative composer a moment later.
@@ -792,6 +800,19 @@ export const SuperEditor: FunctionComponent<Props> = ({
     const expectedIdentity = collaborationIdentity
     const receiptLease = editorLease
     const expectedSurfaceOwner = nextSurfaceOwner
+    const collaborationBindingMounted = () =>
+      Boolean(receiptLease) && mountedCollaborationLease.current === receiptLease
+    // A detached binding whose Y.Doc once held canonical state still owns the
+    // body: the room serves it and the saver persists it. A joining binding that
+    // never established state owns nothing yet and must neither be seeded from
+    // HTTP nor have its empty body saved over the original.
+    const retainsEstablishedDocument = () => {
+      if (!expectedIdentity || !collaborationBindingMounted()) {
+        return false
+      }
+      const document = CollaborativeDocumentRegistry.get(expectedIdentity.noteUuid)
+      return Boolean(document && (document.state() ?? document.retainedState?.()))
+    }
     const disposer = controller.addNoteInnerValueChangeObserver((updatedNote, source) => {
       if (surfaceOwner.current !== expectedSurfaceOwner || retrievedLifetimeRef.current !== retrievedLifetime) {
         return
@@ -855,6 +876,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
               liveIdentity,
               ownerMatchesCurrentPrincipal: surfaceOwner.current.principal === currentSurfacePrincipal(application),
               collaboration: receiptLease,
+              retainsEstablishedDocument,
               latestEditorText: latestEditorText.current,
               durableText: retrievedDurableState.text,
             }) &&
@@ -885,6 +907,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
           text: updatedNote.text,
           serverUpdatedAtTimestamp: updatedNote.serverUpdatedAtTimestamp,
           collaboration: receiptLease,
+          collaborationBindingMounted,
           collaborationHasLocalDivergence: () =>
             Boolean(receiptLease && latestEditorText.current !== retrievedDurableState.text),
           currentCollaborativeText: () => latestEditorText.current,
@@ -942,6 +965,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
                       ownerMatchesCurrentPrincipal:
                         surfaceOwner.current.principal === currentSurfacePrincipal(application),
                       collaboration: receiptLease,
+                      retainsEstablishedDocument,
                       latestEditorText: latestEditorText.current,
                       durableText: retrievedDurableState.text,
                     })

@@ -494,7 +494,7 @@ describe('retrieved durable note reconciliation', () => {
     ).toBe('local')
   })
 
-  it('applies retrieved content before attachment and clears stale ignore state between composers', () => {
+  it('applies retrieved content to a lease without a mounted binding and clears stale ignore state between composers', () => {
     const changeEditor = jest.fn((_text: string, onUpdate?: () => void) => onUpdate?.())
     const ignoreNextChangeRef: { current: object | undefined } = { current: undefined }
     const flushEditorSerialize = jest.fn()
@@ -502,6 +502,7 @@ describe('retrieved durable note reconciliation', () => {
       reconcileRetrievedNoteContent({
         text: 'canonical',
         collaboration: { isAttached: () => false },
+        collaborationBindingMounted: () => false,
         editorHasPendingChanges: () => false,
         flushEditorSerialize,
         changeEditor,
@@ -613,30 +614,85 @@ describe('retrieved durable note reconciliation', () => {
     expect(changeEditor).toHaveBeenCalledWith('assistant replacement', expect.any(Function), { history: 'push' })
   })
 
-  it('adopts a newer HTTP body while realtime is disconnected and the retained editor is clean', () => {
+  it('never replaces a clean detached collaborative binding with a newer HTTP body', async () => {
     const changeEditor = jest.fn((_text: string, onUpdate?: () => void) => onUpdate?.())
-    const preserve = jest.fn()
+    const preserve = jest.fn().mockResolvedValue(true)
     const durableState = { serverUpdatedAtTimestamp: 10, text: 'clean R' }
 
+    for (const collaborationBindingMounted of [undefined, () => true]) {
+      changeEditor.mockClear()
+      preserve.mockClear()
+      durableState.serverUpdatedAtTimestamp = 10
+      durableState.text = 'clean R'
+      expect(
+        reconcileRetrievedNoteContent({
+          text: 'newer R+1',
+          serverUpdatedAtTimestamp: 11,
+          collaboration: { isAttached: () => false },
+          ...(collaborationBindingMounted ? { collaborationBindingMounted } : {}),
+          collaborationHasLocalDivergence: () => false,
+          currentCollaborativeText: () => 'clean R',
+          durableState,
+          preserveDivergentRetrieved: preserve,
+          editorHasPendingChanges: () => false,
+          flushEditorSerialize: jest.fn(),
+          changeEditor,
+          ignoreNextChangeRef: { current: undefined },
+        }),
+      ).toBe('preserved-conflict')
+
+      await flushMicrotasks()
+      // Replacing the editor would make the binding re-insert the whole body
+      // beside the CRDT operations that carry the same edits.
+      expect(changeEditor).not.toHaveBeenCalled()
+      expect(preserve).toHaveBeenCalledWith({
+        incomingText: 'newer R+1',
+        collaborativeText: 'clean R',
+        serverUpdatedAtTimestamp: 11,
+      })
+      expect(durableState).toMatchObject({ serverUpdatedAtTimestamp: 11, text: 'newer R+1' })
+    }
+  })
+
+  it('leaves a joining binding to the room when nothing may preserve the retrieved body', () => {
+    const changeEditor = jest.fn()
+    const durableState = { serverUpdatedAtTimestamp: 10, text: 'clean R' }
     expect(
       reconcileRetrievedNoteContent({
         text: 'newer R+1',
         serverUpdatedAtTimestamp: 11,
         collaboration: { isAttached: () => false },
+        collaborationBindingMounted: () => true,
         collaborationHasLocalDivergence: () => false,
-        currentCollaborativeText: () => 'clean R',
+        currentCollaborativeText: () => '',
         durableState,
-        preserveDivergentRetrieved: preserve,
         editorHasPendingChanges: () => false,
         flushEditorSerialize: jest.fn(),
         changeEditor,
         ignoreNextChangeRef: { current: undefined },
       }),
-    ).toBe('applied')
+    ).toBe('preserved-collaboration')
+    expect(changeEditor).not.toHaveBeenCalled()
+    // Unadvanced: the bootstrap failover reads the latest durable note.
+    expect(durableState).toEqual({ serverUpdatedAtTimestamp: 10, text: 'clean R' })
+  })
 
-    expect(changeEditor).toHaveBeenCalledWith('newer R+1', expect.any(Function))
-    expect(preserve).not.toHaveBeenCalled()
-    expect(durableState).toMatchObject({ serverUpdatedAtTimestamp: 11, text: 'newer R+1' })
+  it('fails closed to a mounted binding when the binding probe throws', () => {
+    const changeEditor = jest.fn()
+    expect(
+      reconcileRetrievedNoteContent({
+        text: 'newer R+1',
+        collaboration: { isAttached: () => false },
+        collaborationBindingMounted: () => {
+          throw new Error('probe failed')
+        },
+        editorHasPendingChanges: () => false,
+        flushEditorSerialize: jest.fn(),
+        changeEditor,
+        ignoreNextChangeRef: { current: undefined },
+      }),
+    ).toBe('preserved-collaboration')
+    expect(changeEditor).not.toHaveBeenCalled()
   })
 
   it('preserves a true offline editor divergence while realtime is disconnected', async () => {
@@ -759,6 +815,29 @@ describe('retrieved durable note reconciliation', () => {
         durableText: 'durable R',
       }),
     ).toBe(false)
+    const ownsClean = (retainsEstablishedDocument: () => boolean, committedLifetime = lifetime) =>
+      ownsRetrievedEditorBody({
+        committedLifetime,
+        expectedLifetime: lifetime,
+        expectedIdentity: identity,
+        liveIdentity: identity,
+        ownerMatchesCurrentPrincipal: true,
+        collaboration: detachedLease,
+        retainsEstablishedDocument,
+        latestEditorText: 'durable R',
+        durableText: 'durable R',
+      })
+    // A detached binding whose Y.Doc once established state owns its clean body.
+    expect(ownsClean(() => true)).toBe(true)
+    // A joining binding that never established state owns nothing yet.
+    expect(ownsClean(() => false)).toBe(false)
+    expect(
+      ownsClean(() => {
+        throw new Error('registry unavailable')
+      }),
+    ).toBe(false)
+    // An established document never outranks a lifetime or identity mismatch.
+    expect(ownsClean(() => true, replacementLifetime)).toBe(false)
   })
 
   it('isolates same-UUID reconciliation state across session and root-key lifetimes', () => {
@@ -843,6 +922,7 @@ describe('retrieved durable note reconciliation', () => {
       reconcileRetrievedNoteContent({
         text: 'new-session R+1',
         collaboration: { isAttached: () => false },
+        collaborationBindingMounted: () => false,
         editorHasPendingChanges: () => false,
         flushEditorSerialize: jest.fn(),
         changeEditor: changeEditorFunctionRef.current,

@@ -232,6 +232,13 @@ export function ownsRetrievedEditorBody(input: {
   liveIdentity: NoteEncryptionIdentity | undefined
   ownerMatchesCurrentPrincipal: boolean
   collaboration: { validateAttachment(): boolean } | undefined
+  /**
+   * True while this lifetime's mounted binding holds a Y.Doc that once
+   * established canonical state. Its body is what the room will serve and the
+   * saver will persist, so a detached-but-established editor owns it even when
+   * nothing was typed locally.
+   */
+  retainsEstablishedDocument?(): boolean
   latestEditorText: string
   durableText: string
 }): boolean {
@@ -252,6 +259,13 @@ export function ownsRetrievedEditorBody(input: {
   } catch {
     // A closed lease is expected while offline; divergence below remains the
     // only accepted proof that this committed lifetime still owns local work.
+  }
+  try {
+    if (input.retainsEstablishedDocument?.()) {
+      return true
+    }
+  } catch {
+    // Fail closed to the divergence proof below.
   }
   return input.latestEditorText !== input.durableText
 }
@@ -568,16 +582,46 @@ function enqueueRetrievedConflict(durableState: RetrievedDurableState, task: Ret
   }
 }
 
+function isCollaborationBindingMounted(input: {
+  collaboration?: AttachedCollaboration
+  collaborationBindingMounted?(): boolean
+}): boolean {
+  if (!input.collaboration) {
+    return false
+  }
+  if (!input.collaborationBindingMounted) {
+    return true
+  }
+  try {
+    return input.collaborationBindingMounted()
+  } catch {
+    return true
+  }
+}
+
 /**
  * Reconcile a durable retrieved note with the current editor ownership model.
- * Once Yjs is attached, its document is authoritative for the body: an HTTP
- * revision can lag realtime state and must never replace the collaborative
- * editor or emit CRDT deletions. Metadata still advances in the caller.
+ * While a collaborative binding is mounted, its Y.Doc is authoritative for the
+ * body, attached or not: an HTTP revision can lag realtime state and must never
+ * replace the collaborative editor. Replacing it makes the binding delete every
+ * item it knows and insert a fresh copy of the body; once the transport returns
+ * the CRDT operations behind the same edits arrive too and Yjs keeps both, so
+ * every shared line doubles (and the doubled body is saved and retrieved again).
+ * That holds for a joining editor still waiting for the room's document as well:
+ * a seed written from HTTP would be merged with the room's copy. Such an editor
+ * is filled by the room, or by bootstrap failover, which remounts from the
+ * latest durable note. Metadata still advances in the caller.
  */
 export function reconcileRetrievedNoteContent(input: {
   text: string
   serverUpdatedAtTimestamp?: number
   collaboration?: AttachedCollaboration
+  /**
+   * Whether a Lexical/Yjs binding is mounted for `collaboration`. A lease can
+   * exist without a binding (the editor then renders a plain composer); omitted,
+   * any lease is treated as mounted, which fails closed against duplication.
+   */
+  collaborationBindingMounted?(): boolean
   collaborationHasLocalDivergence?(): boolean
   currentCollaborativeText?: () => string
   currentEditorText?: () => string
@@ -592,7 +636,11 @@ export function reconcileRetrievedNoteContent(input: {
   if (input.editorHasPendingChanges()) {
     input.flushEditorSerialize()
   }
-  if (input.collaboration?.isAttached() || input.collaborationHasLocalDivergence?.()) {
+  if (
+    input.collaboration?.isAttached() ||
+    isCollaborationBindingMounted(input) ||
+    input.collaborationHasLocalDivergence?.()
+  ) {
     input.ignoreNextChangeRef.current = undefined
     const revision = input.serverUpdatedAtTimestamp
     const durableState = input.durableState
