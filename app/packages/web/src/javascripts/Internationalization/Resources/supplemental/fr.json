@@ -10259,7 +10259,15 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "Ne faites pas pointer les deux moitiés vers une seule file en comptant sur une diffusion. Une file livre chaque message une seule fois ; deux consommateurs dessus se partagent le trafic, ils ne le copient pas.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Redémarrez, puis confirmez en regardant les notifications arriver sur un second appareil plutôt qu’en relisant cette ligne : la ligne signale la séparation de configuration, et c’est la distribution que vous vérifiez réellement.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "Le déploiement a signalé que la passerelle intégrée au processus consomme une file qu’elle n’a pas configurée pour elle-même.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Cet état précis a été mesuré en direct sur la pile compose fournie et a coûté environ quatre notifications temps réel sur cinq. Il est consigné ici parce que rien dans le système ne le journalise : les deux consommateurs réussissent, sur des messages différents."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Cet état précis a été mesuré en direct sur la pile compose fournie et a coûté environ quatre notifications temps réel sur cinq. Il est consigné ici parce que rien dans le système ne le journalise : les deux consommateurs réussissent, sur des messages différents.",
+    "conflictTabTitle": "Conflits : {{title}}",
+    "conflictOpenInNewTab": "Ouvrir dans un nouvel onglet",
+    "conflictOpenTabHint": "Ouvre les conflits dans un nouvel onglet. Ctrl+clic ou clic du milieu l’ouvre en arrière-plan.",
+    "conflictCount_one": "{{count, number}} conflit",
+    "conflictCount_many": "{{count, number}} conflits",
+    "conflictCount_other": "{{count, number}} conflits",
+    "conflictTabCompare": "Comparer les versions",
+    "conflictTabMerge": "Fusionner"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un surride sauvé gagne sur l'environnement du serveur; \"defaut\" signifie que ne sera pas non plus définie.",

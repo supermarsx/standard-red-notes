@@ -10212,7 +10212,14 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "Lassen Sie nicht beide Hälften auf eine Warteschlange zeigen in der Erwartung, dass verteilt wird. Eine Warteschlange stellt jede Nachricht einmal zu; zwei Verbraucher daran teilen den Verkehr, statt ihn zu kopieren.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Starten Sie neu und prüfen Sie dann, ob Pushes auf einem zweiten Gerät ankommen, statt diese Zeile erneut zu lesen – die Zeile meldet die Trennung in der Konfiguration, und was Sie eigentlich prüfen, ist die Zustellung.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "Die Bereitstellung meldete, dass das Gateway im selben Prozess eine Warteschlange verbraucht, die es nicht für sich selbst konfiguriert hat.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Genau dieser Zustand wurde live im mitgelieferten Compose-Stack gemessen und kostete etwa vier von fünf Echtzeit-Pushes. Er ist hier festgehalten, weil nichts im System ihn protokolliert: Beide Verbraucher sind erfolgreich, mit unterschiedlichen Nachrichten."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Genau dieser Zustand wurde live im mitgelieferten Compose-Stack gemessen und kostete etwa vier von fünf Echtzeit-Pushes. Er ist hier festgehalten, weil nichts im System ihn protokolliert: Beide Verbraucher sind erfolgreich, mit unterschiedlichen Nachrichten.",
+    "conflictTabTitle": "Konflikte: {{title}}",
+    "conflictOpenInNewTab": "In neuem Tab öffnen",
+    "conflictOpenTabHint": "Öffnet die Konflikte in einem neuen Tab. Mit Strg+Klick oder Mittelklick wird er im Hintergrund geöffnet.",
+    "conflictCount_one": "{{count, number}} Konflikt",
+    "conflictCount_other": "{{count, number}} Konflikte",
+    "conflictTabCompare": "Versionen vergleichen",
+    "conflictTabMerge": "Zusammenführen"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "eine gesparte Überride gewinnt über die Serverumgebung; 'Default' bedeutet auch nicht eingestellt.",

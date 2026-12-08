@@ -22,7 +22,7 @@ const conflictTab = (noteUuid: string, title: string): ViewTab => ({
   icon: 'merge',
 })
 
-it('never shows a stored English conflict placeholder as a tab title', async () => {
+it('titles a conflict tab after its note and never shows a stored English placeholder', async () => {
   initializeI18n()
   await changeLanguage('en-US')
   const notes: Record<string, { title: string }> = { titled: { title: 'Budget' }, untitled: { title: '' } }
@@ -49,7 +49,7 @@ it('never shows a stored English conflict placeholder as a tab title', async () 
             conflictTab('titled', 'Conflicts'),
             // Opened from an untitled note by an older build.
             conflictTab('untitled', 'Conflict'),
-            // A real stored name is kept as it is.
+            // A stored name is used when the note is not loaded.
             conflictTab('other', 'Imported comparison'),
           ]}
           onSelectViewTab={noop}
@@ -64,16 +64,17 @@ it('never shows a stored English conflict placeholder as a tab title', async () 
         />,
       )
     })
-    expect(tabLabels()).toEqual(['Budget', 'Sync conflict', 'Imported comparison'])
+    expect(tabLabels()).toEqual(['Conflicts: Budget', 'Sync conflict', 'Conflicts: Imported comparison'])
 
     await act(() => changeLanguage('pt-PT'))
     const [budget, untitled, imported] = tabLabels()
-    expect(budget).toBe('Budget')
+    expect(budget).toBe('Conflitos: Budget')
     expect(untitled).not.toBe('Sync conflict')
     expect(untitled).not.toMatch(/^Conflicts?$/)
-    expect(imported).toBe('Imported comparison')
+    expect(imported).toBe('Conflitos: Imported comparison')
 
     await act(() => changeLanguage('de'))
+    expect(tabLabels()[0]).toBe('Konflikte: Budget')
     expect(tabLabels()[1]).not.toBe(untitled)
     expect(tabLabels()[1]).not.toMatch(/^(Sync conflict|Conflicts?)$/)
   } finally {

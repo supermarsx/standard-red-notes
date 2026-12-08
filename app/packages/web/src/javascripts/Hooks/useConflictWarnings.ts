@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { ContentType, isNote, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { addToast, dismissToast, ToastType, type ToastAction } from '@standardnotes/toast'
 import { useEffect } from 'react'
 import { canMergeConflict } from '@/Components/Preferences/Panes/Conflicts/useConflicts'
 import { getPhraseChoices } from '@/Components/Preferences/Panes/Conflicts/mergeText'
@@ -24,6 +24,36 @@ export const describeConflictWarning = (originalExists: boolean): ConflictWarnin
         message: i18n.t('settings:conflictRecoveredToastMessage'),
       }
 }
+
+/**
+ * The conflict toast's buttons: review in Settings, and, when the original survives,
+ * open the note's conflict tab (version diff, keep and merge) in the tab bar.
+ */
+export const conflictToastActions = (
+  application: Pick<WebApplication, 'preferencesController' | 'paneController'>,
+  copyUuid: string,
+  original: SNNote | undefined,
+  reviewLabel: string,
+): ToastAction[] => [
+  {
+    label: reviewLabel,
+    handler: (toastId) => {
+      application.preferencesController.openSyncConflicts(copyUuid)
+      dismissToast(toastId)
+    },
+  },
+  ...(original
+    ? [
+        {
+          label: i18n.t('settings:conflictOpenInNewTab'),
+          handler: (toastId: string) => {
+            application.paneController.openConflictTab(original.uuid, original.title)
+            dismissToast(toastId)
+          },
+        },
+      ]
+    : []),
+]
 
 /**
  * Whether a streamed note should raise a warning, and what it should say.
@@ -111,15 +141,12 @@ export const useConflictWarnings = (application: WebApplication): void => {
           type: phrasing ? ToastType.Regular : ToastType.Error,
           title: phrasing ? i18n.t('settings:conflictWordingTitle') : warning.title,
           message: phrasing ? i18n.t('settings:conflictWordingToast') : warning.message,
-          actions: [
-            {
-              label: phrasing ? i18n.t('settings:conflictReviewWording') : i18n.t('settings:conflictToastReview'),
-              handler: (toastId) => {
-                application.preferencesController.openSyncConflicts(note.uuid)
-                dismissToast(toastId)
-              },
-            },
-          ],
+          actions: conflictToastActions(
+            application,
+            note.uuid,
+            originalExists ? (original as SNNote) : undefined,
+            phrasing ? i18n.t('settings:conflictReviewWording') : i18n.t('settings:conflictToastReview'),
+          ),
         })
       }
     })

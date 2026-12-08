@@ -9,7 +9,7 @@ import ProtectedItemOverlay from '@/Components/ProtectedItemOverlay/ProtectedIte
 import { ElementIds } from '@/Constants/ElementIDs'
 import { log, LoggingDomain } from '@/Logging'
 import { debounce, isDesktopApplication, isMobileScreen } from '@/Utils'
-import { classNames, compareArrayReferences, escapeHtmlString, pluralize } from '@standardnotes/utils'
+import { classNames, compareArrayReferences, escapeHtmlString } from '@standardnotes/utils'
 import {
   ApplicationEvent,
   ComponentArea,
@@ -1561,18 +1561,40 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                 />
               </div>
               {shouldShowConflictsButton && (
-                <Button
-                  id={ElementIds.ConflictResolutionButton}
-                  className="flex items-center"
-                  primary
-                  colorStyle="warning"
-                  small
-                  onClick={() => this.application.paneController.openConflictTab(this.note.uuid, this.note.title)}
-                >
-                  <Icon type="merge" size="small" className="mr-2" />
-                  {this.state.conflictedNotes.length}{' '}
-                  {pluralize(this.state.conflictedNotes.length, 'conflict', 'conflicts')}
-                </Button>
+                <Translation ns="settings">
+                  {(t) => (
+                    <Button
+                      id={ElementIds.ConflictResolutionButton}
+                      className="flex items-center"
+                      primary
+                      colorStyle="warning"
+                      small
+                      title={t('conflictOpenTabHint')}
+                      onClick={(event) =>
+                        this.application.paneController.openConflictTab(this.note.uuid, this.note.title, {
+                          background: event.ctrlKey || event.metaKey,
+                        })
+                      }
+                      onMouseDown={(event) => {
+                        // Suppress the middle-click autoscroll affordance.
+                        if (event.button === 1) {
+                          event.preventDefault()
+                        }
+                      }}
+                      onAuxClick={(event) => {
+                        if (event.button === 1) {
+                          event.preventDefault()
+                          this.application.paneController.openConflictTab(this.note.uuid, this.note.title, {
+                            background: true,
+                          })
+                        }
+                      }}
+                    >
+                      <Icon type="merge" size="small" className="mr-2" />
+                      {t('conflictCount', { count: this.state.conflictedNotes.length })}
+                    </Button>
+                  )}
+                </Translation>
               )}
               <div className="note-view-options-buttons flex items-center gap-3">
                 {renderHeaderOptions && (

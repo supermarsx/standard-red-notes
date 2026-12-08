@@ -10374,7 +10374,18 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "لا توجّه النصفين إلى قائمة انتظار واحدة متوقعًا التوزيع. فقائمة الانتظار تسلّم كل رسالة مرة واحدة؛ ومستهلكان عليها يتقاسمان حركة المرور ولا ينسخانها.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "أعد التشغيل، ثم تأكّد بمراقبة وصول الإشعارات إلى جهاز ثانٍ بدلًا من إعادة قراءة هذا الصف: فالصف يُبلغ عن الفصل في الإعدادات، وما تتحقق منه فعلًا هو التسليم.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "أبلغ النشر بأن البوابة العاملة داخل العملية تستهلك قائمة انتظار لم تُعدّها لنفسها.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "قيست هذه الحالة بعينها مباشرة على حزمة compose المرفقة وكلّفت نحو أربعة من كل خمسة إشعارات فورية. وهي مدوّنة هنا لأن لا شيء في النظام يسجّلها: فكلا المستهلكين ينجح، في رسائل مختلفة."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "قيست هذه الحالة بعينها مباشرة على حزمة compose المرفقة وكلّفت نحو أربعة من كل خمسة إشعارات فورية. وهي مدوّنة هنا لأن لا شيء في النظام يسجّلها: فكلا المستهلكين ينجح، في رسائل مختلفة.",
+    "conflictTabTitle": "التعارضات: {{title}}",
+    "conflictOpenInNewTab": "فتح في علامة تبويب جديدة",
+    "conflictOpenTabHint": "يفتح التعارضات في علامة تبويب جديدة. اضغط مع Ctrl أو انقر بالزر الأوسط لفتحها في الخلفية.",
+    "conflictCount_zero": "عدد التعارضات: {{count, number}}",
+    "conflictCount_one": "تعارض واحد ({{count, number}})",
+    "conflictCount_two": "تعارضان ({{count, number}})",
+    "conflictCount_few": "{{count, number}} تعارضات",
+    "conflictCount_many": "{{count, number}} تعارضًا",
+    "conflictCount_other": "{{count, number}} تعارض",
+    "conflictTabCompare": "مقارنة الإصدارات",
+    "conflictTabMerge": "دمج"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "الفوز على الرافعة المالية المحفوظة فوق بيئة الخادم؛ \"المعياري\" يعني أنه لا يتم تعيينها.",

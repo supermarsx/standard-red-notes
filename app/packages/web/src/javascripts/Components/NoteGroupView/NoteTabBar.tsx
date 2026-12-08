@@ -168,11 +168,13 @@ const NoteTabBar: FunctionComponent<Props> = ({
   const { t } = useTranslation('settings')
   const titleForController = (controller: Controller) => controller.item?.title?.trim() || t('sharing:untitled')
   const conflictTabTitle = (tab: Extract<ViewTab, { kind: 'conflict' }>) => {
+    // The live note title first, so a rename shows; then the title stored when the
+    // tab was opened, unless it is an old English placeholder.
     const stored = tab.title.trim()
-    if (stored && !STORED_CONFLICT_TITLE_FALLBACKS.has(stored)) {
-      return stored
-    }
-    return application?.items.findItem<SNNote>(tab.noteUuid)?.title?.trim() || t('conflictToastTitle')
+    const name =
+      application?.items.findItem<SNNote>(tab.noteUuid)?.title?.trim() ||
+      (stored && !STORED_CONFLICT_TITLE_FALLBACKS.has(stored) ? stored : '')
+    return name ? t('conflictTabTitle', { title: name }) : t('conflictToastTitle')
   }
   const { hideSingleTab } = useEditorBehavior(application)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)

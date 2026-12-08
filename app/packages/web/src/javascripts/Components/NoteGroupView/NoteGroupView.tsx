@@ -1,4 +1,4 @@
-import { FileItem, SNNote } from '@standardnotes/snjs'
+import { FileItem } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { AbstractComponent } from '@/Components/Abstract/PureComponent'
 import MultipleSelectedNotes from '@/Components/MultipleSelectedNotes/MultipleSelectedNotes'
@@ -18,10 +18,9 @@ import { readEditorView } from '@/View/editorViewPreferences'
 import { WritingChromeController, WritingChromeStage } from '@/View/WritingChromeController'
 import NoteTabBar, { TabTarget } from './NoteTabBar'
 import { getTileGridStyle, TileLayout } from './TileLayout'
-import { decisionForConflictTab } from './conflictTabDecision'
+import ConflictTabView from './ConflictTabView'
 import { MediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
 import { SETTINGS_TAB_ID, ViewTab } from '@/Controllers/PaneController/ViewTab'
-import NoteConflictResolutionView from '../NoteView/NoteConflictResolutionModal/NoteConflictResolutionView'
 import EmptyTabView from './EmptyTabView'
 import PreferencesView from '../Preferences/PreferencesView'
 import { PANE_VIEW_TAB_ROUTES } from './PaneViewTabRoutes'
@@ -477,20 +476,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
     }
 
     if (tab.kind === 'conflict') {
-      const note = this.application.items.findItem<SNNote>(tab.noteUuid)
-      if (decisionForConflictTab(note) === 'close') {
-        this.application.paneController.closeViewTab(tab.id)
-        return null
-      }
-      const conflicted = this.application.items.conflictsOf(tab.noteUuid) as SNNote[]
-      return (
-        <NoteConflictResolutionView
-          currentNote={note as SNNote}
-          conflictedNotes={conflicted}
-          className="min-h-0 flex-grow"
-          onClose={() => this.application.paneController.closeViewTab(tab.id)}
-        />
-      )
+      return <ConflictTabView key={tab.id} application={this.application} tab={tab} className={viewClassName} />
     }
 
     if (tab.kind !== 'pane') {

@@ -66,3 +66,49 @@ it('opens a short wording choice in an editable draft and applies only after con
     host.remove()
   }
 })
+
+it('opens a conflict group in its own tab and closes Settings', async () => {
+  const original = {
+    uuid: 'original',
+    title: 'Plans',
+    text: 'One',
+    noteType: NoteType.Plain,
+    payload: {},
+    content: {},
+  } as unknown as SNNote
+  const copy = { ...original, uuid: 'copy', conflictOf: original.uuid, text: 'Two', payload: {} } as SNNote
+  const orphan = { ...original, uuid: 'orphan', conflictOf: 'gone', text: 'Three', payload: {} } as SNNote
+  jest.mocked(useConflicts).mockReturnValue({
+    pairs: [
+      { id: copy.uuid, original, conflictedCopy: copy },
+      { id: orphan.uuid, original: undefined, conflictedCopy: orphan },
+    ],
+    count: 2,
+    clientStrategy: 'ask',
+  } as unknown as ReturnType<typeof useConflicts>)
+  const closePreferences = jest.fn()
+  const openConflictTab = jest.fn()
+  const application = {
+    getItemTags: () => [],
+    preferencesController: { closePreferences },
+    paneController: { openConflictTab },
+  } as unknown as WebApplication
+
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  const openButtons = () =>
+    [...host.querySelectorAll('button')].filter((item) => item.textContent === 'conflictOpenInNewTab')
+  try {
+    await act(async () => root.render(<Conflicts application={application} />))
+    // Only the group whose original survives can be shown as a note conflict tab.
+    expect(openButtons()).toHaveLength(1)
+
+    await act(async () => openButtons()[0].click())
+    expect(closePreferences).toHaveBeenCalledTimes(1)
+    expect(openConflictTab).toHaveBeenCalledWith('original', 'Plans')
+  } finally {
+    await act(async () => root.unmount())
+    host.remove()
+  }
+})

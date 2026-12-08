@@ -10306,7 +10306,16 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "Nie kieruj obu połów na jedną kolejkę, oczekując rozsyłania. Kolejka dostarcza każdą wiadomość raz; dwóch konsumentów na niej dzieli ruch, a nie go kopiuje.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Uruchom ponownie, a następnie potwierdź, obserwując docieranie powiadomień na drugim urządzeniu, zamiast ponownie czytać ten wiersz: wiersz zgłasza rozdzielenie w konfiguracji, a to, co naprawdę sprawdzasz, to dostarczanie.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "Wdrożenie zgłosiło, że brama działająca w procesie konsumuje kolejkę, której nie skonfigurowała dla siebie.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Dokładnie ten stan zmierzono na żywo w dołączonym stosie compose i kosztował mniej więcej cztery na pięć powiadomień czasu rzeczywistego. Jest odnotowany tutaj, bo nic w systemie go nie rejestruje: obaj konsumenci kończą się sukcesem, na różnych wiadomościach."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Dokładnie ten stan zmierzono na żywo w dołączonym stosie compose i kosztował mniej więcej cztery na pięć powiadomień czasu rzeczywistego. Jest odnotowany tutaj, bo nic w systemie go nie rejestruje: obaj konsumenci kończą się sukcesem, na różnych wiadomościach.",
+    "conflictTabTitle": "Konflikty: {{title}}",
+    "conflictOpenInNewTab": "Otwórz w nowej karcie",
+    "conflictOpenTabHint": "Otwiera konflikty w nowej karcie. Ctrl+kliknięcie lub kliknięcie środkowym przyciskiem otwiera ją w tle.",
+    "conflictCount_one": "{{count, number}} konflikt",
+    "conflictCount_few": "{{count, number}} konflikty",
+    "conflictCount_many": "{{count, number}} konfliktów",
+    "conflictCount_other": "{{count, number}} konfliktu",
+    "conflictTabCompare": "Porównaj wersje",
+    "conflictTabMerge": "Scal"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "przechowywany przełom wygrywa nad środowiskiem serwera; „default” oznacza, że nie jest ustawiony.",

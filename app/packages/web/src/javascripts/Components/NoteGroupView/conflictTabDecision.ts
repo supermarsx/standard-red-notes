@@ -8,17 +8,22 @@
  * crashes the whole NoteGroupView render; the tab must instead be closed and
  * nothing rendered.
  *
- * `renderActiveViewTab` looks the note up (`application.items.findItem(uuid)`)
- * and passes the result here. This predicate is the single, pure decision —
- * extracted so it is unit-testable without a live application or React render,
- * and a behaviour-identical mirror of the inlined `if (!note) { close } else
- * { render }` branch so the two can never drift.
+ * The same holds once the note has no conflicted copies left: every copy was kept,
+ * merged or trashed (in this tab, in Settings, or on another device), so there is
+ * nothing left to compare and the tab closes itself.
  *
- * Returns `'render'` when the looked-up note exists, `'close'` when it does not
- * (null/undefined). The caller closes the tab on `'close'` and returns null.
+ * `ConflictTabView` looks the note and its copies up and passes them here. This
+ * predicate is the single, pure decision, extracted so it is unit-testable without
+ * a live application or React render.
+ *
+ * Returns `'render'` when the looked-up note exists and, if a copy count is given,
+ * at least one copy remains; `'close'` otherwise.
  */
 export type ConflictTabDecision = 'render' | 'close'
 
-export function decisionForConflictTab(lookedUpNote: unknown): ConflictTabDecision {
-  return lookedUpNote ? 'render' : 'close'
+export function decisionForConflictTab(lookedUpNote: unknown, conflictedCopyCount?: number): ConflictTabDecision {
+  if (!lookedUpNote) {
+    return 'close'
+  }
+  return conflictedCopyCount === 0 ? 'close' : 'render'
 }

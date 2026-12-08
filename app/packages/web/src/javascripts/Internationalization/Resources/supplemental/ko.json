@@ -10755,7 +10755,14 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "두 부분을 하나의 큐로 향하게 하고 분배를 기대하지 마세요. 큐는 각 메시지를 한 번만 전달하며, 그 큐에 컨슈머가 둘이면 트래픽은 복제되지 않고 나뉩니다.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "다시 시작한 뒤에는 이 행을 다시 읽지 말고, 두 번째 기기에 푸시가 도착하는지 보고 확인하세요. 이 행은 구성상의 분리를 보고할 뿐이고, 실제로 확인하려는 것은 전달입니다.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "배포가, 프로세스 안의 게이트웨이가 자신을 위해 구성하지 않은 큐를 소비한다고 보고했습니다.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "바로 이 상태가 번들된 compose 스택에서 실제로 측정되었고, 실시간 푸시의 약 5분의 4를 잃었습니다. 시스템의 어디에도 로그가 남지 않기 때문에 여기에 기록해 둡니다. 두 컨슈머가 서로 다른 메시지에서 모두 성공하기 때문입니다."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "바로 이 상태가 번들된 compose 스택에서 실제로 측정되었고, 실시간 푸시의 약 5분의 4를 잃었습니다. 시스템의 어디에도 로그가 남지 않기 때문에 여기에 기록해 둡니다. 두 컨슈머가 서로 다른 메시지에서 모두 성공하기 때문입니다.",
+    "conflictTabTitle": "충돌: {{title}}",
+    "conflictOpenInNewTab": "새 탭에서 열기",
+    "conflictOpenTabHint": "충돌을 새 탭에서 엽니다. Ctrl+클릭 또는 가운데 클릭하면 백그라운드에서 열립니다.",
+    "conflictCount_one": "충돌 {{count, number}}개",
+    "conflictCount_other": "충돌 {{count, number}}개",
+    "conflictTabCompare": "버전 비교",
+    "conflictTabMerge": "병합"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "저장된 오버리드가 서버 환경을 넘어서고 ‘기본’은 설정되지 않는다는 것을 의미합니다.",

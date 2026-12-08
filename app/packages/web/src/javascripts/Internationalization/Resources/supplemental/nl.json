@@ -10212,7 +10212,14 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "Laat niet beide helften naar één wachtrij wijzen in de verwachting dat er wordt verspreid. Een wachtrij levert elk bericht één keer af; twee consumenten erop verdelen het verkeer, ze kopiëren het niet.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Herstart en controleer daarna door pushes op een tweede apparaat te zien aankomen, in plaats van deze rij opnieuw te lezen: de rij meldt de scheiding in de configuratie, en wat u eigenlijk controleert is de bezorging.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "De installatie meldde dat de gateway binnen het proces een wachtrij verbruikt die hij niet voor zichzelf heeft ingesteld.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Precies deze toestand is live gemeten op de meegeleverde compose-stack en kostte ongeveer vier op de vijf realtime-pushes. Ze staat hier vermeld omdat niets in het systeem haar logt: beide consumenten slagen, op verschillende berichten."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Precies deze toestand is live gemeten op de meegeleverde compose-stack en kostte ongeveer vier op de vijf realtime-pushes. Ze staat hier vermeld omdat niets in het systeem haar logt: beide consumenten slagen, op verschillende berichten.",
+    "conflictTabTitle": "Conflicten: {{title}}",
+    "conflictOpenInNewTab": "Openen in nieuw tabblad",
+    "conflictOpenTabHint": "Opent de conflicten in een nieuw tabblad. Met Ctrl+klik of middelklik wordt het op de achtergrond geopend.",
+    "conflictCount_one": "{{count, number}} conflict",
+    "conflictCount_other": "{{count, number}} conflicten",
+    "conflictTabCompare": "Versies vergelijken",
+    "conflictTabMerge": "Samenvoegen"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "een opgeslagen overlijden over de serveromgeving; 'default' betekent ook niet ingesteld.",

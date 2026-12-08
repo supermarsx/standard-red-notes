@@ -10259,7 +10259,15 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "Non far puntare entrambe le metà a un’unica coda aspettandoti una distribuzione. Una coda consegna ogni messaggio una volta sola; due consumatori sulla stessa coda si dividono il traffico, non lo copiano.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Riavvia, poi verifica guardando le notifiche arrivare su un secondo dispositivo anziché rileggere questa riga: la riga indica la separazione nella configurazione, e ciò che stai davvero verificando è la consegna.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "L’installazione ha indicato che il gateway integrato nel processo consuma una coda che non ha configurato per sé.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Questo stato preciso è stato misurato dal vivo sullo stack compose incluso ed è costato circa quattro notifiche in tempo reale su cinque. È registrato qui perché nulla nel sistema lo registra nei log: entrambi i consumatori riescono, su messaggi diversi."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Questo stato preciso è stato misurato dal vivo sullo stack compose incluso ed è costato circa quattro notifiche in tempo reale su cinque. È registrato qui perché nulla nel sistema lo registra nei log: entrambi i consumatori riescono, su messaggi diversi.",
+    "conflictTabTitle": "Conflitti: {{title}}",
+    "conflictOpenInNewTab": "Apri in una nuova scheda",
+    "conflictOpenTabHint": "Apre i conflitti in una nuova scheda. Ctrl+clic o clic con il tasto centrale la apre in background.",
+    "conflictCount_one": "{{count, number}} conflitto",
+    "conflictCount_many": "{{count, number}} conflitti",
+    "conflictCount_other": "{{count, number}} conflitti",
+    "conflictTabCompare": "Confronta versioni",
+    "conflictTabMerge": "Unisci"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un'eccellenza salata vince sopra l'ambiente server; 'default' significa che non viene nemmeno impostato.",

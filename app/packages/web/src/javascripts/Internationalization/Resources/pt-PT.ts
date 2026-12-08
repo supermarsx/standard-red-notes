@@ -63,6 +63,7 @@ import mermaidHighlightSettings from './pt-PT/mermaidHighlightSettings'
 import serverAccessKey from './pt-PT/serverAccessKey'
 import preferencesEditorDefaults from './pt-PT/preferencesEditorDefaults'
 import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
+import conflictTab from './pt-PT/conflictTab'
 import adminDiagnosticsUi from './pt-PT/adminDiagnosticsUi'
 import adminDiagnosticsChecks from './pt-PT/adminDiagnosticsChecks'
 import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
@@ -476,6 +477,7 @@ const ptPT: LocaleResource = {
     ...serverAccessKey,
     ...preferencesEditorDefaults,
     ...syncDiagnosticsExtras,
+    ...conflictTab,
     ...adminDiagnosticsUi,
     ...adminDiagnosticsChecks,
     syncTroubleshooting: 'Resolução de problemas',

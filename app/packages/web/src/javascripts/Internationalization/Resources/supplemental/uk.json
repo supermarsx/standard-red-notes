@@ -10306,7 +10306,16 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "Не спрямовуйте обидві половини на одну чергу в розрахунку на розсилання. Черга доставляє кожне повідомлення один раз; два споживачі на ній ділять трафік, а не копіюють його.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Перезапустіть, а потім переконайтеся, що push-сповіщення надходять на другий пристрій, замість перечитувати цей рядок: рядок повідомляє про розділення в конфігурації, а перевіряєте ви насправді доставлення.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "Розгортання повідомило, що шлюз усередині процесу споживає чергу, яку він не налаштовував для себе.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Саме цей стан було виміряно наживо в постачуваному стеку compose, і він коштував приблизно чотирьох із п’яти push-сповіщень реального часу. Його зафіксовано тут, бо ніщо в системі його не журналює: обидва споживачі працюють успішно, але з різними повідомленнями."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Саме цей стан було виміряно наживо в постачуваному стеку compose, і він коштував приблизно чотирьох із п’яти push-сповіщень реального часу. Його зафіксовано тут, бо ніщо в системі його не журналює: обидва споживачі працюють успішно, але з різними повідомленнями.",
+    "conflictTabTitle": "Конфлікти: {{title}}",
+    "conflictOpenInNewTab": "Відкрити в новій вкладці",
+    "conflictOpenTabHint": "Відкриває конфлікти в новій вкладці. Ctrl+клік або клік середньою кнопкою відкриває її у фоні.",
+    "conflictCount_one": "{{count, number}} конфлікт",
+    "conflictCount_few": "{{count, number}} конфлікти",
+    "conflictCount_many": "{{count, number}} конфліктів",
+    "conflictCount_other": "{{count, number}} конфлікту",
+    "conflictTabCompare": "Порівняти версії",
+    "conflictTabMerge": "Об’єднати"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "збережений перелік перевищує серверну середовище; «дефальт» означає, що ні в якому разі не встановлюється.",

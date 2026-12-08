@@ -518,13 +518,20 @@ export class PaneController extends AbstractViewController implements InternalEv
    * editor tab bar (side-by-side current vs conflicted copy) instead of an inline
    * modal. Idempotent per note (one conflict tab per note). Makes the editor
    * column visible so the tab content shows.
+   *
+   * `background` adds the tab (or leaves the existing one) without switching to
+   * it, the way a middle-click or Ctrl/Cmd+click opens a browser tab.
    */
-  openConflictTab = (noteUuid: string, title: string) => {
+  openConflictTab = (noteUuid: string, title: string, options: { background?: boolean } = {}) => {
     this.viewTabInteraction += 1
     const id = `conflict:${noteUuid}`
 
     if (!this.viewTabs.some((tab) => tab.id === id)) {
       this.viewTabs = [...this.viewTabs, { id, kind: 'conflict', noteUuid, title, icon: 'merge' }]
+    }
+
+    if (options.background) {
+      return
     }
 
     this.activeViewTabId = id

@@ -29,6 +29,7 @@ import mermaidHighlightSettings from './mermaidHighlightSettings'
 import serverAccessKey from './serverAccessKey'
 import preferencesEditorDefaults from './preferencesEditorDefaults'
 import syncDiagnosticsExtras from './syncDiagnosticsExtras'
+import conflictTab from './conflictTab'
 import adminDiagnosticsUi from './adminDiagnosticsUi'
 import adminDiagnosticsChecks from './adminDiagnosticsChecks'
 import { settingsLabels } from './fileAndPolicyLabels'
@@ -241,6 +242,7 @@ const settings = {
   ...serverAccessKey,
   ...preferencesEditorDefaults,
   ...syncDiagnosticsExtras,
+  ...conflictTab,
   ...adminDiagnosticsUi,
   ...adminDiagnosticsChecks,
   ...settingsLabels,

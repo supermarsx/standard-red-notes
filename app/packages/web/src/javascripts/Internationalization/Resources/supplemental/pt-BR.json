@@ -10105,7 +10105,15 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "Não aponte as duas metades para uma única fila esperando distribuição. Uma fila entrega cada mensagem uma vez; dois consumidores nela dividem o tráfego, não o copiam.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Reinicie e confirme vendo os pushes chegarem a um segundo dispositivo, em vez de ler esta linha de novo: a linha informa a separação na configuração, e o que você está realmente verificando é a entrega.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "A implantação informou que o gateway do próprio processo consome uma fila que ele não configurou para si.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Este estado exato foi medido ao vivo na stack compose incluída e custou cerca de quatro em cada cinco pushes em tempo real. Ele fica registrado aqui porque nada no sistema o registra em log: os dois consumidores têm sucesso, em mensagens diferentes."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Este estado exato foi medido ao vivo na stack compose incluída e custou cerca de quatro em cada cinco pushes em tempo real. Ele fica registrado aqui porque nada no sistema o registra em log: os dois consumidores têm sucesso, em mensagens diferentes.",
+    "conflictTabTitle": "Conflitos: {{title}}",
+    "conflictOpenInNewTab": "Abrir em uma nova aba",
+    "conflictOpenTabHint": "Abre os conflitos em uma nova aba. Ctrl+clique ou clique com o botão do meio abre a aba em segundo plano.",
+    "conflictCount_one": "{{count, number}} conflito",
+    "conflictCount_many": "{{count, number}} conflitos",
+    "conflictCount_other": "{{count, number}} conflitos",
+    "conflictTabCompare": "Comparar versões",
+    "conflictTabMerge": "Mesclar"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "um super-rida salvo ganha sobre o ambiente do servidor; 'default' significa que nem é configurado.",

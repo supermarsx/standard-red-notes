@@ -10755,7 +10755,14 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "不要让两部分都指向同一个队列并期望消息被分发。队列只会把每条消息投递一次；同一队列上的两个消费者是在瓜分流量，而不是复制流量。",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "重启后，通过观察推送是否到达第二台设备来确认，而不是重新读取这一行：这一行报告的是配置上的分离，而您真正要检查的是投递。",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "部署报告进程内的网关正在消费一个并非为它自己配置的队列。",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "正是这种状态曾在随附的 compose 栈上实测，导致大约五分之四的实时推送丢失。之所以在这里记录，是因为系统中没有任何地方会记录它：两个消费者都会在不同的消息上处理成功。"
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "正是这种状态曾在随附的 compose 栈上实测，导致大约五分之四的实时推送丢失。之所以在这里记录，是因为系统中没有任何地方会记录它：两个消费者都会在不同的消息上处理成功。",
+    "conflictTabTitle": "冲突：{{title}}",
+    "conflictOpenInNewTab": "在新标签页中打开",
+    "conflictOpenTabHint": "在新标签页中打开冲突。按住 Ctrl 单击或用中键单击会在后台打开。",
+    "conflictCount_one": "{{count, number}} 个冲突",
+    "conflictCount_other": "{{count, number}} 个冲突",
+    "conflictTabCompare": "比较版本",
+    "conflictTabMerge": "合并"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存的超级胜利超过服务器环境;“默认”意味着也不设置。",

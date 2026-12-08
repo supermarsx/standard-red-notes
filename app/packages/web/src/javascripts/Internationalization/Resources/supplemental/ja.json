@@ -10215,7 +10215,14 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "両方の部分を1つのキューに向けて、配信が分配されることを期待しないでください。キューは各メッセージを1回だけ配信します。そこに2つのコンシューマーがいればトラフィックは複製されるのではなく分割されます。",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "再起動したら、この行を読み直すのではなく、2台目のデバイスにプッシュが届くのを見て確認してください。この行が報告するのは構成上の分離で、実際に確かめたいのは配信だからです。",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "デプロイは、プロセス内のゲートウェイが自分用に設定していないキューを消費していると報告しました。",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "まさにこの状態が同梱の compose スタックで実際に測定され、リアルタイムのプッシュのおよそ5件に4件が失われました。システムのどこにもログが残らないため、ここに記録しています。両方のコンシューマーが、それぞれ別のメッセージで成功するからです。"
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "まさにこの状態が同梱の compose スタックで実際に測定され、リアルタイムのプッシュのおよそ5件に4件が失われました。システムのどこにもログが残らないため、ここに記録しています。両方のコンシューマーが、それぞれ別のメッセージで成功するからです。",
+    "conflictTabTitle": "競合: {{title}}",
+    "conflictOpenInNewTab": "新しいタブで開く",
+    "conflictOpenTabHint": "競合を新しいタブで開きます。Ctrl+クリックまたは中クリックでバックグラウンドで開きます。",
+    "conflictCount_one": "競合 {{count, number}} 件",
+    "conflictCount_other": "競合 {{count, number}} 件",
+    "conflictTabCompare": "バージョンを比較",
+    "conflictTabMerge": "マージ"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存されたオーバーラインはサーバー環境を上回る; 「デフォルト」は設定されていないことを意味します。",

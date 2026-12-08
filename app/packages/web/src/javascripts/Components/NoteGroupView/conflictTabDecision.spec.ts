@@ -27,6 +27,13 @@ describe('decisionForConflictTab', () => {
     expect(decisionForConflictTab(fakeNote)).toBe('render')
   })
 
+  it("returns 'close' once the note has no conflicted copies left", () => {
+    expect(decisionForConflictTab(fakeNote, 0)).toBe('close')
+    expect(decisionForConflictTab(fakeNote, 1)).toBe('render')
+    expect(decisionForConflictTab(fakeNote, 3)).toBe('render')
+    expect(decisionForConflictTab(undefined, 2)).toBe('close')
+  })
+
   it('never throws regardless of the lookup result', () => {
     expect(() => decisionForConflictTab(undefined)).not.toThrow()
     expect(() => decisionForConflictTab(null)).not.toThrow()

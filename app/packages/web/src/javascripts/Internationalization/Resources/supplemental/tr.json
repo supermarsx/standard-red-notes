@@ -10212,7 +10212,14 @@
     "adminDiagBackendQueueSharedRemedyStepSplit": "İki yarıyı da tek bir kuyruğa yönlendirip dağıtım beklemeyin. Bir kuyruk her iletiyi bir kez teslim eder; üzerindeki iki tüketici trafiği kopyalamaz, paylaşır.",
     "adminDiagBackendQueueSharedRemedyStepConfirm": "Yeniden başlatın, ardından bu satırı yeniden okumak yerine push'ların ikinci bir cihaza ulaştığını izleyerek doğrulayın: satır yapılandırmadaki ayrımı bildirir, sizin asıl kontrol ettiğiniz şey ise teslimdir.",
     "adminDiagBackendQueueSharedRemedyBecauseInherited": "Kurulum, süreç içindeki ağ geçidinin kendisi için yapılandırmadığı bir kuyruğu tükettiğini bildirdi.",
-    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Bu durumun tam olarak aynısı birlikte gelen compose yığınında canlı olarak ölçüldü ve gerçek zamanlı push'ların yaklaşık beşte dördüne mal oldu. Burada kayda geçirilmesinin nedeni, sistemde hiçbir şeyin onu günlüğe yazmamasıdır: iki tüketici de farklı iletilerde başarılı olur."
+    "adminDiagBackendQueueSharedRemedyBecauseMeasured": "Bu durumun tam olarak aynısı birlikte gelen compose yığınında canlı olarak ölçüldü ve gerçek zamanlı push'ların yaklaşık beşte dördüne mal oldu. Burada kayda geçirilmesinin nedeni, sistemde hiçbir şeyin onu günlüğe yazmamasıdır: iki tüketici de farklı iletilerde başarılı olur.",
+    "conflictTabTitle": "Çakışmalar: {{title}}",
+    "conflictOpenInNewTab": "Yeni sekmede aç",
+    "conflictOpenTabHint": "Çakışmaları yeni bir sekmede açar. Ctrl+tıklama veya orta tıklama sekmeyi arka planda açar.",
+    "conflictCount_one": "{{count, number}} çakışma",
+    "conflictCount_other": "{{count, number}} çakışma",
+    "conflictTabCompare": "Sürümleri karşılaştır",
+    "conflictTabMerge": "Birleştir"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "kaydedilen bir aşırı kazanç sunucunun çevresinden geçer; 'varsayılan' anlamına gelir, ayarlanmaz.",

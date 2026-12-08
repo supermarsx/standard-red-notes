@@ -39,11 +39,14 @@ const NoteConflictResolutionView = ({
   currentNote,
   conflictedNotes,
   onClose,
+  onReviewMerge,
   className,
 }: {
   currentNote: SNNote
   conflictedNotes: SNNote[]
   onClose: () => void
+  /** Shows the merge tools in place. Without it, the merge review opens in Settings. */
+  onReviewMerge?: (copyUuid: string | undefined) => void
   className?: string
 }) => {
   const allVersions = useMemo(() => [currentNote].concat(conflictedNotes), [conflictedNotes, currentNote])
@@ -249,10 +252,13 @@ const NoteConflictResolutionView = ({
               <Button
                 small
                 onClick={() => {
+                  const copyUuid = selectedNotes.find((note) => note.conflictOf === currentNote.uuid)?.uuid
+                  if (onReviewMerge) {
+                    onReviewMerge(copyUuid)
+                    return
+                  }
                   onClose()
-                  application.preferencesController.openSyncConflicts(
-                    selectedNotes.find((note) => note.conflictOf === currentNote.uuid)?.uuid,
-                  )
+                  application.preferencesController.openSyncConflicts(copyUuid)
                 }}
               >
                 {t('conflictReviewMerge')}

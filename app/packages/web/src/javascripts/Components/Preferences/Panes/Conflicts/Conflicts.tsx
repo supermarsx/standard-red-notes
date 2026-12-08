@@ -505,53 +505,27 @@ const Conflicts: FunctionComponent<Props> = ({ application, focusCopyUuid }: Pro
           <Text className="mt-2">{t('conflictNone')}</Text>
         ) : (
           Array.from(groups, ([id, pairs]) => {
-            const identical = pairs
-              .filter(isComparableConflictPair)
-              .filter((pair) => isIdenticalConflict(pair, (note) => application.getItemTags(note)))
+            const original = pairs[0].original
             return (
-              <section key={id} className="border-border mt-4 rounded border p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Subtitle>{pairs[0].original?.title || t('conflictVersionGroup', { count: pairs.length })}</Subtitle>
-                  {identical.length > 0 && (
-                    <Button
-                      disabled={consolidatingGroup !== undefined}
-                      onClick={async () => {
-                        setConsolidatingGroup(id)
-                        try {
-                          await controller.consolidateIdentical(identical)
-                          addToast({ type: ToastType.Success, message: t('conflictConsolidated') })
-                        } catch (error) {
-                          console.error(error)
-                          addToast({ type: ToastType.Error, message: t('conflictResolveFailed') })
-                        } finally {
-                          setConsolidatingGroup(undefined)
-                        }
-                      }}
-                    >
-                      {t('conflictConsolidateIdentical', { count: identical.length })}
-                    </Button>
-                  )}
-                </div>
-                {pairs.map((pair) => {
-                  // A copy whose original is gone has no second version to compare against,
-                  // so it gets the recovered-note treatment instead of the diff UI.
-                  if (!isComparableConflictPair(pair)) {
-                    return <RecoveredCopyRow key={pair.id} pair={pair} controller={controller} />
-                  }
-
-                  return (
-                    <ConflictRow
-                      key={pair.id}
-                      pair={pair}
-                      hasSiblings={pairs.length > 1}
-                      controller={controller}
-                      application={application}
-                      aiSettings={aiSettings}
-                      aiAvailability={aiAvailability}
-                    />
-                  )
-                })}
-              </section>
+              <ConflictGroupSection
+                key={id}
+                id={id}
+                pairs={pairs}
+                controller={controller}
+                application={application}
+                aiSettings={aiSettings}
+                aiAvailability={aiAvailability}
+                consolidatingGroup={consolidatingGroup}
+                setConsolidatingGroup={setConsolidatingGroup}
+                onOpenInTab={
+                  original
+                    ? () => {
+                        application.preferencesController.closePreferences()
+                        application.paneController.openConflictTab(original.uuid, original.title)
+                      }
+                    : undefined
+                }
+              />
             )
           })
         )}
@@ -559,5 +533,126 @@ const Conflicts: FunctionComponent<Props> = ({ application, focusCopyUuid }: Pro
     </PreferencesGroup>
   )
 }
+
+/**
+ * One original note's conflicted copies: the group heading, the consolidate action
+ * for identical copies, and a merge row per copy. Shared by the Settings conflicts
+ * list and the per-note conflict tab.
+ */
+const ConflictGroupSection: FunctionComponent<{
+  id: string
+  pairs: ConflictPair[]
+  controller: ReturnType<typeof useConflicts>
+  application: WebApplication
+  aiSettings: ConflictAiSettings
+  aiAvailability: { available: boolean; reason?: string }
+  consolidatingGroup: string | undefined
+  setConsolidatingGroup: (id: string | undefined) => void
+  onOpenInTab?: () => void
+}> = ({
+  id,
+  pairs,
+  controller,
+  application,
+  aiSettings,
+  aiAvailability,
+  consolidatingGroup,
+  setConsolidatingGroup,
+  onOpenInTab,
+}) => {
+  const { t } = useTranslation('settings')
+  const identical = pairs
+    .filter(isComparableConflictPair)
+    .filter((pair) => isIdenticalConflict(pair, (note) => application.getItemTags(note)))
+  return (
+    <section className="border-border mt-4 rounded border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Subtitle>{pairs[0].original?.title || t('conflictVersionGroup', { count: pairs.length })}</Subtitle>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenInTab && <Button small label={t('conflictOpenInNewTab')} onClick={onOpenInTab} />}
+          {identical.length > 0 && (
+            <Button
+              disabled={consolidatingGroup !== undefined}
+              onClick={async () => {
+                setConsolidatingGroup(id)
+                try {
+                  await controller.consolidateIdentical(identical)
+                  addToast({ type: ToastType.Success, message: t('conflictConsolidated') })
+                } catch (error) {
+                  console.error(error)
+                  addToast({ type: ToastType.Error, message: t('conflictResolveFailed') })
+                } finally {
+                  setConsolidatingGroup(undefined)
+                }
+              }}
+            >
+              {t('conflictConsolidateIdentical', { count: identical.length })}
+            </Button>
+          )}
+        </div>
+      </div>
+      {pairs.map((pair) => {
+        // A copy whose original is gone has no second version to compare against,
+        // so it gets the recovered-note treatment instead of the diff UI.
+        if (!isComparableConflictPair(pair)) {
+          return <RecoveredCopyRow key={pair.id} pair={pair} controller={controller} />
+        }
+
+        return (
+          <ConflictRow
+            key={pair.id}
+            pair={pair}
+            hasSiblings={pairs.length > 1}
+            controller={controller}
+            application={application}
+            aiSettings={aiSettings}
+            aiAvailability={aiAvailability}
+          />
+        )
+      })}
+    </section>
+  )
+}
+
+/**
+ * The merge tools (diff, keep, manual/auto/AI merge) for one note's conflicted
+ * copies, for the note's conflict tab. `focusCopyUuid` moves that copy first.
+ */
+export const NoteConflictMergePanel: FunctionComponent<{
+  application: WebApplication
+  originalUuid: string
+  focusCopyUuid?: string
+}> = observer(({ application, originalUuid, focusCopyUuid }) => {
+  const { t } = useTranslation('settings')
+  const controller = useConflicts(application)
+  const pairs = useMemo(() => {
+    const own = controller.pairs.filter((pair) => pair.conflictedCopy.conflictOf === originalUuid)
+    const targetIndex = own.findIndex((pair) => pair.id === focusCopyUuid)
+    if (targetIndex > 0) {
+      own.unshift(...own.splice(targetIndex, 1))
+    }
+    return own
+  }, [controller.pairs, focusCopyUuid, originalUuid])
+  const [consolidatingGroup, setConsolidatingGroup] = useState<string>()
+  const aiAvailability = getSelectionAIAvailability(application, (key) => t(key))
+  const [aiSettings] = useState<ConflictAiSettings>(() => loadConflictAiSettings())
+
+  if (pairs.length === 0) {
+    return <Text className="mt-2">{t('conflictNone')}</Text>
+  }
+
+  return (
+    <ConflictGroupSection
+      id={originalUuid}
+      pairs={pairs}
+      controller={controller}
+      application={application}
+      aiSettings={aiSettings}
+      aiAvailability={aiAvailability}
+      consolidatingGroup={consolidatingGroup}
+      setConsolidatingGroup={setConsolidatingGroup}
+    />
+  )
+})
 
 export default observer(Conflicts)
