@@ -133,13 +133,15 @@
  *   would be clipped. Read-only notes never collapse: there is no caret there
  *   to expand a row with.
  * - `touch-action: manipulation` stops a double-tap (which toggles the row)
- *   from zooming.
+ *   from zooming; the callout and, while a press is pending, text selection are
+ *   off so a long-press can open the row's menu instead (checklistTouchGestures).
  * Mouse and trackpad layouts are untouched. */
 @media (hover: none) and (pointer: coarse) {
   [contenteditable='true'] .Lexical__listItemChecked:not(.Lexical__nestedListItem),
   [contenteditable='true'] .Lexical__listItemUnchecked:not(.Lexical__nestedListItem) {
     display: flow-root;
     touch-action: manipulation;
+    -webkit-touch-callout: none;
 
     > .checklist-due-shell {
       float: inline-end;
@@ -158,6 +160,11 @@
       > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]))) {
         display: none;
       }
+    }
+
+    &[data-checklist-pressing] {
+      -webkit-user-select: none;
+      user-select: none;
     }
   }
 }

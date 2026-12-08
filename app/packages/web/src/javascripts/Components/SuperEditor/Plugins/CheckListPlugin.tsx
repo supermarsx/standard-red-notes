@@ -948,6 +948,18 @@ export function CheckListPlugin({
           disposeTouchGestures = registerChecklistTouchGestures(rootElement, {
             isEnabled: () => editor.isEditable(),
             onDoubleTap: (item) => toggleItemElement(item, true),
+            onLongPress: (_item, target, point) => {
+              // EditorElementContextMenu owns the menu; a long-press is the
+              // touch spelling of a right-click on the same element.
+              target.dispatchEvent(
+                new MouseEvent('contextmenu', {
+                  bubbles: true,
+                  cancelable: true,
+                  clientX: point.x,
+                  clientY: point.y,
+                }),
+              )
+            },
             onTap: (item, target, point) => {
               if (!shouldPlaceChecklistCaretAtEnd(item, target, point)) {
                 return false

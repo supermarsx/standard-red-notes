@@ -78,6 +78,7 @@ export default {
   checklistPinItem: 'Fixar item',
   checklistUnpinItem: 'Desafixar item',
   checklistItemComments: 'Comentários do item',
+  checklistItemSelectText: 'Selecionar texto',
   checklistPriority: 'Prioridade',
   checklistPriority_high: 'Prioridade alta',
   checklistPriority_normal: 'Prioridade normal',

@@ -1257,6 +1257,7 @@
     "checklistPinItem": "ピン アイテム",
     "checklistUnpinItem": "無形項目",
     "checklistItemComments": "コメント 項目",
+    "checklistItemSelectText": "テキストを選択",
     "checklistPriority": "優先順位",
     "checklistPriority_high": "優先順位",
     "checklistPriority_normal": "正常優先順位",

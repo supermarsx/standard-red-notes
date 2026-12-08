@@ -74,6 +74,14 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     expect(row?.selector).toContain('.Lexical__listItemUnchecked:not(.Lexical__nestedListItem)')
   })
 
+  it('suppresses the callout, and text selection only while a press is pending', () => {
+    const block = rules(touchBlock())
+    expect(block.some(({ body }) => declares(body, '-webkit-touch-callout: none'))).toBe(true)
+    const pressing = block.find(({ body }) => declares(body, 'user-select: none'))
+    expect(pressing?.selector).toContain('[data-checklist-pressing]')
+    expect(declares(pressing!.body, '-webkit-user-select: none')).toBe(true)
+  })
+
   it('leaves desktop layouts alone: nothing outside the touch block floats the shell', () => {
     const source = css()
     const outside = source.replace(touchBlock(), '')

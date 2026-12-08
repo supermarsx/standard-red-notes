@@ -7,6 +7,8 @@ import {
   $createTextNode,
   $getNodeByKey,
   $getRoot,
+  $getSelection,
+  $isRangeSelection,
   $isTextNode,
   createEditor as createLexicalEditor,
 } from 'lexical'
@@ -207,6 +209,67 @@ it('shares editing actions across list and heading menus and keeps plain paragra
     expect(menuElement.children).toHaveLength(0)
     expect((await rightClick(keys.row)).defaultPrevented).toBe(false)
   } finally {
+    await act(async () => root.unmount())
+    editor.setRootElement(null)
+    editorElement.remove()
+    menuElement.remove()
+  }
+})
+
+it('offers Select text, which selects exactly the pressed row’s own text', async () => {
+  // On touch screens a long-press opens this menu instead of a native selection,
+  // so the menu is the way to select a row's text.
+  const editor = createLexicalEditor({ namespace: 'task-select-text', nodes: [ListNode, ListItemNode] })
+  const editorElement = document.createElement('div')
+  const menuElement = document.createElement('div')
+  document.body.append(editorElement, menuElement)
+  editor.setRootElement(editorElement)
+  const keys: string[] = []
+  editor.update(
+    () => {
+      const list = $createListNode('check')
+      for (const label of ['First task', 'Second task', 'Third task']) {
+        const item = $createListItemNode(false).append($createTextNode(label))
+        list.append(item)
+        keys.push(item.getKey())
+      }
+      $getRoot().append(list)
+    },
+    { discrete: true },
+  )
+  jest.mocked(useLexicalComposerContext).mockReturnValue([editor, {} as never])
+  const root = createRoot(menuElement)
+  try {
+    await act(async () => root.render(<EditorElementContextMenu />))
+    await act(async () =>
+      editor
+        .getElementByKey(keys[1])
+        ?.querySelector('span')
+        ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
+    )
+    const option = [...menuElement.querySelectorAll('button')].find((button) => button.textContent === 'Select text')
+    expect(option?.getAttribute('data-icon')).toBe('select-all')
+    await act(async () => option?.click())
+    editor.getEditorState().read(() => {
+      const selection = $getSelection()
+      expect($isRangeSelection(selection) && selection.getTextContent()).toBe('Second task')
+    })
+    expect(menuElement.querySelector('[role="menu"]')).toBeNull()
+    await act(async () => {
+      await changeLanguage('pt-PT')
+    })
+    await act(async () =>
+      editor
+        .getElementByKey(keys[0])
+        ?.querySelector('span')
+        ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
+    )
+    const localized = [...menuElement.querySelectorAll('button')].find(
+      (button) => button.getAttribute('data-icon') === 'select-all',
+    )
+    expect(localized?.textContent).toBe('Selecionar texto')
+  } finally {
+    await changeLanguage('en')
     await act(async () => root.unmount())
     editor.setRootElement(null)
     editorElement.remove()

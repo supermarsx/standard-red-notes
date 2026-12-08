@@ -18,6 +18,7 @@ import {
   $setChecklistFlags,
 } from '../Lexical/Nodes/ChecklistItemNode'
 import { $setChecklistItemChecked } from './ChecklistEditorMutations'
+import { $selectChecklistItemText } from './checklistItemSelection'
 import { CHECKLIST_DUE_ACTION_ATTR } from './ChecklistDueControls'
 import {
   $getChecklistCheckedForUser,
@@ -77,6 +78,19 @@ export default function ChecklistItemMenu({
     })
   }
 
+  // On touch screens a long-press opens this menu instead of starting a native
+  // selection, so selecting the row's text has to be offered here.
+  const selectText = () => {
+    close()
+    editor.getRootElement()?.focus({ preventScroll: true })
+    editor.update(() => {
+      const task = $getNodeByKey(targetKey)
+      if ($isChecklistItemNode(task)) {
+        $selectChecklistItemText(task)
+      }
+    })
+  }
+
   return (
     <>
       <MenuItem
@@ -123,6 +137,9 @@ export default function ChecklistItemMenu({
           </MenuItem>
         </>
       )}
+      <MenuItem icon="select-all" onClick={selectText}>
+        {t('checklistItemSelectText', { defaultValue: 'Select text' })}
+      </MenuItem>
       <MenuItem
         icon={menu.pinned ? 'unpin' : 'pin'}
         onClick={() => run((task) => $setChecklistFlags(task, { pinned: !$getChecklistFlags(task).pinned }))}

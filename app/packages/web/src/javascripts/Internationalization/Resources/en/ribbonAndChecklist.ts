@@ -77,6 +77,7 @@ export default {
   checklistPinItem: 'Pin item',
   checklistUnpinItem: 'Unpin item',
   checklistItemComments: 'Item comments',
+  checklistItemSelectText: 'Select text',
   checklistPriority: 'Priority',
   checklistPriority_high: 'High priority',
   checklistPriority_normal: 'Normal priority',

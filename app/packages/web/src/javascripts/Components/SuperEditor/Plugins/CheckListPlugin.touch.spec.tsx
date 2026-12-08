@@ -29,7 +29,7 @@ import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { initializeI18n } from '@/Internationalization/i18n'
 import { CheckListPlugin } from './CheckListPlugin'
-import { CHECKLIST_EXPANDED_ATTR } from '../Checklist/checklistTouchGestures'
+import { CHECKLIST_EXPANDED_ATTR, CHECKLIST_LONG_PRESS_MS } from '../Checklist/checklistTouchGestures'
 import { $selectChecklistItemText } from '../Checklist/checklistItemSelection'
 
 jest.mock('../../ApplicationProvider', () => ({
@@ -181,12 +181,30 @@ describe('checklist touch gestures through the real plugin', () => {
     expect(checkedStates()).toEqual([false, false, false])
   })
 
+  it('turns a long-press into a contextmenu event on the pressed text at the touch point', async () => {
+    const menus: MouseEvent[] = []
+    container.addEventListener('contextmenu', (event) => menus.push(event))
+    touch('touchstart', textOf(2), 130, 9)
+    jest.advanceTimersByTime(CHECKLIST_LONG_PRESS_MS)
+    expect(menus).toHaveLength(1)
+    expect(menus[0].target).toBe(textOf(2))
+    expect([menus[0].clientX, menus[0].clientY]).toEqual([130, 9])
+    expect(touch('touchend', textOf(2), 130, 9)).toBe(true)
+    await flushUpdates()
+    expect(checkedStates()).toEqual([false, false, false])
+  })
+
   it('does nothing while the editor is read-only', async () => {
+    const menus: Event[] = []
+    container.addEventListener('contextmenu', (event) => menus.push(event))
     act(() => (editor as LexicalEditor).setEditable(false))
     tap(textOf(0))
     jest.advanceTimersByTime(100)
     tap(textOf(0))
+    touch('touchstart', textOf(0))
+    jest.advanceTimersByTime(CHECKLIST_LONG_PRESS_MS)
     await flushUpdates()
+    expect(menus).toHaveLength(0)
     expect(checkedStates()).toEqual([false, false, false])
   })
 
