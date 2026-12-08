@@ -50,7 +50,12 @@ it('relabels the open layout menu and the same empty tab while keeping their act
     const trigger = host.querySelector<HTMLButtonElement>('[aria-label="Tab and tile layouts"]')!
     act(() => trigger.click())
     const menu = host.querySelector('menu')!
-    const columns = menu.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')[1]
+    const [selected, columns] = menu.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')
+    // The menu moves focus to its checked item on a 20 ms timer after opening.
+    // Let that land first: a slow (coverage-instrumented) run otherwise fires it
+    // during the language change below and it takes focus back from Columns.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(document.activeElement).toBe(selected)
     act(() => columns.focus())
     expect(columns.textContent).toContain('Columns')
 
