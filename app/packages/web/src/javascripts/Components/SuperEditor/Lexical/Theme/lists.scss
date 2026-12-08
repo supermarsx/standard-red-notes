@@ -135,6 +135,13 @@
  * - `touch-action: manipulation` stops a double-tap (which toggles the row)
  *   from zooming; the callout and, while a press is pending, text selection are
  *   off so a long-press can open the row's menu instead (checklistTouchGestures).
+ * - A row WITH a due date shows the shell as a subline under the text, aligned
+ *   with the text (the row's padding already clears the checkbox). On one
+ *   ellipsized line the date used to be cut off with the text; on its own line
+ *   it is always visible, collapsed or expanded. It is a full-width float that
+ *   clears the line, so it is not on the text's line either and the end of the
+ *   text stays a caret position. A row WITHOUT a due date keeps the floated,
+ *   icon-only shell (or none while collapsed): no empty subline.
  * Mouse and trackpad layouts are untouched. */
 @media (hover: none) and (pointer: coarse) {
   [contenteditable='true'] .Lexical__listItemChecked:not(.Lexical__nestedListItem),
@@ -154,10 +161,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
 
-      > .checklist-due-shell {
-        float: none;
-      }
       > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]))) {
+        display: none;
+      }
+      /* The caret is elsewhere, so the controls are invisible anyway; without
+       * their reserved box the subline is only as tall as the date. */
+      > .checklist-due-shell > .checklist-due-controls {
         display: none;
       }
     }
@@ -165,6 +174,33 @@
     &[data-checklist-pressing] {
       -webkit-user-select: none;
       user-select: none;
+    }
+  }
+
+  /* The due-date subline, read-only notes included. It is a full-width float
+   * that clears the text rather than a block: text decoration propagates into
+   * in-flow blocks, so a block would strike the date through on a completed
+   * row, and a float (like the inline-flex shell on desktop) is exempt. */
+  .Lexical__listItemChecked:not(.Lexical__nestedListItem),
+  .Lexical__listItemUnchecked:not(.Lexical__nestedListItem) {
+    &:has(> .checklist-due-shell > .checklist-due-label:not([hidden])) {
+      display: flow-root;
+    }
+
+    > .checklist-due-shell:has(> .checklist-due-label:not([hidden])) {
+      display: flex;
+      float: inline-start;
+      clear: both;
+      box-sizing: border-box;
+      width: 100%;
+      margin-inline-start: 0;
+      line-height: 1rem;
+
+      > .checklist-due-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
   }
 }

@@ -69,6 +69,68 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     expect(collapsed!.selector.startsWith('[contenteditable=true] ')).toBe(true)
   })
 
+  it('shows a due date as a full-width subline under the text, collapsed or expanded', () => {
+    const block = rules(touchBlock())
+    const subline = block.find(({ selector }) =>
+      selector.endsWith('> .checklist-due-shell:has(> .checklist-due-label:not([hidden]))'),
+    )
+    expect(subline).toBeDefined()
+    // Not scoped to editable notes, and not to an expanded row: the date is always visible.
+    expect(subline!.selector).not.toContain('contenteditable')
+    expect(subline!.selector).not.toContain('data-checklist-expanded')
+    expect(subline!.selector).toContain('.Lexical__listItemChecked:not(.Lexical__nestedListItem)')
+    expect(subline!.selector).toContain('.Lexical__listItemUnchecked:not(.Lexical__nestedListItem)')
+    for (const declaration of [
+      'display: flex',
+      // A float, not a block: decoration propagates into blocks and would strike a completed row's date.
+      'float: inline-start',
+      'clear: both',
+      'width: 100%',
+      // Aligned with the text: the row's own padding clears the checkbox.
+      'margin-inline-start: 0',
+    ]) {
+      expect(declares(subline!.body, declaration)).toBe(true)
+    }
+    expect(subline!.body).not.toMatch(/display:\s*block/)
+    // It must beat the editable rows' `float: inline-end` for the icon-only shell.
+    const iconOnly = block.find(
+      ({ selector, body }) => selector.endsWith('> .checklist-due-shell') && declares(body, 'float: inline-end'),
+    )
+    expect(iconOnly).toBeDefined()
+
+    const label = block.find(({ selector }) => selector.endsWith('> .checklist-due-label'))
+    expect(declares(label!.body, 'text-overflow: ellipsis')).toBe(true)
+    expect(declares(label!.body, 'min-width: 0')).toBe(true)
+
+    const container = block.find(
+      ({ selector, body }) =>
+        selector.includes(':has(> .checklist-due-shell > .checklist-due-label:not([hidden]))') &&
+        declares(body, 'display: flow-root'),
+    )
+    expect(container).toBeDefined()
+  })
+
+  it('gives a row without a due date no subline: its shell is hidden while collapsed', () => {
+    const block = rules(touchBlock())
+    const hidden = block.find(
+      ({ selector, body }) =>
+        selector.includes(':not([data-checklist-expanded])') &&
+        selector.endsWith('> .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden])))') &&
+        declares(body, 'display: none'),
+    )
+    expect(hidden).toBeDefined()
+    // A collapsed subline drops the controls' reserved box, so it is only as tall as the date.
+    const controls = block.find(
+      ({ selector, body }) =>
+        selector.includes(':not([data-checklist-expanded])') &&
+        selector.endsWith('> .checklist-due-shell > .checklist-due-controls') &&
+        declares(body, 'display: none'),
+    )
+    expect(controls).toBeDefined()
+    // The collapsed row no longer pulls the shell back inline onto the clipped line.
+    expect(block.some(({ body }) => declares(body, 'float: none'))).toBe(false)
+  })
+
   it('stops a double-tap from zooming', () => {
     const row = rules(touchBlock()).find(({ body }) => declares(body, 'touch-action: manipulation'))
     expect(row?.selector).toContain('.Lexical__listItemUnchecked:not(.Lexical__nestedListItem)')
@@ -86,6 +148,8 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     const source = css()
     const outside = source.replace(touchBlock(), '')
     expect(outside).not.toMatch(/float:\s*inline-end/)
+    expect(outside).not.toMatch(/float:\s*inline-start/)
+    expect(outside).not.toMatch(/clear:\s*both/)
     expect(outside).not.toMatch(/text-overflow:\s*ellipsis/)
   })
 })
