@@ -13,6 +13,7 @@ import {
   parseTwoColumnMap,
   quoteIdentifier,
   shellSingleQuote,
+  snapshotDifferences,
   sqlString,
   validateRestoreDatabaseName,
 } from './verify-backup-restore.mjs'
@@ -460,6 +461,39 @@ test('compareMaps rejects a table missing entirely from the restore', () => {
     () => compareMaps(new Map([['notes', 1]]), new Map(), 'table row counts'),
     /notes: source=1 restore=undefined/,
   )
+})
+
+const snapshot = (checksum, rows = 1, tables = ['auth_shared_vault_replica_lock', 'notes']) => ({
+  tables,
+  counts: new Map([
+    ['auth_shared_vault_replica_lock', 1],
+    ['notes', rows],
+  ]),
+  checksums: new Map([
+    ['auth_shared_vault_replica_lock', checksum],
+    ['notes', '42'],
+  ]),
+})
+
+test('snapshotDifferences accepts a source that did not change across the dump', () => {
+  assert.deepEqual(snapshotDifferences(snapshot('3539866239'), snapshot('3539866239')), [])
+})
+
+test('snapshotDifferences names a table a background writer changed during the dump', () => {
+  assert.deepEqual(snapshotDifferences(snapshot('3539866239'), snapshot('2234804201')), [
+    'auth_shared_vault_replica_lock checksum: 3539866239 -> 2234804201',
+  ])
+})
+
+test('snapshotDifferences reports row count, table list and one-sided keys', () => {
+  const before = snapshot('1', 1)
+  const after = snapshot('1', 2, ['notes'])
+  after.checksums.delete('auth_shared_vault_replica_lock')
+  assert.deepEqual(snapshotDifferences(before, after), [
+    'table list',
+    'notes rows: 1 -> 2',
+    'auth_shared_vault_replica_lock checksum: 1 -> undefined',
+  ])
 })
 
 test('compareChecksums treats two null checksums as equal', () => {

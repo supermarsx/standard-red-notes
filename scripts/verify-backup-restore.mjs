@@ -11,6 +11,7 @@ const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..')
 const DATABASE_READY_TIMEOUT_MS = 120_000
 const DATABASE_READY_RETRY_MS = 1_000
+const SOURCE_STABILITY_ATTEMPTS = 3
 
 export async function runBackupRestoreDrill(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
@@ -39,18 +40,40 @@ export async function runBackupRestoreDrill(argv = process.argv.slice(2)) {
     console.log(`Backup file: ${backupFile}`)
     console.log(`Temporary restore database: ${restoreDb}`)
 
-    await dockerToFile(
-      [
-        'compose',
-        'exec',
-        '-T',
-        'db',
-        'sh',
-        '-c',
-        'exec mariadb-dump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --events "$MYSQL_DATABASE"',
-      ],
-      backupFile,
-    )
+    // The stack stays live during the drill, and background writers (for
+    // example the auth shared-vault reconciler, which bumps
+    // auth_shared_vault_replica_lock every 60 s) can change a table between the
+    // dump and a later read of the source. So snapshot the source immediately
+    // before and after the dump: only a dump whose source was unchanged across
+    // that whole window is compared with the restore, against that snapshot.
+    let sourceSnapshot
+    for (let attempt = 1; ; attempt += 1) {
+      const before = await sourceStateSnapshot(sourceDb)
+      await dockerToFile(
+        [
+          'compose',
+          'exec',
+          '-T',
+          'db',
+          'sh',
+          '-c',
+          'exec mariadb-dump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --events "$MYSQL_DATABASE"',
+        ],
+        backupFile,
+      )
+      const after = await sourceStateSnapshot(sourceDb)
+      const moved = snapshotDifferences(before, after)
+      if (moved.length === 0) {
+        sourceSnapshot = after
+        break
+      }
+      if (attempt >= SOURCE_STABILITY_ATTEMPTS) {
+        throw new Error(
+          `source database kept changing during the dump (${attempt} attempts):\n${moved.slice(0, 20).join('\n')}`,
+        )
+      }
+      console.log(`Source changed during dump attempt ${attempt} (${moved.join('; ')}); dumping again.`)
+    }
 
     const backupSize = statSync(backupFile).size
     if (backupSize <= 0) {
@@ -74,18 +97,16 @@ export async function runBackupRestoreDrill(argv = process.argv.slice(2)) {
       backupFile,
     )
 
-    const sourceTables = await tableNames(sourceDb)
+    const { tables: sourceTables, counts: sourceCounts, checksums: sourceChecksums } = sourceSnapshot
     const restoredTables = await tableNames(restoreDb)
     compareLists(sourceTables, restoredTables, 'table list')
     if (sourceTables.length === 0) {
       throw new Error('No tables found in the source database; refusing to call this a valid restore')
     }
 
-    const sourceCounts = await tableCounts(sourceDb, sourceTables)
     const restoredCounts = await tableCounts(restoreDb, restoredTables)
     compareMaps(sourceCounts, restoredCounts, 'table row counts')
 
-    const sourceChecksums = await tableChecksums(sourceDb, sourceTables)
     const restoredChecksums = await tableChecksums(restoreDb, restoredTables)
     compareChecksums(sourceChecksums, restoredChecksums)
 
@@ -227,6 +248,34 @@ async function mysqlDatabase(database, sql) {
     ],
     { input: sql },
   )
+}
+
+async function sourceStateSnapshot(database) {
+  const tables = await tableNames(database)
+  return {
+    tables,
+    counts: await tableCounts(database, tables),
+    checksums: await tableChecksums(database, tables),
+  }
+}
+
+/** Lists what differs between two source snapshots: the table list, any row count, any checksum. */
+export function snapshotDifferences(before, after) {
+  const differences = []
+  if (JSON.stringify(before.tables) !== JSON.stringify(after.tables)) {
+    differences.push('table list')
+  }
+  for (const [label, first, second] of [
+    ['rows', before.counts, after.counts],
+    ['checksum', before.checksums, after.checksums],
+  ]) {
+    for (const key of new Set([...first.keys(), ...second.keys()])) {
+      if (first.get(key) !== second.get(key)) {
+        differences.push(`${key} ${label}: ${first.get(key)} -> ${second.get(key)}`)
+      }
+    }
+  }
+  return differences
 }
 
 async function tableNames(database) {
