@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-eval' 'sha256-mWgdMnC2e88RtG4GyFP0pRRxUTXuIzEW581E8Y1Z1H4='; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'unsafe-eval' 'sha256-QPWpPGOAc2aFs4400433EfIGOxcp1mtDvncJ7aBC6PA='; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <title>Standard Red Notes sandbox</title>
     <style id="sandbox-style"></style>
@@ -316,7 +316,8 @@
                 return
               }
               if (data.type === 'console' && typeof data.message === 'string') {
-                var code = data.code === 'execution-failed' || data.code === 'network-unavailable' ? data.code : undefined
+                var code =
+                  data.code === 'execution-failed' || data.code === 'network-unavailable' ? data.code : undefined
                 send(data.level, [data.message], code, data.truncated === true)
               } else if (data.type === 'complete') {
                 stopWorker()
