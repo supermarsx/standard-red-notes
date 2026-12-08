@@ -17,6 +17,11 @@ export const useListKeyboardNavigation = (containerElement: HTMLElement | null, 
     resetLastFocusedOnBlur = false,
   } = options || {}
 
+  const containerRef = useRef(containerElement)
+  useEffect(() => {
+    containerRef.current = containerElement
+  }, [containerElement])
+
   const listItems = useRef<HTMLButtonElement[]>([])
   const setLatestListItems = useCallback(() => {
     if (!containerElement) {
@@ -126,6 +131,14 @@ export const useListKeyboardNavigation = (containerElement: HTMLElement | null, 
   useEffect(() => {
     if (shouldAutoFocus) {
       setTimeout(() => {
+        // Focus that already moved into the list (a click or Tab into an item or
+        // field during the delay) wins: the deferred autofocus must not pull it
+        // back to the selected or first item.
+        const container = containerRef.current
+        const active = document.activeElement
+        if (container && active && active !== container && container.contains(active)) {
+          return
+        }
         setInitialFocus()
       }, FIRST_ITEM_FOCUS_TIMEOUT)
     }
