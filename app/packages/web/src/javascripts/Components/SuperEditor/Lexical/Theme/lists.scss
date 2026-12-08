@@ -118,6 +118,25 @@
   width: var(--checkbox-size);
   height: var(--checkbox-size);
 }
+/* Standard Red Notes: checklist rows on touch screens (phones and tablets).
+ *
+ * - The schedule shell floats to the line end. Inline, it is a non-editable
+ *   box AFTER the text, and WebKit's touch caret placement treats "after the
+ *   non-editable shell" as no position in this row: a tap past the end of the
+ *   text put the caret into the NEXT row, so the end of a row was unreachable.
+ *   As a float it is not part of the line's inline content and the end of the
+ *   text is the end of the line. `flow-root` keeps the float inside its row.
+ * Mouse and trackpad layouts are untouched. */
+@media (hover: none) and (pointer: coarse) {
+  [contenteditable='true'] .Lexical__listItemChecked:not(.Lexical__nestedListItem),
+  [contenteditable='true'] .Lexical__listItemUnchecked:not(.Lexical__nestedListItem) {
+    display: flow-root;
+
+    > .checklist-due-shell {
+      float: inline-end;
+    }
+  }
+}
 .Lexical__nestedListItem {
   list-style-type: none;
   &.Lexical__listItemUnchecked {
