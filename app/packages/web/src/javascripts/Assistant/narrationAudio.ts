@@ -14,6 +14,7 @@ import { FileItem, SNNote } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { FilesController } from '@/Controllers/FilesController'
 import { formatDateAndTimeForNote } from '@/Utils/DateUtils'
+import i18n from '@/Internationalization/i18n'
 
 const METADATA_KEY = 'standardnotes.narration.audio.v1'
 const MAX_METADATA_ENTRIES = 200
@@ -34,8 +35,9 @@ export interface NarrationAudioRecord {
 }
 
 function sanitizeTitle(title: string): string {
-  const trimmed = (title || 'Untitled').replace(/[\\/:*?"<>|]/g, ' ').trim()
-  return trimmed.length > 0 ? trimmed.slice(0, 80) : 'Untitled'
+  const untitled = i18n.isInitialized ? i18n.t('notes:narrationUntitledNote') : 'Untitled'
+  const trimmed = (title || untitled).replace(/[\\/:*?"<>|]/g, ' ').trim()
+  return trimmed.length > 0 ? trimmed.slice(0, 80) : untitled
 }
 
 function extensionForBlob(blob: Blob): string {
@@ -50,7 +52,10 @@ function extensionForBlob(blob: Blob): string {
 
 /** Build a sensible attachment name, e.g. "Narration — My note — 2026-01-02 …". */
 export function buildNarrationFileName(noteTitle: string, blob: Blob, when = new Date()): string {
-  return `Narration — ${sanitizeTitle(noteTitle)} — ${formatDateAndTimeForNote(when)}.${extensionForBlob(blob)}`
+  const title = sanitizeTitle(noteTitle)
+  // Written once, in the interface language active when the narration is saved.
+  const label = i18n.isInitialized ? i18n.t('notes:narrationAudioFileName', { title }) : `Narration — ${title}`
+  return `${label} — ${formatDateAndTimeForNote(when)}.${extensionForBlob(blob)}`
 }
 
 function loadRecords(): NarrationAudioRecord[] {

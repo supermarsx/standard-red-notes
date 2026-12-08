@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { sanitizeHtmlString } from '@standardnotes/utils'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
 import { splitAssistantSources } from '@/Assistant/assistantSources'
+import i18n from '@/Internationalization/i18n'
 
 export const ASSISTANT_STREAM_MARKDOWN_INTERVAL_MS = 200
 
@@ -131,7 +132,11 @@ export default function AssistantMessageContent({
                 className="border-border mt-2 rounded border px-2 py-1 text-xs"
                 onToggle={(event) => setSourcesExpanded(event.currentTarget.open)}
               >
-                <summary className="text-passive-1 cursor-pointer">Sources · {sections.count}</summary>
+                <summary className="text-passive-1 cursor-pointer">
+                  {copy('assistantSourcesSummary', {
+                    number: new Intl.NumberFormat(i18n.resolvedLanguage).format(sections.count),
+                  })}
+                </summary>
                 {sourcesExpanded && (
                   <div
                     className="[&_a]:text-info max-h-80 overflow-auto break-words [&_a]:underline [&_h2]:mt-2 [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:font-semibold [&_li]:my-1 [&_ul]:pl-3"

@@ -29,7 +29,7 @@ export function AssistantNoticeDismissal({ onSelect, onClose }: Props) {
       <Modal
         title={copy('assistantHidePrivacyReminder')}
         close={onClose}
-        actions={[{ label: 'Cancel', type: 'cancel', onClick: onClose, mobileSlot: 'left' }]}
+        actions={[{ label: copy('assistantCancel'), type: 'cancel', onClick: onClose, mobileSlot: 'left' }]}
       >
         <div className="space-y-3 p-4">
           <p className="text-passive-0 text-sm">{copy('assistantPrivacyReminderTiming')}</p>

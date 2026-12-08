@@ -17,6 +17,10 @@ const enGB: typeof en = {
     checklistPanelOrganization: 'Checklist organisation',
     listMarker_tickbox: 'Tickbox',
     symbolCategory_math: 'Maths',
+    assistantDenyNoteLocked: 'This note is locked, incomplete, or no longer authorised for assistant changes.',
+    assistantDenyTagLocked: 'This tag is locked, incomplete, or no longer authorised for assistant changes.',
+    assistantDenyNoteUnauthorized: 'The assistant is not authorised to access that note.',
+    assistantDenyTagUnauthorized: 'The assistant is not authorised to access that tag.',
     assistantRuntimeStepsHelp:
       'Maximum number of model turns before the agent stops and summarises. Default: {{defaultSteps, number}}. Maximum: {{maxSteps, number}}.',
     tableFilterUnknownOperator:

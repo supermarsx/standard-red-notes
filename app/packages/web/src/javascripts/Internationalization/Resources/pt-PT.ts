@@ -45,6 +45,7 @@ import sharedViewPlaceholders from './pt-PT/sharedViewPlaceholders'
 import assistantExtras from './pt-PT/assistantExtras'
 import assistantMeter from './pt-PT/assistantMeter'
 import assistantReview from './pt-PT/assistantReview'
+import assistantRunNotices from './pt-PT/assistantRunNotices'
 import layoutExtras from './pt-PT/layoutExtras'
 import caldavDueDates from './pt-PT/caldavDueDates'
 import syncExtras from './pt-PT/syncExtras'
@@ -916,6 +917,7 @@ const ptPT: LocaleResource = {
     ...assistantExtras,
     ...assistantMeter,
     ...assistantReview,
+    ...assistantRunNotices,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',
     ribbonGroup_pageDisplay: 'Visualização da página',

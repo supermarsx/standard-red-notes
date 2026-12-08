@@ -10,6 +10,7 @@ import ribbonAndChecklist from './ribbonAndChecklist'
 import assistantExtras from './assistantExtras'
 import assistantMeter from './assistantMeter'
 import assistantReview from './assistantReview'
+import assistantRunNotices from './assistantRunNotices'
 import layoutExtras from './layoutExtras'
 import checklistTotals from './checklistTotals'
 import accordion from './accordion'
@@ -474,6 +475,7 @@ const editor = {
   ...assistantExtras,
   ...assistantMeter,
   ...assistantReview,
+  ...assistantRunNotices,
   ...layoutExtras,
   // Clipboard
   cut: 'Cut',

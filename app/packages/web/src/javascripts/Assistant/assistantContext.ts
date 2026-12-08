@@ -55,7 +55,8 @@ export interface BuiltAssistantContext {
   /**
    * Titles of the notes actually included in the prompt, in prompt order. This
    * lets the UI make the currently shared note auditable without parsing the
-   * prompt text back out of a markdown heading.
+   * prompt text back out of a markdown heading. An untitled note is '' so the
+   * UI can show its own localized placeholder.
    */
   noteTitles: string[]
   /** Stable ids of exactly the notes represented in the prompt. */
@@ -122,7 +123,9 @@ export function buildAssistantContext(
     // raw title BEFORE defaulting it, so empty notes are dropped rather than shown
     // as "Untitled note".
     .filter((note) => note.title.length > 0 || note.text.length > 0)
-    .map((note) => ({ ...note, title: note.title || 'Untitled note' }))
+    // The model reads the English placeholder; the UI preview receives '' and
+    // shows its own localized "Untitled note".
+    .map((note) => ({ ...note, untitled: note.title.length === 0, title: note.title || 'Untitled note' }))
 
   if (cleaned.length === 0) {
     return {
@@ -175,7 +178,7 @@ export function buildAssistantContext(
     }
 
     blocks.push(block)
-    noteTitles.push(note.title)
+    noteTitles.push(note.untitled ? '' : note.title)
     if (note.uuid) {
       noteUuids.push(note.uuid)
     }

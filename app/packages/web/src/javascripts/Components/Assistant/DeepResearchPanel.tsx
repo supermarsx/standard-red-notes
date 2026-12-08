@@ -268,7 +268,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
                         title={copy('assistantOpenThisNote')}
                         data-localize-tooltip=""
                       >
-                        {source.title}
+                        {source.title || copy('assistantUntitledNote')}
                       </button>
                     </li>
                   ))}

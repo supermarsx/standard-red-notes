@@ -20,6 +20,7 @@ import { PrefKey } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { resolveDirectAuth } from './selectionActions'
 import { loadDictationSettings } from './dictationSettings'
+import { getAssistantCopy } from './assistantCopy'
 
 export type SttBackend = 'model' | 'web-speech'
 
@@ -192,7 +193,7 @@ export async function transcribeWithModel(
 ): Promise<string> {
   const baseURL = application.getPreference(PrefKey.AssistantBaseUrl, '')
   if (!baseURL) {
-    throw new Error('No base URL configured for the transcription endpoint.')
+    throw new Error(getAssistantCopy('assistantTranscriptionNoBaseUrl'))
   }
   const auth = resolveDirectAuth(application)
   const fileName = options.fileName ?? inferFileName(audio)

@@ -296,7 +296,9 @@ const describeContextPreview = (
     sentences.push(copy('assistantContextTruncated'))
   }
   if (noteTitles.length > 0) {
-    const titles = new Intl.ListFormat(locale).format(noteTitles.slice(0, 2).map((title) => `“${title}”`))
+    const titles = new Intl.ListFormat(locale).format(
+      noteTitles.slice(0, 2).map((title) => `“${title || copy('assistantUntitledNote')}”`),
+    )
     sentences.push(copy('assistantContextTitles', { titles }))
   }
   if (noteTitles.length > 2) {

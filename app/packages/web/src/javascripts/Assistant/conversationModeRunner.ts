@@ -338,7 +338,7 @@ export async function runConversationMode(
       finalText =
         result.stopReason === 'no-candidates' ? getAssistantCopy('assistantResearchReportNoContent') : result.report
       if (result.sources.length) {
-        finalText += `\n\n## ${getAssistantCopy('assistantResearchReportSelectedSources')}\n\n${result.sources.map((source, index) => `- [${index + 1}] ${source.title}`).join('\n')}`
+        finalText += `\n\n## ${getAssistantCopy('assistantResearchReportSelectedSources')}\n\n${result.sources.map((source, index) => `- [${index + 1}] ${source.title || getAssistantCopy('assistantUntitledNote')}`).join('\n')}`
       }
     }
     if (deepWeb) {

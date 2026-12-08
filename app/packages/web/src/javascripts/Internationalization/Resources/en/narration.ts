@@ -24,6 +24,7 @@ const narration = {
   narrationPlayerTitle: '{{title}} — Narration',
   narrationPlayerTitleWithLanguage: '{{title}} — Narration · {{language}}',
   narrationUntitledNote: 'Untitled note',
+  narrationAudioFileName: 'Narration — {{title}}',
   narrationSeek: 'Seek in narration',
   narrationPlaybackFailed: 'Could not play the narration.',
   narrationModelFallback: 'The model voice is unavailable. Using a browser voice.',

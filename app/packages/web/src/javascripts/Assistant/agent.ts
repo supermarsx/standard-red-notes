@@ -1,4 +1,9 @@
-import { isAssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
+import {
+  isAssistantActionNotAllowedError,
+  USER_DECLINED_TOOL_MESSAGE,
+  USER_DISMISSED_QUESTION_MESSAGE,
+} from './AssistantActionNotAllowedError'
+import { getAssistantCopy } from './assistantCopy'
 import { DEFAULT_SAMPLING_SETTINGS, getMaxRunTimeMs } from './samplingSettings'
 import {
   AssistantToolCall,
@@ -43,8 +48,6 @@ export interface AgentResult {
 
 const RUN_CANCELLED = Symbol('assistant-run-cancelled')
 const RAW_TOOL_MARKER = '<|tool_call:start|>'
-const RAW_TOOL_MESSAGE =
-  'The model returned tool-call markup as ordinary text instead of a supported tool call. No tools from that response were executed. Check the model/provider tool-calling configuration and retry.'
 function toolMarkupPrefix(text: string): 'pending' | 'invalid' | 'text' {
   const prefix = text.trimStart()
   if (prefix.startsWith(RAW_TOOL_MARKER)) {
@@ -70,12 +73,30 @@ function isFailedToolResult(result: unknown): boolean {
   return response.ok === false || (typeof response.error === 'string' && response.error.trim().length > 0)
 }
 
+/**
+ * Model-facing refusal results that have a user-facing equivalent. The tool
+ * result stays in English for the model; the run's final notice is localized.
+ */
+const DENIED_RESULT_COPY: Record<string, 'assistantActionDeclined' | 'assistantQuestionDismissed'> = {
+  [USER_DECLINED_TOOL_MESSAGE]: 'assistantActionDeclined',
+  [USER_DISMISSED_QUESTION_MESSAGE]: 'assistantQuestionDismissed',
+}
+
 function actionNotAllowedMessage(detail: unknown): string {
   const reason = typeof detail === 'string' ? detail.trim().slice(0, 2000) : ''
-  if (reason.startsWith('Action not allowed: ')) {
+  // A sub-agent's refusal arrives already prefixed, in English or in the
+  // language active when it was produced; never prefix it twice.
+  const localizedPrefix = getAssistantCopy('assistantActionNotAllowedReason', { reason: '' })
+  if (reason.startsWith('Action not allowed: ') || (localizedPrefix.trim() && reason.startsWith(localizedPrefix))) {
     return reason
   }
-  return reason ? `Action not allowed: ${reason}` : 'The requested action was not allowed. The assistant stopped.'
+  if (!reason) {
+    return getAssistantCopy('assistantActionNotAllowedStopped')
+  }
+  const knownKey = Object.hasOwn(DENIED_RESULT_COPY, reason) ? DENIED_RESULT_COPY[reason] : undefined
+  return getAssistantCopy('assistantActionNotAllowedReason', {
+    reason: knownKey ? getAssistantCopy(knownKey) : reason,
+  })
 }
 
 interface RunCancellation {
@@ -235,8 +256,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
     return failures >= 2 || failedMutations >= 3
   }
   const repeatedFailure = (): AgentResult => ({
-    finalText:
-      'The assistant stopped after repeated failed changes. Check the failed activity, re-read the current note, and retry with a corrected request. No further tools were run; earlier successful changes may still be present.',
+    finalText: getAssistantCopy('assistantRunRepeatedFailures'),
     steps: currentStep,
     stopReason: 'error',
   })
@@ -306,7 +326,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           assistantText += event.delta
           const markup = toolMarkupPrefix(assistantText)
           if (markup === 'invalid') {
-            return { finalText: RAW_TOOL_MESSAGE, steps: step, stopReason: 'error' }
+            return { finalText: getAssistantCopy('assistantRunRawToolMarkup'), steps: step, stopReason: 'error' }
           }
           activeAssistantText = assistantText
           if (markup !== 'pending') {
@@ -328,7 +348,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
 
       if (!stopReason) {
         return {
-          finalText: 'The assistant provider ended before reporting a completion reason.',
+          finalText: getAssistantCopy('assistantRunNoCompletionReason'),
           steps: step,
           stopReason: 'error',
         }
@@ -341,15 +361,14 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
       if (toolCalls.length === 0) {
         if (stopReason === 'tool_use') {
           return {
-            finalText:
-              'The assistant provider completed a tool-use turn without returning a tool call. No tools were run.',
+            finalText: getAssistantCopy('assistantRunToolUseWithoutCall'),
             steps: step,
             stopReason: 'error',
           }
         }
         if (stopReason === 'error') {
           return {
-            finalText: assistantText || 'The assistant provider ended with an error.',
+            finalText: assistantText || getAssistantCopy('assistantRunProviderError'),
             steps: step,
             stopReason: 'error',
           }
@@ -374,8 +393,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
       // Never execute a partial/incomplete model tool-use turn.
       if (stopReason !== 'tool_use') {
         return {
-          finalText:
-            'The assistant provider returned tool calls without completing a tool-use turn. No tools were run.',
+          finalText: getAssistantCopy('assistantRunToolCallsWithoutToolUse'),
           steps: step,
           stopReason: 'error',
         }
@@ -507,7 +525,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
         activeAssistantText += event.delta
         const markup = toolMarkupPrefix(activeAssistantText)
         if (markup === 'invalid') {
-          return { finalText: RAW_TOOL_MESSAGE, steps: currentStep, stopReason: 'error' }
+          return { finalText: getAssistantCopy('assistantRunRawToolMarkup'), steps: currentStep, stopReason: 'error' }
         }
         if (markup !== 'pending') {
           opts.onTextDelta?.(activeAssistantText.slice(deliveredSummaryLength))
@@ -528,7 +546,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
       throw error
     }
     const stopReason = cancellation.deadlineReached() ? 'time_limit' : 'aborted'
-    const fallback = stopReason === 'time_limit' ? 'The assistant stopped after reaching the run-time limit.' : ''
+    const fallback = stopReason === 'time_limit' ? getAssistantCopy('assistantRunTimeLimit') : ''
     return {
       finalText: activeAssistantText || finalText || fallback,
       steps: currentStep || 1,

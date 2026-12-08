@@ -34,6 +34,7 @@ export interface ResearchNote {
 /** A source note that was read and is cited in the report. */
 export interface CitedSource {
   uuid: string
+  /** '' for an untitled note; the UI shows its own localized placeholder. */
   title: string
   /** Short snippet shown next to the citation so the user knows why it was used. */
   snippet: string
@@ -385,7 +386,7 @@ export async function runDeepResearch(
 function toSources(read: ResearchNote[], snippetChars: number): CitedSource[] {
   return read.map((note) => ({
     uuid: note.uuid,
-    title: note.title || 'Untitled note',
+    title: note.title,
     snippet: snippetOf(note.text, Math.min(snippetChars, 200)),
   }))
 }

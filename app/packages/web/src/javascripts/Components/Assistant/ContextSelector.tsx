@@ -164,7 +164,7 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
         store={popover}
         disabled={disabled}
         aria-label={copy('assistantContext')}
-        title={`Context: ${selectedScope?.label ?? selection.scope}`}
+        title={copy('assistantContextScopeTitle', { scope: selectedScope?.label ?? selection.scope })}
         className="border-border bg-default text-text hover:bg-contrast flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] disabled:opacity-50"
       >
         <Icon type={selectedScope?.icon ?? 'notes'} size="small" />
