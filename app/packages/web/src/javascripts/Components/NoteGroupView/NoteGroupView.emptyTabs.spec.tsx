@@ -229,7 +229,8 @@ describe('editor tab bar with a tab open', () => {
       })
     })
     const closeTile = container.querySelector('button[aria-label="Close tile"]')
-    const closeTab = container.querySelector('button[aria-label="Close Imported comparison"]')
+    // A conflict tab is titled after its note; with no item manager, the stored title.
+    const closeTab = container.querySelector('button[aria-label="Close Conflicts: Imported comparison"]')
     const closeNote = container.querySelector('button[aria-label="Close note"]')
     expect(closeTile).not.toBeNull()
     expect(closeTab).not.toBeNull()
@@ -237,7 +238,7 @@ describe('editor tab bar with a tab open', () => {
     try {
       await act(() => changeLanguage('ru'))
       expect(closeTile?.getAttribute('aria-label')).toBe('Закрыть панель')
-      expect(closeTab?.getAttribute('aria-label')).toBe('Закрыть Imported comparison')
+      expect(closeTab?.getAttribute('aria-label')).toBe('Закрыть Конфликты: Imported comparison')
       expect(closeNote?.getAttribute('aria-label')).toBe('Закрыть заметку')
       expect(container.textContent).toContain('Alpha')
     } finally {

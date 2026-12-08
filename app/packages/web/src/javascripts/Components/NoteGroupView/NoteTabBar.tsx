@@ -169,10 +169,11 @@ const NoteTabBar: FunctionComponent<Props> = ({
   const titleForController = (controller: Controller) => controller.item?.title?.trim() || t('sharing:untitled')
   const conflictTabTitle = (tab: Extract<ViewTab, { kind: 'conflict' }>) => {
     // The live note title first, so a rename shows; then the title stored when the
-    // tab was opened, unless it is an old English placeholder.
+    // tab was opened, unless it is an old English placeholder. The item manager
+    // may be absent (a partial application, as in render specs), so it is optional.
     const stored = tab.title.trim()
     const name =
-      application?.items.findItem<SNNote>(tab.noteUuid)?.title?.trim() ||
+      application?.items?.findItem<SNNote>(tab.noteUuid)?.title?.trim() ||
       (stored && !STORED_CONFLICT_TITLE_FALLBACKS.has(stored) ? stored : '')
     return name ? t('conflictTabTitle', { title: name }) : t('conflictToastTitle')
   }
