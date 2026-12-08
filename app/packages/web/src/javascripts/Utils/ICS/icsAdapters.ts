@@ -1,6 +1,7 @@
 import { CalendarEvent, CalendarRecurrence, isTimedEvent } from '@/Components/NoteView/CalendarEditor/CalendarDocument'
 import { Reminder, normalizeRecurrence } from '@/Reminders/reminders'
 import { ICSEvent, ICSRecurrence, ICSRecurrenceFrequency } from './toICS'
+import i18n from '@/Internationalization/i18n'
 
 /**
  * Standard Red Notes: adapters from our in-app domain types (Calendar note
@@ -42,8 +43,10 @@ export const calendarEventToICS = (
   const trimmedTitle = noteTitle?.trim()
   const base: ICSEvent = {
     uid: `${noteUuid}-${event.id}@standard-red-notes`,
-    title: event.title || labels?.untitled || 'Untitled',
-    description: trimmedTitle ? (labels?.source(trimmedTitle) ?? `From: ${trimmedTitle}`) : undefined,
+    title: event.title || labels?.untitled || i18n.t('settings:calendarAggregateUntitledEvent'),
+    description: trimmedTitle
+      ? (labels?.source(trimmedTitle) ?? i18n.t('settings:calendarEditorExportSource', { title: trimmedTitle }))
+      : undefined,
     recurrence: calendarRecurrenceToICS(event.recurrence),
   }
 
@@ -100,7 +103,7 @@ export const reminderRecurrenceToICS = (reminder: Reminder): ICSRecurrence | und
  */
 export const reminderToICS = (reminder: Reminder, noteUuid: string, noteTitle?: string): ICSEvent => ({
   uid: `${noteUuid}-${reminder.id}@standard-red-notes`,
-  title: noteTitle?.trim() || 'Reminder',
+  title: noteTitle?.trim() || i18n.t('settings:noteReminderTitle'),
   description: reminder.message?.trim() || undefined,
   start: reminder.dueAt,
   recurrence: reminderRecurrenceToICS(reminder),

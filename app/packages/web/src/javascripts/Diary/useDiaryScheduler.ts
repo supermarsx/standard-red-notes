@@ -2,6 +2,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { ToastType } from '@standardnotes/toast'
 import { useEffect } from 'react'
 import { showNotification } from '@/Reminders/notificationService'
+import i18n from '@/Internationalization/i18n'
 import { dateKeyForDate, isDiaryPromptDue } from './diary'
 import {
   diaryEntryExistsForDate,
@@ -96,8 +97,8 @@ export const useDiaryScheduler = (application: WebApplication): void => {
       firedForDateThisSession = todayKey
       setLastPromptedDateKey(todayKey)
 
-      showNotification('Time for your diary entry', {
-        body: "Take a moment to write today's diary entry.",
+      showNotification(i18n.t('settings:diaryPromptTitle'), {
+        body: i18n.t('settings:diaryPromptBody'),
         tag: `diary-${todayKey}`,
         toastType: ToastType.Regular,
         onClick: () => {
@@ -105,7 +106,7 @@ export const useDiaryScheduler = (application: WebApplication): void => {
         },
         toastActions: [
           {
-            label: "Write today's entry",
+            label: i18n.t('settings:diaryPromptAction'),
             handler: () => {
               openOrCreateDiaryEntry(application).catch(console.error)
             },

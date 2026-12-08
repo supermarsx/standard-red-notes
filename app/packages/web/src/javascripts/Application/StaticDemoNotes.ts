@@ -1,6 +1,8 @@
 import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
 import { ContentType, NoteContent, SNNote } from '@standardnotes/snjs'
 import type { WebApplication } from './WebApplication'
+import i18n from '@/Internationalization/i18n'
+import { loadLocaleTranslations } from '@/Internationalization/loadLocaleTranslations'
 
 const seededKey = 'welcome-notes-v1'
 const scratchId = '7aff18e3-5dc4-4768-acf1-6723b490c17a'
@@ -14,45 +16,59 @@ const paragraph = (text: string, bold = false) => ({
   indent: 0,
   children: [{ type: 'text', version: 1, text, format: bold ? 1 : 0, mode: 'normal', style: '', detail: 0 }],
 })
-const welcome = JSON.stringify({
-  root: {
-    type: 'root',
-    version: 1,
-    direction: null,
-    format: '',
-    indent: 0,
-    children: [
-      paragraph('Your browser is your workspace', true),
-      paragraph(
-        'Edit this note, create another with the + button, or use search to find a phrase. Your changes stay in this browser and survive a reload.',
-      ),
-      paragraph('Try the Red Note editor', true),
-      paragraph(
-        'Select a few words and change their formatting. On a new line, type / to insert a checklist, table, or heading.',
-      ),
-      paragraph('The Scratchpad is a plain-text note. Open it from the note list to try both editors.'),
+
+/**
+ * The sample notes are written once, in the interface language of the first
+ * visit. From then on they are the visitor's own editable notes, so they are not
+ * rewritten when the language changes, the same as any note the visitor writes.
+ */
+export const staticDemoNoteContents = () => {
+  const welcome = JSON.stringify({
+    root: {
+      type: 'root',
+      version: 1,
+      direction: null,
+      format: '',
+      indent: 0,
+      children: [
+        paragraph(i18n.t('settings:staticDemoWelcomeHeading'), true),
+        paragraph(i18n.t('settings:staticDemoWelcomeIntro')),
+        paragraph(i18n.t('settings:staticDemoEditorHeading'), true),
+        paragraph(i18n.t('settings:staticDemoEditorIntro')),
+        paragraph(i18n.t('settings:staticDemoScratchpadHint')),
+      ],
+    },
+  })
+  return [
+    [
+      scratchId,
+      {
+        title: i18n.t('settings:staticDemoScratchpadTitle'),
+        text: `${i18n.t('settings:staticDemoScratchpadText')}\n`,
+        noteType: NoteType.Plain,
+      },
     ],
-  },
-})
+    [
+      welcomeId,
+      {
+        title: i18n.t('settings:staticDemoWelcomeTitle'),
+        text: welcome,
+        noteType: NoteType.Super,
+        editorIdentifier: NativeFeatureIdentifier.TYPES.SuperEditor,
+      },
+    ],
+  ] as const
+}
 
 export async function seedStaticDemoNotes(app: WebApplication): Promise<void> {
   const seed = async () => {
     if (localStorage.getItem(seededKey)) {
       return
     }
+    // A first visit can arrive before the language's catalog has downloaded.
+    await loadLocaleTranslations(i18n, i18n.language).catch(() => false)
     // Stable IDs also prevent duplicate samples in browsers without Web Locks.
-    for (const [uuid, content] of [
-      [scratchId, { title: 'Scratchpad', text: 'A small idea to try today:\n', noteType: NoteType.Plain }],
-      [
-        welcomeId,
-        {
-          title: 'Welcome to Standard Red Notes',
-          text: welcome,
-          noteType: NoteType.Super,
-          editorIdentifier: NativeFeatureIdentifier.TYPES.SuperEditor,
-        },
-      ],
-    ] as const) {
+    for (const [uuid, content] of staticDemoNoteContents()) {
       if (app.items.findItem(uuid)) {
         continue
       }

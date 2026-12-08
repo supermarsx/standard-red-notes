@@ -22,8 +22,11 @@ export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'epic'
 
 export type AchievementTierInfo = {
   tier: AchievementTier
-  /** Human-readable tier name (used for accessible labels). */
-  label: string
+  /**
+   * Translation key (settings namespace) for the trophy's accessible name. A key,
+   * not a string, so a rendered trophy follows later language changes.
+   */
+  trophyLabelKey: `achievementTrophy_${AchievementTier}`
   /** CSS color for the trophy glyph; mid-luminance so it reads on light AND dark. */
   color: string
 }
@@ -35,10 +38,10 @@ export type AchievementTierSource = {
 }
 
 const TIER_INFO: Record<AchievementTier, AchievementTierInfo> = {
-  bronze: { tier: 'bronze', label: 'Bronze', color: '#cd7f32' },
-  silver: { tier: 'silver', label: 'Silver', color: '#8e9aab' },
-  gold: { tier: 'gold', label: 'Gold', color: '#d4a012' },
-  epic: { tier: 'epic', label: 'Epic', color: '#a855f7' },
+  bronze: { tier: 'bronze', trophyLabelKey: 'achievementTrophy_bronze', color: '#cd7f32' },
+  silver: { tier: 'silver', trophyLabelKey: 'achievementTrophy_silver', color: '#8e9aab' },
+  gold: { tier: 'gold', trophyLabelKey: 'achievementTrophy_gold', color: '#d4a012' },
+  epic: { tier: 'epic', trophyLabelKey: 'achievementTrophy_epic', color: '#a855f7' },
 }
 
 export function tierForAchievement(def: AchievementTierSource): AchievementTierInfo {

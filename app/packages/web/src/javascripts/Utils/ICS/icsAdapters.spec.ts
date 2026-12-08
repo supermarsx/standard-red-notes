@@ -1,6 +1,12 @@
 import { Reminder } from '@/Reminders/reminders'
 import { CalendarEvent } from '@/Components/NoteView/CalendarEditor/CalendarDocument'
 import { calendarEventToICS, reminderRecurrenceToICS, reminderToICS } from './icsAdapters'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 describe('calendarEventToICS', () => {
   it('maps a calendar event to an all-day ICS event with a namespaced UID', () => {
@@ -13,9 +19,9 @@ describe('calendarEventToICS', () => {
     expect(ics.start).toBeUndefined()
   })
 
-  it('falls back to Untitled for an empty title', () => {
+  it('falls back to an untitled-event label for an empty title', () => {
     const event: CalendarEvent = { id: 'evt2', date: '2026-07-04', title: '' }
-    expect(calendarEventToICS(event, 'n', undefined).title).toBe('Untitled')
+    expect(calendarEventToICS(event, 'n', undefined).title).toBe('Untitled event')
   })
 })
 

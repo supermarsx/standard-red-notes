@@ -196,6 +196,7 @@ const enGB: typeof en = {
     'commandTitle_trash-current': 'Move selected notes to the Bin',
     encryptionCountDeleted: 'Notes in the bin: {{count, number}}',
     importBackupCancelled: 'Backup import cancelled.',
+    purchaseIapFailed: 'Your purchase was cancelled or failed. Please try again.',
     adminFactorResetConfirm:
       'Reset all sign-in factors for {{email}}? This removes their authenticator, recovery codes and security keys, disables magic-link sign-in, revokes trusted devices and app passwords, and signs out every open session. They must sign in with their account password and enrol their factors again.',
     calendarEditorSetColor: 'Set colour to {{color}}',

@@ -12,6 +12,7 @@ import { AbstractViewController } from '../Abstract/AbstractViewController'
 import { PurchaseFlowPane } from './PurchaseFlowPane'
 import { LoadPurchaseFlowUrl } from '@/Application/UseCase/LoadPurchaseFlowUrl'
 import { IsNativeIOS } from '@standardnotes/ui-services'
+import i18n from '@/Internationalization/i18n'
 
 export class PurchaseFlowController extends AbstractViewController {
   isOpen = false
@@ -61,7 +62,7 @@ export class PurchaseFlowController extends AbstractViewController {
     const result = await this._loadPurchaseFlowUrl.execute()
     if (result.isFailed()) {
       console.error(result.getError())
-      void this.alerts.alert(result.getError())
+      void this.alerts.alert(i18n.t('settings:purchaseFlowLoadFailed'))
     }
   }
 
@@ -71,12 +72,12 @@ export class PurchaseFlowController extends AbstractViewController {
     log(LoggingDomain.Purchasing, 'BeginIosIapPurchaseFlow result', result)
 
     if (!result) {
-      void this.alerts.alert('Your purchase was canceled or failed. Please try again.')
+      void this.alerts.alert(i18n.t('settings:purchaseIapFailed'))
       return
     }
 
     const showGenericError = () => {
-      void this.alerts.alert('There was an error confirming your purchase. Please contact your administrator.')
+      void this.alerts.alert(i18n.t('settings:purchaseConfirmFailed'))
     }
 
     log(LoggingDomain.Purchasing, 'Confirming result with our server')
@@ -94,10 +95,7 @@ export class PurchaseFlowController extends AbstractViewController {
     log(LoggingDomain.Purchasing, 'Server confirm result', confirmResult)
 
     if (confirmResult) {
-      void this.alerts.alert(
-        'Please allow a few minutes for your subscription benefits to activate. You will see a confirmation alert in the app when your subscription is ready.',
-        'Your purchase was successful!',
-      )
+      void this.alerts.alert(i18n.t('settings:purchaseSuccessMessage'), i18n.t('settings:purchaseSuccessTitle'))
     } else {
       showGenericError()
     }

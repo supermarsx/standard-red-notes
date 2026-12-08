@@ -64,6 +64,7 @@ import serverAccessKey from './pt-PT/serverAccessKey'
 import preferencesEditorDefaults from './pt-PT/preferencesEditorDefaults'
 import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
 import conflictTab from './pt-PT/conflictTab'
+import coreNotices from './pt-PT/coreNotices'
 import adminDiagnosticsUi from './pt-PT/adminDiagnosticsUi'
 import adminDiagnosticsChecks from './pt-PT/adminDiagnosticsChecks'
 import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
@@ -478,6 +479,7 @@ const ptPT: LocaleResource = {
     ...preferencesEditorDefaults,
     ...syncDiagnosticsExtras,
     ...conflictTab,
+    ...coreNotices,
     ...adminDiagnosticsUi,
     ...adminDiagnosticsChecks,
     syncTroubleshooting: 'Resolução de problemas',

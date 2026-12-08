@@ -30,6 +30,7 @@ import serverAccessKey from './serverAccessKey'
 import preferencesEditorDefaults from './preferencesEditorDefaults'
 import syncDiagnosticsExtras from './syncDiagnosticsExtras'
 import conflictTab from './conflictTab'
+import coreNotices from './coreNotices'
 import adminDiagnosticsUi from './adminDiagnosticsUi'
 import adminDiagnosticsChecks from './adminDiagnosticsChecks'
 import { settingsLabels } from './fileAndPolicyLabels'
@@ -243,6 +244,7 @@ const settings = {
   ...preferencesEditorDefaults,
   ...syncDiagnosticsExtras,
   ...conflictTab,
+  ...coreNotices,
   ...adminDiagnosticsUi,
   ...adminDiagnosticsChecks,
   ...settingsLabels,

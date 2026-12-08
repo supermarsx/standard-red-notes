@@ -882,7 +882,7 @@ export class NavigationController
       return true
     }
     if (!this.hasAppPasscode()) {
-      await this.alerts.alert('Set up this device’s app passcode in Security settings to open this folder.')
+      await this.alerts.alert(i18n.t('settings:folderPasscodeRequired'))
       return false
     }
     return protections.authorizeItemAccess(locked)
@@ -973,9 +973,7 @@ export class NavigationController
     }
 
     if (localOnly && !this.canEnableLocalOnlyForTagOrFolder(tagOrFolder)) {
-      await this.alerts.alert(
-        'Local-only can only be enabled before every note in this tag or folder has synced. Existing server copies cannot be retracted by pausing future sync.',
-      )
+      await this.alerts.alert(i18n.t('settings:localOnlyAlreadySynced'))
       return false
     }
 

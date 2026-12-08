@@ -9,8 +9,9 @@
  */
 
 import { CSSProperties, FunctionComponent, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
-import { AchievementTierSource, tierForAchievement } from './achievementTier'
+import { AchievementTierInfo, AchievementTierSource, tierForAchievement } from './achievementTier'
 
 export const TrophyIcon: FunctionComponent<{
   className?: string
@@ -31,10 +32,16 @@ export const TrophyIcon: FunctionComponent<{
   </svg>
 )
 
+/**
+ * The toast keeps this node for its whole lifetime, so the accessible name is
+ * resolved while rendering: a language change re-renders it in the new language.
+ */
+const TierTrophyIcon: FunctionComponent<{ tier: AchievementTierInfo }> = ({ tier }) => {
+  const { t } = useTranslation('settings')
+  return <TrophyIcon className="h-5 w-5" style={{ color: tier.color }} aria-label={t(tier.trophyLabelKey)} />
+}
+
 /** Tier-colored trophy ReactNode for the unlock toast's icon slot. */
 export function achievementUnlockToastIcon(def: AchievementTierSource): ReactNode {
-  const tier = tierForAchievement(def)
-  return (
-    <TrophyIcon className="h-5 w-5" style={{ color: tier.color }} aria-label={`${tier.label} achievement trophy`} />
-  )
+  return <TierTrophyIcon tier={tierForAchievement(def)} />
 }

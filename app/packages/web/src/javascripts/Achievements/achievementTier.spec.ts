@@ -23,7 +23,7 @@ describe('tierForAchievement', () => {
     expect(tierForAchievement({ threshold: 50000, hidden: true }).tier).toBe('epic')
   })
 
-  it('returns a distinct valid CSS hex color and label per tier', () => {
+  it('returns a distinct valid CSS hex color and trophy label key per tier', () => {
     const tiers: { threshold: number; hidden?: boolean }[] = [
       { threshold: 1 },
       { threshold: 50 },
@@ -33,7 +33,7 @@ describe('tierForAchievement', () => {
     const infos = tiers.map(tierForAchievement)
     for (const info of infos) {
       expect(info.color).toMatch(/^#[0-9a-f]{6}$/i)
-      expect(info.label.length).toBeGreaterThan(0)
+      expect(info.trophyLabelKey).toBe(`achievementTrophy_${info.tier}`)
     }
     expect(new Set(infos.map((i) => i.color)).size).toBe(4)
     expect(new Set(infos.map((i) => i.tier)).size).toBe(4)
