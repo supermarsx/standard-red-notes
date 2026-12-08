@@ -53,6 +53,22 @@ describe('checklist rows on touch screens (lists.scss)', () => {
     expect(row?.selector).toContain('.Lexical__listItemChecked:not(.Lexical__nestedListItem)')
   })
 
+  it('collapses a row to one ellipsized line only while it is not expanded, focused or scheduling', () => {
+    const collapsed = rules(touchBlock()).find(({ body }) => declares(body, 'text-overflow: ellipsis'))
+    expect(collapsed).toBeDefined()
+    expect(declares(collapsed!.body, 'white-space: nowrap')).toBe(true)
+    expect(declares(collapsed!.body, 'overflow: hidden')).toBe(true)
+    for (const guard of [
+      ':not([data-checklist-expanded])',
+      ':not(:focus-within)',
+      ':not(:has(> .checklist-due-shell[data-checklist-schedule-open]))',
+    ]) {
+      expect(collapsed!.selector).toContain(guard)
+    }
+    // Read-only notes have no caret to expand a row with, so they never collapse.
+    expect(collapsed!.selector.startsWith('[contenteditable=true] ')).toBe(true)
+  })
+
   it('leaves desktop layouts alone: nothing outside the touch block floats the shell', () => {
     const source = css()
     const outside = source.replace(touchBlock(), '')

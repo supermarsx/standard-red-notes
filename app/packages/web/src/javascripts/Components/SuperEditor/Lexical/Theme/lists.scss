@@ -126,6 +126,12 @@
  *   text put the caret into the NEXT row, so the end of a row was unreachable.
  *   As a float it is not part of the line's inline content and the end of the
  *   text is the end of the line. `flow-root` keeps the float inside its row.
+ * - A row is one line with an ellipsis unless the selection is in it
+ *   (`data-checklist-expanded`, kept by CheckListPlugin). Clipping only applies
+ *   while collapsed, so an expanded row always reaches its end. A row whose
+ *   schedule panel is open (or that holds focus) stays expanded, or the panel
+ *   would be clipped. Read-only notes never collapse: there is no caret there
+ *   to expand a row with.
  * Mouse and trackpad layouts are untouched. */
 @media (hover: none) and (pointer: coarse) {
   [contenteditable='true'] .Lexical__listItemChecked:not(.Lexical__nestedListItem),
@@ -134,6 +140,21 @@
 
     > .checklist-due-shell {
       float: inline-end;
+    }
+
+    &:not([data-checklist-expanded]):not(:focus-within):not(
+        :has(> .checklist-due-shell[data-checklist-schedule-open])
+      ) {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      > .checklist-due-shell {
+        float: none;
+      }
+      > .checklist-due-shell:not(:has(> .checklist-due-label:not([hidden]))) {
+        display: none;
+      }
     }
   }
 }

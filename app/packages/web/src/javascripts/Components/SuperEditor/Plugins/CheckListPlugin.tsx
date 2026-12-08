@@ -1,4 +1,11 @@
 import { checklistIndicatorLabel, syncChecklistItemIndicators } from '../Checklist/ChecklistItemIndicators'
+import {
+  isPointInChecklistCheckbox,
+  registerChecklistTouchGestures,
+  setExpandedChecklistItems,
+  shouldPlaceChecklistCaretAtEnd,
+} from '../Checklist/checklistTouchGestures'
+import { $checklistItemKeysInSelection, $selectChecklistItemText } from '../Checklist/checklistItemSelection'
 import { recurringSubtasksEnabled, refreshEditorBehavior } from '@/View/editorBehavior'
 import i18n from '@/Internationalization/i18n'
 import {
@@ -16,10 +23,6 @@ import {
   $getNodeByKey,
   $getSelection,
   $isRangeSelection,
-  $isElementNode,
-  $isTextNode,
-  $createRangeSelection,
-  $setSelection,
   COMMAND_PRIORITY_LOW,
   KEY_ENTER_COMMAND,
   SKIP_DOM_SELECTION_TAG,
@@ -557,6 +560,14 @@ export function CheckListPlugin({
         }
       })
       setActiveChecklistItemElement(root, activeElement)
+      // On phones a checklist row is one ellipsized line unless the selection
+      // is in it (the stylesheet gates the collapse on a coarse pointer, so
+      // this attribute changes nothing on desktop).
+      const expanded = editor
+        .read(() => $checklistItemKeysInSelection())
+        .map((key) => editor.getElementByKey(key))
+        .filter((element): element is HTMLElement => element !== null)
+      setExpandedChecklistItems(root, expanded)
     }
 
     const readScheduleSnapshot = (itemElement: HTMLElement): ChecklistScheduleSnapshot | undefined =>
@@ -785,6 +796,8 @@ export function CheckListPlugin({
       return changed
     }
 
+    let disposeTouchGestures: (() => void) | undefined
+
     return mergeRegister(
       editor.registerCommand(
         INSERT_CHECK_LIST_COMMAND,
@@ -823,23 +836,7 @@ export function CheckListPlugin({
             return
           }
 
-          const rect = target.getBoundingClientRect()
-
-          const listItemElementStyles = getComputedStyle(target)
-          const rtl = listItemElementStyles.direction === 'rtl'
-          const padding = parseFloat(listItemElementStyles.paddingInlineStart) || 0
-          const lineHeight = parseFloat(listItemElementStyles.lineHeight) || 0
-
-          const checkStyles = getComputedStyle(target, ':before')
-          const checkWidth = parseFloat(checkStyles.width) || 0
-
-          const zoom = target.offsetWidth ? rect.width / target.offsetWidth : 1
-          const distanceFromStart = rtl ? rect.right - event.clientX : event.clientX - rect.left
-          const isWithinHorizontalThreshold =
-            distanceFromStart >= 0 && distanceFromStart < (checkWidth || padding) * zoom
-          const isWithinVerticalThreshold = event.clientY >= rect.top && event.clientY < rect.top + lineHeight * zoom
-
-          if (isWithinHorizontalThreshold && isWithinVerticalThreshold) {
+          if (isPointInChecklistCheckbox(target, event.clientX, event.clientY)) {
             callback()
           }
         }
@@ -866,21 +863,8 @@ export function CheckListPlugin({
                 () => {
                   const item = $getNearestNodeFromDOMNode(itemElement)
                   const list = item?.getParent()
-                  if (!$isListItemNode(item) || !$isListNode(list) || list.getListType() !== 'check') {
-                    return
-                  }
-                  const nestedList = item.getChildren().findIndex($isListNode)
-                  const children = item.getChildren().slice(0, nestedList < 0 ? undefined : nestedList)
-                  const first = children[0]
-                  const last = children.at(-1)
-                  const start = $isElementNode(first) ? first.getFirstDescendant() : first
-                  const end = $isElementNode(last) ? last.getLastDescendant() : last
-                  if ($isTextNode(start) && $isTextNode(end)) {
-                    const selection = $createRangeSelection()
-                    selection.setTextNodeRange(start, 0, end, end.getTextContentSize())
-                    $setSelection(selection)
-                  } else {
-                    item.select(0, children.length)
+                  if ($isListItemNode(item) && $isListNode(list) && list.getListType() === 'check') {
+                    $selectChecklistItemText(item)
                   }
                 },
                 { discrete: true },
@@ -950,12 +934,31 @@ export function CheckListPlugin({
           prevElement.removeEventListener('click', handleClick)
           prevElement.removeEventListener('pointerdown', handlePointerDown)
         }
+        disposeTouchGestures?.()
+        disposeTouchGestures = undefined
 
         if (rootElement !== null) {
           rootElement.addEventListener('click', handleClick)
           rootElement.addEventListener('pointerdown', handlePointerDown)
+          disposeTouchGestures = registerChecklistTouchGestures(rootElement, {
+            isEnabled: () => editor.isEditable(),
+            onTap: (item, target, point) => {
+              if (!shouldPlaceChecklistCaretAtEnd(item, target, point)) {
+                return false
+              }
+              rootElement.focus({ preventScroll: true })
+              editor.update(() => {
+                const node = $getNearestNodeFromDOMNode(item)
+                if ($isListItemNode(node)) {
+                  node.selectEnd()
+                }
+              })
+              return true
+            },
+          })
         }
       }),
+      () => disposeTouchGestures?.(),
       editor.registerCommand(
         KEY_ENTER_COMMAND,
         (event) => {
