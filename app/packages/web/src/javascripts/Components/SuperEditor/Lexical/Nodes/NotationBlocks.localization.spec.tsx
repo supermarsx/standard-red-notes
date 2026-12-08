@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { LexicalComposer } from '@lexical/react/LexicalComposer'
@@ -45,7 +45,10 @@ afterEach(() => {
 })
 
 function CaptureEditor() {
-  ;[editor] = useLexicalComposerContext()
+  const [composerEditor] = useLexicalComposerContext()
+  useEffect(() => {
+    editor = composerEditor
+  }, [composerEditor])
   return null
 }
 
