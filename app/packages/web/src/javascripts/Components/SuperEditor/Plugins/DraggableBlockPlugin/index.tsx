@@ -5,14 +5,17 @@
  * LICENSE file in the root directory of this source tree.
  *
  */
-import { $createListNode, $isListNode } from '@lexical/list'
+import { $createListNode, $isListItemNode, $isListNode } from '@lexical/list'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { eventFiles } from '@lexical/rich-text'
-import { mergeRegister } from '@lexical/utils'
+import { $findMatchingParent, mergeRegister } from '@lexical/utils'
 import {
   $getNearestNodeFromDOMNode,
   $getNodeByKey,
   $getRoot,
+  $getSelection,
+  $isNodeSelection,
+  $isRangeSelection,
   COMMAND_PRIORITY_HIGH,
   COMMAND_PRIORITY_LOW,
   DRAGOVER_COMMAND,
@@ -25,6 +28,7 @@ import { DragEvent as ReactDragEvent, TouchEvent, useCallback, useEffect, useRef
 import { createPortal } from 'react-dom'
 import { BlockIcon } from '@standardnotes/icons'
 
+import { useMediaQuery } from '@/Hooks/useMediaQuery'
 import { isHTMLElement } from '../../Lexical/Utils/guard'
 import { Point } from '../../Lexical/Utils/point'
 import { ContainsPointReturn, Rect } from '../../Lexical/Utils/rect'
@@ -140,6 +144,28 @@ function getBlockElement(anchorElem: HTMLElement, editor: LexicalEditor, eventLo
   return blockElem
 }
 
+/**
+ * The block the handle belongs to when there is no hover: the one holding the
+ * selection. Same granularity as `getBlockElement` — the innermost list item for
+ * a caret in a list, otherwise the top-level block.
+ */
+export function getSelectionBlockElement(editor: LexicalEditor): HTMLElement | null {
+  return editor.getEditorState().read(() => {
+    const selection = $getSelection()
+    let node: LexicalNode | undefined
+    if ($isRangeSelection(selection)) {
+      node = selection.anchor.getNode()
+    } else if ($isNodeSelection(selection)) {
+      node = selection.getNodes()[0]
+    }
+    if (!node) {
+      return null
+    }
+    const block = $findMatchingParent(node, $isListItemNode) ?? node.getTopLevelElement()
+    return block ? editor.getElementByKey(block.getKey()) : null
+  })
+}
+
 function isOnMenu(element: HTMLElement): boolean {
   return !!element.closest(`.${DRAGGABLE_BLOCK_MENU_CLASSNAME}`)
 }
@@ -221,9 +247,24 @@ function useDraggableBlockMenu(editor: LexicalEditor, anchorElem: HTMLElement, i
   const targetLineRef = useRef<HTMLDivElement>(null)
   const [draggableBlockElem, setDraggableBlockElem] = useState<HTMLElement | null>(null)
   const dragDataRef = useRef<string | null>(null)
+  const isCoarsePointer = useMediaQuery('(pointer: coarse)')
 
   useEffect(() => {
+    let lastX = NaN
+    let lastY = NaN
     function onMouseMove(event: MouseEvent) {
+      if (isCoarsePointer) {
+        // A touch screen's `mousemove`s are a tap's compatibility event and the
+        // "hover refresh" WebKit replays at the SAME point after every scroll.
+        // The replay re-picked whichever block had scrolled under the old tap,
+        // undoing the selection follower below; a real pointer (an iPad
+        // trackpad) moves, so only a moved pointer counts.
+        if (event.clientX === lastX && event.clientY === lastY) {
+          return
+        }
+        lastX = event.clientX
+        lastY = event.clientY
+      }
       const target = event.target
       if (!isHTMLElement(target)) {
         setDraggableBlockElem(null)
@@ -240,7 +281,11 @@ function useDraggableBlockMenu(editor: LexicalEditor, anchorElem: HTMLElement, i
     }
 
     function onMouseLeave() {
-      setDraggableBlockElem(null)
+      // On a touch screen the handle belongs to the caret's block, not to a
+      // pointer that a tap outside the editor "moved" away.
+      if (!isCoarsePointer) {
+        setDraggableBlockElem(null)
+      }
     }
 
     scrollerElem?.addEventListener('mousemove', onMouseMove)
@@ -250,13 +295,73 @@ function useDraggableBlockMenu(editor: LexicalEditor, anchorElem: HTMLElement, i
       scrollerElem?.removeEventListener('mousemove', onMouseMove)
       scrollerElem?.removeEventListener('mouseleave', onMouseLeave)
     }
-  }, [scrollerElem, anchorElem, editor])
+  }, [scrollerElem, anchorElem, editor, isCoarsePointer])
 
   useEffect(() => {
     if (menuRef.current) {
       setMenuPosition(draggableBlockElem, menuRef.current, anchorElem)
     }
   }, [anchorElem, draggableBlockElem])
+
+  /**
+   * Touch screens have no hover, so `mousemove` only arrives as the single
+   * event a tap synthesizes: the handle was placed once and then stayed put —
+   * at the same pixel while the note scrolled under it (labelling whatever block
+   * slid there, which is the one a drag would then NOT move), and on the old
+   * block while the caret moved by typing, Enter or the arrow keys. On a coarse
+   * pointer the handle follows the block holding the selection, and is
+   * re-placed whenever anything scrolls or the viewport resizes. Fine pointers
+   * keep the hover behaviour unchanged.
+   */
+  const draggableBlockElemRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    draggableBlockElemRef.current = draggableBlockElem
+  }, [draggableBlockElem])
+
+  useEffect(() => {
+    if (!isCoarsePointer) {
+      return
+    }
+    let frame = 0
+    const place = () => {
+      frame = 0
+      const target = draggableBlockElemRef.current
+      if (menuRef.current && target && target.isConnected) {
+        setMenuPosition(target, menuRef.current, anchorElem)
+      }
+    }
+    const schedule = () => {
+      if (!frame) {
+        frame = requestAnimationFrame(place)
+      }
+    }
+    const followSelection = () => {
+      const block = getSelectionBlockElement(editor)
+      if (block) {
+        draggableBlockElemRef.current = block
+        setDraggableBlockElem(block)
+      }
+      // The same block may have moved (text wrapped above it, a block was
+      // inserted), which a state update to an equal value would not re-place.
+      schedule()
+    }
+    // Capture: scroll does not bubble, and the scroller is the editable itself
+    // (or the page-view viewport around it), not an ancestor of the handle.
+    window.addEventListener('scroll', schedule, { capture: true, passive: true })
+    window.addEventListener('resize', schedule)
+    window.visualViewport?.addEventListener('resize', schedule)
+    const stopUpdates = editor.registerUpdateListener(followSelection)
+    followSelection()
+    return () => {
+      if (frame) {
+        cancelAnimationFrame(frame)
+      }
+      window.removeEventListener('scroll', schedule, { capture: true })
+      window.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('resize', schedule)
+      stopUpdates()
+    }
+  }, [isCoarsePointer, editor, anchorElem])
 
   const insertDraggedNode = useCallback(
     (draggedNode: LexicalNode, targetNode: LexicalNode, targetBlockElem: HTMLElement, pageY: number) => {
@@ -409,39 +514,44 @@ function useDraggableBlockMenu(editor: LexicalEditor, anchorElem: HTMLElement, i
     })
   }
 
+  // Touch coordinates are CLIENT coordinates here: every rect they are compared
+  // with comes from getBoundingClientRect. pageX/pageY only agree with those
+  // while the document is unscrolled, which iOS breaks whenever the keyboard
+  // pans the page — the drop then landed several blocks away from the finger.
   function onTouchMove(event: TouchEvent) {
-    const { pageX, pageY } = event.targetTouches[0]
+    const { clientX, clientY } = event.targetTouches[0]
     const rootElement = editor.getRootElement()
     if (rootElement) {
       const { top, bottom } = rootElement.getBoundingClientRect()
       const scrollOffset = 20
-      if (pageY - top < scrollOffset) {
+      if (clientY - top < scrollOffset) {
         rootElement.scrollTop -= scrollOffset
-      } else if (bottom - pageY < scrollOffset) {
+      } else if (bottom - clientY < scrollOffset) {
         rootElement.scrollTop += scrollOffset
       }
     }
-    const targetBlockElem = getBlockElement(anchorElem, editor, new Point(pageX, pageY))
+    const targetBlockElem = getBlockElement(anchorElem, editor, new Point(clientX, clientY))
     const targetLineElem = targetLineRef.current
     if (targetBlockElem === null || targetLineElem === null) {
       return
     }
-    setTargetLine(targetLineElem, targetBlockElem, pageY, anchorElem)
+    setTargetLine(targetLineElem, targetBlockElem, clientY, anchorElem)
   }
 
   function onTouchEnd(event: TouchEvent): void {
     hideTargetLine(targetLineRef.current)
 
     editor.update(() => {
-      const { pageX, pageY } = event.changedTouches[0]
+      const { clientX, clientY } = event.changedTouches[0]
 
       const dragData = dragDataRef.current || ''
+      dragDataRef.current = null
       const draggedNode = $getNodeByKey(dragData)
       if (!draggedNode) {
         return
       }
 
-      const targetBlockElem = getBlockElement(anchorElem, editor, new Point(pageX, pageY))
+      const targetBlockElem = getBlockElement(anchorElem, editor, new Point(clientX, clientY))
       if (!targetBlockElem) {
         return
       }
@@ -454,10 +564,22 @@ function useDraggableBlockMenu(editor: LexicalEditor, anchorElem: HTMLElement, i
         return
       }
 
-      insertDraggedNode(draggedNode, targetNode, targetBlockElem, pageY)
+      insertDraggedNode(draggedNode, targetNode, targetBlockElem, clientY)
     })
 
-    setDraggableBlockElem(null)
+    // On a touch screen the handle stays with the caret's block (re-placed by
+    // the selection follower once the move commits); hiding it here left it
+    // gone until the next tap.
+    if (!isCoarsePointer) {
+      setDraggableBlockElem(null)
+    }
+  }
+
+  // iOS cancels the touch when it takes the gesture over (system edge swipe,
+  // incoming call): no drop, and no target line left on screen.
+  function onTouchCancel(): void {
+    hideTargetLine(targetLineRef.current)
+    dragDataRef.current = null
   }
 
   return createPortal(
@@ -471,6 +593,7 @@ function useDraggableBlockMenu(editor: LexicalEditor, anchorElem: HTMLElement, i
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchCancel}
       >
         <div className={isEditable ? 'icon' : ''}>
           <BlockIcon className="text-text pointer-events-none" />

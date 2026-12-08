@@ -8,6 +8,10 @@
   top: 0;
   will-change: transform;
   transition: opacity 0.3s;
+  // A finger on the handle drags the block. Without this the same touchmove
+  // also panned the note (React's touch listeners are passive, so the drag code
+  // cannot preventDefault), and the block under the finger kept changing.
+  touch-action: none;
 }
 
 .draggable-block-menu .icon {
