@@ -422,7 +422,10 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
                       id={SuperEditorContentId}
                       data-assistant-note-uuid={noteUuid}
                       className={classNames(
-                        'ContentEditable__root relative overflow-y-auto p-4 text-(length:--font-size) leading-(--line-height) focus:shadow-none focus:outline-none',
+                        // pointer-coarse:overscroll-y-contain — on iOS a swipe that reaches the
+                        // end of the note otherwise chains to the page, which the keyboard has
+                        // made pannable, and the whole app slides instead of the note bouncing.
+                        'ContentEditable__root relative overflow-y-auto p-4 text-(length:--font-size) leading-(--line-height) focus:shadow-none focus:outline-none pointer-coarse:overscroll-y-contain',
                         className,
                       )}
                       spellCheck={spellcheck}

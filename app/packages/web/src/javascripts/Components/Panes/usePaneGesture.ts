@@ -75,6 +75,10 @@ export const usePaneSwipeGesture = (
     }
 
     const touchStartListener = (event: TouchEvent) => {
+      // A second finger starts a new touchstart mid-gesture. Release first, or
+      // the `hidden` this gesture wrote is recorded as the "initial" value and
+      // restored as such at the end.
+      releaseScrollContainer()
       startX = 0
       clientX = 0
       startTimestamp = Date.now()
@@ -231,13 +235,23 @@ export const usePaneSwipeGesture = (
         .catch(console.error)
     }
 
-    const touchEndListener = () => {
+    /**
+     * Hands the scroll container back. A swipe that got far enough sets the
+     * container's `overflow-y` to `hidden` so the pane can follow the finger;
+     * this is the only place that undoes it.
+     */
+    const releaseScrollContainer = () => {
       if (closestScrollContainer) {
         closestScrollContainer.removeEventListener('scroll', scrollListener)
         if (closestScrollContainer.style.overflowY === 'hidden') {
           closestScrollContainer.style.overflowY = scrollContainerInitialOverflowY || ''
         }
       }
+      closestScrollContainer = null
+    }
+
+    const touchEndListener = () => {
+      releaseScrollContainer()
 
       if (canceled) {
         updateElement(0)
@@ -258,14 +272,34 @@ export const usePaneSwipeGesture = (
       disposeUnderlay()
     }
 
+    /**
+     * iOS ends a touch with `touchcancel`, not `touchend`, whenever the system
+     * takes the gesture over — Safari's own edge-swipe back gesture starts in
+     * the very strip this gesture listens to. Without this listener the note's
+     * scroller kept `overflow-y: hidden` for good: it could no longer scroll,
+     * so every later swipe in the note scrolled the page body instead. A
+     * cancelled gesture never navigates; it only puts things back.
+     */
+    const touchCancelListener = () => {
+      releaseScrollContainer()
+      element.style.willChange = ''
+      if (underlayElementRef.current) {
+        updateElement(0)
+        disposeUnderlay()
+      }
+    }
+
     element.addEventListener('touchstart', touchStartListener, SupportsPassiveListeners ? { passive: true } : false)
     element.addEventListener('touchmove', touchMoveListener, SupportsPassiveListeners ? { passive: true } : false)
     element.addEventListener('touchend', touchEndListener, SupportsPassiveListeners ? { passive: true } : false)
+    element.addEventListener('touchcancel', touchCancelListener, SupportsPassiveListeners ? { passive: true } : false)
 
     return () => {
       element.removeEventListener('touchstart', touchStartListener)
       element.removeEventListener('touchmove', touchMoveListener)
       element.removeEventListener('touchend', touchEndListener)
+      element.removeEventListener('touchcancel', touchCancelListener)
+      releaseScrollContainer()
       disposeUnderlay()
     }
   }, [inlineDirection, element, isMobileScreen, onSwipeEndRef, isEnabled, adjustedGesture, requiresStartFromEdge])
