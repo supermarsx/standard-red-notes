@@ -16,6 +16,14 @@ const attachmentUpload = {
   attachmentUploadUploaded: '«{{name}}» foi carregado',
   attachmentUploadLocalFailed: 'Não foi possível guardar «{{name}}» neste dispositivo.',
   attachmentUploadFailed: 'Não foi possível concluir o carregamento de «{{name}}».',
+  fileUploadAuthorizationFailed: 'A aplicação não conseguiu obter autorização para carregar o ficheiro.',
+  fileUploadStartFailed: 'O servidor de ficheiros não conseguiu iniciar o carregamento.',
+  fileUploadSendFailed: 'A aplicação não conseguiu enviar os dados do ficheiro para o servidor.',
+  fileUploadFinishFailed: 'A aplicação não conseguiu confirmar que o servidor guardou o ficheiro.',
+  fileUploadRealtimeRetry:
+    'A transferência em tempo real parou antes de o ficheiro ser guardado. Pode carregá-lo novamente.',
+  fileUploadRealtimeCheck:
+    'A transferência em tempo real parou e o ficheiro pode já ter sido guardado. Verifique antes de o carregar novamente.',
   attachmentUploadBatchProgress: 'A carregar ficheiros ({{done, number}} de {{total, number}})',
   attachmentUploadBatchSuccess: 'Ficheiros carregados: {{completed, number}}',
   attachmentUploadBatchPartial:

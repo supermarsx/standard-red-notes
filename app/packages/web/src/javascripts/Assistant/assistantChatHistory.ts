@@ -1,4 +1,6 @@
 import { normalizeAssistantAttachments, AssistantAttachment } from './attachments'
+import { isAssistantChatErrorKey, type AssistantChatErrorKey } from './assistantChatFailureCopy'
+import { sanitizeAssistantChatStorageFailure, type AssistantChatStorageFailure } from './assistantChatStorageFailure'
 /**
  * Device-local, account-scoped assistant transcript storage.
  *
@@ -86,6 +88,8 @@ export type PersistedAssistantMessage = {
   kind: 'user' | 'assistant' | 'error'
   id: string
   text: string
+  errorKey?: AssistantChatErrorKey
+  storageFailure?: AssistantChatStorageFailure
   steered?: boolean
   attachments?: AssistantAttachment[]
   activities?: PersistedAssistantToolActivity[]
@@ -485,10 +489,17 @@ const sanitizeMessage = (
     message.kind === 'assistant' && includeActivities
       ? sanitizeActivityOmittedCounts(message.activityOmittedCounts)
       : undefined
+  const errorKey = message.kind === 'error' && isAssistantChatErrorKey(message.errorKey) ? message.errorKey : undefined
+  const storageFailure =
+    errorKey === 'assistantSendHistoryWriteFailed'
+      ? sanitizeAssistantChatStorageFailure(message.storageFailure)
+      : undefined
   const sanitizedMessage: PersistedAssistantMessage = {
     kind: message.kind,
     id,
     text: message.text.slice(0, MAX_MESSAGE_CHARS),
+    ...(errorKey ? { errorKey } : {}),
+    ...(storageFailure ? { storageFailure } : {}),
     ...(attachments?.length ? { attachments } : {}),
     ...(typeof message.steered === 'boolean' ? { steered: message.steered } : {}),
     ...(activities.length > 0 ? { activities } : {}),

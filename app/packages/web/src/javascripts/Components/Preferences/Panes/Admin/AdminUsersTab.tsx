@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { escapeHtmlString } from '@standardnotes/utils'
 import applicationI18n from '@/Internationalization/i18n'
 import type adminUserFeatures from '@/Internationalization/Resources/en/adminUserFeatures'
 import { NextcloudBackupFrequency } from '@/Components/Preferences/Panes/Backups/NextcloudBackupSettings'
@@ -23,6 +24,7 @@ import {
   formatAdminUserDate,
   formatAdminUserRoles,
   formatAdminUserSubscription,
+  formatBytes,
 } from './adminHelpers'
 import { BAN_LABEL_KEYS, describeAdminUsersActiveFilters, SUBSCRIPTION_LABEL_KEYS } from './adminUsersUi'
 import { canonicalRoleLabel } from './adminRolesUi'
@@ -62,7 +64,7 @@ import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import Icon from '@/Components/Icon/Icon'
 import Spinner from '@/Components/Spinner/Spinner'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { confirmDialog } from '@standardnotes/ui-services'
 
@@ -78,6 +80,7 @@ const AI_ENABLED = 'AI_ENABLED'
 const AI_REQUEST_LIMIT = 'AI_REQUEST_LIMIT'
 const AI_FIVE_HOUR_TOKEN_LIMIT = 'AI_FIVE_HOUR_TOKEN_LIMIT'
 const AI_WEEKLY_TOKEN_LIMIT = 'AI_WEEKLY_TOKEN_LIMIT'
+const TOKEN_USAGE_WINDOW_LENGTHS = { hours: 5, days: 7 }
 const COLLABORATION_ENABLED = 'COLLABORATION_ENABLED'
 const LIVE_SYNC_ENABLED = 'LIVE_SYNC_ENABLED'
 // OPT-IN server-side PDF OCR. Defaults OFF (privacy: enabling lets this user send
@@ -139,19 +142,24 @@ const ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS =
  * statement about readings, never about whether the server's recount ran.
  */
 type AdminQuotaRecountStatus =
-  | { state: 'watching'; used: string }
-  | { state: 'changed'; usedBefore: string; usedNow: string }
-  | { state: 'unchanged'; used: string }
+  | { state: 'watching'; used: number | null }
+  | { state: 'changed'; usedBefore: number | null; usedNow: number | null }
+  | { state: 'unchanged'; used: number | null }
   | { state: 'unread' }
 
-const describeQuotaRecount = (status: AdminQuotaRecountStatus, t: AdminUsageText, seconds: string): string => {
+const describeQuotaRecount = (
+  status: AdminQuotaRecountStatus,
+  t: AdminUsageText,
+  seconds: string,
+  formatUsed: (bytes: number | null) => string,
+): string => {
   switch (status.state) {
     case 'watching':
-      return t('adminUserUsageQuotaWatching', { used: status.used, seconds })
+      return t('adminUserUsageQuotaWatching', { used: formatUsed(status.used), seconds })
     case 'changed':
-      return t('adminUserUsageQuotaChanged', { before: status.usedBefore, now: status.usedNow })
+      return t('adminUserUsageQuotaChanged', { before: formatUsed(status.usedBefore), now: formatUsed(status.usedNow) })
     case 'unchanged':
-      return t('adminUserUsageQuotaUnchanged', { used: status.used, seconds })
+      return t('adminUserUsageQuotaUnchanged', { used: formatUsed(status.used), seconds })
     case 'unread':
       return t('adminUserUsageQuotaUnread')
   }
@@ -255,7 +263,11 @@ const formatNextcloudFrequency = (frequency: string | null, t: AdminStorageText)
  * The usage half of the readout. Only a figure the server actually sent prints as
  * a size; every other answer says what happened instead of naming a quantity.
  */
-const describeStorageUsage = (reading: AdminStorageReading, t: AdminStorageText): string => {
+const describeStorageUsage = (
+  reading: AdminStorageReading,
+  t: AdminStorageText,
+  formatUsed: (bytes: number | null) => string,
+): string => {
   if (reading.state === 'not-attempted') {
     return t('adminUserFeatureNotRead')
   }
@@ -284,18 +296,22 @@ const describeStorageUsage = (reading: AdminStorageReading, t: AdminStorageText)
    * subscription row, so this was every account. All seven of this pane's storage
    * cases passed `hasSubscription: true`, which is why it survived.
    */
-  const used = describeAdminStorageUsed(reading.storage.uploadBytesUsed)
+  return formatUsed(reading.storage.uploadBytesUsed)
+}
+
+const describeStorageUsedBytes = (usedBytes: number | null, t: AdminStorageText, language?: string): string => {
+  const used = describeAdminStorageUsed(usedBytes, language)
   if (used.state === 'not-reported') {
     return t('adminUserFeatureNotReported')
   }
   if (used.state === 'invalid') {
-    return t('adminUserFeatureInvalid', { value: String(reading.storage.uploadBytesUsed) })
+    return t('adminUserFeatureInvalid', { value: String(usedBytes) })
   }
   return used.label
 }
 
 /** The limit half of the readout, under the same rule. */
-const describeStorageLimit = (reading: AdminStorageReading, t: AdminStorageText): string => {
+const describeStorageLimit = (reading: AdminStorageReading, t: AdminStorageText, language?: string): string => {
   if (reading.state === 'not-attempted') {
     return t('adminUserFeatureNotRead')
   }
@@ -308,7 +324,7 @@ const describeStorageLimit = (reading: AdminStorageReading, t: AdminStorageText)
   if (reading.state === 'unsupported') {
     return t('adminUserFeatureUnsupported')
   }
-  const limit = describeAdminStorageLimit(reading.storage.uploadBytesLimit)
+  const limit = describeAdminStorageLimit(reading.storage.uploadBytesLimit, language)
   /**
    * An EXPLICIT limit binds whether or not a subscription row exists — the admin
    * write path (`setUserStorageLimit`) stores it under the same row-less scope and
@@ -335,7 +351,7 @@ const describeStorageLimit = (reading: AdminStorageReading, t: AdminStorageText)
     return t('adminUserFeatureInvalid', { value: String(reading.storage.uploadBytesLimit) })
   }
   if (limit.state === 'no-allowance') {
-    return t('adminUserFeatureNoAllowance')
+    return t('adminUserFeatureNoAllowance', { size: formatBytes(0, language) })
   }
   return limit.label
 }
@@ -441,14 +457,16 @@ const TokenWindowSummary: FunctionComponent<{
   const language = i18n.resolvedLanguage
   const usageText: AdminUsageText = (key, values) => t(key, { ...values })
   const progress = adminTokenUsageProgress(window)
+  const usage = describeAdminTokenWindow(window, usageText, language)
 
   return (
     <div className="border-border flex min-w-0 flex-col gap-1 rounded border p-3">
       <Text className="text-xs font-semibold">{label}</Text>
-      <Text className="tabular-nums">{describeAdminTokenWindow(window, usageText, language)}</Text>
+      <Text className="tabular-nums">{usage}</Text>
       {progress !== null && (
         <progress
           aria-label={t('adminUserUsageProgress', { window: label })}
+          aria-valuetext={usage}
           className="h-2 w-full"
           max={100}
           value={progress}
@@ -470,13 +488,18 @@ type Props = {
   setUser: (user: LookedUpUser | undefined) => void
 }
 
+const notificationText = applicationI18n.getFixedT(null, 'settings')
+
 const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden, email, setEmail, user, setUser }) => {
   const { t, i18n } = useTranslation(['settings', 'account', 'common'])
   const usageText: AdminUsageText = (key, values) => t(key, { ...values })
+  const fiveHourUsageLabel = t('adminUserUsageFiveHours', { hours: TOKEN_USAGE_WINDOW_LENGTHS.hours })
+  const weeklyUsageLabel = t('adminUserUsageSevenDays', { days: TOKEN_USAGE_WINDOW_LENGTHS.days })
   const storageText: AdminStorageText = (key, values) => t(key, { ...values })
   const filterId = useId()
   const lookupEmailId = useId()
   const language = i18n.resolvedLanguage
+  const formatStorageUsed = (bytes: number | null) => describeStorageUsedBytes(bytes, storageText, language)
   const { countFormat, dateFormat, listFormat } = useMemo(
     () => ({
       countFormat: new Intl.NumberFormat(language),
@@ -856,23 +879,29 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminLookupUser(email.trim())
       if (isErrorResponse(response)) {
         noteIfForbidden(response)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserLookupMissing') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('settings:adminUserLookupMissing'),
+        }))
         return
       }
       const data = (response as { data?: { uuid?: string } }).data
       if (!data?.uuid) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserLookupMissing') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('settings:adminUserLookupMissing'),
+        }))
         return
       }
       // Setting the user triggers the effect above, which loads flags + ban status.
       setUser({ uuid: data.uuid, email: email.trim() })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserLookupFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('settings:adminUserLookupFailed'),
+      }))
     } finally {
       setLookingUp(false)
     }
-  }, [application, email, i18n, setUser, noteIfForbidden])
+  }, [application, email, setUser, noteIfForbidden])
 
   // -------------------------------------------------------------------------
   // Paginated users list (most-recent-first) + filters. Sits above the email
@@ -1066,23 +1095,28 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           concurrency: BULK_CONCURRENCY,
           onProgress: (completed, total) => setBulkProgress({ completed, total }),
         })
-        const translate = i18n.getFixedT(null, 'settings')
-        const action = flagKey ? `${translate(actionKey)} · ${translate(flagKey)}` : translate(actionKey)
-        const { message, hasFailures } = summarizeBulkOutcome(translate, action, summary)
-        addToast({ type: hasFailures ? ToastType.Error : ToastType.Success, message })
+        const hasFailures = summary.failed.length > 0
+        addLocalizedToast({ type: hasFailures ? ToastType.Error : ToastType.Success }, () => {
+          const action = flagKey
+            ? `${notificationText(actionKey)} · ${notificationText(flagKey)}`
+            : notificationText(actionKey)
+          return { message: summarizeBulkOutcome(notificationText, action, summary).message }
+        })
         setBulkFailures(hasFailures ? summary.failed : null)
         // Refresh so ban/role/flag changes are reflected; this also clears the
         // selection (loadUsers drops it), matching the documented behaviour.
         await loadUsers()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserBulkFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('settings:adminUserBulkFailed'),
+        }))
       } finally {
         setBulkInProgress(false)
         setBulkProgress(null)
       }
     },
-    [i18n, loadUsers],
+    [loadUsers],
   )
 
   const throwIfError = (response: HttpResponse): void => {
@@ -1102,12 +1136,15 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         return
       }
       const actionKey = nextBanned ? 'adminUserBulkBan' : 'adminUserBulkUnban'
-      const action = t(actionKey)
+      const action = () => notificationText(actionKey)
       const confirmed = await confirmDialog({
         title: action,
-        text: t(nextBanned ? 'adminUserBulkBanConfirm' : 'adminUserBulkUnbanConfirm', { count: targets.length }),
+        text: () =>
+          notificationText(nextBanned ? 'adminUserBulkBanConfirm' : 'adminUserBulkUnbanConfirm', {
+            count: targets.length,
+          }),
         confirmButtonText: action,
-        cancelButtonText: t('common:cancel'),
+        cancelButtonText: () => applicationI18n.t('common:cancel'),
         confirmButtonStyle: nextBanned ? 'danger' : 'info',
       })
       if (!confirmed) {
@@ -1117,7 +1154,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         throwIfError(await application.legacyApi.adminSetUserBanStatus(uuid, nextBanned))
       })
     },
-    [application, rows, selectedUuids, executeBulk, t],
+    [application, rows, selectedUuids, executeBulk],
   )
 
   const bulkSetAdminRole = useCallback(
@@ -1138,23 +1175,22 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         targets = filtered
         excludedCurrentUser = excludedSelf
         if (targets.length === 0) {
-          addToast({
-            type: ToastType.Regular,
-            message: t('adminUserBulkSelfOnly'),
-          })
+          addLocalizedToast({ type: ToastType.Regular }, () => ({ message: notificationText('adminUserBulkSelfOnly') }))
           return
         }
       }
       const actionKey = granting ? 'adminUserBulkGrant' : 'adminUserBulkRevoke'
-      const action = t(actionKey)
-      const details = t(granting ? 'adminUserBulkGrantConfirm' : 'adminUserBulkRevokeConfirm', {
-        count: targets.length,
-      })
+      const action = () => notificationText(actionKey)
       const confirmed = await confirmDialog({
         title: action,
-        text: excludedCurrentUser ? `${details} ${t('adminUserBulkSelfExcluded')}` : details,
+        text: () => {
+          const details = notificationText(granting ? 'adminUserBulkGrantConfirm' : 'adminUserBulkRevokeConfirm', {
+            count: targets.length,
+          })
+          return excludedCurrentUser ? `${details} ${notificationText('adminUserBulkSelfExcluded')}` : details
+        },
         confirmButtonText: action,
-        cancelButtonText: t('common:cancel'),
+        cancelButtonText: () => applicationI18n.t('common:cancel'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -1164,7 +1200,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         throwIfError(await application.legacyApi.adminSetUserAdminRole(uuid, granting))
       })
     },
-    [application, rows, selectedUuids, executeBulk, t],
+    [application, rows, selectedUuids, executeBulk],
   )
 
   const bulkSetFlag = useCallback(async () => {
@@ -1176,17 +1212,17 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const option = BULK_FLAG_OPTIONS.find((item) => item.value === bulkFlagName)
-    const label = option ? t(option.label) : bulkFlagName
     const enable = bulkFlagValue === 'true'
     const actionKey = enable ? 'adminUserBulkEnableFlag' : 'adminUserBulkDisableFlag'
     const confirmed = await confirmDialog({
-      title: t('adminUserBulkApplyFlag'),
-      text: t(enable ? 'adminUserBulkEnableConfirm' : 'adminUserBulkDisableConfirm', {
-        flag: label,
-        count: targets.length,
-      }),
-      confirmButtonText: t(actionKey),
-      cancelButtonText: t('common:cancel'),
+      title: () => notificationText('adminUserBulkApplyFlag'),
+      text: () =>
+        notificationText(enable ? 'adminUserBulkEnableConfirm' : 'adminUserBulkDisableConfirm', {
+          flag: escapeHtmlString(option ? notificationText(option.label) : bulkFlagName),
+          count: targets.length,
+        }),
+      confirmButtonText: () => notificationText(actionKey),
+      cancelButtonText: () => applicationI18n.t('common:cancel'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
@@ -1200,7 +1236,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       },
       option?.label,
     )
-  }, [application, rows, selectedUuids, bulkFlagName, bulkFlagValue, executeBulk, t])
+  }, [application, rows, selectedUuids, bulkFlagName, bulkFlagValue, executeBulk])
 
   const toggleAiEnabled = useCallback(
     async (nextValue: boolean) => {
@@ -1231,23 +1267,26 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         const persistedEnabled = persistedFlags[AI_ENABLED] !== 'false'
         setAiEnabled(persistedEnabled)
         if (persistedEnabled !== nextValue) {
-          addToast({ type: ToastType.Error, message: t('adminUserUsageAccessReverted') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminUserUsageAccessReverted'),
+          }))
           return
         }
-        addToast({
-          type: ToastType.Success,
-          message: t(nextValue ? 'adminUserUsageAccessOn' : 'adminUserUsageAccessOff'),
-        })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: notificationText(nextValue ? 'adminUserUsageAccessOn' : 'adminUserUsageAccessOff'),
+        }))
       } catch (error) {
         console.error(error)
         setAiEnabled(previous)
-        addToast({ type: ToastType.Error, message: t('adminUserUsageAccessFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserUsageAccessFailed'),
+        }))
       } finally {
         aiSaveInFlight.current = false
         setSavingAiEnabled(false)
       }
     },
-    [application, user, aiEnabled, t],
+    [application, user, aiEnabled],
   )
 
   const toggleUserFlag = useCallback(
@@ -1256,7 +1295,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       enabled: boolean,
       setLocal: (value: boolean) => void,
       previous: boolean,
-      failureMessage: string,
+      failureKey: string,
     ) => {
       if (!user) {
         return
@@ -1272,12 +1311,12 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         )
         if (isErrorResponse(response)) {
           setLocal(previous)
-          addToast({ type: ToastType.Error, message: failureMessage })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText(failureKey) }))
         }
       } catch (error) {
         console.error(error)
         setLocal(previous)
-        addToast({ type: ToastType.Error, message: failureMessage })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText(failureKey) }))
       }
     },
     [application, user],
@@ -1289,7 +1328,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     }
     const rawValue = aiRequestLimit.trim()
     if (rawValue !== '' && (!/^\d+$/.test(rawValue) || !Number.isSafeInteger(Number(rawValue)))) {
-      addToast({ type: ToastType.Error, message: t('adminUserUsageDailyInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserUsageDailyInvalid') }))
       return
     }
     setSavingLimit(true)
@@ -1300,17 +1339,17 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         rawValue === '' || rawValue === '0' ? null : rawValue,
       )
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('adminUserUsageDailyError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserUsageDailyError') }))
         return
       }
-      addToast({ type: ToastType.Success, message: t('adminUserUsageDailySaved') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: notificationText('adminUserUsageDailySaved') }))
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserUsageDailyError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserUsageDailyError') }))
     } finally {
       setSavingLimit(false)
     }
-  }, [application, user, aiRequestLimit, t])
+  }, [application, user, aiRequestLimit])
 
   const saveTokenLimit = useCallback(
     async (
@@ -1323,7 +1362,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       }
       const rawValue = rawInput.trim()
       if (rawValue !== '' && (!/^\d+$/.test(rawValue) || !Number.isSafeInteger(Number(rawValue)))) {
-        addToast({ type: ToastType.Error, message: t('adminUserUsageTokenLimitInvalid') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserUsageTokenLimitInvalid'),
+        }))
         return
       }
       setSavingTokenLimit(window)
@@ -1334,7 +1375,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           rawValue === '' || rawValue === '0' ? null : rawValue,
         )
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('adminUserUsageTokenLimitError') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminUserUsageTokenLimitError'),
+          }))
           return
         }
         const savedValue = rawValue === '' || rawValue === '0' ? '' : rawValue
@@ -1343,15 +1386,19 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         } else {
           setSavedAiWeeklyTokenLimit(savedValue)
         }
-        addToast({ type: ToastType.Success, message: t('adminUserUsageTokenLimitSaved') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: notificationText('adminUserUsageTokenLimitSaved'),
+        }))
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('adminUserUsageTokenLimitError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserUsageTokenLimitError'),
+        }))
       } finally {
         setSavingTokenLimit(null)
       }
     },
-    [application, user, t],
+    [application, user],
   )
 
   const saveStorageLimit = useCallback(async () => {
@@ -1362,10 +1409,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     // user's actual one: an unread limit seeds 'unlimited', so an unedited Save
     // against a failed read would silently grant unlimited storage.
     if (!storageWasRead(storageReading)) {
-      addToast({
-        type: ToastType.Error,
-        message: t('adminUserFeatureSaveUnread'),
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserFeatureSaveUnread') }))
       return
     }
 
@@ -1376,7 +1420,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     } else {
       const amount = Number(storageLimitValue)
       if (!Number.isFinite(amount) || amount <= 0) {
-        addToast({ type: ToastType.Error, message: t('adminUserFeatureSaveInvalid') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserFeatureSaveInvalid'),
+        }))
         return
       }
       bytesValue = String(
@@ -1392,19 +1438,23 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         bytesValue,
       )
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('adminUserFeatureSaveFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserFeatureSaveFailed'),
+        }))
         return
       }
-      addToast({ type: ToastType.Success, message: t('adminUserFeatureSaveSuccess') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText('adminUserFeatureSaveSuccess'),
+      }))
       // Re-read so the display reflects the canonical stored value.
       await loadFlags(user.uuid)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserFeatureSaveFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserFeatureSaveFailed') }))
     } finally {
       setSavingStorageLimit(false)
     }
-  }, [application, user, storageLimitUnit, storageLimitValue, storageReading, loadFlags, t])
+  }, [application, user, storageLimitUnit, storageLimitValue, storageReading, loadFlags])
 
   const applyBan = useCallback(async () => {
     if (!user) {
@@ -1415,29 +1465,39 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     let bannedUntilIso: string | undefined = undefined
     if (banTypeInput === 'temporary') {
       if (!banUntilInput) {
-        addToast({ type: ToastType.Error, message: t('adminUserRestrictionExpiryRequired') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserRestrictionExpiryRequired'),
+        }))
         return
       }
       const until = new Date(banUntilInput)
       if (Number.isNaN(until.getTime()) || until.getTime() <= Date.now()) {
-        addToast({ type: ToastType.Error, message: t('adminUserRestrictionExpiryInvalid') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserRestrictionExpiryInvalid'),
+        }))
         return
       }
       bannedUntilIso = until.toISOString()
     }
 
     const confirmed = await confirmDialog({
-      title: t('adminUserRestrictionBanAction'),
-      text:
-        banTypeInput === 'shadow'
-          ? t('adminUserRestrictionBanShadowConfirm', { email: user.email })
-          : banTypeInput === 'temporary'
-            ? t('adminUserRestrictionBanTemporaryConfirm', {
-                email: user.email,
-                date: new Date(banUntilInput).toLocaleString(language),
-              })
-            : t('adminUserRestrictionBanPermanentConfirm', { email: user.email }),
-      confirmButtonText: t('adminUserRestrictionBanAction'),
+      title: () => notificationText('adminUserRestrictionBanAction'),
+      text: () => {
+        const email = escapeHtmlString(user.email)
+        if (bannedUntilIso) {
+          return notificationText('adminUserRestrictionBanTemporaryConfirm', {
+            email,
+            date: new Date(bannedUntilIso).toLocaleString(applicationI18n.resolvedLanguage ?? applicationI18n.language),
+          })
+        }
+        return notificationText(
+          banTypeInput === 'shadow'
+            ? 'adminUserRestrictionBanShadowConfirm'
+            : 'adminUserRestrictionBanPermanentConfirm',
+          { email },
+        )
+      },
+      confirmButtonText: () => notificationText('adminUserRestrictionBanAction'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -1454,10 +1514,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       )
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? t('adminUserRestrictionBanError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: message ?? notificationText('adminUserRestrictionBanError'),
+        }))
         return
       }
-      addToast({ type: ToastType.Success, message: t('adminUserRestrictionBanSuccess') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText('adminUserRestrictionBanSuccess'),
+      }))
       setBanned(true)
       setCurrentBan({
         banType: banTypeInput,
@@ -1468,20 +1532,22 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       patchUserRow(user.uuid, { banned: true, banType: banTypeInput })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserRestrictionBanError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminUserRestrictionBanError'),
+      }))
     } finally {
       setBanningInProgress(false)
     }
-  }, [application, user, banTypeInput, banUntilInput, banReasonInput, patchUserRow, t, language])
+  }, [application, user, banTypeInput, banUntilInput, banReasonInput, patchUserRow])
 
   const liftBan = useCallback(async () => {
     if (!user) {
       return
     }
     const confirmed = await confirmDialog({
-      title: t('adminUserRestrictionUnban'),
-      text: t('adminUserRestrictionUnbanConfirm', { email: user.email }),
-      confirmButtonText: t('adminUserRestrictionUnban'),
+      title: () => notificationText('adminUserRestrictionUnban'),
+      text: () => notificationText('adminUserRestrictionUnbanConfirm', { email: escapeHtmlString(user.email) }),
+      confirmButtonText: () => notificationText('adminUserRestrictionUnban'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
@@ -1492,10 +1558,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     try {
       const response = await application.legacyApi.adminSetUserBanStatus(user.uuid, false)
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('adminUserRestrictionBanError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminUserRestrictionBanError'),
+        }))
         return
       }
-      addToast({ type: ToastType.Success, message: t('adminUserRestrictionUnbanSuccess') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText('adminUserRestrictionUnbanSuccess'),
+      }))
       setBanned(false)
       setCurrentBan(null)
       setBanReasonInput('')
@@ -1504,11 +1574,13 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       patchUserRow(user.uuid, { banned: false, banType: null })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserRestrictionBanError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminUserRestrictionBanError'),
+      }))
     } finally {
       setBanningInProgress(false)
     }
-  }, [application, user, patchUserRow, t])
+  }, [application, user, patchUserRow])
 
   // Self-guard: the admin's own account must not be offered Suspend or Delete in
   // the UI (the server refuses both anyway). Compared by uuid against the current
@@ -1520,9 +1592,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const confirmed = await confirmDialog({
-      title: t('adminUserRestrictionSuspend'),
-      text: t('adminUserRestrictionSuspendConfirm', { email: user.email }),
-      confirmButtonText: t('adminUserRestrictionSuspend'),
+      title: () => notificationText('adminUserRestrictionSuspend'),
+      text: () => notificationText('adminUserRestrictionSuspendConfirm', { email: escapeHtmlString(user.email) }),
+      confirmButtonText: () => notificationText('adminUserRestrictionSuspend'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -1538,10 +1610,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       )
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? t('adminUserRestrictionSuspendError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: message ?? notificationText('adminUserRestrictionSuspendError'),
+        }))
         return
       }
-      addToast({ type: ToastType.Success, message: t('adminUserRestrictionSuspendSuccess') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText('adminUserRestrictionSuspendSuccess'),
+      }))
       setSuspended(true)
       setCurrentSuspension({
         suspendedAt: new Date().toISOString(),
@@ -1550,20 +1626,22 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       patchUserRow(user.uuid, { suspended: true })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserRestrictionSuspendError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminUserRestrictionSuspendError'),
+      }))
     } finally {
       setSuspendingInProgress(false)
     }
-  }, [application, user, suspendReasonInput, patchUserRow, t])
+  }, [application, user, suspendReasonInput, patchUserRow])
 
   const liftSuspension = useCallback(async () => {
     if (!user) {
       return
     }
     const confirmed = await confirmDialog({
-      title: t('adminUserRestrictionUnsuspend'),
-      text: t('adminUserRestrictionUnsuspendConfirm', { email: user.email }),
-      confirmButtonText: t('adminUserRestrictionUnsuspend'),
+      title: () => notificationText('adminUserRestrictionUnsuspend'),
+      text: () => notificationText('adminUserRestrictionUnsuspendConfirm', { email: escapeHtmlString(user.email) }),
+      confirmButtonText: () => notificationText('adminUserRestrictionUnsuspend'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
@@ -1575,21 +1653,27 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminSetUserSuspension(user.uuid, false)
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? t('adminUserRestrictionUnsuspendError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: message ?? notificationText('adminUserRestrictionUnsuspendError'),
+        }))
         return
       }
-      addToast({ type: ToastType.Success, message: t('adminUserRestrictionUnsuspendSuccess') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText('adminUserRestrictionUnsuspendSuccess'),
+      }))
       setSuspended(false)
       setCurrentSuspension(null)
       setSuspendReasonInput('')
       patchUserRow(user.uuid, { suspended: false })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserRestrictionUnsuspendError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminUserRestrictionUnsuspendError'),
+      }))
     } finally {
       setSuspendingInProgress(false)
     }
-  }, [application, user, patchUserRow, t])
+  }, [application, user, patchUserRow])
 
   // Enabled only once the admin has typed the target's exact email — the same
   // value the server re-checks (case-insensitive) as a belt-and-suspenders guard.
@@ -1600,9 +1684,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const confirmed = await confirmDialog({
-      title: t('adminUserAccessDelete'),
-      text: t('adminUserAccessDeleteConfirm', { email: user.email }),
-      confirmButtonText: t('adminUserAccessDelete'),
+      title: () => notificationText('adminUserAccessDelete'),
+      text: () => notificationText('adminUserAccessDeleteConfirm', { email: escapeHtmlString(user.email) }),
+      confirmButtonText: () => notificationText('adminUserAccessDelete'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -1614,13 +1698,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminDeleteUser(user.uuid, deleteEmailInput.trim())
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? t('adminUserAccessDeleteError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: message ?? notificationText('adminUserAccessDeleteError'),
+        }))
         return
       }
-      addToast({
-        type: ToastType.Success,
-        message: t('adminUserAccessDeleteSuccess'),
-      })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText('adminUserAccessDeleteSuccess'),
+      }))
       // Drop the deleted account from the table and clear the manage panel.
       const deletedUuid = user.uuid
       setRows((current) => current.filter((row) => row.uuid !== deletedUuid))
@@ -1628,11 +1713,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       setUser(undefined)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserAccessDeleteError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserAccessDeleteError') }))
     } finally {
       setDeletingInProgress(false)
     }
-  }, [application, user, deleteConfirmed, deleteEmailInput, setUser, t])
+  }, [application, user, deleteConfirmed, deleteEmailInput, setUser])
 
   const userIsAdmin = permissions?.directRoleNames.includes(ADMIN_USER) ?? false
 
@@ -1641,11 +1726,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const granting = !userIsAdmin
-    const action = t(granting ? 'adminUserBulkGrant' : 'adminUserBulkRevoke')
+    const action = () => notificationText(granting ? 'adminUserBulkGrant' : 'adminUserBulkRevoke')
 
     const confirmed = await confirmDialog({
       title: action,
-      text: t(granting ? 'adminUserAccessGrantConfirm' : 'adminUserAccessRevokeConfirm', { email: user.email }),
+      text: () =>
+        notificationText(granting ? 'adminUserAccessGrantConfirm' : 'adminUserAccessRevokeConfirm', {
+          email: escapeHtmlString(user.email),
+        }),
       confirmButtonText: action,
       confirmButtonStyle: 'danger',
     })
@@ -1658,13 +1746,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminSetUserAdminRole(user.uuid, granting)
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? t('adminUserAccessRoleError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: message ?? notificationText('adminUserAccessRoleError'),
+        }))
         return
       }
-      addToast({
-        type: ToastType.Success,
-        message: t(granting ? 'adminUserAccessGrantSuccess' : 'adminUserAccessRevokeSuccess'),
-      })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText(granting ? 'adminUserAccessGrantSuccess' : 'adminUserAccessRevokeSuccess'),
+      }))
       // Keep the table's Roles column in sync with the detail editor.
       setRows((current) =>
         current.map((row) => {
@@ -1681,11 +1770,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       await loadPermissions(user.uuid)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserAccessRoleError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserAccessRoleError') }))
     } finally {
       setAdminRoleInProgress(false)
     }
-  }, [application, user, permissions, userIsAdmin, loadPermissions, t])
+  }, [application, user, permissions, userIsAdmin, loadPermissions])
 
   /**
    * Re-read ONE thing, the selected user's stored usage, and leave the rest of
@@ -1723,7 +1812,6 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
   // belongs to another load (another user, a reload, the pane gone).
   const watchQuotaRecount = useCallback(
     async (userUuid: string, usedAtRequest: number | null, generation: number) => {
-      const used = describeAdminStorageUsed(usedAtRequest).label
       for (const delay of ADMIN_QUOTA_RECOUNT_REREAD_DELAYS_MS) {
         await new Promise((resolve) => window.setTimeout(resolve, delay))
         if (generation !== flagsLoadGeneration.current) {
@@ -1736,13 +1824,13 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         if (storage != null && storage.uploadBytesUsed !== usedAtRequest) {
           setQuotaRecount({
             state: 'changed',
-            usedBefore: used,
-            usedNow: describeAdminStorageUsed(storage.uploadBytesUsed).label,
+            usedBefore: usedAtRequest,
+            usedNow: storage.uploadBytesUsed,
           })
           return
         }
       }
-      setQuotaRecount({ state: 'unchanged', used })
+      setQuotaRecount({ state: 'unchanged', used: usedAtRequest })
     },
     [rereadStorageQuietly],
   )
@@ -1761,9 +1849,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const confirmed = await confirmDialog({
-      title: t('adminUserUsageQuotaTitle'),
-      text: t('adminUserUsageQuotaConfirm', { email: user.email }),
-      confirmButtonText: t('adminUserUsageQuotaConfirmAction'),
+      title: () => notificationText('adminUserUsageQuotaTitle'),
+      text: () => notificationText('adminUserUsageQuotaConfirm', { email: escapeHtmlString(user.email) }),
+      confirmButtonText: () => notificationText('adminUserUsageQuotaConfirmAction'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
@@ -1778,13 +1866,17 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminFixUserQuota(user.uuid)
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? t('adminUserUsageQuotaFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: message ?? notificationText('adminUserUsageQuotaFailed'),
+        }))
         return
       }
       // The server has ACCEPTED the request, which is all this can say: see
       // ADMIN_QUOTA_RECOUNT_REREAD_DELAYS_MS. What was read afterwards goes on
       // the panel, under the button, where it stays.
-      addToast({ type: ToastType.Success, message: t('adminUserUsageQuotaRequested', { email: user.email }) })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: notificationText('adminUserUsageQuotaRequested', { email: user.email }),
+      }))
       if (panelAtRequest !== flagsLoadGeneration.current) {
         // The panel was loaded again while the request was in flight: another
         // user is on it now, or this one afresh. Reading THIS user's figures
@@ -1810,20 +1902,20 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       if (usedAtRequest !== undefined && storage.uploadBytesUsed !== usedAtRequest) {
         setQuotaRecount({
           state: 'changed',
-          usedBefore: describeAdminStorageUsed(usedAtRequest).label,
-          usedNow: describeAdminStorageUsed(storage.uploadBytesUsed).label,
+          usedBefore: usedAtRequest,
+          usedNow: storage.uploadBytesUsed,
         })
         return
       }
-      setQuotaRecount({ state: 'watching', used: describeAdminStorageUsed(storage.uploadBytesUsed).label })
+      setQuotaRecount({ state: 'watching', used: storage.uploadBytesUsed })
       void watchQuotaRecount(user.uuid, storage.uploadBytesUsed, generation)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminUserUsageQuotaFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserUsageQuotaFailed') }))
     } finally {
       setFixingQuota(false)
     }
-  }, [application, user, storageReading, loadFlags, patchUserRow, watchQuotaRecount, t])
+  }, [application, user, storageReading, loadFlags, patchUserRow, watchQuotaRecount])
 
   return (
     <PreferencesSegment>
@@ -2297,6 +2389,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 <div className="mt-1 flex items-center gap-3">
                   <DecoratedInput
                     className={{ container: 'w-40' }}
+                    aria-label={t('adminUserUsageDailyTitle')}
                     placeholder={t('adminUserUsageDailyExample')}
                     value={aiRequestLimit}
                     onChange={setAiRequestLimit}
@@ -2317,10 +2410,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 <Text>{t('adminUserUsageTokenLimitsHelp')}</Text>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex flex-col gap-2">
-                    <Text className="text-xs font-semibold">{t('adminUserUsageFiveHours')}</Text>
+                    <Text className="text-xs font-semibold">{fiveHourUsageLabel}</Text>
                     <div className="flex items-center gap-3">
                       <DecoratedInput
                         className={{ container: 'w-40' }}
+                        aria-label={fiveHourUsageLabel}
                         placeholder={t('adminUserUsageInherit')}
                         value={aiFiveHourTokenLimit}
                         onChange={setAiFiveHourTokenLimit}
@@ -2334,10 +2428,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <Text className="text-xs font-semibold">{t('adminUserUsageSevenDays')}</Text>
+                    <Text className="text-xs font-semibold">{weeklyUsageLabel}</Text>
                     <div className="flex items-center gap-3">
                       <DecoratedInput
                         className={{ container: 'w-40' }}
+                        aria-label={weeklyUsageLabel}
                         placeholder={t('adminUserUsageInherit')}
                         value={aiWeeklyTokenLimit}
                         onChange={setAiWeeklyTokenLimit}
@@ -2362,7 +2457,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col">
                     <Subtitle>{t('adminUserUsageTitle')}</Subtitle>
-                    <Text>{t('adminUserUsageDetail')}</Text>
+                    <Text>{t('adminUserUsageDetail', TOKEN_USAGE_WINDOW_LENGTHS)}</Text>
                   </div>
                   <Button
                     small
@@ -2380,11 +2475,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <TokenWindowSummary
-                        label={t('adminUserUsageFiveHours')}
+                        label={fiveHourUsageLabel}
                         window={withPerUserTokenLimit(userUsage.tokens.fiveHour, savedAiFiveHourTokenLimit)}
                       />
                       <TokenWindowSummary
-                        label={t('adminUserUsageSevenDays')}
+                        label={weeklyUsageLabel}
                         window={withPerUserTokenLimit(userUsage.tokens.weekly, savedAiWeeklyTokenLimit)}
                       />
                     </div>
@@ -2393,7 +2488,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       <Text className="text-xs font-semibold">{t('adminUserUsageEvents')}</Text>
                       <Text className="text-passive-1 text-xs">
                         {describeAdminUsageHistory(userUsage.history, usageText, language)}{' '}
-                        {t('adminUserUsageEventsHelp')}
+                        {t('adminUserUsageEventsHelp', { days: userUsage.history.retentionDays })}
                       </Text>
                     </div>
 
@@ -2444,7 +2539,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setCollaborationEnabled,
                       collaborationEnabled,
-                      t('adminUserFeatureCollaborationFailed'),
+                      'adminUserFeatureCollaborationFailed',
                     )
                   }
                 />
@@ -2466,7 +2561,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setLiveSyncEnabled,
                       liveSyncEnabled,
-                      t('adminUserFeatureLiveSyncFailed'),
+                      'adminUserFeatureLiveSyncFailed',
                     )
                   }
                 />
@@ -2488,7 +2583,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setOcrServerAllowed,
                       ocrServerAllowed,
-                      t('adminUserFeatureOcrFailed'),
+                      'adminUserFeatureOcrFailed',
                     )
                   }
                 />
@@ -2510,7 +2605,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setWorkflowsEnabled,
                       workflowsEnabled,
-                      t('adminUserFeatureWorkflowsFailed'),
+                      'adminUserFeatureWorkflowsFailed',
                     )
                   }
                 />
@@ -2540,7 +2635,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setNextcloudBackupAllowed,
                       nextcloudBackupAllowed,
-                      t('adminUserFeatureNextcloudFailed'),
+                      'adminUserFeatureNextcloudFailed',
                     )
                   }
                 />
@@ -2571,8 +2666,8 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <div data-test-id="admin-storage-readout">
                     <Text>
                       {t('adminUserFeatureReadout', {
-                        used: describeStorageUsage(storageReading, storageText),
-                        limit: describeStorageLimit(storageReading, storageText),
+                        used: describeStorageUsage(storageReading, storageText, formatStorageUsed),
+                        limit: describeStorageLimit(storageReading, storageText, language),
                       })}
                     </Text>
                   </div>
@@ -2881,6 +2976,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                           quotaRecount,
                           usageText,
                           countFormat.format(ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS),
+                          formatStorageUsed,
                         )}
                       </Text>
                     </div>

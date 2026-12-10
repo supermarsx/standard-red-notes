@@ -56,6 +56,13 @@ export type EnvironmentRelevance =
   | 'inert' /** Present or not, this topology never reads it. */
   | 'unknown' /** Topology not reported; no claim is made. */
 
+export const ENVIRONMENT_RELEVANCE_KEYS = {
+  required: 'adminDiagEnvRelevanceRequired',
+  optional: 'adminDiagEnvRelevanceOptional',
+  inert: 'adminDiagEnvRelevanceInert',
+  unknown: 'adminDiagEnvRelevanceUnknown',
+} as const satisfies Record<EnvironmentRelevance, DiagnosticUiKey>
+
 export type EnvironmentRow = {
   /**
    * A variable name THIS BUILD declares, never one off the wire.
@@ -79,6 +86,8 @@ export type EnvironmentRow = {
 export type EnvironmentGroup = {
   title: string
   description: string
+  headingKey: DiagnosticUiKey
+  descriptionKey: DiagnosticUiKey
   rows: EnvironmentRow[]
 }
 
@@ -111,6 +120,8 @@ export type EnvironmentPresence = {
 const GROUPS = [
   {
     title: 'Realtime transport',
+    headingKey: 'adminDiagEnvGroupRealtime',
+    descriptionKey: 'adminDiagEnvGroupRealtimeDescription',
     description: 'What the socket handshake itself needs before a client can be let on.',
     keys: [
       'WEB_SOCKET_CONNECTION_TOKEN_SECRET',
@@ -121,11 +132,15 @@ const GROUPS = [
   },
   {
     title: 'Shared state',
+    headingKey: 'adminDiagEnvGroupSharedState',
+    descriptionKey: 'adminDiagEnvGroupSharedStateDescription',
     description: 'Ticket, command-lease and socket-budget state. Realtime sync cannot run on an in-process cache.',
     keys: ['REDIS_URL', 'REDIS_HOST', 'REDIS_PORT'],
   },
   {
     title: 'Durable backend',
+    headingKey: 'adminDiagEnvGroupDurable',
+    descriptionKey: 'adminDiagEnvGroupDurableDescription',
     description: 'How the gateway reaches the syncing server, and how that hop is authenticated.',
     keys: [
       'SYNCING_SERVER_GRPC_URL',
@@ -136,6 +151,8 @@ const GROUPS = [
   },
   {
     title: 'Files lane',
+    headingKey: 'adminDiagEnvGroupFiles',
+    descriptionKey: 'adminDiagEnvGroupFilesDescription',
     description: 'What FILES_V1 needs in order to be advertised at all.',
     keys: [
       'WEBSOCKET_SYNC_FILES_URL',
@@ -147,16 +164,20 @@ const GROUPS = [
   },
   {
     title: 'Event fan-out',
+    headingKey: 'adminDiagEnvGroupFanOut',
+    descriptionKey: 'adminDiagEnvGroupFanOutDescription',
     description:
       'Optional. Absent on single-node deployments, which fan events out in-process instead. Two queue names rather than one: the PREFIXED one is what gives the gateway a queue of its own.',
     keys: ['SQS_QUEUE_URL', 'API_GATEWAY_SQS_QUEUE_URL', 'SNS_TOPIC_ARN'],
   },
   {
     title: 'Deployment identity',
+    headingKey: 'adminDiagEnvGroupIdentity',
+    descriptionKey: 'adminDiagEnvGroupIdentityDescription',
     description: 'Answers "which build is live". Baked at image build time; see the Deployment section.',
     keys: ['SRN_DEPLOY_REVISION', 'SRN_DEPLOY_VERSION'],
   },
-] as const satisfies readonly { title: string; description: string; keys: readonly string[] }[]
+] as const satisfies readonly (Omit<EnvironmentGroup, 'rows'> & { keys: readonly string[] })[]
 
 /**
  * Every variable name this build declares, as a closed union of literals.
@@ -371,6 +392,8 @@ export function buildEnvironmentPresence(topology: DeploymentTopology | undefine
   const groups = GROUPS.map((group) => ({
     title: group.title,
     description: group.description,
+    headingKey: group.headingKey,
+    descriptionKey: group.descriptionKey,
     rows: group.keys
       // `isKnownEnvKey` cannot fail on a key read out of `GROUPS` — that is the
       // point of it. It is here as the runtime floor under the type, so that a
@@ -407,7 +430,20 @@ export function buildEnvironmentPresence(topology: DeploymentTopology | undefine
   }
 }
 
-export type TopologyFact = { label: string; value: string; note: string }
+export const TOPOLOGY_MODE_NOTE_KEYS = {
+  'home-server': 'adminDiagEnvModeNoteHomeServer',
+  'self-hosted': 'adminDiagEnvModeNoteSelfHosted',
+  unset: 'adminDiagEnvModeNoteUnset',
+  other: 'adminDiagEnvModeNoteOther',
+} as const satisfies Record<NonNullable<DeploymentTopology['mode']>, DiagnosticUiKey>
+
+export type TopologyFact = {
+  label: string
+  value: string
+  note: string
+  labelKey?: DiagnosticUiKey
+  noteKey?: DiagnosticUiKey
+}
 
 /** The topology header: short, plain statements of what kind of deployment this is. */
 export function describeTopology(topology: DeploymentTopology | undefined): TopologyFact[] {
@@ -415,8 +451,10 @@ export function describeTopology(topology: DeploymentTopology | undefined): Topo
     return [
       {
         label: 'Topology',
+        labelKey: 'adminDiagExportTopology',
         value: 'not reported',
         note: 'This server build does not report its topology, so every remedy on this page falls back to generic advice that may not apply here.',
+        noteKey: 'adminDiagEnvShapeUnreportedNote',
       },
     ]
   }
@@ -429,8 +467,15 @@ export function describeTopology(topology: DeploymentTopology | undefined): Topo
     other: 'MODE is set to something this build does not recognise. It behaves as if unset.',
   }
 
+  const mode = topology.mode ?? 'unset'
+  const knownMode = typeof mode === 'string' && Object.hasOwn(modeNote, mode) ? mode : 'other'
   return [
-    { label: 'MODE', value: topology.mode ?? 'unknown', note: modeNote[topology.mode ?? 'unset'] },
+    {
+      label: 'MODE',
+      value: topology.mode ?? 'unknown',
+      note: modeNote[knownMode],
+      noteKey: TOPOLOGY_MODE_NOTE_KEYS[knownMode],
+    },
     {
       label: 'SERVICE_PROXY_TYPE',
       value: topology.serviceProxySetting ?? 'unknown',
@@ -438,11 +483,14 @@ export function describeTopology(topology: DeploymentTopology | undefined): Topo
         topology.serviceProxySetting === 'grpc'
           ? 'The gRPC construction branch is selected.'
           : 'Not "grpc", so no gRPC client is constructed and every gRPC address variable is inert.',
+      noteKey: 'adminDiagEnvProxySettingNote',
     },
     {
       label: 'Service proxy in use',
+      labelKey: 'adminDiagEnvProxyBoundLabel',
       value: topology.boundServiceProxy ?? 'unknown',
       note: 'The branch that actually ran when the container was configured, not a re-derivation of the conditions.',
+      noteKey: 'adminDiagEnvProxyBoundNote',
     },
     {
       label: 'CACHE_TYPE',
@@ -451,22 +499,30 @@ export function describeTopology(topology: DeploymentTopology | undefined): Topo
         topology.cacheSetting === 'memory'
           ? 'The in-memory cache is selected, so no Redis client is bound in this container.'
           : 'Redis is bindable in this container.',
+      noteKey: 'adminDiagEnvCacheNote',
     },
     {
       label: 'Redis bound',
+      labelKey: 'adminDiagEnvRedisBoundLabel',
       value: topology.redisBound ? 'yes' : 'no',
       note:
         topology.mode === 'home-server'
           ? 'The gateway container is pinned to an in-memory cache in this mode; the realtime lane takes its shared state from REDIS_HOST separately, so "no" here is expected and is not the gate.'
           : 'Whether a Redis client exists in this container.',
+      noteKey: 'adminDiagEnvRedisBoundNote',
     },
     {
       label: 'gRPC syncing proxy bound',
+      labelKey: 'adminDiagExportGrpcBound',
       value: topology.grpcSyncingProxyBound ? 'yes' : 'no',
       note:
         topology.grpcProxyBindableInThisMode === false
           ? 'It cannot be bound in this mode at all — no environment variable will change this.'
           : 'Bound only when SERVICE_PROXY_TYPE is exactly "grpc".',
+      noteKey:
+        topology.grpcProxyBindableInThisMode === false
+          ? 'adminDiagExportGrpcUnavailable'
+          : 'adminDiagExportGrpcBindingCondition',
     },
   ]
 }

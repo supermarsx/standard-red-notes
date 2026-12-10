@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { NoteType, PrefKey, type SNNote } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { DEFAULT_MAX_NOTES, requestCurrentNotePlan, requestOrganizePlan } from '@/Assistant/autoOrganize'
+import { AssistantCompletionError, assistantProviderFailure } from '@/Assistant/AssistantCompletionError'
+import { assistantHttpErrorDescription } from '@/Assistant/AssistantHttpError'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import type { ModalAction } from '../Modal/Modal'
@@ -189,13 +191,17 @@ it('localizes a library consent limit and partial-coverage summary without sendi
 
 it('translates first-party failure guidance while retaining the provider-provided detail', async () => {
   const mounted = setup()
+  const describe = await assistantHttpErrorDescription(
+    {
+      status: 429,
+      headers: { get: () => 'text/plain' },
+      text: async () => 'upstream quota marker',
+    } as unknown as Response,
+    'direct',
+  )
   jest
     .mocked(requestCurrentNotePlan)
-    .mockRejectedValueOnce(
-      new Error(
-        'Assistant endpoint returned HTTP 429. The configured request or token limit has been reached; wait for its reset or contact the administrator. Provider message: upstream quota marker',
-      ),
-    )
+    .mockRejectedValueOnce(new AssistantCompletionError(assistantProviderFailure(describe)))
   try {
     await mounted.mount()
     await act(async () => mounted.button('Generate plan').click())
@@ -206,6 +212,22 @@ it('translates first-party failure guidance while retaining the provider-provide
     expect(message).toContain('HTTP 429')
     expect(message).toContain('Mensagem do fornecedor: upstream quota marker')
     expect(requestCurrentNotePlan).toHaveBeenCalledTimes(1)
+  } finally {
+    await mounted.dispose()
+  }
+})
+
+it('translates unexpected planning errors and allows a retry', async () => {
+  const mounted = setup()
+  jest.mocked(requestCurrentNotePlan).mockRejectedValueOnce(new Error('Internal planner error'))
+  try {
+    await mounted.mount()
+    await act(async () => mounted.button('Generate plan').click())
+    const alert = mounted.container.querySelector('[role="alert"]')
+    expect(alert?.textContent).toBe('Could not generate a plan.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert?.textContent).toBe('Não foi possível gerar um plano.')
+    expect(mounted.button('Planear novamente').disabled).toBe(false)
   } finally {
     await mounted.dispose()
   }

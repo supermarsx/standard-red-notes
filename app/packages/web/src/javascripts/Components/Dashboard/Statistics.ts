@@ -9,6 +9,7 @@ import { computePlaintextStats, extractPlaintextFromNoteText } from '@/Utils/Not
 export type RecentNote = {
   uuid: string
   title: string
+  editorIdentifier?: string
   /** First line / preview of the note, truncated for display. */
   preview: string
   /** Epoch ms of the user-modified date (best "last edited" signal we have). */
@@ -174,6 +175,7 @@ export function computeAccountStatistics(
     .map((note) => ({
       uuid: note.uuid,
       title: note.title ?? '',
+      editorIdentifier: note.editorIdentifier,
       preview: (note.preview_plain || '').slice(0, 120),
       modified: noteModifiedMs(note),
     }))

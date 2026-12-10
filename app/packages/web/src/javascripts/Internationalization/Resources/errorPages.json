@@ -1,0 +1,138 @@
+{
+  "en-US": {
+    "notFound": "The page you were looking for doesn’t exist.",
+    "notFoundDetail": "You may have mistyped the address or the page may have moved.",
+    "rejected": "The change you wanted was rejected.",
+    "rejectedDetail": "You may have tried to change something you don’t have access to.",
+    "serverError": "We’re sorry, but something went wrong.",
+    "ownerHelp": "If you own this application, check the logs for more information."
+  },
+  "en-GB": {
+    "notFound": "The page you were looking for doesn’t exist.",
+    "notFoundDetail": "You may have mistyped the address or the page may have moved.",
+    "rejected": "The change you wanted was rejected.",
+    "rejectedDetail": "You may have tried to change something you don’t have access to.",
+    "serverError": "We’re sorry, but something went wrong.",
+    "ownerHelp": "If you own this application, check the logs for more information."
+  },
+  "pt-PT": {
+    "notFound": "A página que procurava não existe.",
+    "notFoundDetail": "O endereço pode ter sido escrito incorretamente ou a página pode ter mudado.",
+    "rejected": "A alteração que tentou fazer foi rejeitada.",
+    "rejectedDetail": "Pode ter tentado alterar algo a que não tem acesso.",
+    "serverError": "Ocorreu um erro.",
+    "ownerHelp": "Se for responsável por esta aplicação, consulte os registos para obter mais informações."
+  },
+  "pt-BR": {
+    "notFound": "A página que você procurava não existe.",
+    "notFoundDetail": "Talvez você tenha digitado o endereço errado ou a página tenha mudado de lugar.",
+    "rejected": "A alteração que você tentou fazer foi rejeitada.",
+    "rejectedDetail": "Talvez você tenha tentado alterar algo a que não tem acesso.",
+    "serverError": "Algo deu errado.",
+    "ownerHelp": "Se você for responsável por este aplicativo, consulte os registros para obter mais informações."
+  },
+  "es": {
+    "notFound": "La página que buscabas no existe.",
+    "notFoundDetail": "Es posible que hayas escrito mal la dirección o que la página se haya trasladado.",
+    "rejected": "Se rechazó el cambio que intentaste realizar.",
+    "rejectedDetail": "Es posible que hayas intentado modificar algo a lo que no tienes acceso.",
+    "serverError": "Algo salió mal.",
+    "ownerHelp": "Si administras esta aplicación, consulta los registros para obtener más información."
+  },
+  "fr": {
+    "notFound": "La page que vous recherchez n’existe pas.",
+    "notFoundDetail": "L’adresse est peut-être incorrecte ou la page a peut-être été déplacée.",
+    "rejected": "La modification que vous avez demandée a été refusée.",
+    "rejectedDetail": "Vous avez peut-être essayé de modifier un élément auquel vous n’avez pas accès.",
+    "serverError": "Une erreur s’est produite.",
+    "ownerHelp": "Si vous administrez cette application, consultez les journaux pour en savoir plus."
+  },
+  "de": {
+    "notFound": "Die gesuchte Seite existiert nicht.",
+    "notFoundDetail": "Möglicherweise ist die Adresse falsch eingegeben worden oder die Seite wurde verschoben.",
+    "rejected": "Die angeforderte Änderung wurde abgelehnt.",
+    "rejectedDetail": "Möglicherweise haben Sie versucht, etwas zu ändern, auf das Sie keinen Zugriff haben.",
+    "serverError": "Ein Fehler ist aufgetreten.",
+    "ownerHelp": "Wenn Sie diese Anwendung verwalten, finden Sie weitere Informationen in den Protokollen."
+  },
+  "it": {
+    "notFound": "La pagina che cercavi non esiste.",
+    "notFoundDetail": "Potresti aver digitato male l’indirizzo oppure la pagina potrebbe essere stata spostata.",
+    "rejected": "La modifica richiesta è stata rifiutata.",
+    "rejectedDetail": "Potresti aver provato a modificare qualcosa a cui non hai accesso.",
+    "serverError": "Si è verificato un errore.",
+    "ownerHelp": "Se amministri questa applicazione, consulta i registri per ulteriori informazioni."
+  },
+  "nl": {
+    "notFound": "De pagina die je zoekt bestaat niet.",
+    "notFoundDetail": "Misschien heb je het adres verkeerd getypt of is de pagina verplaatst.",
+    "rejected": "De wijziging die je wilde aanbrengen is geweigerd.",
+    "rejectedDetail": "Misschien heb je geprobeerd iets te wijzigen waartoe je geen toegang hebt.",
+    "serverError": "Er is iets misgegaan.",
+    "ownerHelp": "Als je deze toepassing beheert, raadpleeg dan de logboeken voor meer informatie."
+  },
+  "pl": {
+    "notFound": "Szukana strona nie istnieje.",
+    "notFoundDetail": "Adres mógł zostać wpisany błędnie albo strona została przeniesiona.",
+    "rejected": "Żądana zmiana została odrzucona.",
+    "rejectedDetail": "Możliwe, że próbowano zmienić element, do którego nie masz dostępu.",
+    "serverError": "Wystąpił błąd.",
+    "ownerHelp": "Jeśli zarządzasz tą aplikacją, sprawdź dzienniki, aby uzyskać więcej informacji."
+  },
+  "ru": {
+    "notFound": "Запрашиваемая страница не существует.",
+    "notFoundDetail": "Возможно, в адресе допущена ошибка или страница была перемещена.",
+    "rejected": "Запрошенное изменение отклонено.",
+    "rejectedDetail": "Возможно, вы пытались изменить то, к чему у вас нет доступа.",
+    "serverError": "Произошла ошибка.",
+    "ownerHelp": "Если вы администрируете это приложение, загляните в журналы для получения дополнительной информации."
+  },
+  "uk": {
+    "notFound": "Сторінки, яку ви шукали, не існує.",
+    "notFoundDetail": "Можливо, адресу введено неправильно або сторінку переміщено.",
+    "rejected": "Запитану зміну відхилено.",
+    "rejectedDetail": "Можливо, ви намагалися змінити те, до чого не маєте доступу.",
+    "serverError": "Сталася помилка.",
+    "ownerHelp": "Якщо ви адмініструєте цей застосунок, перегляньте журнали, щоб дізнатися більше."
+  },
+  "tr": {
+    "notFound": "Aradığınız sayfa mevcut değil.",
+    "notFoundDetail": "Adresi yanlış yazmış olabilirsiniz veya sayfa taşınmış olabilir.",
+    "rejected": "Yapmak istediğiniz değişiklik reddedildi.",
+    "rejectedDetail": "Erişim izniniz olmayan bir şeyi değiştirmeye çalışmış olabilirsiniz.",
+    "serverError": "Bir hata oluştu.",
+    "ownerHelp": "Bu uygulamayı yönetiyorsanız daha fazla bilgi için günlük kayıtlarına bakın."
+  },
+  "ja": {
+    "notFound": "お探しのページは存在しません。",
+    "notFoundDetail": "アドレスの入力に誤りがあるか、ページが移動した可能性があります。",
+    "rejected": "要求された変更は拒否されました。",
+    "rejectedDetail": "アクセス権限のない項目を変更しようとした可能性があります。",
+    "serverError": "問題が発生しました。",
+    "ownerHelp": "アプリケーションの管理者は、詳細をログで確認してください。"
+  },
+  "ko": {
+    "notFound": "찾으시는 페이지가 없습니다.",
+    "notFoundDetail": "주소를 잘못 입력했거나 페이지가 이동했을 수 있습니다.",
+    "rejected": "요청한 변경이 거부되었습니다.",
+    "rejectedDetail": "접근 권한이 없는 항목을 변경하려고 했을 수 있습니다.",
+    "serverError": "문제가 발생했습니다.",
+    "ownerHelp": "이 애플리케이션의 관리자라면 로그에서 자세한 내용을 확인하세요."
+  },
+  "zh-CN": {
+    "notFound": "您要查找的页面不存在。",
+    "notFoundDetail": "您可能输错了地址，或者页面已被移动。",
+    "rejected": "您请求的更改已被拒绝。",
+    "rejectedDetail": "您可能尝试更改自己无权访问的内容。",
+    "serverError": "发生了错误。",
+    "ownerHelp": "如果您是此应用的管理员，请查看日志以了解详情。"
+  },
+  "ar": {
+    "notFound": "الصفحة التي تبحث عنها غير موجودة.",
+    "notFoundDetail": "ربما أخطأت في كتابة العنوان أو نُقلت الصفحة.",
+    "rejected": "رُفض التغيير الذي طلبته.",
+    "rejectedDetail": "ربما حاولت تغيير شيء لا تملك صلاحية الوصول إليه.",
+    "serverError": "حدث خطأ.",
+    "ownerHelp": "إذا كنت تدير هذا التطبيق، فراجع السجلات لمزيد من المعلومات."
+  }
+}

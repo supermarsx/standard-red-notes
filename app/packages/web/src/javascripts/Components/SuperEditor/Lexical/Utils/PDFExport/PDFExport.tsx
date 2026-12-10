@@ -66,8 +66,7 @@ import {
   $getChecklistRecurrence,
   $isChecklistItemNode,
 } from '../../Nodes/ChecklistItemNode'
-import { checklistDueExportText } from '../../../Checklist/checklistDueDate'
-import { checklistRecurrenceSummary } from '../../../Checklist/checklistRecurrence'
+import { checklistExportLabels } from '../../../Checklist/checklistSchedulePresentation'
 
 const PDF_SUPERSUBSCRIPT_FONT_SIZE = 9
 const PDF_HEADING_SUPERSUBSCRIPT_SCALE = 0.75
@@ -357,6 +356,7 @@ export const getPDFDataNodeFromLexicalNode = (
   fontFamilies: FontFamily[],
   useCustomFonts: boolean = false,
   now: number = Date.now(),
+  locale?: string,
 ): PDFDataNode => {
   const parent = node.getParent()
 
@@ -418,7 +418,7 @@ export const getPDFDataNodeFromLexicalNode = (
             line.length === 0
               ? [getPDFVerticalSpacer(PDF_CODE_BLOCK_FONT_SIZE * PDF_LINE_HEIGHT_MULTIPLIER)]
               : line
-                  .map((child) => getPDFDataNodeFromLexicalNode(child, fontFamilies, useCustomFonts, now))
+                  .map((child) => getPDFDataNodeFromLexicalNode(child, fontFamilies, useCustomFonts, now, locale))
                   .filter((child): child is PDFDataNode => child != null),
         }
       }),
@@ -448,7 +448,7 @@ export const getPDFDataNodeFromLexicalNode = (
   const children =
     $isElementNode(node) || $isTableNode(node) || $isTableCellNode(node) || $isTableRowNode(node)
       ? node.getChildren().map((child) => {
-          return getPDFDataNodeFromLexicalNode(child, fontFamilies, useCustomFonts, now)
+          return getPDFDataNodeFromLexicalNode(child, fontFamilies, useCustomFonts, now, locale)
         })
       : undefined
 
@@ -473,15 +473,14 @@ export const getPDFDataNodeFromLexicalNode = (
     const labelChildren = (children ?? []).filter((_, index) => !$isListNode(sourceChildren[index]))
     const nestedListChildren = (children ?? []).filter((_, index) => $isListNode(sourceChildren[index]))
     if ($isChecklistItemNode(node)) {
-      const dueAt = $getChecklistDueAt(node)
-      const dueText = dueAt ? checklistDueExportText(dueAt, Boolean(node.getChecked()), now) : undefined
-      const flags = $getChecklistFlags(node)
-      const labels = [
-        flags.pinned ? 'Pinned' : undefined,
-        flags.priority !== 'normal' ? `${flags.priority === 'high' ? 'High' : 'Low'} priority` : undefined,
-        dueText,
-        checklistRecurrenceSummary($getChecklistRecurrence(node), true),
-      ].filter(Boolean)
+      const labels = checklistExportLabels(
+        $getChecklistDueAt(node),
+        Boolean(node.getChecked()),
+        $getChecklistRecurrence(node),
+        now,
+        $getChecklistFlags(node),
+        locale,
+      )
       if (labels.length) {
         const dueNode: PDFDataNode = {
           type: 'Text',
@@ -665,8 +664,9 @@ const getPDFDataNodesFromLexicalNodes = (
   fontFamilies: FontFamily[],
   useCustomFonts: boolean,
   now: number,
+  locale?: string,
 ): PDFDataNode[] => {
-  return nodes.map((node) => getPDFDataNodeFromLexicalNode(node, fontFamilies, useCustomFonts, now))
+  return nodes.map((node) => getPDFDataNodeFromLexicalNode(node, fontFamilies, useCustomFonts, now, locale))
 }
 
 /**
@@ -826,6 +826,7 @@ export function $generatePDFFromNodes(
   options?: PageLayoutOptions,
   now: number = Date.now(),
   renderPDF: PDFWorkerInterface['renderPDF'] = renderPDFInWorker,
+  locale?: string,
 ): Promise<Blob> {
   return new Promise<Blob>((resolve, reject) => {
     shouldUseCustomFonts()
@@ -849,7 +850,7 @@ export function $generatePDFFromNodes(
               : PDF_PAGE_HEIGHTS_PT[pageSize] - 2 * PDF_PAGE_PADDING) -
             bandReserve -
             PDF_BLOCK_GAP
-          const pdfDataNodes = getPDFDataNodesFromLexicalNodes(nodes, fontFamilies, useCustomFonts, now)
+          const pdfDataNodes = getPDFDataNodesFromLexicalNodes(nodes, fontFamilies, useCustomFonts, now, locale)
           const imageSources = collectPDFImageSources(pdfDataNodes)
 
           void loadPDFImageDimensionsMap(imageSources)

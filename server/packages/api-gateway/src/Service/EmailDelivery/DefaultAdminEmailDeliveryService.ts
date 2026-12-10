@@ -69,7 +69,7 @@ export class DefaultAdminEmailDeliveryService implements AdminEmailDeliveryServi
 
   async testDelivery(request: EmailDeliveryTestRequest): Promise<EmailDeliveryTestRecord> {
     try {
-      const result = await this.delivery.test(request.recipient, request.relayId)
+      const result = await this.delivery.test(request.recipient, request.relayId, request.locale)
       return {
         accepted: result.accepted,
         relayId: result.relayId,

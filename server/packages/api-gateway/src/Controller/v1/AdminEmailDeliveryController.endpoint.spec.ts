@@ -193,6 +193,7 @@ describe('admin email delivery HTTP boundary', () => {
       ],
       fallbackPolicy: { mode: 'next-enabled' },
       configured: true,
+      supportsTestEmailLocale: true,
     })
     expect(response.text).not.toContain('must-never-leave-the-service')
     expect(response.text).not.toContain('private@example.com')
@@ -315,6 +316,23 @@ describe('admin email delivery HTTP boundary', () => {
     })
     expect(response.text).not.toContain('private@example.com')
     expect(response.text).not.toContain('550 private provider response')
+  })
+
+  it('forwards supported test email locales and rejects unknown ones before sending', async () => {
+    const recipient = 'operator@example.com'
+    const unsupported = await call('/test', {
+      method: 'POST',
+      body: JSON.stringify({ recipient, locale: '__proto__' }),
+    })
+    expect(unsupported.status).toBe(400)
+    expect(service.testDelivery).not.toHaveBeenCalled()
+
+    const localized = await call('/test', {
+      method: 'POST',
+      body: JSON.stringify({ recipient, locale: 'pt-PT' }),
+    })
+    expect(localized.status).toBe(200)
+    expect(service.testDelivery).toHaveBeenCalledWith({ recipient, locale: 'pt-PT' })
   })
 
   it('GET /queue validates filters, maps epoch milliseconds to ISO, and drops all content fields', async () => {

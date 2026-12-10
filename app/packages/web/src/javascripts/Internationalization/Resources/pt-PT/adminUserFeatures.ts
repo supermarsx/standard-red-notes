@@ -7,7 +7,7 @@ export default {
   adminUserFeatureNotReported: 'Não comunicado',
   adminUserFeatureNotSet: 'Não definido',
   adminUserFeatureInvalid: 'Inválido ({{value}})',
-  adminUserFeatureNoAllowance: 'Sem quota (0 B)',
+  adminUserFeatureNoAllowance: 'Sem quota ({{size}})',
   adminUserFeatureUnlimitedNoRecord: 'Ilimitada (sem limite guardado nem registo de subscrição)',
   adminUserFeatureEvidenceNotRead: 'Estes valores ainda não foram lidos para este utilizador.',
   adminUserFeatureEvidenceReading: 'A ler os valores de armazenamento deste utilizador no servidor…',

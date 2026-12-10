@@ -1,23 +1,28 @@
 import { safeHtml } from '@standardnotes/common'
+import type { EmailLocale } from '@standardnotes/domain-core'
+import { ACCOUNT_EMAIL_COPY } from './AccountEmailCopy'
 
-export const html = () => safeHtml`
-<p>Hello,</p>
+export function html(locale: EmailLocale): string {
+  const copy = ACCOUNT_EMAIL_COPY[locale]
+  const direction = locale === 'ar' ? 'rtl' : 'ltr'
+  return safeHtml`
+<div lang="${locale}" dir="${direction}">
+<p>${copy.hello}</p>
 
-<p>You've been invited to join a shared vault. This shared workspace will help you collaborate and securely manage notes and files.</p>
+<p>${copy.vaultIntro}</p>
 
-<p>To accept this invitation and access the shared vault, please follow these steps:</p>
+<p>${copy.vaultInstructions}</p>
 
 <ol>
-    <li>Go to your account settings.</li>
-    <li>Navigate to the "Vaults" section.</li>
-    <li>You will find the invitation there — simply click to accept.</li>
+    <li>${copy.openSettings}</li>
+    <li>${copy.openVaults}</li>
+    <li>${copy.acceptInvite}</li>
 </ol>
 
-<p>If you have any questions, please contact our support team by visiting our <a href="https://standardnotes.com/help">help page</a>
-or by replying directly to this email.</p>
+<p>${copy.helpBefore}<a href="https://standardnotes.com/help">${copy.helpLink}</a>${copy.helpAfter}</p>
 
-<p>Best regards,</p>
-<p>
-Standard Notes
-</p>
+<p>${copy.signOff}</p>
+<p>Standard Notes</p>
+</div>
 `
+}

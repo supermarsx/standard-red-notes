@@ -237,6 +237,15 @@ describe('DomainEventFactory', () => {
     })
   })
 
+  it('includes the email backup language in the worker event when a user has saved one', () => {
+    expectEvent(createFactory().createEmailBackupRequestedEvent('1-2-3', keyParams, 'pt-PT'), {
+      type: 'EMAIL_BACKUP_REQUESTED',
+      userIdentifier: '1-2-3',
+      userIdentifierType: 'uuid',
+      payload: { userUuid: '1-2-3', keyParams, locale: 'pt-PT' },
+    })
+  })
+
   it('should create a nextcloud backup requested event carrying the destination credentials', () => {
     const dto = {
       userUuid: '1-2-3',

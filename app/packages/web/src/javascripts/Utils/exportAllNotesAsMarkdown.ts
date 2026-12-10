@@ -33,9 +33,11 @@ export class MarkdownExportError extends Error {
 async function noteToMarkdown(
   application: WebApplication,
   note: { noteType?: string; text: string; uuid: string },
+  locale: string,
 ): Promise<string> {
   if (note.noteType === NoteType.Super) {
     return headlessSuperConverter.convertSuperStringToOtherFormat(note.text, 'md', {
+      locale,
       embedBehavior: application.getPreference(
         PrefKey.SuperNoteExportEmbedBehavior,
         PrefDefaults[PrefKey.SuperNoteExportEmbedBehavior],
@@ -66,6 +68,7 @@ async function noteToMarkdown(
  * notes, nothing downloaded).
  */
 export async function exportAllNotesAsMarkdown(application: WebApplication): Promise<number> {
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const unreadableNotes = application.items.invalidItems.filter(
     (item) => item.content_type === ContentType.TYPES.Note && isItemExportable(item),
   )
@@ -97,8 +100,8 @@ export async function exportAllNotesAsMarkdown(application: WebApplication): Pro
       text = fullText
     }
 
-    const markdown = await noteToMarkdown(application, { noteType: note.noteType, text, uuid: note.uuid })
-    const title = exportNoteBaseName(note)
+    const markdown = await noteToMarkdown(application, { noteType: note.noteType, text, uuid: note.uuid }, locale)
+    const title = exportNoteBaseName(note, locale)
     data.push({
       // Full uuid (not a prefix) guarantees a unique entry per note so two
       // same-titled notes can't collide and silently drop one from the export.
@@ -114,7 +117,7 @@ export async function exportAllNotesAsMarkdown(application: WebApplication): Pro
   const blob = await application.archiveService.zipData(data)
   application.archiveService.downloadData(
     blob,
-    localizedArchiveFileName('exportMarkdownArchiveName', application.archiveService.formattedDateForExports()),
+    localizedArchiveFileName('exportMarkdownArchiveName', undefined, locale),
   )
 
   return notes.length

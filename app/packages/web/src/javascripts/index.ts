@@ -18,8 +18,7 @@ import '@/Components/SuperEditor/fonts/editorFonts.css'
 import { setMobileTextSizeAdjust } from './Utils/setMobileTextSizeAdjust'
 setMobileTextSizeAdjust(document.documentElement, '100%')
 
-// i18n: initialize the translation framework once, before any component renders,
-// so the very first paint is already localized and the <html lang/dir> is set.
+// Initialize core translations and <html lang/dir>, then start loading the selected language's remaining translations.
 import { initializeI18n, localizeAlertActions } from './Internationalization/i18n'
 initializeI18n()
 localizeAlertActions()

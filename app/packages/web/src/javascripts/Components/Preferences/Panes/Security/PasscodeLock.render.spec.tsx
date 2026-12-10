@@ -1,16 +1,13 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { alertDialog, LockInterval } from '@standardnotes/ui-services'
+import { LockInterval } from '@standardnotes/ui-services'
 import { MobileUnlockTiming } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import PasscodeLock from './PasscodeLock'
 
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
-  alertDialog: jest.fn(async () => undefined),
-}))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 jest.mock('@/AppLockPasskey/appLockPasskeyService', () => ({
   removeAppLockPasskey: jest.fn(async () => undefined),
@@ -29,6 +26,8 @@ let root: Root
 const button = (label: string) =>
   Array.from(container.querySelectorAll('button')).find((item) => item.textContent === label)!
 const input = (label: string) => container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+const alert = () => document.querySelector('.sk-modal')
+const dismiss = () => act(async () => alert()?.querySelector<HTMLButtonElement>('#button-0')?.click())
 
 const mount = async (overrides: Partial<WebApplication> = {}) => {
   const addPasscode = jest.fn(async (_value: string) => true)
@@ -58,6 +57,7 @@ const fill = (field: HTMLInputElement, value: string) => {
 
 beforeAll(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
 })
 
@@ -65,10 +65,10 @@ beforeEach(() => {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  jest.mocked(alertDialog).mockClear()
 })
 
 afterEach(async () => {
+  await dismiss()
   await act(async () => root.unmount())
   container.remove()
   await changeLanguage('en-US')
@@ -94,15 +94,32 @@ it('relabels an open form without clearing or submitting its draft and localizes
   expect(addPasscode).not.toHaveBeenCalled()
 
   await act(async () => button('Definir código de acesso').click())
-  expect(alertDialog).toHaveBeenLastCalledWith({
-    text: 'Os dois códigos de acesso que introduziu não coincidem. Tente novamente.',
-  })
+  const mismatch = alert()
+  expect(mismatch?.textContent).toContain('Os dois códigos de acesso que introduziu não coincidem. Tente novamente.')
+  await act(() => changeLanguage('en-US'))
+  expect(alert()).toBe(mismatch)
+  expect(mismatch?.textContent).toContain('The two passcodes you entered do not match. Please try again.')
+  await dismiss()
   expect(addPasscode).not.toHaveBeenCalled()
 
   await act(async () => fill(confirmation, 'test-passcode'))
-  await act(async () => button('Definir código de acesso').click())
+  await act(async () => button('Set passcode').click())
   expect(addPasscode).toHaveBeenCalledTimes(1)
   expect(addPasscode).toHaveBeenCalledWith('test-passcode')
+})
+
+it('keeps an empty passcode from reaching the application after the localized warning is dismissed', async () => {
+  const { addPasscode } = await mount()
+  await act(async () => button('Add passcode').click())
+  await act(async () => button('Set passcode').click())
+  const empty = alert()
+  expect(empty?.textContent).toContain('Please enter a passcode.')
+  await act(() => changeLanguage('pt-PT'))
+  expect(alert()).toBe(empty)
+  expect(empty?.textContent).toContain('Introduza um código de acesso.')
+  await dismiss()
+  expect(addPasscode).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(input('Código de acesso'))
 })
 
 it('uses the localized sign-in option in the temporary-session notice', async () => {

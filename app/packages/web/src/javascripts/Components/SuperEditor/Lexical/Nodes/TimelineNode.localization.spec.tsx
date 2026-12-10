@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { createHeadlessEditor } from '@lexical/headless'
 import { $getNodeByKey, $getRoot, type LexicalEditor } from 'lexical'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { MarkdownTransformers } from '../../MarkdownTransformers'
 import { TimelineBlock } from '../../Plugins/Blocks/Timeline'
+import { $convertToMarkdownString } from '../Utils/MarkdownExport'
+import { $generatePlainTextFromRoot } from '../Utils/PlainTextExport'
 import {
   $createTimelineNode,
   $isTimelineNode,
@@ -66,7 +69,8 @@ it('relocalizes live controls, dates and numbers without rewriting the widget or
     act(() => {
       if (title) {
         title.focus()
-        title.value = 'Draft release notes'
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(title, 'Draft release notes')
+        title.dispatchEvent(new Event('input', { bubbles: true }))
       }
     })
     const plainBefore = readNode((node) => node.getTextContent())
@@ -107,7 +111,7 @@ it('relocalizes live controls, dates and numbers without rewriting the widget or
   }
 })
 
-it('inserts a timeline with a title from the active locale', async () => {
+it('keeps new timeline titles automatic in saved data and localizes the text export', async () => {
   initializeI18n()
   await changeLanguage('pt-PT')
   const editor = makeEditor()
@@ -115,8 +119,36 @@ it('inserts a timeline with a title from the active locale', async () => {
     editor.update(() => TimelineBlock.onSelect(editor), { discrete: true })
     expect(editor.getEditorState().toJSON().root.children[0]).toMatchObject({
       type: 'timeline',
-      data: { title: 'Cronologia', items: [] },
+      data: { title: null, items: [] },
     })
+    const text = () => editor.getEditorState().read($generatePlainTextFromRoot)
+    expect(text()).toBe('# Cronologia')
+
+    editor.update(
+      () => {
+        const node = $getRoot().getFirstChild()
+        if (!$isTimelineNode(node)) {
+          throw new Error('Expected the timeline block')
+        }
+        node.setData({
+          ...node.getData(),
+          items: [
+            { id: 'release', label: '', start: '2026-03-04', end: '2026-03-06T09:00:00Z' },
+            { id: 'step', label: 'Author label', start: '', end: '001.50' },
+          ],
+        })
+      },
+      { discrete: true },
+    )
+    const saved = editor.getEditorState().toJSON()
+    expect(text()).toBe('# Cronologia\n- Item sem título (2026-03-04 – 2026-03-06T09:00:00Z)\n- Author label (001.50)')
+    await changeLanguage('ar')
+    expect(text()).toContain('- عنصر بلا عنوان (من 2026-03-04 إلى 2026-03-06T09:00:00Z)')
+    const markdown = editor.getEditorState().read(() => $convertToMarkdownString(MarkdownTransformers))
+    expect(markdown.trimEnd()).toBe(text())
+    await changeLanguage('en-US')
+    expect(text()).toBe('# Timeline\n- Untitled item (2026-03-04 – 2026-03-06T09:00:00Z)\n- Author label (001.50)')
+    expect(editor.getEditorState().toJSON()).toEqual(saved)
   } finally {
     await changeLanguage('en-US')
   }

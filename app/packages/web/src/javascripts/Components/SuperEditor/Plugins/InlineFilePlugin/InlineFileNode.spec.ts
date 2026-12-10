@@ -2,6 +2,7 @@
 
 import { createHeadlessEditor } from '@lexical/headless'
 import { $createInlineFileNode, $isInlineFileNode, InlineFileNode } from './InlineFileNode'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('./InlineFileComponent', () => ({ __esModule: true, default: () => null }))
 
@@ -86,5 +87,31 @@ describe('InlineFileNode trusted serialization boundary', () => {
 
     expect(exported[0].tagName).toBe('IMG')
     expect(textContent.startsWith('!')).toBe(true)
+  })
+
+  it('localizes HTML attachment labels without altering raw metadata or filenames', async () => {
+    initializeI18n()
+    const fileName = 'Notes $& <draft>.txt'
+    const src = 'blob:attachment'
+    try {
+      await changeLanguage('ja')
+      const exported: HTMLElement[] = []
+      editor.update(
+        () => {
+          exported.push(
+            $createInlineFileNode(src, 'text/plain', fileName).exportDOM().element as HTMLElement,
+            $createInlineFileNode(src, 'text/plain', undefined).exportDOM().element as HTMLElement,
+          )
+        },
+        { discrete: true },
+      )
+      expect(exported[0].textContent).toBe(`［ファイル：${fileName}］`)
+      expect(exported[0].getAttribute('data-file-name')).toBe(fileName)
+      expect(exported[0].getAttribute('data-file-source')).toBe(src)
+      expect(exported[0].childElementCount).toBe(0)
+      expect(exported[1].textContent).toBe('［ファイル］')
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 })

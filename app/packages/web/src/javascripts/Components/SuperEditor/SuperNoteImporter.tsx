@@ -1,4 +1,5 @@
-import { useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
+import { readNoteTypePickerCopy, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { EditorLineHeightValues, LocalPrefKey, NoteType, SNNote } from '@standardnotes/snjs'
 import { CSSProperties, FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
@@ -83,10 +84,10 @@ export const SuperNoteImporter: FunctionComponent<Props> = ({ note, application,
   }, [isSeamlessConvert, confirmConvert])
 
   const convertAsIs = useCallback(async () => {
-    const confirmed = await application.alerts.confirm(
-      copy('noteTypePickerImportAsIsHelp'),
-      copy('noteTypePickerAreYouSure'),
-    )
+    const confirmed = await confirmDialog({
+      text: () => readNoteTypePickerCopy('noteTypePickerImportAsIsHelp'),
+      title: () => readNoteTypePickerCopy('noteTypePickerAreYouSure'),
+    })
     if (!confirmed) {
       return
     }
@@ -96,7 +97,7 @@ export const SuperNoteImporter: FunctionComponent<Props> = ({ note, application,
     await performConvert(note.text, note.preview_plain)
 
     onComplete()
-  }, [closeDialog, application, note, onComplete, performConvert, copy])
+  }, [closeDialog, note, onComplete, performConvert])
 
   const modalActions = useMemo(
     (): ModalAction[] => [

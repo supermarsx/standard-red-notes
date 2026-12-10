@@ -35,6 +35,7 @@ export default {
   adminLogStart: 'Iniciar atualização automática',
   adminLogExport: 'Formato de exportação',
   adminLogExportFilter: 'Formato de exportação dos registos',
+  adminLogExportFilename: 'srn-registos-{{date}}',
   adminLogRefreshEvery: 'Atualiza a cada {{number}} segundos enquanto estiver visível.',
   adminLogPaused: 'Atualização automática em pausa.',
   adminLogLastRefresh: 'Última atualização: {{timestamp}}.',

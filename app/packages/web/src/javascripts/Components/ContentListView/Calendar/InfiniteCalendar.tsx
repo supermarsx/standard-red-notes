@@ -1,9 +1,11 @@
 import { areDatesInSameDay, areDatesInSameMonth } from '@/Utils/DateUtils'
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
+import { createCalendarFormatters } from '@/Components/NoteView/CalendarEditor/calendarPresentation'
 import Calendar from './Calendar'
 import { CalendarActivity, CalendarActivityType } from './CalendarActivity'
 import { CalendarMonth } from './CalendarMonth'
-import { CalendarMonths } from './Constants'
 import { insertMonths, insertMonthsWithTarget } from './CalendarUtilts'
 import { InfiniteScrollerInterface, InfinteScroller } from '../InfiniteScroller/InfiniteScroller'
 import { classNames } from '@standardnotes/utils'
@@ -29,12 +31,17 @@ const PageSize = 2
 
 const InfiniteCalendar = forwardRef<InfiniteCalendarInterface, Props>(
   ({ activities, onDateSelect, selectedDay, className, children }: Props, ref) => {
+    const { i18n } = useTranslation()
+    const locale = getLocaleDescriptor(i18n.language).code
+    const format = useMemo(() => createCalendarFormatters(locale), [locale])
     const [expanded, setExpanded] = useState(isMobileScreen() ? false : true)
     const [restoreScrollAfterExpand, setRestoreScrollAfterExpand] = useState(false)
     const scrollerRef = useRef<InfiniteScrollerInterface | null>(null)
     const previousSelectedDay = usePrevious(selectedDay)
 
     const [activeDate, setActiveDate] = useState(new Date())
+    const activeMonth = new Date(activeDate)
+    activeMonth.setUTCFullYear(activeDate.getFullYear(), activeDate.getMonth(), 1)
     const today = new Date()
     const [months, setMonths] = useState<CalendarMonth[]>(() => {
       const base = [{ date: today }]
@@ -188,7 +195,7 @@ const InfiniteCalendar = forwardRef<InfiniteCalendarInterface, Props>(
             'hover:bg-contrast text-center font-bold',
           )}
         >
-          {CalendarMonths[activeDate.getMonth()]} {activeDate.getFullYear()}
+          {format.month(activeMonth)}
         </div>
         {expanded && (
           <InfinteScroller
@@ -208,6 +215,7 @@ const InfiniteCalendar = forwardRef<InfiniteCalendarInterface, Props>(
                     key={id}
                     className="mx-2"
                     activities={activities}
+                    format={format}
                     onDateSelect={handleDaySelection}
                     startDate={month.date}
                     selectedDay={selectedDay}

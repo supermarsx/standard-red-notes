@@ -16,6 +16,8 @@ export default {
   profileTransferName: 'Profile name',
   profileTransferImportTitle: 'Import typography profiles',
   profileTransferExportTitle: 'Export typography profiles',
+  profileTransferExportProfileFileStem: 'Profile',
+  profileTransferExportBundleFileStem: 'Typography profiles',
   profileTransferPreviewSelect: 'Preview & select',
   profileTransferSelect: 'Select',
   profileTransferSourceHelp:

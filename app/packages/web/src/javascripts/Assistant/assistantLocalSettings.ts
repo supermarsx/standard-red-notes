@@ -6,7 +6,8 @@ export const ASSISTANT_CONTEXT_SCOPE_KEY = 'assistant-context-scope'
 const scopedKey = (base: string, accountScope: string) => `${base}:${encodeURIComponent(accountScope)}`
 
 export type AssistantNoticeDismissal = 'once' | '15-days' | 'never'
-const REMINDER_DELAY_MS = 15 * 24 * 60 * 60 * 1_000
+export const ASSISTANT_PRIVACY_REMINDER_DELAY_DAYS = 15
+const REMINDER_DELAY_MS = ASSISTANT_PRIVACY_REMINDER_DELAY_DAYS * 24 * 60 * 60 * 1_000
 
 const readReminderAt = (stored: string | null): number | undefined => {
   if (!stored || stored === 'true') {

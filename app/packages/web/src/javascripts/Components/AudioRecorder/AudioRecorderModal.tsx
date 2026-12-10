@@ -17,6 +17,7 @@ import {
   transcribeWithModel,
   inferFileName,
   resolveTranscriptionModel,
+  TranscriptionRequestError,
 } from '@/Assistant/transcription'
 import { insertTextIntoActiveEditor } from '@/Assistant/insertEditorText'
 
@@ -40,7 +41,7 @@ function extensionFor(blob: Blob): string {
 }
 
 const AudioRecorderContent = observer(({ application, filesController, note, close }: Omit<Props, 'isOpen'>) => {
-  const { t, i18n } = useTranslation(['notes', 'common', 'settings'])
+  const { t, i18n } = useTranslation(['notes', 'common', 'settings', 'editor'])
   const locale = i18n.resolvedLanguage ?? i18n.language
   const [minutesFormat, secondsFormat] = useMemo(
     () => [
@@ -62,11 +63,17 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
   const [phase, setPhase] = useState<'idle' | 'recording' | 'paused' | 'recorded'>('idle')
   const [elapsed, setElapsed] = useState(0)
   const [recorded, setRecorded] = useState<Blob | null>(null)
-  const [permissionError, setPermissionError] = useState<'denied' | { detail: string } | null>(null)
+  const [microphoneError, setMicrophoneError] = useState<
+    'audioRecorderMicDenied' | 'audioRecorderMicMissing' | 'audioRecorderMicFailed' | null
+  >(null)
 
   const [transcribing, setTranscribing] = useState(false)
   const [transcript, setTranscript] = useState('')
-  const [transcribeError, setTranscribeError] = useState<'empty' | { detail: string } | null>(null)
+  const [transcribeError, setTranscribeError] = useState<
+    | { key: 'audioRecorderEmpty' | 'audioRecorderFailed' | 'editor:assistantTranscriptionNoBaseUrl' }
+    | { key: 'audioRecorderHttpError'; status: number }
+    | null
+  >(null)
   const abortRef = useRef<AbortController | null>(null)
 
   const recordedUrl = useMemo(() => (recorded ? URL.createObjectURL(recorded) : null), [recorded])
@@ -99,23 +106,30 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
   }, [])
 
   const startRecording = useCallback(async () => {
-    setPermissionError(null)
+    setMicrophoneError(null)
     setRecorded(null)
     setTranscript('')
     setTranscribeError(null)
     const recorder = new AudioRecorder()
     try {
       await recorder.initialize()
+      recorder.start()
     } catch (error) {
-      setPermissionError(
-        error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'denied'
-          : { detail: error instanceof Error ? error.message : String(error) },
-      )
+      recorder.cancel()
+      const name = error instanceof DOMException ? error.name : undefined
+      switch (name) {
+        case 'NotAllowedError':
+          setMicrophoneError('audioRecorderMicDenied')
+          break
+        case 'NotFoundError':
+          setMicrophoneError('audioRecorderMicMissing')
+          break
+        default:
+          setMicrophoneError('audioRecorderMicFailed')
+      }
       return
     }
     recorderRef.current = recorder
-    recorder.start()
     setElapsed(0)
     setPhase('recording')
   }, [])
@@ -185,10 +199,19 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
       const text = await transcribeWithModel(application, recorded, { signal: controller.signal })
       setTranscript(text)
       if (!text) {
-        setTranscribeError('empty')
+        setTranscribeError({ key: 'audioRecorderEmpty' })
       }
     } catch (error) {
-      setTranscribeError({ detail: error instanceof Error ? error.message : String(error) })
+      if (error instanceof TranscriptionRequestError) {
+        const { failure } = error
+        setTranscribeError(
+          failure.kind === 'http'
+            ? { key: 'audioRecorderHttpError', status: failure.status }
+            : { key: 'editor:assistantTranscriptionNoBaseUrl' },
+        )
+      } else {
+        setTranscribeError({ key: 'audioRecorderFailed' })
+      }
     } finally {
       setTranscribing(false)
       abortRef.current = null
@@ -333,9 +356,9 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
             )}
           </div>
 
-          {permissionError && (
+          {microphoneError && (
             <p className="text-danger text-sm" role="alert">
-              {permissionError === 'denied' ? t('audioRecorderMicDenied') : permissionError.detail}
+              {t(microphoneError)}
             </p>
           )}
         </div>
@@ -373,9 +396,9 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
             )}
             {transcribeError && (
               <p className="text-danger text-sm" role="alert">
-                {transcribeError === 'empty'
-                  ? t('audioRecorderEmpty')
-                  : t('audioRecorderFailed', { detail: transcribeError.detail })}
+                {transcribeError.key === 'audioRecorderHttpError'
+                  ? t(transcribeError.key, { status: transcribeError.status })
+                  : t(transcribeError.key)}
               </p>
             )}
           </div>

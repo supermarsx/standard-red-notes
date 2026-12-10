@@ -3,16 +3,16 @@ import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { Subtitle, Text } from '../../PreferencesComponents/Content'
-import { ServerManagedAssistantConfig } from './useServerManagedAssistantConfig'
+import type { ServerManagedAssistantConfig, ServerManagedAssistantConfigError } from './useServerManagedAssistantConfig'
 
 export const ServerManagedAssistantConfiguration = ({
   config,
   loadError,
 }: {
   config: ServerManagedAssistantConfig | null
-  loadError: string | null
+  loadError: ServerManagedAssistantConfigError | null
 }) => {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'editor'])
   const provider = config?.effectiveProfile?.provider || config?.defaultProvider || ''
   const model = config?.effectiveProfile?.model || config?.defaultModel || ''
 
@@ -22,7 +22,10 @@ export const ServerManagedAssistantConfiguration = ({
         <Subtitle>{t('assistantManagedTitle')}</Subtitle>
         {loadError ? (
           <>
-            <Text className="text-danger">{t('assistantManagedError', { error: loadError })}</Text>
+            <Text className="text-danger">{t('assistantManagedError')}</Text>
+            {loadError.status !== undefined && (
+              <Text>{t('editor:assistantTransportProxyHttp', { status: loadError.status })}</Text>
+            )}
             <Text className="mt-2">{t('assistantManagedRetry')}</Text>
           </>
         ) : config === null ? (

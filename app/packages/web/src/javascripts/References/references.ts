@@ -257,7 +257,15 @@ export type SortDirection = 'asc' | 'desc'
 
 const authorsString = (item: ReferenceItem): string => (item.metadata.authors ?? []).join(', ')
 
-const compareForKey = (a: ReferenceItem, b: ReferenceItem, key: ReferenceSortKey): number => {
+const referenceTitle = (item: ReferenceItem): string => item.title
+
+const compareForKey = (
+  a: ReferenceItem,
+  b: ReferenceItem,
+  key: ReferenceSortKey,
+  compare: Intl.Collator['compare'],
+  titleOf: (item: ReferenceItem) => string,
+): number => {
   switch (key) {
     case 'year': {
       // Items without a year sort last regardless of direction (handled by caller flip).
@@ -266,7 +274,7 @@ const compareForKey = (a: ReferenceItem, b: ReferenceItem, key: ReferenceSortKey
       if (ay !== by) {
         return ay - by
       }
-      return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+      break
     }
     case 'kind': {
       const ak = a.metadata.kind ?? 'zzz'
@@ -274,19 +282,17 @@ const compareForKey = (a: ReferenceItem, b: ReferenceItem, key: ReferenceSortKey
       if (ak !== bk) {
         return ak.localeCompare(bk, undefined, { sensitivity: 'base' })
       }
-      return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+      break
     }
     case 'authors': {
-      const cmp = authorsString(a).localeCompare(authorsString(b), undefined, { sensitivity: 'base' })
+      const cmp = compare(authorsString(a), authorsString(b))
       if (cmp !== 0) {
         return cmp
       }
-      return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+      break
     }
-    case 'title':
-    default:
-      return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
   }
+  return compare(titleOf(a), titleOf(b))
 }
 
 /** Pure, stable-ish sort of the library. Does not mutate the input. */
@@ -294,8 +300,11 @@ export function sortReferences(
   items: ReferenceItem[],
   key: ReferenceSortKey,
   direction: SortDirection = 'asc',
+  titleOf = referenceTitle,
+  locale?: string,
 ): ReferenceItem[] {
-  const sorted = [...items].sort((a, b) => compareForKey(a, b, key))
+  const { compare } = new Intl.Collator(locale, { sensitivity: 'base' })
+  const sorted = [...items].sort((a, b) => compareForKey(a, b, key, compare, titleOf))
   return direction === 'desc' ? sorted.reverse() : sorted
 }
 
@@ -306,9 +315,9 @@ export type ReferenceFilter = {
   query?: string
 }
 
-const matchesQuery = (item: ReferenceItem, query: string): boolean => {
+const matchesQuery = (item: ReferenceItem, title: string, query: string, locale?: string): boolean => {
   const haystack = [
-    item.title,
+    title,
     authorsString(item),
     item.metadata.publisher ?? '',
     item.metadata.url ?? '',
@@ -316,13 +325,18 @@ const matchesQuery = (item: ReferenceItem, query: string): boolean => {
     (item.metadata.tags ?? []).join(' '),
   ]
     .join(' ')
-    .toLowerCase()
+    .toLocaleLowerCase(locale)
   return haystack.includes(query)
 }
 
 /** Pure filter by kind/tag/year + free-text search. Empty filter returns input order. */
-export function filterReferences(items: ReferenceItem[], filter: ReferenceFilter): ReferenceItem[] {
-  const query = filter.query?.trim().toLowerCase()
+export function filterReferences(
+  items: ReferenceItem[],
+  filter: ReferenceFilter,
+  titleOf = referenceTitle,
+  locale?: string,
+): ReferenceItem[] {
+  const query = filter.query?.trim().toLocaleLowerCase(locale)
   return items.filter((item) => {
     if (filter.kind && item.metadata.kind !== filter.kind) {
       return false
@@ -333,7 +347,7 @@ export function filterReferences(items: ReferenceItem[], filter: ReferenceFilter
     if (filter.year !== undefined && item.metadata.year !== filter.year) {
       return false
     }
-    if (query && !matchesQuery(item, query)) {
+    if (query && !matchesQuery(item, titleOf(item), query, locale)) {
       return false
     }
     return true
@@ -444,7 +458,10 @@ function bibtexKey(item: ReferenceItem, index: number): string {
 const bibtexField = (name: string, value: string): string => `  ${name} = {${value.replace(/[{}]/g, '')}},`
 
 /** Export the library as a BibTeX string. Pure. */
-export function referencesToBibTeX(items: ReferenceItem[]): string {
+export function referencesToBibTeX(
+  items: ReferenceItem[],
+  titleOf: (item: ReferenceItem) => string = (item) => item.title,
+): string {
   const usedKeys = new Set<string>()
   const entries = items.map((item, index) => {
     let key = bibtexKey(item, index)
@@ -459,7 +476,7 @@ export function referencesToBibTeX(items: ReferenceItem[]): string {
     usedKeys.add(key)
 
     const lines: string[] = [`@${bibtexEntryType(item.metadata.kind)}{${key},`]
-    lines.push(bibtexField('title', item.title))
+    lines.push(bibtexField('title', titleOf(item)))
     if (item.metadata.authors && item.metadata.authors.length > 0) {
       lines.push(bibtexField('author', item.metadata.authors.join(' and ')))
     }
@@ -506,6 +523,13 @@ export function referencesToBibTeX(items: ReferenceItem[]): string {
 
 const CSV_COLUMNS = ['Title', 'Authors', 'Year', 'Type', 'Publisher', 'URL', 'Tags', 'Notes'] as const
 
+type ReferenceCsvCopy = {
+  columns: Record<(typeof CSV_COLUMNS)[number], string>
+  detailLabel: (field: ReferenceDetailField) => string
+  kindLabel: (kind: ReferenceKind) => string
+  titleOf: (item: ReferenceItem) => string
+}
+
 /**
  * Escape one CSV field per RFC 4180: quote the value when it contains a comma,
  * a double quote, a CR or an LF, doubling any embedded quote. A lone CR was
@@ -529,17 +553,22 @@ const csvEscape = (value: string): string => {
 }
 
 /** Export the library as CSV. Pure. */
-export function referencesToCSV(items: ReferenceItem[]): string {
+export function referencesToCSV(items: ReferenceItem[], copy?: ReferenceCsvCopy): string {
   const detailColumns = referenceDetailKeys.filter((key) => items.some((item) => item.metadata[key]))
   const rows: string[] = [
-    [...CSV_COLUMNS, ...detailColumns.map((key) => REFERENCE_DETAIL_FIELDS[key])].map(csvEscape).join(','),
+    [
+      ...CSV_COLUMNS.map((column) => copy?.columns[column] ?? column),
+      ...detailColumns.map((key) => copy?.detailLabel(key) ?? REFERENCE_DETAIL_FIELDS[key]),
+    ]
+      .map(csvEscape)
+      .join(','),
   ]
   for (const item of items) {
     const cells = [
-      item.title,
+      copy?.titleOf(item) ?? item.title,
       (item.metadata.authors ?? []).join('; '),
       item.metadata.year !== undefined ? String(item.metadata.year) : '',
-      item.metadata.kind ? REFERENCE_KIND_LABELS[item.metadata.kind] : '',
+      item.metadata.kind ? (copy?.kindLabel(item.metadata.kind) ?? REFERENCE_KIND_LABELS[item.metadata.kind]) : '',
       item.metadata.publisher ?? '',
       item.metadata.url ?? '',
       (item.metadata.tags ?? []).join('; '),

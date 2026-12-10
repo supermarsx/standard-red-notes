@@ -210,14 +210,18 @@ it('shows private read failures instead of presenting missing history as an empt
     comments: [],
     quarantinedCount: 0,
     selfUuid: 'user-a',
-    readError: 'Private history is unavailable.',
+    readError: 'commentErrorRead',
   } as never)
   const container = document.createElement('div')
   const root = createRoot(container)
   try {
     await act(async () => root.render(<CommentsPanel note={{ uuid: 'note-b' } as never} />))
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Private history is unavailable.')
+    const alert = container.querySelector('[role="alert"]')
+    expect(alert?.textContent).toContain('Private comment history could not be read safely.')
     expect(container.textContent).not.toContain('No comments yet.')
+    await act(async () => changeLanguage('es'))
+    expect(container.querySelector('[role="alert"]')).toBe(alert)
+    expect(alert?.textContent).toContain('No se pudo leer de forma segura el historial de comentarios privados.')
   } finally {
     await act(async () => root.unmount())
     container.remove()
@@ -229,7 +233,10 @@ it('updates a visible save error in place while preserving private comment scope
     sessions: { getUser: () => ({ uuid: 'local-user' }), isCurrentSessionReadOnly: () => false },
     isAuthorizedToRenderItem: () => true,
   } as never)
-  const addComment = jest.fn().mockResolvedValue(undefined)
+  const addComment = jest
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('Unexpected storage failure'))
   jest.mocked(usePrivateNoteComments).mockReturnValue({
     comments: [],
     quarantinedCount: 0,
@@ -250,6 +257,12 @@ it('updates a visible save error in place while preserving private comment scope
     expect(error?.textContent).toContain('Vérifiez que la note est déverrouillée')
     expect(container.querySelector('[role="combobox"]')?.textContent).toContain('Privé')
     expect(addComment).toHaveBeenCalledTimes(1)
+    await act(async () =>
+      [...container.querySelectorAll('button')].find((button) => button.textContent === 'Submit test comment')!.click(),
+    )
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      'Impossible d’enregistrer le commentaire. Réessayez.',
+    )
   } finally {
     await act(async () => root.unmount())
   }

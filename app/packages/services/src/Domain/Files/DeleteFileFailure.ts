@@ -1,4 +1,4 @@
-import { HttpErrorResponse, getErrorMessageFromErrorResponseBody } from '@standardnotes/responses'
+import { ClientDisplayableError, HttpErrorResponse } from '@standardnotes/responses'
 import { spaceSeparatedStrings } from '@standardnotes/utils'
 
 /**
@@ -20,7 +20,7 @@ export type DeleteFileFailureKind = 'network' | 'unauthorized' | 'forbidden' | '
 
 export type DeleteFileFailure = {
   kind: DeleteFileFailureKind
-  /** Verbatim from the server when it said anything; a transport description otherwise. */
+  /** Verbatim from the server when it said anything. */
   serverMessage: string
   /** What the user is told. Never speculates about a cause the response does not support. */
   text: string
@@ -32,6 +32,26 @@ export type DeleteFileFailure = {
    * without saying so.
    */
   offerLocalRemoval: boolean
+}
+
+export class FileDeletionError extends ClientDisplayableError {
+  readonly operation = 'file-deletion'
+
+  constructor(public readonly failure: DeleteFileFailure) {
+    super(failure.text, failure.title, failure.kind)
+  }
+}
+
+export function isFileDeletionError(error: unknown): error is FileDeletionError {
+  return (
+    error != null &&
+    typeof error === 'object' &&
+    'operation' in error &&
+    error.operation === 'file-deletion' &&
+    'failure' in error &&
+    typeof error.failure === 'object' &&
+    error.failure !== null
+  )
 }
 
 const NETWORK_FAILURE_TITLE = 'Could Not Reach Server'
@@ -47,7 +67,9 @@ function isNetworkFailure(response: HttpErrorResponse): boolean {
 }
 
 export function diagnoseDeleteFileFailure(response: HttpErrorResponse): DeleteFileFailure {
-  const serverMessage = getErrorMessageFromErrorResponseBody(response.data, 'no reason given')
+  const message = response.data?.error?.message
+  const serverMessage = typeof message === 'string' ? message : ''
+  const detail = serverMessage || 'no reason given'
   // Widened deliberately: `HttpStatusCode` does not enumerate every status a
   // files server can return (404 among them), and narrowing to the enum would
   // make those comparisons a type error rather than a working branch.
@@ -75,7 +97,7 @@ export function diagnoseDeleteFileFailure(response: HttpErrorResponse): DeleteFi
       text: spaceSeparatedStrings(
         'The server rejected the credential used to delete this file, which usually means it expired',
         'before the request completed. The file has not been deleted.',
-        `Please try again. (Server said: "${serverMessage}")`,
+        `Please try again. (Server said: "${detail}")`,
       ),
       offerLocalRemoval: false,
     }
@@ -88,7 +110,7 @@ export function diagnoseDeleteFileFailure(response: HttpErrorResponse): DeleteFi
       title: UNABLE_TO_DELETE_TITLE,
       text: spaceSeparatedStrings(
         'The server refused to delete this file. The file has not been deleted.',
-        `Server said: "${serverMessage}"`,
+        `Server said: "${detail}"`,
       ),
       offerLocalRemoval: false,
     }
@@ -115,7 +137,7 @@ export function diagnoseDeleteFileFailure(response: HttpErrorResponse): DeleteFi
       text: spaceSeparatedStrings(
         'The server ran into an error deleting this file, so it may still be stored there.',
         'The file has not been deleted from your account.',
-        `Please try again. (Server said: "${serverMessage}")`,
+        `Please try again. (Server said: "${detail}")`,
       ),
       offerLocalRemoval: false,
     }
@@ -126,7 +148,7 @@ export function diagnoseDeleteFileFailure(response: HttpErrorResponse): DeleteFi
     serverMessage,
     title: UNABLE_TO_DELETE_TITLE,
     text: spaceSeparatedStrings(
-      `This file could not be deleted from the server. Server said: "${serverMessage}"`,
+      `This file could not be deleted from the server. Server said: "${detail}"`,
       'You can remove the file item from your account anyway, but if the file is still stored on the',
       'server this will leave it there with no way to reach it. If you are not sure, try again first.',
     ),

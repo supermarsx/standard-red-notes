@@ -3,6 +3,7 @@ import Spinner from '@/Components/Spinner/Spinner'
 import Icon from '@/Components/Icon/Icon'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
 import { copyTextToClipboard } from '@/Utils/copyTextToClipboard'
+import { sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
 import { setMobileTextSizeAdjust } from '@/Utils/setMobileTextSizeAdjust'
 import { formatPdfDeepLink, PdfDeepLinkTarget } from './PdfDeepLink'
 import { getPdfjs, PDFDocumentProxy, PDFPageProxy } from './pdfjs'
@@ -19,6 +20,7 @@ import {
   resolveBrowserOcrConfig,
   ServerOcrConfig,
   ServerOcrConfigResponse,
+  ServerOcrResponseError,
   writeOcrCache,
 } from './pdfOcr'
 import type { OcrProgress } from './runPdfOcr'
@@ -43,11 +45,30 @@ type OcrStatus = 'idle' | 'running' | 'done' | 'error'
 /** Where OCR ran: in the browser (E2E-safe) or on the server (E2E downgrade). */
 type OcrMode = 'browser' | 'server'
 
+function serverOcrIssueKey(error: ServerOcrResponseError) {
+  if (error.tag === 'ocr-server-disabled') {
+    return 'serverOcrDisabled'
+  }
+  if (error.tag === 'ocr-server-not-allowed') {
+    return 'serverOcrNotAllowed'
+  }
+  return error.status === 413 ? 'serverOcrTooLarge' : 'serverOcrHttpError'
+}
+
 const MIN_SCALE = 0.25
 const MAX_SCALE = 4
 const SCALE_STEP = 0.2
 /** Debounce (ms) before a typed query is committed and matches recomputed. */
 const SEARCH_DEBOUNCE_MS = 250
+
+// Accept Arabic-Indic, Persian, and full-width digits from keyboards and pasted text.
+const alternatePageDigits = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹０１２３４５６７８９'
+
+function normalizePageInput(value: string): string {
+  return value
+    .replace(/[٠-٩۰-۹０-９]/g, (digit) => String(alternatePageDigits.indexOf(digit) % 10))
+    .replace(/[^0-9]/g, '')
+}
 
 /**
  * Renders a single PDF page (canvas + selectable text layer) once it scrolls
@@ -250,7 +271,8 @@ export const PdfPage: FunctionComponent<{
 }
 
 const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fileRemoteIdentifier, target }) => {
-  const { t } = useTranslation('files')
+  const { t, i18n } = useTranslation('files')
+  const pageNumberFormat = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage), [i18n.resolvedLanguage])
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [pdfjs, setPdfjs] = useState<any>()
   const [pdf, setPdf] = useState<PDFDocumentProxy>()
@@ -280,7 +302,8 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
   const [ocrConfig, setOcrConfig] = useState<OcrServerConfig>(windowOcrConfig)
   const [ocrStatus, setOcrStatus] = useState<OcrStatus>('idle')
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | undefined>()
-  const [ocrError, setOcrError] = useState<string | undefined>()
+  const [ocrErrorDetail, setOcrErrorDetail] = useState<string>()
+  const [ocrResponseError, setOcrResponseError] = useState<ServerOcrResponseError>()
   /** Per-page extracted text (embedded + OCR merged) once OCR has run. */
   const [extractedPages, setExtractedPages] = useState<OcrPageText[] | undefined>()
   /** True when `extractedPages` came straight from cache (no OCR run needed). */
@@ -546,7 +569,8 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
 
       setOcrStatus('running')
       setOcrMode(mode)
-      setOcrError(undefined)
+      setOcrErrorDetail(undefined)
+      setOcrResponseError(undefined)
       setOcrProgress({ totalPages: 0, completedPages: 0, pageProgress: 0 })
 
       const controller = new AbortController()
@@ -593,17 +617,20 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
         }
 
         console.error('PDF OCR failed', error)
-        setOcrError(
-          mode === 'server'
-            ? t('serverOcrFailed', { message: (error as Error)?.message ?? t('ocrUnknownError') })
-            : t('ocrFailed'),
-        )
+        if (mode === 'server') {
+          if (error instanceof ServerOcrResponseError) {
+            setOcrResponseError(error)
+          }
+          if (!(error instanceof ServerOcrResponseError) || serverOcrIssueKey(error) === 'serverOcrHttpError') {
+            setOcrErrorDetail(sanitizeFileErrorDetail(error))
+          }
+        }
         setOcrStatus('error')
       } finally {
         ocrAbortRef.current = undefined
       }
     },
-    [pages, ocrStatus, ocrConfig.defaultLanguage, ocrCacheKey, serverOcr, application, t],
+    [pages, ocrStatus, ocrConfig.defaultLanguage, ocrCacheKey, serverOcr, application],
   )
 
   const cancelOcr = useCallback(() => {
@@ -616,9 +643,9 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
     }
     const text = joinPageTexts(extractedPages)
     if (text.length > 0) {
-      copyTextToClipboard(text, t('copiedExtractedText'))
+      copyTextToClipboard(text, () => i18n.t('files:copiedExtractedText'))
     }
-  }, [extractedPages, t])
+  }, [extractedPages, i18n])
 
   const activeMatchPage = matches[activeMatchIndex]?.pageNumber
 
@@ -711,8 +738,8 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
       return
     }
     const link = formatPdfDeepLink(fileUuid, { page: currentPage })
-    copyTextToClipboard(link, t('copiedLinkToPage', { page: currentPage }))
-  }, [fileUuid, currentPage, t])
+    copyTextToClipboard(link, () => i18n.t('files:copiedLinkToPage', { page: currentPage }))
+  }, [fileUuid, currentPage, i18n])
 
   const copyQuoteLink = useCallback(() => {
     if (!fileUuid) {
@@ -723,8 +750,8 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
       return
     }
     const link = formatPdfDeepLink(fileUuid, { page: currentPage, quote: selection })
-    copyTextToClipboard(link, t('copiedLinkToSelectedText'))
-  }, [fileUuid, currentPage, t])
+    copyTextToClipboard(link, () => i18n.t('files:copiedLinkToSelectedText'))
+  }, [fileUuid, currentPage, i18n])
 
   if (loadError) {
     return (
@@ -763,10 +790,10 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
           <div className="text-neutral flex items-center text-sm">
             <input
               className="border-border bg-default text-text w-10 rounded border px-1 py-0.5 text-center text-sm"
-              value={pageInput}
+              value={pageInput.replace(/[0-9]/g, (digit) => pageNumberFormat.format(Number(digit)))}
               inputMode="numeric"
               aria-label={t('pageNumber')}
-              onChange={(e) => setPageInput(e.target.value.replace(/[^0-9]/g, ''))}
+              onChange={(e) => setPageInput(normalizePageInput(e.target.value))}
               onBlur={commitPageInput}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -775,7 +802,7 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
                 }
               }}
             />
-            <span className="text-passive-1 mx-1 whitespace-nowrap">/ {numPages}</span>
+            <span className="text-passive-1 mx-1 whitespace-nowrap">/ {pageNumberFormat.format(numPages)}</span>
           </div>
           <StyledTooltip label={t('nextPage')} className="!z-modal">
             <button
@@ -802,7 +829,9 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
               <Icon type="subtract" className="text-neutral" />
             </button>
           </StyledTooltip>
-          <span className="text-passive-1 w-12 text-center text-sm">{Math.round(scale * 100)}%</span>
+          <span className="text-passive-1 w-12 text-center text-sm">
+            {new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' }).format(scale)}
+          </span>
           <StyledTooltip label={t('zoomIn')} className="!z-modal">
             <button
               className="hover:bg-contrast flex cursor-pointer rounded border-0 bg-transparent p-1.5 disabled:opacity-40"
@@ -873,7 +902,7 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
                       ? t('ocrProgress', {
                           current: ocrProgress.completedPages + (ocrProgress.pageProgress < 1 ? 1 : 0),
                           total: ocrProgress.totalPages,
-                          percent: Math.round(ocrProgress.pageProgress * 100),
+                          percent: ocrProgress.pageProgress,
                         })
                       : t('preparingOcr')}
                   </span>
@@ -937,8 +966,20 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
                   </button>
                 </StyledTooltip>
               )}
-              {ocrStatus === 'error' && ocrError && (
-                <span className="text-danger text-xs whitespace-nowrap">{ocrError}</span>
+              {ocrStatus === 'error' && (
+                <div className="text-danger min-w-0 text-xs">
+                  <span role="alert">
+                    {ocrResponseError
+                      ? t(serverOcrIssueKey(ocrResponseError), { status: ocrResponseError.status })
+                      : t(ocrMode === 'server' ? 'serverOcrFailed' : 'ocrFailed')}
+                  </span>
+                  {ocrErrorDetail && (
+                    <details>
+                      <summary className="cursor-pointer">{t('fileTechnicalDetails')}</summary>
+                      <bdi className="break-words">{ocrErrorDetail}</bdi>
+                    </details>
+                  )}
+                </div>
               )}
             </div>
           </>

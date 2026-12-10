@@ -13,7 +13,9 @@ import {
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import englishTimelineCopy from '@/Internationalization/Resources/en/timelineEditor'
 import i18n from '@/Internationalization/i18n'
+import { useWidgetTitleInput } from './useWidgetTitleInput'
 
 /**
  * A single timeline item. `start`/`end` are either ISO date strings (e.g.
@@ -31,7 +33,8 @@ export type TimelineItem = {
 
 export type TimelineData = {
   version: number
-  title: string
+  /** A null title uses the reader's localized default. */
+  title: string | null
   items: TimelineItem[]
 }
 
@@ -39,7 +42,7 @@ const uid = () => Math.random().toString(36).slice(2, 9)
 const ORDINAL = /^-?\d+(\.\d+)?$/
 const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/
 
-export const DEFAULT_TIMELINE_TITLE = 'Timeline'
+const DEFAULT_TIMELINE_TITLE = 'Timeline'
 
 export const TIMELINE_VERSION = 1
 
@@ -61,7 +64,7 @@ function isValidHexColor(value: unknown): value is string {
 function createStarterTimeline(): TimelineData {
   return {
     version: TIMELINE_VERSION,
-    title: i18n.isInitialized ? i18n.t('editor:blockTimeline') : DEFAULT_TIMELINE_TITLE,
+    title: null,
     items: [],
   }
 }
@@ -156,10 +159,10 @@ type AxisFormatters = {
   localDate: Intl.DateTimeFormat
 }
 
-/** Format visible values in the active locale. With no formatter, preserve the plain-text export. */
-function formatAxisLabel(value: string | number, formatters?: AxisFormatters): string {
+/** Format visible values in the active locale. */
+function formatAxisLabel(value: string | number, formatters: AxisFormatters): string {
   if (typeof value === 'number') {
-    return formatters?.number.format(value) ?? String(value)
+    return formatters.number.format(value)
   }
   const trimmed = value.trim()
   if (trimmed === '') {
@@ -167,7 +170,7 @@ function formatAxisLabel(value: string | number, formatters?: AxisFormatters): s
   }
   if (ORDINAL.test(trimmed)) {
     const ordinal = Number(trimmed)
-    return formatters && Number.isFinite(ordinal) ? formatters.number.format(ordinal) : trimmed
+    return Number.isFinite(ordinal) ? formatters.number.format(ordinal) : trimmed
   }
   const time = Date.parse(trimmed)
   if (Number.isNaN(time)) {
@@ -176,9 +179,9 @@ function formatAxisLabel(value: string | number, formatters?: AxisFormatters): s
   // Render bare ISO dates (YYYY-MM-DD) without a spurious timezone shift.
   const date = new Date(time)
   if (CIVIL_DATE.test(trimmed)) {
-    return formatters && date.toISOString().slice(0, 10) === trimmed ? formatters.civilDate.format(date) : trimmed
+    return date.toISOString().slice(0, 10) === trimmed ? formatters.civilDate.format(date) : trimmed
   }
-  return formatters?.localDate.format(date) ?? date.toLocaleDateString()
+  return formatters.localDate.format(date)
 }
 
 /** Coerce a start/end coming from JSON into a string|number, defaulting to ''. */
@@ -215,7 +218,7 @@ function normalize(data: Partial<TimelineData> | undefined | null): TimelineData
     })
   return {
     version: TIMELINE_VERSION,
-    title: typeof data?.title === 'string' ? data!.title : DEFAULT_TIMELINE_TITLE,
+    title: typeof data?.title === 'string' ? data.title : null,
     items,
   }
 }
@@ -256,11 +259,11 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
     [editor, nodeKey],
   )
 
-  const renameTimeline = (title: string) => {
-    if (title !== data.title) {
-      mutate((d) => (d.title = title))
-    }
-  }
+  const titleInput = useWidgetTitleInput(
+    data.title,
+    t('blockTimeline', { defaultValue: DEFAULT_TIMELINE_TITLE }),
+    (title) => mutate((d) => (d.title = title)),
+  )
   const addItem = () => mutate((d) => d.items.push({ id: uid(), label: t('timelineNoteNewItem'), start: '', end: '' }))
   const removeItem = (id: string) => mutate((d) => (d.items = d.items.filter((i) => i.id !== id)))
   const setLabel = (item: TimelineItem, label: string) => {
@@ -313,11 +316,10 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
         <input
           key={`timeline-title-${nodeKey}`}
           className="text-text min-w-0 flex-grow bg-transparent font-semibold outline-none"
-          defaultValue={data.title}
+          {...titleInput}
           placeholder={t('timelineBlockTitle')}
           aria-label={t('timelineBlockTitle')}
           dir="auto"
-          onBlur={(e) => renameTimeline(e.target.value)}
         />
         <button
           className="hover:bg-contrast flex flex-shrink-0 items-center gap-1 rounded px-2 py-0.5"
@@ -515,13 +517,26 @@ export class TimelineNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    const heading = `# ${this.__data.title}`
+    const title =
+      this.__data.title ??
+      (i18n.isInitialized
+        ? i18n.t('editor:blockTimeline', { defaultValue: DEFAULT_TIMELINE_TITLE })
+        : DEFAULT_TIMELINE_TITLE)
+    const heading = `# ${title}`
+    const untitled = i18n.isInitialized
+      ? i18n.t('editor:timelineNoteUntitled')
+      : englishTimelineCopy.timelineNoteUntitled
     const items = this.__data.items
       .map((item) => {
-        const start = formatAxisLabel(item.start)
-        const end = formatAxisLabel(item.end)
-        const range = start && end ? ` (${start} → ${end})` : start || end ? ` (${start || end})` : ''
-        return `- ${item.label}${range}`
+        // Keep the original bounds readable as data when copied to another document.
+        const start = String(item.start).trim()
+        const end = String(item.end).trim()
+        let range = start || end
+        if (start && end) {
+          range = i18n.isInitialized ? i18n.t('editor:timelineBlockRange', { start, end }) : `${start} – ${end}`
+        }
+        const label = item.label || untitled
+        return range ? `- ${label} (${range})` : `- ${label}`
       })
       .join('\n')
     return items ? `${heading}\n${items}` : heading

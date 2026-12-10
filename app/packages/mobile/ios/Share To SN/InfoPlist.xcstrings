@@ -1,0 +1,48 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Title of the share extension in the iOS share sheet.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"مشاركة إلى SN"}},
+        "de": {"stringUnit":{"state":"translated","value":"Mit SN teilen"}},
+        "en": {"stringUnit":{"state":"translated","value":"Share To SN"}},
+        "es": {"stringUnit":{"state":"translated","value":"Compartir en SN"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Partager vers SN"}},
+        "it": {"stringUnit":{"state":"translated","value":"Condividi con SN"}},
+        "ja": {"stringUnit":{"state":"translated","value":"SNに共有"}},
+        "ko": {"stringUnit":{"state":"translated","value":"SN으로 공유"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Delen naar SN"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Udostępnij do SN"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Compartilhar com o SN"}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Partilhar com o SN"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Поделиться через SN"}},
+        "tr": {"stringUnit":{"state":"translated","value":"SN ile paylaş"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Поширити через SN"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"分享到 SN"}}
+      }
+    },
+    "CFBundleName": {
+      "comment": "Short name of the share extension.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"مشاركة إلى SN"}},
+        "de": {"stringUnit":{"state":"translated","value":"Mit SN teilen"}},
+        "en": {"stringUnit":{"state":"translated","value":"Share To SN"}},
+        "es": {"stringUnit":{"state":"translated","value":"Compartir en SN"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Partager à SN"}},
+        "it": {"stringUnit":{"state":"translated","value":"Condividi in SN"}},
+        "ja": {"stringUnit":{"state":"translated","value":"SNに共有"}},
+        "ko": {"stringUnit":{"state":"translated","value":"SN으로 공유"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Delen naar SN"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Udostępnij w SN"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Compartilhar SN"}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Partilhar no SN"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Поделиться в SN"}},
+        "tr": {"stringUnit":{"state":"translated","value":"SN ile paylaş"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Поширити в SN"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"分享到 SN"}}
+      }
+    }
+  },
+  "version": "1.0"
+}

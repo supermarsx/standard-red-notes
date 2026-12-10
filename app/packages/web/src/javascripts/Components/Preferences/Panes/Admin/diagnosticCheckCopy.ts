@@ -31,6 +31,9 @@ const effortKeys = {
   'no-action': 'adminDiagEffortNoAction',
 } as const satisfies Record<RemedyEffort, keyof typeof english>
 
+export const diagnosticEffortKey = (effort: RemedyEffort) => effortKeys[effort]
+export const diagnosticCheckTitleKey = (id: CheckId) => `adminDiagCheckTitle${checkKeySuffixes[id]}` as const
+
 export function useDiagnosticCheckCopy() {
   const { t, i18n } = useTranslation('settings')
   const locale = i18n.resolvedLanguage ?? i18n.language
@@ -40,7 +43,7 @@ export function useDiagnosticCheckCopy() {
       ...values,
       defaultValue: english[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => values?.[name] ?? original),
     })
-  const title = (id: CheckId) => copy(`adminDiagCheckTitle${checkKeySuffixes[id]}`)
+  const title = (id: CheckId) => copy(diagnosticCheckTitleKey(id))
   return {
     title,
     description: (id: CheckId) =>
@@ -65,7 +68,7 @@ export function useDiagnosticCheckCopy() {
       }
       return typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(locale).format(clauses) : clauses.join(', ')
     },
-    effort: (effort: RemedyEffort) => copy(effortKeys[effort]),
+    effort: (effort: RemedyEffort) => copy(diagnosticEffortKey(effort)),
     noRemedy: () => copy('adminDiagEffortMissing'),
   }
 }

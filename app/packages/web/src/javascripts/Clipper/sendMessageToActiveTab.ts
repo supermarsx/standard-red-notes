@@ -6,8 +6,8 @@ export default async function sendMessageToActiveTab<T extends RuntimeMessage>(
 ): Promise<RuntimeMessageReturnTypes[T['type']] | undefined> {
   const [activeTab] = await tabs.query({ active: true, currentWindow: true, windowType: 'normal' })
 
-  if (!activeTab || !activeTab.id) {
-    return
+  if (activeTab?.id == null) {
+    throw new Error('No active browser tab is available')
   }
 
   return await tabs.sendMessage(activeTab.id, message)

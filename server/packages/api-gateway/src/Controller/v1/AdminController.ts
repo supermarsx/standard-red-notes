@@ -1678,7 +1678,9 @@ export class AdminController extends BaseHttpController {
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('Content-Type', 'application/manifest+json')
     const branding = (await this.serverSettingsResolver?.resolveBranding()) ?? effectiveInstanceBranding()
-    response.json(instanceBrandingManifest(branding, request.query?.theme === 'dark'))
+    const manifest = instanceBrandingManifest(branding, request.query?.theme === 'dark', request.query?.locale)
+    response.setHeader('Content-Language', manifest.lang)
+    response.json(manifest)
   }
 
   @httpPut('/branding', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)

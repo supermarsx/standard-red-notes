@@ -4,6 +4,7 @@ import { createRoot, Root } from 'react-dom/client'
 import SessionsModal from './SessionsModal'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import type { SessionListEntry } from '@standardnotes/responses'
 jest.mock('../Modal/ModalOverlay', () => ({
   __esModule: true,
   default: ({ children }: { children: ReactNode }) => createElement('div', null, children),
@@ -46,14 +47,15 @@ describe('session/device management', () => {
     active: true,
     devices: [{ device_id: 'hidden-profile', last_seen_at: '2026-01-01T00:00:00Z', active: true }],
   })
-  const render = async (revokeSession: jest.Mock) => {
+  const render = async (
+    revokeSession: jest.Mock,
+    entries: SessionListEntry[] = [session('current', true), session('other')],
+  ) => {
     await act(async () => {
       root.render(
         createElement(SessionsModal, {
           application: {
-            getSessions: jest
-              .fn()
-              .mockResolvedValue({ status: 200, data: [session('current', true), session('other')] }),
+            getSessions: jest.fn().mockResolvedValue({ status: 200, data: entries }),
             revokeSession,
             closeSessionsModal: () => {},
             isSessionsModalVisible: true,
@@ -107,6 +109,27 @@ describe('session/device management', () => {
       await act(async () => cancel?.click())
       expect(container.querySelector('[role=alertdialog]')).toBeNull()
       expect(revokeSession).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('updates device labels for new and older server responses when the language changes', async () => {
+    await render(jest.fn(), [
+      {
+        ...session('current', true),
+        device_info: 'Safari on macOS',
+        device_details: { client: 'Safari', os: 'macOS' },
+      },
+      { ...session('legacy'), device_info: 'Chrome 80 on Linux' },
+      { ...session('unknown'), device_info: 'Unknown Client on Unknown OS' },
+      { ...session('partial'), device_info: 'Unknown Client on Windows' },
+    ])
+    const headings = () => [...container.querySelectorAll('h2')].map((heading) => heading.textContent)
+    expect(headings()).toEqual(['Safari on macOS', 'Chrome 80 on Linux', 'Unknown device', 'Windows'])
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(headings()).toEqual(['Safari sous macOS', 'Chrome 80 sous Linux', 'Appareil inconnu', 'Windows'])
     } finally {
       await act(() => changeLanguage('en-US'))
     }

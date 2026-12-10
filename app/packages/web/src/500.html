@@ -1,8 +1,10 @@
 <!doctype html>
-<html>
+<html lang="en-US" data-error-code="500">
   <head>
+    <meta charset="utf-8" />
     <title>We're sorry, but something went wrong (500)</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script defer src="/error-page.js"></script>
     <style>
       body {
         background-color: #efefef;
@@ -55,12 +57,11 @@
   </head>
 
   <body>
-    <!-- This file lives in public/500.html -->
     <div class="dialog">
       <div>
         <h1>We're sorry, but something went wrong.</h1>
       </div>
-      <p>If you are the application owner check the logs for more information.</p>
+      <p data-error-owner-help>If you are the application owner check the logs for more information.</p>
     </div>
   </body>
 </html>

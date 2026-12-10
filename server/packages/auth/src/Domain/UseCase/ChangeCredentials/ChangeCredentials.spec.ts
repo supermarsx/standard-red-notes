@@ -11,11 +11,12 @@ import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 
 import { ChangeCredentials } from './ChangeCredentials'
-import { Result, Username } from '@standardnotes/domain-core'
+import { Result, SettingName, Username } from '@standardnotes/domain-core'
 import { DeleteOtherSessionsForUser } from '../DeleteOtherSessionsForUser'
 import { ApiVersion } from '../../Api/ApiVersion'
 import { Session } from '../../Session/Session'
 import { Logger } from 'winston'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 describe('ChangeCredentials', () => {
   let userRepository: UserRepositoryInterface
@@ -27,6 +28,7 @@ describe('ChangeCredentials', () => {
   let user: User
   let deleteOtherSessionsForUser: DeleteOtherSessionsForUser
   let logger: Logger
+  let getSetting: jest.Mocked<GetSetting>
   const initialEncryptedPassword = '$2a$11$K3g6XoTau8VmLJcai1bB0eD9/YvBSBRtBhMprJOaVZ0U3SgasZH3a'
   const userUuid = '123e4567-e89b-42d3-a456-426614174000'
 
@@ -39,6 +41,7 @@ describe('ChangeCredentials', () => {
       timer,
       deleteOtherSessionsForUser,
       logger,
+      getSetting,
     )
 
   beforeEach(() => {
@@ -71,6 +74,11 @@ describe('ChangeCredentials', () => {
 
     domainEventFactory = {} as jest.Mocked<DomainEventFactoryInterface>
     domainEventFactory.createUserEmailChangedEvent = jest.fn().mockReturnValue({} as jest.Mocked<UserEmailChangedEvent>)
+    domainEventFactory.createEmailRequestedEvent = jest.fn().mockReturnValue({ type: 'EMAIL_REQUESTED' })
+
+    getSetting = {
+      execute: jest.fn().mockResolvedValue(Result.fail('No preference')),
+    } as unknown as jest.Mocked<GetSetting>
 
     timer = {} as jest.Mocked<TimerInterface>
     timer.getUTCDate = jest.fn().mockReturnValue(new Date(1))
@@ -116,6 +124,7 @@ describe('ChangeCredentials', () => {
     })
     expect(domainEventPublisher.publish).not.toHaveBeenCalled()
     expect(domainEventFactory.createUserEmailChangedEvent).not.toHaveBeenCalled()
+    expect(getSetting.execute).not.toHaveBeenCalled()
     expect(deleteOtherSessionsForUser.execute).toHaveBeenCalled()
   })
 
@@ -172,6 +181,7 @@ describe('ChangeCredentials', () => {
   })
 
   it('should change email', async () => {
+    getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'pt-PT' }))
     const result = await createUseCase().execute({
       userUuid,
       username: Username.create('test@test.te').getValue(),
@@ -196,6 +206,17 @@ describe('ChangeCredentials', () => {
       updatedAt: new Date(1),
     })
     expect(domainEventFactory.createUserEmailChangedEvent).toHaveBeenCalledWith(userUuid, 'test@test.te', 'new@test.te')
+    expect(getSetting.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ userUuid, settingName: SettingName.NAMES.AccountEmailLocale }),
+    )
+    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userEmail: 'test@test.te',
+        messageIdentifier: 'EMAIL_CHANGED',
+        subject: 'O seu endereço de correio eletrónico foi atualizado',
+        body: expect.stringContaining('Novo endereço de correio eletrónico: new@test.te'),
+      }),
+    )
     expect(domainEventPublisher.publish).toHaveBeenCalled()
     expect(deleteOtherSessionsForUser.execute).toHaveBeenCalled()
   })

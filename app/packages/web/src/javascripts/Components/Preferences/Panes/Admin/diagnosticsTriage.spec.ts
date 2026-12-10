@@ -34,6 +34,7 @@ import {
   type Verdict,
 } from './diagnosticsSections'
 import type { Remedy } from './diagnosticRemedies'
+import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import { buildAccountSection } from './accountSection'
 import { buildBackendSection } from './backendSection'
 import { buildBrowserSection } from './browserSection'
@@ -486,6 +487,29 @@ describe('the rendered lines', () => {
 
     expect(remedyLines(generic).join('\n')).toContain('generic advice')
     expect(remedyLines(remedy('X')).join('\n')).not.toContain('generic advice')
+  })
+
+  it('uses the report reasoning when a recommendation has separate on-screen copy', () => {
+    const original = remedy('X')
+    const privateAddress = 'https://private.internal.example:8443'
+    const lines = remedyLines(
+      {
+        ...original,
+        ui: {
+          summary: { key: 'adminDiagUiWhatItDoes', values: { detail: privateAddress } },
+          because: [{ key: 'adminDiagUiWhatItDoes', values: { detail: privateAddress } }],
+        },
+      },
+      {
+        copy: englishDiagnosticText,
+        effort: () => 'Config + restart',
+        sources: (sources) => sources.join(SOURCE_JOIN),
+        number: String,
+      },
+    ).join('\n')
+    expect(lines).toContain(original.summary)
+    expect(lines).toContain(original.because[0])
+    expect(lines).not.toContain(privateAddress)
   })
 
   it('names every verdict in the finding census, worst first, including the zeros', () => {

@@ -68,9 +68,9 @@ const ConnectionStatusIndicator: FunctionComponent<Props> = ({ application }) =>
 
   const dot =
     status.kind === 'reconnecting' ? (
-      <Spinner className="mr-1.5 h-2 w-2" />
+      <Spinner className="me-1.5 h-2 w-2" />
     ) : (
-      <span className={classNames('mr-1.5 inline-block h-2 w-2 flex-shrink-0 rounded-full', DOT_CLASS[status.kind])} />
+      <span className={classNames('me-1.5 inline-block h-2 w-2 flex-shrink-0 rounded-full', DOT_CLASS[status.kind])} />
     )
 
   // When the session needs re-authentication, the indicator becomes an

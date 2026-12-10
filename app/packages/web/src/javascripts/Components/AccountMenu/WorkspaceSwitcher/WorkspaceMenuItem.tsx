@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import MenuRadioButtonItem from '@/Components/Menu/MenuRadioButtonItem'
 
 type Props = {
@@ -28,6 +29,7 @@ const WorkspaceMenuItem: FunctionComponent<Props> = ({
   renameDescriptor,
   hideOptions,
 }) => {
+  const { t } = useTranslation(['auth', 'common', 'editor'])
   const [isRenaming, setIsRenaming] = useState(false)
   const [inputValue, setInputValue] = useState(descriptor.label)
   const itemRef = useRef<HTMLButtonElement>(null)
@@ -58,13 +60,24 @@ const WorkspaceMenuItem: FunctionComponent<Props> = ({
 
   return (
     <div className="relative">
-      <MenuRadioButtonItem ref={itemRef} className="overflow-hidden" onClick={onClick} checked={descriptor.primary}>
-        <div className="ml-2 flex w-full items-center justify-between gap-3 overflow-hidden">
-          {!isRenaming && <div className="overflow-hidden text-ellipsis">{descriptor.label}</div>}
+      <MenuRadioButtonItem
+        ref={itemRef}
+        className="overflow-hidden"
+        onClick={onClick}
+        checked={descriptor.primary}
+        aria-label={descriptor.label}
+      >
+        <div className="ms-2 flex w-full items-center justify-between gap-3 overflow-hidden">
+          {!isRenaming && (
+            <div dir="auto" className="overflow-hidden text-ellipsis">
+              {descriptor.label}
+            </div>
+          )}
           {descriptor.primary && !hideOptions && (
             <div className="flex items-center gap-3">
               <a
                 role="button"
+                aria-label={t('common:rename')}
                 className="hover:bg-contrast flex h-5 w-5 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
                 onClick={(e) => {
                   e.stopPropagation()
@@ -75,6 +88,7 @@ const WorkspaceMenuItem: FunctionComponent<Props> = ({
               </a>
               <a
                 role="button"
+                aria-label={t('signOutWorkspace')}
                 className="hover:bg-contrast flex h-5 w-5 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
                 onClick={(e) => {
                   e.stopPropagation()
@@ -91,12 +105,14 @@ const WorkspaceMenuItem: FunctionComponent<Props> = ({
         <input
           ref={inputRef}
           type="text"
+          aria-label={t('editor:workspaceName')}
+          dir="auto"
           value={inputValue}
           onChange={handleChange}
           onKeyDown={handleInputKeyDown}
           onBlur={handleInputBlur}
           onClick={(e) => e.stopPropagation()}
-          className="bg-default absolute top-1/2 left-11 -translate-y-1/2"
+          className="bg-default absolute start-11 top-1/2 -translate-y-1/2"
         />
       )}
     </div>

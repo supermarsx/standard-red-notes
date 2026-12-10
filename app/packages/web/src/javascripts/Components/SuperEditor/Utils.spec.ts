@@ -10,8 +10,10 @@
 import { createHeadlessEditor } from '@lexical/headless'
 import { $createParagraphNode, $createTextNode, $getRoot, ElementNode, LexicalEditor } from 'lexical'
 
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { createFlushableDebounce, getFirstTextNodes, handleEditorChange } from './Utils'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 const makeEditor = (): LexicalEditor =>
   createHeadlessEditor({
@@ -24,8 +26,8 @@ const makeEditor = (): LexicalEditor =>
 
 it('shows a translated save warning when editor serialization fails', async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('ru')
-  const alert = jest.spyOn(window, 'alert').mockImplementation(() => undefined)
   const log = jest.spyOn(console, 'error').mockImplementation(() => undefined)
   const state = makeEditor().getEditorState()
   const serialization = jest.spyOn(state, 'toJSON').mockImplementation(() => {
@@ -34,13 +36,17 @@ it('shows a translated save warning when editor serialization fails', async () =
   const onChange = jest.fn()
   try {
     state.read(() => handleEditorChange(state, undefined, onChange))
-    expect(alert).toHaveBeenCalledWith(
+    const dialog = document.querySelector('.sk-modal')
+    expect(dialog?.textContent).toContain(
       'Редактор не смог сохранить это изменение. Последняя сохранённая версия всё ещё доступна.',
     )
     expect(onChange).not.toHaveBeenCalled()
+    await changeLanguage('en-US')
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog?.textContent).toContain('Your last saved version is still available.')
   } finally {
     serialization.mockRestore()
-    alert.mockRestore()
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     log.mockRestore()
     await changeLanguage('en-US')
   }

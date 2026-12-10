@@ -7,6 +7,7 @@ import ConfirmCustomPlugin from './ConfirmCustomPlugin'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { ThirdPartyFeatureDescription } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
 import { achievements, METRICS } from '@/Achievements'
 
 type Props = {
@@ -31,7 +32,7 @@ const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
   const submitPluginUrl = async (url: string) => {
     const plugin = await application.pluginsService.getPluginDetailsFromUrl(url).catch((error: unknown) => {
       console.error(error)
-      void application.alerts.alert(i18n.t('settings:pluginsDownloadFailed'))
+      void alertDialog({ text: () => i18n.t('settings:pluginsDownloadFailed') })
       return undefined
     })
     if (plugin) {
@@ -48,7 +49,7 @@ const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
         }
       } catch (error) {
         console.error(error)
-        void application.alerts.alert(i18n.t('settings:pluginsInstallFailed'))
+        void alertDialog({ text: () => i18n.t('settings:pluginsInstallFailed') })
         return
       }
     }

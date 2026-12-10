@@ -1,9 +1,12 @@
+import { confirmDialog } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
+import type { SessionDeviceDetails } from '@standardnotes/responses'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -14,6 +17,7 @@ import Button from '@/Components/Button/Button'
 import Spinner from '@/Components/Spinner/Spinner'
 import { getTrustedDeviceToken, persistTrustedDeviceToken, clearTrustedDeviceToken } from './trustedDeviceStorage'
 import PendingMfaApprovals from './PendingMfaApprovals'
+import { describeDeviceDetails, requestingDeviceDetails } from './pendingMfaApproval'
 import { achievements, METRICS } from '@/Achievements'
 
 type Props = {
@@ -23,25 +27,10 @@ type Props = {
 type TrustedDevice = {
   uuid: string
   label: string
+  deviceDetails?: SessionDeviceDetails
   createdAt: number
   lastUsedAt: number | null
   expiresAt: number
-}
-
-const deriveDeviceLabel = (t: TFunction<'settings'>): string => {
-  const platform = navigator.platform
-  const ua = navigator.userAgent || ''
-  let browser = t('signInApprovalUnknownBrowser')
-  if (ua.includes('Firefox')) {
-    browser = 'Firefox'
-  } else if (ua.includes('Edg')) {
-    browser = 'Edge'
-  } else if (ua.includes('Chrome')) {
-    browser = 'Chrome'
-  } else if (ua.includes('Safari')) {
-    browser = 'Safari'
-  }
-  return platform ? t('signInApprovalBrowserOnOs', { browser, os: platform }) : browser
 }
 
 const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
@@ -96,11 +85,16 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
 
     setTrusting(true)
     try {
+      const details = requestingDeviceDetails(navigator.userAgent)
+      details.os ??= navigator.platform || undefined
       const response = await application.legacyApi.createTrustedDevice(
-        deriveDeviceLabel(i18n.getFixedT(null, 'settings')),
+        describeDeviceDetails(details, i18n.getFixedT(null, 'settings')),
+        details,
       )
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceCreateFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t('settings:trustedDeviceCreateFailed'),
+        }))
         return
       }
 
@@ -111,14 +105,16 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
         persistTrustedDeviceToken(device.token)
         setThisDeviceTrusted(true)
         achievements.markEvent(METRICS.trustedDeviceAdded)
-        addToast({ type: ToastType.Success, message: i18n.t('settings:trustedDeviceCreated') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('settings:trustedDeviceCreated') }))
       } else {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceCreateFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t('settings:trustedDeviceCreateFailed'),
+        }))
       }
       await loadTrustedDevices()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:trustedDeviceCreateFailed') }))
     } finally {
       setTrusting(false)
     }
@@ -126,11 +122,11 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleRevoke = useCallback(
     async (deviceId: string) => {
-      const confirmed = await application.alerts.confirm(
-        t('trustedDeviceRevokePrompt'),
-        t('trustedDeviceRevokeTitle'),
-        t('sessionRevoke'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => appI18n.t('settings:trustedDeviceRevokePrompt'),
+        title: () => appI18n.t('settings:trustedDeviceRevokeTitle'),
+        confirmButtonText: () => appI18n.t('settings:sessionRevoke'),
+      })
       if (!confirmed) {
         return
       }
@@ -138,7 +134,9 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteTrustedDevice(deviceId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceRevokeFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: appI18n.t('settings:trustedDeviceRevokeFailed'),
+          }))
           return
         }
         // If the user revoked the device they're currently on, clear the local
@@ -148,10 +146,12 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
         await loadTrustedDevices()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceRevokeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t('settings:trustedDeviceRevokeFailed'),
+        }))
       }
     },
-    [application, i18n, loadTrustedDevices, t],
+    [application, loadTrustedDevices],
   )
 
   return (
@@ -204,7 +204,7 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
             >
               <div className="flex min-w-0 flex-col">
                 <span className="text-base font-medium break-words lg:text-sm">
-                  <bdi>{device.label}</bdi>
+                  <bdi>{device.deviceDetails ? describeDeviceDetails(device.deviceDetails, t) : device.label}</bdi>
                 </span>
                 <span className="text-passive-0 text-sm break-words lg:text-xs">
                   {t('trustedDeviceDates', {

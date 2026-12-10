@@ -1,3 +1,4 @@
+import layoutExtras from '@/Internationalization/Resources/en/layoutExtras'
 import { useTranslation } from 'react-i18next'
 import { NoteLayout } from './layoutSettings'
 
@@ -33,7 +34,7 @@ export function ScreenNavigationControls({
       </label>
       <p className="text-passive-1 text-xs">
         {t('layoutNavigationHelp', {
-          defaultValue: 'Visual text lines on the left; document overview on the right. On-screen only.',
+          defaultValue: layoutExtras.layoutNavigationHelp,
         })}
       </p>
     </fieldset>

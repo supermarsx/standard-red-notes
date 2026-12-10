@@ -1,9 +1,13 @@
 /** @jest-environment jsdom */
-import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
+import { initializeI18n, changeLanguage, localizeAlertActions } from '@/Internationalization/i18n'
 import { act, createElement, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const mockWrapper = ({ children }: { children?: ReactNode }) => createElement('div', null, children)
+jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+}))
 jest.mock('@/Components/Preferences/PreferencesComponents/Content', () => ({
   Subtitle: mockWrapper,
   Text: mockWrapper,
@@ -57,5 +61,38 @@ it('changes Active to Expired at the calculated boundary without requiring a cle
     act(() => root.unmount())
     container.remove()
     jest.useRealTimers()
+  }
+})
+
+it('retranslates the open revocation confirmation before revoking the selected link', async () => {
+  initializeI18n()
+  localizeAlertActions()
+  await changeLanguage('en-US')
+  const share = { uuid: 'share-1', type: 'note', nickname: 'Shared note', createdAt: '2026-10-09', revoked: false }
+  const listShares = jest.fn().mockResolvedValue({ data: { shares: [share] } })
+  const revokeShare = jest.fn(async (_id: string) => ({ data: {} }))
+  const application = { legacyApi: { listShares, revokeShare } } as never
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  try {
+    await act(async () => root.render(createElement(Shares, { application })))
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Revoke Shared note"]')!.click())
+    const dialog = document.querySelector('.sk-modal')!
+    expect(dialog.textContent).toContain('Revoke share link')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Revogar ligação de partilha')
+    const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    expect(confirm.textContent?.trim()).toBe('Revogar')
+    expect(revokeShare).not.toHaveBeenCalled()
+    await act(async () => confirm.click())
+    expect(revokeShare).toHaveBeenCalledTimes(1)
+    expect(revokeShare).toHaveBeenCalledWith(share.uuid)
+    expect(listShares).toHaveBeenCalledTimes(2)
+  } finally {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
   }
 })

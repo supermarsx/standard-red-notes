@@ -43,6 +43,10 @@ it('restores independent sections with the workspace preference service and temp
       isSearching: false,
       hiddenFoldersCount: 0,
       hiddenTagsCount: 0,
+      showHiddenNavigationItems: false,
+      setShowHiddenNavigationItems(show: boolean) {
+        this.showHiddenNavigationItems = show
+      },
       editingFolder: undefined as object | undefined,
       editingTag: undefined as object | undefined,
       selectedLocation: 'all',
@@ -116,8 +120,23 @@ it('restores independent sections with the workspace preference service and temp
     expect(rows('tags')).not.toBeNull()
     await act(() => changeLanguage('pt-PT'))
     expect(disclosure('Expandir Pastas').getAttribute('aria-expanded')).toBe('false')
+
+    await act(() => {
+      runInAction(() => {
+        application.navigationController.hiddenFoldersCount = 1
+        application.navigationController.hiddenTagsCount = 1233
+      })
+    })
+    const reveal = disclosure(`Mostrar pastas e tópicos ocultos (${new Intl.NumberFormat('pt-PT').format(1234)})`)
+    expect(reveal).not.toBeNull()
+    await act(() => changeLanguage('ar'))
+    expect(disclosure(`إظهار المجلدات والمواضيع المخفية (${new Intl.NumberFormat('ar').format(1234)})`)).toBe(reveal)
+    act(() => reveal.click())
+    expect(application.navigationController.showHiddenNavigationItems).toBe(true)
+    expect(disclosure('إيقاف إظهار المجلدات والمواضيع المخفية')).toBe(reveal)
   } finally {
     await act(async () => root.unmount())
     container.remove()
+    await changeLanguage('en-US')
   }
 })

@@ -187,6 +187,7 @@ export class UserService
     // Standard Red Notes: optional invite-URL token (INVITE-URL signup control).
     // Trailing optional param so existing callers are unaffected.
     inviteToken?: string,
+    emailLocale?: string,
   ): Promise<UserRegistrationResponseBody> {
     if (this.encryption.hasAccount()) {
       throw Error('Tried to register when an account already exists.')
@@ -207,6 +208,7 @@ export class UserService
         ephemeral,
         workspaceIdentifier,
         inviteToken,
+        emailLocale,
       )
 
       // Standard Red Notes: APPROVAL / waitlist queue. A pending-approval signup

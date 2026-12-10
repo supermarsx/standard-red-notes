@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
@@ -7,7 +7,9 @@ import Icon from '@/Components/Icon/Icon'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { ClientDisplayableError, InviteRecord, TrustedContactInterface } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { alertDialog } from '@standardnotes/ui-services'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import i18n from '@/Internationalization/i18n'
 import ScanCollaborationIDModal, { isQRScanningSupported } from './ScanCollaborationIDModal'
 
@@ -25,6 +27,8 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
   const [name, setName] = useState<string>('')
   const [collaborationID, setCollaborationID] = useState<string>('')
   const [editingContact, setEditingContact] = useState<TrustedContactInterface | undefined>(undefined)
+  const [isSaving, setIsSaving] = useState(false)
+  const saving = useRef(false)
 
   const [isQRScanAvailable, setIsQRScanAvailable] = useState(false)
   const [isScanModalOpen, setIsScanModalOpen] = useState(false)
@@ -44,17 +48,13 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
     }
   }, [])
 
-  const handleScannedCollaborationID = useCallback(
-    (scannedID: string) => {
-      setCollaborationID(scannedID)
-      setIsScanModalOpen(false)
-      addToast({
-        type: ToastType.Success,
-        message: t('collaborationIdScanned'),
-      })
-    },
-    [t],
-  )
+  const handleScannedCollaborationID = useCallback((scannedID: string) => {
+    setCollaborationID(scannedID)
+    setIsScanModalOpen(false)
+    addLocalizedToast({ type: ToastType.Success }, () => ({
+      message: i18n.t('sharing:collaborationIdScanned'),
+    }))
+  }, [])
 
   const handleDialogClose = useCallback(() => {
     onCloseDialog()
@@ -80,26 +80,40 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
   }, [application.contacts, application.vaults, editContactUuid])
 
   const handleSubmit = useCallback(async () => {
-    if (editingContact) {
-      void application.contacts.editTrustedContactFromCollaborationID(editingContact, { name, collaborationID })
-      handleDialogClose()
-    } else {
-      try {
-        const contact = await application.contacts.addTrustedContactFromCollaborationID(collaborationID, name)
-        if (contact) {
-          onAddContact?.(contact)
-          handleDialogClose()
-        } else {
-          void application.alerts.alert(i18n.t('sharing:contactCreateFailed'))
-        }
-      } catch (error) {
-        if (error instanceof ClientDisplayableError) {
-          application.alerts.showErrorAlert(error).catch(console.error)
-        }
-        console.error(error)
-      }
+    if (saving.current) {
+      return
     }
-  }, [editingContact, application.contacts, application.alerts, name, collaborationID, handleDialogClose, onAddContact])
+    saving.current = true
+    setIsSaving(true)
+    try {
+      if (editingContact) {
+        await application.contacts.editTrustedContactFromCollaborationID(editingContact, { name, collaborationID })
+      } else {
+        const contact = await application.contacts.addTrustedContactFromCollaborationID(collaborationID, name)
+        if (!contact) {
+          void alertDialog({ text: () => i18n.t('sharing:contactCreateFailed') })
+          return
+        }
+        onAddContact?.(contact)
+      }
+      handleDialogClose()
+    } catch (error) {
+      let key = editingContact ? 'sharing:contactEditFailed' : 'sharing:contactCreateFailed'
+      if (error instanceof ClientDisplayableError && error.text === 'You cannot add yourself as a trusted contact') {
+        key = 'sharing:contactCannotAddSelf'
+      } else if (
+        error instanceof Error &&
+        error.message === "Collaboration ID's user uuid does not match contact UUID"
+      ) {
+        key = 'sharing:contactMismatchedId'
+      }
+      void alertDialog({ text: () => i18n.t(key) })
+      console.error(error)
+    } finally {
+      saving.current = false
+      setIsSaving(false)
+    }
+  }, [editingContact, application.contacts, name, collaborationID, handleDialogClose, onAddContact])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
@@ -107,6 +121,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
         label: editContactUuid ? t('saveContact') : t('addContact'),
         onClick: handleSubmit,
         type: 'primary',
+        disabled: isSaving,
         mobileSlot: 'right',
       },
       {
@@ -116,7 +131,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
         mobileSlot: 'left',
       },
     ],
-    [editContactUuid, handleDialogClose, handleSubmit, t],
+    [editContactUuid, handleDialogClose, handleSubmit, isSaving, t],
   )
 
   const focusInput = useCallback((input: HTMLInputElement | null) => {
@@ -149,7 +164,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
 
         {!editingContact?.isMe && (
           <label>
-            <div className="mb-1">CollaborationID</div>
+            <div className="mb-1">{t('contactCollaborationIdLabel')}</div>
             <DecoratedInput
               id="invite-email-input"
               value={collaborationID}

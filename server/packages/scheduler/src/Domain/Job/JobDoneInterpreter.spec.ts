@@ -92,7 +92,13 @@ describe('JobDoneInterpreter', () => {
 
     await createInterpreter().interpret('1-2-3')
 
-    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalled()
+    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messageIdentifier: 'ENCOURAGE_EMAIL_BACKUPS',
+        subject: 'Enable email backups for your account',
+        backupEncouragementHelpUrl: expect.any(String),
+      }),
+    )
     expect(domainEventPublisher.publish).toHaveBeenCalled()
   })
 

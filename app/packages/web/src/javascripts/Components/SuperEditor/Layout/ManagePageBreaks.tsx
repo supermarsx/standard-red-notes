@@ -69,7 +69,7 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
       {breaks.map(({ key, kind, section }, index) => (
         <li key={key} className="border-border flex flex-wrap items-center justify-between gap-2 rounded border p-2">
           <label className="flex flex-wrap items-center gap-2 text-sm">
-            {t('layoutBreakNumber', { defaultValue: `Break ${index + 1}`, number: index + 1 })}
+            {t('layoutBreakNumber', { defaultValue: 'Break {{number, number}}', number: index + 1 })}
             <select
               value={kind}
               disabled={!editable}
@@ -86,7 +86,10 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
           <button
             type="button"
             disabled={!editable}
-            aria-label={t('layoutRemoveBreakNumber', { defaultValue: `Remove break ${index + 1}`, number: index + 1 })}
+            aria-label={t('layoutRemoveBreakNumber', {
+              defaultValue: 'Remove break {{number, number}}',
+              number: index + 1,
+            })}
             className="text-danger hover:bg-danger-faded rounded px-2 py-1 text-sm"
             onClick={() => updateBreak(key)}
           >

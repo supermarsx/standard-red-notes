@@ -76,7 +76,8 @@ it('dismisses Android download progress if the native download rejects', async (
   expect(dismissToast).toHaveBeenCalledWith('1')
 })
 
-it('updates the live archive counter and reports skipped images in the active language', async () => {
+it('relabels archive progress while using the selected language for generated image names', async () => {
+  await changeLanguage('pt-PT')
   const startedSecond = Deferred<void>()
   const secondResponse = Deferred<Response>()
   const originalFetch = globalThis.fetch
@@ -84,7 +85,10 @@ it('updates the live archive counter and reports skipped images in the active la
   const originalRevoke = URL.revokeObjectURL
   URL.createObjectURL = jest.fn(() => 'blob:archive')
   URL.revokeObjectURL = jest.fn()
-  const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  let downloadedFilename = ''
+  const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    downloadedFilename = this.download
+  })
   globalThis.fetch = jest
     .fn()
     .mockResolvedValueOnce({ ok: true, blob: async () => undefined })
@@ -92,14 +96,15 @@ it('updates the live archive counter and reports skipped images in the active la
       startedSecond.resolve()
       return secondResponse.promise
     })
+    .mockResolvedValueOnce({ ok: true, blob: async () => new Blob(['image'], { type: 'image/png' }) })
   const application = {
     items: { referencesForItem: () => [], itemsReferencingItem: () => [] },
   } as unknown as WebApplication
   const note = {
-    title: 'Images',
+    title: ' ',
     text: JSON.stringify({
       root: {
-        children: ['skipped.png', 'included.png'].map((name) => ({
+        children: ['skipped.png', '', 'included.png'].map((name) => ({
           type: 'unencrypted-image',
           src: `https://example.test/${name}`,
         })),
@@ -115,20 +120,22 @@ it('updates the live archive counter and reports skipped images in the active la
         throw new Error('Archive completed before the second image was requested.')
       }),
     ])
-    expect(updateToast).toHaveBeenLastCalledWith('1', { message: 'Checked 1 of 2 images…', progress: 50 })
-    await changeLanguage('pt-PT')
-    expect(updateToast).toHaveBeenLastCalledWith('1', { message: 'Imagens verificadas: 1 de 2…' })
+    expect(updateToast).toHaveBeenLastCalledWith('1', { message: 'Imagens verificadas: 1 de 3…', progress: 33 })
+    await changeLanguage('en-US')
+    expect(updateToast).toHaveBeenLastCalledWith('1', { message: 'Checked 1 of 3 images…' })
     secondResponse.resolve({ ok: true, blob: async () => new Blob(['image'], { type: 'image/png' }) } as Response)
     await archive
 
-    expect(updateToast).toHaveBeenLastCalledWith('1', { message: 'Imagens verificadas: 2 de 2…', progress: 100 })
-    expect(mockAddBlob).toHaveBeenCalledTimes(1)
+    expect(updateToast).toHaveBeenLastCalledWith('1', { message: 'Checked 3 of 3 images…', progress: 100 })
+    expect(mockAddBlob).toHaveBeenCalledTimes(2)
+    expect(mockAddBlob).toHaveBeenCalledWith('imagem-remota-2.png', expect.any(Blob))
     expect(mockAddBlob).toHaveBeenCalledWith('included.png', expect.any(Blob))
     expect(click).toHaveBeenCalledTimes(1)
+    expect(downloadedFilename).toBe('imagem.zip')
     expect(dismissToast).toHaveBeenCalledWith('1')
     expect(addToast).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        message: 'Arquivo de imagens transferido. Incluídas: 1. Ignoradas: 1.',
+        message: 'Image archive downloaded. Included: 2. Skipped: 1.',
       }),
     )
   } finally {
@@ -137,5 +144,6 @@ it('updates the live archive counter and reports skipped images in the active la
     globalThis.fetch = originalFetch
     URL.createObjectURL = originalCreate
     URL.revokeObjectURL = originalRevoke
+    click.mockRestore()
   }
 })

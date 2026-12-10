@@ -1,14 +1,38 @@
 import { addDaysToDate } from '@standardnotes/utils'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { getDayjsFormattedString } from './GetDayjsFormattedString'
 import {
   addCalendarMonths,
   areDatesInSameDay,
   areDatesInSameMonth,
+  dateToHoursAndMinutesTimeString,
+  formatDateAndTimeForNote,
   numberOfMonthsBetweenDates,
   numDaysBetweenDates,
   numHoursBetweenDates,
 } from './DateUtils'
 
 describe('date utils', () => {
+  it('uses the selected language for generated dates, times and custom title previews', async () => {
+    initializeI18n()
+    const date = new Date(2026, 0, 2, 15, 4)
+    const template = 'dddd D MMMM [tag] YYYY'
+    await changeLanguage('en-US')
+    try {
+      expect(formatDateAndTimeForNote(date)).toContain('Friday')
+      expect(getDayjsFormattedString(date, template)).toBe('Friday 2 January tag 2026')
+      await changeLanguage('pt-PT')
+      expect(formatDateAndTimeForNote(date)).toContain('sexta-feira')
+      expect(formatDateAndTimeForNote(date)).toContain('15:04')
+      expect(formatDateAndTimeForNote(date)).not.toContain(' at ')
+      expect(formatDateAndTimeForNote(date, false)).not.toContain('15:04')
+      expect(dateToHoursAndMinutesTimeString(date)).toBe('15:04')
+      expect(getDayjsFormattedString(date, template)).toBe('sexta-feira 2 janeiro tag 2026')
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   describe('numDaysBetweenDates', () => {
     it('should return full days diff accurately', () => {
       const today = new Date()

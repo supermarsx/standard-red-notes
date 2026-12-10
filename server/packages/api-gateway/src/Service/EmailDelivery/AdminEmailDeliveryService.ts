@@ -1,4 +1,5 @@
 import { EmailRelayWrite } from './RelayConfiguration'
+import type { TestEmailLocale } from './TestEmailCopy'
 import { EmailDeliverySource, EmailRelayKind } from './Types'
 
 export const EMAIL_QUEUE_STATES = ['ready', 'leased', 'dead'] as const
@@ -74,6 +75,7 @@ export type EmailRelayUpdate = {
 export type EmailDeliveryTestRequest = {
   recipient: string
   relayId?: string
+  locale?: TestEmailLocale
 }
 
 export type EmailDeliveryTestRecord = {

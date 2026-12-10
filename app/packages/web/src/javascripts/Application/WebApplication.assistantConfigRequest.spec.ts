@@ -33,7 +33,9 @@ describe('WebApplication.assistantConfigRequest', () => {
     } as unknown as Response)
     globalThis.fetch = fetchMock
 
-    await expect(request()).rejects.toThrow(
+    const failure = request()
+    await expect(failure).rejects.toMatchObject({ status: 401 })
+    await expect(failure).rejects.toThrow(
       'Assistant server proxy returned HTTP 401. Sign in again and confirm that your account is allowed to use the assistant. Provider message: Session expired',
     )
     expect(fetchMock).toHaveBeenCalledWith(
@@ -70,7 +72,7 @@ describe('WebApplication.assistantConfigRequest', () => {
   it('surfaces socket authorization failures without disguising them as config or issuing HTTP', async () => {
     controlPlaneRpc.mockResolvedValue({ ok: false, status: 403, data: { error: { message: 'Access denied' } } })
     globalThis.fetch = jest.fn()
-    await expect(request()).rejects.toThrow('HTTP 403')
+    await expect(request()).rejects.toMatchObject({ status: 403, message: expect.stringContaining('HTTP 403') })
     expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 })

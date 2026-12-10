@@ -9,14 +9,18 @@ export function confirmAssistantWebRequest(
 ): Promise<boolean> {
   const search = action === 'search'
   const searchTitle = purpose === 'chat' ? 'assistantWebSearchTitle' : 'assistantWebResearchSearchTitle'
-  const request = getAssistantCopy(search ? 'assistantWebSearchQuery' : 'assistantWebPageUrl', {
-    value: escapeHtmlString(value),
-  })
-  const disclosure = getAssistantCopy('assistantWebRequestDisclosure')
-  const topicDisclosure = purpose === 'research-topic' && search ? getAssistantCopy('assistantWebTopicDisclosure') : ''
+  const escapedValue = escapeHtmlString(value)
   return confirmDialog({
-    title: getAssistantCopy(search ? searchTitle : 'assistantWebReadTitle'),
-    text: [request, disclosure, topicDisclosure].filter(Boolean).join('\n\n'),
-    confirmButtonText: getAssistantCopy(search ? 'assistantWebSearchAction' : 'assistantWebReadAction'),
+    title: () => getAssistantCopy(search ? searchTitle : 'assistantWebReadTitle'),
+    text: () => {
+      const request = getAssistantCopy(search ? 'assistantWebSearchQuery' : 'assistantWebPageUrl', {
+        value: escapedValue,
+      })
+      const disclosure = getAssistantCopy('assistantWebRequestDisclosure')
+      const topicDisclosure =
+        purpose === 'research-topic' && search ? getAssistantCopy('assistantWebTopicDisclosure') : ''
+      return [request, disclosure, topicDisclosure].filter(Boolean).join('\n\n')
+    },
+    confirmButtonText: () => getAssistantCopy(search ? 'assistantWebSearchAction' : 'assistantWebReadAction'),
   })
 }

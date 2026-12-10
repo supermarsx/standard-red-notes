@@ -22,6 +22,8 @@ export class SettingsAssociationService implements SettingsAssociationServiceInt
     SettingName.NAMES.CollaborationEnabled,
     SettingName.NAMES.LiveSyncEnabled,
     SettingName.NAMES.EmailBackupFrequency,
+    SettingName.NAMES.EmailBackupLocale,
+    SettingName.NAMES.AccountEmailLocale,
     SettingName.NAMES.EmailBackupLastSent,
     SettingName.NAMES.EmailRemindersEnabled,
     // Standard Red Notes: per-user server-OCR opt-in. A plain 'true'/'false' flag
@@ -77,6 +79,8 @@ export class SettingsAssociationService implements SettingsAssociationServiceInt
     SettingName.NAMES.GoogleDriveBackupFrequency,
     SettingName.NAMES.OneDriveBackupFrequency,
     SettingName.NAMES.EmailBackupFrequency,
+    SettingName.NAMES.EmailBackupLocale,
+    SettingName.NAMES.AccountEmailLocale,
     SettingName.NAMES.EmailBackupLastSent,
     SettingName.NAMES.EmailRemindersEnabled,
     // Standard Red Notes: per-user server-OCR opt-in must be retrievable by the
@@ -131,6 +135,7 @@ export class SettingsAssociationService implements SettingsAssociationServiceInt
 
   private readonly permissionsAssociatedWithSettings = new Map<string, PermissionName>([
     [SettingName.NAMES.EmailBackupFrequency, PermissionName.DailyEmailBackup],
+    [SettingName.NAMES.EmailBackupLocale, PermissionName.DailyEmailBackup],
     [SettingName.NAMES.MuteSignInEmails, PermissionName.SignInAlerts],
   ])
 

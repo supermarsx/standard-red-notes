@@ -55,4 +55,11 @@ describe('UserApiService register invite_token threading', () => {
 
     expect('invite_token' in registerMock.mock.calls[0][0]).toBe(false)
   })
+
+  it('sends the selected account email language with registration', async () => {
+    const registerMock = jest.fn().mockResolvedValue({ status: 200, data: {} })
+    await makeService(registerMock).register({ ...baseDTO, emailLocale: 'fr' })
+
+    expect(registerMock).toHaveBeenCalledWith(expect.objectContaining({ email_locale: 'fr' }))
+  })
 })

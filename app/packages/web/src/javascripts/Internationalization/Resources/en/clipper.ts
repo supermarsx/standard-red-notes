@@ -1,6 +1,8 @@
 const clipper = {
   clipperSignOutConfirm: 'Sign out of your account?',
   clipperNoContent: 'There’s no content to clip.',
+  clipperCaptureFailed: 'Couldn’t clip this page. Try again, or switch to another web page.',
+  clipperNoArticle: 'No readable article was found on this page. Try clipping the full page.',
   clipperSaved: 'Note clipped successfully.',
   clipperAccountMenu: 'User account menu',
   clipperMenu: 'Web clipper menu',
@@ -11,12 +13,14 @@ const clipper = {
   clipperSelectToCapture: 'Select elements to capture',
   clipperSelectToClip: 'Select elements to clip',
   clipperScreenshot: 'Clip as screenshot',
+  clipperScreenshotName: 'Screenshot',
   clipperRemoveDefaultTag: 'Remove default tag',
   clipperSelectTag: 'Choose a tag for clipped notes…',
   clipperSyncFailed: 'Unable to sync',
   clipperDiscardConfirm: 'Discard this clip?',
   clipperDiscard: 'Discard',
   clipperNoteTitle: 'Note title',
+  clipperSourceLabel: 'Clip source:',
 }
 
 export default clipper

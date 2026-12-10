@@ -1,4 +1,5 @@
 import type { Provider, SyncCursorPositionsFn } from '@lexical/yjs'
+import i18n from 'i18next'
 
 type Binding = Parameters<SyncCursorPositionsFn>[0]
 export type CollaborationViewport = { top: number; right: number; bottom: number; left: number }
@@ -103,7 +104,15 @@ export function createCollaborationViewportIndicators(options: {
           buttons.set(id, button)
           layer.append(button)
         }
-        const label = `${cursor.name || 'Collaborator'} is working ${edge}. Jump to position.`
+        const name =
+          cursor.name || (i18n.isInitialized ? i18n.t('sharing:collabRosterAssistantCollaborator') : 'Collaborator')
+        const fallback = `${name} is working ${edge}. Jump to position.`
+        const label = i18n.isInitialized
+          ? i18n.t(edge === 'above' ? 'sharing:collabCursorJumpAbove' : 'sharing:collabCursorJumpBelow', {
+              name,
+              defaultValue: fallback,
+            })
+          : fallback
         button.title = label
         button.setAttribute('aria-label', label)
         button.textContent = edge === 'above' ? '↑' : '↓'

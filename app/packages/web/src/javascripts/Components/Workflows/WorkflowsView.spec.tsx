@@ -1,18 +1,14 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { confirmDialog } from '@standardnotes/ui-services'
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { useWorkflowsStatus } from './useWorkflowsStatus'
 import { openExternalWorkflowsUrl } from './workflowsStatus'
 import WorkflowsView from './WorkflowsView'
 
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
-  confirmDialog: jest.fn(),
-}))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 jest.mock('@/Hooks/useMediaQuery', () => ({
   ...jest.requireActual('@/Hooks/useMediaQuery'),
   useMediaQuery: () => false,
@@ -27,6 +23,7 @@ jest.mock('./workflowsStatus', () => ({
 
 it('updates the pane and confirmation on a language switch while preserving the external URL', async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   const url = 'https://n8n.example.net/editor/'
   const closeViewTab = jest.fn()
@@ -42,8 +39,6 @@ it('updates the pane and confirmation on a language switch while preserving the 
     signedIn: true,
     refresh: async () => undefined,
   })
-  jest.mocked(confirmDialog).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
-
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
 
@@ -52,28 +47,37 @@ it('updates the pane and confirmation on a language switch while preserving the 
     expect(container.textContent).toContain('Open n8n in a new tab')
     const externalAddress = container.querySelector('bdi')
     expect(externalAddress?.textContent).toBe(url)
+    const open = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open n8n in a new tab',
+    )!
+    await act(() => open.click())
+    const dialog = document.querySelector('.sk-modal')!
+    const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+    const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
 
     await act(() => changeLanguage('pt-PT'))
     expect(container.querySelector('bdi')).toBe(externalAddress)
     expect(externalAddress?.textContent).toBe(url)
-    const open = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Abrir n8n num novo separador',
-    )!
-    await act(async () => open.click())
-    expect(confirmDialog).toHaveBeenLastCalledWith({
-      title: 'Abrir o serviço externo n8n?',
-      text: expect.stringContaining('credencial MCP do Standard Red Notes'),
-      confirmButtonText: 'Abrir n8n',
-    })
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Abrir o serviço externo n8n?')
+    expect(dialog.textContent).toContain('credencial MCP do Standard Red Notes')
+    expect(confirm.textContent?.trim()).toBe('Abrir n8n')
+    expect(document.activeElement).toBe(cancel)
     expect(openExternalWorkflowsUrl).not.toHaveBeenCalled()
-    await act(async () => open.click())
+    await act(() => cancel.click())
+    expect(openExternalWorkflowsUrl).not.toHaveBeenCalled()
+    await act(() => open.click())
+    await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-1')!.click())
     expect(openExternalWorkflowsUrl).toHaveBeenCalledWith(url)
+    expect(openExternalWorkflowsUrl).toHaveBeenCalledTimes(1)
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Fechar fluxos de trabalho"]')!.click(),
     )
     expect(closeViewTab).toHaveBeenCalledWith(AppPaneId.Workflows)
   } finally {
+    await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
     await act(async () => root.unmount())
     container.remove()
+    await changeLanguage('en-US')
   }
 })

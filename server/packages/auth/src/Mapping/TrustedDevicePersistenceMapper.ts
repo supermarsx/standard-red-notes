@@ -10,6 +10,7 @@ export class TrustedDevicePersistenceMapper implements MapperInterface<TrustedDe
         userUuid: projection.userUuid,
         hashedToken: projection.hashedToken,
         label: projection.label,
+        deviceDetails: projection.deviceDetails ?? undefined,
         createdAt: new Date(Number(projection.createdAt)),
         lastUsedAt: projection.lastUsedAt === null ? null : new Date(Number(projection.lastUsedAt)),
         expiresAt: new Date(Number(projection.expiresAt)),
@@ -30,6 +31,7 @@ export class TrustedDevicePersistenceMapper implements MapperInterface<TrustedDe
     typeorm.userUuid = domain.props.userUuid
     typeorm.hashedToken = domain.props.hashedToken
     typeorm.label = domain.props.label
+    typeorm.deviceDetails = domain.props.deviceDetails ?? null
     typeorm.createdAt = domain.props.createdAt.getTime()
     typeorm.lastUsedAt = domain.props.lastUsedAt === null ? null : domain.props.lastUsedAt.getTime()
     typeorm.expiresAt = domain.props.expiresAt.getTime()

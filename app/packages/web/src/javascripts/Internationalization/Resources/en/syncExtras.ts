@@ -31,6 +31,8 @@ export default {
   syncWorking: 'Syncing…',
   syncNowFailed: 'Sync failed. Check your connection and try again.',
   syncNowComplete: 'Sync complete.',
+  preferenceSyncSaved: 'Settings saved and synced',
+  preferenceSyncSavedLocally: 'Settings saved locally (will sync when online)',
   syncSelectiveTab: 'Selective sync',
   syncSelectiveDescription:
     'These items are excluded from future sync. Items made local-only before their first upload have no server copy. Items that were already synced may still have encrypted data on the server.',
@@ -131,7 +133,7 @@ export default {
     'This account already holds as many sync sockets as the deployment allows, counting its other devices, or this socket lost its reservation.',
   'syncTransportReason_save-refused':
     'The gateway refused a save before executing it (not authorized, read-only, content limit or not ready). That save went over HTTP and the socket stayed up; saves use HTTP for a backoff window before the socket is tried again.',
-  conflictStrategy_ask: 'Ask me (review each conflict)',
+  conflictStrategy_ask: 'Ask me',
   conflictStrategy_keepBoth: 'Keep both copies',
   conflictStrategy_keepLocal: 'Keep this version (local)',
   conflictStrategy_keepRemote: 'Keep the other version (remote)',
@@ -139,7 +141,7 @@ export default {
   conflictUntitledNote: 'Untitled note',
   conflictRecovered: 'Recovered',
   conflictRecoveredDescription:
-    'The original note was deleted or replaced during sync. This copy contains your unsaved changes. Keep it to clear the conflict flag, or delete it if you no longer need it.',
+    'The original note was deleted or replaced during sync. This copy contains your unsaved changes. Keep it to clear the conflict flag, or move it to Trash if you no longer need it.',
   conflictKeepRecovered: 'Keep this note',
   conflictDeleteRecovered: 'Delete this note',
   conflictKeptRecovered: 'Kept the recovered note.',
@@ -185,10 +187,10 @@ export default {
   conflictDraftStale: 'A version changed while you were reviewing. Open a new merge draft to use the latest versions.',
   conflictMergeTrashHelp:
     'The first line is the title. The original keeps its tags and attachments. After the merged note saves, the conflict copy goes to Trash.',
-  conflictVersionGroup_one: '{{count}} conflict copy',
-  conflictVersionGroup_other: '{{count}} conflict copies',
-  conflictConsolidateIdentical_one: 'Move {{count}} identical copy to Trash',
-  conflictConsolidateIdentical_other: 'Move {{count}} identical copies to Trash',
+  conflictVersionGroup_one: '{{count, number}} conflict copy',
+  conflictVersionGroup_other: '{{count, number}} conflict copies',
+  conflictConsolidateIdentical_one: 'Move {{count, number}} identical copy to Trash',
+  conflictConsolidateIdentical_other: 'Move {{count, number}} identical copies to Trash',
   conflictConsolidated: 'Identical copies moved to Trash.',
   conflictAutoMerge: 'Auto merge',
   conflictAiMerging: 'AI merging…',
@@ -204,14 +206,14 @@ export default {
   conflictTitle: 'Sync Conflicts',
   conflictIntroduction:
     'If you edit the same note on two devices before they sync, both copies are kept and the divergent version is marked as a conflict. Compare the versions below and choose how to resolve each conflict.',
-  conflictDefaultStrategyTitle: 'Default resolution strategy',
+  conflictDefaultStrategyTitle: 'Conflict resolution preference',
   conflictDefaultStrategyDescription:
-    'Your preference takes priority. If you choose “Ask me”, the server default applies when available. Otherwise, review the conflicts here.',
+    'If you choose “Ask me”, the app uses the server default, when available, to determine the strategy. Review and resolve conflicts in the list below.',
   conflictServerDefault: 'Server default: {{strategy}}.',
   conflictStrategyLabel: 'Strategy',
-  conflictAutoResolve: 'Auto-resolve future conflicts',
+  conflictAutoResolve: 'Automatic resolution preference',
   conflictAutoResolveDescription:
-    'Resolve new conflicts automatically using the active strategy. The “Ask me” strategy always requires a manual review.',
+    'This switch saves your preference. Resolve new conflicts manually in the list below.',
   conflictAiAssistance: 'AI-assisted merge',
   conflictAiAssistanceDescription:
     'Use the AI assistant to combine two conflicting versions into a single note. This feature is off by default. You can review the proposed merge before applying it.',
@@ -221,9 +223,8 @@ export default {
   conflictAiEnable: 'Enable AI merge',
   conflictAiEnableDescription:
     'Adds an “AI merge” action to each conflict. Review and edit its proposal before applying it.',
-  conflictAiAutoApply: 'Apply AI merges automatically (advanced)',
-  conflictAiAutoApplyDescription:
-    'When automatic resolution is active, AI merges can apply without review and overwrite the note. This option is off by default and requires AI merge.',
+  conflictAiAutoApply: 'Automatic AI merge preference',
+  conflictAiAutoApplyDescription: 'This switch saves your preference. Review and save AI merges manually.',
   conflictCurrent: 'Current conflicts',
   conflictCurrentWithCount: 'Current conflicts ({{count, number}})',
   conflictNone: 'You have no unresolved sync conflicts.',
@@ -237,7 +238,7 @@ export default {
   settingsFileUploadPrivacy: 'File upload privacy',
   settingsStripImageMetadata: 'Strip image metadata on upload',
   settingsStripImageMetadataDescription:
-    'Removes EXIF, GPS and other embedded metadata, such as camera details, location and timestamps, before images are encrypted and uploaded. JPEG and PNG are processed losslessly. Other formats are re-encoded, which may reduce quality or change the file format. Turn this off to upload the original images.',
+    'Removes EXIF, GPS and other embedded metadata, such as camera details, location and timestamps, before images are encrypted and uploaded. JPEG and PNG are usually processed without re-encoding. Re-encoding can reduce quality or change the file format. If processing fails, the original is uploaded with its metadata. Turn this off to always upload the original images.',
   settingsReloadTitle: 'Reload app',
   settingsReloadSubtitle: 'Clear cached program files and restart the app',
   settingsReloadExplanation:
@@ -253,6 +254,6 @@ export default {
     'This clears the cached program files (scripts, styles, fonts) and restarts the app to download new copies.\n\nYour notes, files, account and unsynced changes are stored separately and are NOT affected.',
   settingsReloadConfirmOfflineDescription:
     'This clears the cached program files (scripts, styles, fonts) and restarts the app to download new copies.\n\nYour notes, files, account and unsynced changes are stored separately and are NOT affected.\n\nYou appear to be offline. The app may not load again until you reconnect, because the offline copy is what is being cleared.',
-  settingsReloadError: 'Couldn’t clear the cached files. {{error}}',
+  settingsReloadError: 'Couldn’t clear the cached program files. Try again.',
   settingsReloadErrorTitle: 'Reload failed',
 }

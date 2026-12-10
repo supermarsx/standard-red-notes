@@ -1,13 +1,24 @@
 import { FileItem } from '@standardnotes/snjs'
+import { isFileDeletionError, type DeleteFileFailure } from '@standardnotes/services'
+import { fileStorageErrorKey } from '@/Utils/FileErrorMessage'
 
 export type BulkFileFailure = {
   uuid: string
   name: string
   message?: string
+  storageErrorKey?: ReturnType<typeof fileStorageErrorKey>
   reason?: 'unavailable'
+  deletionFailure?: DeleteFileFailure
+  downloadFailure?: BulkFileDownloadError
 }
 
 export class BulkFileUnavailableError extends Error {}
+
+export class BulkFileDownloadError extends Error {
+  constructor(readonly error: unknown) {
+    super('The file download did not complete')
+  }
+}
 
 export type BulkFileResult = {
   succeeded: FileItem[]
@@ -30,9 +41,21 @@ export type RunBulkFileOperationOptions = {
  */
 const DefaultConcurrency = 4
 
-export const describeBulkFileError = (error: unknown): Pick<BulkFileFailure, 'message' | 'reason'> => {
+export const describeBulkFileError = (
+  error: unknown,
+): Pick<BulkFileFailure, 'message' | 'reason' | 'storageErrorKey' | 'deletionFailure' | 'downloadFailure'> => {
+  if (isFileDeletionError(error)) {
+    return { deletionFailure: error.failure }
+  }
   if (error instanceof BulkFileUnavailableError) {
     return { reason: 'unavailable' }
+  }
+  if (error instanceof BulkFileDownloadError) {
+    return { downloadFailure: error }
+  }
+  const storageErrorKey = fileStorageErrorKey(error)
+  if (storageErrorKey) {
+    return { storageErrorKey }
   }
   if (error instanceof Error) {
     return { message: error.message.trim() ? error.message : undefined }

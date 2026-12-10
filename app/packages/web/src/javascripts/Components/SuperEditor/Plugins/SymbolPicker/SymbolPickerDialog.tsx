@@ -13,7 +13,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import SymbolPickerGrid from './SymbolPickerGrid'
-import { filterSymbols } from './symbolCatalog'
+import { filterSymbols, SYMBOL_CATALOG, type SymbolEntry } from './symbolCatalog'
 import { $insertSymbol, addRecentSymbol, loadRecentSymbols, saveRecentSymbols } from './insertSymbol'
 
 export type SymbolPickerDialogProps = {
@@ -21,13 +21,56 @@ export type SymbolPickerDialogProps = {
   onClose: () => void
 }
 
+// A sign can stand for several currencies. Those signs have their own translated labels.
+const currencyCodes: Record<string, string> = {
+  '€': 'EUR',
+  '£': 'GBP',
+  '₹': 'INR',
+  '₽': 'RUB',
+  '₩': 'KRW',
+  '₪': 'ILS',
+  '₫': 'VND',
+  '₴': 'UAH',
+  '₦': 'NGN',
+  '₱': 'PHP',
+  '฿': 'THB',
+  '₡': 'CRC',
+  '₵': 'GHS',
+  '₺': 'TRY',
+  '₼': 'AZN',
+  '₾': 'GEL',
+}
+
 export default function SymbolPickerDialog(_props: SymbolPickerDialogProps) {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const [query, setQuery] = useState('')
   const [recents, setRecents] = useState<string[]>(() => loadRecentSymbols())
 
-  const categories = useMemo(() => filterSymbols(query), [query])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const { localizedNames, recentNames } = useMemo(() => {
+    const localizedNames = new Map<SymbolEntry, string>()
+    const recentNames = new Map<string, string>()
+    const currencies =
+      typeof Intl.DisplayNames === 'function'
+        ? new Intl.DisplayNames(locale, { type: 'currency', fallback: 'none' })
+        : undefined
+    for (const category of SYMBOL_CATALOG) {
+      for (const symbol of category.symbols) {
+        const { char, name, labelKey } = symbol
+        const code = currencyCodes[char]
+        const localized = labelKey ? t(labelKey, { defaultValue: name }) : code ? currencies?.of(code) : undefined
+        if (localized) {
+          localizedNames.set(symbol, localized)
+          if (!recentNames.has(char)) {
+            recentNames.set(char, localized)
+          }
+        }
+      }
+    }
+    return { localizedNames, recentNames }
+  }, [locale, t])
+  const categories = useMemo(() => filterSymbols(query, localizedNames, locale), [query, localizedNames, locale])
 
   const handleInsert = (char: string) => {
     editor.update(() => $insertSymbol(char))
@@ -52,6 +95,8 @@ export default function SymbolPickerDialog(_props: SymbolPickerDialogProps) {
         recents: t('recentSymbols'),
         noResults: t('noSymbolsFound'),
         category: (name) => t(`symbolCategory_${name.toLowerCase()}`, { defaultValue: name }),
+        symbolName: (symbol) => localizedNames.get(symbol),
+        recentSymbolName: (char) => recentNames.get(char),
       }}
     />
   )

@@ -91,8 +91,6 @@ const ThirtyMinutes = 30 * 60 * 1000
  */
 const MAX_PROOF_OF_WORK_ATTEMPTS = 2
 const PROOF_OF_WORK_FAILED_MESSAGE = 'Could not complete the anti-bot verification challenge. Please try again.'
-const MAGIC_LINK_DELIVERY_FAILED_MESSAGE =
-  'The verification code could not be delivered by email. Please contact your server administrator or try again later.'
 
 /**
  * The session manager is responsible for loading initial user state, and any relevant
@@ -410,7 +408,7 @@ export class SessionManager
             resolve()
             this.challengeService.completeChallenge(challenge)
             void this.notifyEvent(SessionEvent.Restored)
-            void this.alertService.alert(SessionStrings.SessionRestored)
+            void this.alertService.notifySessionRestored()
           }
         },
       })
@@ -458,14 +456,14 @@ export class SessionManager
       if (isErrorResponse(response)) {
         return {
           success: false,
-          errorMessage: getErrorFromErrorResponse(response).message || MAGIC_LINK_DELIVERY_FAILED_MESSAGE,
+          errorMessage: getErrorFromErrorResponse(response).message || SignInStrings.MagicLinkDeliveryFailed,
         }
       }
 
       if (response.data?.emailed !== true) {
         return {
           success: false,
-          errorMessage: MAGIC_LINK_DELIVERY_FAILED_MESSAGE,
+          errorMessage: SignInStrings.MagicLinkDeliveryFailed,
         }
       }
 
@@ -473,7 +471,7 @@ export class SessionManager
     } catch {
       return {
         success: false,
-        errorMessage: MAGIC_LINK_DELIVERY_FAILED_MESSAGE,
+        errorMessage: SignInStrings.MagicLinkDeliveryFailed,
       }
     }
   }
@@ -621,6 +619,7 @@ export class SessionManager
     // Trailing optional param so existing callers are unaffected; only sent to the
     // server when the client captured a `?invite=<token>` param.
     inviteToken?: string,
+    emailLocale?: string,
   ): Promise<UserRegistrationResponseBody> {
     if (password.length < MINIMUM_PASSWORD_LENGTH) {
       throw new ApiCallError(
@@ -665,6 +664,7 @@ export class SessionManager
         powSeed,
         powNonce,
         inviteToken,
+        ...(emailLocale ? { emailLocale } : {}),
       })
 
       if (isErrorResponse(registerResponse)) {
@@ -770,7 +770,7 @@ export class SessionManager
       }
 
       if (dto.mfaCode) {
-        await this.alertService.alert(SignInStrings.IncorrectMfa)
+        await this.alertService.notifyIncorrectMfa()
       }
 
       if (response.data && [ErrorTag.U2FRequired, ErrorTag.MfaRequired].includes(error?.tag as ErrorTag)) {
@@ -800,7 +800,7 @@ export class SessionManager
         if (isMagicLinkRequired) {
           const magicLinkRequest = await this.requestMagicLinkCode(dto.email)
           if (!magicLinkRequest.success) {
-            await this.alertService.alert(magicLinkRequest.errorMessage)
+            await this.alertService.notifyMagicLinkDeliveryFailed(magicLinkRequest.errorMessage)
 
             return {
               response: this.apiService.createErrorResponse(
@@ -1164,7 +1164,7 @@ export class SessionManager
     const response = await this.getSessionsList()
     if (isErrorResponse(response) || !response.data) {
       const error = isErrorResponse(response) ? response.data?.error : undefined
-      throw new Error(error?.message ?? API_MESSAGE_GENERIC_SYNC_FAIL)
+      throw new ApiCallError(error?.message ?? API_MESSAGE_GENERIC_SYNC_FAIL, response.status)
     }
 
     const requestedSessionIds = response.data.filter((session) => !session.current).map((session) => session.uuid)

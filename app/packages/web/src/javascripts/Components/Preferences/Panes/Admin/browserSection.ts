@@ -18,7 +18,6 @@ import {
   evidenceNotAvailableHere,
   evidenceProxy,
   safeNotAvailableHere,
-  reportLine,
   safeConstant,
   safeCount,
   safeDuration,
@@ -1803,7 +1802,7 @@ function buildPolicyBlock(
         label: safeTokens(safeConstant('Refusals under'), directiveValue),
         ui: {
           label: directive === 'other' ? 'adminDiagBrowserCspUnknownDirective' : 'adminDiagBrowserCspDirective',
-          labelValues: directive === 'other' ? undefined : { directive: String(directiveValue) },
+          labelValues: directive === 'other' ? undefined : { directive: directiveValue },
           note: 'adminDiagBrowserCspDirectiveDetail',
         },
         value: safeCount(count),
@@ -2009,7 +2008,7 @@ function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBloc
           direction !== undefined && offsetSeconds !== undefined && Number.isFinite(offsetSeconds)
             ? {
                 key: clockDirectionCopy[direction],
-                values: { duration: String(safeDuration(offsetSeconds)) },
+                values: { duration: safeDuration(offsetSeconds) },
               }
             : undefined,
       },
@@ -2043,16 +2042,6 @@ function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBloc
   }
 }
 
-const REPORT_UA_WITHHELD = reportLine(
-  safeConstant('User agent string'),
-  safeConstant('withheld from this report on purpose'),
-)
-
-const REPORT_DB_OPEN = reportLine(
-  safeConstant('Local database open test'),
-  safeConstant('none is run; the IndexedDB row is confirmed by this app’s own database having loaded'),
-)
-
 /**
  * Build the Browser section.
  *
@@ -2084,7 +2073,7 @@ export function buildBrowserSection(input: BrowserSectionInput = {}): SectionMod
   return buildSectionModel({
     id: 'browser',
     blocks,
-    extraReportLines: [REPORT_UA_WITHHELD, REPORT_DB_OPEN],
+    extraReportLines: [{ key: 'adminDiagExportFootnoteUserAgent' }, { key: 'adminDiagExportFootnoteDatabaseOpen' }],
   })
 }
 

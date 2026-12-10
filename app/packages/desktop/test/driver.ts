@@ -115,6 +115,7 @@ class Driver {
 
   readonly window = {
     clearRendererStorage: (): Promise<void> => this.send(MessageType.ClearRendererStorage),
+    setDocumentLanguage: (locale: string): Promise<string> => this.send(MessageType.SetDocumentLanguage, locale),
   }
 
   readonly storage = {

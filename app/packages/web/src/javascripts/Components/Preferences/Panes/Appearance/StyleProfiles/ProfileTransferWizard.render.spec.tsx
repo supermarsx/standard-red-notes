@@ -324,20 +324,23 @@ describe('ProfileTransferWizard — export mode', () => {
     expect(text).toContain('typography-profiles.typography.json')
     expect(text).toContain('Multi-profile bundle')
 
+    await act(() => changeLanguage('ja'))
+    expect(document.body.textContent).toContain('文字書式プロファイル.typography.json')
+
     // Export → download callback receives the real serialization.
     await act(async () => {
-      findExact('Export')!.click()
+      findExact(i18n.t('common:export'))!.click()
     })
     expect(onExportDownload).toHaveBeenCalledTimes(1)
     const serialized = onExportDownload.mock.calls[0][0]
     expect(serialized.isBundle).toBe(true)
-    expect(serialized.fileName).toBe('typography-profiles.typography.json')
+    expect(serialized.fileName).toBe('文字書式プロファイル.typography.json')
     const parsed = JSON.parse(serialized.json)
     expect(Array.isArray(parsed.profiles)).toBe(true)
     expect(parsed.profiles).toHaveLength(2)
 
     // Final step rendered.
-    expect(document.body.textContent).toContain('Export ready')
+    expect(document.body.textContent).toContain('エクスポートの準備ができました')
   })
 
   it('retains the export preview and serialized contents while the language changes', async () => {

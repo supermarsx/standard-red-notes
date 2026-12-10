@@ -65,6 +65,17 @@ describe('SandboxDocument', () => {
     })
   })
 
+  it('escapes starter text for the HTML pane and JavaScript source', () => {
+    const text = '</script> "Hello"\nNext line'
+    const web = createWebSandboxStarter(() => text)
+    const js = createJsSandboxStarter(() => text)
+
+    expect(web.html).toContain('&lt;/script&gt;')
+    expect(web.js).not.toContain('</script>')
+    expect(JSON.parse(web.js.slice('console.log('.length, -1))).toBe(text)
+    expect(js.js.split('\n')[0]).toBe('// </script> "Hello" Next line')
+  })
+
   describe('malformed and legacy input fallback', () => {
     it('returns a blank (recoverable) document for empty string', () => {
       const { document, recovered } = parseSandboxDocument('')

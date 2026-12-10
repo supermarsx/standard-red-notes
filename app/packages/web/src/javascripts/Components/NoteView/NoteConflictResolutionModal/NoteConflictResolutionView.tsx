@@ -58,7 +58,7 @@ const NoteConflictResolutionView = ({
   const allVersions = useMemo(() => [currentNote].concat(conflictedNotes), [conflictedNotes, currentNote])
 
   const application = useApplication()
-  const { t } = useTranslation(['settings', 'common'])
+  const { t, i18n } = useTranslation(['settings', 'common'])
   const [selectedVersions, setSelectedVersions] = useState([currentNote.uuid])
 
   const selectedNotes = useMemo(() => {
@@ -109,10 +109,15 @@ const NoteConflictResolutionView = ({
 
     if (
       await confirmDialog({
-        title: t('conflictKeepConfirmationTitle'),
-        text: t(shouldDeletePermanently ? 'conflictKeepDeleteConfirmation' : 'conflictKeepTrashConfirmation'),
-        confirmButtonText: t('common:confirm'),
-        cancelButtonText: t('common:cancel'),
+        title: () => i18n.t('settings:conflictKeepConfirmationTitle'),
+        text: () =>
+          i18n.t(
+            shouldDeletePermanently
+              ? 'settings:conflictKeepDeleteConfirmation'
+              : 'settings:conflictKeepTrashConfirmation',
+          ),
+        confirmButtonText: () => i18n.t('common:confirm'),
+        cancelButtonText: () => i18n.t('common:cancel'),
         confirmButtonStyle: 'danger',
       })
     ) {
@@ -140,7 +145,7 @@ const NoteConflictResolutionView = ({
     selectedNotes,
     selectedVersions,
     trashNote,
-    t,
+    i18n,
   ])
 
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)

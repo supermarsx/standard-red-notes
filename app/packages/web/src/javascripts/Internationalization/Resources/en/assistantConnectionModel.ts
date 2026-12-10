@@ -56,6 +56,7 @@ export default {
   assistantPairTimeout:
     'Pairing timed out. If you finished signing in to ChatGPT, refresh the status. Otherwise, try again.',
   assistantPairRejected: 'The server rejected the request to unpair.',
+  assistantPairRequestFailed: 'The subscription request could not be completed. Try again.',
   assistantPairUnavailable: 'Could not load pairing status from the server.',
   assistantPairWrongSlot: 'The server returned the status of another subscription ID.',
   assistantPairStorage:
@@ -63,7 +64,7 @@ export default {
   assistantPairIntegrity:
     'Could not verify or read the encrypted pairing store. Check its encryption key and integrity.',
   assistantManagedTitle: 'Server-managed configuration',
-  assistantManagedError: 'Could not load your server-assigned assistant: {{error}}',
+  assistantManagedError: 'Could not load your server-assigned assistant.',
   assistantManagedRetry: 'Sign in again or ask an administrator to verify your AI profile assignment.',
   assistantManagedLoading: 'Loading your server-assigned assistant…',
   assistantManagedMissing:
@@ -96,7 +97,8 @@ export default {
   assistantModelPlayfulText:
     'A playful, witty companion. Keep a light tone with an occasional tasteful joke. Stay helpful and accurate.',
   assistantModelPersonaDescription: 'Persona description',
-  assistantModelCharacters: 'Describe the tone in up to {{limit}} characters.',
+  assistantModelCharacters: 'Describe the tone in up to {{limit, number}} characters.',
+  assistantModelCharacterCount: '{{used, number}}/{{limit, number}}',
   assistantModelProfiles: 'Profiles',
   assistantModelProfilesHelp:
     'A profile combines a persona with optional Direct-mode model, base URL and sampling settings. Empty fields inherit global settings. Server proxy mode uses the persona but keeps administrator-managed model settings.',

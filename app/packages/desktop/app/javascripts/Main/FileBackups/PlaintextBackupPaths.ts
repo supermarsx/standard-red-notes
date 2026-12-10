@@ -28,14 +28,11 @@ function truncateToUtf16Length(value: string, maxLength: number): string {
 }
 
 export function sanitizePlaintextBackupPathSegment(value: string, fallback: string): string {
-  const withoutControlCharacters = Array.from(value)
-    .map((character) => (isControlCharacter(character) ? '_' : character))
-    .join('')
-  let result = sanitizeFileName(withoutControlCharacters).replace(/[ .]+$/g, '')
-
-  if (!result || result === '.' || result === '..') {
-    result = fallback
-  }
+  const clean = (segment: string) =>
+    sanitizeFileName(
+      Array.from(segment, (character) => (isControlCharacter(character) ? '_' : character)).join(''),
+    ).replace(/[ .]+$/g, '')
+  let result = clean(value) || clean(fallback) || '_'
   if (WindowsReservedFileName.test(result)) {
     result = `_${result}`
   }
@@ -43,7 +40,20 @@ export function sanitizePlaintextBackupPathSegment(value: string, fallback: stri
   return truncateToUtf16Length(result, MaxPlaintextBackupPathSegmentLength)
 }
 
-export function createPlaintextBackupFileName(baseName: string, uuid: string): string {
+function formatPlaintextBackupTimestamp(date: Date): string {
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}.${pad(date.getMinutes())}.${pad(date.getSeconds())}`
+  )
+}
+
+export function createPlaintextBackupFileName(
+  title: string,
+  uuid: string,
+  untitled = 'Untitled',
+  date = new Date(),
+): string {
   /**
    * Keep the full compact UUID. The previous four-character suffix had only
    * 65,536 possibilities, so two same-titled notes in the same tag could
@@ -54,13 +64,14 @@ export function createPlaintextBackupFileName(baseName: string, uuid: string): s
     compactUuid.length <= 64
       ? compactUuid
       : `${compactUuid.slice(0, 47)}-${createHash('sha256').update(uuid).digest('hex').slice(0, 16)}`
-  const sanitizedBaseName = sanitizePlaintextBackupPathSegment(baseName, 'Untitled')
+  const baseName = title.trim() || `${untitled} - ${formatPlaintextBackupTimestamp(date)}`
+  const sanitizedBaseName = sanitizePlaintextBackupPathSegment(baseName, untitled)
 
   return `${sanitizedBaseName}-${condensedUuid}${TextBackupFileExtension}`
 }
 
-export function createPlaintextBackupRelativePath(filename: string, tag?: string): string {
-  const tagDirectory = tag !== undefined ? sanitizePlaintextBackupPathSegment(tag, 'Untagged') : undefined
+export function createPlaintextBackupRelativePath(filename: string, tag?: string, untagged = 'Untagged'): string {
+  const tagDirectory = tag !== undefined ? sanitizePlaintextBackupPathSegment(tag, untagged) : undefined
   return tagDirectory ? path.join(tagDirectory, filename) : filename
 }
 

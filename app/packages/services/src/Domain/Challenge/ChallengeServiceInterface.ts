@@ -3,7 +3,7 @@ import { ChallengeValue } from './Types/ChallengeValue'
 import { RootKeyInterface } from '@standardnotes/models'
 
 import { AbstractService } from '../Service/AbstractService'
-import { ChallengeInterface } from './ChallengeInterface'
+import { ChallengeInterface, type KeyRecoveryPrompt } from './ChallengeInterface'
 import { ChallengePromptInterface } from './Prompt/ChallengePromptInterface'
 import { ChallengeResponseInterface } from './ChallengeResponseInterface'
 import { ChallengeReason } from './Types/ChallengeReason'
@@ -25,6 +25,7 @@ export interface ChallengeServiceInterface extends AbstractService {
     cancelable: boolean,
     heading?: string,
     subheading?: string,
+    keyRecoveryPrompt?: KeyRecoveryPrompt,
   ): ChallengeInterface
   completeChallenge(challenge: ChallengeInterface): void
   promptForAccountPassword(): Promise<string | null>

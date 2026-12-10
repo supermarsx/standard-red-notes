@@ -163,6 +163,34 @@ it('writes ODT physical page dimensions, margins and flowing text columns', asyn
   expect(document.getElementsByTagName('style:columns')[0].getAttribute('fo:column-count')).toBe('2')
 })
 
+it('formats running PDF page tokens and the page-number label with the worker locale', async () => {
+  type PageContext = { pageNumber: number; totalPages: number }
+  type BandText = ReactElement<{ render: (context: PageContext) => string }>
+  type Band = ReactElement<{ children: BandText }>
+  type Page = ReactElement<{ children: Band[] }>
+  const pdf = jest.fn((_document: ReactElement<{ children: Page }>) => ({
+    toBlob: async () => new Blob(['%PDF-']),
+  }))
+  const runtime = {
+    Document: 'Document',
+    Page: 'Page',
+    View: 'View',
+    Text: 'Text',
+    pdf,
+  } as unknown as PDFRendererRuntime
+  await renderPDFWithRuntime(runtime, [], 'A4', [], false, {
+    pageNumberLocale: 'ar-EG',
+    pageNumberLabel: 'الصفحة {page}',
+    pageNumber: { format: 'page-n', align: 'center', location: 'footer', startAt: 123 },
+    header: { text: 'Header {page} / {total}', align: 'left' },
+  })
+
+  const [header, footer] = pdf.mock.calls[0][0].props.children.props.children
+  const context = { pageNumber: 2, totalPages: 8 }
+  expect(header.props.children.props.render(context)).toBe('Header \u200e١٢٤\u200e / \u200e٨\u200e')
+  expect(footer.props.children.props.render(context)).toBe('الصفحة ١٢٤')
+})
+
 it('exports uneven columns with a custom gap and a separator in DOCX and ODT', async () => {
   const sized = { ...geometry, columnSizing: { weights: [1, 2], gapMm: 8, separator: true } }
   const parser = new DOMParser()

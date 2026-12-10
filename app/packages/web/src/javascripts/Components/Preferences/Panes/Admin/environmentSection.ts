@@ -1,5 +1,7 @@
 import {
   buildEnvironmentPresence,
+  ENVIRONMENT_RELEVANCE_KEYS,
+  TOPOLOGY_MODE_NOTE_KEYS,
   type EnvironmentGroup,
   type EnvironmentPresence,
   type EnvironmentRelevance,
@@ -25,7 +27,6 @@ import {
   EVIDENCE_DIRECT,
   evidenceNothingToReport,
   evidenceProxy,
-  reportLine,
   safeConstant,
   safeCount,
   safeDuration,
@@ -40,6 +41,7 @@ import {
   type DiagnosticBlock,
   type DiagnosticFinding,
   type DiagnosticRow,
+  type DiagnosticRowMessage,
   type Evidence,
   type SafeValue,
   type SectionModel,
@@ -308,7 +310,7 @@ function joinedNote(note: DiagnosticUiKey, suffix?: DiagnosticUiKey): string {
 function rowCopy(
   label: DiagnosticUiKey | undefined,
   note: DiagnosticUiKey,
-  extra: { noteSuffix?: DiagnosticUiKey; value?: DiagnosticUiMessage; valueParts?: DiagnosticRowValueParts } = {},
+  extra: { noteSuffix?: DiagnosticUiKey; value?: DiagnosticRowMessage; valueParts?: DiagnosticRowValueParts } = {},
 ): { note: string; ui: NonNullable<DiagnosticRow['ui']> } {
   return {
     note: joinedNote(note, extra.noteSuffix),
@@ -547,18 +549,11 @@ export type EveryRelevanceIsClassified = AssertNever<UnclassifiedRelevance>
  * value, so a report line reads `- REDIS_URL: set (never read here)` rather than
  * leaving the operator to pair a row with a legend.
  */
-const RELEVANCE_SUFFIX_KEY = {
-  required: 'adminDiagEnvRelevanceRequired',
-  optional: 'adminDiagEnvRelevanceOptional',
-  inert: 'adminDiagEnvRelevanceInert',
-  unknown: 'adminDiagEnvRelevanceUnknown',
-} as const satisfies Record<EnvironmentRelevance, DiagnosticUiKey>
-
 const RELEVANCE_SUFFIX: Record<EnvironmentRelevance, SafeValue> = {
-  required: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.required]),
-  optional: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.optional]),
-  inert: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.inert]),
-  unknown: safeConstant(englishDiagnosticsUi[RELEVANCE_SUFFIX_KEY.unknown]),
+  required: safeConstant(englishDiagnosticsUi[ENVIRONMENT_RELEVANCE_KEYS.required]),
+  optional: safeConstant(englishDiagnosticsUi[ENVIRONMENT_RELEVANCE_KEYS.optional]),
+  inert: safeConstant(englishDiagnosticsUi[ENVIRONMENT_RELEVANCE_KEYS.inert]),
+  unknown: safeConstant(englishDiagnosticsUi[ENVIRONMENT_RELEVANCE_KEYS.unknown]),
 }
 
 /**
@@ -584,13 +579,6 @@ const MODE_SHAPE: Record<DeploymentModeToken, SafeValue> = {
   unset: safeConstant(englishDiagnosticsUi[MODE_SHAPE_KEY.unset]),
   other: safeConstant(englishDiagnosticsUi[MODE_SHAPE_KEY.other]),
 }
-
-const MODE_NOTE = {
-  'home-server': 'adminDiagEnvModeNoteHomeServer',
-  'self-hosted': 'adminDiagEnvModeNoteSelfHosted',
-  unset: 'adminDiagEnvModeNoteUnset',
-  other: 'adminDiagEnvModeNoteOther',
-} as const satisfies Record<DeploymentModeToken, DiagnosticUiKey>
 
 /* -------------------------------------------------------------------------- */
 /* Row helpers                                                                */
@@ -971,7 +959,7 @@ function buildShapeBlock(topology: DeploymentTopology | undefined, runtime: Envi
       ...absentOr(mode, 'informational'),
       ...rowCopy(
         'adminDiagEnvShapeHeading',
-        mode === undefined ? 'adminDiagEnvShapeUnreportedNote' : MODE_NOTE[mode],
+        mode === undefined ? 'adminDiagEnvShapeUnreportedNote' : TOPOLOGY_MODE_NOTE_KEYS[mode],
         mode === undefined ? {} : { value: { key: MODE_SHAPE_KEY[mode] } },
       ),
     }),
@@ -1690,7 +1678,7 @@ function buildSessionBlock(
   const partitionedWithoutSecure = runtime.cookiePartitioned === true && runtime.cookieSecure === false
   const secureOffOnPlainHttp: DiagnosticUiKey | undefined =
     runtime.cookieSecure === false && servedOverHttps === false ? 'adminDiagEnvCookieSecurePlainHttp' : undefined
-  function flagValue(flag: boolean | undefined): { value?: DiagnosticUiMessage } {
+  function flagValue(flag: boolean | undefined): { value?: DiagnosticRowMessage } {
     return flag === undefined ? {} : { value: { key: flag ? 'adminDiagEnvFlagOn' : 'adminDiagEnvFlagOff' } }
   }
 
@@ -2035,26 +2023,6 @@ const GROUP_HEADING: Readonly<Partial<Record<string, SafeValue>>> = {
   'Deployment identity': safeConstant(englishDiagnosticsUi.adminDiagEnvGroupIdentity),
 }
 
-/**
- * The screen copy for each group's heading and its "title — description" line.
- * The report keeps the group's own English, printed verbatim as before; a group
- * added over there without an entry here keeps its English on screen too.
- */
-const GROUP_UI: Readonly<Partial<Record<string, { heading: DiagnosticUiKey; description: DiagnosticUiKey }>>> = {
-  'Realtime transport': {
-    heading: 'adminDiagEnvGroupRealtime',
-    description: 'adminDiagEnvGroupRealtimeDescription',
-  },
-  'Shared state': { heading: 'adminDiagEnvGroupSharedState', description: 'adminDiagEnvGroupSharedStateDescription' },
-  'Durable backend': { heading: 'adminDiagEnvGroupDurable', description: 'adminDiagEnvGroupDurableDescription' },
-  'Files lane': { heading: 'adminDiagEnvGroupFiles', description: 'adminDiagEnvGroupFilesDescription' },
-  'Event fan-out': { heading: 'adminDiagEnvGroupFanOut', description: 'adminDiagEnvGroupFanOutDescription' },
-  'Deployment identity': {
-    heading: 'adminDiagEnvGroupIdentity',
-    description: 'adminDiagEnvGroupIdentityDescription',
-  },
-}
-
 const GROUP_HEADING_FALLBACK = safeConstant('Other configuration')
 
 /**
@@ -2067,7 +2035,7 @@ function configCopy(row: EnvironmentRow, fallback: DiagnosticUiKey) {
     note: row.note || en(fallback),
     ui: {
       note,
-      valueParts: [safePresence(row.present), { key: RELEVANCE_SUFFIX_KEY[row.relevance] }],
+      valueParts: [safePresence(row.present), { key: ENVIRONMENT_RELEVANCE_KEYS[row.relevance] }],
     },
   }
 }
@@ -2156,7 +2124,7 @@ function configBlocks(groups: readonly EnvironmentGroup[], witness: WitnessOf): 
   return groups.map((group) => ({
     heading: GROUP_HEADING[group.title] ?? GROUP_HEADING_FALLBACK,
     description: `${group.title} — ${group.description}`,
-    ...(GROUP_UI[group.title] === undefined ? {} : { ui: GROUP_UI[group.title] }),
+    ui: { heading: group.headingKey, description: group.descriptionKey },
     rows: group.rows.map((row) => configRow(row, witness)),
     findings: [],
   }))
@@ -2195,23 +2163,6 @@ function unrecognisedBlock(unrecognised: number): DiagnosticBlock {
 /* -------------------------------------------------------------------------- */
 /* The section                                                                */
 /* -------------------------------------------------------------------------- */
-
-const REPORT_NO_VALUES = reportLine(
-  safeConstant('Configured values'),
-  safeConstant('never collected; this section carries names, booleans and closed codes only'),
-)
-
-const REPORT_SECRET_LENGTHS = reportLine(
-  safeConstant('Secret lengths'),
-  safeConstant('never reported; a secret appears as a threshold state only'),
-)
-
-const REPORT_REVISION = reportLine(
-  safeConstant('Build version'),
-  safeConstant(
-    'reported under the Deployment heading of this report, admitted by shape; the revision is a row in this section, admitted by the same rule',
-  ),
-)
 
 /**
  * Build the Environment & setup section.
@@ -2321,6 +2272,10 @@ export function buildEnvironmentSection(input: EnvironmentSectionInput = {}): Se
   return buildSectionModel({
     id: 'environment',
     blocks,
-    extraReportLines: [REPORT_NO_VALUES, REPORT_SECRET_LENGTHS, REPORT_REVISION],
+    extraReportLines: [
+      { key: 'adminDiagExportFootnoteConfiguredValues' },
+      { key: 'adminDiagExportFootnoteSecretLengths' },
+      { key: 'adminDiagExportFootnoteBuildVersion' },
+    ],
   })
 }

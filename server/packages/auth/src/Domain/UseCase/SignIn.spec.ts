@@ -16,8 +16,9 @@ import { ProtocolVersion } from '@standardnotes/common'
 import { Session } from '../Session/Session'
 import { LockRepositoryInterface } from '../User/LockRepositoryInterface'
 import { VerifyHumanInteraction } from './VerifyHumanInteraction/VerifyHumanInteraction'
-import { Result } from '@standardnotes/domain-core'
+import { Result, SettingName } from '@standardnotes/domain-core'
 import { AuthGenerationChangedError } from '../Session/AuthSessionGenerationService'
+import { GetSetting } from './GetSetting/GetSetting'
 
 describe('SignIn', () => {
   let user: User
@@ -35,7 +36,7 @@ describe('SignIn', () => {
   let lockRepository: LockRepositoryInterface
   let verifyHumanInteractionUseCase: VerifyHumanInteraction
 
-  const createUseCase = () =>
+  const createUseCase = (getSetting?: GetSetting) =>
     new SignIn(
       userRepository,
       authResponseFactoryResolver,
@@ -48,6 +49,11 @@ describe('SignIn', () => {
       maxNonCaptchaAttempts,
       lockRepository,
       verifyHumanInteractionUseCase,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      getSetting,
     )
 
   beforeEach(() => {
@@ -239,8 +245,46 @@ describe('SignIn', () => {
       },
     })
 
-    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalled()
+    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: 'New sign-in for test@test.com' }),
+    )
     expect(domainEventPublisher.publish).toHaveBeenCalled()
+  })
+
+  it('uses the account’s saved language for the sign-in alert', async () => {
+    const execute = jest.fn().mockResolvedValue(Result.ok({ decryptedValue: 'fr' }))
+    const getSetting = { execute } as unknown as GetSetting
+    ;(sessionService.getOperatingSystemInfoFromUserAgent as jest.Mock).mockReturnValue('Unknown OS')
+    ;(sessionService.getBrowserInfoFromUserAgent as jest.Mock).mockReturnValue('<Browser>')
+
+    await expect(
+      createUseCase(getSetting).execute({
+        email: 'test@test.te',
+        password: 'qweqwe123123',
+        userAgent: 'Google Chrome',
+        apiVersion: '20190520',
+        ephemeralSession: false,
+        codeVerifier: 'test',
+      }),
+    ).resolves.toMatchObject({ success: true })
+
+    expect(execute).toHaveBeenCalledWith({
+      userUuid: user.uuid,
+      settingName: SettingName.NAMES.AccountEmailLocale,
+      decrypted: true,
+      allowSensitiveRetrieval: false,
+    })
+    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: 'Nouvelle connexion pour test@test.com',
+        body: expect.stringContaining('lang="fr"'),
+      }),
+    )
+    const [{ body }] = (domainEventFactory.createEmailRequestedEvent as jest.Mock).mock.calls[0]
+    expect(body).toContain('Type d’appareil')
+    expect(body).toContain('Inconnu')
+    expect(body).toContain('&lt;Browser&gt;')
+    expect(body).toContain('UTC')
   })
 
   it('should sign in a user even if publishing a sign in event fails', async () => {

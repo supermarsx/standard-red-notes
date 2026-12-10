@@ -1,4 +1,7 @@
-import { AlertService, ItemManagerInterface, SNTag } from '@standardnotes/snjs'
+import i18n from '@/Internationalization/i18n'
+import { ItemManagerInterface, SNTag } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 
 export const rootTags = (items: ItemManagerInterface): SNTag[] => {
   const hasNoParent = (tag: SNTag) => !items.getTagParent(tag)
@@ -23,15 +26,12 @@ export const tagSiblings = (items: ItemManagerInterface, tag: SNTag): SNTag[] =>
   return withoutCurrentTag(rootTags(items))
 }
 
-export const isValidFutureSiblings = (alerts: AlertService, futureSiblings: SNTag[], tag: SNTag): boolean => {
+export const isValidFutureSiblings = (futureSiblings: SNTag[], tag: SNTag): boolean => {
   const siblingWithSameName = futureSiblings.find((otherTag) => otherTag.title === tag.title)
 
   if (siblingWithSameName) {
-    alerts
-      ?.alert(
-        `A tag with the name ${tag.title} already exists at this destination. Please rename this tag before moving and try again.`,
-      )
-      .catch(console.error)
+    const name = escapeHtmlString(tag.title)
+    alertDialog({ text: () => i18n.t('navigation:topicNameExistsAtDestination', { name }) }).catch(console.error)
     return false
   }
   return true

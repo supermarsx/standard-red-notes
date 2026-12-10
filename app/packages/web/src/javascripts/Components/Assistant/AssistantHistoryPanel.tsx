@@ -1,8 +1,9 @@
 import { useAssistantCopy } from './useAssistantCopy'
-import { ASSISTANT_CHAT_TRASH_RETENTION_DAYS, type AssistantSyncedChats } from '@/Assistant/assistantSyncedChats'
+import type { AssistantSyncedChats } from '@/Assistant/assistantSyncedChats'
 import { assistantChatTabTitle, assistantTabsByActivity, ChatTab, DEFAULT_TAB_TITLE } from '@/Assistant/chatTabs'
 import Icon from '@/Components/Icon/Icon'
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export const assistantWorkTabIcon = (tab: ChatTab) => {
   return tab.kind === 'research' ? 'notes' : tab.kind === 'deep-research' ? 'search' : 'comment'
@@ -36,6 +37,9 @@ export function AssistantHistoryPanel({
   onEmptyTrash?: () => Promise<boolean>
 }) {
   const copy = useAssistantCopy()
+  const { i18n } = useTranslation('editor')
+  const formatNumber = new Intl.NumberFormat(i18n.resolvedLanguage).format
+  const formatPercent = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' }).format
   const [showTrash, setShowTrash] = useState(false)
   const visibleTabs = useMemo(() => (showTrash ? (trashedTabs ?? []) : tabs), [showTrash, trashedTabs, tabs])
   const [selected, setSelected] = useState<string[]>([])
@@ -104,36 +108,36 @@ export function AssistantHistoryPanel({
         <details className="text-passive-0 mt-2 text-xs">
           <summary className="cursor-pointer">
             {copy('assistantHistoryStorageSummary', {
-              active: storageStats.activeChats,
-              trashed: storageStats.trashedChats,
-              used: Math.round((storageStats.budgetedSerializedUnits / storageStats.limits.serializedUnits) * 100),
+              active: formatNumber(storageStats.activeChats),
+              trashed: formatNumber(storageStats.trashedChats),
+              used: formatPercent(storageStats.budgetedSerializedUnits / storageStats.limits.serializedUnits),
             })}
           </summary>
           <p>
             {copy('assistantHistoryStorageLimits', {
-              active: storageStats.activeChats,
-              chatLimit: storageStats.limits.chats,
-              transcriptRecords: storageStats.budgetedWriterRecords,
-              recordLimit: storageStats.limits.records,
-              writers: storageStats.limits.writersPerChat,
-              unitLimit: storageStats.limits.recordUnits.toLocaleString(),
+              active: formatNumber(storageStats.activeChats),
+              chatLimit: formatNumber(storageStats.limits.chats),
+              transcriptRecords: formatNumber(storageStats.budgetedWriterRecords),
+              recordLimit: formatNumber(storageStats.limits.records),
+              writers: formatNumber(storageStats.limits.writersPerChat),
+              unitLimit: formatNumber(storageStats.limits.recordUnits),
             })}
           </p>
           <p>
             {copy('assistantHistoryStorageUsage', {
-              active: storageStats.budgetedSerializedUnits.toLocaleString(),
-              limit: storageStats.limits.serializedUnits.toLocaleString(),
-              retained: storageStats.serializedUnits.toLocaleString(),
-              trashed: storageStats.trashedSerializedUnits.toLocaleString(),
-              deleted: storageStats.deletedSerializedUnits.toLocaleString(),
-              transcripts: storageStats.writerRecords,
-              lifecycle: storageStats.lifecycleRecords,
-              deletedChats: storageStats.deletedChats,
-              residual: storageStats.deletedResidualRecords,
-              unreadable: storageStats.invalidRecords,
+              active: formatNumber(storageStats.budgetedSerializedUnits),
+              limit: formatNumber(storageStats.limits.serializedUnits),
+              retained: formatNumber(storageStats.serializedUnits),
+              trashed: formatNumber(storageStats.trashedSerializedUnits),
+              deleted: formatNumber(storageStats.deletedSerializedUnits),
+              transcripts: formatNumber(storageStats.writerRecords),
+              lifecycle: formatNumber(storageStats.lifecycleRecords),
+              deletedChats: formatNumber(storageStats.deletedChats),
+              residual: formatNumber(storageStats.deletedResidualRecords),
+              unreadable: formatNumber(storageStats.invalidRecords),
             })}
           </p>
-          <p>{copy('assistantHistoryStorageHelp', { days: ASSISTANT_CHAT_TRASH_RETENTION_DAYS })}</p>
+          <p>{copy('assistantHistoryStorageHelp', { days: formatNumber(storageStats.trashRetentionDays) })}</p>
         </details>
       )}
       {showTrash && onEmptyTrash && (

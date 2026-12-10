@@ -3,6 +3,7 @@ import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import { InviteRecord } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import EditContactModal from '../Contacts/EditContactModal'
@@ -28,7 +29,7 @@ const InviteItem = ({ inviteRecord }: Props) => {
   const acceptInvite = useCallback(async () => {
     const result = await application.vaultInvites.acceptInvite(inviteRecord)
     if (result.isFailed()) {
-      await application.alerts.alert(describeAcceptVaultInviteFailure(result.getError()))
+      await alertDialog({ text: () => describeAcceptVaultInviteFailure(result.getError()) })
     }
   }, [application, inviteRecord])
 

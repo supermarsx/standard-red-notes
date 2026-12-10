@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   NOTHING_TO_REPORT,
@@ -19,19 +19,30 @@ import {
 import { NOT_REPORTED, WITHHELD } from './reportAllowlist'
 
 export type DiagnosticUiKey = keyof typeof englishDiagnosticsUi
-type DiagnosticUiValues = Record<string, string>
+type DiagnosticUiValues = Record<string, string | number>
 export type DiagnosticUiCopy = (key: DiagnosticUiKey, values?: DiagnosticUiValues) => string
-export type DiagnosticUiMessage = { key: DiagnosticUiKey; values?: DiagnosticUiValues }
+export type DiagnosticUiMessage<Value extends string | number = string | number> = {
+  key: DiagnosticUiKey
+  values?: Record<string, Value>
+}
 
-export function diagnosticRowValue(row: DiagnosticRow, copy: DiagnosticUiCopy): string {
-  const parts = row.ui?.valueParts
+export function diagnosticRowLabel(row: DiagnosticRow, copy: DiagnosticUiCopy): string {
+  return row.ui?.label ? copy(row.ui.label, row.ui.labelValues) : row.label
+}
+
+export function diagnosticRowValue(
+  row: DiagnosticRow,
+  copy: DiagnosticUiCopy,
+  ui: NonNullable<DiagnosticRow['check']>['valueUi'] = row.ui,
+): string {
+  const parts = ui?.valueParts
   if (parts) {
     return parts
       .map((part) => (typeof part === 'string' ? diagnosticReadingValue(part, copy) : copy(part.key, part.values)))
       .join(' ')
   }
 
-  const message = row.ui?.value
+  const message = ui?.value
   return message ? copy(message.key, message.values) : diagnosticReadingValue(row.value, copy)
 }
 
@@ -51,11 +62,23 @@ export { englishDiagnosticText }
 
 export const useDiagnosticUiCopy = () => {
   const { t, i18n } = useTranslation(['settings', 'common'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const copy = useCallback<DiagnosticUiCopy>(
-    (key, values) => t(key, { ...values, defaultValue: englishDiagnosticText(key, values) }),
-    [t],
+    (key, values) => {
+      const localizedValues =
+        values &&
+        Object.fromEntries(
+          Object.entries(values).map(([name, value]) => [
+            name,
+            typeof value === 'number' ? numberFormat.format(value) : value,
+          ]),
+        )
+      return t(key, { ...localizedValues, defaultValue: englishDiagnosticText(key, localizedValues) })
+    },
+    [numberFormat, t],
   )
-  return { copy, t, locale: i18n.resolvedLanguage ?? i18n.language }
+  return { copy, t, locale }
 }
 
 const sectionKeys = {
@@ -70,6 +93,16 @@ export const diagnosticSectionTitle = (id: SectionId, copy: DiagnosticUiCopy): s
   const key = sectionKeys[id]
   return key ? copy(key) : 'WebSocket'
 }
+
+export const diagnosticOverallKeys = {
+  healthy: 'adminDiagUiOverallOk',
+  degraded: 'adminDiagUiOverallDegraded',
+  broken: 'adminDiagUiOverallBroken',
+  undetermined: 'adminDiagUiOverallUnknown',
+  untested: 'adminDiagUiOverallUntested',
+  'not-applicable': 'adminDiagUiOverallContext',
+  informational: 'adminDiagUiOverallContext',
+} as const satisfies Record<Verdict, DiagnosticUiKey>
 
 export const diagnosticVerdictKeys = {
   healthy: 'adminDiagUiStatusOk',
@@ -97,6 +130,11 @@ export const diagnosticReadingKeys = {
   'not-applicable': { label: 'adminDiagUiReadingNothing', detail: 'adminDiagUiReadingNothingDetail' },
   unavailable: { label: 'adminDiagUiReadingUnavailable', detail: 'adminDiagUiReadingUnavailableDetail' },
 } as const satisfies Record<Exclude<RowReading, 'answered'>, { label: DiagnosticUiKey; detail: DiagnosticUiKey }>
+
+export function diagnosticReadingCount(reading: RowReading, count: number, copy: DiagnosticUiCopy): string {
+  const label = reading === 'answered' ? 'adminDiagExportAnswered' : diagnosticReadingKeys[reading].label
+  return copy('adminDiagUiCountByStatus', { count, status: copy(label) })
+}
 
 const qualifiedReadingLabels = new Map<string, DiagnosticUiKey>([
   [NOTHING_TO_REPORT, diagnosticReadingKeys['not-applicable'].label],

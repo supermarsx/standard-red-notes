@@ -1,7 +1,8 @@
 import { ComponentProps, useRef, useState } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
-import { ButtonType, SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardnotes/snjs'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { useApplication } from '@/Components/ApplicationProvider'
 import usePreference from '@/Hooks/usePreference'
 import { COMMENT_INDICATORS_PREF_KEY, showCommentIndicators } from '@/Comments/CommentPreferences'
@@ -42,7 +43,7 @@ export function ReviewTools({
   trackedChanges?: TrackedChangesControls
 }) {
   const application = useApplication()
-  const { t } = useTranslation(['notes', 'sharing', 'editor', 'settings'])
+  const { t, i18n } = useTranslation(['notes', 'sharing', 'editor', 'settings'])
   const [editor] = useLexicalComposerContext()
   const controls = useEditorControlsState()
   const indicators = showCommentIndicators(usePreference(COMMENT_INDICATORS_PREF_KEY))
@@ -96,12 +97,14 @@ export function ReviewTools({
     setError(undefined)
     try {
       const sessionUser = application.sessions.getUser()
-      const confirmed = await application.alerts.confirm(
-        t(scope === 'all' ? 'reviewPurgeAllWarning' : 'reviewPurgeOwnWarning'),
-        t(scope === 'all' ? 'reviewPurgeAllTitle' : 'reviewPurgeOwnTitle'),
-        t('reviewPurgeConfirm'),
-        ButtonType.Danger,
-      )
+      const warningKey = scope === 'all' ? 'reviewPurgeAllWarning' : 'reviewPurgeOwnWarning'
+      const titleKey = scope === 'all' ? 'reviewPurgeAllTitle' : 'reviewPurgeOwnTitle'
+      const confirmed = await confirmDialog({
+        text: () => i18n.t(warningKey, { ns: 'notes' }),
+        title: () => i18n.t(titleKey, { ns: 'notes' }),
+        confirmButtonText: () => i18n.t('notes:reviewPurgeConfirm'),
+        confirmButtonStyle: 'danger',
+      })
       if (!confirmed || !canEdit.current || !editor.isEditable()) {
         return
       }

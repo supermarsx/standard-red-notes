@@ -1,10 +1,11 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { ContentType, isNote, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
-import { addToast, dismissToast, ToastType, type ToastAction } from '@standardnotes/toast'
+import { dismissToast, ToastType, type ToastAction } from '@standardnotes/toast'
 import { useEffect } from 'react'
 import { canMergeConflict } from '@/Components/Preferences/Panes/Conflicts/useConflicts'
 import { getPhraseChoices } from '@/Components/Preferences/Panes/Conflicts/mergeText'
 import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import {
   conflictCopyOriginsFromEmission,
   recordConflictCopyOrigins,
@@ -60,7 +61,7 @@ export const conflictToastActions = (
 ]
 
 /**
- * Whether a streamed note should raise a warning, and what it should say.
+ * The warning for a streamed note, resolved in the language active when displayed.
  *
  * A missing original is deliberately NOT a reason to stay quiet. It means the copy is
  * the only surviving version of the user's content, so the warning matters more, not
@@ -70,12 +71,12 @@ export const conflictWarningForNote = (
   note: { uuid: string; conflictOf?: string },
   originalExists: boolean,
   alreadyWarned: boolean,
-): ConflictWarning | undefined => {
+): (() => ConflictWarning) | undefined => {
   if (!note.conflictOf || alreadyWarned) {
     return undefined
   }
 
-  return describeConflictWarning(originalExists)
+  return () => describeConflictWarning(originalExists)
 }
 
 /**
@@ -147,17 +148,20 @@ export const useConflictWarnings = (application: WebApplication): void => {
           canMergeConflict({ id: note.uuid, original, conflictedCopy: note }) &&
           getPhraseChoices(`${original.title}\n${original.text}`, `${note.title}\n${note.text}`)
 
-        addToast({
-          type: phrasing ? ToastType.Regular : ToastType.Error,
-          title: phrasing ? i18n.t('settings:conflictWordingTitle') : warning.title,
-          message: phrasing ? i18n.t('settings:conflictWordingToast') : warning.message,
+        addLocalizedToast({ type: phrasing ? ToastType.Regular : ToastType.Error }, () => ({
+          ...(phrasing
+            ? {
+                title: i18n.t('settings:conflictWordingTitle'),
+                message: i18n.t('settings:conflictWordingToast'),
+              }
+            : warning()),
           actions: conflictToastActions(
             application,
             note.uuid,
             originalExists ? (original as SNNote) : undefined,
             phrasing ? i18n.t('settings:conflictReviewWording') : i18n.t('settings:conflictToastReview'),
           ),
-        })
+        }))
       }
     })
   }, [application])

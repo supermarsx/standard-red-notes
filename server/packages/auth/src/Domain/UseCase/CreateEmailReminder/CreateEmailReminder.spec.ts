@@ -21,7 +21,7 @@ describe('CreateEmailReminder', () => {
   it('should create a reminder from an ISO due time', async () => {
     const dueIso = '2030-01-01T10:00:00.000Z'
 
-    const result = await createUseCase().execute({ userUuid, dueAt: dueIso, message: 'Call mum' })
+    const result = await createUseCase().execute({ userUuid, dueAt: dueIso, message: 'Call mum', locale: 'pt-PT' })
 
     expect(result.isFailed()).toBe(false)
     const value = result.getValue()
@@ -31,15 +31,18 @@ describe('CreateEmailReminder', () => {
     expect(emailReminderRepository.save).toHaveBeenCalledTimes(1)
     const saved = (emailReminderRepository.save as jest.Mock).mock.calls[0][0] as EmailReminder
     expect(saved.props.userUuid).toBe(userUuid)
+    expect(saved.props.locale).toBe('pt-PT')
   })
 
   it('should accept a numeric epoch-ms due time', async () => {
     const dueMs = 1900000000000
 
-    const result = await createUseCase().execute({ userUuid, dueAt: dueMs, message: 'Ping' })
+    const result = await createUseCase().execute({ userUuid, dueAt: dueMs, message: 'Ping', locale: '__proto__' })
 
     expect(result.isFailed()).toBe(false)
     expect(result.getValue().dueAt).toBe(dueMs)
+    const saved = (emailReminderRepository.save as jest.Mock).mock.calls[0][0] as EmailReminder
+    expect(saved.props.locale).toBeUndefined()
   })
 
   it('should reject an empty message', async () => {

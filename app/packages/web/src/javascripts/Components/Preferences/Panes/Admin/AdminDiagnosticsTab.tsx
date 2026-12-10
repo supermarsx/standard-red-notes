@@ -5,10 +5,12 @@ import {
 } from '@/Assistant/assistantHistoryDiagnostics'
 import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
+import { diagnosticCheckTitleKey, diagnosticEffortKey, useDiagnosticCheckCopy } from './diagnosticCheckCopy'
+import type { RemedyEffort } from './diagnosticRemedies'
 import {
   diagnosticCheckDetail,
   diagnosticFindingTitle,
+  diagnosticOverallKeys,
   diagnosticRowValue,
   diagnosticVerdictCensus,
   diagnosticVerdictKeys,
@@ -58,6 +60,7 @@ import {
   buildWitnessBoard,
   CHECK_DEADLINE_MS,
   CHECKS,
+  checkResultCopy,
   checkRow,
   describeAppShellCheck,
   describeCheckTimeout,
@@ -284,7 +287,7 @@ const requestThrew = (): CheckFinding => ({
   state: 'fail',
   result: safeConstant('the request did not complete'),
   detail: 'The check could not complete the request.',
-  resultUi: { key: 'adminDiagProbeRequestFailed' },
+  ...checkResultCopy('adminDiagProbeRequestFailed'),
   detailUi: [{ key: 'adminDiagProbeRequestFailedDetail' }],
 })
 
@@ -333,16 +336,6 @@ const DIAGNOSTIC_SUBTABS = [
   { id: 'diag-checks', title: 'adminDiagUiChecks' },
   { id: 'diag-report', title: 'adminDiagUiReport' },
 ] as const
-
-const overallKeys = {
-  healthy: 'adminDiagUiOverallOk',
-  degraded: 'adminDiagUiOverallDegraded',
-  broken: 'adminDiagUiOverallBroken',
-  undetermined: 'adminDiagUiOverallUnknown',
-  untested: 'adminDiagUiOverallUntested',
-  'not-applicable': 'adminDiagUiOverallContext',
-  informational: 'adminDiagUiOverallContext',
-} as const satisfies Record<Verdict, DiagnosticUiKey>
 
 /**
  * The clock reading the Browser section needs, or nothing at all.
@@ -534,7 +527,6 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
   const [payload, setPayload] = useState<SyncDiagnosticsPayload | undefined>(undefined)
   const [loading, setLoading] = useState(false)
   const [loadErrorMessage, setLoadError] = useState<DiagnosticUiMessage | null>(null)
-  const loadError = loadErrorMessage ? englishDiagnosticText(loadErrorMessage.key, loadErrorMessage.values) : null
   /**
    * The read failure itself, not just its sentence. The status is in hand right
    * here at the call site, and the diagnosis needs it: 401, 403 and 404 exclude
@@ -872,7 +864,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         setPayload(undefined)
         setClock(undefined)
         setReadFailure({})
-        setLoadError({ key: 'adminDiagUiEndpointTimeout', values: { seconds: String(PANE_READ_DEADLINE_MS / 1000) } })
+        setLoadError({ key: 'adminDiagUiEndpointTimeout', values: { seconds: PANE_READ_DEADLINE_MS / 1000 } })
         return
       }
       if (!response.ok) {
@@ -1465,7 +1457,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               state: 'fail',
               result: answeredStatus(response.status),
               detail: `The capability descriptor answered ${response.status}.`,
-              resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(response.status) } },
+              ...checkResultCopy('adminDiagProbeHttpResponse', { status: safeCount(response.status) }),
               detailUi: [{ key: 'adminDiagProbeCapabilitiesHttp', values: { status: String(response.status) } }],
             }
           }
@@ -1477,7 +1469,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               result: safeConstant('reachable, and advertises nothing'),
               detail:
                 'Reachable, but advertises an EMPTY capability list — the client will not attempt a socket at all.',
-              resultUi: { key: 'adminDiagProbeCapabilitiesEmpty' },
+              ...checkResultCopy('adminDiagProbeCapabilitiesEmpty'),
               detailUi: [{ key: 'adminDiagProbeCapabilitiesEmptyDetail' }],
             }
           }
@@ -1492,7 +1484,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               advertised === 1 ? safeConstant('capability entry') : safeConstant('capability entries'),
             ),
             detail: `The server advertises ${advertised} ${noun}.`,
-            resultUi: { key: 'adminDiagProbeCapabilitiesCount', values: { total: String(advertised) } },
+            ...checkResultCopy('adminDiagProbeCapabilitiesCount', { total: safeCount(advertised) }),
             detailUi: [{ key: 'adminDiagProbeCapabilitiesListed' }],
           }
         } catch {
@@ -1513,7 +1505,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               state: 'pass',
               result: safeConstant('issued; never redeemed, and it expires on its own'),
               detail: 'A short-lived single-use ticket was issued. It is not redeemed, and expires on its own.',
-              resultUi: { key: 'adminDiagProbeTicketIssued' },
+              ...checkResultCopy('adminDiagProbeTicketIssued'),
               detailUi: [{ key: 'adminDiagProbeTicketIssuedDetail' }],
             }
           }
@@ -1523,7 +1515,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
               result: safeConstant('refused: SYNC_DISABLED'),
               detail:
                 'Refused with SYNC_DISABLED — the sync lane was not composed at boot. The unmet boot conditions in this section say why.',
-              resultUi: { key: 'adminDiagProbeTicketDisabled' },
+              ...checkResultCopy('adminDiagProbeTicketDisabled'),
               detailUi: [{ key: 'adminDiagProbeTicketDisabledDetail' }],
             }
           }
@@ -1532,7 +1524,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             state: 'fail',
             result: safeTokens(safeConstant('refused with HTTP'), safeCount(response.status)),
             detail: `The ticket request was refused with ${response.status}.`,
-            resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(response.status) } },
+            ...checkResultCopy('adminDiagCheckResultTicketRefused', { status: safeCount(response.status) }),
             detailUi: [{ key: 'adminDiagProbeTicketHttp', values: { status: String(response.status) } }],
           }
         } catch {
@@ -1856,19 +1848,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           version: admittedWord(admitToken(marker.version, VERSION_TOKEN)),
         })
   }, [deployment, ui])
-  /**
-   * The server's capture instant, through the report's own rule. An admitted
-   * instant is printed as admitted; the rule's two refusals are worded here, so
-   * the pane speaks the interface language while the report stays in English.
-   */
-  const capturedLabel = useMemo(() => {
-    const capturedAt = payload?.capturedAt
-    const admitted = describeCaptureInstant(capturedAt)
-    if (capturedAt !== undefined && admitted === capturedAt) {
-      return admitted
-    }
-    return ui(capturedAt === undefined ? 'adminDiagValueNotReported' : 'adminDiagValueWithheld')
-  }, [payload, ui])
+  const capturedLabel = describeCaptureInstant(payload?.capturedAt, ui)
   const verdict = useMemo(() => describeTransport(transport, ui), [transport, ui])
   const diagnosis = useMemo(() => diagnose(payload, transport, readFailure, ui), [payload, transport, readFailure, ui])
 
@@ -2168,6 +2148,13 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
     [websocketModel, environmentModel, backendModel, accountModel, browserModel],
   )
 
+  const reportCopy = locale && !/^en(?:-|$)/i.test(locale) ? ui : undefined
+  const reportLocale = reportCopy ? locale : undefined
+  const loadError = loadErrorMessage
+    ? (reportCopy ?? englishDiagnosticText)(loadErrorMessage.key, loadErrorMessage.values)
+    : null
+  const reportEffort = useCallback((effort: RemedyEffort) => t(diagnosticEffortKey(effort)), [t])
+  const reportCheckTitle = useCallback((id: CheckId) => t(diagnosticCheckTitleKey(id)), [t])
   const report = useMemo(
     () =>
       buildDiagnosticsReport({
@@ -2178,8 +2165,24 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         loadError,
         readFailure,
         sections,
+        copy: reportCopy,
+        locale: reportLocale,
+        effortLabel: reportEffort,
+        checkTitle: reportCheckTitle,
       }),
-    [payload, transport, deployment, readings, loadError, readFailure, sections],
+    [
+      payload,
+      transport,
+      deployment,
+      readings,
+      loadError,
+      readFailure,
+      sections,
+      reportCopy,
+      reportLocale,
+      reportEffort,
+      reportCheckTitle,
+    ],
   )
 
   /**
@@ -2200,8 +2203,22 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         loadError,
         readFailure,
         sections,
+        copy: reportCopy,
+        locale: reportLocale,
+        effortLabel: reportEffort,
       }),
-    [payload, transport, deployment, readings, loadError, readFailure, sections],
+    [
+      payload,
+      transport,
+      deployment,
+      readings,
+      loadError,
+      readFailure,
+      sections,
+      reportCopy,
+      reportLocale,
+      reportEffort,
+    ],
   )
 
   const copy = useCallback((text: string, which: 'report' | 'summary') => {
@@ -2264,7 +2281,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             the sentence is copy, the verdict is the fact. */}
         <div className="mt-3 flex flex-wrap items-center gap-3" data-diagnostics-headline={overall}>
           <StatusChip verdict={overall} label={ui(diagnosticVerdictKeys[overall])} large />
-          <span className="text-base font-semibold">{ui(overallKeys[overall])}</span>
+          <span className="text-base font-semibold">{ui(diagnosticOverallKeys[overall])}</span>
         </div>
         <Text className="mt-2">{ui('adminDiagUiCoverage')}</Text>
 
@@ -2279,7 +2296,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           </Button>
           {loading && <Spinner className="h-4 w-4" />}
           <span className="text-passive-0 text-sm" data-diagnostics-check-summary="true">
-            {summarizeChecks(readings)}
+            {summarizeChecks(readings, ui, locale)}
           </span>
         </div>
         {progress !== null && (
@@ -2501,7 +2518,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         <PreferencesSegment>
           <Subtitle>{ui('adminDiagUiChecks')}</Subtitle>
           <Text>{ui('adminDiagUiChecksHelp')}</Text>
-          <Text className="mt-2">{summarizeChecks(readings)}</Text>
+          <Text className="mt-2">{summarizeChecks(readings, ui, locale)}</Text>
           <div className="mt-3">
             <Button primary onClick={() => void runAllChecks()} disabled={busy}>
               {progress === null
@@ -2554,7 +2571,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                       </Button>
                     )}
                   </div>
-                  <div className="mt-1 font-mono text-sm">{diagnosticRowValue(row, ui)}</div>
+                  <div className="mt-1 font-mono text-sm">{diagnosticRowValue(row, ui, row.check?.valueUi)}</div>
                   {reading.outcome !== undefined && (
                     <div className="text-passive-0 mt-1 text-sm">
                       {diagnosticCheckDetail(reading.outcome.detail, reading.outcome.detailUi, ui)}

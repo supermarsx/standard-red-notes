@@ -14,13 +14,23 @@
 
 import { PrefKey } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { AssistantCompletionError, assistantProviderFailure } from './AssistantCompletionError'
+import { assistantHttpErrorDescription, assistantNetworkErrorKey } from './AssistantHttpError'
 
 export type TtsBackend = 'model' | 'web-speech'
 
 export type TtsState = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error'
 export type TtsIssue = {
-  key: 'narrationPlaybackFailed' | 'narrationModelFallback' | 'narrationDeviceUnsupported' | 'narrationSynthesisFailed'
-  detail?: string
+  key:
+    | 'narrationPlaybackFailed'
+    | 'narrationModelFallback'
+    | 'narrationDeviceUnsupported'
+    | 'narrationSynthesisFailed'
+    | 'narrationPlaybackBlocked'
+    | 'narrationVoiceUnavailable'
+    | 'narrationAudioOutputUnavailable'
+    | 'narrationVoiceNetworkError'
+  providerError?: AssistantCompletionError
 }
 
 export interface TtsAvailability {
@@ -168,18 +178,13 @@ async function fetchModelSpeech(
     headers,
     signal,
     body: JSON.stringify(body),
+  }).catch((error: unknown) => {
+    throw new AssistantCompletionError(assistantProviderFailure(assistantNetworkErrorKey(error, 'direct', signal)))
   })
 
   if (!response.ok) {
-    let detail = ''
-    try {
-      detail = await response.text()
-    } catch {
-      /* ignore */
-    }
-    throw new Error(
-      `speech endpoint: ${response.status} ${response.statusText}${detail ? ` — ${detail.slice(0, 300)}` : ''}`,
-    )
+    const describe = await assistantHttpErrorDescription(response, 'direct')
+    throw new AssistantCompletionError(assistantProviderFailure(describe))
   }
 
   return response.blob()
@@ -260,8 +265,10 @@ function playWithModel(application: WebApplication, options: TtsPlayOptions, ava
       }
       void audio.play().catch((error) => {
         options.onError?.({
-          key: 'narrationPlaybackFailed',
-          detail: error instanceof Error ? error.message : String(error),
+          key:
+            error instanceof DOMException && error.name === 'NotAllowedError'
+              ? 'narrationPlaybackBlocked'
+              : 'narrationPlaybackFailed',
         })
         options.onState?.('error')
       })
@@ -270,11 +277,12 @@ function playWithModel(application: WebApplication, options: TtsPlayOptions, ava
       if (stopped) {
         return
       }
+      const providerError = error instanceof AssistantCompletionError ? error : undefined
       // Model TTS failed — fall back to Web Speech so the user still hears something.
       if (availability.webSpeechAvailable) {
         options.onError?.({
           key: 'narrationModelFallback',
-          detail: error instanceof Error ? error.message : String(error),
+          providerError,
         })
         const fallback = playWithWebSpeech(options)
         // Re-bind the handle's controls to the fallback.
@@ -287,7 +295,7 @@ function playWithModel(application: WebApplication, options: TtsPlayOptions, ava
       } else {
         options.onError?.({
           key: 'narrationPlaybackFailed',
-          detail: error instanceof Error ? error.message : String(error),
+          providerError,
         })
         options.onState?.('error')
       }
@@ -377,6 +385,15 @@ export function splitIntoSpeechChunks(text: string, maxLength = 160): string[] {
   return chunks
 }
 
+const browserVoiceErrors: Partial<Record<SpeechSynthesisErrorCode, TtsIssue['key']>> = {
+  'audio-busy': 'narrationAudioOutputUnavailable',
+  'audio-hardware': 'narrationAudioOutputUnavailable',
+  'language-unavailable': 'narrationVoiceUnavailable',
+  'voice-unavailable': 'narrationVoiceUnavailable',
+  network: 'narrationVoiceNetworkError',
+  'not-allowed': 'narrationPlaybackBlocked',
+}
+
 function playWithWebSpeech(options: TtsPlayOptions): TtsHandle {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     options.onError?.({ key: 'narrationDeviceUnsupported' })
@@ -455,7 +472,7 @@ function playWithWebSpeech(options: TtsPlayOptions): TtsHandle {
         return
       }
       stopKeepAlive()
-      options.onError?.({ key: 'narrationSynthesisFailed', detail: event.error })
+      options.onError?.({ key: browserVoiceErrors[event.error] ?? 'narrationSynthesisFailed' })
       options.onState?.('error')
     }
     synth.speak(utterance)

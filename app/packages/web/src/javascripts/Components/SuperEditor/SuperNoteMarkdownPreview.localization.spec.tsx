@@ -2,7 +2,7 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NativeFeatureIdentifier, NoteType, type SNNote } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
 import { HeadlessSuperConverter } from './Tools/HeadlessSuperConverter'
@@ -34,10 +34,7 @@ jest.mock('./Plugins/MarkdownPreviewPlugin/MarkdownPreviewPlugin', () => ({
 }))
 jest.mock('./Tools/HeadlessSuperConverter', () => ({ HeadlessSuperConverter: jest.fn() }))
 jest.mock('../NoteView/Controller/NoteViewController', () => ({ NoteViewController: jest.fn() }))
-jest.mock('@standardnotes/toast', () => ({
-  ToastType: { Error: 'error', Success: 'success' },
-  addToast: jest.fn(),
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -75,6 +72,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
+  toastStore.set([])
   await changeLanguage('en-US')
 })
 
@@ -108,7 +106,9 @@ it('preserves the open Markdown preview and updates clipboard feedback in the la
     expect(copy.disabled).toBe(true)
     await act(async () => write.resolve())
     expect(copy.textContent).toBe('Copied')
-    expect(addToast).toHaveBeenLastCalledWith({ type: ToastType.Success, message: 'Copied to clipboard' })
+    expect(toastStore.get()).toEqual([
+      expect.objectContaining({ type: ToastType.Success, message: 'Copied to clipboard' }),
+    ])
     expect(writeText).toHaveBeenCalledTimes(1)
     expect(container.querySelector('[data-preview-editor]')).toBe(editor)
   } finally {

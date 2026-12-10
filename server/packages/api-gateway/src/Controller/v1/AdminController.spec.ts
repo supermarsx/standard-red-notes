@@ -743,6 +743,23 @@ describe('AdminController server-status', () => {
       )
     })
 
+    it('serves the requested install description and language with the same app identity', async () => {
+      const controller = settingsController()
+      const response = responseWith([])
+      await controller.getBrandingManifest({ query: { locale: 'ar' } } as unknown as Request, response)
+      expect(response.setHeader).toHaveBeenLastCalledWith('Content-Language', 'ar')
+      expect(jsonMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          id: '/',
+          lang: 'ar',
+          dir: 'rtl',
+          description: 'تطبيق ملاحظات مشفّر مصمّم أساسًا للاستضافة الذاتية للملاحظات والمستندات والملفات الخاصة.',
+        }),
+      )
+      await controller.getBrandingManifest({ query: { locale: 'constructor' } } as unknown as Request, response)
+      expect(response.setHeader).toHaveBeenLastCalledWith('Content-Language', 'en-US')
+    })
+
     it('denies branding changes without the admin role', async () => {
       await settingsController().setBranding(
         { body: { name: 'Denied' } } as Request,

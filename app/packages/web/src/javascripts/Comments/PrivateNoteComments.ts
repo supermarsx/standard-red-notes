@@ -1,4 +1,3 @@
-import noteComments from '@/Internationalization/Resources/en/noteComments'
 import { NoteCommentError } from '@/Comments/NoteCommentError'
 import { ContentType, PrefKey, SNNote, SNUserPrefs, DecryptedItemInterface, ItemContent } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -262,8 +261,8 @@ async function compactPrivateComments(application: WebApplication, owner: string
   }
 }
 
-const readErrors = new WeakMap<WebApplication, string>()
-export const privateCommentsReadError = (application: WebApplication): string | undefined => readErrors.get(application)
+const readErrors = new WeakMap<WebApplication, 'commentErrorRead'>()
+export const privateCommentsReadError = (application: WebApplication) => readErrors.get(application)
 
 export function readPrivateNoteComments(application: WebApplication, noteUuid: string): NoteComment[] {
   const owner = application.sessions.getUser()?.uuid
@@ -275,7 +274,7 @@ export function readPrivateNoteComments(application: WebApplication, noteUuid: s
   try {
     return readCatalog(application, owner).projection.notes.get(noteUuid) ?? []
   } catch {
-    readErrors.set(application, noteComments.commentErrorRead)
+    readErrors.set(application, 'commentErrorRead')
     return []
   }
 }

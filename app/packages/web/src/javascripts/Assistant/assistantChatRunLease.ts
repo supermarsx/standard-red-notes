@@ -1,5 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { getAssistantCopy } from './assistantCopy'
+import { AssistantChatSendError } from './assistantChatFailureCopy'
 export type AssistantChatRunProof = { chatId: string; requestId: string; leaseId: string; fence: number }
 export type AssistantChatRunGuard = {
   proof: AssistantChatRunProof
@@ -35,7 +36,7 @@ export async function acquireAssistantChatRun(
     !Number.isFinite(data.expiresAt) ||
     data.expiresAt <= Date.now()
   ) {
-    throw new Error(getAssistantCopy(data.acquired === false ? 'assistantSendChatBusy' : 'assistantSendLeaseFailed'))
+    throw new AssistantChatSendError(data.acquired === false ? 'assistantSendChatBusy' : 'assistantSendLeaseFailed')
   }
   const proof: AssistantChatRunProof = { chatId, requestId, leaseId: data.leaseId, fence: data.fence! }
   let expiresAt = data.expiresAt,

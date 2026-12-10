@@ -34,17 +34,21 @@ Object.defineProperty(window, 'matchMedia', {
 })
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: () => undefined,
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
 }))
 
 import { VaultModalMembers } from './VaultModalMembers'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { refreshEditorBehavior } from '@/View/editorBehavior'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
-beforeAll(() => initializeI18n().changeLanguage('en'))
+beforeAll(() => {
+  initializeI18n()
+  localizeAlertActions()
+  return changeLanguage('en-US')
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -75,7 +79,6 @@ type ApplicationOverrides = {
   isCurrentUserSharedVaultOwner?: boolean
   removeUserFromSharedVault?: jest.Mock
   changeMemberPermission?: jest.Mock
-  alert?: jest.Mock
   /**
    * Which member the vault OWNER is. Defaults to the signed-in user, as it always did.
    * Overriding it is what lets a test separate "this is my own row" from "this is the
@@ -95,7 +98,6 @@ const makeApplication = (
     addNativeMobileEventListener: () => () => undefined,
     isNativeMobileWeb: () => false,
     sessions: { getUser: () => ({ uuid: OWN_UUID }) },
-    alerts: { alert: overrides.alert ?? jest.fn() },
     contacts: {
       findContactForServerUser: (user: SharedVaultUserServerHash) => contactsByUserUuid[user.user_uuid],
     },
@@ -109,6 +111,7 @@ const makeApplication = (
 
 let container: HTMLElement
 let root: Root
+const dialog = () => document.querySelector('.sk-modal')
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -118,6 +121,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
+    dialog()?.querySelector<HTMLButtonElement>('#button-0')?.click()
     root.unmount()
   })
   container.remove()
@@ -168,9 +172,18 @@ describe('VaultModalMembers survivor warning', () => {
     })
     await render(application, members, { vault: missingSurvivorVault })
     expect(container.textContent).toContain('No designated survivor')
-    application.serverGetJsonRequest.mockResolvedValue({ ok: true, data: { showMissingSurvivorAlert: false } })
-    await act(() => refreshEditorBehavior(application, true))
-    expect(container.textContent).not.toContain('No designated survivor')
+    try {
+      await act(() => changeLanguage('zh-CN'))
+      expect(container.textContent).toContain('所有者的账户被删除时，未指定继任者的保险库也会被删除。')
+      expect(container.textContent).toContain('请指定一位继任者来接管保险库的所有权。')
+      expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toContain('指定继任者')
+
+      application.serverGetJsonRequest.mockResolvedValue({ ok: true, data: { showMissingSurvivorAlert: false } })
+      await act(() => refreshEditorBehavior(application, true))
+      expect(container.textContent).not.toContain('所有者的账户被删除时')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 
@@ -205,6 +218,18 @@ describe('VaultModalMembers separates unresolvable from untrusted', () => {
     expect(container.textContent).not.toContain('Untrusted')
     // The uuid is all we have for a stranger, so it stays — only the user's OWN uuid is suppressed.
     expect(container.textContent).toContain(OTHER_UUID)
+    try {
+      await act(() => changeLanguage('ko'))
+      expect(container.textContent).toContain('보관함 구성원')
+      expect(container.textContent).toContain('연락처에 없음')
+      expect(container.textContent).toContain('읽기 전용')
+      expect(container.textContent).not.toContain('신뢰할 수 없음')
+      expect(container.querySelector('[title^="이 구성원이"]')?.getAttribute('title')).toContain(
+        '이 기기에서 키를 확인할 수 없습니다.',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('(d) names the signed-in user as You once their own contact resolves', async () => {
@@ -281,10 +306,9 @@ describe('VaultModalMembers offers removal only to the vault owner', () => {
 
   it('(i) surfaces a thrown removal instead of swallowing it, and still refreshes the list', async () => {
     const removeUserFromSharedVault = jest.fn().mockRejectedValue(new Error('Cannot remove user from locked vault'))
-    const alert = jest.fn()
     const application = makeApplication(
       { [OTHER_UUID]: { uuid: 'contact-other', name: 'Chico' } },
-      { isCurrentUserSharedVaultOwner: true, removeUserFromSharedVault, alert },
+      { isCurrentUserSharedVaultOwner: true, removeUserFromSharedVault },
     )
 
     const onChange = jest.fn()
@@ -316,18 +340,18 @@ describe('VaultModalMembers offers removal only to the vault owner', () => {
     })
 
     expect(removeUserFromSharedVault).toHaveBeenCalledTimes(1)
-    expect(alert).toHaveBeenCalledWith('Cannot remove user from locked vault')
+    expect(dialog()?.textContent).toContain('Cannot remove user from locked vault')
     expect(onChange).toHaveBeenCalledTimes(1)
   })
 
   it('(j) surfaces a failed removal Result without throwing', async () => {
-    const removeUserFromSharedVault = jest
-      .fn()
-      .mockResolvedValue({ isFailed: () => true, getError: () => 'Only owner can remove other users' })
-    const alert = jest.fn()
+    const removeUserFromSharedVault = jest.fn().mockResolvedValue({
+      isFailed: () => true,
+      getError: () => 'Only owner can remove other users from shared vault',
+    })
     const application = makeApplication(
       { [OTHER_UUID]: { uuid: 'contact-other', name: 'Chico' } },
-      { isCurrentUserSharedVaultOwner: true, removeUserFromSharedVault, alert },
+      { isCurrentUserSharedVaultOwner: true, removeUserFromSharedVault },
     )
 
     await render(application, [member(OTHER_UUID, 'write')])
@@ -341,7 +365,7 @@ describe('VaultModalMembers offers removal only to the vault owner', () => {
       removeButton?.click()
     })
 
-    expect(alert).toHaveBeenCalledWith('Only owner can remove other users')
+    expect(dialog()?.textContent).toContain('Only the vault owner can remove other members.')
   })
 })
 /**
@@ -499,32 +523,30 @@ describe('VaultModalMembers permission control', () => {
       isFailed: () => true,
       getError: () => 'Only the owner can grant admin permission in a shared vault',
     })
-    const alert = jest.fn()
     const application = makeApplication(
       { [OTHER_UUID]: { uuid: 'contact-other', name: 'Chico' } },
-      { changeMemberPermission, alert, isCurrentUserSharedVaultOwner: true },
+      { changeMemberPermission, isCurrentUserSharedVaultOwner: true },
     )
 
     await render(application, [member(OTHER_UUID, 'read')])
 
     await change(permissionSelect(OTHER_UUID) as HTMLSelectElement, 'admin')
 
-    expect(alert).toHaveBeenCalledWith('Only the owner can grant admin permission in a shared vault')
+    expect(dialog()?.textContent).toContain('Only the owner can grant admin permission in a shared vault')
   })
 
   it('(r) surfaces a thrown change rather than leaving the row stuck disabled', async () => {
     const changeMemberPermission = jest.fn().mockRejectedValue(new Error('Cannot change permission in locked vault'))
-    const alert = jest.fn()
     const application = makeApplication(
       { [OTHER_UUID]: { uuid: 'contact-other', name: 'Chico' } },
-      { changeMemberPermission, alert },
+      { changeMemberPermission },
     )
 
     await render(application, [member(OTHER_UUID, 'read')])
 
     await change(permissionSelect(OTHER_UUID) as HTMLSelectElement, 'write')
 
-    expect(alert).toHaveBeenCalledWith('Cannot change permission in locked vault')
+    expect(dialog()?.textContent).toContain('Cannot change permission in locked vault')
     // The control must come back: a row left disabled by a thrown call is unrecoverable
     // without reopening the modal.
     expect(permissionSelect(OTHER_UUID)?.disabled).toBe(false)
@@ -552,11 +574,10 @@ describe('VaultModalMembers permission control', () => {
           finishChange = resolve
         }),
     )
-    const alert = jest.fn()
     const onChange = jest.fn()
     const application = makeApplication(
       { [OTHER_UUID]: { uuid: 'contact-other', name: 'Chico' } },
-      { changeMemberPermission, alert, isCurrentUserSharedVaultOwner: false },
+      { changeMemberPermission, isCurrentUserSharedVaultOwner: false },
     )
     await render(application, [member(OTHER_UUID, 'read')], { onChange })
     const select = permissionSelect(OTHER_UUID)!
@@ -580,7 +601,11 @@ describe('VaultModalMembers permission control', () => {
           getError: () => 'Cannot change permission in locked vault',
         }),
       )
-      expect(alert).toHaveBeenCalledWith('Não é possível alterar permissões num cofre bloqueado')
+      const notice = dialog()
+      expect(notice?.textContent).toContain('Não é possível alterar permissões num cofre bloqueado')
+      await act(() => changeLanguage('en-US'))
+      expect(dialog()).toBe(notice)
+      expect(notice?.textContent).toContain('Cannot change permission in locked vault')
       expect(select.disabled).toBe(false)
       expect(onChange).toHaveBeenCalledTimes(1)
     } finally {

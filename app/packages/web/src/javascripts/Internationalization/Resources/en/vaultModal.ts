@@ -18,6 +18,7 @@ const vaultModal = {
   vaultModalPermissionGrantAdmin: 'Only the owner can grant admin permission in a shared vault',
   vaultModalPermissionLocked: 'Cannot change permission in locked vault',
   vaultModalPermissionOwner: 'The vault owner’s permissions cannot be changed.',
+  vaultModalPermissionFailed: 'Could not change this member’s permissions.',
   vaultModalPermissionSelf: 'You cannot change your own permissions in a shared vault.',
   vaultModalRemoveLocked: 'Cannot remove user from locked vault',
   vaultModalRemoveOwner: 'The owner cannot be removed from the shared vault.',
@@ -35,6 +36,10 @@ const vaultModal = {
     'Your vault key is encrypted and synced to your account. It is automatically available on your other devices.',
   vaultModalStorageTitle: 'Vault key storage',
   vaultModalVaultMissing: 'Could not find the shared vault.',
+  vaultMoveBlockedTitle: 'Cannot move item to vault',
+  vaultMoveLinkedItems: 'Move the linked items to this vault before moving this item.',
+  vaultMoveSubtags:
+    'Some subtags are in other vaults. Move them to this vault or remove them from their current vaults first.',
 }
 
 export default vaultModal

@@ -25,7 +25,7 @@ const subscriptionStatusKeys = {
 export function subscriptionStatusTranslationKey(reason: string) {
   return Object.hasOwn(subscriptionStatusKeys, reason)
     ? subscriptionStatusKeys[reason as keyof typeof subscriptionStatusKeys]
-    : undefined
+    : 'assistantPairUnavailable'
 }
 
 export function isValidAssistantSubscriptionId(value: string): boolean {

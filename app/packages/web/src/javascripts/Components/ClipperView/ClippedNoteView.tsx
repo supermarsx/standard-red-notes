@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import { useApplication } from '../ApplicationProvider'
 import Icon from '../Icon/Icon'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -68,8 +69,8 @@ const ClippedNoteView = ({
   const discardNote = useCallback(async () => {
     if (
       await confirmDialog({
-        text: t('clipperDiscardConfirm'),
-        confirmButtonText: t('clipperDiscard'),
+        text: () => i18n.t('notes:clipperDiscardConfirm'),
+        confirmButtonText: () => i18n.t('notes:clipperDiscard'),
         confirmButtonStyle: 'danger',
       })
     ) {
@@ -86,7 +87,7 @@ const ClippedNoteView = ({
         .catch(console.error)
         .finally(() => setIsDiscarding(false))
     }
-  }, [application.mutator, application.sync, clearClip, isFirefoxPopup, note, t])
+  }, [application.mutator, application.sync, clearClip, isFirefoxPopup, note])
 
   return (
     <div className="">

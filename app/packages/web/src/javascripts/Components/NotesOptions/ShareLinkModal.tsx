@@ -2,15 +2,17 @@ import { useCallback, useId, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { Trans, useTranslation } from 'react-i18next'
 import { NoteType, SNNote, isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
+import { DEFAULT_LOCALE } from '@/Internationalization/Locales'
 import { fallbackCopyTextToClipboard } from '@/Utils/copyTextToClipboard'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import { encryptShare, SharedNotePayload } from '../SharedView/shareCrypto'
 import { createApplicationShareAssetSource, inlineShareAssets, ShareAssetOmission } from '../SharedView/shareAssets'
-import { SHARE_ATTACHMENT_MESSAGES } from '../SharedView/sharedAttachmentCopy'
+import { SHARE_ATTACHMENT_MESSAGES, sharedAttachmentPlaceholder } from '../SharedView/sharedAttachmentCopy'
 
 type Props = {
   application: WebApplication
@@ -90,7 +92,14 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
       // valet-token mint answer 401 without one) and its key was never in the
       // envelope. Inline the images HERE, while the owner still holds both, and
       // leave a visible placeholder for anything that could not come along.
-      const assets = await inlineShareAssets(note.text, createApplicationShareAssetSource(application))
+      const language = i18n.resolvedLanguage ?? i18n.language ?? DEFAULT_LOCALE
+      const shareCopy = i18n.getFixedT(language, 'sharing')
+      const assets = await inlineShareAssets(
+        note.text,
+        createApplicationShareAssetSource(application),
+        ({ name, reason }, sizeBytes) =>
+          sharedAttachmentPlaceholder({ fileName: name, reason, sizeBytes }, language, shareCopy).text,
+      )
       setAssetReport({ inlined: assets.inlined, omitted: assets.omitted })
 
       // Say WHICH kind of note this is. Without it the reader's viewer has only
@@ -131,13 +140,13 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
       if (isErrorResponse(response)) {
         const data = response.data as { error?: { message?: string } } | undefined
         const key = createErrorKey(response.status, data?.error?.message)
-        addToast({ type: ToastType.Error, message: i18n.t(`sharing:${key}`) })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`sharing:${key}`) }))
         return
       }
 
       const shareId = (response as { data?: { shareId?: string } }).data?.shareId
       if (!shareId) {
-        addToast({ type: ToastType.Error, message: i18n.t('sharing:shareLinkMissingResponse') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('sharing:shareLinkMissingResponse') }))
         return
       }
 
@@ -147,14 +156,12 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
 
       const didCopy = await copyShareLink(link)
       setCopied(didCopy)
-      addToast(
-        didCopy
-          ? { type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') }
-          : { type: ToastType.Regular, message: i18n.t('sharing:shareLinkManualCopy') },
-      )
+      addLocalizedToast({ type: didCopy ? ToastType.Success : ToastType.Regular }, () => ({
+        message: i18n.t(didCopy ? 'sharing:copiedToClipboard' : 'sharing:shareLinkManualCopy'),
+      }))
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: i18n.t('sharing:shareLinkCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('sharing:shareLinkCreateFailed') }))
     } finally {
       setSubmitting(false)
     }
@@ -287,11 +294,9 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
               onClick={() => {
                 void copyShareLink(createdLink).then((didCopy) => {
                   setCopied(didCopy)
-                  addToast(
-                    didCopy
-                      ? { type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') }
-                      : { type: ToastType.Error, message: i18n.t('sharing:shareLinkManualCopy') },
-                  )
+                  addLocalizedToast({ type: didCopy ? ToastType.Success : ToastType.Error }, () => ({
+                    message: i18n.t(didCopy ? 'sharing:copiedToClipboard' : 'sharing:shareLinkManualCopy'),
+                  }))
                 })
               }}
             >

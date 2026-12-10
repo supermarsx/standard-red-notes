@@ -3,6 +3,7 @@ import { MapperInterface } from '@standardnotes/domain-core'
 
 import { EmailReminder } from '../Domain/EmailReminder/EmailReminder'
 import { CreateEmailReminder } from '../Domain/UseCase/CreateEmailReminder/CreateEmailReminder'
+import type { CreateEmailReminderDTO } from '../Domain/UseCase/CreateEmailReminder/CreateEmailReminderDTO'
 import { ListEmailReminders } from '../Domain/UseCase/ListEmailReminders/ListEmailReminders'
 import { DeleteEmailReminder } from '../Domain/UseCase/DeleteEmailReminder/DeleteEmailReminder'
 import { EmailReminderHttpProjection } from '../Infra/Http/Projection/EmailReminderHttpProjection'
@@ -44,12 +45,8 @@ export class EmailRemindersController {
     }
   }
 
-  async create(params: { userUuid: string; dueAt: number | string; message: string }): Promise<HttpResponse> {
-    const result = await this.createEmailReminder.execute({
-      userUuid: params.userUuid,
-      dueAt: params.dueAt,
-      message: params.message,
-    })
+  async create(params: CreateEmailReminderDTO): Promise<HttpResponse> {
+    const result = await this.createEmailReminder.execute(params)
 
     if (result.isFailed()) {
       return {

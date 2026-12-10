@@ -1,4 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   createEmailReminder,
   deleteEmailReminder,
@@ -115,17 +116,24 @@ describe('setEmailRemindersOptIn', () => {
 })
 
 describe('createEmailReminder', () => {
-  it('returns the created reminder uuid on success', async () => {
+  it('sends the interface language and returns the created reminder uuid', async () => {
     const app = makeApplication({
       legacyApi: {
         createEmailReminder: jest.fn().mockResolvedValue(okResponse({ emailReminder: { uuid: 'abc' } })),
       },
     })
-    await expect(createEmailReminder(app, '2026-06-20T13:00:00.000Z', 'msg')).resolves.toBe('abc')
-    expect(app.legacyApi.createEmailReminder).toHaveBeenCalledWith({
-      dueAt: '2026-06-20T13:00:00.000Z',
-      message: 'msg',
-    })
+    initializeI18n()
+    try {
+      await changeLanguage('fr')
+      await expect(createEmailReminder(app, '2026-06-20T13:00:00.000Z', 'msg')).resolves.toBe('abc')
+      expect(app.legacyApi.createEmailReminder).toHaveBeenCalledWith({
+        dueAt: '2026-06-20T13:00:00.000Z',
+        message: 'msg',
+        locale: 'fr',
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('returns null when the payload lacks a uuid', async () => {

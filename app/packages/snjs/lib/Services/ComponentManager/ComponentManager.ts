@@ -544,13 +544,7 @@ export class ComponentManager
   }
 
   async showEditorChangeAlert(): Promise<boolean> {
-    const shouldChangeEditor = await this.alerts.confirm(
-      'Doing so might result in minor formatting changes.',
-      "Are you sure you want to change this note's type?",
-      'Yes, change it',
-    )
-
-    return shouldChangeEditor
+    return this.alerts.confirmEditorChange()
   }
 
   async setComponentPreferences(

@@ -56,6 +56,11 @@ it('keeps the active category and filters by localized command names after a liv
   })
   expect(container.querySelector('[aria-label="Alterar atalho de Negrito"]')).not.toBeNull()
   expect(container.querySelector('[aria-label="Alterar atalho de Itálico"]')).toBeNull()
+  await act(async () => {
+    setSearch.call(search, 'itálico'.normalize('NFD'))
+    search.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(container.querySelector('[aria-label="Alterar atalho de Itálico"]')).not.toBeNull()
 })
 
 it('translates an import conflict on language changes and leaves saved shortcuts intact', async () => {

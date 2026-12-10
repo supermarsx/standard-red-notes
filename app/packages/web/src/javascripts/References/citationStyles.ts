@@ -1,29 +1,43 @@
+type CitationStyleVariant =
+  | 'annotated'
+  | 'authorDate'
+  | 'notesBibliography'
+  | 'notes'
+  | 'citationSequence'
+  | 'citationName'
+  | 'nameYear'
+  | 'numeric'
+
+function style<Id extends string>(id: Id, name: string, edition?: number, variant?: CitationStyleVariant) {
+  return { id, name, edition, variant }
+}
+
 export const citationStyles = [
-  { id: 'apa', label: 'APA 7th edition' },
-  { id: 'apa-6th-edition', label: 'APA 6th edition' },
-  { id: 'apa-annotated-bibliography', label: 'APA 7th · annotated bibliography' },
-  { id: 'modern-language-association', label: 'MLA 9th edition' },
-  { id: 'modern-language-association-annotated-bibliography', label: 'MLA 9th · annotated bibliography' },
-  { id: 'chicago-author-date', label: 'Chicago 18th · author–date' },
-  { id: 'chicago-notes-bibliography', label: 'Chicago 18th · notes and bibliography' },
-  { id: 'chicago-notes-bibliography-annotated', label: 'Chicago 18th · annotated bibliography' },
-  { id: 'harvard-cite-them-right', label: 'Harvard · Cite Them Right 12th' },
-  { id: 'mhra-notes', label: 'MHRA 4th · notes' },
-  { id: 'mhra-author-date', label: 'MHRA 4th · author–date' },
-  { id: 'ieee', label: 'IEEE' },
-  { id: 'elsevier-vancouver', label: 'Vancouver · citation sequence' },
-  { id: 'bibliotheque-universitaire-de-medecine-vancouver', label: 'NLM/Vancouver · Université de Montréal' },
-  { id: 'american-medical-association', label: 'AMA 11th edition' },
-  { id: 'american-chemical-society', label: 'ACS' },
-  { id: 'nature', label: 'Nature' },
-  { id: 'cse-citation-name', label: 'CSE 9th · citation-name' },
-  { id: 'cse-citation-sequence', label: 'CSE 9th · citation-sequence' },
-  { id: 'cse-name-year', label: 'CSE 9th · name-year' },
-  { id: 'oscola', label: 'OSCOLA 4th edition' },
-  { id: 'iso690-author-date-en', label: 'ISO 690 · author–date' },
-  { id: 'iso690-numeric-en', label: 'ISO 690 · numeric' },
-  { id: 'associacao-brasileira-de-normas-tecnicas', label: 'ABNT · author–date' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-numerico', label: 'ABNT · numeric' },
+  style('apa', 'APA', 7),
+  style('apa-6th-edition', 'APA', 6),
+  style('apa-annotated-bibliography', 'APA', 7, 'annotated'),
+  style('modern-language-association', 'MLA', 9),
+  style('modern-language-association-annotated-bibliography', 'MLA', 9, 'annotated'),
+  style('chicago-author-date', 'Chicago', 18, 'authorDate'),
+  style('chicago-notes-bibliography', 'Chicago', 18, 'notesBibliography'),
+  style('chicago-notes-bibliography-annotated', 'Chicago', 18, 'annotated'),
+  style('harvard-cite-them-right', 'Harvard · Cite Them Right', 12),
+  style('mhra-notes', 'MHRA', 4, 'notes'),
+  style('mhra-author-date', 'MHRA', 4, 'authorDate'),
+  style('ieee', 'IEEE'),
+  style('elsevier-vancouver', 'Vancouver', undefined, 'citationSequence'),
+  style('bibliotheque-universitaire-de-medecine-vancouver', 'NLM/Vancouver · Université de Montréal'),
+  style('american-medical-association', 'AMA', 11),
+  style('american-chemical-society', 'ACS'),
+  style('nature', 'Nature'),
+  style('cse-citation-name', 'CSE', 9, 'citationName'),
+  style('cse-citation-sequence', 'CSE', 9, 'citationSequence'),
+  style('cse-name-year', 'CSE', 9, 'nameYear'),
+  style('oscola', 'OSCOLA', 4),
+  style('iso690-author-date-en', 'ISO 690', undefined, 'authorDate'),
+  style('iso690-numeric-en', 'ISO 690', undefined, 'numeric'),
+  style('associacao-brasileira-de-normas-tecnicas', 'ABNT', undefined, 'authorDate'),
+  style('associacao-brasileira-de-normas-tecnicas-numerico', 'ABNT', undefined, 'numeric'),
 ] as const
 
 export type CitationStyleId = (typeof citationStyles)[number]['id']

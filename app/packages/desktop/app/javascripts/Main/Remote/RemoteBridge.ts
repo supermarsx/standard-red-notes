@@ -82,6 +82,7 @@ export class RemoteBridge implements CrossProcessBridge {
     private homeServerManager: HomeServerManagerInterface,
     private directoryManager: DirectoryManagerInterface,
     private spellcheckerManager: SpellcheckerManager | undefined,
+    private onInterfaceLanguageChanged: (locale: string) => void,
   ) {}
 
   /**
@@ -166,7 +167,6 @@ export class RemoteBridge implements CrossProcessBridge {
     ipcMain.handle(I.GetKeychainValue, () => b().getKeychainValue())
     ipcMain.handle(I.SetKeychainValue, (_e, value: unknown) => b().setKeychainValue(value))
     ipcMain.handle(I.ClearKeychainValue, () => b().clearKeychainValue())
-    ipcMain.handle(I.DisplayAppMenu, () => b().displayAppMenu())
     ipcMain.handle(I.SyncComponents, (_e, components: unknown) => b().syncComponents(components as Component[]))
     ipcMain.handle(I.OnSearch, (_e, text: unknown) => b().onSearch(requireString(text, 'text')))
     ipcMain.handle(I.DestroyAllData, () => b().destroyAllData())
@@ -365,6 +365,10 @@ export class RemoteBridge implements CrossProcessBridge {
 
   displayAppMenu() {
     this.menus.popupMenu()
+  }
+
+  async setInterfaceLanguage(locale: string): Promise<void> {
+    this.onInterfaceLanguageChanged(locale)
   }
 
   getFilesBackupsMappingFile(location: string): Promise<FileBackupsMapping> {

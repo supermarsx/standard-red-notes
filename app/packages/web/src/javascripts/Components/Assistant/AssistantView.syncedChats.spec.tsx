@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { SyncedChat } from '@/Assistant/assistantSyncedChats'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import AssistantView from './AssistantView'
 import ConversationPanel from './ConversationPanel'
 
@@ -81,6 +81,10 @@ jest.mock('./DeepResearchPanel', () => ({ __esModule: true, default: () => null 
 jest.mock('./ResearchModePanel', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => null }))
 jest.mock('../Panes/ResponsivePaneProvider', () => ({ useResponsiveAppPane: () => ({ dismissLastPane: () => {} }) }))
+jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+}))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const chat = (id: string, text: string): SyncedChat => ({
@@ -89,6 +93,9 @@ const chat = (id: string, text: string): SyncedChat => ({
   deniedToolNames: [],
 })
 it('follows remote chat updates without stealing focus, supports middle-click hide/restore, deletes across views, and fences old checkpoints on sign-out', async () => {
+  initializeI18n()
+  localizeAlertActions()
+  await changeLanguage('en-US')
   jest.mocked(ConversationPanel).mockImplementation(({ sharedChat, recentChats }) => (
     <div>
       <p>{sharedChat?.history?.messages.map((message) => message.text).join(' ')}</p>
@@ -101,7 +108,6 @@ it('follows remote chat updates without stealing focus, supports middle-click hi
   const observers = new Set<(event: ApplicationEvent) => Promise<void>>()
   const application = {
     identifier: 'sync-host',
-    alerts: { confirm: jest.fn(async () => true) },
     sessions: { getUser: () => user },
     protections: { isLocked: async () => false },
     storage: { getValue: () => undefined },
@@ -153,24 +159,35 @@ it('follows remote chat updates without stealing focus, supports middle-click hi
         .querySelector('[role="tab"][aria-label="first"]')!
         .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
     )
+    await act(() => changeLanguage('es'))
+    expect(container.querySelector('[role="menu"]')?.textContent).toContain('Cerrar y continuar en segundo plano')
     await act(async () =>
       [...container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
-        .find((button) => button.textContent?.includes('Move chat to trash'))!
+        .find((button) => button.textContent?.includes('Mover el chat a la papelera'))!
         .click(),
     )
+    const confirmation = document.querySelector('.sk-modal')
+    expect(confirmation?.textContent).toContain('¿Mover conversaciones a la papelera?')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(confirmation)
+    expect(confirmation?.textContent).toContain('Mover conversas para o lixo?')
+    expect(mockRows.find((row) => row.tab.id === 'first')?.trashed).toBeFalsy()
+    await act(async () => confirmation?.querySelector<HTMLButtonElement>('#button-1')?.click())
     expect(mockRows.find((row) => row.tab.id === 'first')?.trashed).toBe(true)
-    expect(application.alerts.confirm).toHaveBeenCalled()
+    expect(mockRows.find((row) => row.tab.id === 'second')?.trashed).toBeFalsy()
     user = undefined
     await act(async () => {
       await Promise.all([...observers].map((observer) => observer(ApplicationEvent.SignedOut)))
     })
     await expect(old.checkpoint([{ id: 'old', kind: 'user', text: 'Private old account' }], [])).rejects.toThrow(
-      'unavailable',
+      'As conversas sincronizadas ficam disponíveis depois de carregar e desbloquear a conta.',
     )
     expect(mockCheckpoint).not.toHaveBeenCalled()
   } finally {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     await act(async () => root.unmount())
     container.remove()
+    await changeLanguage('en-US')
   }
 })
 

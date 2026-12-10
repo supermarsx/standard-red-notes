@@ -13,6 +13,7 @@ import {
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import i18n from '@/Internationalization/i18n'
 import englishGanttCopy from '@/Internationalization/Resources/en/ganttChart'
 import MermaidSvgViewport from './MermaidSvgViewport'
 import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
@@ -56,7 +57,8 @@ export type GanttTask = {
 
 export type GanttChartData = {
   version: number
-  title: string
+  /** A null title uses the reader's localized default. */
+  title: string | null
   tasks: GanttTask[]
 }
 
@@ -67,21 +69,22 @@ const starterTasks = [
   { name: 'ganttStarterLaunch', section: 'ganttStarterPhaseTwo', start: '', duration: '2d' },
 ] as const
 
-type GanttStarterKey = 'ganttStarterTitle' | (typeof starterTasks)[number]['name' | 'section']
-
-export const createGanttChartStarter = (copy: (key: GanttStarterKey) => string): GanttChartData => ({
-  version: GANTT_VERSION,
-  title: copy('ganttStarterTitle'),
-  tasks: starterTasks.map(({ name, section, start, duration }) => ({
-    name: copy(name),
-    section: copy(section),
-    start,
-    duration,
-  })),
-})
-
-// Legacy imports and programmatic creation use a stable default independent of the UI language.
-const DEFAULT_GANTT = createGanttChartStarter((key) => englishGanttCopy[key])
+function createGanttChartStarter(): GanttChartData {
+  const copy = (key: (typeof starterTasks)[number]['name' | 'section']) => {
+    const defaultValue = englishGanttCopy[key]
+    return i18n.isInitialized ? i18n.t(key, { ns: 'editor', defaultValue }) : defaultValue
+  }
+  return {
+    version: GANTT_VERSION,
+    title: null,
+    tasks: starterTasks.map(({ name, section, start, duration }) => ({
+      name: copy(name),
+      section: copy(section),
+      start,
+      duration,
+    })),
+  }
+}
 
 function coerceString(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -103,12 +106,12 @@ function coerceTask(value: unknown): GanttTask {
  */
 export function normalize(data: Partial<GanttChartData> | undefined | null): GanttChartData {
   if (data == null || typeof data !== 'object') {
-    return cloneData(DEFAULT_GANTT)
+    return createGanttChartStarter()
   }
   const tasks = Array.isArray(data.tasks) ? data.tasks.map(coerceTask) : []
   return {
     version: GANTT_VERSION,
-    title: typeof data.title === 'string' ? data.title : DEFAULT_GANTT.title,
+    title: typeof data.title === 'string' ? data.title : null,
     tasks,
   }
 }
@@ -133,16 +136,20 @@ function sanitizeLabel(label: string): string {
  * start date are chained `after` the previous task (or start today when first),
  * which is the idiomatic mermaid way to express sequential work.
  */
-export function buildGanttSource(data: GanttChartData, untitledTaskName?: (number: number) => string): string {
+export function buildGanttSource(
+  data: GanttChartData,
+  labels?: { defaultTitle: string; untitledTaskName: (number: number) => string },
+): string {
   const lines: string[] = ['gantt', 'dateFormat YYYY-MM-DD']
-  const title = sanitizeLabel(data.title)
+  const title = sanitizeLabel(data.title ?? labels?.defaultTitle ?? englishGanttCopy.ganttStarterTitle)
   if (title) {
     lines.push(`title ${title}`)
   }
 
   let currentSection: string | null = null
   data.tasks.forEach((task, index) => {
-    const name = sanitizeLabel(task.name) || sanitizeLabel(untitledTaskName?.(index + 1) ?? '') || `Task ${index + 1}`
+    const name =
+      sanitizeLabel(task.name) || sanitizeLabel(labels?.untitledTaskName(index + 1) ?? '') || `Task ${index + 1}`
     const section = sanitizeLabel(task.section)
     if (section && section !== currentSection) {
       lines.push(`section ${section}`)
@@ -178,6 +185,7 @@ let renderSeq = 0
 export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
   const { t } = useTranslation(['editor', 'common', 'notes'])
+  const defaultTitle = t('ganttStarterTitle', { defaultValue: englishGanttCopy.ganttStarterTitle })
   const [editing, setEditing] = useState(data.tasks.length === 0)
   const [svg, setSvg] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
@@ -223,8 +231,10 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
   const activeTheme = resolveMermaidRenderTheme('app', appTheme)
   const activeThemeKey = JSON.stringify(activeTheme)
   const previewSource = useMemo(() => {
-    return data.tasks.length ? buildGanttSource(data, (number) => t('ganttTaskRow', { number })).trim() : ''
-  }, [data, t])
+    return data.tasks.length
+      ? buildGanttSource(data, { defaultTitle, untitledTaskName: (number) => t('ganttTaskRow', { number }) }).trim()
+      : ''
+  }, [data, defaultTitle, t])
 
   const render = useCallback(
     async (code: string, theme: MermaidRenderTheme, fontFamily: string) => {
@@ -298,7 +308,7 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
             {t('notes:title')}
             <input
               className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
-              value={data.title}
+              value={data.title ?? defaultTitle}
               dir="auto"
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -463,7 +473,13 @@ export class GanttChartNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    return '```mermaid\n' + buildGanttSource(this.__data) + '\n```'
+    const labels = i18n.isInitialized
+      ? {
+          defaultTitle: i18n.t('editor:ganttStarterTitle', { defaultValue: englishGanttCopy.ganttStarterTitle }),
+          untitledTaskName: (number: number) => i18n.t('editor:ganttTaskRow', { number }),
+        }
+      : undefined
+    return '```mermaid\n' + buildGanttSource(this.getData(), labels) + '\n```'
   }
 
   isInline(): false {
@@ -475,7 +491,7 @@ export class GanttChartNode extends DecoratorNode<React.JSX.Element> {
   }
 }
 
-export function $createGanttChartNode(data: GanttChartData = DEFAULT_GANTT): GanttChartNode {
+export function $createGanttChartNode(data: GanttChartData = createGanttChartStarter()): GanttChartNode {
   return new GanttChartNode(cloneData(data))
 }
 

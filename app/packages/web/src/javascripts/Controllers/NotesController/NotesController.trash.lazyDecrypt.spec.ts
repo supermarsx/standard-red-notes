@@ -26,11 +26,12 @@ import {
 } from '@standardnotes/snjs'
 import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { NotesController } from './NotesController'
 
 jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
   addToast: jest.fn(),
   dismissToast: jest.fn(),
   updateToast: jest.fn(),
@@ -244,6 +245,7 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
   })
   beforeAll(() => {
     initializeI18n()
+    localizeAlertActions()
   })
 
   beforeEach(async () => {
@@ -368,27 +370,41 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
 
     expect(await harness.controller.deleteNotes(true)).toBe(true)
 
-    expect(mockedConfirmDialog).toHaveBeenCalledWith({
-      confirmButtonStyle: 'danger',
-      title: 'Eliminar definitivamente',
-      text: 'Eliminar definitivamente «&lt;Important&gt; &amp; review»?',
-    })
+    const prompt = mockedConfirmDialog.mock.lastCall?.[0]
+    expect(prompt?.confirmButtonStyle).toBe('danger')
+    expect(typeof prompt?.title === 'function' && prompt.title()).toBe('Eliminar definitivamente')
+    expect(typeof prompt?.text === 'function' && prompt.text()).toBe(
+      'Eliminar definitivamente «&lt;Important&gt; &amp; review»?',
+    )
     expect(harness.items.has('note-1')).toBe(false)
     expect(harness.items.has('next-note')).toBe(true)
   })
 
-  it('describes the full Empty Bin scope and leaves it untouched when cancelled', async () => {
+  it('retranslates the open Empty Bin prompt and leaves the Bin untouched when cancelled', async () => {
     await changeLanguage('en-GB')
     const harness = createHarness()
     Object.assign(harness.controller, { trashedNotesCount_: 3 })
-    mockedConfirmDialog.mockResolvedValueOnce(false)
+    const { confirmDialog: realConfirmDialog } =
+      jest.requireActual<typeof import('@standardnotes/ui-services')>('@standardnotes/ui-services')
+    mockedConfirmDialog.mockImplementationOnce(realConfirmDialog)
 
-    await harness.controller.emptyTrash()
+    const completion = harness.controller.emptyTrash()
+    const dialog = document.querySelector('.sk-modal')!
+    const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+    try {
+      expect(dialog.textContent).toContain('Permanently delete all notes and files in the Bin? Notes in the Bin: 3.')
+      await changeLanguage('pt-PT')
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog.textContent).toContain(
+        'Eliminar definitivamente todas as notas e ficheiros no lixo? Notas no lixo: 3.',
+      )
+      expect(cancel.textContent?.trim()).toBe('Cancelar')
+      expect(document.activeElement).toBe(cancel)
+    } finally {
+      cancel.click()
+      await completion
+    }
 
-    expect(mockedConfirmDialog).toHaveBeenCalledWith({
-      confirmButtonStyle: 'danger',
-      text: 'Permanently delete all notes and files in the Bin? Notes in the Bin: 3.',
-    })
     expect(harness.application.mutator.emptyTrash).not.toHaveBeenCalled()
   })
 

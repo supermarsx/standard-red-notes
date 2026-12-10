@@ -6,8 +6,6 @@ const item = () => ({ uuid: 'x' }) as unknown as ListableContentItem
 
 const dayAt = (date: Date): DailyItemsDay => ({
   dateKey: dateToDailyDayIdentifier(date),
-  day: date.getDate(),
-  weekday: 'Day',
   date,
   isToday: true,
   id: dateToDailyDayIdentifier(date),

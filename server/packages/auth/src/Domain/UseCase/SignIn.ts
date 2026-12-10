@@ -27,6 +27,8 @@ import { WebhookEvent } from '../Webhook/WebhookEvent'
 import { RegistrationConfigResolverInterface } from '../Registration/RegistrationConfigResolverInterface'
 import { emailConfirmationPolicyBlocksAccess } from '../Registration/RegistrationConfig'
 import { safeErrorLogMetadata } from '../Logging/SafeLog'
+import { getEmailLocale } from '../Email/GetEmailLocale'
+import { GetSetting } from './GetSetting/GetSetting'
 
 export class SignIn implements UseCaseInterface {
   constructor(
@@ -54,6 +56,7 @@ export class SignIn implements UseCaseInterface {
     // refused sign-in until they confirm. Trailing optional param so existing
     // call sites / specs keep compiling; when absent the gate is never applied.
     private registrationConfigResolver?: RegistrationConfigResolverInterface,
+    private getSetting?: GetSetting,
   ) {}
 
   async execute(dto: SignInDTO): Promise<SignInResponse> {
@@ -297,6 +300,7 @@ export class SignIn implements UseCaseInterface {
 
   private async sendSignInEmailNotification(user: User, userAgent: string): Promise<void> {
     try {
+      const locale = this.getSetting && (await getEmailLocale(this.getSetting, user.uuid))
       await this.domainEventPublisher.publish(
         this.domainEventFactory.createEmailRequestedEvent({
           userEmail: user.email,
@@ -306,9 +310,10 @@ export class SignIn implements UseCaseInterface {
             this.sessionService.getOperatingSystemInfoFromUserAgent(userAgent),
             this.sessionService.getBrowserInfoFromUserAgent(userAgent),
             new Date(),
+            locale,
           ),
           messageIdentifier: 'SIGN_IN',
-          subject: getSubject(user.email),
+          subject: getSubject(user.email, locale),
           userUuid: user.uuid,
         }),
       )

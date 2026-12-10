@@ -1,4 +1,5 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm'
+import type { TrustedDeviceDetails } from '../../Domain/TrustedDevice/TrustedDeviceProps'
 
 @Entity({ name: 'trusted_devices' })
 export class TypeORMTrustedDevice {
@@ -26,6 +27,9 @@ export class TypeORMTrustedDevice {
     length: 255,
   })
   declare label: string
+
+  @Column({ name: 'device_details', type: 'simple-json', nullable: true })
+  declare deviceDetails: TrustedDeviceDetails | null
 
   @Column({
     name: 'created_at',

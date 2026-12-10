@@ -86,7 +86,10 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
     }
   }, [application, readNotes])
 
-  const filtered = useMemo(() => filterBookmarks(bookmarks, query, untitledNote), [bookmarks, query, untitledNote])
+  const filtered = useMemo(
+    () => filterBookmarks(bookmarks, query, untitledNote, locale),
+    [bookmarks, query, untitledNote, locale],
+  )
 
   const selected = useMemo(() => bookmarks.find((entry) => entry.bookmark.id === selectedId), [bookmarks, selectedId])
 

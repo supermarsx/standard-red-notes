@@ -15,7 +15,7 @@ const accessErrors: Readonly<Record<string, string>> = {
   'Shared vault not found': 'vaultModalVaultMissing',
 }
 
-export function vaultAccessErrorCopy(error: unknown): string {
+export function vaultAccessErrorCopy(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : String(error)
-  return Object.hasOwn(accessErrors, message) ? i18n.t(`sharing:${accessErrors[message]}`) : message
+  return Object.hasOwn(accessErrors, message) ? i18n.t(`sharing:${accessErrors[message]}`) : fallback
 }

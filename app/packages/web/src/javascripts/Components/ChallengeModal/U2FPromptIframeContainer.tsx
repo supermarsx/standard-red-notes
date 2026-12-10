@@ -1,6 +1,7 @@
 import { log, LoggingDomain } from '@/Logging'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 
 type Props = {
   contextData?: Record<string, unknown>
@@ -14,8 +15,16 @@ const U2F_IFRAME_URL = `${window.location.origin}/?route=u2f`
 const U2F_IFRAME_ORIGIN = window.location.origin
 
 const U2FPromptIframeContainer = ({ contextData, onResponse, apiHost }: Props) => {
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
+  const interfaceLanguage = getLocaleDescriptor(i18n.language).code
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const iframeReady = useRef(false)
+
+  useEffect(() => {
+    if (iframeReady.current) {
+      iframeRef.current?.contentWindow?.postMessage({ interfaceLanguage }, U2F_IFRAME_ORIGIN)
+    }
+  }, [interfaceLanguage])
 
   useEffect(() => {
     const messageHandler = (event: MessageEvent) => {
@@ -34,8 +43,12 @@ const U2FPromptIframeContainer = ({ contextData, onResponse, apiHost }: Props) =
 
       if (data.mountedAuthView === true) {
         if (iframeRef.current?.contentWindow) {
+          iframeReady.current = true
           log(LoggingDomain.U2F, 'Sending contextData to U2F iframe', contextData)
-          iframeRef.current.contentWindow.postMessage({ username: contextData?.username, apiHost }, U2F_IFRAME_ORIGIN)
+          iframeRef.current.contentWindow.postMessage(
+            { username: contextData?.username, apiHost, interfaceLanguage },
+            U2F_IFRAME_ORIGIN,
+          )
         }
         return
       }
@@ -52,7 +65,7 @@ const U2FPromptIframeContainer = ({ contextData, onResponse, apiHost }: Props) =
     return () => {
       window.removeEventListener('message', messageHandler)
     }
-  }, [contextData, onResponse, apiHost])
+  }, [contextData, onResponse, apiHost, interfaceLanguage])
 
   return (
     <iframe

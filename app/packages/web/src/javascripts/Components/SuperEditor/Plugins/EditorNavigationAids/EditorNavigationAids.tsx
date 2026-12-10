@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { loadNoteLayout, NOTE_LAYOUT_SETTINGS_CHANGED_EVENT } from '../../Layout/layoutSettings'
@@ -17,7 +17,7 @@ const EMPTY: Snapshot = { lines: [], contentHeight: 1, width: 1, viewportTop: 0,
 
 /** A screen-only view of the existing editor DOM, with no cloned editor or document writes. */
 export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string; children: ReactNode }) {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const [layout, setLayout] = useState(() => loadNoteLayout(noteUuid))
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
@@ -25,6 +25,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
   const canvas = useRef<HTMLCanvasElement>(null)
   const scroll = useRef<(top: number) => void>(() => undefined)
   const enabled = layout.lineNumbers || layout.minimap
+  const lineNumbers = useMemo(() => new Intl.NumberFormat(i18n.language, { useGrouping: false }), [i18n.language])
   useEffect(() => {
     const reload = () => setLayout(loadNoteLayout(noteUuid))
     reload()
@@ -175,7 +176,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
       }
       visible.push(
         <span key={index} style={{ top: line.top - snapshot.viewportTop, height: line.height }}>
-          {index + 1}
+          {lineNumbers.format(index + 1)}
         </span>,
       )
     }

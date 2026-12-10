@@ -32,6 +32,8 @@ export default {
   syncWorking: 'A sincronizar…',
   syncNowFailed: 'A sincronização falhou. Verifique a ligação e tente novamente.',
   syncNowComplete: 'Sincronização concluída.',
+  preferenceSyncSaved: 'Definições guardadas e sincronizadas',
+  preferenceSyncSavedLocally: 'Definições guardadas neste dispositivo. Serão sincronizadas quando estiver online.',
   syncSelectiveTab: 'Sincronização seletiva',
   syncSelectiveDescription:
     'Estes elementos são excluídos das sincronizações futuras. Os elementos mantidos apenas neste dispositivo desde antes do primeiro envio não têm cópia no servidor. Os elementos já sincronizados podem ainda ter dados encriptados no servidor.',
@@ -135,7 +137,7 @@ export default {
     'A conta atingiu o limite de ligações de sincronização, incluindo as dos seus outros dispositivos, ou o servidor libertou a reserva desta ligação.',
   'syncTransportReason_save-refused':
     'O servidor recusou a gravação por WebSocket antes de a efetuar. A gravação foi enviada por HTTP. As próximas gravações utilizarão HTTP por algum tempo antes de voltar a utilizar o WebSocket.',
-  conflictStrategy_ask: 'Perguntar-me (rever cada conflito)',
+  conflictStrategy_ask: 'Perguntar-me',
   conflictStrategy_keepBoth: 'Manter ambas as cópias',
   conflictStrategy_keepLocal: 'Manter esta versão (local)',
   conflictStrategy_keepRemote: 'Manter a outra versão (remota)',
@@ -143,7 +145,7 @@ export default {
   conflictUntitledNote: 'Nota sem título',
   conflictRecovered: 'Recuperada',
   conflictRecoveredDescription:
-    'A nota original foi eliminada ou substituída durante a sincronização. Esta cópia contém as alterações por guardar. Mantenha-a para remover a marca de conflito ou elimine-a se já não precisar dela.',
+    'A nota original foi eliminada ou substituída durante a sincronização. Esta cópia contém as alterações por guardar. Mantenha-a para remover a marca de conflito ou mova-a para o lixo se já não precisar dela.',
   conflictKeepRecovered: 'Manter esta nota',
   conflictDeleteRecovered: 'Eliminar esta nota',
   conflictKeptRecovered: 'A nota recuperada foi mantida.',
@@ -176,12 +178,12 @@ export default {
   conflictDraftStale: 'Uma versão mudou durante a revisão. Abra um novo rascunho para usar as versões mais recentes.',
   conflictMergeTrashHelp:
     'A primeira linha é o título. Depois de guardar a nota combinada, a cópia em conflito vai para o Lixo.',
-  conflictVersionGroup_one: '{{count}} cópia em conflito',
-  conflictVersionGroup_other: '{{count}} cópias em conflito',
-  conflictVersionGroup_many: '{{count}} cópias em conflito',
-  conflictConsolidateIdentical_one: 'Mover {{count}} cópia idêntica para o Lixo',
-  conflictConsolidateIdentical_other: 'Mover {{count}} cópias idênticas para o Lixo',
-  conflictConsolidateIdentical_many: 'Mover {{count}} cópias idênticas para o Lixo',
+  conflictVersionGroup_one: '{{count, number}} cópia em conflito',
+  conflictVersionGroup_other: '{{count, number}} cópias em conflito',
+  conflictVersionGroup_many: '{{count, number}} cópias em conflito',
+  conflictConsolidateIdentical_one: 'Mover {{count, number}} cópia idêntica para o Lixo',
+  conflictConsolidateIdentical_other: 'Mover {{count, number}} cópias idênticas para o Lixo',
+  conflictConsolidateIdentical_many: 'Mover {{count, number}} cópias idênticas para o Lixo',
   conflictConsolidated: 'As cópias idênticas foram movidas para o Lixo.',
   conflictOverlapping: 'Foram detetadas alterações sobrepostas. Edite as secções assinaladas e guarde a combinação.',
   conflictAiUnusable: 'A combinação devolvida pela IA é inutilizável. Combine as duas versões manualmente.',
@@ -210,14 +212,14 @@ export default {
   conflictTitle: 'Conflitos de sincronização',
   conflictIntroduction:
     'Se editar a mesma nota em dois dispositivos antes de sincronizar, ambas as cópias são mantidas e a versão divergente é assinalada como conflito. Compare as versões abaixo e escolha como resolver cada conflito.',
-  conflictDefaultStrategyTitle: 'Estratégia de resolução predefinida',
+  conflictDefaultStrategyTitle: 'Preferência de resolução de conflitos',
   conflictDefaultStrategyDescription:
-    'A sua preferência tem prioridade. Se escolher «Perguntar-me», aplica-se a predefinição do servidor, caso exista. Caso contrário, reveja os conflitos aqui.',
+    'Se escolher «Perguntar-me», a aplicação determina a estratégia com base na predefinição do servidor, caso exista. Reveja e resolva os conflitos na lista abaixo.',
   conflictServerDefault: 'Predefinição do servidor: {{strategy}}.',
   conflictStrategyLabel: 'Estratégia',
-  conflictAutoResolve: 'Resolver automaticamente conflitos futuros',
+  conflictAutoResolve: 'Preferência de resolução automática',
   conflictAutoResolveDescription:
-    'Resolva automaticamente os novos conflitos com a estratégia ativa. A estratégia «Perguntar-me» requer sempre uma revisão manual.',
+    'Este interruptor guarda a sua preferência. Resolva manualmente os novos conflitos na lista abaixo.',
   conflictAiAssistance: 'Combinação assistida por IA',
   conflictAiAssistanceDescription:
     'Utilize o assistente de IA para combinar duas versões em conflito numa só nota. Esta funcionalidade está desativada por predefinição. Pode rever a combinação proposta antes de a aplicar.',
@@ -227,9 +229,9 @@ export default {
   conflictAiEnable: 'Ativar a combinação por IA',
   conflictAiEnableDescription:
     'Adiciona a ação «Combinação por IA» a cada conflito. Reveja e edite a proposta antes de a aplicar.',
-  conflictAiAutoApply: 'Aplicar combinações por IA automaticamente (avançado)',
+  conflictAiAutoApply: 'Preferência de combinação automática por IA',
   conflictAiAutoApplyDescription:
-    'Com a resolução automática ativa, as combinações por IA podem ser aplicadas sem revisão e substituir a nota. Esta opção está desativada por predefinição e requer a combinação por IA.',
+    'Este interruptor guarda a sua preferência. Reveja e guarde manualmente as combinações por IA.',
   conflictCurrent: 'Conflitos atuais',
   conflictCurrentWithCount: 'Conflitos atuais ({{count, number}})',
   conflictNone: 'Não tem conflitos de sincronização por resolver.',
@@ -243,7 +245,7 @@ export default {
   settingsFileUploadPrivacy: 'Privacidade no envio de ficheiros',
   settingsStripImageMetadata: 'Remover metadados das imagens ao enviar',
   settingsStripImageMetadataDescription:
-    'Remove os metadados EXIF, GPS e outros dados incorporados, como informações da câmara, localização e datas, antes de encriptar e enviar as imagens. As imagens JPEG e PNG são processadas sem perdas. Os restantes formatos são novamente codificados, o que pode reduzir a qualidade ou alterar o formato do ficheiro. Desative esta opção para enviar as imagens originais.',
+    'Remove os metadados EXIF, GPS e outros dados incorporados, como informações da câmara, localização e datas, antes de encriptar e enviar as imagens. As imagens JPEG e PNG são geralmente processadas sem nova codificação. Uma nova codificação pode reduzir a qualidade ou alterar o formato do ficheiro. Se o processamento falhar, a imagem original é enviada com os seus metadados. Desative esta opção para enviar sempre as imagens originais.',
   settingsReloadTitle: 'Recarregar a aplicação',
   settingsReloadSubtitle: 'Limpar a cache de ficheiros da aplicação e reiniciar',
   settingsReloadExplanation:
@@ -259,6 +261,6 @@ export default {
     'Esta ação limpa a cache de scripts, estilos e tipos de letra e reinicia a aplicação para descarregar novas cópias.\n\nAs suas notas, os ficheiros, a conta e as alterações por sincronizar são guardados separadamente e serão mantidos.',
   settingsReloadConfirmOfflineDescription:
     'Esta ação limpa a cache de scripts, estilos e tipos de letra e reinicia a aplicação para descarregar novas cópias.\n\nAs suas notas, os ficheiros, a conta e as alterações por sincronizar são guardados separadamente e serão mantidos.\n\nParece estar sem ligação. Ao eliminar a cópia que permite utilizar a aplicação offline, esta pode ficar indisponível até voltar a ligar-se.',
-  settingsReloadError: 'Não foi possível limpar os ficheiros em cache. {{error}}',
+  settingsReloadError: 'Não foi possível limpar a cache de ficheiros da aplicação. Tente novamente.',
   settingsReloadErrorTitle: 'Falha ao recarregar a aplicação',
 }

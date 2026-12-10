@@ -33,7 +33,7 @@ const article: ReferenceItem = {
   },
 }
 
-it.each(citationStyles)('loads $label and produces a bibliography and a citation', ({ id }) => {
+it.each(citationStyles)('loads $id and produces a bibliography and a citation', ({ id }) => {
   const result = formatReferences([book], id, 'en-US')
   expect(result.reference.text).toMatch(/computer programming/i)
   expect(result.reference.html).toMatch(/computer programming/i)

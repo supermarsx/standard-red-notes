@@ -14,7 +14,7 @@ import { AuthSessionGenerationService, AuthGenerationChangedError } from './Auth
 import { SessionInactivityService, InactiveSessionError } from './SessionInactivityService'
 import { Session } from './Session'
 import { SessionRepositoryInterface } from './SessionRepositoryInterface'
-import { SessionServiceInterface } from './SessionServiceInterface'
+import { SessionDeviceInfo, SessionServiceInterface } from './SessionServiceInterface'
 import { User } from '../User/User'
 import { EphemeralSessionRepositoryInterface } from './EphemeralSessionRepositoryInterface'
 import { EphemeralSession } from './EphemeralSession'
@@ -214,27 +214,14 @@ export class SessionService implements SessionServiceInterface {
     }
   }
 
-  getDeviceInfo(session: Session): string {
-    if (!session.userAgent) {
-      return 'Unknown Client on Unknown OS'
+  getDeviceInfo(session: Session): SessionDeviceInfo {
+    const client = session.userAgent ? this.getBrowserInfoFromUserAgent(session.userAgent) : ''
+    const os = session.userAgent ? this.getOperatingSystemInfoFromUserAgent(session.userAgent) : ''
+    return {
+      description: [client, os].filter(Boolean).join(' on ') || 'Unknown Client on Unknown OS',
+      client: client && client !== 'Unknown Client' ? client : undefined,
+      os: os && os !== 'Unknown OS' ? os : undefined,
     }
-
-    const browserInfo = this.getBrowserInfoFromUserAgent(session.userAgent)
-    const osInfo = this.getOperatingSystemInfoFromUserAgent(session.userAgent)
-
-    if (osInfo && !browserInfo) {
-      return osInfo
-    }
-
-    if (browserInfo && !osInfo) {
-      return browserInfo
-    }
-
-    if (!browserInfo && !osInfo) {
-      return 'Unknown Client on Unknown OS'
-    }
-
-    return `${browserInfo} on ${osInfo}`
   }
 
   async getRevokedSessionFromToken(token: string): Promise<RevokedSession | null> {

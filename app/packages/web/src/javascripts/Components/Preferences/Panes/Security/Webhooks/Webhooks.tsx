@@ -1,7 +1,10 @@
+import { confirmDialog } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -107,11 +110,11 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const trimmed = targetUrl.trim()
     if (!isValidHttpUrl(trimmed)) {
-      addToast({ type: ToastType.Error, message: t('webhookInvalidUrl') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:webhookInvalidUrl') }))
       return
     }
     if (selectedEvents.length === 0) {
-      addToast({ type: ToastType.Error, message: t('webhookMissingEvents') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:webhookMissingEvents') }))
       return
     }
 
@@ -125,14 +128,14 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
 
       if (isErrorResponse(response)) {
         const key = response.status === 400 ? 'webhookCreateInvalid' : 'webhookCreateFailed'
-        addToast({ type: ToastType.Error, message: t(key) })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t(`settings:${key}`) }))
         return
       }
 
       const data = (response as { data?: { secret?: string } }).data
       const secret = data?.secret
       if (!secret) {
-        addToast({ type: ToastType.Error, message: t('webhookMissingSecret') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:webhookMissingSecret') }))
         return
       }
 
@@ -144,19 +147,19 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
       await loadWebhooks()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('webhookCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:webhookCreateFailed') }))
     } finally {
       setCreating(false)
     }
-  }, [application, targetUrl, selectedEvents, global, isAdmin, loadWebhooks, t])
+  }, [application, targetUrl, selectedEvents, global, isAdmin, loadWebhooks])
 
   const handleDelete = useCallback(
     async (webhookId: string) => {
-      const confirmed = await application.alerts.confirm(
-        t('webhookDeletePrompt'),
-        t('webhookDeleteTitle'),
-        t('common:delete'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => appI18n.t('settings:webhookDeletePrompt'),
+        title: () => appI18n.t('settings:webhookDeleteTitle'),
+        confirmButtonText: () => appI18n.t('common:delete'),
+      })
       if (!confirmed) {
         return
       }
@@ -164,16 +167,16 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteWebhook(webhookId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('webhookDeleteFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:webhookDeleteFailed') }))
           return
         }
         await loadWebhooks()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('webhookDeleteFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:webhookDeleteFailed') }))
       }
     },
-    [application, loadWebhooks, t],
+    [application, loadWebhooks],
   )
 
   return (

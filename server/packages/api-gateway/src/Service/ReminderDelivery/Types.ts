@@ -1,3 +1,5 @@
+import { ReminderLocale, reminderHeading } from './ReminderCopy'
+
 /**
  * Standard Red Notes: domain types + pure helpers for server-side reminder
  * DELIVERY.
@@ -31,6 +33,8 @@ export interface PublishedReminder {
   message: string
   /** When the reminder is due, as an ISO-8601 UTC timestamp. */
   dueAtUtc: string
+  /** Interface language chosen when this reminder was published. */
+  locale?: ReminderLocale
   /** Opaque publication generation; prevents a later explicit re-publish from reusing a cancelled queue id. */
   deliveryRevision?: string
   /**
@@ -61,6 +65,11 @@ export interface PublishedReminder {
   updatedAt: number
 }
 
+export type ReminderPublication = Pick<
+  PublishedReminder,
+  'id' | 'message' | 'dueAtUtc' | 'locale' | 'channel' | 'destination'
+>
+
 /** Per-user delivery configuration. Default = disabled / unset. */
 export interface DeliveryConfig {
   channel: DeliveryChannel
@@ -87,6 +96,7 @@ export interface DeliveryResult {
 export interface ReminderDeliveryContext {
   /** Stable, opaque identifier used by durable providers to make retries idempotent. */
   deliveryId: string
+  locale?: ReminderLocale
 }
 
 export interface ReminderDeliveryCancellationResult {
@@ -128,16 +138,8 @@ export function isDue(reminder: Pick<PublishedReminder, 'sent' | 'dueAtUtc'>, no
  * Build the delivered message body. Kept deliberately small and channel-agnostic
  * so every adapter sends the same human-readable text.
  */
-export function formatReminderMessage(reminder: Pick<PublishedReminder, 'message' | 'dueAtUtc'>): string {
+export function formatReminderMessage(reminder: Pick<PublishedReminder, 'message' | 'dueAtUtc' | 'locale'>): string {
   const message = (reminder.message ?? '').trim()
-  const dueMs = Date.parse(reminder.dueAtUtc)
-  const prefix = 'Reminder'
-  if (Number.isNaN(dueMs)) {
-    return message.length > 0 ? `${prefix}: ${message}` : prefix
-  }
-  const when = new Date(dueMs).toISOString().replace('.000Z', 'Z')
-  if (message.length === 0) {
-    return `${prefix} (due ${when})`
-  }
-  return `${prefix} (due ${when}): ${message}`
+  const heading = reminderHeading(Date.parse(reminder.dueAtUtc), reminder.locale)
+  return message.length > 0 ? `${heading}: ${message}` : heading
 }

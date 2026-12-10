@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { escapeHtmlString } from '@standardnotes/utils'
 
 import { AssistantSubscriptionStatus, WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -40,18 +41,16 @@ const POLL_TIMEOUT_MS = 180000
 
 type WizardStep = 'idle' | 'authorize' | 'done'
 
-type PairingError = { key: string } | { detail: string }
-
-function pairingCompletionError(message?: string): PairingError {
+function pairingCompletionErrorKey(message?: string) {
   switch (message) {
     case 'Subscription pairing is not configured on this server.':
-      return { key: 'assistantPairStorage' }
+      return 'assistantPairStorage'
     case 'The pairing state or authorization code is invalid.':
-      return { key: 'codexPairInvalidStateOrCode' }
+      return 'codexPairInvalidStateOrCode'
     case 'Pairing could not be completed. Generate a new authorization link and try again.':
-      return { key: 'codexPairCompleteFailed' }
+      return 'codexPairCompleteFailed'
     default:
-      return message ? { detail: message } : { key: 'codexPairCodeRejected' }
+      return message ? 'assistantPairRequestFailed' : 'codexPairCodeRejected'
   }
 }
 
@@ -81,7 +80,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   const [subscriptionId, setSubscriptionId] = useState('')
   const [activeSubscriptionId, setActiveSubscriptionId] = useState(DEFAULT_ASSISTANT_SUBSCRIPTION_ID)
   const [pastedCode, setPastedCode] = useState('')
-  const [error, setError] = useState<PairingError | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [polling, setPolling] = useState(false)
 
   const pollRef = useRef<number | null>(null)
@@ -153,7 +152,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     timeoutRef.current = window.setTimeout(() => {
       stopPolling()
       if (mountedRef.current) {
-        setError({ key: 'codexPairTimeout' })
+        setError('codexPairTimeout')
       }
     }, POLL_TIMEOUT_MS)
   }, [refreshStatus, stopPolling])
@@ -162,7 +161,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     setError(null)
     const targetId = subscriptionId === '' ? DEFAULT_ASSISTANT_SUBSCRIPTION_ID : subscriptionId
     if (!isValidAssistantSubscriptionId(targetId)) {
-      setError({ key: 'codexPairInvalidId' })
+      setError('codexPairInvalidId')
       return
     }
     setLoading(true)
@@ -173,15 +172,15 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         return
       }
       if (!ok || !data?.authorizeUrl || !isValidAssistantPairingState(data.state)) {
-        setError({ key: httpStatus === 503 ? 'assistantPairStorage' : 'assistantPairInvalid' })
+        setError(httpStatus === 503 ? 'assistantPairStorage' : 'assistantPairInvalid')
         return
       }
       if (data.subscriptionId !== targetId) {
-        setError({ key: 'codexPairBoundMismatch' })
+        setError('codexPairBoundMismatch')
         return
       }
       if (!safeAssistantAuthorizeUrl(data.authorizeUrl, data.state)) {
-        setError({ key: 'assistantPairUnsafe' })
+        setError('assistantPairUnsafe')
         return
       }
       activeSubscriptionIdRef.current = targetId
@@ -189,9 +188,9 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
       setAuthorizeUrl(data.authorizeUrl)
       setState(data.state)
       setStep('authorize')
-    } catch (e) {
+    } catch {
       if (mountedRef.current) {
-        setError({ detail: e instanceof Error ? e.message : String(e) })
+        setError('assistantPairRequestFailed')
       }
     } finally {
       if (mountedRef.current) {
@@ -203,7 +202,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   const handleOpenAuthorize = useCallback(() => {
     const safeUrl = safeAssistantAuthorizeUrl(authorizeUrl, state)
     if (!safeUrl) {
-      setError({ key: 'codexPairOpenUnsafe' })
+      setError('codexPairOpenUnsafe')
       return
     }
     window.open(safeUrl, '_blank', 'noopener,noreferrer,width=520,height=760')
@@ -213,7 +212,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   const handlePasteComplete = useCallback(async () => {
     setError(null)
     if (pastedCode.trim() === '') {
-      setError({ key: 'codexPairCodeMissing' })
+      setError('codexPairCodeMissing')
       return
     }
     setLoading(true)
@@ -224,7 +223,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
       )
       if (!ok || data?.ok === false) {
         if (mountedRef.current) {
-          setError(pairingCompletionError(data?.error?.message))
+          setError(pairingCompletionErrorKey(data?.error?.message))
         }
         return
       }
@@ -232,9 +231,9 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
       setPastedCode('')
       await refreshStatus()
       addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:codexPairPaired') }))
-    } catch (e) {
+    } catch {
       if (mountedRef.current) {
-        setError({ detail: e instanceof Error ? e.message : String(e) })
+        setError('assistantPairRequestFailed')
       }
     } finally {
       if (mountedRef.current) {
@@ -245,19 +244,22 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
 
   const handleUnpair = useCallback(async () => {
     setError(null)
-    const references = status?.referencedByProfiles ?? []
+    const total = status?.referencedByProfiles?.length ?? 0
     if (status?.profileReferencesKnown === false) {
-      setError({ key: 'assistantPairReferences' })
+      setError('assistantPairReferences')
       return
     }
     if (
       !(await confirmDialog({
-        title: t('codexPairConfirm', { id: activeSubscriptionId }),
+        title: () => i18n.t('settings:codexPairConfirm', { id: escapeHtmlString(activeSubscriptionId) }),
         text:
-          references.length > 0
-            ? t('assistantPairConfirmReferences', { total: references.length.toLocaleString(locale) })
-            : t('assistantPairConfirmHelp'),
-        confirmButtonText: t('assistantPairRemove'),
+          total > 0
+            ? () =>
+                i18n.t('settings:assistantPairConfirmReferences', {
+                  total: total.toLocaleString(i18n.resolvedLanguage ?? i18n.language),
+                })
+            : () => i18n.t('settings:assistantPairConfirmHelp'),
+        confirmButtonText: () => i18n.t('settings:assistantPairRemove'),
         confirmButtonStyle: 'danger',
       }))
     ) {
@@ -265,10 +267,10 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     }
     setLoading(true)
     try {
-      const { ok } = await application.assistantSubscriptionUnpair(activeSubscriptionId, references.length > 0)
+      const { ok } = await application.assistantSubscriptionUnpair(activeSubscriptionId, total > 0)
       if (!ok) {
         if (mountedRef.current) {
-          setError({ key: 'assistantPairRejected' })
+          setError('assistantPairRejected')
         }
         return
       }
@@ -277,9 +279,9 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
       setState('')
       await refreshStatus()
       addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:codexPairUnpaired') }))
-    } catch (e) {
+    } catch {
       if (mountedRef.current) {
-        setError({ detail: e instanceof Error ? e.message : String(e) })
+        setError('assistantPairRequestFailed')
       }
     } finally {
       if (mountedRef.current) {
@@ -290,11 +292,9 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     activeSubscriptionId,
     application,
     i18n,
-    locale,
     refreshStatus,
     status?.profileReferencesKnown,
     status?.referencedByProfiles,
-    t,
   ])
 
   const paired = status?.paired === true
@@ -363,9 +363,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         </Text>
       )}
       {!paired && status?.usingEnvFallback && <Text className="text-passive-1 mb-3">{t('assistantPairFallback')}</Text>}
-      {!paired && status?.reason && (
-        <Text className="text-passive-1 mb-3">{reasonKey ? t(reasonKey) : status.reason}</Text>
-      )}
+      {!paired && reasonKey && <Text className="text-passive-1 mb-3">{t(reasonKey)}</Text>}
 
       {/* Step 1 */}
       <div className="mb-4 flex items-start gap-3">
@@ -454,7 +452,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         </div>
       </div>
 
-      {error && <Text className="text-danger mt-3">{'key' in error ? t(error.key) : error.detail}</Text>}
+      {error && <Text className="text-danger mt-3">{t(error)}</Text>}
 
       {(paired || step === 'done') && (
         <>

@@ -1,4 +1,4 @@
-import { ControllerContainerInterface } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, isEmailLocale } from '@standardnotes/domain-core'
 import { Request, Response } from 'express'
 import { TokenEncoderInterface, OfflineUserTokenData } from '@standardnotes/security'
 import { Logger } from 'winston'
@@ -58,8 +58,10 @@ export class BaseOfflineController extends BaseHttpController {
       )
     }
 
+    const locale: unknown = request.body.locale
     const response = await this.createOfflineSubscriptionToken.execute({
       userEmail: request.body.email,
+      ...(isEmailLocale(locale) ? { locale } : {}),
     })
 
     if (!response.success) {

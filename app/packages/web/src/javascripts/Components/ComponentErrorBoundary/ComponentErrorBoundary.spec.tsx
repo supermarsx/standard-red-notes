@@ -38,18 +38,10 @@
  */
 import { act, ComponentType, createElement, lazy, ReactNode, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { addToast } from '@standardnotes/toast'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { toastStore } from '@standardnotes/toast'
+import i18n, { changeLanguage, initializeI18n, setDeviceLanguageChoice } from '@/Internationalization/i18n'
 
-// The repo maps `@standardnotes/toast` to identity-obj-proxy, which turns
-// `addToast` into a string rather than a callable — the boundary's one-time
-// toast would throw. Provide a real no-op mock so componentDidCatch runs.
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  updateToast: jest.fn(),
-  toastStore: { listen: () => () => undefined },
-  ToastType: { Error: 'error', Success: 'success', Loading: 'loading', Info: 'info', Regular: 'regular' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import { isCachedLazyRejection } from '@/Components/ComponentErrorBoundary/isCachedLazyRejection'
@@ -86,6 +78,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
 })
 
 /** Silence the expected React "caught error" console noise for a throwing render. */
@@ -197,49 +190,82 @@ describe('ComponentErrorBoundary', () => {
     expect(container.textContent).not.toContain('Something went wrong')
   })
 
-  it('updates the live fallback and keeps the original failure details, open state and recovery action', async () => {
-    initializeI18n()
-    await changeLanguage('en-US')
-    jest.mocked(addToast).mockClear()
-    const shouldThrow = { value: true }
-    const onReset = jest.fn()
+  it('uses the saved interface language for the fallback and notice before i18n starts', () => {
+    setDeviceLanguageChoice('ja')
     try {
+      expect(i18n.isInitialized).toBeFalsy()
       withSilencedConsole(() => {
         act(() => {
           root.render(
             createElement(ComponentErrorBoundary, {
               region: 'pdf',
-              onReset,
-              children: createElement(Thrower, { shouldThrow }),
+              children: createElement(Thrower, { shouldThrow: { value: true } }),
             }),
           )
         })
       })
-      const details = container.querySelector('details')!
-      details.open = true
-      const originalTrace = details.querySelector('pre')?.textContent
-      expect(originalTrace).toContain(BOOM_MESSAGE)
-      expect(addToast).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'the PDF viewer failed to load. You can keep using the rest of the app.' }),
-      )
 
-      await act(async () => changeLanguage('pt-PT'))
-      expect(container.textContent).toContain('Ocorreu um erro em: o visualizador de PDF')
-      expect(container.querySelector('details')).toBe(details)
-      expect(details.open).toBe(true)
-      expect(details.querySelector('summary')?.textContent).toBe('Detalhes')
-      expect(details.querySelector('pre')?.textContent).toBe(originalTrace)
-      expect(onReset).not.toHaveBeenCalled()
-      expect(addToast).toHaveBeenCalledTimes(1)
-
-      shouldThrow.value = false
-      clickButton('Tentar novamente')
-      expect(onReset).toHaveBeenCalledTimes(1)
-      expect(container.querySelector('[data-testid="child-ok"]')).not.toBeNull()
+      expect(container.textContent).toContain('PDF ビューアーでエラーが発生しました')
+      expect(container.querySelector('summary')?.textContent).toBe('詳細')
+      expect(container.querySelector('button')?.textContent).toBe('再試行')
+      expect(toastStore.get()[0].message).toContain('PDF ビューアーを読み込めませんでした。')
     } finally {
-      await act(async () => changeLanguage('en-US'))
+      setDeviceLanguageChoice('auto')
     }
   })
+
+  it.each([
+    ['pdf', 'the PDF viewer', 'o visualizador de PDF'],
+    ['clipper', 'Web clipper', 'Recortador Web'],
+  ] as const)(
+    'updates the %s fallback and keeps its open details and recovery action',
+    async (region, english, portuguese) => {
+      initializeI18n()
+      await changeLanguage('en-US')
+      const shouldThrow = { value: true }
+      const onReset = jest.fn()
+      try {
+        withSilencedConsole(() => {
+          act(() => {
+            root.render(
+              createElement(ComponentErrorBoundary, {
+                region,
+                onReset,
+                children: createElement(Thrower, { shouldThrow }),
+              }),
+            )
+          })
+        })
+        const details = container.querySelector('details')!
+        details.open = true
+        const originalTrace = details.querySelector('pre')?.textContent
+        expect(originalTrace).toContain(BOOM_MESSAGE)
+        const [toast] = toastStore.get()
+        expect(toast.message).toBe(`${english} failed to load. You can keep using the rest of the app.`)
+
+        await act(async () => changeLanguage('pt-PT'))
+        expect(container.textContent).toContain(`Ocorreu um erro em: ${portuguese}`)
+        expect(container.querySelector('details')).toBe(details)
+        expect(details.open).toBe(true)
+        expect(details.querySelector('summary')?.textContent).toBe('Detalhes')
+        expect(details.querySelector('pre')?.textContent).toBe(originalTrace)
+        expect(onReset).not.toHaveBeenCalled()
+        expect(toastStore.get()).toEqual([
+          expect.objectContaining({
+            id: toast.id,
+            message: `Não foi possível carregar ${portuguese}. Pode continuar a utilizar o resto da aplicação.`,
+          }),
+        ])
+
+        shouldThrow.value = false
+        clickButton('Tentar novamente')
+        expect(onReset).toHaveBeenCalledTimes(1)
+        expect(container.querySelector('[data-testid="child-ok"]')).not.toBeNull()
+      } finally {
+        await act(async () => changeLanguage('en-US'))
+      }
+    },
+  )
 })
 
 /* ------------------------------------------------------------------------- *

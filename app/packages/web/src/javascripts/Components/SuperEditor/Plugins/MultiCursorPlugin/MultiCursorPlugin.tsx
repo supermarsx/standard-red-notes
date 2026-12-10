@@ -13,7 +13,10 @@ import {
   LexicalNode,
   TextNode,
 } from 'lexical'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import Modal from '@/Components/Modal/Modal'
+import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import i18n from '@/Internationalization/i18n'
 import { registerLocalMultiCursor } from './localMultiCursor'
 
@@ -43,6 +46,11 @@ type Occurrence = {
   node: TextNode
   start: number
   end: number
+}
+
+type ReplaceRequest = {
+  term: string
+  count: number
 }
 
 /**
@@ -163,15 +171,15 @@ function $selectNextOccurrence(term: string): boolean {
 }
 
 /**
- * Atomically replaces every occurrence of `term` with `replacement`. Returns
+ * Atomically replaces the reviewed occurrences with `replacement`. Returns
  * the number of replacements made. Runs inside the active update so it is a
  * single undoable step.
  */
-function $replaceAllOccurrences(term: string, replacement: string): number {
+function $replaceAllOccurrences(matches: Occurrence[], replacement: string): number {
   // Snapshot occurrences first; mutating a node invalidates later offsets, so
   // we apply replacements per-node from the end backwards.
   const byNode = new Map<string, Occurrence[]>()
-  for (const occ of $findAllOccurrences(term)) {
+  for (const occ of matches) {
     const key = occ.node.getKey()
     const list = byNode.get(key)
     if (list) {
@@ -199,8 +207,13 @@ function $replaceAllOccurrences(term: string, replacement: string): number {
   return count
 }
 
-export default function MultiCursorPlugin({ enabled = false }: { enabled?: boolean } = {}): null {
+export default function MultiCursorPlugin({ enabled = false }: { enabled?: boolean } = {}) {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation(['editor', 'common'])
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [request, setRequest] = useState<ReplaceRequest | null>(null)
+  const [replacement, setReplacement] = useState('')
+  const close = useCallback(() => setRequest(null), [])
   useEffect(() => {
     if (enabled) {
       return registerLocalMultiCursor(editor, (count) =>
@@ -240,32 +253,17 @@ export default function MultiCursorPlugin({ enabled = false }: { enabled?: boole
 
           // Cmd/Ctrl+Shift+L — edit (replace) all occurrences of the selection.
           if (code === 'KeyL' && shiftKey) {
-            let term: string | null = null
-            let occurrenceCount = 0
-            editor.getEditorState().read(() => {
-              term = $getSelectedSearchTerm()
-              if (term !== null) {
-                occurrenceCount = $findAllOccurrences(term).length
-              }
+            const attempt = editor.getEditorState().read(() => {
+              const term = $getSelectedSearchTerm()
+              return term === null ? null : { term, count: $findAllOccurrences(term).length }
             })
-            if (term === null) {
+            if (!attempt) {
               return false
             }
             event.preventDefault()
 
-            const replacement = window.prompt(
-              i18n.t('editor:multiCursorReplaceAllPrompt', { count: occurrenceCount, term }),
-              term,
-            )
-            if (replacement === null) {
-              return true
-            }
-            const searchTerm = term
-            editor.update(() => {
-              if (editor.isEditable()) {
-                $replaceAllOccurrences(searchTerm, replacement)
-              }
-            })
+            setRequest(attempt)
+            setReplacement(attempt.term)
             return true
           }
 
@@ -276,5 +274,64 @@ export default function MultiCursorPlugin({ enabled = false }: { enabled?: boole
     )
   }, [editor])
 
-  return null
+  if (!request) {
+    return null
+  }
+
+  const submit = () => {
+    editor.update(() => {
+      if (!editor.isEditable()) {
+        close()
+        return
+      }
+
+      const current = $findAllOccurrences(request.term)
+      if (current.length !== request.count) {
+        setRequest({ term: request.term, count: current.length })
+        return
+      }
+
+      $replaceAllOccurrences(current, replacement)
+      close()
+    })
+  }
+
+  const title = t('searchReplaceAll')
+  const disabled = request.count === 0
+  return (
+    <ModalOverlay isOpen close={close} aria-label={title} initialFocus={inputRef} modal>
+      <Modal
+        title={title}
+        close={close}
+        actions={[
+          { label: t('common:cancel'), type: 'cancel', onClick: close, mobileSlot: 'left' },
+          { label: t('searchReplace'), type: 'primary', onClick: submit, mobileSlot: 'right', disabled },
+        ]}
+      >
+        <form
+          className="p-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!disabled) {
+              submit()
+            }
+          }}
+        >
+          <label className="flex flex-col gap-2">
+            <span aria-live="polite">
+              {t('multiCursorReplaceAllPrompt', { count: request.count, term: request.term })}
+            </span>
+            <input
+              ref={inputRef}
+              type="text"
+              className="input"
+              value={replacement}
+              onFocus={(event) => event.currentTarget.select()}
+              onChange={(event) => setReplacement(event.currentTarget.value)}
+            />
+          </label>
+        </form>
+      </Modal>
+    </ModalOverlay>
+  )
 }

@@ -2,8 +2,10 @@ import { useTranslation } from 'react-i18next'
 import { useCallback, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { QRCodeSVG } from 'qrcode.react'
-import { ButtonType } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { confirmDialog } from '@standardnotes/ui-services'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import i18n from '@/Internationalization/i18n'
 import { Subtitle, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
@@ -40,32 +42,29 @@ const CollaborationIDSection = () => {
     }
     try {
       await navigator.clipboard.writeText(collaborationID)
-      addToast({
-        type: ToastType.Success,
-        message: t('copiedToClipboard'),
-      })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: i18n.t('sharing:copiedToClipboard'),
+      }))
     } catch (error) {
-      addToast({
-        type: ToastType.Error,
-        message: t('failedToCopyToClipboard'),
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: i18n.t('sharing:failedToCopyToClipboard'),
+      }))
       console.error(error)
     }
-  }, [collaborationID, t])
+  }, [collaborationID])
 
   const promptToRegenerate = useCallback(async () => {
-    const confirmed = await application.alerts.confirmV2({
-      title: t('regenerateTitle'),
-      text: t('regenerateHelp'),
-      confirmButtonText: t('changePassword'),
-      confirmButtonType: ButtonType.Danger,
-      cancelButtonText: t('common:cancel'),
+    const confirmed = await confirmDialog({
+      title: () => i18n.t('sharing:regenerateTitle'),
+      text: () => i18n.t('sharing:regenerateHelp'),
+      confirmButtonText: () => i18n.t('sharing:changePassword'),
+      confirmButtonStyle: 'danger',
     })
 
     if (confirmed) {
       setShouldShowPasswordWizard(true)
     }
-  }, [application.alerts, t])
+  }, [])
 
   const dismissPasswordWizard = useCallback(() => {
     setShouldShowPasswordWizard(false)
@@ -74,7 +73,7 @@ const CollaborationIDSection = () => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>CollaborationID</Title>
+        <Title>{t('yourCollaborationIdHeading')}</Title>
         <Subtitle>{t('collaborationIdHelp')}</Subtitle>
         {isCollaborationEnabled && collaborationID ? (
           <>

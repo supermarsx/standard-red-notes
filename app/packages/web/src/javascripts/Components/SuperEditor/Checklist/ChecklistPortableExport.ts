@@ -6,8 +6,7 @@ import {
   $getChecklistRecurrence,
   $isChecklistItemNode,
 } from '../Lexical/Nodes/ChecklistItemNode'
-import { checklistDueExportText } from './checklistDueDate'
-import { checklistRecurrenceSummary } from './checklistRecurrence'
+import { checklistExportLabels } from './checklistSchedulePresentation'
 
 /**
  * Add a static deadline label to the disposable headless tree used by portable
@@ -17,7 +16,7 @@ import { checklistRecurrenceSummary } from './checklistRecurrence'
  * The projection is inserted before a nested list so a parent's deadline stays
  * attached to the parent label rather than appearing after its child tasks.
  */
-export function $projectChecklistDueDatesForPortableExport(now = Date.now()): number {
+export function $projectChecklistDueDatesForPortableExport(now = Date.now(), locale?: string): number {
   const stack: LexicalNode[] = [...$getRoot().getChildren()].reverse()
   let projected = 0
 
@@ -28,15 +27,14 @@ export function $projectChecklistDueDatesForPortableExport(now = Date.now()): nu
     }
 
     if ($isChecklistItemNode(node)) {
-      const dueAt = $getChecklistDueAt(node)
-      const dueText = dueAt ? checklistDueExportText(dueAt, Boolean(node.getChecked()), now) : undefined
-      const flags = $getChecklistFlags(node)
-      const labels = [
-        flags.pinned ? 'Pinned' : undefined,
-        flags.priority !== 'normal' ? `${flags.priority === 'high' ? 'High' : 'Low'} priority` : undefined,
-        dueText,
-        checklistRecurrenceSummary($getChecklistRecurrence(node), true),
-      ].filter(Boolean)
+      const labels = checklistExportLabels(
+        $getChecklistDueAt(node),
+        Boolean(node.getChecked()),
+        $getChecklistRecurrence(node),
+        now,
+        $getChecklistFlags(node),
+        locale,
+      )
       if (labels.length) {
         const projection = $createTextNode(` - ${labels.join(' · ')}`)
         const nestedList = node.getChildren().find($isListNode)

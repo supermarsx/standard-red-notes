@@ -23,14 +23,12 @@
  * The repo has no @testing-library, so React is driven directly with
  * react-dom/client's createRoot + act (mirroring TrustedDevices.spec).
  */
+import { toastStore } from '@standardnotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 // Plain (non-jest.fn) functions: this workspace's jest config resets mocks before
 // every test, which would wipe a jest.fn implementation and leave these returning
@@ -126,6 +124,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
   jest.useRealTimers()
 })
 

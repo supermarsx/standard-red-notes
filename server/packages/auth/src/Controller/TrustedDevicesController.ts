@@ -3,6 +3,7 @@ import { MapperInterface } from '@standardnotes/domain-core'
 
 import { TrustedDevice } from '../Domain/TrustedDevice/TrustedDevice'
 import { CreateTrustedDevice } from '../Domain/UseCase/CreateTrustedDevice/CreateTrustedDevice'
+import type { CreateTrustedDeviceDTO } from '../Domain/UseCase/CreateTrustedDevice/CreateTrustedDeviceDTO'
 import { ListTrustedDevices } from '../Domain/UseCase/ListTrustedDevices/ListTrustedDevices'
 import { DeleteTrustedDevice } from '../Domain/UseCase/DeleteTrustedDevice/DeleteTrustedDevice'
 import { TrustedDeviceHttpProjection } from '../Infra/Http/Projection/TrustedDeviceHttpProjection'
@@ -41,11 +42,8 @@ export class TrustedDevicesController {
     }
   }
 
-  async create(params: { userUuid: string; label: string }): Promise<HttpResponse> {
-    const result = await this.createTrustedDevice.execute({
-      userUuid: params.userUuid,
-      label: params.label,
-    })
+  async create(params: CreateTrustedDeviceDTO): Promise<HttpResponse> {
+    const result = await this.createTrustedDevice.execute(params)
 
     if (result.isFailed()) {
       return {

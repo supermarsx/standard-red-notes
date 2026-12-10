@@ -13,6 +13,7 @@ const fileTopics = {
   fileTopicsGenerating: 'A sugerir…',
   fileTopicsRetry: 'Sugerir novamente',
   fileTopicsSuggestError: 'Não foi possível sugerir tópicos: {{detail}}',
+  fileTopicsSuggestFailed: 'Não foi possível sugerir tópicos.',
   fileTopicsEmpty: 'Não foram sugeridos tópicos para este ficheiro. Pode adicionar os seus abaixo.',
   fileTopicsChoose: 'Escolha os tópicos a adicionar',
   fileTopicsExisting: '(etiqueta existente)',

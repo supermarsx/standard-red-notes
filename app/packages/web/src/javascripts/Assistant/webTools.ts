@@ -1,5 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { assistantInternetAccessEnabled } from './assistantInternetAccess'
+import { englishAssistantCopy, getAssistantCopy, type AssistantCopy } from './assistantCopy'
 
 /**
  * Standard Red Notes: the assistant's WEB tools (`web.search` / `web.fetch`).
@@ -63,7 +64,7 @@ export async function webResearchRequest(
   signal?: AbortSignal,
 ): Promise<Record<string, unknown> | WebToolError> {
   if (!assistantInternetAccessEnabled(application)) {
-    return { error: 'Internet access is disabled in Assistant settings.', cancelled: true }
+    return webToolFailure('assistantDenyInternetDisabled', undefined, { cancelled: true })
   }
   try {
     const route = capability === 'pdf' ? '/v1/web/pdf' : '/v1/web/research'
@@ -73,18 +74,17 @@ export async function webResearchRequest(
       signal,
     )
     if (!ok) {
-      return {
-        error: describeHttpError(status, data ?? {}),
+      return httpFailure(status, data ?? {}, {
         ...(status === 429 ? { rateLimited: true as const } : {}),
         ...(status === 401 || status === 403 ? { cancelled: true as const } : {}),
-      }
+      })
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      return { error: 'Research returned an invalid response.' }
+      return webToolFailure('assistantResearchInvalidResponse')
     }
     return data
   } catch {
-    return { error: 'The research service could not be reached.' }
+    return webToolFailure('assistantResearchServiceUnreachable')
   }
 }
 
@@ -124,6 +124,26 @@ export interface WebToolError {
   /** Permission refusals are terminal for an active run, not retryable evidence failures. */
   cancelled?: true
   message?: string
+}
+
+type WebToolFailureFlags = Pick<WebToolError, 'cancelled' | 'rateLimited'>
+const webToolFailureLabels = new WeakMap<object, () => string>()
+
+/** Model history keeps the tool result protocol, while the activity UI reads localized copy. */
+export function getWebToolFailureDescription(result: unknown): (() => string) | undefined {
+  return result && typeof result === 'object' ? webToolFailureLabels.get(result) : undefined
+}
+
+function webToolFailure(
+  key: Parameters<AssistantCopy>[0],
+  values?: Parameters<AssistantCopy>[1],
+  flags?: WebToolFailureFlags,
+  includeReason = false,
+): WebToolError {
+  const error = englishAssistantCopy(key, values)
+  const result = { error, ...flags, ...(includeReason ? { message: error } : {}) }
+  webToolFailureLabels.set(result, () => getAssistantCopy(key, values))
+  return result
 }
 
 interface RawSearchData {
@@ -212,18 +232,23 @@ function collapseUntrustedText(value: string, maxLength: number): string {
  * treated as "the operator hasn't configured web tools" so the model can tell the
  * user rather than retrying forever.
  */
-function describeHttpError(status: number, data: { error?: unknown; message?: unknown }): string {
+function httpFailure(
+  status: number,
+  data: { error?: unknown; message?: unknown },
+  flags?: WebToolFailureFlags,
+  includeReason = false,
+): WebToolError {
   const serverMessage = asSafeErrorMessage(data.error) || asSafeErrorMessage(data.message)
   if (serverMessage) {
-    return serverMessage
+    return { error: serverMessage, ...flags, ...(includeReason ? { message: serverMessage } : {}) }
   }
   if (status === 404 || status === 501) {
-    return 'Web tools are not configured on this server.'
+    return webToolFailure('assistantWebNotConfigured', undefined, flags, includeReason)
   }
   if (status === 401 || status === 403) {
-    return 'Not authorized to use web tools (sign in may be required).'
+    return webToolFailure('assistantWebUnauthorized', undefined, flags, includeReason)
   }
-  return `Web request failed (HTTP ${status}).`
+  return webToolFailure('assistantWebHttpFailure', { status }, flags, includeReason)
 }
 
 function isPermissionRefusal(status: number, data: { error?: unknown }): boolean {
@@ -244,26 +269,24 @@ export async function webSearch(
   options: { limit?: number; signal?: AbortSignal; site?: string; kind?: string } = {},
 ): Promise<WebSearchResponse | WebToolError> {
   if (!assistantInternetAccessEnabled(application)) {
-    return {
-      error: 'Internet access is disabled in Assistant settings.',
-      cancelled: true,
-      message: 'Internet access is disabled in Assistant settings.',
-    }
+    return webToolFailure('assistantDenyInternetDisabled', undefined, { cancelled: true }, true)
   }
   const trimmed = typeof query === 'string' ? query.trim() : ''
   if (!trimmed) {
-    return { error: 'A non-empty "query" string is required.' }
+    return webToolFailure('assistantWebQueryRequired')
   }
   if (trimmed.length > MAX_SEARCH_QUERY_CHARS) {
-    return { error: `The search query must be ${MAX_SEARCH_QUERY_CHARS.toLocaleString()} characters or fewer.` }
+    return webToolFailure('assistantWebQueryTooLong', { limit: MAX_SEARCH_QUERY_CHARS })
   }
   const site = options.site ?? 'web'
   if (site !== 'web' && !Object.prototype.hasOwnProperty.call(WEB_SEARCH_SITES, site)) {
-    return { error: 'Unsupported search site. Use web, github, gitlab, codeberg, bitbucket, sourcehut, npm or pypi.' }
+    return webToolFailure('assistantWebSearchSiteUnsupported', {
+      sites: ['web', ...Object.keys(WEB_SEARCH_SITES)].join(', '),
+    })
   }
   const kind = options.kind ?? 'general'
   if (!(WEB_SEARCH_KINDS as readonly string[]).includes(kind)) {
-    return { error: 'Unsupported search kind.' }
+    return webToolFailure('assistantWebSearchKindUnsupported')
   }
   const domain = site === 'web' ? undefined : WEB_SEARCH_SITES[site as keyof typeof WEB_SEARCH_SITES]
   // This is public indexed discovery, not a host's authenticated code-search API.
@@ -271,7 +294,7 @@ export async function webSearch(
     .filter(Boolean)
     .join(' ')
   if (scopedQuery.length > MAX_SEARCH_QUERY_CHARS) {
-    return { error: 'The query plus search filters exceeds 1,000 characters. Shorten the query.' }
+    return webToolFailure('assistantWebFilteredQueryTooLong', { limit: MAX_SEARCH_QUERY_CHARS })
   }
   const limit =
     typeof options.limit === 'number' && Number.isFinite(options.limit) && options.limit > 0
@@ -287,21 +310,21 @@ export async function webSearch(
 
     if (!ok) {
       if (isPermissionRefusal(status, data)) {
-        const message = describeHttpError(status, data)
-        return { error: message, cancelled: true, message }
+        return httpFailure(status, data, { cancelled: true }, true)
       }
-      return { error: describeHttpError(status, data), ...(status === 429 ? { rateLimited: true as const } : {}) }
+      return httpFailure(status, data, status === 429 ? { rateLimited: true } : undefined)
     }
 
     const serverError = asSafeErrorMessage(data.error) || asSafeErrorMessage(data.message)
     if (serverError) {
-      return {
-        error: `Web search is unavailable: ${serverError}`,
-        ...(data.rateLimited === true ? { rateLimited: true as const } : {}),
-      }
+      return webToolFailure(
+        'assistantWebSearchUnavailable',
+        { detail: serverError },
+        data.rateLimited === true ? { rateLimited: true } : undefined,
+      )
     }
     if (!Array.isArray(data.results)) {
-      return { error: 'Web search returned an invalid response. Please try again later.' }
+      return webToolFailure('assistantWebSearchInvalidResponse')
     }
 
     const results: WebSearchResult[] = []
@@ -329,12 +352,14 @@ export async function webSearch(
     }
 
     if (data.results.length > 0 && results.length === 0) {
-      return { error: 'Web search returned no usable result URLs. Please refine the query or try again later.' }
+      return webToolFailure('assistantWebSearchNoUsableUrls')
     }
 
     return { results }
   } catch (error) {
-    return { error: `Web search failed: ${error instanceof Error ? error.message : String(error)}` }
+    return webToolFailure('assistantWebSearchFailed', {
+      detail: error instanceof Error ? error.message : String(error),
+    })
   }
 }
 
@@ -348,27 +373,23 @@ export async function webFetch(
   options: { signal?: AbortSignal; find?: string } = {},
 ): Promise<WebFetchResponse | WebToolError> {
   if (!assistantInternetAccessEnabled(application)) {
-    return {
-      error: 'Internet access is disabled in Assistant settings.',
-      cancelled: true,
-      message: 'Internet access is disabled in Assistant settings.',
-    }
+    return webToolFailure('assistantDenyInternetDisabled', undefined, { cancelled: true }, true)
   }
   const trimmed = typeof url === 'string' ? url.trim() : ''
   if (options.find !== undefined && (!options.find.trim() || options.find.length > 200)) {
-    return { error: 'The find text must contain between 1 and 200 characters.' }
+    return webToolFailure('assistantWebFindLength')
   }
   if (!trimmed) {
-    return { error: 'A non-empty "url" string is required.' }
+    return webToolFailure('assistantWebUrlRequired')
   }
   let parsedUrl: URL
   try {
     parsedUrl = new URL(trimmed)
   } catch {
-    return { error: 'The "url" must be an absolute http(s) URL.' }
+    return webToolFailure('assistantWebAbsoluteUrlRequired')
   }
   if ((parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') || parsedUrl.username || parsedUrl.password) {
-    return { error: 'The "url" must be an absolute http(s) URL without credentials.' }
+    return webToolFailure('assistantWebUrlWithoutCredentials')
   }
 
   try {
@@ -380,25 +401,26 @@ export async function webFetch(
 
     if (!ok) {
       if (isPermissionRefusal(status, data)) {
-        const message = describeHttpError(status, data)
-        return { error: message, cancelled: true, message }
+        return httpFailure(status, data, { cancelled: true }, true)
       }
-      return { error: describeHttpError(status, data), ...(status === 429 ? { rateLimited: true as const } : {}) }
+      return httpFailure(status, data, status === 429 ? { rateLimited: true } : undefined)
     }
 
     const serverError = asSafeErrorMessage(data.error) || asSafeErrorMessage(data.message)
     if (serverError) {
-      return {
-        error: `Web fetch is unavailable: ${serverError}`,
-        ...(data.rateLimited === true ? { rateLimited: true as const } : {}),
-      }
+      return webToolFailure(
+        'assistantWebFetchUnavailable',
+        { detail: serverError },
+        data.rateLimited === true ? { rateLimited: true } : undefined,
+      )
     }
 
     if (typeof data.status === 'number' && data.status >= 400) {
-      return {
-        error: `Web page returned HTTP ${data.status}.`,
-        ...(data.status === 429 ? { rateLimited: true as const } : {}),
-      }
+      return webToolFailure(
+        'assistantWebPageHttpError',
+        { status: data.status },
+        data.status === 429 ? { rateLimited: true } : undefined,
+      )
     }
     if (options.find !== undefined) {
       const text = asString(data.text)
@@ -431,6 +453,6 @@ export async function webFetch(
       text: asString(data.text),
     }
   } catch (error) {
-    return { error: `Web fetch failed: ${error instanceof Error ? error.message : String(error)}` }
+    return webToolFailure('assistantWebFetchFailed', { detail: error instanceof Error ? error.message : String(error) })
   }
 }

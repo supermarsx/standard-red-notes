@@ -21,6 +21,7 @@ const vaultModal = {
     'Apenas o proprietário pode conceder permissões de administrador num cofre partilhado',
   vaultModalPermissionLocked: 'Não é possível alterar permissões num cofre bloqueado',
   vaultModalPermissionOwner: 'Não é possível alterar as permissões do proprietário do cofre.',
+  vaultModalPermissionFailed: 'Não foi possível alterar as permissões deste membro.',
   vaultModalPermissionSelf: 'Não pode alterar as suas próprias permissões num cofre partilhado.',
   vaultModalRemoveLocked: 'Não é possível remover membros de um cofre bloqueado',
   vaultModalRemoveOwner: 'Não é possível remover o proprietário de um cofre partilhado.',
@@ -38,6 +39,10 @@ const vaultModal = {
     'A chave do cofre é cifrada e sincronizada com a conta. Fica automaticamente disponível nos outros dispositivos.',
   vaultModalStorageTitle: 'Armazenamento da chave do cofre',
   vaultModalVaultMissing: 'Não foi possível encontrar o cofre partilhado.',
+  vaultMoveBlockedTitle: 'Não é possível mover o item para o cofre',
+  vaultMoveLinkedItems: 'Mova os itens associados para este cofre antes de mover este item.',
+  vaultMoveSubtags:
+    'Algumas subetiquetas estão noutros cofres. Mova-as para este cofre ou retire-as primeiro dos cofres onde estão.',
 }
 
 export default vaultModal

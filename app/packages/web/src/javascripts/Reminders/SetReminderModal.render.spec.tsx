@@ -57,6 +57,11 @@ it('translates the open editor and custom recurrence without losing the reminder
     expect(container.querySelector('[aria-label="Edit reminder"]')).not.toBeNull()
     expect(container.textContent).toContain('Repeat interval: 2 weeks')
     const message = container.querySelector<HTMLInputElement>('#reminder-message')!
+    const due = container.querySelector<HTMLInputElement>('#reminder-due')!
+    const interval = container.querySelector<HTMLInputElement>('input[type="number"]')!
+    const dueValue = due.value
+    expect(due.getAttribute('lang')).toBe('en-US')
+    expect(interval.getAttribute('lang')).toBe('en-US')
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     await act(async () => {
       setValue.call(message, 'Call Alex')
@@ -68,6 +73,10 @@ it('translates the open editor and custom recurrence without losing the reminder
     expect(container.textContent).toContain('Intervalo de repetição: 2 semanas')
     expect(container.querySelector('#reminder-message')).toBe(message)
     expect(message.value).toBe('Call Alex')
+    expect(due.getAttribute('lang')).toBe('pt-PT')
+    expect(due.value).toBe(dueValue)
+    expect(interval.getAttribute('lang')).toBe('pt-PT')
+    expect(interval.value).toBe('2')
   } finally {
     await act(async () => root.unmount())
     container.remove()
@@ -99,9 +108,20 @@ it('uses the active language for a due alert after the checker has mounted', asy
     await act(async () => changeLanguage('pt-PT'))
     await act(async () => jest.advanceTimersByTime(REMINDER_CHECK_INTERVAL_MS))
     expect(showNotification).toHaveBeenCalledWith(
-      'Lembrete',
-      expect.objectContaining({ body: 'Chegou a hora de um lembrete que definiu.' }),
+      expect.any(Function),
+      expect.objectContaining({ tag: 'reminder-later' }),
     )
+    const copy = jest.mocked(showNotification).mock.lastCall?.[0]
+    expect(typeof copy === 'function' && copy()).toMatchObject({
+      title: 'Lembrete',
+      body: 'Chegou a hora de um lembrete que definiu.',
+    })
+    await act(() => changeLanguage('en-US'))
+    expect(typeof copy === 'function' && copy()).toMatchObject({
+      title: 'Reminder',
+      body: 'A reminder you set is now due.',
+    })
+    expect(showNotification).toHaveBeenCalledTimes(1)
     expect(settleFiredReminder).toHaveBeenCalledWith(note, 'later', dueAt)
   } finally {
     await act(async () => root.unmount())

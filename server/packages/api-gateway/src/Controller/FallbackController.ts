@@ -1,4 +1,7 @@
-import { NextFunction, Request, Response } from 'express'
+import { EMAIL_LOCALES, isEmailLocale, type EmailLocale } from '@standardnotes/domain-core'
+import type { NextFunction, Request, Response } from 'express'
+
+import { welcomePageCopy } from './welcomePageCopy'
 
 // Standard Red Notes: the cosmetic welcome page + 404 that the former
 // @controller('') FallbackController (home-server) and LegacyController (standalone
@@ -23,22 +26,36 @@ import { NextFunction, Request, Response } from 'express'
 // upgrade with no recorded incident and the un-versioned client path is no longer
 // supported.
 
-export const API_GATEWAY_WELCOME_HTML =
-  '<!DOCTYPE html><html lang="en"><head><meta name="robots" content="noindex"></head><body>Welcome to the Standard Notes server infrastructure. Learn more at https://docs.standardnotes.com</body></html>'
+type WelcomePage = keyof (typeof welcomePageCopy)['en-US']
 
-export const HOME_SERVER_WELCOME_HTML =
-  '<!DOCTYPE html><html lang="en"><head><meta name="robots" content="noindex"></head><body>Your home server is up and running! Enter the URL of this page into Standard Notes when registering or signing in to begin using your home server.</body></html>'
+function renderWelcomePage(page: WelcomePage, locale: EmailLocale): string {
+  const direction = locale === 'ar' ? 'rtl' : 'ltr'
+  const message = welcomePageCopy[locale][page].replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  return `<!DOCTYPE html><html lang="${locale}" dir="${direction}"><head><meta charset="utf-8"><meta name="robots" content="noindex"></head><body>${message}</body></html>`
+}
 
-// Build the post-build fallback middleware. Serves `welcomeHtml` for `GET /` and a
+export const API_GATEWAY_WELCOME_HTML = renderWelcomePage('gateway', 'en-US')
+export const HOME_SERVER_WELCOME_HTML = renderWelcomePage('homeServer', 'en-US')
+
+// Build the post-build fallback middleware. Serves a welcome page for `GET /` and a
 // JSON 404 (matching the app's `{ error: { message } }` error-body shape) for every
 // other unmatched request. Kept as a normal 3-arg handler so Express treats it as a
 // request handler, NOT a 4-arg error handler — leaving the existing setErrorConfig
 // 500-handler untouched.
 export const createFallbackHandler =
-  (options: { welcomeHtml: string }) =>
+  (options: { welcomePage: WelcomePage } | { welcomeHtml: string }) =>
   (request: Request, response: Response, _next: NextFunction): void => {
     if (request.method === 'GET' && request.path === '/') {
-      response.send(options.welcomeHtml)
+      if ('welcomeHtml' in options) {
+        response.send(options.welcomeHtml)
+        return
+      }
+
+      const accepted = request.acceptsLanguages(...EMAIL_LOCALES)
+      const locale = isEmailLocale(accepted) ? accepted : 'en-US'
+      response.vary('Accept-Language')
+      response.setHeader('Content-Language', locale)
+      response.send(renderWelcomePage(options.welcomePage, locale))
 
       return
     }

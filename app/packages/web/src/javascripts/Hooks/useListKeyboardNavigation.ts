@@ -136,7 +136,11 @@ export const useListKeyboardNavigation = (containerElement: HTMLElement | null, 
         // back to the selected or first item.
         const container = containerRef.current
         const active = document.activeElement
-        if (container && active && active !== container && container.contains(active)) {
+        // A confirmation opened during the delay owns focus until it closes.
+        if (
+          active?.closest('.sk-modal') ||
+          (container && active && active !== container && container.contains(active))
+        ) {
           return
         }
         setInitialFocus()

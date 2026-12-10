@@ -1,6 +1,6 @@
 import { assertUnreachable } from '@standardnotes/utils'
 import { ChallengeModalTitle, ChallengeStrings } from '../Strings/Messages'
-import { ChallengeInterface } from './ChallengeInterface'
+import { ChallengeInterface, type KeyRecoveryPrompt } from './ChallengeInterface'
 import { ChallengePrompt } from './Prompt/ChallengePrompt'
 import { ChallengeReason } from './Types/ChallengeReason'
 import { ChallengeValidation } from './Types/ChallengeValidation'
@@ -20,6 +20,7 @@ export class Challenge implements ChallengeInterface {
     public readonly cancelable: boolean,
     public readonly _heading?: string,
     public readonly _subheading?: string,
+    public readonly keyRecoveryPrompt?: KeyRecoveryPrompt,
   ) {}
 
   /** Outside of the modal, this is the title of the modal itself */

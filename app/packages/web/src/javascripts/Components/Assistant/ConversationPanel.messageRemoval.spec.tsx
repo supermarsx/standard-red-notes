@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ApplicationEvent } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
 
 import {
@@ -14,7 +14,7 @@ import {
 import { buildContextForSelection } from '@/Assistant/assistantContextSource'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import ConversationPanel from './ConversationPanel'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 jest.mock('@/Assistant/assistantContextSource', () => ({
   ...jest.requireActual('@/Assistant/assistantContextSource'),
@@ -60,8 +60,8 @@ jest.mock('@standardnotes/ui-services', () => ({
   confirmDialog: jest.fn(),
 }))
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error' },
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -179,6 +179,7 @@ describe('ConversationPanel message removal persistence', () => {
     }
     container.remove()
     localStorage.clear()
+    toastStore.set([])
     jest.clearAllMocks()
   })
 
@@ -210,7 +211,7 @@ describe('ConversationPanel message removal persistence', () => {
     expect(container.querySelector('[data-message-id="keep-me"]')).not.toBeNull()
   })
 
-  it('requires confirmation before removing tool activity', async () => {
+  it('retranslates an open confirmation and only removes tool activity after approval', async () => {
     await persist([
       {
         kind: 'assistant',
@@ -219,36 +220,34 @@ describe('ConversationPanel message removal persistence', () => {
         activities: [{ id: 'tool-one', name: 'search_notes', label: 'Searched notes', outcome: 'succeeded' }],
       },
     ])
-    jest.mocked(confirmDialog).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    initializeI18n()
+    localizeAlertActions()
+    await changeLanguage('en-US')
+    const { confirmDialog: realConfirmDialog } =
+      jest.requireActual<typeof import('@standardnotes/ui-services')>('@standardnotes/ui-services')
+    jest.mocked(confirmDialog).mockImplementation(realConfirmDialog)
     renderPanel()
 
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('[aria-label="Remove tool-message"]')!.click()
-      await Promise.resolve()
-    })
-    expect(confirmDialog).toHaveBeenCalledWith(
-      expect.objectContaining({ confirmButtonText: 'Remove', confirmButtonStyle: 'danger' }),
-    )
-    expect(container.querySelector('[data-message-id="tool-message"]')).not.toBeNull()
-
-    initializeI18n()
+    const remove = container.querySelector<HTMLButtonElement>('[aria-label="Remove tool-message"]')!
     try {
+      await act(() => remove.click())
+      const dialog = document.querySelector('.sk-modal')!
+      const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+      const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+      expect(confirm.textContent?.trim()).toBe('Remove')
       await act(() => changeLanguage('pt-PT'))
-      await act(async () => {
-        container.querySelector<HTMLButtonElement>('[aria-label="Remove tool-message"]')!.click()
-        await Promise.resolve()
-        await Promise.resolve()
-      })
-      expect(confirmDialog).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          title: 'Remover a mensagem do assistente?',
-          confirmButtonText: 'Remover',
-          text: expect.stringContaining('histórico de atividade'),
-          confirmButtonStyle: 'danger',
-        }),
-      )
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog.textContent).toContain('Remover a mensagem do assistente?')
+      expect(dialog.textContent).toContain('histórico de atividade')
+      expect(confirm.textContent?.trim()).toBe('Remover')
+      expect(confirm.classList.contains('bg-danger')).toBe(true)
+      await act(() => cancel.click())
+      expect(container.querySelector('[data-message-id="tool-message"]')).not.toBeNull()
+      await act(() => remove.click())
+      await act(async () => document.querySelector<HTMLButtonElement>('.sk-modal #button-1')!.click())
       expect(container.querySelector('[data-message-id="tool-message"]')).toBeNull()
     } finally {
+      await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
       await act(() => changeLanguage('en-US'))
     }
   })
@@ -315,6 +314,8 @@ describe('ConversationPanel message removal persistence', () => {
   })
 
   it('keeps removal nonfatal and reports an error when persistence ownership returns false', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     await persist([{ kind: 'user', id: 'remove-me', text: 'Local-only removal' }])
     const rejectedPersistence = jest.fn(async (_operation: () => Promise<void>) => false)
     renderPanel(rejectedPersistence)
@@ -328,9 +329,21 @@ describe('ConversationPanel message removal persistence', () => {
     expect(container.querySelector('[data-message-id="remove-me"]')).toBeNull()
     const stored = readAssistantChatHistoryResult(storage, accountScope, tabId)
     expect(stored.status === 'found' ? stored.messages.map((message) => message.id) : []).toEqual(['remove-me'])
-    expect(addToast).toHaveBeenCalledWith({
+    const [toast] = toastStore.get()
+    expect(toast).toMatchObject({
       type: ToastType.Error,
       message: 'Message was removed from this session, but saved chat history could not be updated.',
     })
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(toastStore.get()).toEqual([
+        expect.objectContaining({
+          id: toast.id,
+          message: 'A mensagem foi removida desta sessão, mas não foi possível atualizar o histórico guardado.',
+        }),
+      ])
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

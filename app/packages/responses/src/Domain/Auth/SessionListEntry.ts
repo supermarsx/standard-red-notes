@@ -4,6 +4,8 @@ export type SessionDeviceObservation = {
   active: boolean
 }
 
+export type SessionDeviceDetails = { client?: string; os?: string }
+
 export type SessionListEntry = {
   uuid: string
   current: boolean
@@ -11,6 +13,8 @@ export type SessionListEntry = {
   created_at: string
   updated_at: string
   device_info: string
+  /** Browser/client and operating-system labels from the server’s user-agent parser. */
+  device_details?: SessionDeviceDetails
   ip_address?: string | null
   /** Authenticated activity, independent of session metadata/token updates. */
   last_seen_at?: string | null

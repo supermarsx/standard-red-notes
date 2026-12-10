@@ -78,10 +78,14 @@ const flush = async (): Promise<void> => {
   })
 }
 
-const render = async (relayStatus = 200): Promise<void> => {
+const render = async (relayStatus = 200, supportsTestEmailLocale?: true): Promise<void> => {
   serverGetJsonRequest = jest.fn().mockImplementation(async (path: string) => {
     if (path === '/v1/admin/email-delivery/relays') {
-      return { status: relayStatus, ok: relayStatus === 200, data: relayStatus === 200 ? relayResponse : {} }
+      return {
+        status: relayStatus,
+        ok: relayStatus === 200,
+        data: relayStatus === 200 ? { ...relayResponse, supportsTestEmailLocale } : {},
+      }
     }
     if (path.startsWith('/v1/admin/email-delivery/queue?')) {
       return {
@@ -132,6 +136,26 @@ const button = (label: string): HTMLButtonElement | undefined =>
 afterEach(() => {
   act(() => root?.unmount())
   container?.remove()
+})
+
+it.each([true, undefined] as const)('uses the active locale when the server supports it (%s)', async (supported) => {
+  await render(200, supported)
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    await act(async () => {
+      const input = container.querySelector<HTMLInputElement>('#email-relay-test-recipient')!
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'operator@example.com')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await click('Enviar teste com dados ocultados')
+    expect(serverJsonRequest).toHaveBeenCalledWith('/v1/admin/email-delivery/test', {
+      recipient: 'operator@example.com',
+      relayId: 'smtp-primary',
+      ...(supported ? { locale: 'pt-PT' } : {}),
+    })
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 it('renders only redacted relay fields and omits preserved credentials from an ordinary PUT', async () => {

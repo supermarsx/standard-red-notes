@@ -212,18 +212,16 @@ describe('ReminderDeliveryService.deliverDueReminders', () => {
     expect(send).toHaveBeenCalledWith('override-chat', expect.any(String))
   })
 
-  it('gives email providers a deterministic opaque delivery identity', async () => {
+  it('keeps the existing queue identity while sending a locale-formatted due time', async () => {
     const due = claimedReminder()
     claimed(due)
     configStore.getForUser.mockResolvedValue(config({ channel: 'email', destination: 'person@example.com' }))
 
     await makeService(true, 'email').deliverDueReminders(new Date(NOW))
 
-    expect(send).toHaveBeenCalledWith(
-      'person@example.com',
-      expect.stringContaining('Take meds'),
-      expect.objectContaining({ deliveryId: expect.stringMatching(/^published-reminder-[a-f0-9]{64}$/) }),
-    )
+    expect(send).toHaveBeenCalledWith('person@example.com', 'Reminder (due Jun 25, 2026, 11:00:00 AM UTC): Take meds', {
+      deliveryId: 'published-reminder-f330c3635b8ccf9c4553c14292fc1ac9e4a54f945f0255418e02c512df7c933e',
+    })
   })
 
   it('keeps a durably queued reminder unsent until the provider receipt is accepted', async () => {
@@ -337,6 +335,7 @@ describe('ReminderDeliveryService durable email cancellation', () => {
   let store: PublishedRemindersStore
   let configStore: DeliveryConfigStore
   let cancel: jest.Mock
+  let send: jest.Mock
   let service: ReminderDeliveryService
 
   beforeEach(async () => {
@@ -345,11 +344,12 @@ describe('ReminderDeliveryService durable email cancellation', () => {
     configStore = new DeliveryConfigStore(path.join(dir, 'delivery-config.json'))
     await configStore.setForUser('u1', { channel: 'email', destination: 'old@example.com', enabled: true })
     cancel = jest.fn().mockResolvedValue({ ok: true })
+    send = jest.fn().mockResolvedValue({ ok: true })
     service = new ReminderDeliveryService(
       true,
       store,
       configStore,
-      new ProviderRegistry([{ channel: 'email', send: jest.fn(), cancel }]),
+      new ProviderRegistry([{ channel: 'email', send, cancel }]),
       { ownerId: OWNER_A, clock: () => NOW },
     )
     await service.publish('u1', {
@@ -379,6 +379,39 @@ describe('ReminderDeliveryService durable email cancellation', () => {
 
     expect(cancel).toHaveBeenCalledTimes(1)
     await expect(store.getForUser('u1', 'r1')).resolves.toMatchObject({ message: 'Edited private reminder' })
+  })
+
+  it('cancels the English queue entry before changing the language of a pending reminder', async () => {
+    const publication = { id: 'r1', message: 'Original private reminder', dueAtUtc: '2026-06-25T11:00:00.000Z' }
+    send.mockResolvedValueOnce({ ok: false, pending: true })
+    await service.deliverDueReminders(new Date(NOW))
+    const previous = send.mock.calls[0][2]
+
+    await service.publish('u1', { ...publication, locale: 'pt-PT' })
+    expect(cancel).toHaveBeenCalledWith({ deliveryId: previous.deliveryId })
+    await expect(service.publish('u1', publication)).resolves.toMatchObject({ locale: 'pt-PT' })
+    expect(cancel).toHaveBeenCalledTimes(1)
+
+    await service.deliverDueReminders(new Date(NOW))
+    expect(send).toHaveBeenLastCalledWith(
+      'old@example.com',
+      expect.stringMatching(/^Lembrete \(agendado para .+\): Original private reminder$/),
+      expect.objectContaining({ locale: 'pt-PT' }),
+    )
+    expect(send.mock.calls[1][2].deliveryId).not.toBe(previous.deliveryId)
+  })
+
+  it('does not rearm a delivered legacy blank reminder when saving a locale', async () => {
+    const publication = { id: 'r1', message: 'Reminder', dueAtUtc: '2026-06-25T11:00:00.000Z' }
+    await service.publish('u1', publication)
+    await service.deliverDueReminders(new Date(NOW))
+
+    await expect(service.publish('u1', { ...publication, message: '', locale: 'fr' })).resolves.toMatchObject({
+      sent: true,
+      locale: 'fr',
+    })
+    await service.deliverDueReminders(new Date(NOW))
+    expect(send).toHaveBeenCalledTimes(1)
   })
 
   it('cancels pending occurrences before disabling email delivery', async () => {

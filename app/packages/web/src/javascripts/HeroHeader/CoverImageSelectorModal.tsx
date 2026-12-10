@@ -35,7 +35,7 @@ type Props = {
   isOpen: boolean
   close: () => void
   /** Surface a user-facing error message (same prop the banner uses). */
-  onError?: (message: string) => void
+  onError?: (message: () => string) => void
 }
 
 const acceptAttribute = ACCEPTED_HERO_IMAGE_TYPES.join(',')
@@ -188,14 +188,14 @@ const CoverImageSelectorContent = observer(
         try {
           const blob = await filesController.getFileBlob(file)
           if (!blob) {
-            onError?.(i18n.t('editor:coverDownloadFailed'))
+            onError?.(() => i18n.t('editor:coverDownloadFailed'))
             return
           }
           // Carry the file's mime type so validation/decoding work on the blob.
           await applyBlob(blob.type ? blob : new Blob([blob], { type: file.mimeType }))
         } catch (error) {
           console.error(error)
-          onError?.(i18n.t('editor:coverDownloadFailed'))
+          onError?.(() => i18n.t('editor:coverDownloadFailed'))
         } finally {
           setBusy(false)
         }

@@ -5,7 +5,7 @@ const assistantMeter = {
   assistantMeterUnlimitedDetail: '{{label}}: {{used}} tokens utilizados / Sem limite',
   assistantMeterLimitedDetail: '{{label}}: {{value}} tokens ({{percent}})',
   assistantMeterWindowLabel: 'Utilização de tokens de IA — {{label}}',
-  assistantMeterResetIn: 'renova em {{duration}}',
+  assistantMeterResetIn: 'começa a libertar capacidade daqui a {{duration}}',
   assistantMeterNotReported: 'não indicado',
   assistantMeterLastCall: 'Última chamada · Entrada {{input}} · Saída {{output}}',
   assistantMeterChat: 'Esta conversa · Entrada {{input}} · Saída {{output}}',

@@ -8,6 +8,7 @@ import {
   TransferPayload,
 } from '@standardnotes/snjs'
 import { Platform } from 'react-native'
+import { getNativeAlertCopy } from '../nativeAlertCopy'
 import { DatabaseInterface } from './DatabaseInterface'
 import { DatabaseMetadata } from './DatabaseMetadata'
 import { FlashKeyValueStore } from './FlashKeyValueStore'
@@ -17,7 +18,10 @@ import { showLoadFailForItemIds } from './showLoadFailForItemIds'
 export class Database implements DatabaseInterface {
   private metadataStore: DatabaseMetadata
 
-  constructor(private identifier: string) {
+  constructor(
+    private identifier: string,
+    private getAlertCopy = getNativeAlertCopy,
+  ) {
     const flashStorage = new FlashKeyValueStore(identifier)
     this.metadataStore = new DatabaseMetadata(identifier, flashStorage)
   }
@@ -156,7 +160,7 @@ export class Database implements DatabaseInterface {
         }
       }
       if (failedItemIds.length > 0) {
-        showLoadFailForItemIds(failedItemIds)
+        showLoadFailForItemIds(failedItemIds, this.getAlertCopy())
       }
     } else {
       try {

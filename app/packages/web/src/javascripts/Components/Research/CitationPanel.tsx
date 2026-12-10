@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { sanitizeFileName } from '@standardnotes/utils'
 import type { CitationLocator, FormattedCitation, formatReferences } from '@/References/citationEngine'
 import { citationStyles, type CitationStyleId } from '@/References/citationStyles'
 import type { ReferenceItem } from '@/References/references'
@@ -40,6 +41,7 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
   const [locatorType, setLocatorType] = useState<CitationLocator['label']>('page')
   const [locator, setLocator] = useState('')
   const [copyResult, setCopyResult] = useState<{ value: FormattedCitation; success: boolean }>()
+  const untitled = t('settings:commandPaletteUntitled')
 
   useEffect(() => {
     let current = true
@@ -65,16 +67,18 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
       return undefined
     }
     try {
+      const references = items.map((item) => (item.note.title?.trim() ? item : { ...item, title: untitled }))
       return {
-        result: format(items, style, i18n.resolvedLanguage ?? 'en-US', { label: locatorType, value: locator }),
+        result: format(references, style, i18n.resolvedLanguage ?? 'en-US', { label: locatorType, value: locator }),
       }
     } catch {
       return { result: undefined }
     }
-  }, [format, items, style, i18n.resolvedLanguage, locatorType, locator])
+  }, [format, items, style, i18n.resolvedLanguage, locatorType, locator, untitled])
 
   const value = bibliography || mode === 'reference' ? output?.result?.reference : output?.result?.citation
   const heading = bibliography ? t('researchBibliography') : t('researchCitation')
+  const bibliographyFilename = `${sanitizeFileName(heading.toLocaleLowerCase(i18n.resolvedLanguage))}-${style}`
   const copy = async () => {
     if (!value?.text) {
       return
@@ -103,11 +107,14 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
             value={style}
             onChange={(event) => setStyle(event.target.value as CitationStyleId)}
           >
-            {citationStyles.map(({ id, label }) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
+            {citationStyles.map(({ id, name, edition, variant }) => {
+              const label = edition === undefined ? name : t('researchCitationStyleEdition', { name, edition })
+              return (
+                <option key={id} value={id}>
+                  {variant ? `${label} · ${t(`researchCitationStyleVariant_${variant}`)}` : label}
+                </option>
+              )
+            })}
           </select>
         </label>
         {!bibliography && (
@@ -171,7 +178,7 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
             <button
               className={actionClass}
               type="button"
-              onClick={() => onDownload(value.text, `bibliography-${style}.txt`, 'text/plain;charset=utf-8')}
+              onClick={() => onDownload(value.text, `${bibliographyFilename}.txt`, 'text/plain;charset=utf-8')}
             >
               {t('researchDownloadText')}
             </button>
@@ -190,7 +197,7 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
                 bibliographyDocument.body.append(main)
                 onDownload(
                   `<!doctype html>${bibliographyDocument.documentElement.outerHTML}`,
-                  `bibliography-${style}.html`,
+                  `${bibliographyFilename}.html`,
                   'text/html;charset=utf-8',
                 )
               }}

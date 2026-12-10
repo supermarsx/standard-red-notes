@@ -150,6 +150,8 @@ describe('Todo schedule editor date without a time', () => {
       return true
     })
     try {
+      expect(editor.date.lang).toBe('en-US')
+      expect(editor.time.lang).toBe('en-US')
       setValue(editor.time, '17:45')
       await act(async () => editor.save.click())
       expect(editor.panelText()).toContain('Choose a valid due date.')
@@ -157,12 +159,45 @@ describe('Todo schedule editor date without a time', () => {
       expect(editor.panelText()).toContain('Escolha uma data de vencimento válida.')
       expect(document.querySelector('[role="group"][aria-label="Agendamento de «Buy milk»"]')).not.toBeNull()
       expect(editor.time).toBe(document.querySelector('input[type="time"]'))
+      expect(editor.date.lang).toBe('pt-PT')
+      expect(editor.time.lang).toBe('pt-PT')
       expect(editor.time.value).toBe('17:45')
       expect(saved).toHaveLength(0)
       setValue(editor.date, '2026-08-20')
       await act(async () => editor.save.click())
       expect(saved).toHaveLength(1)
       expect(checklistDueAtToLocalInput(saved[0].dueAt as string)).toBe('2026-08-20T17:45')
+    } finally {
+      editor.unmount()
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('updates the custom recurrence field names and interval range when the language changes', async () => {
+    const editor = await mountEditor(() => Promise.resolve(true))
+    try {
+      const preset = Array.from(document.querySelectorAll('select')).find((select) =>
+        select.querySelector('[value="custom"]'),
+      )!
+      act(() => {
+        preset.value = 'custom'
+        preset.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      const interval = document.querySelector<HTMLInputElement>('input[aria-label="Custom recurrence interval"]')!
+      const unit = document.querySelector<HTMLSelectElement>('select[aria-label="Custom recurrence unit"]')!
+      expect(interval.lang).toBe('en-US')
+      expect(unit.value).toBe('day')
+      setValue(editor.date, '2026-08-20')
+      setValue(interval, '1000')
+      await act(async () => editor.save.click())
+      expect(editor.panelText()).toContain('Enter an interval from 1 to 999.')
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(interval.getAttribute('aria-label')).toBe('Intervalo de recorrência personalizado')
+      expect(unit.getAttribute('aria-label')).toBe('Unidade de recorrência personalizada')
+      expect(interval.lang).toBe('pt-PT')
+      expect(interval.value).toBe('1000')
+      expect(editor.panelText()).toContain('Introduza um intervalo entre 1 e 999.')
     } finally {
       editor.unmount()
       await act(() => changeLanguage('en-US'))

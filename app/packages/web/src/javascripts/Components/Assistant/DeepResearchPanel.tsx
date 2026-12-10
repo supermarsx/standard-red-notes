@@ -1,5 +1,5 @@
-import { getAssistantCopy, useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
-import { AssistantResearchError } from '@/Assistant/AssistantResearchError'
+import { useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
+import { describeResearchFailure, type ResearchRunFailure } from '@/Assistant/AssistantResearchError'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -62,7 +62,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
   const [includeWeb, setIncludeWeb] = useState(true)
   const [progress, setProgress] = useState<DeepResearchProgress | null>(null)
   const [report, setReport] = useState<DeepResearchReport | null>(null)
-  const [error, setError] = useState<Error | string | null>(null)
+  const [error, setError] = useState<ResearchRunFailure | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const runPrincipalRef = useRef<AssistantSessionPrincipal | null>(null)
   const mountedRef = useRef(true)
@@ -109,6 +109,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
   }, [application])
 
   const availability = getDeepResearchAvailability(application)
+  const unavailableReason = availability.reason || copy('assistantDeepResearchUnavailable')
 
   const run = useCallback(async () => {
     const trimmed = question.trim()
@@ -135,15 +136,13 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
         return
       }
       if (result === null) {
-        setError(
-          getDeepResearchAvailability(application).reason || getAssistantCopy('assistantDeepResearchUnavailable'),
-        )
+        setError({ kind: 'unavailable' })
       } else {
         setReport(result)
       }
     } catch (caught) {
       if (mountedRef.current && !controller.signal.aborted) {
-        setError(caught instanceof Error ? caught : String(caught))
+        setError({ kind: 'failed', cause: caught })
       }
     } finally {
       if (mountedRef.current) {
@@ -197,7 +196,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
 
         {!availability.available && (
           <div className="border-border bg-contrast text-neutral mt-3 rounded border p-3 text-sm">
-            {availability.reason || copy('assistantDeepResearchUnavailable')}
+            {unavailableReason}
           </div>
         )}
 
@@ -240,8 +239,8 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
         </div>
 
         {error && (
-          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm">
-            {error instanceof AssistantResearchError ? copy(error.key) : error instanceof Error ? error.message : error}
+          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm" role="alert">
+            {error.kind === 'unavailable' ? unavailableReason : describeResearchFailure(error.cause, copy)}
           </div>
         )}
 
@@ -308,7 +307,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
                 }) + ' '}
               {copy(report.sources.length === 1 ? 'assistantResearchReadOneNote' : 'assistantResearchReadNotes', {
                 count: report.sources.length,
-                reason: stopReasonLabel(report.stopReason, copy),
+                reason: stopReasonLabel(report, copy),
               })}
             </div>
           </div>
@@ -318,8 +317,11 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
   )
 }
 
-const stopReasonLabel = (reason: DeepResearchReport['stopReason'], copy: AssistantCopy): string => {
-  switch (reason) {
+const stopReasonLabel = (report: DeepResearchReport, copy: AssistantCopy): string => {
+  if (report.webResearch?.stopReason === 'time-limit') {
+    return copy('assistantResearchReportTimeLimit')
+  }
+  switch (report.stopReason) {
     case 'model-finished':
       return copy('assistantResearchEnough')
     case 'max-rounds':

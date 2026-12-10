@@ -7,6 +7,7 @@ import { dismissToast } from './toastStore'
 type Props = {
   toast: ToastPropType
   index: number
+  dismissLabel: string
 }
 
 const getDefaultForAutoClose = (hasActions: boolean, type: ToastType) => {
@@ -15,7 +16,7 @@ const getDefaultForAutoClose = (hasActions: boolean, type: ToastType) => {
 
 const getDefaultToastDuration = (type: ToastType) => (type === ToastType.Error ? 8000 : 4000)
 
-export const ToastTimer: FunctionComponent<Props> = ({ toast, index }) => {
+export const ToastTimer: FunctionComponent<Props> = ({ toast, index, dismissLabel }) => {
   const toastElementRef = useRef<HTMLDivElement>(null)
   const toastTimerIdRef = useRef<number | undefined>(undefined)
 
@@ -108,5 +109,5 @@ export const ToastTimer: FunctionComponent<Props> = ({ toast, index }) => {
     toast.id,
   ])
 
-  return <Toast toast={toast} index={index} ref={toastElementRef} />
+  return <Toast toast={toast} index={index} dismissLabel={dismissLabel} ref={toastElementRef} />
 }

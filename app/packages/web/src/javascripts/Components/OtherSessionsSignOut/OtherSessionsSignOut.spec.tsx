@@ -4,10 +4,13 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { API_MESSAGE_GENERIC_SYNC_FAIL } from '@standardnotes/services'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { ApiCallError } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import SignOutView from '../Preferences/Panes/Account/SignOutView'
 
 import OtherSessionsSignOut from './OtherSessionsSignOut'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -22,9 +25,6 @@ const makeApplication = () => ({
   },
   openSessionsModal: jest.fn(),
   revokeAllOtherSessions: jest.fn(),
-  alerts: {
-    alert: jest.fn().mockResolvedValue(undefined),
-  },
 })
 
 let container: HTMLElement
@@ -33,6 +33,7 @@ let application: ApplicationMock
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -42,6 +43,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   act(() => {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     root.unmount()
   })
   container.remove()
@@ -78,11 +80,13 @@ describe('OtherSessionsSignOut', () => {
     await clickEndSessions()
 
     expect(application.accountMenuController.setOtherSessionsSignOut).toHaveBeenCalledWith(false)
-    expect(application.alerts.alert).toHaveBeenCalledWith(
-      'You have successfully ended your other sessions.',
-      undefined,
-      'Finish',
-    )
+    const notice = document.querySelector('.sk-modal')
+    expect(notice?.textContent).toContain('You have successfully ended your other sessions.')
+    expect(notice?.querySelector('#button-0')?.textContent?.trim()).toBe('Finish')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(notice)
+    expect(notice?.textContent).toContain('As suas outras sessões foram terminadas com sucesso.')
+    expect(notice?.querySelector('#button-0')?.textContent?.trim()).toBe('Concluir')
   })
 
   it('keeps the dialog open and reports a partial failure without announcing success', async () => {
@@ -97,7 +101,7 @@ describe('OtherSessionsSignOut', () => {
     await clickEndSessions()
 
     expect(application.accountMenuController.setOtherSessionsSignOut).not.toHaveBeenCalled()
-    expect(application.alerts.alert).not.toHaveBeenCalled()
+    expect(document.querySelector('.sk-modal')).toBeNull()
     expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
       'Other sessions ended: 1 of 2. Sessions that could not be ended: 1. Please try again.',
     )
@@ -118,26 +122,26 @@ describe('OtherSessionsSignOut', () => {
     await clickEndSessions()
 
     expect(application.accountMenuController.setOtherSessionsSignOut).not.toHaveBeenCalled()
-    expect(application.alerts.alert).not.toHaveBeenCalled()
+    expect(document.querySelector('.sk-modal')).toBeNull()
     expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
       'No other sessions were ended. Sessions that could not be ended: 2 of 2. Please try again.',
     )
   })
 
-  it('surfaces a rejected list request without closing or announcing success', async () => {
+  it('localizes a rejected list request without closing or announcing success', async () => {
     application.revokeAllOtherSessions.mockRejectedValue(new Error('Network unavailable'))
 
     await renderDialog()
     await clickEndSessions()
 
     expect(application.accountMenuController.setOtherSessionsSignOut).not.toHaveBeenCalled()
-    expect(application.alerts.alert).not.toHaveBeenCalled()
+    expect(document.querySelector('.sk-modal')).toBeNull()
     expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
-      'Other sessions could not be ended: Network unavailable',
+      'Other sessions could not be ended. Please try again.',
     )
     await act(async () => changeLanguage('pt-PT'))
     expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
-      'Não foi possível terminar as outras sessões: Network unavailable',
+      'Não foi possível terminar as outras sessões. Tente novamente.',
     )
     expect(application.revokeAllOtherSessions).toHaveBeenCalledTimes(1)
   })
@@ -185,6 +189,25 @@ describe('OtherSessionsSignOut', () => {
     expect(application.revokeAllOtherSessions).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    [
+      401,
+      'Sign in again before ending your other sessions.',
+      'Inicie sessão novamente para terminar as outras sessões.',
+    ],
+    [500, 'Other sessions could not be ended: HTTP 500', 'Não foi possível terminar as outras sessões: HTTP 500'],
+  ] as const)('relabels the rejected session request with status %i', async (status, english, portuguese) => {
+    application.revokeAllOtherSessions.mockRejectedValueOnce(new ApiCallError('Raw server response', status))
+    await renderDialog()
+    await clickEndSessions()
+    const alert = document.body.querySelector('[role="alert"]')
+    expect(alert?.textContent).toBe(english)
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert?.textContent).toBe(portuguese)
+    expect(application.revokeAllOtherSessions).toHaveBeenCalledTimes(1)
+    expect(application.accountMenuController.setOtherSessionsSignOut).not.toHaveBeenCalled()
+  })
+
   it('uses the active language when a pending request completes successfully', async () => {
     let settle!: (result: { requestedSessionIds: string[]; revokedSessionIds: string[]; failures: never[] }) => void
     application.revokeAllOtherSessions.mockReturnValueOnce(new Promise((resolve) => (settle = resolve)))
@@ -193,11 +216,9 @@ describe('OtherSessionsSignOut', () => {
     await act(async () => changeLanguage('pt-PT'))
     await act(async () => settle({ requestedSessionIds: ['a'], revokedSessionIds: ['a'], failures: [] }))
     expect(application.accountMenuController.setOtherSessionsSignOut).toHaveBeenCalledWith(false)
-    expect(application.alerts.alert).toHaveBeenCalledWith(
-      'As suas outras sessões foram terminadas com sucesso.',
-      undefined,
-      'Concluir',
-    )
+    const notice = document.querySelector('.sk-modal')
+    expect(notice?.textContent).toContain('As suas outras sessões foram terminadas com sucesso.')
+    expect(notice?.querySelector('#button-0')?.textContent?.trim()).toBe('Concluir')
     expect(application.revokeAllOtherSessions).toHaveBeenCalledTimes(1)
   })
 

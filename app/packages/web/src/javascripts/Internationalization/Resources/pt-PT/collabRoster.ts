@@ -1,4 +1,7 @@
 const collabRoster = {
+  collabCursorOtherDevice: 'Tu (outro dispositivo · {{device}})',
+  collabCursorJumpAbove: '{{name}} está a trabalhar mais acima. Ir para essa posição.',
+  collabCursorJumpBelow: '{{name}} está a trabalhar mais abaixo. Ir para essa posição.',
   collabRosterTitle: 'Colaboradores',
   collabRosterPeople: 'Pessoas com acesso a esta nota',
   collabRosterUnknownMember: 'Membro desconhecido',

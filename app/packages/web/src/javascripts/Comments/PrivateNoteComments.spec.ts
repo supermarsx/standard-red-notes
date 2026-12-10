@@ -372,7 +372,7 @@ describe('personal encrypted operation comment storage', () => {
     f.raw.items.invalidItems.length = 0
     f.records.push({ uuid: 'invalid', content_type: PRIVATE_COMMENT_CONTENT_TYPE, content: { version: 99 } })
     expect(read(f)).toEqual([])
-    expect(privateCommentsReadError(f.application)).toContain('could not be read safely')
+    expect(privateCommentsReadError(f.application)).toBe('commentErrorRead')
     await expect(mutatePrivateNoteComments(f.application, 'shared-note', () => [comment('one')])).rejects.toThrow(
       'history',
     )

@@ -2499,6 +2499,8 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_DeadManSwitchRepository),
           container.get<EmailSenderInterface>(TYPES.Auth_EmailSender),
           container.get<winston.Logger>(TYPES.Auth_Logger),
+          container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
+          container.get<GetSetting>(TYPES.Auth_GetSetting),
         ),
       )
     container
@@ -2647,6 +2649,7 @@ export class ContainerConfigLoader {
         container.get<WebhookDispatcherInterface>(TYPES.Auth_WebhookDispatcher),
         // Standard Red Notes: EMAIL CONFIRMATION sign-in gate (block_signin mode).
         container.get<RegistrationConfigResolverInterface>(TYPES.Auth_RegistrationConfigResolver),
+        container.get<GetSetting>(TYPES.Auth_GetSetting),
       ),
     )
     container
@@ -2673,6 +2676,7 @@ export class ContainerConfigLoader {
           container.get<EmailConfirmationTokenRepositoryInterface>(TYPES.Auth_EmailConfirmationTokenRepository),
           container.get<EmailSenderInterface>(TYPES.Auth_EmailSender),
           container.get<winston.Logger>(TYPES.Auth_Logger),
+          container.get<GetSetting>(TYPES.Auth_GetSetting),
         ),
       )
     // Standard Red Notes: APPROVAL / WAITLIST QUEUE. SendApprovalNotification +
@@ -2685,6 +2689,7 @@ export class ContainerConfigLoader {
         new SendApprovalNotification(
           container.get<EmailSenderInterface>(TYPES.Auth_EmailSender),
           container.get<winston.Logger>(TYPES.Auth_Logger),
+          container.get<GetSetting>(TYPES.Auth_GetSetting),
         ),
       )
     container
@@ -2927,6 +2932,7 @@ export class ContainerConfigLoader {
           container.get<TimerInterface>(TYPES.Auth_Timer),
           container.get<DeleteOtherSessionsForUser>(TYPES.Auth_DeleteOtherSessionsForUser),
           container.get<winston.Logger>(TYPES.Auth_Logger),
+          container.get<GetSetting>(TYPES.Auth_GetSetting),
         ),
       )
     container
@@ -3096,6 +3102,8 @@ export class ContainerConfigLoader {
           container.get<AuthInviteMutationTransactionRunner>(TYPES.Auth_InviteMutationTransactionRunner),
           container.get<AuthInviteRealtimeOutboxProducer>(TYPES.Auth_InviteRealtimeOutboxProducer),
           container.get<AuthInviteAffectedUserResolver>(TYPES.Auth_InviteAffectedUserResolver),
+          container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
+          container.get<GetSetting>(TYPES.Auth_GetSetting),
         ),
       )
     container
@@ -3253,6 +3261,7 @@ export class ContainerConfigLoader {
           container.get<DomainEventPublisherInterface>(TYPES.Auth_DomainEventPublisher),
           container.get<DomainEventFactoryInterface>(TYPES.Auth_DomainEventFactory),
           container.get<boolean>(TYPES.Auth_EMAIL_BACKUPS_ENABLED),
+          container.get<GetSetting>(TYPES.Auth_GetSetting),
         ),
       )
     container
@@ -3716,6 +3725,7 @@ export class ContainerConfigLoader {
           container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
           container.get<DomainEventFactoryInterface>(TYPES.Auth_DomainEventFactory),
           container.get<DomainEventPublisherInterface>(TYPES.Auth_DomainEventPublisher),
+          container.get<GetSetting>(TYPES.Auth_GetSetting),
         ),
       )
     container
@@ -3754,6 +3764,7 @@ export class ContainerConfigLoader {
           container.get<boolean>(TYPES.Auth_EMAIL_BACKUPS_ENABLED),
           container.get<winston.Logger>(TYPES.Auth_Logger),
           container.get<EmailBackupStateRepositoryInterface>(TYPES.Auth_EmailBackupStateRepository),
+          container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
         ),
       )
     container

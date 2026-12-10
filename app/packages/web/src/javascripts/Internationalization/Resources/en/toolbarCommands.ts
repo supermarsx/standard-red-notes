@@ -11,5 +11,8 @@ export default {
   ribbonStopDictation: 'Stop dictation',
   ribbonDictationFocus: 'Click in the note text before dictating.',
   ribbonDictationPermission: 'Allow microphone access to dictate.',
-  ribbonDictationError: 'Speech recognition failed ({{detail}}).',
+  ribbonDictationError: 'Speech recognition failed.',
+  ribbonDictationMicrophoneError: 'Dictation could not access the microphone.',
+  ribbonDictationNetworkError: 'Dictation lost its connection. Check your network and try again.',
+  ribbonDictationLanguageError: 'The speech recognition service does not support the selected dictation language.',
 }

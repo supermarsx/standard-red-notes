@@ -1,5 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
+import i18n from 'i18next'
 import {
   AppLockPasskeyCredential,
   AppLockPasskeyStorageKey,
@@ -100,7 +101,12 @@ export async function registerAppLockPasskey(
     return null
   }
 
-  const optionsJSON = buildAppLockRegistrationOptions({ rpId: currentRpId() })
+  const appLockName = i18n.isInitialized ? i18n.t('settings:appLock') : undefined
+  const optionsJSON = buildAppLockRegistrationOptions({
+    rpId: currentRpId(),
+    rpName: appLockName ? `Standard Red Notes (${appLockName})` : undefined,
+    userName: appLockName,
+  })
 
   let registration
   try {

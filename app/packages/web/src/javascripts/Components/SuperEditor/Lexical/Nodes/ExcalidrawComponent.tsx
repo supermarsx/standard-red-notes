@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Excalidraw } from '@excalidraw/excalidraw'
+import { defaultLang, Excalidraw, languages } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import { $getNodeByKey, NodeKey } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -15,7 +15,13 @@ export default function ExcalidrawComponent({
   nodeKey: NodeKey
 }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? defaultLang.code
+  const primaryLanguage = locale.split('-')[0]
+  const drawingLanguage: (typeof languages)[number] =
+    languages.find(({ code }) => code === locale) ??
+    languages.find(({ code }) => code.split('-')[0] === primaryLanguage) ??
+    defaultLang
   const [expanded, setExpanded] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -58,8 +64,13 @@ export default function ExcalidrawComponent({
           {expanded ? t('excalidrawCollapse') : t('excalidrawExpand')}
         </button>
       </div>
-      <div style={{ height: expanded ? 640 : 420 }}>
+      <div
+        lang={drawingLanguage.code}
+        dir={drawingLanguage.rtl ? 'rtl' : 'ltr'}
+        style={{ height: expanded ? 640 : 420 }}
+      >
         <Excalidraw
+          langCode={drawingLanguage.code}
           initialData={{
             elements: (data.elements ?? []) as never,
             appState: { viewBackgroundColor: data.appState?.viewBackgroundColor ?? '#ffffff' } as never,

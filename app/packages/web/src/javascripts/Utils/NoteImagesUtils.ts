@@ -69,11 +69,15 @@ export function extensionForImage(name: string, mimeType: string | undefined): s
  * @param descriptor the image's display name + optional mime type
  * @param usedNames  set of names already added to the archive (mutated)
  */
-export function getImageEntryFileName(descriptor: ImageEntryDescriptor, usedNames: Set<string>): string {
+export function getImageEntryFileName(
+  descriptor: ImageEntryDescriptor,
+  usedNames: Set<string>,
+  fallbackName = 'image',
+): string {
   const { name: rawBase } = parseFileName(descriptor.name)
   const ext = extensionForImage(descriptor.name, descriptor.mimeType)
 
-  const safeBase = sanitizeImageName(rawBase || 'image')
+  const safeBase = sanitizeImageName(rawBase, fallbackName)
   const suffix = ext ? `.${ext}` : ''
 
   let candidate = `${safeBase}${suffix}`
@@ -92,7 +96,7 @@ export function getImageEntryFileName(descriptor: ImageEntryDescriptor, usedName
  * whitespace, strip ASCII control chars, replace `\ / : * ? " < > |` with `_`,
  * trim trailing dots/spaces, and fall back to "image" when nothing remains.
  */
-export function sanitizeImageName(name: string): string {
+export function sanitizeImageName(name: string, fallbackName = 'image'): string {
   const cleaned = (name ?? '')
     .replace(/\s+/g, ' ')
     .replace(new RegExp(`[${String.fromCharCode(0)}-${String.fromCharCode(31)}]`, 'g'), '')
@@ -100,7 +104,7 @@ export function sanitizeImageName(name: string): string {
     .trim()
     .replace(/[. ]+$/, '')
     .trim()
-  return cleaned.length > 0 ? cleaned : 'image'
+  return cleaned || fallbackName
 }
 
 const REMOTE_IMAGE_NODE_TYPE = 'unencrypted-image'
@@ -149,7 +153,11 @@ export function parseRemoteImageUrlsFromSuperNote(noteText: string): string[] {
 }
 
 /** Derives a readable base name for a remote image from its URL. */
-export function remoteImageNameFromUrl(url: string, index: number): string {
+export function remoteImageNameFromUrl(
+  url: string,
+  index: number,
+  fallbackName = (number: number): string => `remote-image-${number}`,
+): string {
   try {
     const parsed = new URL(url, 'https://example.invalid')
     const last = parsed.pathname.split('/').filter(Boolean).pop()
@@ -159,7 +167,7 @@ export function remoteImageNameFromUrl(url: string, index: number): string {
   } catch {
     /* fall through */
   }
-  return `remote-image-${index + 1}`
+  return fallbackName(index + 1)
 }
 
 /**
@@ -212,6 +220,8 @@ export async function downloadNoteImagesAsZip(application: WebApplication, note:
     }),
   })
   const toastId = addLocalizedToast({ type: ToastType.Progress, progress: 0 }, progressCopy)
+  const exportT = i18n.getFixedT(i18n.resolvedLanguage ?? i18n.language ?? 'en-US', 'files')
+  const fallbackName = sanitizeImageName(exportT('noteImageFilename', { defaultValue: 'image' }))
   let added = 0
   let zipBlob: Blob | undefined
   try {
@@ -234,12 +244,14 @@ export async function downloadNoteImagesAsZip(application: WebApplication, note:
           }
           blob = await response.blob()
           descriptor = {
-            name: remoteImageNameFromUrl(item.url, item.index),
+            name: remoteImageNameFromUrl(item.url, item.index, (number) =>
+              exportT('noteRemoteImageFilename', { number, defaultValue: `remote-image-${number}` }),
+            ),
             mimeType: blob.type || undefined,
           }
         }
         if (blob) {
-          const entryName = getImageEntryFileName(descriptor, usedNames)
+          const entryName = getImageEntryFileName(descriptor, usedNames, fallbackName)
           zipFS.root.addBlob(entryName, blob)
           added += 1
         }
@@ -267,7 +279,7 @@ export async function downloadNoteImagesAsZip(application: WebApplication, note:
     return
   }
 
-  const zipName = `${sanitizeImageName(note.title)}.zip`
+  const zipName = `${sanitizeImageName(note.title, fallbackName)}.zip`
 
   const link = document.createElement('a')
   link.href = window.URL.createObjectURL(zipBlob)

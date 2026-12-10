@@ -479,4 +479,19 @@ describe('MERMAID_TEMPLATES', () => {
   it('getTemplateSource returns undefined for an unknown id', () => {
     expect(getTemplateSource('nope')).toBeUndefined()
   })
+
+  it('escapes translated template labels while keeping node shapes and link syntax', () => {
+    const source = getTemplateSource('flowchart', (key, fallback) => {
+      if (key === 'mermaidTemplateDecision') {
+        return 'Neue "Entscheidung"'
+      }
+      if (key === 'mermaidTemplateYes') {
+        return 'Ja|weiter\nzum nächsten Schritt'
+      }
+      return fallback
+    })
+    expect(source).toContain('B{"Neue &quot;Entscheidung&quot;"}')
+    expect(source).toContain('B -->|Ja weiter zum nächsten Schritt| C')
+    expect(parseFlowchartSource(source!)).not.toBeNull()
+  })
 })

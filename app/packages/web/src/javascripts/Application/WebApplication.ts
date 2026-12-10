@@ -47,6 +47,7 @@ import {
   ThemeManager,
   VaultDisplayServiceInterface,
   WebApplicationInterface,
+  alertDialog,
 } from '@standardnotes/ui-services'
 import {
   InviteRealtimeEvent,
@@ -96,7 +97,7 @@ import { NoAccountWarningController } from '@/Controllers/NoAccountWarningContro
 import { NotificationsController } from '@/Controllers/NotificationsController'
 import { SearchOptionsController } from '@/Controllers/SearchOptionsController'
 import { PersistenceService } from '@/Controllers/Abstract/PersistenceService'
-import { removeFromArray } from '@standardnotes/utils'
+import { escapeHtmlString, removeFromArray } from '@standardnotes/utils'
 import { FileItemActionType } from '@/Components/AttachedFilesPopover/PopoverFileItemAction'
 import { RecentActionsState } from './Recents'
 import { RecentNotesState } from '@/Components/Preferences/Panes/RecentNotes/RecentNotesState'
@@ -112,7 +113,7 @@ import { CommandService } from '../Components/CommandPalette/CommandService'
 import { CrossTabCoordinator } from './CrossTab/CrossTabCoordinator'
 import { reloadForeignDatabasePayloads } from './CrossTab/ReloadForeignDatabasePayloads'
 import { WebDevice } from './Device/WebDevice'
-import { assistantHttpError, assistantJsonHttpError } from '@/Assistant/AssistantHttpError'
+import { AssistantConfigHttpError, assistantHttpError, assistantJsonHttpError } from '@/Assistant/AssistantHttpError'
 import { ServerAvailabilityAlert, fetchWithServerAvailability } from '@/Services/ServerAvailabilityAlert'
 import {
   AuthenticatedRpcError,
@@ -207,6 +208,15 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     webSocketUrl: string,
   ) {
     const resolvedPlatform: Platform = platform ?? Platform.LinuxWeb
+    // The device can live in the Electron renderer bundle, so use this app's translator for database alerts.
+    deviceInterface.setDatabaseAlertPresentation?.(
+      (key, values) => {
+        if (i18n.isInitialized) {
+          return i18n.t(key, { ns: 'errors', ...values })
+        }
+      },
+      (message) => alertDialog({ text: () => escapeHtmlString(message()) }),
+    )
     super({
       environment: deviceInterface.environment,
       platform: resolvedPlatform,
@@ -1174,10 +1184,13 @@ export class WebApplication extends SNApplication implements WebApplicationInter
       .catch(console.error)
   }
 
-  handleReceivedFileEvent(file: { name: string; mimeType: string; data: string }): void {
+  handleReceivedFileEvent(file: Parameters<WebApplicationInterface['handleReceivedFileEvent']>[0]): void {
     const filesController = this.filesController
     const blob = getBlobFromBase64(file.data, file.mimeType)
-    const mappedFile = new File([blob], file.name, { type: file.mimeType })
+    const extension = file.extension?.replace(/^\./, '')
+    const suffix = extension && /^[a-z0-9]{1,16}$/i.test(extension) ? `.${extension}` : ''
+    const name = file.name?.trim() ? file.name : `${i18n.t('files:sharedIncomingFileName')}${suffix}`
+    const mappedFile = new File([blob], name, { type: file.mimeType })
     filesController.uploadNewFile(mappedFile).catch(console.error)
   }
 
@@ -1654,7 +1667,10 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     const overSocket = await this.controlPlaneRpc<T>('GET', path)
     if (overSocket) {
       if (!overSocket.ok) {
-        throw new Error(assistantJsonHttpError(overSocket.status, overSocket.data, 'proxy'))
+        throw new AssistantConfigHttpError(
+          overSocket.status,
+          assistantJsonHttpError(overSocket.status, overSocket.data, 'proxy'),
+        )
       }
       return overSocket.data
     }
@@ -1672,7 +1688,7 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     })
 
     if (!response.ok) {
-      throw new Error(await assistantHttpError(response, 'proxy'))
+      throw new AssistantConfigHttpError(response.status, await assistantHttpError(response, 'proxy'))
     }
 
     return (await response.json()) as T

@@ -1,5 +1,6 @@
 import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
 
+import { isAccountReminderLocale } from '../../EmailReminder/AccountReminderCopy'
 import { EmailReminder } from '../../EmailReminder/EmailReminder'
 import { EmailReminderRepositoryInterface } from '../../EmailReminder/EmailReminderRepositoryInterface'
 
@@ -57,6 +58,7 @@ export class CreateEmailReminder implements UseCaseInterface<CreateEmailReminder
       userUuid: userUuid.value,
       dueAt,
       message,
+      ...(isAccountReminderLocale(dto.locale) ? { locale: dto.locale } : {}),
       sent: false,
       createdAt: now,
     })

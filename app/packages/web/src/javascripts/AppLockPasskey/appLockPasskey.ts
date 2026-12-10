@@ -137,13 +137,14 @@ function bufferToBase64Fallback(binary: string): string {
  */
 export function buildAppLockRegistrationOptions(input: {
   rpId: string
+  rpName?: string
   challenge?: string
   userId?: string
   userName?: string
 }): Record<string, unknown> {
   return {
     challenge: input.challenge ?? generateLocalChallenge(),
-    rp: { name: APP_LOCK_PASSKEY_RP_NAME, id: input.rpId },
+    rp: { name: input.rpName ?? APP_LOCK_PASSKEY_RP_NAME, id: input.rpId },
     user: {
       id: input.userId ?? generateLocalChallenge(16),
       name: input.userName ?? APP_LOCK_PASSKEY_USER_NAME,

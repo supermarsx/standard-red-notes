@@ -265,8 +265,13 @@ export function formatChecklistDue(
 }
 
 /** Static semantic export text shared by print, PDF, DOCX and ODT. */
-export function checklistDueExportText(value: string, checked: boolean, now = Date.now()): string | undefined {
-  const display = formatChecklistDue(value, checked, now)
+export function checklistDueExportText(
+  value: string,
+  checked: boolean,
+  now = Date.now(),
+  locale?: string,
+): string | undefined {
+  const display = formatChecklistDue(value, checked, now, locale)
   // The localized label is friendly but does not identify a timezone. Preserve
   // it for readability and include the canonical UTC instant so portable files
   // remain unambiguous when opened on another device or in another locale.

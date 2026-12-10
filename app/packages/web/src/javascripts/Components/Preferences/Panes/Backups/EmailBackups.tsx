@@ -1,11 +1,13 @@
 import { isDesktopApplication } from '@/Utils'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { alertDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { EmailBackupFrequency, SettingName } from '@standardnotes/snjs'
+import { detectInterfaceLanguage } from '@/Internationalization/Locales'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import Spinner from '@/Components/Spinner/Spinner'
@@ -13,6 +15,9 @@ import Spinner from '@/Components/Spinner/Spinner'
 type Props = {
   application: WebApplication
 }
+
+// Older clients use the published SettingName enum, which predates this server setting.
+const emailBackupLocaleSetting = { value: 'EMAIL_BACKUP_LOCALE' } as unknown as SettingName
 
 const EmailBackups = ({ application }: Props) => {
   const { t, i18n } = useTranslation(['settings', 'editor', 'common'])
@@ -59,7 +64,7 @@ const EmailBackups = ({ application }: Props) => {
       await application.settings.updateSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
+      alertDialog({ text: () => i18n.t('settings:accountSettingSaveFailed') }).catch(console.error)
       return false
     }
   }
@@ -67,13 +72,24 @@ const EmailBackups = ({ application }: Props) => {
   const updateEmailFrequency = async (frequency: EmailBackupFrequency) => {
     const previousFrequency = emailFrequency
     setEmailFrequency(frequency)
+    setIsLoading(true)
 
-    const updateResult = await updateSetting(
-      SettingName.create(SettingName.NAMES.EmailBackupFrequency).getValue(),
-      frequency,
-    )
-    if (!updateResult) {
-      setEmailFrequency(previousFrequency)
+    try {
+      if (frequency !== EmailBackupFrequency.Disabled) {
+        const locale = detectInterfaceLanguage([i18n.language])
+        // Saving the frequency can trigger a backup immediately, so write its language first.
+        await application.settings.updateSetting(emailBackupLocaleSetting, locale, false).catch(() => undefined)
+      }
+
+      const updateResult = await updateSetting(
+        SettingName.create(SettingName.NAMES.EmailBackupFrequency).getValue(),
+        frequency,
+      )
+      if (!updateResult) {
+        setEmailFrequency(previousFrequency)
+      }
+    } finally {
+      setIsLoading(false)
     }
   }
 

@@ -4,10 +4,15 @@ import { createRoot, Root } from 'react-dom/client'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AdminLogsTab from './AdminLogsTab'
+import { triggerBlobDownload } from './adminExportUtils'
 
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (value: { error?: unknown }) => Boolean(value.error),
   ApplicationEvent: { SignedIn: 'signed-in', SignedOut: 'signed-out' },
+}))
+jest.mock('./adminExportUtils', () => ({
+  ...jest.requireActual('./adminExportUtils'),
+  triggerBlobDownload: jest.fn(),
 }))
 jest.mock('@/Components/Dropdown/Dropdown', () => ({
   __esModule: true,
@@ -134,7 +139,7 @@ it('defaults to newest-first, displays full UTC timestamps, and sends a rolling 
   expect(container.textContent!.indexOf('older line')).toBeLessThan(container.textContent!.indexOf('newest line'))
 })
 
-it('translates the active controls without changing the query, UTC timestamp, log level or payload', async () => {
+it('translates the active controls and download filename while preserving the query and log data', async () => {
   const fetch = jest.fn().mockResolvedValue({
     data: {
       entries: [
@@ -147,6 +152,9 @@ it('translates the active controls without changing the query, UTC timestamp, lo
   await select('Log chronological order', 'asc')
 
   try {
+    await click('Download')
+    const englishDownload = jest.mocked(triggerBlobDownload).mock.lastCall
+    expect(englishDownload?.[0]).toMatch(/^srn-logs-\d{8}-\d{4}\.log$/)
     await act(() => changeLanguage('pt-PT'))
     const levelFilter = container.querySelector('select[aria-label="Filtrar por nível"]')
     expect(levelFilter?.querySelector('option[value="warn"]')?.textContent).toBe('Aviso')
@@ -157,6 +165,12 @@ it('translates the active controls without changing the query, UTC timestamp, lo
     expect(container.textContent).toContain('2026-10-14 11:00:00.000 UTC')
     expect(container.textContent).toContain('[WARN] auth: raw payload')
     expect(fetch).toHaveBeenCalledTimes(2)
+    await click('Transferir')
+    expect(triggerBlobDownload).toHaveBeenLastCalledWith(
+      englishDownload?.[0].replace('srn-logs-', 'srn-registos-'),
+      '2026-10-14T11:00:00.000Z [auth] warn: raw payload\nlegacy payload',
+      'text/plain;charset=utf-8',
+    )
   } finally {
     await act(() => changeLanguage('en-US'))
   }

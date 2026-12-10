@@ -1,21 +1,21 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
-import TelegramBridgeSetting from './TelegramBridgeSetting'
-beforeEach(async () => {
-  initializeI18n()
-  await changeLanguage('en-US')
-})
 import { telegramBridgeRequest } from '@/Assistant/telegramBridge'
-import { confirmDialog } from '@standardnotes/ui-services'
+import TelegramBridgeSetting from './TelegramBridgeSetting'
 
 jest.mock('@/Assistant/telegramBridge', () => ({ telegramBridgeRequest: jest.fn() }))
-jest.mock('@standardnotes/ui-services', () => ({ confirmDialog: jest.fn(async () => true) }))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
-it('preserves configuration status when clearing the inbox and disconnecting', async () => {
-  jest.mocked(confirmDialog).mockResolvedValue(true)
+beforeEach(async () => {
+  initializeI18n()
+  localizeAlertActions()
+  await changeLanguage('en-US')
+})
+
+it('retranslates the open clear-inbox prompt and preserves configuration when clearing and disconnecting', async () => {
   const application = {
     sessions: { isSignedIn: () => true, getUser: () => ({ uuid: 'alice' }) },
   } as unknown as WebApplication
@@ -28,13 +28,23 @@ it('preserves configuration status when clearing the inbox and disconnecting', a
     Array.from(container.querySelectorAll('button')).find((element) => element.textContent === label)!
   try {
     await act(async () => root.render(<TelegramBridgeSetting application={application} />))
-    await act(async () => button('Clear inbox').click())
+    await act(() => button('Clear inbox').click())
+    const dialog = document.querySelector('.sk-modal')!
+    const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Limpar a caixa de entrada do Telegram?')
+    expect(confirm.textContent?.trim()).toBe('Limpar caixa de entrada')
+    expect(jest.mocked(telegramBridgeRequest).mock.calls.map((call) => call[1])).toEqual(['inbox'])
+    await act(async () => confirm.click())
+    await act(() => changeLanguage('en-US'))
     expect(container.textContent).toContain('Connected')
     expect(button('Clear inbox').disabled).toBe(true)
     await act(async () => button('Disconnect').click())
     expect(container.textContent).toContain('Not paired')
     expect(container.textContent).not.toContain('Ask your administrator')
   } finally {
+    await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
     await act(async () => root.unmount())
   }
 })

@@ -66,6 +66,46 @@ describe('local authenticator QR enrollment', () => {
       container.remove()
     }
   })
+  it('downloads the same secret key under the current interface language filename', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const downloads: string[] = []
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download)
+    })
+    const createObjectURL = jest.fn<string, [Blob]>(() => 'blob:authenticator-key')
+    const revokeObjectURL = jest.fn()
+    const originalURL = window.URL
+    window.URL = Object.assign(class extends originalURL {}, { createObjectURL, revokeObjectURL })
+    try {
+      await act(() => root.render(createElement(SaveSecretKey, { activation })))
+      const download = container.querySelector<HTMLButtonElement>('button[aria-label="Download"]')!
+      await act(() => download.click())
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector('button[aria-label="Télécharger"]')).toBe(download)
+      await act(() => download.click())
+
+      expect(downloads).toEqual(['standardnotes_2fa_key.txt', 'standardnotes_clé_2fa.txt'])
+      expect(revokeObjectURL).toHaveBeenCalledTimes(2)
+      for (const [blob] of createObjectURL.mock.calls) {
+        const content = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(reader.error)
+          reader.readAsText(blob)
+        })
+        expect(content).toBe(secret)
+      }
+    } finally {
+      window.URL = originalURL
+      click.mockRestore()
+      await act(() => root.unmount())
+      container.remove()
+    }
+  })
   it('keeps secret confirmation and current authenticator-code verification before enabling', async () => {
     activation.openSaveSecretKey()
     activation.openVerification()

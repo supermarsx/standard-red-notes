@@ -10,6 +10,7 @@ import {
   diagnosticFindingTitle,
   diagnosticReadingKeys,
   diagnosticRowValue,
+  diagnosticRowLabel,
   diagnosticSectionTitle,
   diagnosticVerdictCensus,
   diagnosticVerdictKeys,
@@ -229,14 +230,10 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                 data-diagnostics-row-status={row.verdict}
               >
                 <td role="cell" className="font-semibold break-words">
-                  {row.check === undefined
-                    ? row.ui?.label
-                      ? copy(row.ui.label, row.ui.labelValues)
-                      : row.label
-                    : checkCopy.title(row.check.id)}
+                  {row.check === undefined ? diagnosticRowLabel(row, copy) : checkCopy.title(row.check.id)}
                 </td>
                 <td role="cell" className="font-mono break-words">
-                  {diagnosticRowValue(row, copy)}
+                  {diagnosticRowValue(row, copy, row.check?.valueUi)}
                 </td>
                 <td role="cell" className="whitespace-nowrap">
                   <StatusChip verdict={row.verdict} label={copy(diagnosticVerdictKeys[row.verdict])} />

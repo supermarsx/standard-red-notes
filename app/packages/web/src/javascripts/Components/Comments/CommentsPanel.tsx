@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import noteComments from '@/Internationalization/Resources/en/noteComments'
 import { NoteCommentError, displayCommentError } from '@/Comments/NoteCommentError'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { FunctionComponent, ReactNode, useMemo, useState } from 'react'
@@ -290,7 +289,7 @@ const CommentsPanelContent: FunctionComponent<
       <div className="mb-2.5 max-h-80 space-y-3 overflow-y-auto overscroll-contain">
         {privateApi.readError && (
           <p role="alert" className="text-passive-0 text-xs">
-            {privateApi.readError === noteComments.commentErrorRead ? t('commentErrorRead') : privateApi.readError}
+            {t(privateApi.readError)}
           </p>
         )}
         {quarantinedCount > 0 && (

@@ -1,6 +1,8 @@
+import { FILE_UPLOAD_START_FALLBACK } from '@standardnotes/files'
+
 export const NetworkStrings = {
   Files: {
-    FailedStartUploadSession: 'Failed to start an upload session.',
+    FailedStartUploadSession: FILE_UPLOAD_START_FALLBACK,
     FailedCloseUploadSession: 'Failed to close an upload session.',
     FailedUploadFileChunk: 'Failed to upload file chunk.',
     FailedDownloadFileChunk: 'Failed to download file chunk.',

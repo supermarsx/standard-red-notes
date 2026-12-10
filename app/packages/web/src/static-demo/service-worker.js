@@ -11,8 +11,9 @@ function isDemoAsset(value) {
   const path = url.pathname.slice(scope.pathname.length)
   return (
     shell.includes(path) ||
+    /^index\.[a-z]{2}(?:-[A-Z]{2})?\.html$/.test(path) ||
     /^(?:assets|components|excalidraw|favicon)\//.test(path) ||
-    /^[^/]+\.(?:js|css|wasm|woff2?|png|svg)$/.test(path)
+    /^[^/]+\.(?:js|css|wasm|woff2?|png|svg|webmanifest)$/.test(path)
   )
 }
 

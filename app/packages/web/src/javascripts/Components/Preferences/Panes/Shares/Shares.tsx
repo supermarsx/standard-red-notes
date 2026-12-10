@@ -2,7 +2,10 @@ import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { confirmDialog } from '@standardnotes/ui-services'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import i18n from '@/Internationalization/i18n'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -65,11 +68,11 @@ const Shares: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleRevoke = useCallback(
     async (shareId: string) => {
-      const confirmed = await application.alerts.confirm(
-        t('linkRevokeConfirm'),
-        t('linkRevokeTitle'),
-        t('settings:adminSignupRevoke'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => i18n.t('sharing:linkRevokeConfirm'),
+        title: () => i18n.t('sharing:linkRevokeTitle'),
+        confirmButtonText: () => i18n.t('settings:adminSignupRevoke'),
+      })
       if (!confirmed) {
         return
       }
@@ -77,16 +80,16 @@ const Shares: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.revokeShare(shareId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('linkRevokeFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('sharing:linkRevokeFailed') }))
           return
         }
         await loadShares()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('linkRevokeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('sharing:linkRevokeFailed') }))
       }
     },
-    [application, loadShares, t],
+    [application, loadShares],
   )
 
   return (

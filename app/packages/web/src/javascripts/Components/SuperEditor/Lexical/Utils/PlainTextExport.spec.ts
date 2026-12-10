@@ -21,8 +21,12 @@ import { $createQuoteNode } from '@lexical/rich-text'
 import { $createTableCellNode, $createTableNode, $createTableRowNode, TableCellHeaderStates } from '@lexical/table'
 import { $createParagraphNode, $createTextNode, $getRoot, type LexicalEditor } from 'lexical'
 import { SuperExportNodes } from '../Nodes/AllNodes'
+import { $createCalloutNode } from '../Nodes/CalloutNode'
+import { $createCommentNode } from '../Nodes/CommentNode'
+import { $createExcalidrawNode } from '../Nodes/ExcalidrawNode'
 import BlocksEditorTheme from '../Theme/Theme'
 import { $generatePlainTextFromRoot, PLAIN_TEXT_LIST_INDENT } from './PlainTextExport'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const editorWith = (build: () => void): LexicalEditor => {
   const editor = createHeadlessEditor({
@@ -71,6 +75,26 @@ const plainText = (editor: LexicalEditor): string => editor.read(() => $generate
 const lexicalTextContent = (editor: LexicalEditor): string => editor.read(() => $getRoot().getTextContent())
 
 describe('$generatePlainTextFromRoot', () => {
+  it('localizes widget labels without translating the authored text', async () => {
+    initializeI18n()
+    try {
+      await changeLanguage('fr')
+      const editor = editorWith(() => {
+        $getRoot().append(
+          $createCalloutNode({ variant: 'warning', text: 'Mind the step' }),
+          $createCommentNode({ text: 'Check the measurements', author: 'Amira' }),
+          $createExcalidrawNode(''),
+        )
+      })
+      const text = plainText(editor)
+      expect(text).toContain('> [Avertissement] Mind the step')
+      expect(text).toContain('[Commentaire — Amira] Check the measurements')
+      expect(text).toContain('[Dessin]')
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('writes the exact bytes for a four-level checklist with mixed state', () => {
     const editor = editorWith(() => {
       $getRoot().append($createParagraphNode().append($createTextNode('Before')))

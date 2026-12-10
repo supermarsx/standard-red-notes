@@ -1,3 +1,4 @@
+import { alertDialog } from '@standardnotes/ui-services'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CredentialsChangeStrings } from '@standardnotes/services'
@@ -20,8 +21,7 @@ function describePasswordChangeError(error: { message?: string }): SignInCopy {
   if (error.message === CredentialsChangeStrings.Failed) {
     return { key: 'settings:passwordChangeSyncFailed' }
   }
-  const { detail: _detail, ...copy } = signInErrorCopy(error, 'settings:passwordChangeFailed')
-  return copy
+  return signInErrorCopy(error, 'settings:passwordChangeFailed')
 }
 
 const PasswordWizard = ({ application, dismissModal }: Props) => {
@@ -49,7 +49,7 @@ const PasswordWizard = ({ application, dismissModal }: Props) => {
 
   const dismiss = () => {
     if (changing) {
-      void application.alerts.alert(i18n.t('settings:passwordChangePendingClose')).catch(console.error)
+      void alertDialog({ text: () => i18n.t('settings:passwordChangePendingClose') }).catch(console.error)
     } else {
       dismissModal()
     }

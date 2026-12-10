@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { SettingName } from '@standardnotes/domain-core'
+import { EmailLocale, SettingName } from '@standardnotes/domain-core'
 
 import { GenerateMagicLinkCode } from '../Domain/UseCase/GenerateMagicLinkCode/GenerateMagicLinkCode'
 import { SetSettingValue } from '../Domain/UseCase/SetSettingValue/SetSettingValue'
@@ -7,6 +7,7 @@ import { GetSetting } from '../Domain/UseCase/GetSetting/GetSetting'
 
 export type RequestMagicLinkRequestParams = {
   email: string
+  locale?: EmailLocale
 }
 
 export type SetMagicLinkStatusRequestParams = {
@@ -59,6 +60,7 @@ export class MagicLinkController {
 
     const result = await this.generateMagicLinkCode.execute({
       userIdentifier: params.email,
+      ...(params.locale ? { locale: params.locale } : {}),
     })
 
     if (result.isFailed()) {

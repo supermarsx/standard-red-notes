@@ -6,7 +6,7 @@ import { useElementResize } from '@/Hooks/useElementRect'
 import { $isAutoLinkNode, LinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link'
 import { mergeRegister } from '@lexical/utils'
 import { classNames } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { copyTextToClipboard } from '@/Utils/copyTextToClipboard'
 import { COMMAND_PRIORITY_LOW, LexicalEditor, SELECTION_CHANGE_COMMAND } from 'lexical'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +22,7 @@ type Props = {
 }
 
 const LinkViewer = ({ isMobile, editor, linkNode, setIsEditingLink }: Props) => {
-  const { t, i18n } = useTranslation(['editor', 'sharing'])
+  const { t } = useTranslation(['editor', 'sharing'])
   const copyLabel = t('sharing:shareLinkCopy')
   const editLabel = t('editLink')
   const removeLabel = t('removeLink')
@@ -147,15 +147,7 @@ const LinkViewer = ({ isMobile, editor, linkNode, setIsEditingLink }: Props) => 
             aria-label={copyLabel}
             className="enabled:hover:bg-default enabled:hover:md:translucent-ui:border-(--popover-border-color) flex items-center justify-center rounded p-2 select-none disabled:opacity-50 md:border md:border-transparent"
             onClick={() => {
-              navigator.clipboard.writeText(linkUrl).then(
-                () => {
-                  addToast({ type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') })
-                },
-                (error) => {
-                  console.error(error)
-                  addToast({ type: ToastType.Error, message: i18n.t('sharing:failedToCopyToClipboard') })
-                },
-              )
+              void copyTextToClipboard(linkUrl)
             }}
             onMouseDown={(event) => event.preventDefault()}
           >

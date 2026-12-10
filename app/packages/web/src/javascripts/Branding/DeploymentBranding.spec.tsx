@@ -1,5 +1,6 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { BrandLockup } from './BrandMark'
 import {
   applyDeploymentBranding,
@@ -74,6 +75,65 @@ it('cannot replace an admin save with a stale startup response', async () => {
     expect.stringMatching(/\/v1\/admin\/branding$/),
     expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }),
   )
+})
+
+it.each([
+  ['browserNotesTitle', 'Notes - Standard Red Notes', 'Notes - Paper & Ink', 'メモ - Paper & Ink'],
+  ['demoName', 'Standard Red Notes Demo', 'Paper & Ink Demo', 'Paper & Ink デモ'],
+  ['clipperTitle', 'Capture web pour Standard Red Notes', 'Paper & Ink Clipper', 'Paper & Ink ウェブクリッパー'],
+])('updates %s on a language change and preserves the deployment name', async (key, original, english, japanese) => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  document.head.innerHTML = `<title data-localized-title="${key}">${original}</title>`
+  global.fetch = jest.fn(async () => ({ ok: false }) as Response)
+  applyDeploymentBranding(settings)
+  const stop = startDeploymentBranding()
+  try {
+    expect(document.title).toBe(english)
+    await changeLanguage('ja')
+    expect(document.title).toBe(japanese)
+  } finally {
+    stop()
+    await changeLanguage('en-US')
+  }
+  expect(document.title).toBe(original)
+})
+
+it('uses the selected locale for the install manifest and preview metadata', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  document.head.innerHTML =
+    '<link rel="manifest" href="manifest.webmanifest" data-localized-manifest><meta property="og:title" data-localized-copy="socialTitle" content="English preview">'
+  window.defaultSyncServer = location.origin
+  global.fetch = jest.fn(async (url: RequestInfo | URL) => {
+    if (!String(url).includes('/manifest?')) {
+      return { ok: false } as Response
+    }
+    return {
+      ok: true,
+      headers: new Headers({ 'Content-Type': 'application/manifest+json' }),
+      json: async () => ({ icons: [] }),
+    } as Response
+  })
+  const manifest = document.querySelector('link[rel="manifest"]')!
+  const preview = document.querySelector('meta[property="og:title"]')!
+  const stop = startDeploymentBranding()
+  try {
+    await changeLanguage('fr')
+    expect(manifest.getAttribute('href')).toBe('manifest.fr.webmanifest')
+    expect(preview.getAttribute('content')).toBe(
+      'Standard Red Notes, une application de notes chiffrée de bout en bout.',
+    )
+
+    await act(async () => applyDeploymentBranding(settings))
+    expect(manifest.getAttribute('href')).toMatch(/\/manifest\?theme=(?:dark|light)&locale=fr$/)
+    expect(preview.getAttribute('content')).toBe('Paper & Ink, une application de notes chiffrée de bout en bout.')
+  } finally {
+    stop()
+    await changeLanguage('en-US')
+  }
+  expect(manifest.getAttribute('href')).toBe('manifest.webmanifest')
+  expect(preview.getAttribute('content')).toBe('English preview')
 })
 
 it('updates the visible mark, title, favicon, contrast and install manifest when the app theme changes', async () => {

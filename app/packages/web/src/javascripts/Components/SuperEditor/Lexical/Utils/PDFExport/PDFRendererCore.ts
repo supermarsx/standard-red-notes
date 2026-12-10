@@ -9,25 +9,28 @@ import type {
   PageProps,
 } from '@react-pdf/renderer'
 import type { FontFamily } from './FontConfig'
-import { PDF_BASE_FONT_SIZE, PDF_BLOCK_GAP, PDF_PAGE_PADDING } from './PDFLayoutConstants'
+import { PDF_BASE_FONT_SIZE, PDF_BLOCK_GAP, PDF_HEADER_FOOTER_RESERVE, PDF_PAGE_PADDING } from './PDFLayoutConstants'
 import {
   hasBandAt,
+  PAGE_TOKEN,
+  TOTAL_TOKEN,
   pageStartOffset,
   resolveFont,
   millimetersToPoints,
-  validatedPageGeometry,
   type HeaderFooterStyle,
   geometryMargins,
   type PageLayoutOptions,
 } from '../DocExport/PageLayoutOptions'
-import { formatPdfPageNumber, substitutePageTokens } from './pageLayoutRender'
+import { formatPdfPageNumber, substitutePageTokens, validatePdfPageGeometry } from './pageLayoutRender'
 import { MAX_FORM_VALUE_LENGTH, type FormField } from '../../../Form/formField'
 
 /** Fixed-position font styling for the running header/footer bands. */
 const PDF_HEADER_FOOTER_FONT_SIZE = 9
 const PDF_HEADER_FOOTER_COLOR = '#555555'
-/** Extra top/bottom padding reserved for a header/footer band so it never overlaps content. */
-const PDF_HEADER_FOOTER_RESERVE = 22
+const RTL_SCRIPT = /[\p{Script=Arabic}\p{Script=Hebrew}]/u
+const ARABIC_INDIC_DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/u
+
+export type PDFPageNumberFonts = { label?: FontFamily; tokens?: FontFamily }
 
 function pdfPageMargins(geometry: PageLayoutOptions['geometry']) {
   if (!geometry) {
@@ -202,7 +205,8 @@ const renderHeaderFooterBand = (
   runtime: PDFRendererRuntime,
   location: 'header' | 'footer',
   options: PageLayoutOptions,
-  pageNumberFont?: FontFamily,
+  numberFonts: PDFPageNumberFonts,
+  formatNumber?: (value: number) => string,
 ): ReactNode => {
   if (!hasBandAt(options, location)) {
     return null
@@ -213,31 +217,56 @@ const renderHeaderFooterBand = (
   const padding = pdfPageMargins(options.geometry)
   const edge = location === 'header' ? { top: padding.top / 2 } : { bottom: padding.bottom / 2 }
   const children: ReactNode[] = []
+  const formatLeftToRight = formatNumber
+    ? (value: number) => {
+        const number = formatNumber(value)
+        // Keep adjacent page and total fields in order in a left-to-right run.
+        return ARABIC_INDIC_DIGITS.test(number) ? `\u200e${number}\u200e` : number
+      }
+    : undefined
 
   if (section) {
+    const tokenFont =
+      section.text.includes(PAGE_TOKEN) || section.text.includes(TOTAL_TOKEN) ? numberFonts.tokens : undefined
     children.push(
       createElement(runtime.Text, {
         fixed: true,
-        style: { textAlign: section.align, width: '100%', ...hfTextStyle(section) },
+        style: {
+          textAlign: section.align,
+          width: '100%',
+          ...hfTextStyle(section),
+          ...(tokenFont ? { fontFamily: tokenFont } : {}),
+        },
         render: ({ pageNumber: current, totalPages }) =>
-          substitutePageTokens(section.text, current, totalPages, offset),
+          substitutePageTokens(
+            section.text,
+            current,
+            totalPages,
+            offset,
+            RTL_SCRIPT.test(section.text) ? formatNumber : formatLeftToRight,
+          ),
       }),
     )
   }
   if (pageNumber) {
-    const rtlLabel =
-      pageNumber.format === 'page-n' && /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(options.pageNumberLabel ?? '')
+    const rtlLabel = pageNumber.format === 'page-n' && RTL_SCRIPT.test(options.pageNumberLabel ?? '')
     children.push(
       createElement(runtime.Text, {
         fixed: true,
         style: {
           textAlign: pageNumber.align,
           width: '100%',
-          ...(pageNumberFont ? { fontFamily: pageNumberFont } : {}),
+          ...(numberFonts.label ? { fontFamily: numberFonts.label } : {}),
           ...(rtlLabel ? { direction: 'rtl' as const } : {}),
         },
         render: ({ pageNumber: current, totalPages }) =>
-          formatPdfPageNumber(pageNumber.format, current + offset, totalPages, options.pageNumberLabel),
+          formatPdfPageNumber(
+            pageNumber.format,
+            current + offset,
+            totalPages,
+            options.pageNumberLabel,
+            rtlLabel ? formatNumber : formatLeftToRight,
+          ),
       }),
     )
   }
@@ -265,31 +294,18 @@ const createPDFDocument = (
   nodes: PDFDataNode[],
   pageSize: PageProps['size'],
   options?: PageLayoutOptions,
-  pageNumberFont?: FontFamily,
+  numberFonts: PDFPageNumberFonts = {},
 ) => {
-  const geometry = options?.geometry ? validatedPageGeometry(options.geometry) : undefined
-  if (geometry && geometry.columns > 1) {
-    throw new Error(
-      'PDF export does not support flowing text columns. Use DOCX, ODT or browser Print for a multi-column layout, or set Page columns to one.',
-    )
-  }
+  const geometry = validatePdfPageGeometry(options)
   const padding = pdfPageMargins(geometry)
   const hasHeader = options != null && hasBandAt(options, 'header')
   const hasFooter = options != null && hasBandAt(options, 'footer')
-  if (
-    geometry &&
-    millimetersToPoints(geometry.heightMm) <=
-      padding.top + padding.bottom + (Number(hasHeader) + Number(hasFooter)) * PDF_HEADER_FOOTER_RESERVE
-  ) {
-    throw new Error(
-      'The page is too short for its margins and header/footer. Increase the page height or reduce the margins.',
-    )
-  }
   const pageChildren: ReactNode[] = []
 
   if (options) {
-    pageChildren.push(renderHeaderFooterBand(runtime, 'header', options, pageNumberFont))
-    pageChildren.push(renderHeaderFooterBand(runtime, 'footer', options, pageNumberFont))
+    const formatNumber = options.pageNumberLocale ? new Intl.NumberFormat(options.pageNumberLocale).format : undefined
+    pageChildren.push(renderHeaderFooterBand(runtime, 'header', options, numberFonts, formatNumber))
+    pageChildren.push(renderHeaderFooterBand(runtime, 'footer', options, numberFonts, formatNumber))
   }
   const formNames = new Set<string>()
   pageChildren.push(...nodes.map((node, index) => renderDataNode(runtime, node, index, formNames)))
@@ -325,5 +341,5 @@ export const renderPDFWithRuntime = (
   _fontFamilies: FontFamily[],
   _useCustomFonts: boolean = false,
   options?: PageLayoutOptions,
-  pageNumberFont?: FontFamily,
-): Promise<Blob> => runtime.pdf(createPDFDocument(runtime, nodes, pageSize, options, pageNumberFont)).toBlob()
+  numberFonts?: PDFPageNumberFonts,
+): Promise<Blob> => runtime.pdf(createPDFDocument(runtime, nodes, pageSize, options, numberFonts)).toBlob()

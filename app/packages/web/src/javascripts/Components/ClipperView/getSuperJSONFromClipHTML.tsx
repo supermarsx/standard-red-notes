@@ -1,15 +1,15 @@
-import { $createParagraphNode, $getRoot, $insertNodes, LexicalNode } from 'lexical'
+import { $createParagraphNode, $createTextNode, $getRoot, $insertNodes, LexicalNode } from 'lexical'
 import { $generateNodesFromDOM } from '@lexical/html'
 import { createHeadlessEditor } from '@lexical/headless'
 import { BlockEditorNodes } from '../SuperEditor/Lexical/Nodes/AllNodes'
 import BlocksEditorTheme from '../SuperEditor/Lexical/Theme/Theme'
 import { ClipPayload } from '@/Clipper/message'
-import { $isLinkNode } from '@lexical/link'
+import { $createLinkNode, $isLinkNode } from '@lexical/link'
 import { $dfs } from '@lexical/utils'
 
 const AbsoluteLinkRegExp = new RegExp('^(?:[a-z+]+:)?//', 'i')
 
-export const getSuperJSONFromClipPayload = async (clipPayload: ClipPayload) => {
+export const getSuperJSONFromClipPayload = async (clipPayload: ClipPayload, sourceLabel: string) => {
   const editor = createHeadlessEditor({
     namespace: 'BlocksEditor',
     theme: BlocksEditorTheme,
@@ -24,16 +24,10 @@ export const getSuperJSONFromClipPayload = async (clipPayload: ClipPayload) => {
     editor.update(() => {
       const parser = new DOMParser()
 
-      const clipSourceDOM = parser.parseFromString(
-        `<p>Clip source: <a href="${clipPayload.url}">${clipPayload.url}</a></p>`,
-        'text/html',
-      )
-      const clipSourceParagraphNode = $generateNodesFromDOM(editor, clipSourceDOM).concat(
-        $createParagraphNode(),
-        $createParagraphNode(),
-      )
+      const sourceLink = $createLinkNode(clipPayload.url).append($createTextNode(clipPayload.url))
+      const sourceParagraph = $createParagraphNode().append($createTextNode(`${sourceLabel} `), sourceLink)
       $getRoot().select()
-      $insertNodes(clipSourceParagraphNode)
+      $insertNodes([sourceParagraph, $createParagraphNode(), $createParagraphNode()])
 
       if (typeof clipPayload.content !== 'string') {
         throw new Error('Clip payload content is not a string')

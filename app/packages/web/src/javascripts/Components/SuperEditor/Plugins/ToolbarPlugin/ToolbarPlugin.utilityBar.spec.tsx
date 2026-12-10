@@ -35,6 +35,7 @@ import { loadNoteLayout, resetNoteLayout } from '../../Layout/layoutSettings'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { BlocksEditor } from '../../BlocksEditor'
+import { getSuperHistoryStore } from '../HistoryPlugin/SuperHistory'
 jest.mock('../SearchPlugin/SearchPlugin', () => ({ SearchPlugin: () => null }))
 import { OPEN_SUPER_SEARCH_COMMAND } from '../SearchPlugin/searchCommands'
 import NoteSelectionPlugin from '../NoteSelectionPlugin'
@@ -90,7 +91,7 @@ const fakeApp = {
   addNativeMobileEventListener: () => () => undefined,
   isAuthorizedToRenderItem: () => true,
   vaultLocks: { addEventObserver: () => () => undefined },
-  items: { streamItems: () => () => undefined, addObserver: () => () => undefined },
+  items: { streamItems: () => () => undefined, addObserver: () => () => undefined, findItem: () => undefined },
   keyboardService: { addCommandHandler: () => () => undefined },
 } as never
 
@@ -179,6 +180,54 @@ const clickTab = async (label: string) => {
 }
 
 describe('the merged clipboard + formatting-tabs bar', () => {
+  it('updates the digit-placement labels in the open Sort Lines menu', async () => {
+    await mount()
+    const sort = [...container.querySelectorAll<HTMLButtonElement>('button[aria-labelledby]')].find(
+      (button) =>
+        document.getElementById(button.getAttribute('aria-labelledby')!)?.textContent === 'Sort & dedupe lines',
+    )!
+    expect(sort).toBeDefined()
+    await act(async () => sort.click())
+    const firstOption = [...container.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent?.trim() === 'Ascending, 0–9 first',
+    )
+    expect(firstOption).toBeDefined()
+    try {
+      await act(() => changeLanguage('ja'))
+      expect(firstOption?.textContent?.trim()).toBe('昇順（0–9 が先）')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('updates an open undo preview and its step number when the language changes', async () => {
+    await mount(false, false, true)
+    const before = mountedEditor.getEditorState()
+    await act(async () => {
+      mountedEditor.update(
+        () => $getRoot().append($createParagraphNode().append($createTextNode('Original note text'))),
+        { discrete: true },
+      )
+      const store = getSuperHistoryStore(mountedEditor)
+      store.historyState.undoStack.push({ editor: mountedEditor, editorState: before })
+      store.historyState.current = { editor: mountedEditor, editorState: mountedEditor.getEditorState() }
+      store.refresh()
+    })
+    const history = container.querySelector<HTMLButtonElement>('[aria-label="Undo history"]')!
+    try {
+      await act(async () => history.click())
+      expect(container.textContent).toContain('Typed “Original note text”')
+      await act(() => changeLanguage('ar'))
+      const row = Array.from(container.querySelectorAll('[role="menuitem"]')).find((item) =>
+        item.textContent?.includes('كتابة «Original note text»'),
+      )
+      expect(row?.firstElementChild?.textContent).toBe(new Intl.NumberFormat('ar').format(1))
+      expect(mountedEditor.getEditorState().read(() => $getRoot().getTextContent())).toContain('Original note text')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders exactly one bar, not two stacked bands', async () => {
     await mount()
     expect(container.querySelectorAll('[data-super-toolbar-utility-bar]')).toHaveLength(1)
@@ -382,6 +431,19 @@ describe('the merged clipboard + formatting-tabs bar', () => {
 
 describe('collaborative ribbon recovery', () => {
   const fullTabs = ['Home', 'Insert', 'Layout', 'AI', 'Tools', 'View']
+  it('updates all read-only ribbon tabs and the View settings when the language changes', async () => {
+    await mount(true, true)
+    await act(() => changeLanguage('ja'))
+    try {
+      expect(tabLabels()).toEqual(['ホーム', '挿入', 'レイアウト', 'AI', 'ツール', '表示'])
+      await clickTab('表示')
+      const tools = container.querySelector('[role="toolbar"][aria-label="表示ツール"]')
+      expect(tools?.textContent).toContain('ページ幅')
+      expect(tools?.textContent).toContain('表示の変更は、現在開いている読み取り専用のノートに適用されます。')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
   it('keeps real ribbons browsable while the initial shared room has no canonical document', async () => {
     const onChange = jest.fn()
     await act(async () => {
@@ -440,20 +502,29 @@ describe('collaborative ribbon recovery', () => {
     expect(container.querySelector('#super-mobile-toolbar')?.classList.contains('hidden')).toBe(false)
     expect(tabLabels()).toEqual(fullTabs)
     await clickTab('Tools')
-    expect(group('Find')).not.toBeNull()
+    const findGroup = group('Find')!
+    expect(findGroup).not.toBeNull()
     expect(group('Selection')).not.toBeNull()
-    const replace = [...group('Find')!.querySelectorAll('button')].find((button) =>
-      /replace/i.test(button.textContent!),
-    )
+    const replace = [...findGroup.querySelectorAll('button')].find((button) => /replace/i.test(button.textContent!))
     expect(replace?.matches(':disabled')).toBe(true)
     const find = jest.fn(() => true)
     const stop = mountedEditor.registerCommand(OPEN_SUPER_SEARCH_COMMAND, find, COMMAND_PRIORITY_EDITOR)
     try {
-      const button = [...group('Find')!.querySelectorAll('button')].find((button) => button.textContent === 'Find')!
+      const button = [...findGroup.querySelectorAll('button')].find((button) => button.textContent === 'Find')!
       await act(async () => button.click())
       expect(find).toHaveBeenCalledTimes(1)
+      await act(() => changeLanguage('ar'))
+      expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('الأدوات')
+      expect(group('بحث')).toBe(findGroup)
+      expect(button.textContent).toBe('بحث')
+      expect(button.matches(':disabled')).toBe(false)
+      expect(replace?.textContent).toBe('بحث واستبدال')
+      expect(replace?.matches(':disabled')).toBe(true)
+      await act(async () => button.click())
+      expect(find).toHaveBeenCalledTimes(2)
     } finally {
       stop()
+      await act(() => changeLanguage('en-US'))
     }
   })
   it('offers viewing tools outside collaboration too', async () => {

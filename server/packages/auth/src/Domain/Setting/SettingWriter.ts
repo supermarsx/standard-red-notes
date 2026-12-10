@@ -71,6 +71,8 @@ const WRITER_BY_SETTING: Record<keyof typeof SettingName.NAMES, SettingWriter> =
   // or channel of their own. Declared as the owner's where they are named.
   CaldavEnabled: 'owner',
   ReminderDeliveryEnabled: 'owner',
+  EmailBackupLocale: 'owner',
+  AccountEmailLocale: 'owner',
 
   // --- The owner's own, which an administrator may also set. -----------------
   EmailBackupFrequency: 'owner-or-administrator',

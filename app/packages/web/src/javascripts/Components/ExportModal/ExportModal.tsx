@@ -11,7 +11,7 @@ import { exportAllNotesAsMarkdown, MarkdownExportError } from '@/Utils/exportAll
 import i18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
-import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
+import { localizedArchiveFileName, localizedBackupEntryNames } from '@/Utils/localizedExportFileNames'
 import { describeBackupCreationFailure } from '@/Utils/describeBackupCreationFailure'
 
 type ExportKind = 'encrypted' | 'decrypted' | 'markdown'
@@ -30,11 +30,17 @@ const ExportModal = ({ exportModalController }: { exportModalController: ExportM
       try {
         if (kind !== 'markdown') {
           const encrypted = kind === 'encrypted'
-          await application.archiveService.downloadBackup(encrypted, () =>
-            localizedArchiveFileName(
-              encrypted ? 'exportEncryptedBackupName' : 'exportDecryptedBackupName',
-              application.archiveService.formattedDateForExports(),
-            ),
+          let locale: string | undefined
+          const archiveLocale = () => (locale ??= i18n.resolvedLanguage ?? i18n.language)
+          await application.archiveService.downloadBackup(
+            encrypted,
+            () =>
+              localizedArchiveFileName(
+                encrypted ? 'exportEncryptedBackupName' : 'exportDecryptedBackupName',
+                undefined,
+                archiveLocale(),
+              ),
+            () => localizedBackupEntryNames(archiveLocale()),
           )
         } else {
           const count = await exportAllNotesAsMarkdown(application)
@@ -44,10 +50,15 @@ const ExportModal = ({ exportModalController }: { exportModalController: ExportM
         }
       } catch (error) {
         console.error(error)
-        addLocalizedToast({ type: ToastType.Error }, () => ({
-          message:
-            error instanceof MarkdownExportError ? error.localizedMessage() : describeBackupCreationFailure(error),
-        }))
+        addLocalizedToast({ type: ToastType.Error }, () => {
+          if (kind !== 'markdown') {
+            return { message: describeBackupCreationFailure(error) }
+          }
+          return {
+            message:
+              error instanceof MarkdownExportError ? error.localizedMessage() : i18n.t('editor:exportNotesFailed'),
+          }
+        })
       } finally {
         setBusy(null)
       }

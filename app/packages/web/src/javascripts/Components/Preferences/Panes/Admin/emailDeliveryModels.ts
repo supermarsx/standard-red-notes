@@ -44,6 +44,7 @@ export type RelaysResponse = {
   relays: RelayView[]
   fallbackPolicy: RelayFallbackPolicy
   configured: boolean
+  supportsTestEmailLocale?: boolean
 }
 
 export type RelayDraft = RelayBase & {
@@ -513,6 +514,7 @@ export function decodeRelaysResponse(value: unknown): RelaysResponse | undefined
     relays,
     fallbackPolicy: { mode: fallback.mode },
     configured: root.configured === true,
+    ...(root.supportsTestEmailLocale === true ? { supportsTestEmailLocale: true } : {}),
   }
 }
 

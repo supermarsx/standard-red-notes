@@ -3,6 +3,7 @@ import { shell } from 'electron'
 import { DirectoryManagerInterface } from '@standardnotes/snjs'
 
 import { FilesManagerInterface } from '../File/FilesManagerInterface'
+import { str } from '../Strings'
 
 export class DirectoryManager implements DirectoryManagerInterface {
   private lastErrorMessage: string | undefined
@@ -16,7 +17,7 @@ export class DirectoryManager implements DirectoryManagerInterface {
     try {
       this.lastErrorMessage = undefined
 
-      const selectedDirectory = await this.filesManager.openDirectoryPicker('Select')
+      const selectedDirectory = await this.filesManager.openDirectoryPicker(str().selectFolder)
 
       if (!selectedDirectory) {
         return undefined

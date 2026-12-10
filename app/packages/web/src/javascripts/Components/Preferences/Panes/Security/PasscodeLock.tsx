@@ -117,13 +117,15 @@ const PasscodeLock = ({ application }: Props) => {
 
     if (!passcode || passcode.length === 0) {
       await alertDialog({
-        text: t('passcodeLockEnter'),
+        text: () => i18n.t('settings:passcodeLockEnter'),
       })
+      setIsPasscodeFocused(true)
+      return
     }
 
     if (passcode !== passcodeConfirmation) {
       await alertDialog({
-        text: t('passcodeLockMismatch'),
+        text: () => i18n.t('settings:passcodeLockMismatch'),
       })
       setIsPasscodeFocused(true)
       return
@@ -132,8 +134,8 @@ const PasscodeLock = ({ application }: Props) => {
     await preventRefreshing(t('passcodeLockChanging'), async () => {
       const isNewPasscode = !application.hasPasscode()
       const successful = isNewPasscode
-        ? await application.addPasscode(passcode as string)
-        : await application.changePasscode(passcode as string)
+        ? await application.addPasscode(passcode)
+        : await application.changePasscode(passcode)
 
       if (!successful) {
         setIsPasscodeFocused(true)

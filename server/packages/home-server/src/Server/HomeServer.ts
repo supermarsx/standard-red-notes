@@ -18,7 +18,6 @@ import {
   registerCaldavRoutes,
   startReminderDeliveryScheduler,
   createFallbackHandler,
-  HOME_SERVER_WELCOME_HTML,
   decideCorsOrigin,
   resolveCorsStrictMode,
   createDefaultRateLimitRuleProvider,
@@ -1172,7 +1171,7 @@ export class HomeServer implements HomeServerInterface {
       // pre-build CalDAV routes. A live in-router catch-all here would front
       // every bundled service (FallbackController registered first), which is exactly
       // why this is a post-build handler and not a repaired controller.
-      app.use(createFallbackHandler({ welcomeHtml: HOME_SERVER_WELCOME_HTML }))
+      app.use(createFallbackHandler({ welcomePage: 'homeServer' }))
 
       const serverInstance = http.createServer(app)
 

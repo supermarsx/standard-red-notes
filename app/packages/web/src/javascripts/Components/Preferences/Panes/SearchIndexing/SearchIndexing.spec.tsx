@@ -2,18 +2,22 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import ApplicationProvider from '@/Components/ApplicationProvider'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { DEFAULT_SEARCH_INDEX_SETTINGS } from '@/Utils/Items/Search/searchIndexSettings'
 import SearchIndexing from './SearchIndexing'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
 })
 
 const renderPane = async (indexing: boolean, workerStopped = false) => {
   const purgeIndex = jest.fn()
+  const killWorker = jest.fn()
   const restartWorker = jest.fn()
   const application = {
     searchIndexRunner: {
@@ -28,6 +32,7 @@ const renderPane = async (indexing: boolean, workerStopped = false) => {
       isWorkerKilled: workerStopped,
       currentJob: indexing ? { processed: 1250, total: 2500 } : undefined,
       purgeIndex,
+      killWorker,
       restartWorker,
     },
     itemListController: { searchIndexState: { isBuilt: indexing, size: 1250, isThreaded: false } },
@@ -53,7 +58,7 @@ const renderPane = async (indexing: boolean, workerStopped = false) => {
     await act(async () => root.unmount())
     container.remove()
   }
-  return { container, button, cleanup, purgeIndex, restartWorker }
+  return { container, button, cleanup, purgeIndex, killWorker, restartWorker }
 }
 
 it('updates progress, controls and field names while the pane is open', async () => {
@@ -79,7 +84,6 @@ it('updates progress, controls and field names while the pane is open', async ()
 it('localizes worker recovery and requires confirmation before clearing the index', async () => {
   await changeLanguage('pt-PT')
   const { container, button, cleanup, purgeIndex, restartWorker } = await renderPane(false, true)
-  const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
   try {
     expect(container.textContent).toContain('O processo está parado.')
     await act(async () => button('Reiniciar processo')?.click())
@@ -88,14 +92,41 @@ it('localizes worker recovery and requires confirmation before clearing the inde
     const clear = button('Limpar índice')
     expect(clear).toBeDefined()
     await act(async () => clear?.click())
-    expect(confirm).toHaveBeenCalledWith(
+    const dialog = document.querySelector('.sk-modal')!
+    expect(dialog.textContent).toContain(
       'Limpar o índice de pesquisa? A próxima pesquisa ou reconstrução volta a criá-lo.',
     )
+    await act(() => changeLanguage('en-US'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Clear the search index? The next search or rebuild will recreate it.')
+    await act(async () => dialog.querySelector<HTMLButtonElement>('#button-0')!.click())
     expect(purgeIndex).not.toHaveBeenCalled()
-    await act(async () => clear?.click())
+    await act(async () => button('Clear index')?.click())
+    await act(async () => document.querySelector<HTMLButtonElement>('.sk-modal #button-1')!.click())
     expect(purgeIndex).toHaveBeenCalledTimes(1)
   } finally {
-    confirm.mockRestore()
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     await cleanup()
+  }
+})
+
+it('retranslates the open stop-worker confirmation before applying the action', async () => {
+  await changeLanguage('en-US')
+  const { button, cleanup, killWorker } = await renderPane(false)
+  try {
+    await act(async () => button('Stop worker')!.click())
+    const dialog = document.querySelector('.sk-modal')!
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Parar o processo de indexação?')
+    const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    expect(confirm.textContent?.trim()).toBe('Confirmar')
+    expect(killWorker).not.toHaveBeenCalled()
+    await act(async () => confirm.click())
+    expect(killWorker).toHaveBeenCalledTimes(1)
+  } finally {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
+    await cleanup()
+    await changeLanguage('en-US')
   }
 })

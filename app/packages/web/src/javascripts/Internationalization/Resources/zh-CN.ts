@@ -33,6 +33,7 @@ const zhCN: LocaleResource = {
     on: '开',
     off: '关',
     learnMore: '了解更多',
+    info: '信息',
     options: '选项',
     settings: '设置',
     preferences: '偏好设置',
@@ -50,6 +51,7 @@ const zhCN: LocaleResource = {
     unprotect: '取消保护',
   },
   navigation: {
+    topicNameExistsAtDestination: '目标位置已存在名为“{{name}}”的主题。请重命名此主题后重试。',
     notes: '笔记',
     allNotes: '所有笔记',
     files: '文件',

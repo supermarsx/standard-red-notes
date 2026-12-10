@@ -5,6 +5,8 @@ import { buildMeterModel, formatResetDuration, TokenWindowUsage } from '@/Assist
 import type { ChatTokenUsage } from '@/Assistant/usageMeterProvider'
 import { formatTokens } from '@/Components/Footer/assistantUsageFormat'
 
+const FIVE_HOUR_WINDOW_HOURS = 5
+
 type WindowMeterProps = {
   label: string
   shortLabel: string
@@ -16,7 +18,8 @@ const WindowMeter: FunctionComponent<WindowMeterProps> = ({ label, shortLabel, w
   const { t, i18n } = useTranslation('editor')
   const locale = i18n.resolvedLanguage ?? i18n.language
   const model = useMemo(() => buildMeterModel(window, locale), [window, locale])
-  const resetIn = window && !window.unavailable ? formatResetDuration(window.resetsAt, Date.now(), locale) : ''
+  const resetIn =
+    window && !model.unavailable && !model.unlimited ? formatResetDuration(window.resetsAt, Date.now(), locale) : ''
   const reset = resetIn && resetIn !== 'now' ? t('assistantMeterResetIn', { duration: resetIn }) : ''
 
   const value = model.unavailable
@@ -73,8 +76,17 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
   const percent = input !== undefined && limit ? Math.round((input / limit) * 100) : undefined
   const percentLabel =
     percent === undefined ? '' : new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100)
-  const fiveHourLabel = new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', unitDisplay: 'narrow' }).format(5)
+  const fiveHourLabel = new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', unitDisplay: 'narrow' }).format(
+    FIVE_HOUR_WINDOW_HOURS,
+  )
   const weeklyLabel = t('assistantWeeklyWindow')
+  const contextValue = limit
+    ? t('assistantMeterContext', {
+        input: count(input),
+        limit: count(limit),
+        percent: percentLabel ? ` (${percentLabel})` : '',
+      })
+    : t('assistantMeterContextUnknown', { input: count(input) })
 
   return (
     <div className={classNames('flex min-w-0 flex-col gap-2', className)}>
@@ -83,7 +95,13 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
         role="group"
         aria-label={t('assistantTokenLimits')}
       >
-        {fiveHour && <WindowMeter label={t('assistantFiveHourWindow')} shortLabel={fiveHourLabel} window={fiveHour} />}
+        {fiveHour && (
+          <WindowMeter
+            label={t('assistantFiveHourWindow', { hours: FIVE_HOUR_WINDOW_HOURS })}
+            shortLabel={fiveHourLabel}
+            window={fiveHour}
+          />
+        )}
         {fiveHour && weekly && (
           <span className="text-passive-2" aria-hidden="true">
             ·
@@ -103,6 +121,7 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
       {expanded && chat && (
         <div
           className="text-passive-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-[11px] tabular-nums"
+          role="group"
           aria-label={t('assistantChatTokenUsage')}
         >
           <span title={t('assistantLastCallUsageHelp')}>
@@ -113,15 +132,7 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
             {chat.calls > 0 &&
               ` · ${t('assistantMeterReportedCalls', { reported: chat.reportedCalls, total: chat.calls })}`}
           </span>
-          <span title={t('assistantInputContextHelp')}>
-            {limit
-              ? t('assistantMeterContext', {
-                  input: count(input),
-                  limit: count(limit),
-                  percent: percentLabel ? ` (${percentLabel})` : '',
-                })
-              : t('assistantMeterContextUnknown', { input: count(input) })}
-          </span>
+          <span title={t('assistantInputContextHelp')}>{contextValue}</span>
           {percent !== undefined && (
             <div
               className="bg-passive-3 h-1 w-full overflow-hidden rounded-full"
@@ -130,6 +141,7 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.min(100, percent)}
+              aria-valuetext={contextValue}
             >
               <div
                 className={classNames(

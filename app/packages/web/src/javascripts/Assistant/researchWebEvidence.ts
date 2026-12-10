@@ -3,9 +3,8 @@ import { AssistantWebAccessPolicy, getAssistantWebAccessMode } from './assistant
 import { assistantInternetAccessEnabled } from './assistantInternetAccess'
 import { confirmAssistantWebRequest } from '@/Components/Assistant/confirmAssistantWebRequest'
 import type { WebApplication } from '@/Application/WebApplication'
-import { webFetch, webSearch } from './webTools'
-import { AssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
-import { AssistantResearchError } from './AssistantResearchError'
+import { getWebToolFailureDescription, webFetch, webSearch } from './webTools'
+import { AssistantResearchError, researchActionNotAllowed } from './AssistantResearchError'
 import { getAssistantCopy } from './assistantCopy'
 
 export interface ResearchWebSource {
@@ -55,16 +54,14 @@ export async function gatherResearchWebEvidence(
   const approve = async (action: 'search' | 'fetch', value: string) => {
     check()
     if (!assistantInternetAccessEnabled(application) || options.isWebToolDenied?.(action)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantResearchErrorWebUnavailable'))
+      throw researchActionNotAllowed('assistantResearchErrorWebUnavailable')
     }
     const needsApproval = policy.requiresApproval(getAssistantWebAccessMode(application), action, value)
     const result = !needsApproval || (await confirm(action, value))
     check()
     if (!result || !assistantInternetAccessEnabled(application) || options.isWebToolDenied?.(action)) {
-      throw new AssistantActionNotAllowedError(
-        getAssistantCopy(
-          action === 'search' ? 'assistantResearchErrorSearchDenied' : 'assistantResearchErrorFetchDenied',
-        ),
+      throw researchActionNotAllowed(
+        action === 'search' ? 'assistantResearchErrorSearchDenied' : 'assistantResearchErrorFetchDenied',
       )
     }
     return result
@@ -80,10 +77,12 @@ export async function gatherResearchWebEvidence(
     try {
       const result = await operation()
       const failed = 'error' in result
+      const describeFailure = getWebToolFailureDescription(result)
       options.onToolResult?.(
         id,
         JSON.stringify(result).slice(0, 1000),
         failed ? ('cancelled' in result && result.cancelled ? 'denied' : 'failed') : 'succeeded',
+        ...(describeFailure ? ([describeFailure] as const) : []),
       )
       return result
     } catch (error) {
@@ -109,7 +108,7 @@ export async function gatherResearchWebEvidence(
   check()
   if ('error' in search) {
     if (search.cancelled) {
-      throw new AssistantActionNotAllowedError(search.message ?? search.error)
+      throw researchActionNotAllowed('assistantResearchErrorSearchDenied', search.message ?? search.error)
     }
     return { sources: [], status: 'unavailable', ...(search.rateLimited ? { rateLimited: true } : {}) }
   }
@@ -135,7 +134,7 @@ export async function gatherResearchWebEvidence(
     )
     check()
     if ('error' in page && page.cancelled) {
-      throw new AssistantActionNotAllowedError(page.message ?? page.error)
+      throw researchActionNotAllowed('assistantResearchErrorFetchDenied', page.message ?? page.error)
     }
     if ('error' in page && page.rateLimited) {
       return { sources, status: 'unavailable', rateLimited: true }

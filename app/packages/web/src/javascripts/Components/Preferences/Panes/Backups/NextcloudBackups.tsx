@@ -1,6 +1,7 @@
 import i18n from '@/Internationalization/i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { alertDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -110,7 +111,7 @@ const NextcloudBackups = ({ application }: Props) => {
       await application.settings.updateRawSetting(settingName, payload, sensitive)
       return true
     } catch {
-      application.alerts.alert(i18n.t('settings:nextcloudBackupUpdateFailed')).catch(console.error)
+      alertDialog({ text: () => i18n.t('settings:nextcloudBackupUpdateFailed') }).catch(console.error)
       return false
     }
   }

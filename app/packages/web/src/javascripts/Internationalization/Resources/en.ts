@@ -60,6 +60,7 @@ const en = {
     on: 'On',
     off: 'Off',
     learnMore: 'Learn more',
+    info: 'Info',
     options: 'Options',
     settings: 'Settings',
     preferences: 'Preferences',
@@ -77,6 +78,8 @@ const en = {
     unprotect: 'Unprotect',
   },
   navigation: {
+    topicNameExistsAtDestination:
+      'A topic named “{{name}}” already exists at this destination. Rename this topic and try again.',
     notes: 'Notes',
     allNotes: 'All notes',
     files: 'Files',

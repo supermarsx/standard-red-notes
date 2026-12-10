@@ -8,7 +8,8 @@ import {
   validateEmailRecipient,
 } from '@standardnotes/domain-core'
 
-import { DeliveryChannel, DeliveryResult, ReminderDeliveryProvider } from '../Types'
+import { reminderSubject } from '../ReminderCopy'
+import { DeliveryChannel, DeliveryResult, ReminderDeliveryContext, ReminderDeliveryProvider } from '../Types'
 
 const DEFAULT_CONNECTION_TIMEOUT_MS = 10_000
 const DEFAULT_GREETING_TIMEOUT_MS = 10_000
@@ -51,8 +52,8 @@ export class EmailProvider implements ReminderDeliveryProvider {
       : isEmailDeliveryConfigured(normalizeSmtpConfig(this.configSource))
   }
 
-  async send(destination: string, message: string): Promise<DeliveryResult> {
-    return this.sendMessage(destination, 'Reminder', message)
+  async send(destination: string, message: string, context?: ReminderDeliveryContext): Promise<DeliveryResult> {
+    return this.sendMessage(destination, reminderSubject(context?.locale), message)
   }
 
   async sendTest(destination: string): Promise<DeliveryResult> {

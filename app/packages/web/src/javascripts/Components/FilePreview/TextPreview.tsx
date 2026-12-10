@@ -12,24 +12,24 @@ type Props = {
   mimeType: string
 }
 
-const LanguageNames: Record<TextPreviewLanguage, string> = {
-  plain: 'Plain text',
-  openvpn: 'OpenVPN',
-  json: 'JSON',
-  markup: 'Markup',
-  yaml: 'YAML',
-  toml: 'TOML',
-  ini: 'Configuration',
-  markdown: 'Markdown',
-  javascript: 'JavaScript',
-  typescript: 'TypeScript',
-  css: 'CSS',
-  shell: 'Shell',
-  powershell: 'PowerShell',
-  sql: 'SQL',
-  diff: 'Diff',
-  code: 'Source code',
-}
+const languageLabels = {
+  plain: 'textPreviewLanguagePlain',
+  openvpn: { name: 'OpenVPN' },
+  json: { name: 'JSON' },
+  markup: 'textPreviewLanguageMarkup',
+  yaml: { name: 'YAML' },
+  toml: { name: 'TOML' },
+  ini: 'textPreviewLanguageConfiguration',
+  markdown: { name: 'Markdown' },
+  javascript: { name: 'JavaScript' },
+  typescript: { name: 'TypeScript' },
+  css: { name: 'CSS' },
+  shell: 'textPreviewLanguageShell',
+  powershell: { name: 'PowerShell' },
+  sql: { name: 'SQL' },
+  diff: 'textPreviewLanguageDiff',
+  code: 'textPreviewLanguageCode',
+} as const satisfies Record<TextPreviewLanguage, string | { name: string }>
 
 const TokenClasses: Record<HighlightTokenKind, string> = {
   plain: 'text-text',
@@ -51,6 +51,7 @@ const TextPreview = ({ bytes, fileName, mimeType }: Props) => {
   const safeFileName = useMemo(() => neutralizeBidiControls(fileName), [fileName])
   const displayFileName = safeFileName.text || t('textPreviewUntitled')
   const language = useMemo(() => resolveTextPreviewLanguage({ name: fileName, mimeType }), [fileName, mimeType])
+  const languageLabel = languageLabels[language]
   const input = useMemo(() => ({ bytes, language }), [bytes, language])
   const generationRef = useRef(0)
   const [preparation, setPreparation] = useState<{
@@ -118,7 +119,9 @@ const TextPreview = ({ bytes, fileName, mimeType }: Props) => {
           <span className="max-w-[32ch] truncate text-sm font-semibold" title={displayFileName}>
             {displayFileName}
           </span>
-          <span className="text-passive-0 text-xs">{LanguageNames[language]}</span>
+          <span className="text-passive-0 text-xs">
+            {typeof languageLabel === 'string' ? t(languageLabel) : languageLabel.name}
+          </span>
         </div>
         <div className="flex items-center gap-1" role="toolbar" aria-label={t('textPreviewControls')}>
           {language !== 'plain' && (

@@ -32,7 +32,8 @@ export class FilesManager implements FilesManagerInterface {
   async openDirectoryPicker(buttonLabel?: string): Promise<string | undefined> {
     const result = await dialog.showOpenDialog({
       properties: ['openDirectory', 'showHiddenFiles', 'createDirectory'],
-      buttonLabel: buttonLabel,
+      title: buttonLabel,
+      buttonLabel,
     })
 
     return result.filePaths[0]

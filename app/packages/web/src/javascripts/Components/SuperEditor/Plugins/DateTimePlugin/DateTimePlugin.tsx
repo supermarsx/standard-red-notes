@@ -55,6 +55,7 @@ export default function DatetimePlugin(): React.JSX.Element | null {
             timeNode.toggleFormat('italic')
             if (shouldAddDate) {
               timeNode.toggleFormat('superscript')
+              containingNode.append($createTextNode(' '))
             }
             containingNode.append(timeNode)
           }

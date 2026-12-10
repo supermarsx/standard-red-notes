@@ -12,7 +12,9 @@ import { getSpeechRecognitionCtor } from './transcription'
 
 export type DictationState = 'idle' | 'listening' | 'error'
 
-export type DictationError = { reason: 'unsupported' | 'permission' } | { reason: 'recognition'; detail: string }
+export type DictationError = {
+  reason: 'unsupported' | 'permission' | 'microphone' | 'network' | 'language' | 'recognition'
+}
 
 export interface DictationOptions {
   /** BCP-47 language hint, e.g. 'en-US'. Empty/undefined lets the browser decide. */
@@ -92,7 +94,19 @@ export function startDictation(options: DictationOptions): DictationHandle {
       options.onState?.('error')
       return
     }
-    options.onError?.({ reason: 'recognition', detail: event.error })
+    switch (event.error) {
+      case 'audio-capture':
+        options.onError?.({ reason: 'microphone' })
+        break
+      case 'network':
+        options.onError?.({ reason: 'network' })
+        break
+      case 'language-not-supported':
+        options.onError?.({ reason: 'language' })
+        break
+      default:
+        options.onError?.({ reason: 'recognition' })
+    }
     options.onState?.('error')
   }
 
@@ -113,7 +127,9 @@ export function startDictation(options: DictationOptions): DictationHandle {
   try {
     recognition.start()
   } catch (error) {
-    options.onError?.({ reason: 'recognition', detail: error instanceof Error ? error.message : String(error) })
+    options.onError?.({
+      reason: error instanceof DOMException && error.name === 'NotAllowedError' ? 'permission' : 'recognition',
+    })
     options.onState?.('error')
     return NOOP_HANDLE
   }

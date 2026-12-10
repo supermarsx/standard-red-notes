@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { Result } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import NoteVaultPicker from './NoteVaultPicker'
 
@@ -32,7 +33,6 @@ const mockApp = {
   itemControllerGroup: {
     itemControllers: [mockController],
   },
-  alerts: { alert: jest.fn().mockResolvedValue(undefined) },
   vaults: {
     getVaults: () => [mockVault, mockReadonlyVault],
     getItemVault: () => undefined,
@@ -44,6 +44,10 @@ const mockApp = {
   vaultDisplayService: { unlockVault: jest.fn().mockResolvedValue(false) },
 }
 jest.mock('../ApplicationProvider', () => ({ useApplication: () => mockApp }))
+jest.mock('@standardnotes/ui-services', () => ({
+  ...jest.requireActual('@standardnotes/ui-services'),
+  alertDialog: jest.fn().mockResolvedValue(undefined),
+}))
 jest.mock('../Popover/Popover', () => ({
   __esModule: true,
   default: ({ open, title, children }: { open: boolean; title: string; children: React.ReactNode }) => {
@@ -67,7 +71,6 @@ beforeEach(async () => {
   mockController.isTemplateNote = false
   mockApp.items.isTemplateItem.mockReturnValue(false)
   mockApp.items.findItem.mockReturnValue(mockNote)
-  mockApp.alerts.alert.mockResolvedValue(undefined)
   mockApp.vaultLocks.isVaultLocked.mockReturnValue(false)
   mockApp.vaults.moveItemToVault.mockResolvedValue(Result.ok(mockNote))
   mockApp.vaultDisplayService.unlockVault.mockResolvedValue(false)
@@ -154,6 +157,9 @@ it('keeps waiting for a draft save when switching languages and opens with the n
   await act(() => changeLanguage('ru'))
   expect(dialog?.getAttribute('aria-label')).toBe('Выбрать хранилище для заметки')
   expect(dialog?.querySelector('menu')?.getAttribute('aria-label')).toBe('Меню выбора хранилища')
+  await act(() => changeLanguage('ja'))
+  expect(dialog?.getAttribute('aria-label')).toBe('ノートの保管庫を選択')
+  expect(dialog?.querySelector('menu')?.getAttribute('aria-label')).toBe('保管庫選択メニュー')
   expect(work.textContent).toContain('Work')
   expect(mockController.flushAndAwaitPendingSave).toHaveBeenCalledTimes(1)
   await act(async () => work.click())
@@ -169,18 +175,16 @@ it('reports a save that fails after a language switch in the new language withou
   try {
     act(() => root.render(<NoteVaultPicker item={mockNote as never} />))
     await open()
-    await act(() => changeLanguage('pt-PT'))
+    await act(() => changeLanguage('ja'))
     const failure = new Error('test-only pending save failure')
     await act(async () => rejectFlush(failure))
     expect(container.querySelector('[role=dialog]')).toBeNull()
     expect(mockController.flushAndAwaitPendingSave).toHaveBeenCalledTimes(1)
-    expect(mockApp.alerts.alert).toHaveBeenCalledWith(
-      'Não foi possível concluir a gravação desta nota. Volte a tentar escolher o cofre.',
-    )
+    expect(alertDialog).toHaveBeenCalledTimes(1)
+    const text = jest.mocked(alertDialog).mock.calls[0]?.[0].text
+    expect(typeof text === 'function' && text()).toBe('このノートを保存できませんでした。保管庫を選び直してください。')
     expect(logged).toHaveBeenCalledWith(failure)
-    expect(container.querySelector<HTMLButtonElement>('[aria-label="Escolher cofre para a nota"]')?.disabled).toBe(
-      false,
-    )
+    expect(container.querySelector<HTMLButtonElement>('[aria-label="ノートの保管庫を選択"]')?.disabled).toBe(false)
   } finally {
     logged.mockRestore()
   }

@@ -1,6 +1,8 @@
 const clipper = {
   clipperSignOutConfirm: 'Terminar sessão na sua conta?',
   clipperNoContent: 'Não há conteúdo para recortar.',
+  clipperCaptureFailed: 'Não foi possível recortar esta página. Tente novamente ou mude para outra página web.',
+  clipperNoArticle: 'Não foi encontrado um artigo legível nesta página. Experimente recortar a página inteira.',
   clipperSaved: 'Nota recortada com êxito.',
   clipperAccountMenu: 'Menu da conta',
   clipperMenu: 'Menu do recortador Web',
@@ -11,12 +13,14 @@ const clipper = {
   clipperSelectToCapture: 'Selecionar elementos para capturar',
   clipperSelectToClip: 'Selecionar elementos para recortar',
   clipperScreenshot: 'Recortar como captura de ecrã',
+  clipperScreenshotName: 'Captura de ecrã',
   clipperRemoveDefaultTag: 'Remover etiqueta predefinida',
   clipperSelectTag: 'Escolha uma etiqueta para as notas recortadas…',
   clipperSyncFailed: 'Não foi possível sincronizar',
   clipperDiscardConfirm: 'Descartar este recorte?',
   clipperDiscard: 'Descartar',
   clipperNoteTitle: 'Título da nota',
+  clipperSourceLabel: 'Fonte do recorte:',
 }
 
 export default clipper

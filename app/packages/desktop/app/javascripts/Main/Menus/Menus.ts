@@ -10,9 +10,10 @@ import {
   WebContents,
 } from 'electron'
 import { autorun } from 'mobx'
+import { createLanguageNameFormatter } from '@web/Internationalization/Locales'
 import { Store } from '../Store/Store'
 import { StoreKeys } from '../Store/StoreKeys'
-import { appMenu as str, contextMenu } from '../Strings'
+import { appMenu as str, contextMenu, getDesktopInterfaceLanguage, menuRoleLabel } from '../Strings'
 import { TrayManager } from '../TrayManager'
 import { autoUpdatingAvailable, UpdateRepo, UpdateRepoReleasesUrl } from '../Types/Constants'
 import { isLinux, isMac } from '../Types/Platforms'
@@ -29,16 +30,32 @@ const Separator: MenuItemConstructorOptions = {
   type: 'separator',
 }
 
+function localizeMenuTemplate(template: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] {
+  return template.map((item) => {
+    const localized = { ...item }
+    if (item.label === undefined && item.role) {
+      const label = menuRoleLabel(item.role, app.name)
+      if (label !== undefined) {
+        localized.label = label
+      }
+    }
+    if (Array.isArray(item.submenu)) {
+      localized.submenu = localizeMenuTemplate(item.submenu)
+    }
+    return localized
+  })
+}
+
 export function buildContextMenu(webContents: WebContents, params: ContextMenuParams): Menu {
   if (!params.isEditable) {
-    return Menu.buildFromTemplate([
+    return buildMenu([
       {
         role: 'copy',
       },
     ])
   }
 
-  return Menu.buildFromTemplate([
+  return buildMenu([
     ...suggestionsMenu(params.selectionText, params.misspelledWord, params.dictionarySuggestions, webContents),
     Separator,
     {
@@ -64,6 +81,10 @@ export function buildContextMenu(webContents: WebContents, params: ContextMenuPa
       role: 'selectAll',
     },
   ])
+}
+
+function buildMenu(template: MenuItemConstructorOptions[]): Menu {
+  return Menu.buildFromTemplate(localizeMenuTemplate(template))
 }
 
 function suggestionsMenu(
@@ -124,7 +145,7 @@ export function createMenuManager({
   let menu: Menu
 
   function reload() {
-    menu = Menu.buildFromTemplate([
+    menu = buildMenu([
       ...(isMac() ? [macAppMenu(app.name)] : []),
       editMenu(spellcheckerManager, reload),
       viewMenu(window, store, reload),
@@ -177,8 +198,8 @@ const enum Roles {
   HideOthers = 'hideOthers',
   UnHide = 'unhide',
   Quit = 'quit',
-  StartSeeking = 'startSpeaking',
-  StopSeeking = 'stopSpeaking',
+  StartSpeaking = 'startSpeaking',
+  StopSpeaking = 'stopSpeaking',
   Zoom = 'zoom',
   Front = 'front',
 }
@@ -282,22 +303,23 @@ function macSpeechMenu(): MenuItemConstructorOptions {
     label: str().speech,
     submenu: [
       {
-        role: Roles.StopSeeking,
+        role: Roles.StartSpeaking,
       },
       {
-        role: Roles.StopSeeking,
+        role: Roles.StopSpeaking,
       },
     ],
   }
 }
 
 function spellcheckerMenu(spellcheckerManager: SpellcheckerManager, reload: () => void): MenuItemConstructorOptions {
+  const formatName = createLanguageNameFormatter(getDesktopInterfaceLanguage())
   return {
     id: MenuId.SpellcheckerLanguages,
     label: str().spellcheckerLanguages,
     submenu: spellcheckerManager.languages().map(({ name, code, enabled }): MenuItemConstructorOptions => ({
       ...{},
-      label: name,
+      label: formatName(code, name),
       type: MenuItemTypes.CheckBox,
       checked: enabled,
       click: () => {

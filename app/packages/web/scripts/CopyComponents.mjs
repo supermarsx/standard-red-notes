@@ -2,6 +2,8 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { cleanThemeCss } from './standard-sheets-patch/cleanThemeCss.mjs'
+import { localizeVendorMessages } from './standard-sheets-patch/localizeVendorMessages.mjs'
+import { readSheetCultures } from './standard-sheets-patch/readSheetCultures.mjs'
 import { doesDirExist, emptyExistingDir, ensureDirExists, copyFileOrDir } from '../../../scripts/ScriptUtils.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -75,7 +77,19 @@ const patchStandardSheets = () => {
 
   let html = fs.readFileSync(indexPath, 'utf8')
   const bundlePath = path.join(sheetsDist, 'dist.js')
+  const vendorPath = path.join(sheetsDist, 'vendor/js/kendo.spreadsheet.min.js')
+  fs.writeFileSync(vendorPath, localizeVendorMessages(fs.readFileSync(vendorPath, 'utf8')))
   let bundle = fs.readFileSync(bundlePath, 'utf8')
+  if (!bundle.includes('srnConfirmSheetsImport')) {
+    const overwrite = 'excelImport:function(t){confirm('
+    const size = '&&confirm(d("Plugins.Spreadsheets.Info")'
+    if (!bundle.includes(overwrite) || !bundle.includes(size)) {
+      throw new Error('Spreadsheet import confirmation integration changed')
+    }
+    bundle = bundle
+      .replace(overwrite, 'excelImport:function(t){window.srnConfirmSheetsImport("overwrite",')
+      .replace(size, '&&window.srnConfirmSheetsImport("size",d("Plugins.Spreadsheets.Info")')
+  }
   if (!bundle.includes('srnSpreadsheetImages.install')) {
     // The upstream React class is private to its precompiled bundle. Keep the
     // integration anchors pinned to its two lifecycle calls on package upgrades.
@@ -85,8 +99,9 @@ const patchStandardSheets = () => {
       throw new Error('Spreadsheet component save/resize integration changed')
     }
     bundle = bundle.replace(mount, 'window.srnSpreadsheetImages.install(t),' + mount)
-    fs.writeFileSync(bundlePath, bundle.replace(rebuild, 'window.srnSpreadsheetImages.resize(e)'))
+    bundle = bundle.replace(rebuild, 'window.srnSpreadsheetImages.resize(e)')
   }
+  fs.writeFileSync(bundlePath, bundle)
   const imageScript = '<script src="./workbook-images.js"></script>'
   if (!html.includes(imageScript)) {
     const marker = '<script type="text/javascript" src="dist.js"></script>'
@@ -97,13 +112,16 @@ const patchStandardSheets = () => {
     fs.writeFileSync(indexPath, html)
   }
   fs.copyFileSync(path.join(patchDir, 'workbook-images.js'), path.join(sheetsDist, 'workbook-images.js'))
-  if (!html.includes('__snSheetsCulture')) {
+  fs.copyFileSync(path.join(patchDir, 'interface-language.js'), path.join(sheetsDist, 'interface-language.js'))
+  fs.writeFileSync(path.join(sheetsDist, 'sheet-cultures.js'), readSheetCultures())
+  if (!html.includes('src="./interface-language.js"')) {
     const snippet = fs.readFileSync(path.join(patchDir, 'locale-snippet.html'), 'utf8')
     const marker = '<script src="./vendor/js/kendo.spreadsheet.min.js"></script>'
-    if (html.includes(marker)) {
-      html = html.replace(marker, `${marker}\n${snippet}`)
-      fs.writeFileSync(indexPath, html)
+    if (!html.includes(marker)) {
+      throw new Error('Spreadsheet localisation entrypoint changed')
     }
+    html = html.replace(marker, `${marker}\n${snippet}`)
+    fs.writeFileSync(indexPath, html)
   }
 
   // Standard Red Notes: inject the external-clipboard paste fix (forum#3393).
@@ -116,15 +134,6 @@ const patchStandardSheets = () => {
     if (html.includes(distMarker)) {
       html = html.replace(distMarker, `${distMarker}\n${pasteSnippet}`)
       fs.writeFileSync(indexPath, html)
-    }
-  }
-
-  const culturesSrc = path.join(patchDir, 'cultures')
-  if (fs.existsSync(culturesSrc)) {
-    const culturesDest = path.join(sheetsDist, 'vendor/js/cultures')
-    ensureDirExists(culturesDest)
-    for (const file of fs.readdirSync(culturesSrc)) {
-      fs.copyFileSync(path.join(culturesSrc, file), path.join(culturesDest, file))
     }
   }
 }

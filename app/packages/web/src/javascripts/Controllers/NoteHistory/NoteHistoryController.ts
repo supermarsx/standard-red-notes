@@ -2,13 +2,12 @@ import { RevisionType } from '@/Components/RevisionHistoryModal/RevisionType'
 import { writeCollaborationRevisionStamp } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { sortRevisionListIntoGroups } from '@/Components/RevisionHistoryModal/utils'
 import englishReviewCopy from '@/Internationalization/Resources/en/reviewRibbon'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog, type WebAlertService } from '@standardnotes/ui-services'
 import i18n from 'i18next'
 import {
   Action,
   ActionVerb,
   ActionsService,
-  AlertService,
   ButtonType,
   ChangeAndSaveItem,
   DeleteRevision,
@@ -77,7 +76,7 @@ export class NoteHistoryController {
     private sync: SyncServiceInterface,
     private actions: ActionsService,
     private history: HistoryServiceInterface,
-    private alerts: AlertService,
+    private alerts: Pick<WebAlertService, 'alert' | 'confirm'>,
     private _getRevision: GetRevision,
     private _listRevisions: ListRevisions,
     private _deleteRevision: DeleteRevision,
@@ -661,13 +660,13 @@ export class NoteHistoryController {
     const originalNote = this.items.findItem<SNNote>(revision.payload.uuid)
 
     if (originalNote?.locked) {
-      this.alerts.alert(revisionMessage('reviewHistoryRestoreLocked')).catch(console.error)
+      this.alerts.alert(() => revisionMessage('reviewHistoryRestoreLocked')).catch(console.error)
       return
     }
 
     const generation = this.lifecycleGeneration
     const didConfirm = await confirmDialog({
-      text: revisionMessage('reviewHistoryRestoreConfirm'),
+      text: () => revisionMessage('reviewHistoryRestoreConfirm'),
       confirmButtonStyle: 'danger',
     })
 
@@ -738,11 +737,11 @@ export class NoteHistoryController {
     }
     const generation = this.lifecycleGeneration
     const shouldDelete = await this.alerts.confirm(
-      revisionMessage('reviewHistoryDeleteConfirm'),
-      revisionMessage('reviewHistoryDeleteTitle'),
-      revisionMessage('reviewHistoryDeleteRevision'),
+      () => revisionMessage('reviewHistoryDeleteConfirm'),
+      () => revisionMessage('reviewHistoryDeleteTitle'),
+      () => revisionMessage('reviewHistoryDeleteRevision'),
       ButtonType.Danger,
-      i18n.isInitialized ? i18n.t('common:cancel') : 'Cancel',
+      () => (i18n.isInitialized ? i18n.t('common:cancel') : 'Cancel'),
     )
 
     if (!shouldDelete || !this.isLifecycleCurrent(generation) || !this.note) {

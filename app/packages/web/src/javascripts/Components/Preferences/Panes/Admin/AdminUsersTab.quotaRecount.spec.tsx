@@ -18,10 +18,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
@@ -36,7 +33,7 @@ jest.mock('@standardnotes/filepicker', () => ({
   formatSizeToReadableString: (bytes: number) => `${bytes} B`,
 }))
 
-import { addToast } from '@standardnotes/toast'
+import { toastStore } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { storageBytes } from '@/Components/StorageUsage/storageUsage'
@@ -181,6 +178,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
   jest.useRealTimers()
 })
 
@@ -231,8 +229,7 @@ const recountStatus = (): string | null =>
   container.querySelector('[data-test-id="admin-quota-recount-status"]')?.textContent ?? null
 const usageReadsFor = (application: Application, uuid: string): number =>
   application.legacyApi.adminGetUserFeatureFlags.mock.calls.filter(([asked]) => asked === uuid).length
-const toastMessages = (): string[] =>
-  (addToast as jest.Mock).mock.calls.map(([toast]) => (toast as { message: string }).message)
+const toastMessages = (): string[] => toastStore.get().map(({ message }) => message ?? '')
 
 describe('AdminUsersTab — after "Recalculate storage quota"', () => {
   it('shows a figure the server stored AFTER the request was answered, with nobody touching the pane', async () => {
@@ -257,6 +254,15 @@ describe('AdminUsersTab — after "Recalculate storage quota"', () => {
     await wait(2000)
     expect(storageReadout()).toContain('Upload quota counter: 0 B')
     expect(recountStatus()).toBe('Recount requested. The stored usage read Not reported before it and 0 B after it.')
+    const reads = usageReadsFor(application, TARGET_UUID)
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(recountStatus()).toContain('Non signalé')
+      expect(recountStatus()).toContain(storageBytes(0, 'fr'))
+      expect(usageReadsFor(application, TARGET_UUID)).toBe(reads)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('stops re-reading as soon as the figure has changed', async () => {

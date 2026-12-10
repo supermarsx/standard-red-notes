@@ -6,7 +6,9 @@ import {
   persistSharedServerAccessKey,
   clearSharedServerAccessKey,
 } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import i18n from '@/Internationalization/i18n'
 
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
@@ -34,25 +36,24 @@ const ServerAccessKey: FunctionComponent = () => {
     if (trimmed.length === 0) {
       clearSharedServerAccessKey()
       setSavedKeyPresent(false)
-      addToast({ type: ToastType.Success, message: t('serverAccessKeyCleared') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:serverAccessKeyCleared') }))
       return
     }
 
     persistSharedServerAccessKey(trimmed)
     setValue(trimmed)
     setSavedKeyPresent(true)
-    addToast({
-      type: ToastType.Success,
-      message: t('serverAccessKeySaved'),
-    })
-  }, [t, value])
+    addLocalizedToast({ type: ToastType.Success }, () => ({
+      message: i18n.t('settings:serverAccessKeySaved'),
+    }))
+  }, [value])
 
   const handleClear = useCallback(() => {
     clearSharedServerAccessKey()
     setValue('')
     setSavedKeyPresent(false)
-    addToast({ type: ToastType.Success, message: t('serverAccessKeyCleared') })
-  }, [t])
+    addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:serverAccessKeyCleared') }))
+  }, [])
 
   return (
     <PreferencesGroup>

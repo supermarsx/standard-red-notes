@@ -15,7 +15,11 @@ import {
   compareVersions,
   isClientDisplayableError,
 } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
@@ -26,6 +30,8 @@ import Icon from '@/Components/Icon/Icon'
 import { PreferencesProps } from '../../PreferencesProps'
 import { useTabState } from '@/Components/Tabs/useTabState'
 import Shares from '../Shares/Shares'
+import { describeAcceptVaultInviteFailure } from '../Vaults/Invites/vaultInviteErrors'
+import { vaultAccessErrorCopy } from '../Vaults/Vaults/VaultModal/vaultAccessErrorCopy'
 import {
   canLeaveVault,
   canRemoveMembers,
@@ -164,77 +170,85 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
     async (record: InviteRecord) => {
       const result = await application.vaultInvites.acceptInvite(record)
       if (result.isFailed()) {
-        await application.alerts.alert(result.getError())
+        await alertDialog({ text: () => describeAcceptVaultInviteFailure(result.getError()) })
       } else {
-        addToast({ type: ToastType.Success, message: t('overviewAccepted') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('sharing:overviewAccepted') }))
         void refresh()
       }
     },
-    [application.alerts, application.vaultInvites, refresh, t],
+    [application.vaultInvites, refresh],
   )
 
   const declineInvite = useCallback(
     async (record: InviteRecord) => {
-      if (!(await application.alerts.confirm(t('overviewDeclineConfirm')))) {
+      if (!(await confirmDialog({ text: () => appI18n.t('sharing:overviewDeclineConfirm') }))) {
         return
       }
       const result = await application.vaultInvites.deleteInvite(record.invite)
       if (isClientDisplayableError(result)) {
-        await application.alerts.alert(result.text)
+        await alertDialog({ text: () => appI18n.t('sharing:overviewDeclineFailed') })
       } else {
-        addToast({ type: ToastType.Success, message: t('overviewDeclined') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('sharing:overviewDeclined') }))
         void refresh()
       }
     },
-    [application.alerts, application.vaultInvites, refresh, t],
+    [application.vaultInvites, refresh],
   )
 
   const cancelOutboundInvite = useCallback(
     async (invite: SharedVaultInviteServerHash) => {
-      if (!(await application.alerts.confirm(t('overviewCancelConfirm')))) {
+      if (!(await confirmDialog({ text: () => appI18n.t('sharing:overviewCancelConfirm') }))) {
         return
       }
       const result = await application.vaultInvites.deleteInvite(invite)
       if (isClientDisplayableError(result)) {
-        await application.alerts.alert(result.text)
+        await alertDialog({ text: () => appI18n.t('sharing:vaultModalCancelInviteFailed') })
       } else {
-        addToast({ type: ToastType.Success, message: t('overviewCancelled') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('sharing:overviewCancelled') }))
         void refresh()
       }
     },
-    [application.alerts, application.vaultInvites, refresh, t],
+    [application.vaultInvites, refresh],
   )
 
   const removeMember = useCallback(
     async (vault: SharedVaultListingInterface, member: SharedVaultUserServerHash) => {
-      if (!(await application.alerts.confirm(t('overviewRemoveConfirm', { name: nameForUser(member.user_uuid) })))) {
+      const { user_uuid: userUuid } = member
+      const name = escapeHtmlString(nameForUser(userUuid))
+      if (!(await confirmDialog({ text: () => appI18n.t('sharing:overviewRemoveConfirm', { name }) }))) {
         return
       }
-      const result = await application.vaultUsers.removeUserFromSharedVault(vault, member.user_uuid)
-      if (result.isFailed()) {
-        await application.alerts.alert(result.getError())
-      } else {
-        addToast({ type: ToastType.Success, message: t('overviewRemoved') })
-        void refresh()
+      try {
+        const result = await application.vaultUsers.removeUserFromSharedVault(vault, userUuid)
+        if (result.isFailed()) {
+          throw new Error(result.getError())
+        }
+      } catch (error) {
+        await alertDialog({
+          text: () => vaultAccessErrorCopy(error, appI18n.t('sharing:overviewRemoveFailed')),
+        })
+        return
       }
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('sharing:overviewRemoved') }))
+      void refresh()
     },
-    [application.alerts, application.vaultUsers, nameForUser, refresh, t],
+    [application.vaultUsers, nameForUser, refresh],
   )
 
   const leaveVault = useCallback(
     async (vault: SharedVaultListingInterface) => {
-      if (!(await application.alerts.confirm(t('overviewLeaveConfirm')))) {
+      if (!(await confirmDialog({ text: () => appI18n.t('sharing:overviewLeaveConfirm') }))) {
         return
       }
       const result = await application.vaultUsers.leaveSharedVault(vault)
       if (isClientDisplayableError(result)) {
-        await application.alerts.alert(result.text)
+        await alertDialog({ text: () => appI18n.t('sharing:vaultCardLeaveFailed') })
       } else {
-        addToast({ type: ToastType.Success, message: t('overviewLeft') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('sharing:overviewLeft') }))
         void refresh()
       }
     },
-    [application.alerts, application.vaultUsers, refresh, t],
+    [application.vaultUsers, refresh],
   )
 
   const openVaultsPane = useCallback(() => {

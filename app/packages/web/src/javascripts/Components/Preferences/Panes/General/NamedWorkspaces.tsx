@@ -115,12 +115,12 @@ export function NamedWorkspaces({ service, onOpen }: { service: WorkspaceStartup
           setBusy(true)
           try {
             const opened = await service.reopenClosedItem()
-            setFeedback({ key: opened ? 'workspaceTabReopened' : 'workspaceLoadFailed' })
+            setFeedback({ key: opened ? 'workspaceTabReopened' : 'workspaceTabReopenFailed' })
             if (opened) {
               onOpen?.()
             }
           } catch {
-            setFeedback({ key: 'workspaceLoadFailed' })
+            setFeedback({ key: 'workspaceTabReopenFailed' })
           } finally {
             setBusy(false)
           }

@@ -78,8 +78,7 @@ export function normalizeCustomTheme(input: unknown): CustomTheme | null {
   }
   const candidate = input as Partial<CustomTheme>
   const id = typeof candidate.id === 'string' && candidate.id.length > 0 ? candidate.id : generateCustomThemeId()
-  const name =
-    typeof candidate.name === 'string' && candidate.name.trim().length > 0 ? candidate.name.trim() : 'Custom Theme'
+  const name = typeof candidate.name === 'string' ? candidate.name.trim() : ''
   return {
     id,
     name,
@@ -271,7 +270,7 @@ export function customThemesReducer(state: CustomThemesState, action: CustomThem
     case 'add': {
       const theme: CustomTheme = {
         id: generateCustomThemeId(),
-        name: action.name.trim() || 'Custom Theme',
+        name: action.name.trim(),
         colors: normalizeCustomThemeColors(action.colors),
       }
       return {

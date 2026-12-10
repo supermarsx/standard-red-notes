@@ -2,12 +2,13 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import ClearSessionDataView from './ClearSessionDataView'
 import ProfilePicture from './ProfilePicture'
 import Sync from './Sync'
 
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: jest.fn() }))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -16,6 +17,7 @@ let root: Root
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   host = document.createElement('div')
   document.body.append(host)
@@ -23,6 +25,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
   act(() => root.unmount())
   host.remove()
 })
@@ -62,7 +65,6 @@ it('relabels an existing avatar validation error and the clear workspace action'
 })
 
 it('uses the active language for a pending sync, its failure and the last successful date', async () => {
-  const alert = jest.fn().mockResolvedValue(undefined)
   const date = new Date(2026, 8, 24, 17, 26, 22)
   const getLastSyncDate = jest.fn<Date | undefined, []>().mockReturnValue(undefined)
   let settleSync!: (result: { error: boolean }) => void
@@ -70,7 +72,7 @@ it('uses the active language for a pending sync, its failure and the last succes
     .fn()
     .mockReturnValueOnce(new Promise((resolve) => (settleSync = resolve)))
     .mockResolvedValue(undefined)
-  const application = { sync: { sync, getLastSyncDate }, alerts: { alert } } as never
+  const application = { sync: { sync, getLastSyncDate } } as never
   await act(async () => root.render(<Sync application={application} />))
   expect(host.textContent).toContain('No sync yet this session')
 
@@ -80,7 +82,11 @@ it('uses the active language for a pending sync, its failure and the last succes
   await act(() => changeLanguage('pt-PT'))
   expect(syncButton.textContent).toBe('A sincronizar…')
   await act(async () => settleSync({ error: true }))
-  expect(alert).toHaveBeenCalledWith('A sincronização falhou. Verifique a ligação e tente novamente.')
+  const dialog = document.querySelector('.sk-modal')
+  expect(dialog?.querySelector('[data-alert-message]')?.textContent).toBe(
+    'A sincronização falhou. Verifique a ligação e tente novamente.',
+  )
+  act(() => dialog?.querySelector<HTMLButtonElement>('#button-0')?.click())
   expect(syncButton.disabled).toBe(false)
 
   getLastSyncDate.mockReturnValue(date)

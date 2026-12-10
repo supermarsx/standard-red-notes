@@ -3,19 +3,24 @@ import { createRoot } from 'react-dom/client'
 import { ClassicFileReader } from '@standardnotes/filepicker'
 import type { BackupServiceInterface } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import BackupsDropZone from './Files/BackupsDropZone'
 import FileBackupsDesktop from './Files/FileBackupsDesktop'
 import PlaintextBackupsDesktop from './PlaintextBackups/PlaintextBackupsDesktop'
 import TextBackupsDesktop from './TextBackups/TextBackupsDesktop'
 
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-beforeAll(() => initializeI18n())
+beforeAll(() => {
+  initializeI18n()
+  localizeAlertActions()
+})
 
 beforeEach(async () => {
   await changeLanguage('en-US')
@@ -24,8 +29,10 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
   await act(async () => root.unmount())
   container.remove()
+  jest.restoreAllMocks()
   await changeLanguage('en-US')
 })
 
@@ -82,16 +89,14 @@ it('relabels desktop backup settings without toggling them or opening backup fol
 })
 
 it('keeps the selected restore files and relabels a save in progress without repeating decryption', async () => {
-  const metadata = { file: { uuid: 'local-backup' } }
+  const metadata = { file: { uuid: 'local-backup' }, itemsKey: { uuid: 'backup-key' } }
   const binaryFile = { name: 'file.encrypted' }
   const fileName = 'owner <example>.pdf'
   const decryptBackupMetadataFile = jest.fn(async () => ({ name: fileName }))
   const selectFile = jest.fn(async () => binaryFile)
   let finishSave: (value: string) => void = () => undefined
   const readBackupFileAndSaveDecrypted = jest.fn(() => new Promise<string>((resolve) => (finishSave = resolve)))
-  const alert = jest.fn()
   const application = {
-    alerts: { alert },
     files: {
       isFileNameFileBackupRelated: () => 'metadata',
       decryptBackupMetadataFile,
@@ -108,6 +113,17 @@ it('keeps the selected restore files and relabels a save in progress without rep
   await act(async () => button('Choose file').click())
   expect(container.textContent).toContain('local-backup/file.encrypted')
   const save = button('Save')
+  readBackupFileAndSaveDecrypted.mockRejectedValueOnce(new Error('Example save failure'))
+  const diagnostic = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  try {
+    await act(async () => save.click())
+  } finally {
+    diagnostic.mockRestore()
+  }
+  expect(save.disabled).toBe(false)
+  const failure = document.querySelector('.sk-modal')
+  expect(failure?.textContent).toContain('Could not decrypt or save the file.')
+  await act(async () => failure?.querySelector<HTMLButtonElement>('#button-0')?.click())
   await act(async () => save.click())
 
   await act(async () => changeLanguage('pt-PT'))
@@ -116,10 +132,43 @@ it('keeps the selected restore files and relabels a save in progress without rep
   expect(container.textContent).toContain('local-backup/file.encrypted')
   expect(decryptBackupMetadataFile).toHaveBeenCalledTimes(1)
   expect(selectFile).toHaveBeenCalledTimes(1)
-  expect(readBackupFileAndSaveDecrypted).toHaveBeenCalledTimes(1)
+  expect(readBackupFileAndSaveDecrypted).toHaveBeenCalledTimes(2)
 
   await act(async () => finishSave('success'))
-  expect(alert).toHaveBeenCalledWith(
-    'O ficheiro owner &lt;example&gt;.pdf foi decifrado e guardado na pasta selecionada.',
-  )
+  const notice = document.querySelector('.sk-modal')
+  expect(notice?.textContent).toContain('O ficheiro owner <example>.pdf foi decifrado e guardado na pasta selecionada.')
+  expect(notice?.querySelector('example')).toBeNull()
+  await act(() => changeLanguage('en-US'))
+  expect(document.querySelector('.sk-modal')).toBe(notice)
+  expect(notice?.textContent).toContain('owner <example>.pdf was decrypted and saved to the selected folder.')
+})
+
+it('explains why a binary or malformed metadata file cannot start a restore', async () => {
+  const binaryText = jest.fn()
+  const binaryFile = new File([], 'file.encrypted')
+  Object.defineProperty(binaryFile, 'text', { value: binaryText })
+  const decryptBackupMetadataFile = jest.fn()
+  const application = {
+    files: {
+      isFileNameFileBackupRelated: (name: string) => (name === 'file.encrypted' ? 'binary' : 'metadata'),
+      decryptBackupMetadataFile,
+    },
+  } as unknown as WebApplication
+  jest
+    .spyOn(ClassicFileReader, 'selectFiles')
+    .mockResolvedValueOnce([binaryFile])
+    .mockResolvedValueOnce([{ name: 'metadata.sn.json', text: async () => '{}' } as File])
+  await act(async () => root.render(<BackupsDropZone application={application} />))
+  await act(async () => button('Select metadata file').click())
+  const binaryNotice = document.querySelector('.sk-modal')
+  expect(binaryNotice?.textContent).toContain('Select the metadata file for this backup first.')
+  expect(binaryText).not.toHaveBeenCalled()
+  await act(async () => binaryNotice?.querySelector<HTMLButtonElement>('#button-0')?.click())
+  await act(async () => button('Select metadata file').click())
+  const metadataNotice = document.querySelector('.sk-modal')
+  expect(metadataNotice?.textContent).toContain('Could not read the backup metadata.')
+  await act(() => changeLanguage('pt-PT'))
+  expect(document.querySelector('.sk-modal')).toBe(metadataNotice)
+  expect(metadataNotice?.textContent).toContain('Não foi possível ler os metadados da cópia de segurança.')
+  expect(decryptBackupMetadataFile).not.toHaveBeenCalled()
 })

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { useTranslation } from 'react-i18next'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { HISTORY_MERGE_TAG } from 'lexical'
 import type { SNNote } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -46,7 +47,7 @@ export function useTrackedChanges({
   name?: string
 }) {
   const [editor] = useLexicalComposerContext()
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
   const lexicalEditable = useLexicalEditable()
   const user = application?.sessions.getUser()
   const authorId = user?.uuid ?? 'offline'
@@ -217,10 +218,10 @@ export function useTrackedChanges({
       if (!canManagePolicy() || !application) {
         return
       }
-      const confirmed = await application.alerts.confirm(
-        t('trackedChangesClearResolvedConfirm'),
-        t('trackedChangesClearResolved'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => i18n.t('editor:trackedChangesClearResolvedConfirm'),
+        title: () => i18n.t('editor:trackedChangesClearResolved'),
+      })
       if (!confirmed || !canManagePolicy()) {
         return
       }

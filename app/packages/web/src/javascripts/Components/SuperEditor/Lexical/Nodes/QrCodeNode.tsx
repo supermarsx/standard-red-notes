@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { ComponentType, Component, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { sanitizeFileName } from '@standardnotes/utils'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import {
   $getNodeByKey,
@@ -179,6 +180,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
     if (!svgEl) {
       return
     }
+    const name = sanitizeFileName(t('blockQrCode').toLocaleLowerCase(i18n.resolvedLanguage)).replace(/\s+/gu, '-')
     const serialized = new XMLSerializer().serializeToString(svgEl)
     const svgBlob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' })
     const url = URL.createObjectURL(svgBlob)
@@ -193,7 +195,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
         ctx.fillRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
         const link = document.createElement('a')
-        link.download = 'qr-code.png'
+        link.download = `${name}.png`
         link.href = canvas.toDataURL('image/png')
         link.click()
       }
@@ -201,7 +203,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
     }
     img.onerror = () => URL.revokeObjectURL(url)
     img.src = url
-  }, [data.size])
+  }, [data.size, i18n.resolvedLanguage, t])
 
   return (
     <div

@@ -7,7 +7,7 @@ import {
   type SyncTransportState,
 } from '@/Services/SyncTransport/syncTransportProtocol'
 import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
-import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
+import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import {
   localizedRemedyCopy,
@@ -23,6 +23,7 @@ import {
 } from './diagnosticRemedies'
 import {
   buildChecksBlock,
+  checkResultCopy,
   witnessFrom,
   type CheckOutcome,
   type CheckReading,
@@ -39,7 +40,6 @@ import {
   evidenceNothingToReport,
   evidenceProxy,
   LANE_REJECTION_STATUSES,
-  reportLine,
   safeConstant,
   safeCount,
   safeDuration,
@@ -53,6 +53,7 @@ import {
   type DiagnosticBlock,
   type DiagnosticFinding,
   type DiagnosticRow,
+  type DiagnosticRowMessage,
   type Evidence,
   type LaneDegradationLedgerView,
   type LaneRejectionStatus,
@@ -67,6 +68,7 @@ type WitnessOf = (id: WitnessId) => Witness
 import {
   admitMembers,
   buildCapabilityRows,
+  CAPABILITY_STATUS_KEYS,
   describeRealtimeHealth,
   describeSyncItems,
   describeTransport,
@@ -1504,14 +1506,6 @@ const OPERATION_LABEL = {
   FILES_V1: 'adminDiagCapabilityFiles',
 } as const satisfies Record<SyncNegotiatedOperation, DiagnosticUiKey>
 
-const CAPABILITY_STATUS_KEY = {
-  active: 'adminDiagCapabilityStateActive',
-  'not-negotiated': 'adminDiagCapabilityStateNotNegotiated',
-  'client-gap': 'adminDiagCapabilityStateClientGap',
-  'recognized-only': 'adminDiagCapabilityStateRecognizedOnly',
-  unknown: 'adminDiagCapabilityStateUnknown',
-} as const satisfies Record<CapabilityStatus, DiagnosticUiKey>
-
 /**
  * *** EXHAUSTIVE `Record` ON PURPOSE. *** What each capability status is worth.
  *
@@ -1625,7 +1619,7 @@ function buildCapabilityBlock(
         note: `${row.explanation}${noteSuffix ? ` ${englishDiagnosticText(noteSuffix)}` : ''}`,
         ui: {
           label,
-          value: { key: CAPABILITY_STATUS_KEY[row.status] },
+          value: { key: CAPABILITY_STATUS_KEYS[row.status] },
           note: row.explanationKey,
           noteSuffix,
         },
@@ -1905,7 +1899,7 @@ function observedHealthValue(
   observed: boolean | undefined,
   positive: DiagnosticUiKey,
   negative: DiagnosticUiKey,
-): DiagnosticUiMessage | undefined {
+): DiagnosticRowMessage | undefined {
   return observed === undefined ? undefined : { key: observed ? positive : negative }
 }
 
@@ -1932,7 +1926,7 @@ function buildRealtimeBlock(
   function healthRowCopy(
     label: DiagnosticUiKey,
     sourceLabel: string,
-    value?: DiagnosticUiMessage,
+    value?: DiagnosticRowMessage,
     noteSuffix?: DiagnosticUiKey,
   ) {
     const row = healthRows.get(sourceLabel)
@@ -1946,7 +1940,7 @@ function buildRealtimeBlock(
 
   const bridge = realtime.pushBridge
   const bridgeBound = bridge === 'redis' || bridge === 'in-process'
-  const bridgeValue: DiagnosticUiMessage | undefined = bridgeBound
+  const bridgeValue: DiagnosticRowMessage | undefined = bridgeBound
     ? {
         key:
           realtime.pushBridgeReady === true
@@ -1954,7 +1948,7 @@ function buildRealtimeBlock(
             : realtime.pushBridgeReady === false
               ? 'adminDiagPushBridgeWaitingValue'
               : 'adminDiagPushBridgeUnknownReadinessValue',
-        values: { bridge },
+        values: { bridge: safeConstant(bridge) },
       }
     : bridge === 'none'
       ? { key: 'adminDiagPushBridgeNoneValue' }
@@ -2511,7 +2505,7 @@ function socketAfter(transition: {
 const SEPARATOR = safeConstant('·')
 const AGO = safeConstant('ago')
 
-function ledgerDuration(seconds: number | undefined, ago = false): DiagnosticUiMessage | undefined {
+function ledgerDuration(seconds: number | undefined, ago = false): DiagnosticRowMessage | undefined {
   if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
     return undefined
   }
@@ -2520,25 +2514,25 @@ function ledgerDuration(seconds: number | undefined, ago = false): DiagnosticUiM
     return { key: ago ? 'adminDiagLedgerUnderSecondAgo' : 'adminDiagLedgerUnderSecond' }
   }
   if (whole < 60) {
-    return { key: ago ? 'adminDiagLedgerSecondsAgo' : 'adminDiagLedgerSeconds', values: { seconds: String(whole) } }
+    return { key: ago ? 'adminDiagLedgerSecondsAgo' : 'adminDiagLedgerSeconds', values: { seconds: whole } }
   }
   const minutes = Math.floor(whole / 60)
   if (minutes < 60) {
     return {
       key: ago ? 'adminDiagLedgerMinutesAgo' : 'adminDiagLedgerMinutes',
-      values: { minutes: String(minutes), seconds: String(whole % 60) },
+      values: { minutes, seconds: whole % 60 },
     }
   }
   const hours = Math.floor(minutes / 60)
   if (hours < 24) {
     return {
       key: ago ? 'adminDiagLedgerHoursAgo' : 'adminDiagLedgerHours',
-      values: { hours: String(hours), minutes: String(minutes % 60) },
+      values: { hours, minutes: minutes % 60 },
     }
   }
   return {
     key: ago ? 'adminDiagLedgerDaysAgo' : 'adminDiagLedgerDays',
-    values: { days: String(Math.floor(hours / 24)), hours: String(hours % 24) },
+    values: { days: Math.floor(hours / 24), hours: hours % 24 },
   }
 }
 
@@ -2830,7 +2824,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         ui: named
           ? {
               label: 'adminDiagLedgerDegradationByReason',
-              labelValues: { reason },
+              labelValues: { reason: safeEnum(reason, SOCKET_FALLBACK_REASONS) },
               note: diagnosticFallbackReasonKey(reason),
             }
           : { label: 'adminDiagLedgerDegradationOther', note: 'adminDiagLedgerOtherReasonNote' },
@@ -2878,7 +2872,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         ui: named
           ? {
               label: 'adminDiagLedgerRequestByReason',
-              labelValues: { reason },
+              labelValues: { reason: safeEnum(reason, SOCKET_FALLBACK_REASONS) },
               note: diagnosticFallbackReasonKey(reason),
             }
           : { label: 'adminDiagLedgerRequestOther', note: 'adminDiagLedgerOtherReasonNote' },
@@ -3036,7 +3030,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     if (transition.reason !== undefined) {
       parts.push(safeEnum(transition.reason, SOCKET_FALLBACK_REASONS))
     }
-    const valueParts: (SafeValue | DiagnosticUiMessage)[] = [...parts]
+    const valueParts: (SafeValue | DiagnosticRowMessage)[] = [...parts]
     const socket = socketAfter(transition)
     if (socket !== undefined) {
       parts.push(SEPARATOR, safeConstant(englishDiagnosticsUi[socket]))
@@ -3060,7 +3054,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         note: LEDGER_HISTORY_NOTE,
         ui: {
           label: 'adminDiagLedgerHistoryEntry',
-          labelValues: { number: String(index + 1) },
+          labelValues: { number: index + 1 },
           note: 'adminDiagLedgerHistoryEntryNote',
           valueParts,
         },
@@ -3349,7 +3343,7 @@ export function describeLiveSocketCheck(
     return {
       state: 'degraded',
       result: safeConstant('no realtime transport in this client; syncing over HTTP'),
-      resultUi: { key: 'adminDiagLiveSocketAbsent' },
+      ...checkResultCopy('adminDiagLiveSocketAbsent'),
       detail:
         'No realtime transport is installed in this client, so everything it sends goes over HTTP. Nothing is failing; live updates are what is missing.',
       detailUi: [{ key: 'adminDiagLiveSocketAbsentDetail' }],
@@ -3369,10 +3363,9 @@ export function describeLiveSocketCheck(
         safeCount(count),
         safeConstant(count === 1 ? 'operation negotiated' : 'operations negotiated'),
       ),
-      resultUi:
-        count === 1
-          ? { key: 'adminDiagLiveSocketReadyOne' }
-          : { key: 'adminDiagLiveSocketReadyCount', values: { operationCount: String(count) } },
+      ...(count === 1
+        ? checkResultCopy('adminDiagLiveSocketReadyOne')
+        : checkResultCopy('adminDiagLiveSocketReadyCount', { operationCount: safeCount(count) })),
       detail: `This tab’s socket is up and negotiated: ${operations || 'nothing'}.`,
       detailUi: [
         operations
@@ -3386,6 +3379,7 @@ export function describeLiveSocketCheck(
     return {
       state: 'not-applicable',
       result: safeNotAvailableHere('another tab holds the socket lane'),
+      ...checkResultCopy('adminDiagBrowserWitnessDeferred'),
       detail: englishDiagnosticText('adminDiagBrowserWitnessDeferred'),
       detailUi: [{ key: 'adminDiagBrowserWitnessDeferred' }],
       unavailableReasonKey: 'adminDiagBrowserWitnessDeferred',
@@ -3406,7 +3400,7 @@ export function describeLiveSocketCheck(
       return {
         state: 'degraded',
         result: safeConstant('on HTTP: reconnecting, and has not connected once'),
-        resultUi: { key: 'adminDiagLiveSocketRetry' },
+        ...checkResultCopy('adminDiagLiveSocketRetry'),
         detail: `This tab is between connection attempts (${state}) and has not arrived on the socket once since the ledger began. The app keeps working over HTTP; what is lost is the realtime lane. The ledger below names what ends each attempt.`,
         detailUi: [{ key: 'adminDiagLiveSocketRetryDetail', values: { state } }],
       }
@@ -3415,7 +3409,7 @@ export function describeLiveSocketCheck(
     return {
       state: 'unknown',
       result: safeTokens(safeConstant('dialling:'), safeEnum(state, SOCKET_TRANSPORT_STATES)),
-      resultUi: { key: 'adminDiagLiveSocketDial', values: { state } },
+      ...checkResultCopy('adminDiagLiveSocketDial', { state: safeEnum(state, SOCKET_TRANSPORT_STATES) }),
       detail: `A connection attempt is in progress (${state}), so whether this tab gets a socket is not settled yet. This row updates by itself.`,
       detailUi: [{ key: 'adminDiagLiveSocketDialDetail', values: { state } }],
     }
@@ -3431,10 +3425,12 @@ export function describeLiveSocketCheck(
             safeEnum(state, SOCKET_TRANSPORT_STATES),
             safeEnum(reason, SOCKET_FALLBACK_REASONS),
           ),
-    resultUi: {
-      key: 'adminDiagLiveSocketHttp',
-      values: { status: reason === undefined ? state : `${state} ${reason}` },
-    },
+    ...checkResultCopy('adminDiagLiveSocketHttp', {
+      status:
+        reason === undefined
+          ? safeEnum(state, SOCKET_TRANSPORT_STATES)
+          : safeTokens(safeEnum(state, SOCKET_TRANSPORT_STATES), safeEnum(reason, SOCKET_FALLBACK_REASONS)),
+    }),
     detail: `This tab is not on the socket (${state}${
       reason === undefined ? '' : `, ${reason}: ${SYNC_FALLBACK_REASON_EXPLANATIONS[reason]}`
     }). The app keeps working over HTTP; what is lost is the realtime lane.`,
@@ -3448,21 +3444,6 @@ export function describeLiveSocketCheck(
 /* -------------------------------------------------------------------------- */
 /* The section                                                                */
 /* -------------------------------------------------------------------------- */
-
-const REPORT_NO_ORIGINS = reportLine(
-  safeConstant('Allowed origin list'),
-  safeConstant('never collected; only whether this client’s own origin is admitted, and how many entries exist'),
-)
-
-const REPORT_NO_CREDENTIAL = reportLine(
-  safeConstant('Socket session credential'),
-  safeConstant('never reported; a refusal appears only as a count against a closed status'),
-)
-
-const REPORT_SYNC_ITEMS_SOURCE = reportLine(
-  safeConstant('SYNC_ITEMS verdict source'),
-  safeConstant('the gate’s structured verdict; the older advertised boolean is never read'),
-)
 
 /**
  * Build the WebSocket section.
@@ -3516,6 +3497,10 @@ export function buildWebsocketSection(input: WebsocketSectionInput = {}): Sectio
   return buildSectionModel({
     id: 'websocket',
     blocks,
-    extraReportLines: [REPORT_NO_ORIGINS, REPORT_NO_CREDENTIAL, REPORT_SYNC_ITEMS_SOURCE],
+    extraReportLines: [
+      { key: 'adminDiagExportFootnoteOrigins' },
+      { key: 'adminDiagExportFootnoteCredential' },
+      { key: 'adminDiagExportFootnoteSyncVerdict' },
+    ],
   })
 }

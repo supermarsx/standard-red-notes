@@ -33,6 +33,7 @@ const it: LocaleResource = {
     on: 'Attivo',
     off: 'Disattivo',
     learnMore: 'Scopri di più',
+    info: 'Informazioni',
     options: 'Opzioni',
     settings: 'Impostazioni',
     preferences: 'Preferenze',
@@ -50,6 +51,8 @@ const it: LocaleResource = {
     unprotect: 'Rimuovi protezione',
   },
   navigation: {
+    topicNameExistsAtDestination:
+      'In questa destinazione esiste già un argomento chiamato «{{name}}». Rinomina questo argomento e riprova.',
     notes: 'Note',
     allNotes: 'Tutte le note',
     files: 'File',
@@ -366,7 +369,7 @@ const it: LocaleResource = {
     fileInformationPanel: 'Pannello informazioni file',
     details: 'Dettagli',
 
-    selectedFilesCount: '{{count}} file selezionati',
+    selectedFilesCount: '{{count, number}} file selezionati',
     actionsPerformedOnSelected: 'Le azioni verranno eseguite su tutti i file selezionati.',
     cancelMultipleSelection: 'Annulla selezione multipla',
 
@@ -451,7 +454,7 @@ const it: LocaleResource = {
     zoomOut: 'Riduci zoom',
     zoomIn: 'Aumenta zoom',
     resetToActualSize: 'Ripristina dimensione reale',
-    resetTo100: 'Ripristina al 100%',
+    resetTo100: 'Ripristina al {{scale}}',
     fitToScreen: 'Adatta allo schermo',
 
     unableToRenderPdf: 'Impossibile visualizzare questo PDF.',
@@ -463,12 +466,12 @@ const it: LocaleResource = {
     fitWidth: 'Adatta larghezza',
     searchInDocumentShortcut: 'Cerca nel documento (Ctrl/Cmd+F)',
     searchInDocument: 'Cerca nel documento',
-    copyLinkToPage: 'Copia collegamento alla pagina {{page}}',
+    copyLinkToPage: 'Copia collegamento alla pagina {{page, number}}',
     copyLinkToThisPage: 'Copia collegamento a questa pagina',
     copyLinkToSelectedText: 'Copia collegamento al testo selezionato',
     cancelOcr: 'Annulla OCR',
     preparingOcr: 'Preparazione OCR...',
-    ocrProgress: 'OCR pagina {{current}} / {{total}} ({{percent}}%)',
+    ocrProgress: 'OCR pagina {{current, number}} / {{total, number}} ({{percent, number(style: percent)}})',
     ocrCachedReRunTooltip: "Testo già estratto (in cache). Riesegui l'OCR nel browser (rimane sul dispositivo).",
     ocrExtractedReRunTooltip: "Testo estratto. Riesegui l'OCR nel browser (rimane sul dispositivo).",
     ocrExtractTooltip:
@@ -486,7 +489,7 @@ const it: LocaleResource = {
     findInDocument: 'Trova nel documento',
     matchCase: 'Maiuscole/minuscole',
     noResults: 'Nessun risultato',
-    matchOfTotal: '{{current}} di {{total}}',
+    matchOfTotal: '{{current, number}} di {{total, number}}',
     previousMatch: 'Corrispondenza precedente',
     nextMatch: 'Corrispondenza successiva',
     closeSearch: 'Chiudi ricerca',
@@ -505,11 +508,10 @@ const it: LocaleResource = {
       'OCR completato. La precisione varia in base alla qualità della scansione; il testo estratto è ora ricercabile e copiabile ed è memorizzato nella cache su questo dispositivo.',
 
     copiedExtractedText: 'Testo estratto copiato',
-    copiedLinkToPage: 'Collegamento alla pagina {{page}} copiato',
+    copiedLinkToPage: 'Collegamento alla pagina {{page, number}} copiato',
     copiedLinkToSelectedText: 'Collegamento al testo selezionato copiato',
 
-    serverOcrFailed: 'OCR sul server non riuscito: {{message}}',
-    ocrUnknownError: 'errore sconosciuto',
+    serverOcrFailed: 'OCR sul server non riuscito.',
     ocrFailed: 'OCR non riuscito. Potrebbe non essere stato possibile scaricare i dati della lingua.',
   },
   notes: {
@@ -570,7 +572,7 @@ const it: LocaleResource = {
     showProtected: 'Mostra protetti',
     showArchived: 'Mostra archiviati',
     showTrashed: 'Mostra nel cestino',
-    dailyNotebook: 'Daily Notebook',
+    dailyNotebook: 'Taccuino giornaliero',
     labs: 'Labs',
     dailyNotebookDescription: 'Acquisisci nuove note ogni giorno con un layout basato sul calendario',
     tableView: 'Vista tabella',
@@ -653,7 +655,7 @@ const it: LocaleResource = {
     commandPalette: 'Riquadro comandi',
     signOutWorkspace: "Esci dall'area di lavoro",
 
-    mergeLocalData: 'Unisci dati locali ({{count}} note e argomenti)',
+    mergeLocalData: 'Unisci dati locali (note e argomenti: {{count, number}})',
     mergeLocalDataTooltip:
       'Se deselezionato, le tue note e i tuoi argomenti locali verranno eliminati definitivamente e sostituiti con i dati del tuo account.',
 
@@ -661,13 +663,13 @@ const it: LocaleResource = {
       'Il server locale non è in esecuzione. Apri le preferenze e la scheda del server locale per avviarlo.',
     serverDefault: 'Predefinito',
     serverCustom: 'Personalizzato',
-    serverHomeServer: 'Home Server',
+    serverHomeServer: 'Server domestico',
     syncServer: 'Server di sincronizzazione',
 
     signingIn: 'Accesso in corso...',
 
-    syncUnreachable: 'Sincronizzazione non raggiungibile',
-    syncUnreachableMessage: 'Hmm...non riusciamo a sincronizzare il tuo account. Il motivo: {{reason}}',
+    syncUnreachable: 'Sincronizzazione non disponibile',
+    syncUnreachableMessage: 'Non è stato possibile sincronizzare il tuo account. Riprova tra poco.',
 
     workspaceSwitcherMenuLabel: 'Menu selezione area di lavoro',
     signOutAllWorkspacesConfirm: 'Sei sicuro di voler uscire da tutte le aree di lavoro su questo dispositivo?',
@@ -774,9 +776,9 @@ const it: LocaleResource = {
     oneTimeViewExpiresClause_one: ', e scade completamente {{count}} minuto dalla prima apertura',
     oneTimeViewExpiresClause_many: ', e scade completamente {{count}} minuti dalla prima apertura',
     oneTimeViewExpiresClause_other: ', e scade completamente {{count}} minuti dalla prima apertura',
-    linkExpires_one: 'Questo link scade {{count}} minuto dopo la prima apertura.',
-    linkExpires_many: 'Questo link scade {{count}} minuti dopo la prima apertura.',
-    linkExpires_other: 'Questo link scade {{count}} minuti dopo la prima apertura.',
+    linkExpires_one: 'Questo link scade {{count, number}} minuto dopo la prima apertura.',
+    linkExpires_many: 'Questo link scade {{count, number}} minuti dopo la prima apertura.',
+    linkExpires_other: 'Questo link scade {{count, number}} minuti dopo la prima apertura.',
     untitled: 'Senza titolo',
     tagHasNoNotes: 'Questo argomento non ha note.',
     publicReadOnlyFooter:

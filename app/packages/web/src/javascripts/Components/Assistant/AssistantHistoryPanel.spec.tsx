@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import type { AssistantChatStorageStats } from '@/Assistant/assistantSyncedChats'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AssistantHistoryPanel, AssistantRecentChats } from './AssistantHistoryPanel'
@@ -83,5 +85,68 @@ it('separates hidden active chats from trash, restores and purges only explicit 
     expect(onEmptyTrash).toHaveBeenCalledTimes(1)
   } finally {
     await act(async () => root.unmount())
+  }
+})
+
+it('formats storage counts, percentages, and retention in the active interface language', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const storageStats: AssistantChatStorageStats = {
+    activeChats: 2,
+    trashedChats: 0,
+    deletedChats: 0,
+    budgetedWriterRecords: 2,
+    writerRecords: 2,
+    lifecycleRecords: 0,
+    invalidRecords: 0,
+    deletedResidualRecords: 0,
+    budgetedSerializedUnits: 12_345,
+    serializedUnits: 12_345,
+    deletedSerializedUnits: 0,
+    trashedSerializedUnits: 0,
+    trashRetentionDays: 45,
+    limits: { chats: 10, records: 100, writersPerChat: 5, serializedUnits: 100_000, recordUnits: 30_000 },
+  }
+  try {
+    act(() =>
+      root.render(
+        <AssistantHistoryPanel
+          tabs={[]}
+          closedTabIds={[]}
+          trashedTabs={[]}
+          storageStats={storageStats}
+          onResume={jest.fn()}
+          onRename={jest.fn()}
+          onDelete={jest.fn()}
+        />,
+      ),
+    )
+    expect(container.textContent).toContain('12,345')
+    expect(container.querySelector('summary')?.textContent).toContain('12% of the storage limit used')
+    expect(container.textContent).toContain('restore chats from Trash for 45 days')
+    await act(() => changeLanguage('en-GB'))
+    expect(container.querySelector('summary')?.textContent).toContain('0 in the bin · 12% of the storage limit used')
+    expect(container.textContent).toContain('restore chats from the bin for 45 days')
+
+    await act(() => changeLanguage('de'))
+    expect(container.textContent).toContain('12.345')
+    expect(container.textContent).not.toContain('12,345')
+    expect(container.textContent).toContain('45 Tage lang wiederherstellen')
+
+    await act(() => changeLanguage('tr'))
+    const percent = new Intl.NumberFormat('tr', { style: 'percent' }).format(0.12345)
+    expect(container.querySelector('summary')?.textContent).toContain(
+      `Depolama sınırının ${percent} kadarı kullanılıyor`,
+    )
+
+    await act(() => changeLanguage('ar'))
+    const format = new Intl.NumberFormat('ar')
+    expect(container.textContent).toContain(`سلة المهملات (${format.format(0)})`)
+    expect(container.textContent).toContain(`خلال ${format.format(45)} يومًا`)
+  } finally {
+    act(() => root.unmount())
+    await changeLanguage('en-US')
   }
 })

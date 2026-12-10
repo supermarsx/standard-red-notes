@@ -6,6 +6,7 @@ const adminAuditUi = {
   adminAuditFriendlyNames: 'Show friendly names',
   adminAuditLoadingNames: 'Loading friendly names',
   adminAuditExportFormat: 'Audit export format',
+  adminAuditExportFilename: 'srn-audit-{{date}}',
   adminAuditExportHelp:
     'This download includes the current page only. Entries on this page: {{count, number}}. Use the pager to download other pages.',
   adminAuditEmpty: 'No audit entries yet.',

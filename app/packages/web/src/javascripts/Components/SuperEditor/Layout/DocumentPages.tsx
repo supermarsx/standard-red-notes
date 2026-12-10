@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { useTranslation } from 'react-i18next'
 import { sanitizePrintBody } from '@/Components/NoteView/Print/PrintNote'
 import {
@@ -20,7 +21,7 @@ import {
 } from './layoutSettings'
 import { SCROLL_DOCUMENT_TARGET_EVENT } from './pageViewNavigation'
 import { WatermarkLayer } from './WatermarkLayer'
-import { geometryMargins, pageGeometryForLayout } from '../Lexical/Utils/DocExport/PageLayoutOptions'
+import { geometryMargins, pageGeometryForLayout, PageGeometryError } from '../Lexical/Utils/DocExport/PageLayoutOptions'
 import layoutExtras from '@/Internationalization/Resources/en/layoutExtras'
 import './DocumentPages.scss'
 import { formatPdfPageNumber, substitutePageTokens } from '../Lexical/Utils/PDFExport/pageLayoutRender'
@@ -96,6 +97,7 @@ export function pageCountForWidth(scrollWidth: number, contentWidth: number, col
 export function DocumentPages({ noteUuid, children }: { noteUuid?: string; children: ReactNode }) {
   const { t, i18n } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
+  const editable = useLexicalEditable()
   const [layout, setLayout] = useState(() => loadNoteLayout(noteUuid))
   const [pages, setPages] = useState(1),
     [page, setPage] = useState(0),
@@ -111,10 +113,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
       return { geometry: screenPageGeometry(layout) }
     } catch (error) {
       return {
-        error:
-          error instanceof Error && error.message === layoutExtras.viewMarginsLeaveNoPage
-            ? ('viewMarginsLeaveNoPage' as const)
-            : ('viewInvalidPageGeometry' as const),
+        error: error instanceof PageGeometryError ? error.key : ('viewInvalidPageGeometry' as const),
       }
     }
   }, [layout])
@@ -366,7 +365,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
               fontSize: value.fontSizePt ? `${value.fontSizePt}pt` : undefined,
             }}
           >
-            {substitutePageTokens(value.text, index + 1, pages, layout.pageNumbering.startAt - 1)}
+            {substitutePageTokens(value.text, index + 1, pages, layout.pageNumbering.startAt - 1, unitNumber.format)}
           </div>
         )}
         {numbering && (
@@ -376,7 +375,13 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
                   defaultValue: `Page ${index + layout.pageNumbering.startAt}`,
                   number: unitNumber.format(index + layout.pageNumbering.startAt),
                 })
-              : formatPdfPageNumber(layout.pageNumbering.format, index + layout.pageNumbering.startAt, pages)}
+              : formatPdfPageNumber(
+                  layout.pageNumbering.format,
+                  index + layout.pageNumbering.startAt,
+                  pages,
+                  undefined,
+                  unitNumber.format,
+                )}
           </div>
         )}
       </div>
@@ -394,6 +399,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
   const rulerStep = 10 * PX_PER_MM * rulerScale
   const rulerTicks = Math.floor(rulerWidth / rulerStep)
   const unitNumber = new Intl.NumberFormat(i18n.resolvedLanguage)
+  const percentFormat = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' })
   const firstReadingPage = Math.max(0, page - READ_WINDOW_RADIUS)
   const lastReadingPage = Math.min(pages - 1, page + READ_WINDOW_RADIUS)
   return (
@@ -418,7 +424,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
               setPage(index)
               scrollToPage(index)
             },
-            vertical ? 'Reading' : 'Editing',
+            vertical || !editable ? 'Reading' : 'Editing',
           )}
           <label>
             {t('viewPageWidth')}{' '}
@@ -431,7 +437,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
             >
               {PAGE_ZOOM_PRESETS.map((value) => (
                 <option key={value} value={value}>
-                  {value ? `${unitNumber.format(value * 100)}%` : t('viewFitPageWidth')}
+                  {value ? percentFormat.format(value) : t('viewFitPageWidth')}
                 </option>
               ))}
             </select>
@@ -442,7 +448,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
               className="border-border bg-default rounded border px-2 py-1"
               onClick={() => saveNoteLayout(noteUuid, { ...loadNoteLayout(noteUuid), pageMovement: 'horizontal' })}
             >
-              {t('viewEditOnPages')}
+              {t(editable ? 'viewEditOnPages' : 'viewSideToSidePages')}
             </button>
           )}
         </div>

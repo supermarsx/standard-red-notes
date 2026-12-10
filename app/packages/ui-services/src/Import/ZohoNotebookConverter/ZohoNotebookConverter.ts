@@ -111,9 +111,14 @@ const normalizeChecklists = (doc: Document): void => {
  * - unknown card shapes fall back to using the whole body as content, so the
  *   importer is resilient to card types it does not specifically understand.
  */
-export const zohoCardToImported = (content: string, fileName: string, lastModified?: number): ImportedZohoCard => {
+export const zohoCardToImported = (
+  content: string,
+  fileName: string,
+  lastModified?: number,
+  untitledNoteTitle = 'Untitled Note',
+): ImportedZohoCard => {
   const { name } = parseFileName(fileName)
-  const fallbackTitle = name && name.length > 0 ? name : 'Untitled Note'
+  const fallbackTitle = name || untitledNoteTitle
 
   const doc = new DOMParser().parseFromString(content, 'text/html')
 
@@ -189,7 +194,7 @@ export class ZohoNotebookConverter implements Converter {
 
   convert: Converter['convert'] = async (
     file,
-    { insertNote, insertTag, linkItems, convertHTMLToSuper, readFileAsText },
+    { insertNote, insertTag, linkItems, convertHTMLToSuper, readFileAsText, generatedCopy },
   ) => {
     const content = await readFileAsText(file)
 
@@ -201,6 +206,7 @@ export class ZohoNotebookConverter implements Converter {
       insertTag,
       linkItems,
       convertHTMLToSuper,
+      generatedCopy?.untitledNoteTitle,
     )
   }
 
@@ -212,13 +218,14 @@ export class ZohoNotebookConverter implements Converter {
     insertTag: InsertTagFn,
     linkItems: LinkItemsDependency,
     convertHTMLToSuper: HTMLToSuperConverterFunction,
+    untitledNoteTitle?: string,
   ): Promise<ConversionResult> {
     const successful: ConversionResult['successful'] = []
     const errored: ConversionResult['errored'] = []
     const tagsByName = new Map<string, SNTag>()
 
     try {
-      const imported = zohoCardToImported(content, fileName, lastModified)
+      const imported = zohoCardToImported(content, fileName, lastModified, untitledNoteTitle)
 
       const note = await insertNote({
         createdAt: imported.createdAt,

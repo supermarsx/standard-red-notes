@@ -31,7 +31,7 @@ import { RotateVaultKey } from './UseCase/RotateVaultKey'
 import { GetVault } from './UseCase/GetVault'
 import { ChangeVaultKeyOptions } from './UseCase/ChangeVaultKeyOptions'
 import { MutatorClientInterface } from '../Mutator/MutatorClientInterface'
-import { AlertService } from '../Alert/AlertService'
+import { AlertService, vaultMoveFailureMessages } from '../Alert/AlertService'
 import { GetVaults } from './UseCase/GetVaults'
 import { VaultLockServiceInterface } from '../VaultLock/VaultLockServiceInterface'
 import { Result } from '@standardnotes/domain-core'
@@ -149,15 +149,8 @@ export class VaultService
       })
 
       if (areAnyLinkedItemsInOtherVaults) {
-        const reason =
-          'This item is linked to other items that are not in the same vault. Please move those items to this vault first.'
-        this.alerts
-          .alertV2({
-            title: 'Cannot move item to vault',
-            text: reason,
-          })
-          .catch(console.error)
-        return Result.fail(reason)
+        this.alerts.notifyVaultMoveFailure('linkedItems').catch(console.error)
+        return Result.fail(vaultMoveFailureMessages.linkedItems)
       }
     }
 
@@ -168,15 +161,8 @@ export class VaultService
         return subtag.key_system_identifier && subtag.key_system_identifier !== vault.systemIdentifier
       })
       if (anySubtagIsInOtherVault) {
-        const reason =
-          'One or more subtags are in other vaults. Please remove those subtags from the vaults or move them to this vault first.'
-        this.alerts
-          .alertV2({
-            title: 'Cannot move item to vault',
-            text: reason,
-          })
-          .catch(console.error)
-        return Result.fail(reason)
+        this.alerts.notifyVaultMoveFailure('subtags').catch(console.error)
+        return Result.fail(vaultMoveFailureMessages.subtags)
       }
       moveableSubtags = deepSubtags
     }

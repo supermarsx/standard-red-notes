@@ -49,11 +49,15 @@ export const FileContextMenuBackupOption: FunctionComponent<{ file: FileItem }> 
           className={'items-start'}
           onClick={openFileBackup}
         >
-          <div className="ml-2">
+          <div className="ms-2">
             <div className="text-success font-semibold">
-              {t('backedUpOn', { date: formatDateForContextMenu(backupInfo.backedUpOn, i18n.resolvedLanguage) })}
+              {t('backedUpOn', {
+                date: formatDateForContextMenu(backupInfo.backedUpOn, i18n.resolvedLanguage ?? i18n.language),
+              })}
             </div>
-            <div className="text-neutral text-xs">{backupAbsolutePath}</div>
+            <div className="text-neutral text-xs">
+              <bdi dir="ltr">{backupAbsolutePath}</bdi>
+            </div>
           </div>
         </MenuItem>
       )}
@@ -65,7 +69,7 @@ export const FileContextMenuBackupOption: FunctionComponent<{ file: FileItem }> 
           iconClassName={`text-neutral mt-1 ${MenuItemIconSize}`}
           onClick={configureFileBackups}
         >
-          <div className="ml-2">
+          <div className="ms-2">
             <div>{t('configureFileBackups')}</div>
             <div className="text-neutral text-xs">{t('fileNotBackedUpLocally')}</div>
           </div>

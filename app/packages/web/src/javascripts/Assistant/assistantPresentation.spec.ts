@@ -4,6 +4,7 @@ import {
   formatAssistantConfirmationText,
   isIrreversibleAssistantTool,
 } from './assistantPresentation'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 describe('assistant tool presentation', () => {
   it('uses a friendly activity label instead of the internal tool name', () => {
@@ -11,6 +12,17 @@ describe('assistant tool presentation', () => {
       label: 'Updating a note',
       detail: 'Updating “Launch plan”',
     })
+  })
+
+  it('translates activity labels for reading reminders and achievements', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    try {
+      expect(describeAssistantTool('reminders.list', {}).label).toBe('A consultar lembretes')
+      expect(describeAssistantTool('get_achievements', {}).label).toBe('A consultar conquistas')
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('formats mutating actions as bounded human-readable approvals', () => {

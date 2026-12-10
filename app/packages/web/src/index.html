@@ -5,13 +5,11 @@
     <meta content="IE=edge" http-equiv="X-UA-Compatible" />
     <meta content="viewport-fit=cover, width=device-width, initial-scale=1" name="viewport" />
 
-    <link rel="canonical" href="https://standard-red-notes.local" />
-
     <link href="favicon/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180" />
     <link href="favicon/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png" />
     <link href="favicon/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png" />
     <link href="favicon/favicon.svg" rel="icon" sizes="any" type="image/svg+xml" />
-    <link href="manifest.webmanifest" rel="manifest" />
+    <link href="manifest.webmanifest" rel="manifest" data-localized-manifest />
 
     <link color="#b81c42" href="favicon/safari-pinned-tab.svg" rel="mask-icon" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
@@ -21,23 +19,34 @@
     <meta content="Standard Red Notes" name="application-name" />
     <base href="/" />
 
-    <title>Notes - Standard Red Notes</title>
+    <title data-localized-title="browserNotesTitle">Notes - Standard Red Notes</title>
     <meta
       name="description"
+      data-localized-copy="description"
       content="Standard Red Notes is a self-hosted-first encrypted note-taking app for private notes, documents, and files."
     />
 
-    <meta name="twitter:title" content="Standard Red Notes, an end-to-end encrypted notes app." />
+    <meta
+      name="twitter:title"
+      data-localized-copy="socialTitle"
+      content="Standard Red Notes, an end-to-end encrypted notes app."
+    />
     <meta
       name="twitter:description"
+      data-localized-copy="description"
       content="Standard Red Notes is a self-hosted-first encrypted note-taking app for private notes, documents, and files."
     />
     <meta name="twitter:site" content="@standardrednotes" />
     <meta name="twitter:card" content="summary" />
 
-    <meta name="og:title" content="Standard Red Notes, an end-to-end encrypted notes app." />
     <meta
-      name="og:description"
+      property="og:title"
+      data-localized-copy="socialTitle"
+      content="Standard Red Notes, an end-to-end encrypted notes app."
+    />
+    <meta
+      property="og:description"
+      data-localized-copy="description"
       content="Standard Red Notes is a self-hosted-first encrypted note-taking app for private notes, documents, and files."
     />
 

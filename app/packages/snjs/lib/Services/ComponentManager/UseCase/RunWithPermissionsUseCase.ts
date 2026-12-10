@@ -46,14 +46,9 @@ export class RunWithPermissionsUseCase {
     if (!uiFeature) {
       if (!this.pendingErrorAlerts.has(componentIdentifier)) {
         this.pendingErrorAlerts.add(componentIdentifier)
-        void this.alerts
-          .alert(
-            `Unable to find component with ID ${componentIdentifier}. Please restart the app and try again.`,
-            'An unexpected error occurred',
-          )
-          .then(() => {
-            this.pendingErrorAlerts.delete(componentIdentifier)
-          })
+        void this.alerts.notifyComponentIssue({ kind: 'missing', identifier: componentIdentifier }).then(() => {
+          this.pendingErrorAlerts.delete(componentIdentifier)
+        })
       }
 
       return

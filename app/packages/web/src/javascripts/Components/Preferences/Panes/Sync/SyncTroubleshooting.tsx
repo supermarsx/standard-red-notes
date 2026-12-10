@@ -68,6 +68,16 @@ export default function SyncTroubleshooting({ application }: { application: WebA
       : 'syncDiagConflictUnknown'
   const none = t('syncDiagNone')
   const yesNo = (value: boolean) => t(value ? 'syncDiagYes' : 'syncDiagNo')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const elapsed = new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'second',
+    unitDisplay: 'short',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
+  const transportLabel = (state: string) =>
+    t(`syncTransportLabel_${state === 'not-installed' ? 'uninstalled' : state}`, { defaultValue: state })
 
   const makeReport = () => JSON.stringify(readClientSyncReport(application), undefined, 2)
   const copyReport = async () => {
@@ -111,13 +121,13 @@ export default function SyncTroubleshooting({ application }: { application: WebA
         : lastSyncEvent?.event === 'sync-failed'
           ? t('syncDiagLastFailed')
           : account.lastSync
-            ? new Date(account.lastSync).toLocaleString(i18n.resolvedLanguage)
+            ? new Date(account.lastSync).toLocaleString(locale)
             : none
 
   const rows = [
     { label: t('syncDiagLocalDatabase'), value: localStatus },
     { label: t('syncDiagLastSync'), value: syncStatus },
-    { label: t('syncDiagTransport'), value: transport.state },
+    { label: t('syncDiagTransport'), value: transportLabel(transport.state) },
     {
       label: t('syncDiagReason'),
       value: transport.fallbackReason ?? lastFailure?.code ?? none,
@@ -264,7 +274,7 @@ export default function SyncTroubleshooting({ application }: { application: WebA
                   {operation && <code className="text-passive-1 ms-2 text-xs">{operation}</code>}
                   {httpStatus && <code className="text-passive-1 ms-2 text-xs">HTTP {httpStatus}</code>}
                 </span>
-                <time className="text-passive-1 shrink-0 text-xs">{(elapsedMs / 1000).toFixed(1)} s</time>
+                <time className="text-passive-1 shrink-0 text-xs">{elapsed.format(elapsedMs / 1000)}</time>
               </li>
             ))}
           </ol>
@@ -284,10 +294,10 @@ export default function SyncTroubleshooting({ application }: { application: WebA
                 .map(({ state, reason, msSinceLedgerStart }, index) => (
                   <li key={index} className="flex items-start justify-between gap-3 py-1.5">
                     <span>
-                      {state}
+                      {transportLabel(state)}
                       {reason && <code className="text-passive-1 ms-2 text-xs">{reason}</code>}
                     </span>
-                    <time className="text-passive-1 shrink-0 text-xs">{(msSinceLedgerStart / 1000).toFixed(1)} s</time>
+                    <time className="text-passive-1 shrink-0 text-xs">{elapsed.format(msSinceLedgerStart / 1000)}</time>
                   </li>
                 ))}
             </ol>

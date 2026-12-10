@@ -1,5 +1,4 @@
 import {
-  AlertService,
   LegacyApiServiceInterface,
   MobileDeviceInterface,
   SessionsClientInterface,
@@ -11,7 +10,7 @@ import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from '../Abstract/AbstractViewController'
 import { PurchaseFlowPane } from './PurchaseFlowPane'
 import { LoadPurchaseFlowUrl } from '@/Application/UseCase/LoadPurchaseFlowUrl'
-import { IsNativeIOS } from '@standardnotes/ui-services'
+import { IsNativeIOS, type WebAlertService } from '@standardnotes/ui-services'
 import i18n from '@/Internationalization/i18n'
 
 export class PurchaseFlowController extends AbstractViewController {
@@ -22,7 +21,7 @@ export class PurchaseFlowController extends AbstractViewController {
     private sessions: SessionsClientInterface,
     private subscriptions: SubscriptionManagerInterface,
     private legacyApi: LegacyApiServiceInterface,
-    private alerts: AlertService,
+    private alerts: Pick<WebAlertService, 'alert'>,
     private mobileDevice: MobileDeviceInterface | undefined,
     private _loadPurchaseFlowUrl: LoadPurchaseFlowUrl,
     private _isNativeIOS: IsNativeIOS,
@@ -62,7 +61,7 @@ export class PurchaseFlowController extends AbstractViewController {
     const result = await this._loadPurchaseFlowUrl.execute()
     if (result.isFailed()) {
       console.error(result.getError())
-      void this.alerts.alert(i18n.t('settings:purchaseFlowLoadFailed'))
+      void this.alerts.alert(() => i18n.t('settings:purchaseFlowLoadFailed'))
     }
   }
 
@@ -72,12 +71,12 @@ export class PurchaseFlowController extends AbstractViewController {
     log(LoggingDomain.Purchasing, 'BeginIosIapPurchaseFlow result', result)
 
     if (!result) {
-      void this.alerts.alert(i18n.t('settings:purchaseIapFailed'))
+      void this.alerts.alert(() => i18n.t('settings:purchaseIapFailed'))
       return
     }
 
     const showGenericError = () => {
-      void this.alerts.alert(i18n.t('settings:purchaseConfirmFailed'))
+      void this.alerts.alert(() => i18n.t('settings:purchaseConfirmFailed'))
     }
 
     log(LoggingDomain.Purchasing, 'Confirming result with our server')
@@ -95,7 +94,10 @@ export class PurchaseFlowController extends AbstractViewController {
     log(LoggingDomain.Purchasing, 'Server confirm result', confirmResult)
 
     if (confirmResult) {
-      void this.alerts.alert(i18n.t('settings:purchaseSuccessMessage'), i18n.t('settings:purchaseSuccessTitle'))
+      void this.alerts.alert(
+        () => i18n.t('settings:purchaseSuccessMessage'),
+        () => i18n.t('settings:purchaseSuccessTitle'),
+      )
     } else {
       showGenericError()
     }

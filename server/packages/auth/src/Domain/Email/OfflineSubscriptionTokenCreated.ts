@@ -1,9 +1,11 @@
+import type { EmailLocale } from '@standardnotes/domain-core'
+import { SUBSCRIPTION_EMAIL_COPY } from './SubscriptionEmailCopy'
 import { html } from './offline-subscription-token-created.html'
 
-export function getSubject(): string {
-  return 'Access to your Standard Notes Subscription Dashboard'
+export function getSubject(locale: EmailLocale = 'en-US'): string {
+  return SUBSCRIPTION_EMAIL_COPY[locale].dashboardSubject
 }
 
-export function getBody(email: string, offlineSubscriptionDashboardUrl: string): string {
-  return html(email, offlineSubscriptionDashboardUrl)
+export function getBody(email: string, offlineSubscriptionDashboardUrl: string, locale: EmailLocale = 'en-US'): string {
+  return html(email, offlineSubscriptionDashboardUrl, locale)
 }

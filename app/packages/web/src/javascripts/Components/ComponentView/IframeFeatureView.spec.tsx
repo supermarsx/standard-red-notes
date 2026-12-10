@@ -4,6 +4,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { ComponentViewerError, FeatureStatus, type ComponentViewerInterface } from '@standardnotes/snjs'
 import IframeFeatureView from './IframeFeatureView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 jest.mock('../ApplicationProvider', () => {
   const application = {
@@ -50,8 +53,9 @@ function unmount() {
 beforeEach(() => {
   jest.useFakeTimers()
 })
-beforeAll(() => {
+beforeAll(async () => {
   initializeI18n()
+  await changeLanguage('en-US')
 })
 afterEach(() => {
   unmount()
@@ -59,22 +63,83 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-it('sends the active writing direction to the same loaded spreadsheet as the interface language changes', async () => {
+it('sends the writing direction and import notices to the same spreadsheet when the language changes', async () => {
   const container = mount(<IframeFeatureView componentViewer={viewer()} />)
   const iframe = container.querySelector('iframe')!
+  expect(new URL(iframe.src).hash).toBe('#srn-sheets-locale=en-US')
+  expect(iframe.title).toBe('Spreadsheet')
+  expect(iframe.textContent?.trim()).toBe('Loading Spreadsheet…')
   const send = jest.spyOn(iframe.contentWindow!, 'postMessage')
   try {
     act(() => {
       iframe.dispatchEvent(new Event('load'))
     })
     await act(() => changeLanguage('ar'))
-    expect(send).toHaveBeenLastCalledWith({ type: 'sn-sheets-direction', language: 'ar', direction: 'rtl' }, '*')
+    expect(new URL(iframe.src).hash).toBe('#srn-sheets-locale=en-US')
+    expect(iframe.title).toBe('جدول بيانات')
+    expect(iframe.textContent?.trim()).toBe('جارٍ تحميل جدول بيانات…')
+    expect(send).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: 'sn-sheets-direction',
+        language: 'ar',
+        direction: 'rtl',
+        importOverwrite: expect.stringContaining('الاستيراد'),
+        importSize: expect.stringContaining('Excel'),
+        imageSaveError: 'تعذّر حفظ الصورة في جدول البيانات. حاول إدراجها مرة أخرى.',
+      }),
+      '*',
+    )
     await act(() => changeLanguage('en-US'))
-    expect(send).toHaveBeenLastCalledWith({ type: 'sn-sheets-direction', language: 'en-US', direction: 'ltr' }, '*')
+    expect(send).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: 'sn-sheets-direction',
+        language: 'en-US',
+        direction: 'ltr',
+        importOverwrite: 'Importing will replace all existing spreadsheet data. Continue?',
+      }),
+      '*',
+    )
     expect(container.querySelector('iframe')).toBe(iframe)
   } finally {
     send.mockRestore()
     await act(() => changeLanguage('en'))
+  }
+})
+
+it('preserves the display name for an extension outside the editor catalogue', async () => {
+  const componentViewer = viewer('com.example.custom-editor')
+  const container = mount(<IframeFeatureView componentViewer={componentViewer} />)
+  const iframe = container.querySelector('iframe')!
+  try {
+    await act(() => changeLanguage('fr'))
+    expect(container.querySelector('iframe')).toBe(iframe)
+    expect(iframe.title).toBe('Spreadsheet')
+    expect(iframe.textContent?.trim()).toBe('Chargement de Spreadsheet…')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('relabels saved spreadsheet previews without changing identical text from a plain note', async () => {
+  const preview = 'Created with Secure Spreadsheets'
+  const container = mount(
+    <>
+      <div data-sheets-preview>
+        <PlainNotePreview editorIdentifier="org.standardnotes.standard-sheets" preview={preview} />
+      </div>
+      <div data-plain-preview>
+        <PlainNotePreview preview={preview} />
+      </div>
+    </>,
+  )
+
+  try {
+    expect(container.querySelector('[data-sheets-preview]')?.textContent).toBe('Created with Standard Sheets')
+    await act(() => changeLanguage('fr'))
+    expect(container.querySelector('[data-sheets-preview]')?.textContent).toBe('Créé avec Standard Sheets')
+    expect(container.querySelector('[data-plain-preview]')?.textContent).toBe(preview)
+  } finally {
+    await act(() => changeLanguage('en-US'))
   }
 })
 
@@ -141,7 +206,7 @@ it.each([
     expect(componentViewer.setWindow).not.toHaveBeenCalled()
     expect(requestReload).not.toHaveBeenCalled()
     if (error === ComponentViewerError.MissingUrl) {
-      expect(container.textContent).toContain('Spreadsheet')
+      expect(container.textContent).toContain('Folha de cálculo')
     }
   } finally {
     await act(() => changeLanguage('en-US'))

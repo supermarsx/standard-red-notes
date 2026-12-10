@@ -149,9 +149,9 @@ const $elementChildrenToPlainText = (element: ElementNode, depth: number): strin
 export function $generatePlainTextFromRoot(): string {
   const root = $getRoot()
   if (!$containsList(root, 0)) {
-    // No list, nothing to preserve that Lexical does not already: use its own
-    // serialization (cache, slots and all) rather than a second implementation.
-    return root.getTextContent()
+    // Keep Lexical's text and slot serialization while reading widget titles
+    // in the current language, including after a locale switch without edits.
+    return ElementNode.prototype.getTextContent.call(root)
   }
   return $elementChildrenToPlainText(root, 0)
 }

@@ -1024,6 +1024,9 @@ export function diagnosticEvidenceCaveat(
  * literal — so there is no way to express a tone that disagrees with its
  * evidence.
  */
+/** Row translations also appear in the public report. Admit text parameters before adding them. */
+export type DiagnosticRowMessage = DiagnosticUiMessage<SafeValue | number>
+
 export type DiagnosticRow = {
   readonly label: SafeValue
   readonly value: SafeValue
@@ -1039,9 +1042,9 @@ export type DiagnosticRow = {
   readonly note: string
   readonly ui?: {
     readonly label?: DiagnosticUiKey
-    readonly labelValues?: DiagnosticUiMessage['values']
-    readonly value?: DiagnosticUiMessage
-    readonly valueParts?: readonly (SafeValue | DiagnosticUiMessage)[]
+    readonly labelValues?: DiagnosticRowMessage['values']
+    readonly value?: DiagnosticRowMessage
+    readonly valueParts?: readonly (SafeValue | DiagnosticRowMessage)[]
     readonly note?: DiagnosticUiKey
     readonly noteSuffix?: DiagnosticUiKey
   }
@@ -1049,6 +1052,11 @@ export type DiagnosticRow = {
     readonly id: import('./diagnosticChecks').CheckId
     readonly detail?: string
     readonly detailUi?: readonly DiagnosticUiMessage[]
+    /** Screen-only formatting for check results. The report uses the admitted row value. */
+    readonly valueUi?: {
+      readonly value?: DiagnosticUiMessage
+      readonly valueParts?: readonly (SafeValue | DiagnosticUiMessage)[]
+    }
   }
   readonly __diagnosticRow: 'built-by-diagnosticRow'
 }
@@ -1240,6 +1248,8 @@ export const SECTION_TITLE: Record<SectionId, SafeValue> = {
   browser: safeConstant('Browser'),
 }
 
+type DiagnosticReportFootnote = SafeValue | { key: Extract<DiagnosticUiKey, `adminDiagExportFootnote${string}`> }
+
 /**
  * What one section hands the renderer, the Overview router and the report.
  *
@@ -1265,6 +1275,7 @@ export type SectionModel = {
   readonly counts: Record<Verdict, number>
   /** Markdown for the copyable report. Every line is a `SafeValue`. */
   readonly reportLines: readonly SafeValue[]
+  readonly extraReportLines: readonly DiagnosticReportFootnote[]
   readonly __sectionModel: 'built-by-buildSectionModel'
 }
 
@@ -1272,10 +1283,9 @@ export type SectionModelInput = {
   id: SectionId
   blocks: readonly DiagnosticBlock[]
   /**
-   * Lines the rows do not already carry. Mint them with `reportLine` — there is
-   * no other way to produce one.
+   * Footnotes the rows do not already carry. Use a catalog key or an admitted report line.
    */
-  extraReportLines?: readonly SafeValue[]
+  extraReportLines?: readonly DiagnosticReportFootnote[]
 }
 
 const LABEL_WORST = safeConstant('Status')
@@ -1352,7 +1362,10 @@ export function buildSectionModel(input: SectionModelInput): SectionModel {
     reportLines.push(mint(''))
   }
 
-  reportLines.push(...(input.extraReportLines ?? []))
+  const extraReportLines = input.extraReportLines ?? []
+  for (const line of extraReportLines) {
+    reportLines.push(typeof line === 'string' ? line : mint(`- ${englishDiagnosticText(line.key)}`))
+  }
 
   return {
     id,
@@ -1363,6 +1376,7 @@ export function buildSectionModel(input: SectionModelInput): SectionModel {
     blocks,
     counts: verdictCensus(everyRow.map((row) => row.verdict)),
     reportLines,
+    extraReportLines,
   } as unknown as SectionModel
 }
 

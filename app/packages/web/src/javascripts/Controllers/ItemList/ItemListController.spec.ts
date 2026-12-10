@@ -1,6 +1,7 @@
 import {
   ContentType,
   FolderContentType,
+  NewNoteTitleFormat,
   NoteType,
   PayloadEmitSource,
   Result,
@@ -21,6 +22,7 @@ import { ItemsReloadSource } from './ItemsReloadSource'
 import { IsNativeMobileWeb } from '@standardnotes/ui-services'
 import { runInAction } from 'mobx'
 import { ThreadedSearchIndex } from '@/Utils/Items/Search/ThreadedSearchIndex'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   ChecklistEditorOpeningCanceledError,
   ChecklistEditorOwnershipError,
@@ -91,6 +93,22 @@ describe('item list controller', () => {
 
   afterEach(() => {
     controller?.deinit()
+  })
+
+  it('generates numbered note titles in the language selected at creation', async () => {
+    initializeI18n()
+    Object.assign(controller, { preferences: { getValue: () => NewNoteTitleFormat.CurrentNoteCount } })
+    const number = controller.notes.length + 1
+    await changeLanguage('en-US')
+    try {
+      expect(controller.titleForNewNote()).toBe(`Note ${number}`)
+      await changeLanguage('de')
+      expect(controller.titleForNewNote()).toBe(`Notiz ${number}`)
+      await changeLanguage('ar')
+      expect(controller.titleForNewNote()).toBe(`ملاحظة ${new Intl.NumberFormat('ar').format(number)}`)
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('keeps search pending until the latest filter reload completes', async () => {

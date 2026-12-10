@@ -1,4 +1,5 @@
-import { addToast, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   getNotificationPermission,
   notificationsSupported,
@@ -9,21 +10,10 @@ import {
 /**
  * Standard Red Notes: tests for the framework-agnostic notification service.
  *
- * `@standardnotes/toast` is mapped to identity-obj-proxy by jest.config.js, so we
- * mock it here to assert on the in-app toast fallback. The Web Notification API is
- * stubbed per-test on `window.Notification`.
+ * The Web Notification API is stubbed per test on window.Notification.
  */
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: {
-    Regular: 'regular',
-    Success: 'success',
-    Error: 'error',
-  },
-}))
-
-const mockedAddToast = addToast as unknown as jest.Mock
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 type NotificationStub = jest.Mock & {
   permission: NotificationPermission
@@ -53,6 +43,7 @@ const makeNotificationStub = (permission: NotificationPermission): NotificationS
 
 afterEach(() => {
   setNotification(originalNotification)
+  toastStore.set([])
 })
 
 describe('notificationsSupported / getNotificationPermission', () => {
@@ -110,6 +101,39 @@ describe('requestNotificationPermission', () => {
 })
 
 describe('showNotification', () => {
+  it('uses the interface direction for the OS notification and updates the in-app action on language change', async () => {
+    initializeI18n()
+    await changeLanguage('ar')
+    const stub = makeNotificationStub('granted')
+    setNotification(stub)
+    const handler = jest.fn()
+    showNotification(() => ({
+      title: i18n.t('settings:diaryPromptTitle'),
+      body: 'Personal text',
+      toastActions: [{ label: i18n.t('settings:diaryPromptAction'), handler }],
+    }))
+    const [notice] = toastStore.get()
+    try {
+      expect(notice.title).toBe('حان وقت كتابة يومياتك')
+      expect(stub).toHaveBeenCalledWith(
+        'حان وقت كتابة يومياتك',
+        expect.objectContaining({ body: 'Personal text', lang: 'ar', dir: 'rtl' }),
+      )
+      await changeLanguage('fr')
+      expect(toastStore.get()).toEqual([
+        expect.objectContaining({
+          id: notice.id,
+          title: 'C’est l’heure de votre entrée de journal',
+          message: 'Personal text',
+          actions: [{ label: 'Écrire l’entrée du jour', handler }],
+        }),
+      ])
+      expect(stub).toHaveBeenCalledTimes(1)
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('shows an OS notification AND a toast when permission is granted', () => {
     const stub = makeNotificationStub('granted')
     setNotification(stub)
@@ -118,19 +142,17 @@ describe('showNotification', () => {
 
     expect(stub).toHaveBeenCalledWith('Hello', { body: 'World', tag: 'r1' })
     expect(result).toEqual({ osNotificationShown: true, toastShown: true })
-    expect(mockedAddToast).toHaveBeenCalledTimes(1)
-    expect(mockedAddToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Hello', message: 'World', type: ToastType.Regular }),
-    )
+    expect(toastStore.get()).toHaveLength(1)
+    expect(toastStore.get().at(-1)).toMatchObject({ title: 'Hello', message: 'World', type: ToastType.Regular })
   })
 
   it('only shows the toast fallback when permission is not granted', () => {
     setNotification(makeNotificationStub('denied'))
     const result = showNotification('Hi')
     expect(result).toEqual({ osNotificationShown: false, toastShown: true })
-    expect(mockedAddToast).toHaveBeenCalledTimes(1)
+    expect(toastStore.get()).toHaveLength(1)
     // Empty body becomes an empty toast message, never undefined.
-    expect(mockedAddToast).toHaveBeenCalledWith(expect.objectContaining({ message: '' }))
+    expect(toastStore.get().at(-1)).toMatchObject({ message: '' })
   })
 
   it('only shows the toast fallback when unsupported', () => {
@@ -138,7 +160,7 @@ describe('showNotification', () => {
     const result = showNotification('Hi', { toastType: ToastType.Error })
     expect(result.osNotificationShown).toBe(false)
     expect(result.toastShown).toBe(true)
-    expect(mockedAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: ToastType.Error }))
+    expect(toastStore.get().at(-1)).toMatchObject({ type: ToastType.Error })
   })
 
   it('still shows the toast when the OS Notification constructor throws', () => {
@@ -150,7 +172,7 @@ describe('showNotification', () => {
 
     const result = showNotification('Hi', { body: 'x' })
     expect(result).toEqual({ osNotificationShown: false, toastShown: true })
-    expect(mockedAddToast).toHaveBeenCalledTimes(1)
+    expect(toastStore.get()).toHaveLength(1)
   })
 
   it('wires onClick to focus the window and close the notification', () => {
@@ -182,6 +204,6 @@ describe('showNotification', () => {
     setNotification(makeNotificationStub('denied'))
     const actions = [{ label: 'Open', handler: jest.fn() }]
     showNotification('Hi', { toastActions: actions })
-    expect(mockedAddToast).toHaveBeenCalledWith(expect.objectContaining({ actions }))
+    expect(toastStore.get().at(-1)).toMatchObject({ actions })
   })
 })

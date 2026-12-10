@@ -10,6 +10,7 @@ import { HeadingNode, $createHeadingNode } from '@lexical/rich-text'
 import { $createListNode, $createListItemNode, ListNode, ListItemNode } from '@lexical/list'
 import { $getRoot, $createTextNode, LexicalEditor, TextNode } from 'lexical'
 import ApplicationProvider from '@/Components/ApplicationProvider'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { EditorControlsProvider, useEditorControlsState } from '../EditorControlsContext'
 import NavigationSidebar from '../Plugins/NavigationSidebarPlugin/NavigationSidebarPlugin'
@@ -161,6 +162,8 @@ it('opens the outline for its own note and saves that choice without altering no
 })
 
 it('shares contents and comments controls between the View ribbon and the note panels', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   await render()
   await act(async () => checkbox('Show comments panel').click())
   expect(section().querySelector('[data-comments-state]')?.textContent).toBe('true')
@@ -173,6 +176,25 @@ it('shares contents and comments controls between the View ribbon and the note p
   })
   expect(section().querySelector('[data-navigation-sidebar]')?.getAttribute('data-outline-placement')).toBe('floating')
   expect(notes.first.view.tocMode).toBe('floating')
+
+  const savesBeforeLanguageChange = patch.mock.calls.length
+  try {
+    await act(() => changeLanguage('es'))
+    expect(section().querySelector('[aria-label="Ubicación del panel de la tabla de contenido"]')).toBe(select)
+    expect(select.selectedOptions[0].textContent).toBe('Ventana flotante')
+    expect(notes.first.view.tocMode).toBe('floating')
+    expect(patch).toHaveBeenCalledTimes(savesBeforeLanguageChange)
+
+    await act(async () => {
+      select.value = 'left'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(select.selectedOptions[0].textContent).toBe('Barra lateral izquierda')
+    expect(section().querySelector('[data-navigation-sidebar]')?.getAttribute('data-outline-placement')).toBe('left')
+    expect(notes.first.view.tocMode).toBe('left')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 it('drags and resizes the floating outline, saving once per completed gesture', async () => {
@@ -203,14 +225,36 @@ it('drags and resizes the floating outline, saving once per completed gesture', 
   expect(notes.first.view.tocHeight).toBe(400)
 })
 
-it('leaves read-mode view controls usable without writing to the note', async () => {
+it('retranslates read-mode view controls in place and keeps them usable without writing to the note', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   await render()
-  await act(async () => editors.get('first')!.setEditable(false))
+  const editor = editors.get('first')!
+  const documentBefore = editor.getEditorState().toJSON()
+  await act(async () => editor.setEditable(false))
   patch.mockClear()
-  await act(async () => checkbox('Show table of contents').click())
-  expect(section().querySelector('[data-navigation-sidebar]')).not.toBeNull()
-  expect(patch).not.toHaveBeenCalled()
-  expect(notes.first.view).toEqual({})
+  const toolbar = section().querySelector('[role="toolbar"]')!
+  expect(toolbar.textContent).toContain('View changes apply to this open read-only note.')
+  const movement = toolbar.querySelector('option[value="vertical"]')!.closest('select')!
+
+  try {
+    await act(() => changeLanguage('ja'))
+    expect(section().querySelector('[aria-label="表示ツール"]')).toBe(toolbar)
+    expect(toolbar.textContent).toContain('表示の変更は、現在開いている読み取り専用のノートに適用されます。')
+    await act(async () => {
+      movement.value = 'vertical'
+      movement.dispatchEvent(new Event('change', { bubbles: true }))
+      checkbox('目次を表示').click()
+    })
+    expect(movement.selectedOptions[0].textContent).toBe('ページを縦に並べる')
+    expect(loadNoteLayout('first').pageMovement).toBe('vertical')
+    expect(section().querySelector('[data-navigation-sidebar]')).not.toBeNull()
+    expect(patch).not.toHaveBeenCalled()
+    expect(notes.first.view).toEqual({})
+    expect(editor.getEditorState().toJSON()).toEqual(documentBefore)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 it('sizes checklist boxes to each item font and saves configurable fixed sizing without editing the body', async () => {

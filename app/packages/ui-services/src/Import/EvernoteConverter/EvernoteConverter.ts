@@ -47,6 +47,7 @@ export class EvernoteConverter implements Converter {
       readFileAsText,
       uploadFile,
       cleanupItems,
+      generatedCopy,
     },
   ) => {
     const content = await readFileAsText(file)
@@ -65,9 +66,10 @@ export class EvernoteConverter implements Converter {
     const errored: ConversionResult['errored'] = []
 
     for (const [index, xmlNote] of Array.from(xmlNotes).entries()) {
+      const position = index + 1
+      const title = xmlNote.getElementsByTagName('title')[0]?.textContent
       const filesToPotentiallyCleanup: FileItem[] = []
       try {
-        const title = xmlNote.getElementsByTagName('title')[0].textContent
         const created = xmlNote.getElementsByTagName('created')[0]?.textContent
         const updatedNodes = xmlNote.getElementsByTagName('updated')
         const updated = updatedNodes.length ? updatedNodes[0].textContent : null
@@ -76,6 +78,9 @@ export class EvernoteConverter implements Converter {
           .filter(Boolean) as EvernoteResource[]
 
         const contentNode = xmlNote.getElementsByTagName('content')[0]
+        if (!contentNode) {
+          throw new Error('Invalid Evernote note content')
+        }
         let contentXmlString = this.getXmlStringFromContentElement(contentNode)
         if (!contentXmlString) {
           continue
@@ -85,6 +90,9 @@ export class EvernoteConverter implements Converter {
         const content = this.loadXMLString(contentXmlString, 'html')
 
         const noteElement = content.getElementsByTagName('en-note')[0] as HTMLElement
+        if (!noteElement) {
+          throw new Error('Invalid Evernote note content')
+        }
 
         const unorderedLists = Array.from(noteElement.getElementsByTagName('ul'))
 
@@ -134,7 +142,7 @@ export class EvernoteConverter implements Converter {
         const note = await insertNote({
           createdAt: createdAtDate,
           updatedAt: updatedAtDate,
-          title: !title ? `Imported note ${index + 1} from Evernote` : title,
+          title: title || (generatedCopy?.evernote?.noteTitle(position) ?? `Imported note ${position} from Evernote`),
           text,
           useSuperIfPossible: canUseSuper,
         })
@@ -148,7 +156,9 @@ export class EvernoteConverter implements Converter {
 
         const xmlTags = xmlNote.getElementsByTagName('tag')
         for (const tagXml of Array.from(xmlTags)) {
-          const tagName = tagXml.childNodes[0].nodeValue
+          const tagName =
+            tagXml.childNodes[0]?.nodeValue ||
+            (generatedCopy?.evernote?.tagTitle(position) ?? `Imported tag ${position} from Evernote`)
           let tag = findTag(tagName)
 
           if (!tag) {
@@ -156,7 +166,7 @@ export class EvernoteConverter implements Converter {
             tag = await insertTag({
               createdAt: now,
               updatedAt: now,
-              title: tagName || `Imported tag ${index + 1} from Evernote`,
+              title: tagName,
               references: [],
             })
             tags.push(tag)
@@ -168,7 +178,8 @@ export class EvernoteConverter implements Converter {
       } catch (error) {
         console.error(error)
         errored.push({
-          name: xmlNote.getElementsByTagName('title')?.[0]?.textContent || `${file.name} - Note #${index}`,
+          name: title || `${file.name} - Note #${position}`,
+          source: title ? undefined : { kind: 'evernote', fileName: file.name, position },
           error: error as Error,
         })
         cleanupItems(filesToPotentiallyCleanup).catch(console.error)

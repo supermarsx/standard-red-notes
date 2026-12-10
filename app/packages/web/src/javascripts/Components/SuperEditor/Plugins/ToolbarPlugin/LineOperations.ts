@@ -170,22 +170,17 @@ export const applyLineOperation = (lines: string[], operation: LineOperation): s
   return dedupeLines(lines, operation as LineDedupeMode)
 }
 
-/**
- * Menu descriptors for the toolbar's "Sort & lines" dropdown. A `labelKey` (the
- * `editor` namespace) is translated where the menu renders; the four collation
- * patterns have none and show as written, because they name the order the sort
- * produces, not words.
- */
-export const LINE_SORT_MODES: { mode: LineSortMode; label: string; labelKey?: string }[] = [
-  { mode: 'digits-first-asc', label: '0–9 → A–Z' },
-  { mode: 'digits-first-desc', label: 'Z–A → 9–0' },
-  { mode: 'letters-first-asc', label: 'A–Z → 0–9' },
-  { mode: 'letters-first-desc', label: '9–0 → Z–A' },
-  { mode: 'natural-asc', labelKey: 'lineOperation_natural-asc', label: 'Numeric ascending (natural)' },
-  { mode: 'natural-desc', labelKey: 'lineOperation_natural-desc', label: 'Numeric descending (natural)' },
-  { mode: 'length-asc', labelKey: 'lineOperation_length-asc', label: 'Shortest line first' },
-  { mode: 'length-desc', labelKey: 'lineOperation_length-desc', label: 'Longest line first' },
-  { mode: 'reverse', labelKey: 'lineOperation_reverse', label: 'Reverse line order' },
+/** Display order for the toolbar's sort menu. */
+export const LINE_SORT_MODES: readonly LineSortMode[] = [
+  'digits-first-asc',
+  'digits-first-desc',
+  'letters-first-asc',
+  'letters-first-desc',
+  'natural-asc',
+  'natural-desc',
+  'length-asc',
+  'length-desc',
+  'reverse',
 ]
 
 export const LINE_DEDUPE_MODES: { mode: LineDedupeMode; labelKey: string }[] = [

@@ -130,6 +130,25 @@ describe('EmailBackupRequestedEventHandler', () => {
     expect(domainEventPublisher.publish).toHaveBeenCalledWith(emailEvent)
   })
 
+  it('localises the subject of every part and the shared body', async () => {
+    itemBackupService.backup.mockResolvedValue(['backup-file-1', 'backup-file-2'])
+    const request = event()
+    request.payload.locale = 'fr'
+
+    await createHandler().handle(request)
+
+    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: expect.stringMatching(/^Sauvegarde des données du .+ – Partie 1 sur 2$/),
+        body: expect.stringContaining('lang="fr"'),
+        attachments: [
+          expect.objectContaining({ emailSubject: expect.stringContaining('Partie 1 sur 2') }),
+          expect.objectContaining({ emailSubject: expect.stringContaining('Partie 2 sur 2') }),
+        ],
+      }),
+    )
+  })
+
   it('publishes the exact owned local directory and preserves the single-file name', async () => {
     const localBackupDirectory = 'C:\\data\\uploads\\backups'
 
@@ -168,15 +187,17 @@ describe('EmailBackupRequestedEventHandler', () => {
       .mockResolvedValueOnce(['backup-file-1'])
       .mockRejectedValueOnce(new BackupContentTooLargeError())
 
-    await createHandler().handle(event())
+    const request = event()
+    request.payload.locale = 'ar'
+    await createHandler().handle(request)
 
     expect(itemBackupService.delete).toHaveBeenCalledWith('backup-file-1')
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledTimes(1)
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith({
-      body: expect.any(String),
+      body: expect.stringContaining('lang="ar" dir="rtl"'),
       level: EmailLevel.LEVELS.System,
       messageIdentifier: 'DATA_BACKUP_FAILED',
-      subject: expect.any(String),
+      subject: 'تعذّر إنشاء النسخة الاحتياطية عبر البريد الإلكتروني',
       userEmail: 'test@standardnotes.com',
       sender: 'backups@standardnotes.org',
       userUuid,

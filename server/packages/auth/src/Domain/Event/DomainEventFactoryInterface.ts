@@ -42,7 +42,11 @@ export interface DomainEventFactoryInterface {
     email: string
     protocolVersion: ProtocolVersion
   }): UserRegisteredEvent
-  createEmailBackupRequestedEvent(userUuid: string, keyParams: KeyParamsData): EmailBackupRequestedEvent
+  createEmailBackupRequestedEvent(
+    userUuid: string,
+    keyParams: KeyParamsData,
+    locale?: string,
+  ): EmailBackupRequestedEvent
   createNextcloudBackupRequestedEvent(dto: {
     userUuid: string
     requestUuid: string

@@ -91,6 +91,12 @@ const mermaidUi = {
   mermaidUiOptionInSource: 'Algumas opções são definidas no código do diagrama. Consulte o código para ver os valores.',
   mermaidUiOptionValue: 'A opção {{key}} está definida como {{value}} no código.',
   mermaidUiUnsupportedControl: 'O Mermaid não oferece esta opção para o diagrama atual.',
+  mermaidUiUnavailableLook: 'Os dois estilos visuais produzem o mesmo resultado em diagramas do tipo «{{diagram}}».',
+  mermaidUiUnavailableSize: 'O Mermaid não oferece um tamanho de texto único para diagramas do tipo «{{diagram}}».',
+  mermaidUiUnavailableSpacing: 'O Mermaid não oferece uma opção de espaçamento para diagramas do tipo «{{diagram}}».',
+  mermaidUiUnavailableLine: 'O Mermaid não oferece uma opção de estilo de linha para diagramas do tipo «{{diagram}}».',
+  mermaidUiPresetUnavailable:
+    'A predefinição «{{preset}}» não tem opções aplicáveis a diagramas do tipo «{{diagram}}».',
   mermaidUiRefusalDirective:
     'Uma diretiva init define {{key}} na linha {{line, number}}. Edite essa linha para alterar o valor.',
   mermaidUiRefusalComment: 'Um comentário YAML impede o painel de editar estas opções em segurança.',

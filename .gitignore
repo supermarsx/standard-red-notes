@@ -19,6 +19,7 @@ app/packages/desktop/build/*
 !app/packages/desktop/build/icon.icns
 !app/packages/desktop/build/icon/
 !app/packages/desktop/build/icon/512x512.png
+!app/packages/desktop/build/mac-localizations/
 coverage/
 release-impact.json
 release-impact.md

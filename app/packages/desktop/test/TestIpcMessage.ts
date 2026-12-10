@@ -64,4 +64,5 @@ export enum MessageType {
   PersistPlaintextBackupsMapping,
   GetPlaintextBackupsMapping,
   GetRendererStorageValue,
+  SetDocumentLanguage,
 }

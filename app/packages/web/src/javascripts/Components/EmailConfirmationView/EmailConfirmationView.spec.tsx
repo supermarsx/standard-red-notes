@@ -10,7 +10,7 @@ let root: Root
 const originalFetch = globalThis.fetch
 const fetchMock = jest.fn()
 
-const response = (ok: boolean, value: object) => ({ ok, json: async () => value })
+const response = (ok: boolean, value: object, status = ok ? 200 : 400) => ({ ok, status, json: async () => value })
 
 beforeEach(async () => {
   initializeI18n()
@@ -72,10 +72,54 @@ it('localizes a service failure and preserves the resend draft through a languag
   expect(fetchMock).toHaveBeenCalledTimes(2)
   expect(fetchMock).toHaveBeenLastCalledWith(
     expect.stringMatching(/\/v1\/users\/email-confirmation\/resend$/),
-    expect.objectContaining({ method: 'POST', body: JSON.stringify({ email: 'tester@example.test' }) }),
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ email: 'tester@example.test', locale: 'pt-PT' }),
+    }),
   )
   expect(container.querySelector('[role="status"]')?.textContent).toMatch(/Se existir uma conta associada/)
   await act(async () => changeLanguage('en-US'))
   expect(container.querySelector('[role="status"]')?.textContent).toMatch(/If an account exists for that address/)
   expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+it.each([
+  {
+    name: 'unknown backend response',
+    reply: response(false, { error: { message: 'Upstream verification service unavailable' } }, 502),
+    english: 'Could not verify the confirmation link.',
+    portuguese: 'Não foi possível verificar a ligação de confirmação.',
+  },
+  {
+    name: 'plain-text rate limit response',
+    reply: {
+      ok: false,
+      status: 429,
+      json: async () => {
+        throw new SyntaxError('Too many requests')
+      },
+    },
+    english: 'Too many requests. Wait a few minutes and try again.',
+    portuguese: 'Demasiados pedidos. Aguarde alguns minutos e tente novamente.',
+  },
+  {
+    name: 'gateway network block',
+    reply: response(
+      false,
+      { error: { message: 'Your network address has been blocked by the server administrator.' } },
+      403,
+    ),
+    english: 'The server administrator has blocked your network address.',
+    portuguese: 'O administrador do servidor bloqueou o seu endereço de rede.',
+  },
+])('relocalizes a $name without sending another verification request', async ({ reply, english, portuguese }) => {
+  fetchMock.mockResolvedValueOnce(reply)
+  await act(async () => root.render(<EmailConfirmationView token="test-token" />))
+  const alert = container.querySelector('[role="alert"]')
+  expect(alert?.textContent).toBe(`Confirmation failed${english}`)
+
+  await act(() => changeLanguage('pt-PT'))
+  expect(container.querySelector('[role="alert"]')).toBe(alert)
+  expect(alert?.textContent).toBe(`Não foi possível confirmar o endereço${portuguese}`)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
 })

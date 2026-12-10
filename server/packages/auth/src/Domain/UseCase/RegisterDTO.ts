@@ -1,3 +1,5 @@
+import type { EmailLocale } from '@standardnotes/domain-core'
+
 export type RegisterDTO = {
   email: string
   password: string
@@ -36,4 +38,5 @@ export type RegisterDTO = {
    * the persisted User entity.
    */
   inviteToken?: string
+  emailLocale?: EmailLocale
 }

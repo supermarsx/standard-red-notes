@@ -783,8 +783,18 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
     // Standard Red Notes: optional invite-URL token (INVITE-URL signup control).
     // Trailing optional param; only sent when the client captured `?invite=`.
     inviteToken?: string,
+    emailLocale?: string,
   ): Promise<UserRegistrationResponseBody> {
-    return this.user.register(email, password, hvmToken, ephemeral, mergeLocal, workspaceIdentifier, inviteToken)
+    return this.user.register(
+      email,
+      password,
+      hvmToken,
+      ephemeral,
+      mergeLocal,
+      workspaceIdentifier,
+      inviteToken,
+      emailLocale,
+    )
   }
 
   /**

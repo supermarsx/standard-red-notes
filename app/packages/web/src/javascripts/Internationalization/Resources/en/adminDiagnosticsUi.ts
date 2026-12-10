@@ -1,6 +1,7 @@
 import adminAccountDiagnostics from './adminAccountDiagnostics'
 import adminDiagnosticsEnvironment from './adminDiagnosticsEnvironment'
 import adminBackendDiagnostics from './adminBackendDiagnostics'
+import adminDiagnosticsExport from './adminDiagnosticsExport'
 const adminDiagnosticsUi = {
   ...adminDiagnosticsEnvironment,
   ...adminBackendDiagnostics,
@@ -1878,9 +1879,13 @@ const adminDiagnosticsUi = {
     'No realtime transport is installed in this client at all, so there is nothing to fall back FROM — every request is an HTTP request.',
   adminDiagUiTransportUnknownHelp: 'Unrecognised transport state.',
   ...adminAccountDiagnostics,
+  ...adminDiagnosticsExport,
 } as const
 
-export const englishDiagnosticText = (key: keyof typeof adminDiagnosticsUi, values?: Record<string, string>): string =>
-  adminDiagnosticsUi[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => values?.[name] ?? original)
+export const englishDiagnosticText = (
+  key: keyof typeof adminDiagnosticsUi,
+  values?: Record<string, string | number>,
+): string =>
+  adminDiagnosticsUi[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => String(values?.[name] ?? original))
 
 export default adminDiagnosticsUi

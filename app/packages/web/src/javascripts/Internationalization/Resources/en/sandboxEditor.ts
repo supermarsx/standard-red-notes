@@ -25,6 +25,12 @@ const sandboxEditor = {
   sandboxExecutionTimeoutDuration: 'Execution timed out after {{duration, number}} ms.',
   sandboxNotePreviewJs: '{{name}} · JS characters: {{count, number}}',
   sandboxNotePreviewWeb: '{{name}} · Characters: {{count, number}}',
+  sandboxStarterWebHeading: 'Hello, sandbox',
+  sandboxStarterWebInstructions: 'Edit the HTML, CSS, and JS panes.',
+  sandboxStarterWebReady: 'Web App Sandbox ready',
+  sandboxStarterJsInstructions: 'Write JavaScript and press Run.',
+  sandboxStarterJsGreeting: 'Hello from the JS Sandbox',
+  sandboxStarterJsCount: 'count',
 }
 
 export default sandboxEditor

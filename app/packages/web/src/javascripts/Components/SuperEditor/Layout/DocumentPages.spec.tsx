@@ -7,6 +7,7 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { $createParagraphNode, $createTextNode, $getRoot, type LexicalEditor } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { DocumentPages, pageCountForWidth, screenPageGeometry } from './DocumentPages'
 import { DEFAULT_NOTE_LAYOUT, loadNoteLayout, saveNoteLayout } from './layoutSettings'
 import { scrollDocumentTarget } from './pageViewNavigation'
@@ -180,11 +181,17 @@ it.each(['ltr', 'rtl'])('moves through fragmented pages in %s using native scrol
 })
 
 it('shows stacked reading pages and sends heading and bookmark jumps to the vertical viewport', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   jest.useFakeTimers()
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
   const width = jest.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1950)
+  const NumberFormat = Intl.NumberFormat
+  const formatter = jest
+    .spyOn(Intl, 'NumberFormat')
+    .mockImplementation((locale, options) => new NumberFormat(locale === 'ar' ? 'ar-EG' : locale, options))
   const note = 'vertical-pages'
   try {
     saveNoteLayout(note, {
@@ -193,8 +200,9 @@ it('shows stacked reading pages and sends heading and bookmark jumps to the vert
       pageMovement: 'vertical',
       showRuler: true,
       showGridlines: true,
-      header: { enabled: true, text: 'Header {page}', align: 'left' },
+      header: { enabled: true, text: 'Header {page} / {total}', align: 'left' },
       footer: { enabled: true, text: 'Footer', align: 'center' },
+      pageNumbering: { ...DEFAULT_NOTE_LAYOUT.pageNumbering, enabled: true, format: 'n-of-total' },
     })
     await act(async () =>
       root.render(
@@ -230,15 +238,57 @@ it('shows stacked reading pages and sends heading and bookmark jumps to the vert
     act(() => scrollDocumentTarget(target, { behavior: 'smooth' }))
     expect(viewport.scrollTo).toHaveBeenLastCalledWith({ top: (geometry.height + 24) * 0.75, behavior: 'auto' })
     expect(host.querySelector('[aria-label="reading page"]')?.textContent).toContain('Page 2 of 3')
+    const zoomOption = host.querySelector('select option[value="1"]')
+    expect(zoomOption?.textContent).toBe('100%')
+
+    await act(() => changeLanguage('ar'))
+    const readingControls = host.querySelector('[aria-label="صفحة القراءة"]')
+    expect(readingControls?.querySelector('[aria-label="صفحة القراءة السابقة"]')).toBeInstanceOf(HTMLButtonElement)
+    expect(readingControls?.querySelector('[aria-label="صفحة القراءة التالية"]')).toBeInstanceOf(HTMLButtonElement)
+    expect(host.querySelector('.srn-vertical-page-slot .srn-paper-header')?.textContent).toBe('Header ١ / ٣')
+    expect(host.querySelector('.srn-vertical-page-slot .srn-paper-footer')?.textContent).toContain('١ / ٣')
+    expect(zoomOption?.textContent).toBe(new NumberFormat('ar-EG', { style: 'percent' }).format(1))
+    expect(readingControls?.textContent).toContain('صفحة ٢ من ٣')
+
+    await act(() => changeLanguage('tr'))
+    expect(host.querySelector('[aria-label="okuma sayfası"]')?.textContent).toContain('Sayfa 2 / 3')
+    await act(() => changeLanguage('en-US'))
 
     act(() => saveNoteLayout(note, { ...loadNoteLayout(note), pageMovement: 'horizontal' }))
     expect(host.querySelector('.srn-vertical-page-track')).toBeNull()
     expect(editor.getRootElement()).toBe(liveRoot)
     expect(host.querySelectorAll('[contenteditable="true"]')).toHaveLength(1)
+
+    await act(async () => {
+      editor.setEditable(false)
+      saveNoteLayout(note, { ...loadNoteLayout(note), pageMovement: 'vertical' })
+      await changeLanguage('ja')
+    })
+    const sideToSide = Array.from(host.querySelectorAll('button')).find(
+      (button) => button.textContent === 'ページを横に並べる',
+    )!
+    expect(sideToSide).toBeDefined()
+    await act(async () => sideToSide.click())
+    expect(host.querySelector('[data-srn-page-movement]')?.getAttribute('data-srn-page-movement')).toBe('horizontal')
+    expect(host.querySelector('[aria-label="閲覧ページ"]')?.textContent).toContain('ページ目')
+    expect(host.querySelector('[aria-label="編集ページ"]')).toBeNull()
+    expect(editor.isEditable()).toBe(false)
+
+    act(() => saveNoteLayout(note, { ...loadNoteLayout(note), marginId: 'custom', customMargin: '110mm' }))
+    const warning = host.querySelector('[role="alert"]')
+    expect(warning?.textContent).toBe(
+      '余白が大きすぎるため、印刷できる領域がありません。余白を狭くするか、ページサイズを大きくしてください。',
+    )
+    await act(() => changeLanguage('tr'))
+    expect(warning?.textContent).toBe(
+      'Kenar boşlukları yazdırılabilir alan bırakmıyor. Kenar boşluklarını azaltın veya sayfa boyutlarını artırın.',
+    )
   } finally {
     await act(async () => root.unmount())
     width.mockRestore()
+    formatter.mockRestore()
     host.remove()
     jest.useRealTimers()
+    await changeLanguage('en-US')
   }
 })

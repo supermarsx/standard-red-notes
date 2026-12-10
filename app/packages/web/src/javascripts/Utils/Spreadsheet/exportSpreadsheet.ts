@@ -1,5 +1,6 @@
 import { sanitizeFileName } from '@standardnotes/utils'
 import { getTextDirection } from 'lexical'
+import i18n from '@/Internationalization/i18n'
 import { gridToAOA, gridToStringRows, parseSpreadsheetGrids, SpreadsheetGrid } from './spreadsheetGrid'
 
 /**
@@ -21,15 +22,23 @@ const downloadBlob = (blob: Blob, filename: string): void => {
   window.URL.revokeObjectURL(url)
 }
 
-const filenameFromTitle = (title: string, extension: string): string => {
-  const sanitized = sanitizeFileName(title || 'Spreadsheet').trim()
-  return `${sanitized.length > 0 ? sanitized : 'Spreadsheet'}.${extension}`
+const spreadsheetExportCopy = () => {
+  const t = i18n.getFixedT(i18n.resolvedLanguage ?? i18n.language ?? 'en-US', 'notes')
+  return {
+    untitled: t('noteTypePickerSpreadsheet', { defaultValue: 'Spreadsheet' }),
+    emptySheet: t('spreadsheetEmptySheet', { defaultValue: '(empty sheet)' }),
+    sheetName: (number: number) => t('spreadsheetSheetName', { number, defaultValue: `Sheet${number}` }),
+  }
+}
+
+const filenameFromTitle = (title: string, extension: string, fallback: string): string => {
+  return `${sanitizeFileName(title).trim() || sanitizeFileName(fallback)}.${extension}`
 }
 
 /** Ensure we always have at least one (possibly empty) grid to export. */
 const gridsOrEmpty = (noteText: string): SpreadsheetGrid[] => {
-  const grids = parseSpreadsheetGrids(noteText)
-  return grids.length > 0 ? grids : [{ name: 'Sheet1', rows: [] }]
+  const grids = parseSpreadsheetGrids(noteText, undefined, () => '')
+  return grids.length > 0 ? grids : [{ name: '', rows: [] }]
 }
 
 /**
@@ -38,6 +47,7 @@ const gridsOrEmpty = (noteText: string): SpreadsheetGrid[] => {
  * Empty sheets export as a valid workbook with empty worksheets.
  */
 export const buildSpreadsheetXlsx = async (noteText: string, rtl = false): Promise<ArrayBuffer> => {
+  const { sheetName } = spreadsheetExportCopy()
   const XLSX = await import('xlsx')
   const grids = gridsOrEmpty(noteText)
 
@@ -46,17 +56,23 @@ export const buildSpreadsheetXlsx = async (noteText: string, rtl = false): Promi
     workbook.Workbook = { Views: [{ RTL: true }] }
   }
   const usedNames = new Set<string>()
+  const sheetNames = grids.map(({ name }) => name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31))
+  const reservedNames = new Set(sheetNames.filter((name) => name.trim()).map((name) => name.toLowerCase()))
 
   grids.forEach((grid, index) => {
     const aoa = gridToAOA(grid)
     const worksheet = XLSX.utils.aoa_to_sheet(aoa.length > 0 ? aoa : [[]])
 
     // Worksheet names are limited to 31 chars and must be unique within a book.
-    let name = (grid.name || `Sheet${index + 1}`).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || `Sheet${index + 1}`
+    const existing = sheetNames[index].trim()
+    const baseName = existing ? sheetNames[index] : sheetName(index + 1)
+    let name = baseName
     let suffix = 1
-    while (usedNames.has(name.toLowerCase())) {
-      const base = name.slice(0, 31 - String(suffix).length - 1)
+    let mayUseReservedName = Boolean(existing)
+    while (usedNames.has(name.toLowerCase()) || (!mayUseReservedName && reservedNames.has(name.toLowerCase()))) {
+      const base = baseName.slice(0, 31 - String(suffix).length - 1)
       name = `${base}_${suffix}`
+      mayUseReservedName = false
       suffix++
     }
     usedNames.add(name.toLowerCase())
@@ -68,12 +84,13 @@ export const buildSpreadsheetXlsx = async (noteText: string, rtl = false): Promi
 }
 
 export const exportSpreadsheetNoteToXLSX = async (noteText: string, noteTitle: string, rtl = false): Promise<void> => {
+  const filename = filenameFromTitle(noteTitle, 'xlsx', spreadsheetExportCopy().untitled)
   const arrayBuffer = await buildSpreadsheetXlsx(noteText, rtl)
   const blob = new Blob([arrayBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   })
 
-  downloadBlob(blob, filenameFromTitle(noteTitle, 'xlsx'))
+  downloadBlob(blob, filename)
 }
 
 /**
@@ -82,6 +99,7 @@ export const exportSpreadsheetNoteToXLSX = async (noteText: string, noteTitle: s
  * with a "(empty sheet)" note so the file is always valid.
  */
 export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: string, rtl = false): Promise<void> => {
+  const copy = spreadsheetExportCopy()
   const docx = await import('docx')
   const { Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun, HeadingLevel, WidthType, BorderStyle } =
     docx
@@ -101,12 +119,13 @@ export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: s
   const docChildren: Array<InstanceType<typeof Paragraph> | InstanceType<typeof Table>> = []
 
   grids.forEach((grid, index) => {
+    const name = grid.name || copy.sheetName(index + 1)
     if (grids.length > 1) {
       docChildren.push(
         new Paragraph({
           heading: HeadingLevel.HEADING_2,
-          bidirectional: getTextDirection(grid.name) === 'rtl' || undefined,
-          children: [new TextRun({ text: grid.name || `Sheet${index + 1}` })],
+          bidirectional: getTextDirection(name) === 'rtl' || undefined,
+          children: [new TextRun({ text: name })],
         }),
       )
     }
@@ -114,7 +133,12 @@ export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: s
     const stringRows = gridToStringRows(grid)
 
     if (stringRows.length === 0) {
-      docChildren.push(new Paragraph({ children: [new TextRun({ text: '(empty sheet)', italics: true })] }))
+      docChildren.push(
+        new Paragraph({
+          bidirectional: getTextDirection(copy.emptySheet) === 'rtl' || undefined,
+          children: [new TextRun({ text: copy.emptySheet, italics: true })],
+        }),
+      )
       return
     }
 
@@ -152,5 +176,5 @@ export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: s
   })
 
   const blob = await Packer.toBlob(doc)
-  downloadBlob(blob, filenameFromTitle(noteTitle, 'docx'))
+  downloadBlob(blob, filenameFromTitle(noteTitle, 'docx', copy.untitled))
 }

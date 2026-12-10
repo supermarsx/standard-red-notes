@@ -1,4 +1,4 @@
-import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
+import { currentAdminProfileCopy, useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,7 +8,8 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import {
   AiProfilePayload,
   buildProfilesUpdate,
@@ -125,7 +126,9 @@ const AiProfilesSection: FunctionComponent<Props> = ({
   const fetchModels = useCallback(
     async (row: ProfileRow) => {
       if (!savedIds.has(row.id)) {
-        addToast({ type: ToastType.Regular, message: copy('adminProfilesSaveBeforeFetch') })
+        addLocalizedToast({ type: ToastType.Regular }, () => ({
+          message: currentAdminProfileCopy('adminProfilesSaveBeforeFetch'),
+        }))
         return
       }
       setSavingModelsFor(row.id)
@@ -135,21 +138,25 @@ const AiProfilesSection: FunctionComponent<Props> = ({
           error?: { message?: string }
         }>(`/v1/assistant/models?profileId=${encodeURIComponent(row.id)}`)
         if (!ok || !data?.models || data.models.length === 0) {
-          addToast({
-            type: ToastType.Regular,
-            message: copy('adminProfilesFetchNoModels'),
-          })
+          addLocalizedToast({ type: ToastType.Regular }, () => ({
+            message: currentAdminProfileCopy('adminProfilesFetchNoModels'),
+          }))
           return
         }
         mutateRow(row.id, { models: data.models, model: row.model || data.models[0] })
-        addToast({ type: ToastType.Success, message: copy('adminProfilesModelsFound', { count: data.models.length }) })
+        const count = data.models.length
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: currentAdminProfileCopy('adminProfilesModelsFound', { count }),
+        }))
       } catch {
-        addToast({ type: ToastType.Error, message: copy('adminProfilesFetchFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: currentAdminProfileCopy('adminProfilesFetchFailed'),
+        }))
       } finally {
         setSavingModelsFor(null)
       }
     },
-    [application, savedIds, mutateRow, copy],
+    [application, savedIds, mutateRow],
   )
 
   /**
@@ -186,16 +193,20 @@ const AiProfilesSection: FunctionComponent<Props> = ({
   )
 
   const handleSave = useCallback(async () => {
-    const validation = validateProfileRows(rows, defaultId, backendProfiles, copy)
+    const validate = () => validateProfileRows(rows, defaultId, backendProfiles, currentAdminProfileCopy)
+    const validation = validate()
     if (!validation.ok) {
-      addToast({ type: ToastType.Error, message: validation.error })
+      addLocalizedToast({ type: ToastType.Error }, () => {
+        const result = validate()
+        return { message: result.ok ? validation.error : result.error }
+      })
       return
     }
     const update = buildProfilesUpdate(rows, defaultId)
     // The parent's save() reports success/failure toasts; we only surface local
     // validation errors here to avoid double toasts.
     await onSave(update)
-  }, [rows, defaultId, backendProfiles, onSave, copy])
+  }, [rows, defaultId, backendProfiles, onSave])
 
   const datalistId = 'ai-profile-models'
 

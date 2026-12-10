@@ -1,5 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { useResponsiveAppPane } from '@/Components/Panes/ResponsivePaneProvider'
 import { useCallback } from 'react'
@@ -18,15 +19,17 @@ export function useSelectionActionRunner(application: WebApplication, noteUuid?:
       const t = (key: string) => i18n.t(key, { ns: 'settings' })
       const sourceNote = noteUuid ? application.items.findItem(noteUuid) : undefined
       if (!sourceNote || sourceNote.trashed || sourceNote.locked || !application.isAuthorizedToRenderItem(sourceNote)) {
-        addToast({ type: ToastType.Error, message: t('assistantSelectionNoteUnavailable') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: t('assistantSelectionNoteUnavailable') }))
         return false
       }
       if (!text.trim()) {
         return false
       }
-      const avail = getSelectionAIAvailability(application, t)
+      const avail = getSelectionAIAvailability(application, (key) => key)
       if (!avail.available) {
-        addToast({ type: ToastType.Error, message: avail.reason ?? t('assistantSelectionUnavailable') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: t(avail.reason ?? 'assistantSelectionUnavailable'),
+        }))
         return false
       }
       const { prompt } = presentSelectionAction(action, (key, values) => i18n.t(key, { ...values, ns: 'settings' }))
@@ -60,7 +63,7 @@ export function useSelectionActionRunner(application: WebApplication, noteUuid?:
         contextKind,
       })
       if (!published) {
-        addToast({ type: ToastType.Error, message: t('assistantSelectionSendFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: t('assistantSelectionSendFailed') }))
       }
       return published
     },

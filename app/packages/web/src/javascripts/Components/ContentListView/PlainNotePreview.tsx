@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { NativeFeatureIdentifier } from '@standardnotes/snjs'
 import {
   BaseEditorIdentifier,
   CalendarEditorIdentifier,
@@ -75,6 +76,11 @@ function SandboxPreview({ count, mode }: { count: number; mode: SandboxMode }) {
   return t(mode === 'js' ? 'sandboxNotePreviewJs' : 'sandboxNotePreviewWeb', { name, count })
 }
 
+function SheetsPreview() {
+  const { t } = useTranslation('editor')
+  return t('sheetsPreview')
+}
+
 export default function PlainNotePreview({
   preview,
   editorIdentifier,
@@ -84,7 +90,12 @@ export default function PlainNotePreview({
 }) {
   let text: React.ReactNode = preview
   if (preview) {
-    if (editorIdentifier === BaseEditorIdentifier) {
+    if (
+      editorIdentifier === NativeFeatureIdentifier.TYPES.SheetsEditor &&
+      preview === 'Created with Secure Spreadsheets'
+    ) {
+      text = <SheetsPreview />
+    } else if (editorIdentifier === BaseEditorIdentifier) {
       const base = readBasePreview(preview)
       if (base) {
         text = <BasePreview {...base} />

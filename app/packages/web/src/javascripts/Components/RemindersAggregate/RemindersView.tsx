@@ -15,7 +15,7 @@ import {
   collectAllReminders,
   groupReminders,
 } from '@/Reminders/allReminders'
-import { downloadICS } from '@/Utils/ICS/downloadICS'
+import { defaultICSFilename, downloadICS } from '@/Utils/ICS/downloadICS'
 import { reminderToICS } from '@/Utils/ICS/icsAdapters'
 
 type Props = {
@@ -184,8 +184,11 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
     if (reminders.length === 0) {
       return
     }
-    downloadICS(reminders.map(({ reminder, note }) => reminderToICS(reminder, note.uuid, note.title)))
-  }, [reminders])
+    downloadICS(
+      reminders.map(({ reminder, note }) => reminderToICS(reminder, note.uuid, note.title)),
+      defaultICSFilename(t('reminders')),
+    )
+  }, [reminders, t])
 
   return (
     <div

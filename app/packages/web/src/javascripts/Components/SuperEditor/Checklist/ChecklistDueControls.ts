@@ -1,22 +1,27 @@
 import { setDOMUnmanaged } from 'lexical'
 import { CALENDAR_ICON_PATHS, CALENDAR_ICON_VIEW_BOX } from '@/Components/Icon/MediaIcons'
 import i18n from '@/Internationalization/i18n'
-import labels from '@/Internationalization/Resources/en/ribbonAndChecklist'
+import { DEFAULT_LOCALE } from '@/Internationalization/Locales'
 import {
   checklistDueAtToLocalInput,
   composeChecklistDueLocalInput,
-  formatChecklistDue,
   resolveChecklistDueAtLocalInput,
   splitChecklistDueLocalInput,
 } from './checklistDueDate'
 import {
   CHECKLIST_RECURRENCE_MAX_INTERVAL,
-  checklistRecurrenceSummary,
+  CHECKLIST_RECURRENCE_MIN_INTERVAL,
   normalizeChecklistRecurrence,
   type ChecklistRecurrence,
   type ChecklistRecurrenceChoice,
   type ChecklistRecurrenceUnit,
 } from './checklistRecurrence'
+import {
+  checklistScheduleText as scheduleLabel,
+  localizedChecklistDue,
+  localizedChecklistRecurrence,
+  type ScheduleLabel,
+} from './checklistSchedulePresentation'
 
 export const CHECKLIST_DUE_SHELL_ATTR = 'data-checklist-due-shell'
 export const CHECKLIST_DUE_ACTION_ATTR = 'data-checklist-due-action'
@@ -54,19 +59,14 @@ const PRINT_EXCLUDE_ATTR = 'data-srn-print-exclude'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 let schedulePanelSequence = 0
 
-type ScheduleLabel = keyof typeof labels
-function scheduleLabel(key: ScheduleLabel, values: Record<string, string> = {}) {
-  return i18n.isInitialized
-    ? i18n.t(key, { ns: 'editor', ...values })
-    : labels[key].replace(/{{(\w+)}}/g, (placeholder, name: string) => values[name] ?? placeholder)
-}
-
-const dueDateLabels = {
-  completed: () => scheduleLabel('scheduleCompleted'),
-  overdue: (duration: string) => scheduleLabel('scheduleOverdue', { duration }),
-  remaining: (duration: string) => scheduleLabel('scheduleRemaining', { duration }),
-  summary: (date: string, status: string) => scheduleLabel('scheduleSummary', { date, status }),
-}
+type ScheduleStatus =
+  | 'todoInvalidDue'
+  | 'todoInvalidInterval'
+  | 'todoInvalidZone'
+  | 'scheduleChooseRecurrence'
+  | 'scheduleChooseRecurrenceUnit'
+  | 'scheduleChangedElsewhere'
+const scheduleStatuses = new WeakMap<HTMLElement, ScheduleStatus>()
 
 /** Build the app's calendar glyph as imperative DOM (same paths as CalendarIcon). */
 function createCalendarIcon(): SVGSVGElement {
@@ -88,25 +88,23 @@ function createCalendarIcon(): SVGSVGElement {
   return svg
 }
 
-function createButton(action: string, label: string): HTMLButtonElement {
+function createButton(action: string): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
   button.setAttribute(CHECKLIST_DUE_ACTION_ATTR, action)
   button.setAttribute('contenteditable', 'false')
-  button.setAttribute('aria-label', label)
   return button
 }
 
-function option(value: string, label: string): HTMLOptionElement {
+function option(value: string): HTMLOptionElement {
   const result = document.createElement('option')
   result.value = value
-  result.textContent = label
   return result
 }
 
 function localizeSchedule(shell: HTMLElement): void {
-  const language = i18n.resolvedLanguage || i18n.language
-  if (!language || shell.lang === language) {
+  const language = i18n.resolvedLanguage || i18n.language || DEFAULT_LOCALE
+  if (shell.lang === language) {
     return
   }
   shell.lang = language
@@ -127,6 +125,7 @@ function localizeSchedule(shell: HTMLElement): void {
     }
   }
   setLabel(`[${CHECKLIST_ITEM_MENU_ATTR}]`, 'checklistItemActions', true)
+  setLabel(`[${CHECKLIST_DUE_ACTION_ATTR}="edit-schedule"]`, 'scheduleAdd', true)
   setLabel(`[${CHECKLIST_SCHEDULE_PANEL_ATTR}]`, 'scheduleDialog')
   setLabel(`[${CHECKLIST_DUE_INPUT_ATTR}]`, 'scheduleDueDate')
   setLabel(`[${CHECKLIST_DUE_TIME_INPUT_ATTR}]`, 'scheduleDueTime')
@@ -146,7 +145,7 @@ function localizeSchedule(shell: HTMLElement): void {
     [CHECKLIST_RECURRENCE_UNIT_ATTR, 'scheduleUnit_'],
   ]) {
     shell.querySelectorAll<HTMLOptionElement>(`[${attribute}] option`).forEach((element) => {
-      element.label = scheduleLabel(`${keyPrefix}${element.value}` as ScheduleLabel)
+      element.text = scheduleLabel(`${keyPrefix}${element.value}` as ScheduleLabel)
     })
   }
   for (const [action, labelKey, textKey] of [
@@ -161,6 +160,7 @@ function localizeSchedule(shell: HTMLElement): void {
       button.textContent = scheduleLabel(textKey)
     }
   }
+  setChecklistScheduleStatus(shell, scheduleStatuses.get(shell))
 }
 
 export function createChecklistDueShell(): HTMLSpanElement {
@@ -184,9 +184,8 @@ export function createChecklistDueShell(): HTMLSpanElement {
   // checklist row reads as a task and not as a row of controls. Icon-only does
   // NOT mean anonymous — it keeps its aria-label (set/refreshed in
   // syncChecklistDueShell) and a matching `title` for the hover tooltip.
-  const edit = createButton('edit-schedule', 'Add due date and recurrence')
+  const edit = createButton('edit-schedule')
   edit.className = 'checklist-due-button checklist-due-icon-button'
-  edit.title = 'Add due date and recurrence'
   edit.appendChild(createCalendarIcon())
   edit.setAttribute('aria-haspopup', 'dialog')
   edit.setAttribute('aria-expanded', 'false')
@@ -195,9 +194,7 @@ export function createChecklistDueShell(): HTMLSpanElement {
   menu.type = 'button'
   menu.className = 'checklist-due-button checklist-due-icon-button'
   menu.setAttribute(CHECKLIST_ITEM_MENU_ATTR, '')
-  menu.setAttribute('aria-label', 'Checklist item actions')
   menu.setAttribute('aria-haspopup', 'menu')
-  menu.title = 'Checklist item actions'
   menu.textContent = '⋯'
   controls.appendChild(menu)
 
@@ -207,18 +204,16 @@ export function createChecklistDueShell(): HTMLSpanElement {
   panel.setAttribute(CHECKLIST_SCHEDULE_PANEL_ATTR, 'true')
   panel.setAttribute('role', 'dialog')
   panel.setAttribute('aria-modal', 'false')
-  panel.setAttribute('aria-label', 'Checklist schedule')
   panel.className = 'checklist-schedule-panel'
   panel.hidden = true
 
   const dueLabel = document.createElement('label')
   dueLabel.className = 'checklist-schedule-field'
-  dueLabel.append('Due ')
+  dueLabel.append('')
   const input = document.createElement('input')
   input.type = 'date'
   input.setAttribute(CHECKLIST_DUE_INPUT_ATTR, 'true')
   input.setAttribute('contenteditable', 'false')
-  input.setAttribute('aria-label', 'Checklist due date')
   input.className = 'checklist-due-input'
   dueLabel.appendChild(input)
   panel.appendChild(dueLabel)
@@ -228,33 +223,22 @@ export function createChecklistDueShell(): HTMLSpanElement {
   // control cannot express (it reports an empty value until both halves exist).
   const timeLabel = document.createElement('label')
   timeLabel.className = 'checklist-schedule-field'
-  timeLabel.append('at ')
+  timeLabel.append('')
   const timeInput = document.createElement('input')
   timeInput.type = 'time'
   timeInput.setAttribute(CHECKLIST_DUE_TIME_INPUT_ATTR, 'true')
   timeInput.setAttribute('contenteditable', 'false')
-  timeInput.setAttribute('aria-label', 'Checklist due time (optional, defaults to 00:00)')
-  timeInput.title = 'Optional — leave blank for 00:00'
   timeInput.className = 'checklist-due-input'
   timeLabel.appendChild(timeInput)
   panel.appendChild(timeLabel)
 
   const presetLabel = document.createElement('label')
   presetLabel.className = 'checklist-schedule-field'
-  presetLabel.append('Repeat ')
+  presetLabel.append('')
   const preset = document.createElement('select')
   preset.setAttribute(CHECKLIST_RECURRENCE_PRESET_ATTR, 'true')
-  preset.setAttribute('aria-label', 'Checklist recurrence')
   preset.className = 'checklist-recurrence-select'
-  preset.append(
-    option('none', 'Never'),
-    option('daily', 'Daily'),
-    option('weekdays', 'Weekdays'),
-    option('weekly', 'Weekly'),
-    option('monthly', 'Monthly'),
-    option('yearly', 'Yearly'),
-    option('custom', 'Custom interval'),
-  )
+  preset.append(...['none', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly', 'custom'].map(option))
   presetLabel.appendChild(preset)
   panel.appendChild(presetLabel)
 
@@ -262,36 +246,31 @@ export function createChecklistDueShell(): HTMLSpanElement {
   custom.setAttribute(CHECKLIST_RECURRENCE_CUSTOM_ATTR, 'true')
   custom.className = 'checklist-recurrence-custom'
   custom.hidden = true
-  custom.append('Every ')
+  custom.append('')
   const interval = document.createElement('input')
   interval.type = 'number'
-  interval.min = '1'
+  interval.min = String(CHECKLIST_RECURRENCE_MIN_INTERVAL)
   interval.max = String(CHECKLIST_RECURRENCE_MAX_INTERVAL)
   interval.step = '1'
   interval.value = '1'
   interval.setAttribute(CHECKLIST_RECURRENCE_INTERVAL_ATTR, 'true')
-  interval.setAttribute('aria-label', 'Custom recurrence interval')
   interval.className = 'checklist-recurrence-interval'
   custom.appendChild(interval)
   const unit = document.createElement('select')
   unit.setAttribute(CHECKLIST_RECURRENCE_UNIT_ATTR, 'true')
-  unit.setAttribute('aria-label', 'Custom recurrence unit')
   unit.className = 'checklist-recurrence-select'
-  unit.append(option('day', 'days'), option('week', 'weeks'), option('month', 'months'), option('year', 'years'))
+  unit.append(...['day', 'week', 'month', 'year'].map(option))
   custom.appendChild(unit)
   panel.appendChild(custom)
 
-  const save = createButton('save-schedule', 'Save checklist schedule')
+  const save = createButton('save-schedule')
   save.className = 'checklist-due-button checklist-schedule-save'
-  save.textContent = 'Save'
   panel.appendChild(save)
-  const cancel = createButton('cancel-schedule', 'Cancel schedule changes')
+  const cancel = createButton('cancel-schedule')
   cancel.className = 'checklist-due-button'
-  cancel.textContent = 'Cancel'
   panel.appendChild(cancel)
-  const clear = createButton('clear-schedule', 'Clear due date and recurrence')
+  const clear = createButton('clear-schedule')
   clear.className = 'checklist-due-button checklist-due-clear'
-  clear.textContent = 'Clear schedule'
   panel.appendChild(clear)
 
   const status = document.createElement('span')
@@ -326,9 +305,9 @@ export function syncChecklistDueShell(
   const input = shell.querySelector<HTMLInputElement>(`[${CHECKLIST_DUE_INPUT_ATTR}]`)
   const timeInput = shell.querySelector<HTMLInputElement>(`[${CHECKLIST_DUE_TIME_INPUT_ATTR}]`)
   const clear = shell.querySelector<HTMLButtonElement>(`[${CHECKLIST_DUE_ACTION_ATTR}="clear-schedule"]`)
-  const display = dueAt ? formatChecklistDue(dueAt, checked, now, i18n.resolvedLanguage, dueDateLabels) : undefined
+  const display = dueAt ? localizedChecklistDue(dueAt, checked, now) : undefined
   const recurrence = display ? normalizeChecklistRecurrence(recurrenceValue) : undefined
-  const recurrenceSummary = recurrence ? checklistRecurrenceSummary(recurrence, true) : undefined
+  const recurrenceSummary = localizedChecklistRecurrence(recurrence)
 
   if (label) {
     label.textContent = display
@@ -466,13 +445,22 @@ export function setChecklistSchedulePanelOpen(shell: HTMLElement, open: boolean)
   setChecklistDueShellRevealed(shell, shouldRevealShell(shell.parentElement, shell))
 }
 
-export function setChecklistScheduleStatus(shell: HTMLElement, message?: string): void {
+export function setChecklistScheduleStatus(shell: HTMLElement, key?: ScheduleStatus): void {
   const status = shell.querySelector<HTMLElement>(`[${CHECKLIST_SCHEDULE_STATUS_ATTR}]`)
   if (!status) {
     return
   }
-  status.textContent = message ?? ''
-  status.hidden = !message
+  if (key) {
+    scheduleStatuses.set(shell, key)
+    status.textContent = scheduleLabel(key, {
+      min: CHECKLIST_RECURRENCE_MIN_INTERVAL,
+      max: CHECKLIST_RECURRENCE_MAX_INTERVAL,
+    })
+  } else {
+    scheduleStatuses.delete(shell)
+    status.textContent = ''
+  }
+  status.hidden = !key
 }
 
 export function syncChecklistRecurrenceCustomVisibility(shell: HTMLElement): void {
@@ -484,7 +472,7 @@ export function syncChecklistRecurrenceCustomVisibility(shell: HTMLElement): voi
 }
 
 export type ChecklistRecurrenceControlResult =
-  { ok: true; choice?: ChecklistRecurrenceChoice } | { ok: false; reason: string }
+  { ok: true; choice?: ChecklistRecurrenceChoice } | { ok: false; reason: ScheduleStatus }
 
 export function readChecklistRecurrenceControl(shell: HTMLElement): ChecklistRecurrenceControlResult {
   const preset = shell.querySelector<HTMLSelectElement>(`[${CHECKLIST_RECURRENCE_PRESET_ATTR}]`)?.value
@@ -495,21 +483,25 @@ export function readChecklistRecurrenceControl(shell: HTMLElement): ChecklistRec
     return { ok: true, choice: preset as Exclude<ChecklistRecurrence['frequency'], 'custom'> }
   }
   if (preset !== 'custom') {
-    return { ok: false, reason: 'Choose a recurrence option.' }
+    return { ok: false, reason: 'scheduleChooseRecurrence' }
   }
   const interval = Number(shell.querySelector<HTMLInputElement>(`[${CHECKLIST_RECURRENCE_INTERVAL_ATTR}]`)?.value)
   const unit = shell.querySelector<HTMLSelectElement>(`[${CHECKLIST_RECURRENCE_UNIT_ATTR}]`)?.value
-  if (!Number.isInteger(interval) || interval < 1 || interval > CHECKLIST_RECURRENCE_MAX_INTERVAL) {
-    return { ok: false, reason: `Enter an interval from 1 to ${CHECKLIST_RECURRENCE_MAX_INTERVAL}.` }
+  if (
+    !Number.isInteger(interval) ||
+    interval < CHECKLIST_RECURRENCE_MIN_INTERVAL ||
+    interval > CHECKLIST_RECURRENCE_MAX_INTERVAL
+  ) {
+    return { ok: false, reason: 'todoInvalidInterval' }
   }
   if (!['day', 'week', 'month', 'year'].includes(String(unit))) {
-    return { ok: false, reason: 'Choose days, weeks, months, or years.' }
+    return { ok: false, reason: 'scheduleChooseRecurrenceUnit' }
   }
   return { ok: true, choice: { frequency: 'custom', interval, unit: unit as ChecklistRecurrenceUnit } }
 }
 
 export type ChecklistScheduleControlResult =
-  { ok: true; dueAt: string; recurrenceChoice?: ChecklistRecurrenceChoice } | { ok: false; reason: string }
+  { ok: true; dueAt: string; recurrenceChoice?: ChecklistRecurrenceChoice } | { ok: false; reason: ScheduleStatus }
 
 export function readChecklistScheduleControl(
   shell: HTMLElement,
@@ -519,7 +511,7 @@ export function readChecklistScheduleControl(
   const localTime = shell.querySelector<HTMLInputElement>(`[${CHECKLIST_DUE_TIME_INPUT_ATTR}]`)?.value ?? ''
   const dueAt = resolveChecklistDueAtLocalInput(composeChecklistDueLocalInput(localDate, localTime), expectedDueAt)
   if (!dueAt) {
-    return { ok: false, reason: 'Choose a valid due date. Leave the time blank for 00:00.' }
+    return { ok: false, reason: 'todoInvalidDue' }
   }
   const recurrence = readChecklistRecurrenceControl(shell)
   return recurrence.ok ? { ok: true, dueAt, recurrenceChoice: recurrence.choice } : recurrence

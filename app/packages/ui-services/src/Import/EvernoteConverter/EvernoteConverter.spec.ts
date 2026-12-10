@@ -33,10 +33,11 @@ describe('EvernoteConverter', () => {
   const readFileAsText = async (file: File) => file as unknown as string
 
   const dependencies: Parameters<Converter['convert']>[1] = {
-    insertNote: async ({ text }) =>
+    insertNote: async ({ title, text }) =>
       ({
         content_type: ContentType.TYPES.Note,
         content: {
+          title,
           text,
           references: [],
         },
@@ -107,6 +108,41 @@ describe('EvernoteConverter', () => {
     expect((successful?.[2] as SNNote).content.text).toBe(
       '<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>',
     )
+  })
+
+  it('uses localized fallback titles and reports the original position of an unnamed malformed note', async () => {
+    const converter = new EvernoteConverter(generateUuid)
+    const file = new File([], 'Export.enex')
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const { successful, errored } = await converter.convert(file, {
+        ...dependencies,
+        readFileAsText: async () => `
+          <en-export>
+            <note><content><![CDATA[<en-note>Corpo</en-note>]]></content><tag /></note>
+            <note><title>Título original</title><content><![CDATA[<en-note>Outro corpo</en-note>]]></content></note>
+            <note />
+          </en-export>`,
+        generatedCopy: {
+          untitledNoteTitle: 'Sem título',
+          evernote: {
+            noteTitle: (position) => `Nota ${position} importada do Evernote`,
+            tagTitle: (position) => `Etiqueta ${position} importada do Evernote`,
+          },
+        },
+      })
+
+      expect(successful).toEqual([
+        expect.objectContaining({ content: expect.objectContaining({ title: 'Nota 1 importada do Evernote' }) }),
+        expect.objectContaining({ content: expect.objectContaining({ title: 'Etiqueta 1 importada do Evernote' }) }),
+        expect.objectContaining({ content: expect.objectContaining({ title: 'Título original' }) }),
+      ])
+      expect(errored).toHaveLength(1)
+      expect(errored[0].source).toEqual({ kind: 'evernote', fileName: 'Export.enex', position: 3 })
+      expect(errored[0].error.message).toBe('Invalid Evernote note content')
+    } finally {
+      logError.mockRestore()
+    }
   })
 
   it('should convert lists to super format if applicable', () => {

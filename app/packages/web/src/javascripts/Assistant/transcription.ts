@@ -20,7 +20,6 @@ import { PrefKey } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { resolveDirectAuth } from './selectionActions'
 import { loadDictationSettings } from './dictationSettings'
-import { getAssistantCopy } from './assistantCopy'
 
 export type SttBackend = 'model' | 'web-speech'
 
@@ -143,6 +142,12 @@ export interface TranscriptionRequest {
   formData: FormData
 }
 
+export class TranscriptionRequestError extends Error {
+  constructor(readonly failure: { kind: 'missing-endpoint' } | { kind: 'http'; status: number }) {
+    super(failure.kind === 'http' ? `Transcription HTTP ${failure.status}` : 'Missing transcription endpoint')
+  }
+}
+
 /**
  * Pure builder: assemble the multipart POST for an OpenAI-compatible
  * /audio/transcriptions call. Kept separate from `fetch` so it is unit-testable.
@@ -193,7 +198,7 @@ export async function transcribeWithModel(
 ): Promise<string> {
   const baseURL = application.getPreference(PrefKey.AssistantBaseUrl, '')
   if (!baseURL) {
-    throw new Error(getAssistantCopy('assistantTranscriptionNoBaseUrl'))
+    throw new TranscriptionRequestError({ kind: 'missing-endpoint' })
   }
   const auth = resolveDirectAuth(application)
   const fileName = options.fileName ?? inferFileName(audio)
@@ -212,15 +217,7 @@ export async function transcribeWithModel(
   const response = await fetch(url, { method: 'POST', headers, body: formData, signal: options.signal })
 
   if (!response.ok) {
-    let detail = ''
-    try {
-      detail = await response.text()
-    } catch {
-      /* ignore */
-    }
-    throw new Error(
-      `transcription endpoint: ${response.status} ${response.statusText}${detail ? ` — ${detail.slice(0, 300)}` : ''}`,
-    )
+    throw new TranscriptionRequestError({ kind: 'http', status: response.status })
   }
 
   // OpenAI returns { text }. Some servers may return plain text.

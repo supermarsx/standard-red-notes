@@ -1,8 +1,13 @@
-import { useAdminProfileCopy, type AdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
+import {
+  currentAdminProfileCopy,
+  useAdminProfileCopy,
+  type AdminProfileCopy,
+} from '@/Internationalization/useAdminProfileCopy'
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 import { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
@@ -26,7 +31,7 @@ type Props = {
   saving: boolean
   noteIfForbidden: (response: { status?: number }) => void
   onRetry: () => void
-  saveSettings: (partial: EmailDeliveryPatch, successMessage: string) => Promise<boolean>
+  saveSettings: (partial: EmailDeliveryPatch, successMessage: () => string) => Promise<boolean>
 }
 
 const tlsItems = (copy: AdminProfileCopy) => [
@@ -112,7 +117,9 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
   const save = async (): Promise<void> => {
     const parsedPort = Number(port)
     if (!Number.isSafeInteger(parsedPort) || parsedPort < 1 || parsedPort > 65_535) {
-      addToast({ type: ToastType.Error, message: copy('adminProfilesEmailPortInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: currentAdminProfileCopy('adminProfilesEmailPortInvalid'),
+      }))
       return
     }
 
@@ -126,7 +133,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
         ...(password.length > 0 ? { password } : clearPassword ? { password: null } : {}),
       },
     }
-    const saved = await saveSettings(patch, copy('adminProfilesEmailSaved'))
+    const saved = await saveSettings(patch, () => currentAdminProfileCopy('adminProfilesEmailSaved'))
     if (saved) {
       setPassword('')
       setClearPassword(false)

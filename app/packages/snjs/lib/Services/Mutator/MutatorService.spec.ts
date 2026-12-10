@@ -48,6 +48,8 @@ describe('mutator service', () => {
 
     alerts = {} as jest.Mocked<AlertService>
     alerts.alert = jest.fn()
+    alerts.notifyOperationFailure = jest.fn()
+    alerts.notifyFileCleanupPending = jest.fn()
 
     fileService = {} as jest.Mocked<FilesClientInterface>
     fileService.deleteFile = jest.fn().mockResolvedValue(undefined)
@@ -138,7 +140,7 @@ describe('mutator service', () => {
 
       await mutatorService.setItemToBeDeleted(file)
 
-      expect(alerts.alert).toHaveBeenCalledTimes(1)
+      expect(alerts.notifyFileCleanupPending).toHaveBeenCalledWith('photo.png', 'offline')
       expect(itemManager.findItem(file.uuid)).toBeUndefined()
     })
 
@@ -204,6 +206,7 @@ describe('mutator service', () => {
       const result = await mutatorService.associateFileWithNote(file, note)
 
       expect(result).toBeUndefined()
+      expect(alerts.notifyOperationFailure).toHaveBeenCalledWith('crossVaultLink')
     })
 
     it('attempting to link vaulted tag with non vaulted note should not be permissable', async () => {

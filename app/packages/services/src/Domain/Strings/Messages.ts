@@ -101,6 +101,8 @@ export const RegisterStrings = {
 export const SignInStrings = {
   PasscodeRequired: 'Your passcode is required in order to sign in to your account.',
   IncorrectMfa: 'Incorrect two-factor authentication code. Please try again.',
+  MagicLinkDeliveryFailed:
+    'The verification code could not be delivered by email. Please contact your server administrator or try again later.',
   SignInCanceledMissingMfa: 'Your sign in request has been canceled.',
   // Standard Red Notes: push-MFA. A trusted session denied this sign-in attempt.
   SignInDeniedFromTrustedDevice: 'This sign-in was denied from one of your trusted devices.',

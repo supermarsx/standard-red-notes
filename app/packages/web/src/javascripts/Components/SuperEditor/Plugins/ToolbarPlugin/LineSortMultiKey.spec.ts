@@ -44,6 +44,14 @@ describe('multiKeySort — single key', () => {
     expect(result).toEqual(['cherry', 'banana', 'apple'])
   })
 
+  it('orders text using the supplied editor locale', () => {
+    const lines = ['zeytin', 'izmir', 'ışık']
+    const options = opts('tab', [key(0, 'text', 'asc')])
+
+    expect(multiKeySort(lines, options, 'en')).toEqual(['izmir', 'ışık', 'zeytin'])
+    expect(multiKeySort(lines, options, 'tr')).toEqual(['ışık', 'izmir', 'zeytin'])
+  })
+
   it('is case-insensitive for text', () => {
     const result = multiKeySort(['Banana', 'apple', 'Cherry'], opts('tab', [key(0, 'text', 'asc')]))
     expect(result).toEqual(['apple', 'Banana', 'Cherry'])

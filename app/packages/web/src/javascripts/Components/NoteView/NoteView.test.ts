@@ -6,6 +6,7 @@
 global.CSS = {}
 
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import {
   ApplicationEvent,
@@ -21,6 +22,8 @@ import {
 } from '@standardnotes/snjs'
 import NoteView from './NoteView'
 import { NoteViewController } from './Controller/NoteViewController'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 describe('NoteView', () => {
   let noteViewController: NoteViewController
@@ -76,6 +79,65 @@ describe('NoteView', () => {
 
   afterEach(() => {
     jest.useRealTimers()
+  })
+
+  describe('localized note deletion', () => {
+    const title = 'Résumé <draft> & review'
+
+    beforeEach(async () => {
+      initializeI18n()
+      localizeAlertActions()
+      await changeLanguage('en-US')
+      noteViewController.item = {
+        uuid: 'first-note',
+        title,
+        locked: false,
+        getAppDomainValue: jest.fn(),
+      } as unknown as SNNote
+    })
+
+    afterEach(async () => {
+      document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
+      await changeLanguage('en-US')
+    })
+
+    it('retranslates the open confirmation and applies it to the same note', async () => {
+      const view = createNoteView()
+      const remove = jest.spyOn(view, 'performNoteDeletion').mockImplementation(() => undefined)
+      const note = noteViewController.item
+      const completion = view.deleteNote(true)
+      const dialog = document.querySelector('.sk-modal')!
+      const approve = dialog.querySelector<HTMLButtonElement>('#button-1')!
+      expect(dialog.textContent).toContain(title)
+      await changeLanguage('pt-PT')
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog.textContent).toContain(`Eliminar definitivamente «${title}»?`)
+      expect(approve.textContent?.trim()).toBe('Confirmar')
+      expect(remove).not.toHaveBeenCalled()
+      approve.click()
+      await completion
+      expect(remove).toHaveBeenCalledTimes(1)
+      expect(remove).toHaveBeenCalledWith(note)
+    })
+
+    it.each([true, false])(
+      'does not redirect a pending deletion when the editor changes notes (%s)',
+      async (permanent) => {
+        const view = createNoteView()
+        const remove = jest.spyOn(view, 'performNoteDeletion').mockImplementation(() => undefined)
+        noteViewController.saveAndAwaitLocalPropagation = jest.fn()
+        const completion = view.deleteNote(permanent)
+        const dialog = document.querySelector('.sk-modal')!
+        noteViewController.item = { uuid: 'second-note', title: 'Second note', locked: false } as SNNote
+        await changeLanguage('pt-PT')
+        expect(dialog.textContent).toContain(title)
+        expect(dialog.textContent).not.toContain('Second note')
+        dialog.querySelector<HTMLButtonElement>('#button-1')!.click()
+        await completion
+        expect(remove).not.toHaveBeenCalled()
+        expect(noteViewController.saveAndAwaitLocalPropagation).not.toHaveBeenCalled()
+      },
+    )
   })
 
   describe('note is protected', () => {

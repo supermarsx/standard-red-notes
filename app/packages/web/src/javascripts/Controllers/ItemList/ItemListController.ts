@@ -2150,7 +2150,8 @@ export class ItemListController
       this.preferences.getValue(PrefKey.NewNoteTitleFormat, PrefDefaults[PrefKey.NewNoteTitleFormat])
 
     if (titleFormat === NewNoteTitleFormat.CurrentNoteCount) {
-      return `Note ${this.notes.length + 1}`
+      const number = this.notes.length + 1
+      return i18n.isInitialized ? i18n.t('notes:numberedNewNoteTitle', { number }) : `Note ${number}`
     }
 
     if (titleFormat === NewNoteTitleFormat.CustomFormat) {

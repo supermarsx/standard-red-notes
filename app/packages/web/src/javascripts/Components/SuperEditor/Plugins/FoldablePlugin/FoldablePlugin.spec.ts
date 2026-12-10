@@ -41,6 +41,7 @@ import { $createHeadingNode, HeadingNode } from '@lexical/rich-text'
 import { $createParagraphNode, $createTextNode, $getRoot, isDOMUnmanaged, LexicalEditor } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import FoldablePlugin, { createFoldToggle, syncFoldControl } from './FoldablePlugin'
 
@@ -500,12 +501,15 @@ describe('FoldablePlugin behaviour on a real composer', () => {
     }
   })
 
-  it('activates from the keyboard and reports its state, without letting the key reach Lexical', () => {
+  it('keeps fold state and keyboard controls while their accessible names update to the selected language', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     const mounted = mountFoldableEditor()
 
     try {
       const { container } = mounted
       const headingToggle = container.querySelector<HTMLElement>('[data-fold-kind="heading"]') as HTMLElement
+      const checklistToggle = container.querySelector<HTMLElement>('[data-fold-kind="checklist"]')
       const body = Array.from(container.querySelectorAll('p')).find((node) => node.textContent === 'Section body')
 
       const press = (key: string) => {
@@ -516,15 +520,29 @@ describe('FoldablePlugin behaviour on a real composer', () => {
         return event
       }
 
+      expect(headingToggle.getAttribute('aria-label')).toBe('Collapse section')
+      expect(checklistToggle?.getAttribute('aria-label')).toBe('Collapse nested items')
       const enter = press('Enter')
       expect(enter.defaultPrevented).toBe(true)
       expect(body?.classList.contains('Lexical__folded')).toBe(true)
       expect(headingToggle.getAttribute('aria-expanded')).toBe('false')
+      expect(headingToggle.getAttribute('aria-label')).toBe('Expand section')
+
+      const documentBefore = mounted.editor.getEditorState().toJSON()
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector('[data-fold-kind="heading"]')).toBe(headingToggle)
+      expect(container.querySelector('[data-fold-kind="checklist"]')).toBe(checklistToggle)
+      expect(body?.classList.contains('Lexical__folded')).toBe(true)
+      expect(headingToggle.getAttribute('aria-expanded')).toBe('false')
+      expect(headingToggle.getAttribute('aria-label')).toBe('Déplier la section')
+      expect(checklistToggle?.getAttribute('aria-label')).toBe('Replier les éléments imbriqués')
+      expect(mounted.editor.getEditorState().toJSON()).toEqual(documentBefore)
 
       const space = press(' ')
       expect(space.defaultPrevented).toBe(true)
       expect(body?.classList.contains('Lexical__folded')).toBe(false)
       expect(headingToggle.getAttribute('aria-expanded')).toBe('true')
+      expect(headingToggle.getAttribute('aria-label')).toBe('Replier la section')
 
       // Every other key is Lexical's: swallowing them all would stop typing.
       const letter = press('a')
@@ -532,6 +550,7 @@ describe('FoldablePlugin behaviour on a real composer', () => {
       expect(body?.classList.contains('Lexical__folded')).toBe(false)
     } finally {
       mounted.teardown()
+      await changeLanguage('en-US')
     }
   })
 

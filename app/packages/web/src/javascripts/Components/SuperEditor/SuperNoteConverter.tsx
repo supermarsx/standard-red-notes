@@ -1,4 +1,5 @@
-import { getNoteTypePickerMetadata, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
+import { getNoteTypePickerMetadata, readNoteTypePickerCopy, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { ContentType, NoteContent, NoteType, SNNote, isUIFeatureAnIframeFeature } from '@standardnotes/snjs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -163,10 +164,10 @@ const SuperNoteConverter = ({
   }, [isSeamlessConvert, confirmConvert])
 
   const convertAsIs = useCallback(async () => {
-    const confirmed = await application.alerts.confirm(
-      copy('noteTypePickerExportAsIsHelp'),
-      copy('noteTypePickerAreYouSure'),
-    )
+    const confirmed = await confirmDialog({
+      text: () => readNoteTypePickerCopy('noteTypePickerExportAsIsHelp'),
+      title: () => readNoteTypePickerCopy('noteTypePickerAreYouSure'),
+    })
     if (!confirmed) {
       return
     }
@@ -176,7 +177,7 @@ const SuperNoteConverter = ({
     await performConvert(note.text)
 
     onComplete()
-  }, [closeDialog, application, note, onComplete, performConvert, copy])
+  }, [closeDialog, note, onComplete, performConvert])
 
   const modalActions = useMemo(
     (): ModalAction[] => [

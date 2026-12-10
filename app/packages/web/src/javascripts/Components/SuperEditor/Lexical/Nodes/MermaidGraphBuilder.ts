@@ -933,17 +933,53 @@ export function danglingExtras(model: MermaidGraphModel): string[] {
  * Curated starter diagrams. Each replaces the entire source when chosen. These
  * are intentionally small and valid so they render immediately.
  */
-export const MERMAID_TEMPLATES = [
+const templateLabels = {
+  mermaidTemplateCeo: 'CEO',
+  mermaidTemplateCto: 'CTO',
+  mermaidTemplateCfo: 'CFO',
+  mermaidTemplateEngineering: 'Engineering',
+  mermaidTemplateFinance: 'Finance',
+  mermaidTemplateCompany: 'Company',
+  mermaidTemplateFounders: 'Founders',
+  mermaidTemplateInvestors: 'Investors',
+  mermaidTemplateEmployeePool: 'Employee pool',
+  mermaidTemplateOther: 'Other',
+  mermaidTemplateIntake: 'Intake',
+  mermaidTemplateReview: 'Review',
+  mermaidTemplateApproved: 'Approved?',
+  mermaidTemplatePublish: 'Publish',
+  mermaidTemplateRevise: 'Revise',
+  mermaidTemplateYes: 'Yes',
+  mermaidTemplateNo: 'No',
+  mermaidTemplateStart: 'Start',
+  mermaidTemplateDecision: 'Decision',
+  mermaidTemplateOk: 'OK',
+  mermaidTemplateRethink: 'Rethink',
+  mermaidTemplateUser: 'User',
+  mermaidTemplateServer: 'Server',
+  mermaidTemplateRequest: 'Request',
+  mermaidTemplateResponse: 'Response',
+}
+
+type TemplateText = (key: keyof typeof templateLabels, fallback: string) => string
+
+const fillTemplateLabels = (pattern: string, translate?: TemplateText): string =>
+  pattern.replace(/\{\{(mermaidTemplate\w+)\}\}/gu, (_match, key: keyof typeof templateLabels) => {
+    const fallback = templateLabels[key]
+    return escapeLabel(escapeEdgeLabel(translate?.(key, fallback) ?? fallback))
+  })
+
+const TEMPLATE_DEFINITIONS = [
   {
     id: 'org-chart',
     labelKey: 'mermaidBlockOrgChart',
     source: [
       'graph TD',
-      '  CEO["CEO"]',
-      '  CTO["CTO"]',
-      '  CFO["CFO"]',
-      '  ENG["Engineering"]',
-      '  FIN["Finance"]',
+      '  CEO["{{mermaidTemplateCeo}}"]',
+      '  CTO["{{mermaidTemplateCto}}"]',
+      '  CFO["{{mermaidTemplateCfo}}"]',
+      '  ENG["{{mermaidTemplateEngineering}}"]',
+      '  FIN["{{mermaidTemplateFinance}}"]',
       '  CEO --> CTO',
       '  CEO --> CFO',
       '  CTO --> ENG',
@@ -955,11 +991,11 @@ export const MERMAID_TEMPLATES = [
     labelKey: 'mermaidBlockShareholders',
     source: [
       'graph TD',
-      '  CO["Company"]',
-      '  F["Founders 40%"]',
-      '  VC["Investors 35%"]',
-      '  EMP["Employee pool 15%"]',
-      '  OTH["Other 10%"]',
+      '  CO["{{mermaidTemplateCompany}}"]',
+      '  F["{{mermaidTemplateFounders}} 40%"]',
+      '  VC["{{mermaidTemplateInvestors}} 35%"]',
+      '  EMP["{{mermaidTemplateEmployeePool}} 15%"]',
+      '  OTH["{{mermaidTemplateOther}} 10%"]',
       '  F --> CO',
       '  VC --> CO',
       '  EMP --> CO',
@@ -971,15 +1007,15 @@ export const MERMAID_TEMPLATES = [
     labelKey: 'mermaidBlockWorkflow',
     source: [
       'graph LR',
-      '  A["Intake"]',
-      '  B["Review"]',
-      '  C{"Approved?"}',
-      '  D["Publish"]',
-      '  E["Revise"]',
+      '  A["{{mermaidTemplateIntake}}"]',
+      '  B["{{mermaidTemplateReview}}"]',
+      '  C{"{{mermaidTemplateApproved}}"}',
+      '  D["{{mermaidTemplatePublish}}"]',
+      '  E["{{mermaidTemplateRevise}}"]',
       '  A --> B',
       '  B --> C',
-      '  C -->|Yes| D',
-      '  C -->|No| E',
+      '  C -->|{{mermaidTemplateYes}}| D',
+      '  C -->|{{mermaidTemplateNo}}| E',
       '  E --> B',
     ].join('\n'),
   },
@@ -988,13 +1024,13 @@ export const MERMAID_TEMPLATES = [
     labelKey: 'mermaidUiKind_flowchart',
     source: [
       'graph TD',
-      '  A["Start"]',
-      '  B{"Decision"}',
-      '  C["OK"]',
-      '  D["Rethink"]',
+      '  A["{{mermaidTemplateStart}}"]',
+      '  B{"{{mermaidTemplateDecision}}"}',
+      '  C["{{mermaidTemplateOk}}"]',
+      '  D["{{mermaidTemplateRethink}}"]',
       '  A --> B',
-      '  B -->|Yes| C',
-      '  B -->|No| D',
+      '  B -->|{{mermaidTemplateYes}}| C',
+      '  B -->|{{mermaidTemplateNo}}| D',
     ].join('\n'),
   },
   {
@@ -1002,17 +1038,23 @@ export const MERMAID_TEMPLATES = [
     labelKey: 'mermaidUiKind_sequence',
     source: [
       'sequenceDiagram',
-      '  participant U as User',
-      '  participant S as Server',
-      '  U->>S: Request',
-      '  S-->>U: Response',
+      '  participant U as {{mermaidTemplateUser}}',
+      '  participant S as {{mermaidTemplateServer}}',
+      '  U->>S: {{mermaidTemplateRequest}}',
+      '  S-->>U: {{mermaidTemplateResponse}}',
     ].join('\n'),
   },
 ] as const
 
+export const MERMAID_TEMPLATES = TEMPLATE_DEFINITIONS.map((template) => ({
+  ...template,
+  source: fillTemplateLabels(template.source),
+}))
+
 /** Looks up a template's source by id, or undefined if unknown. */
-export function getTemplateSource(id: string): string | undefined {
-  return MERMAID_TEMPLATES.find((t) => t.id === id)?.source
+export function getTemplateSource(id: string, translate?: TemplateText): string | undefined {
+  const template = TEMPLATE_DEFINITIONS.find((entry) => entry.id === id)
+  return template ? fillTemplateLabels(template.source, translate) : undefined
 }
 
 /**

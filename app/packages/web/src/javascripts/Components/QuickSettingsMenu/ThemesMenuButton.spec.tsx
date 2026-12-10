@@ -12,6 +12,8 @@ import {
   UIFeature,
 } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { NativeFeatureIdentifier } from '@standardnotes/features'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CustomTheme } from '../Preferences/Panes/Appearance/CustomThemes/CustomTheme'
 import {
   applyCustomThemeOverride,
@@ -152,5 +154,27 @@ describe('ThemesMenuButton custom/built-in ownership', () => {
 
     expect(loadCustomThemesState(harness.preferences).selectedId).toBe(customTheme.id)
     expect(harness.selectTheme).toHaveBeenCalledWith(overlay)
+  })
+
+  it('relabels the Dynamic Panels overlay in an open quick settings menu', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const overlay = Object.assign(fakeTheme(true), {
+      featureIdentifier: NativeFeatureIdentifier.TYPES.DynamicTheme,
+      displayName: 'Dynamic Panels',
+    })
+    configureApplication(overlay, true)
+    await act(() => root.render(createElement(ThemesMenuButton, { uiFeature: overlay })))
+    const button = container.querySelector('[role="checkbox"]')
+    expect(button?.textContent).toBe('Dynamic Panels')
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector('[role="checkbox"]')).toBe(button)
+      expect(button?.textContent).toBe('Panneaux dynamiques')
+      expect(button?.getAttribute('aria-checked')).toBe('true')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

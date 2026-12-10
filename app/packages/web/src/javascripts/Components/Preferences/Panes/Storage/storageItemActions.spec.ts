@@ -1,18 +1,13 @@
 /** @jest-environment jsdom */
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { ContentType } from '@standardnotes/snjs'
-import { addToast } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 
-import { deleteLargestItem } from './storageItemActions'
+import { deleteLargestItem, exportLargestItems } from './storageItemActions'
 
 jest.mock('@standardnotes/toast', () => ({
-  ToastType: {
-    Error: 'error',
-    Loading: 'loading',
-    Success: 'success',
-  },
-  addToast: jest.fn(),
-  dismissToast: jest.fn(),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
 }))
 
 jest.mock('@/Utils/NoteExportUtils', () => ({
@@ -50,10 +45,71 @@ const applicationWithItem = (contentType: string) => {
   }
 }
 
+it('updates the displayed size of an open large-export warning and cancels without reading the file', async () => {
+  initializeI18n()
+  localizeAlertActions()
+  await changeLanguage('en-US')
+  const { application } = applicationWithItem(ContentType.TYPES.File)
+  const getFileBlob = jest.fn()
+  Object.assign(application, { filesController: { getFileBlob } })
+  const exportResult = exportLargestItems(application, [
+    { ...row(ContentType.TYPES.File), bytes: 2.5 * 1024 * 1024 * 1024 },
+  ])
+  const dialog = document.querySelector('.sk-modal')!
+  const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+  try {
+    expect(dialog.textContent).toContain('2.5 GB')
+    await changeLanguage('pt-PT')
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent?.replace(/\u00a0/g, ' ')).toContain('2,5 GB')
+    expect(cancel.textContent?.trim()).toBe('Cancelar')
+  } finally {
+    cancel.click()
+    await changeLanguage('en-US')
+  }
+  await expect(exportResult).resolves.toBe(0)
+  expect(getFileBlob).not.toHaveBeenCalled()
+})
+
+it('uses the language selected at the start of a storage export after reading a file', async () => {
+  initializeI18n()
+  await changeLanguage('pt-PT')
+  const { application } = applicationWithItem(ContentType.TYPES.File)
+  const file = new Blob(['file content'])
+  const archive = new Blob(['archive'])
+  const downloadData = jest.fn()
+  const zipData = jest.fn().mockResolvedValue(archive)
+  Object.assign(application, {
+    filesController: {
+      getFileBlob: async () => {
+        await changeLanguage('ru')
+        return file
+      },
+    },
+    archiveService: { zipData, downloadData },
+  })
+
+  try {
+    await expect(exportLargestItems(application, [row(ContentType.TYPES.File)])).resolves.toBe(1)
+    expect(zipData).toHaveBeenCalledWith([expect.objectContaining({ content: file })])
+    expect(downloadData).toHaveBeenCalledWith(
+      archive,
+      expect.stringMatching(/^Exportação do armazenamento do Standard Red Notes .+\.zip$/),
+    )
+  } finally {
+    toastStore.set([])
+    await changeLanguage('en-US')
+  }
+})
+
 describe('deleteLargestItem', () => {
   beforeAll(async () => {
     initializeI18n()
     await changeLanguage('en-US')
+  })
+
+  afterEach(() => {
+    toastStore.set([])
   })
 
   it.each([
@@ -97,12 +153,27 @@ describe('deleteLargestItem', () => {
       }),
     )
 
+    jest.useFakeTimers()
     const deletion = deleteLargestItem(application, row(ContentType.TYPES.File))
-    expect(addToast).toHaveBeenCalledWith({ type: 'loading', message: 'Deleting file “draft.pdf”…' })
-    await changeLanguage('pt-PT')
-    finish()
+    try {
+      const [loading] = toastStore.get()
+      expect(loading).toMatchObject({ type: ToastType.Loading, message: 'Deleting file “draft.pdf”…' })
+      await changeLanguage('pt-PT')
+      expect(toastStore.get()).toEqual([
+        expect.objectContaining({ id: loading.id, message: 'A eliminar o ficheiro «draft.pdf»…' }),
+      ])
+      finish()
 
-    await expect(deletion).resolves.toBe(true)
-    expect(addToast).toHaveBeenCalledWith({ type: 'success', message: 'Ficheiro «draft.pdf» eliminado.' })
+      await expect(deletion).resolves.toBe(true)
+      expect(toastStore.get()).toEqual([
+        expect.objectContaining({ id: loading.id, dismissed: true }),
+        expect.objectContaining({ type: ToastType.Success, message: 'Ficheiro «draft.pdf» eliminado.' }),
+      ])
+    } finally {
+      finish()
+      await deletion
+      jest.runOnlyPendingTimers()
+      jest.useRealTimers()
+    }
   })
 })

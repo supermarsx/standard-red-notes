@@ -111,7 +111,7 @@ const FloatingNarrationPlayer = () => {
 
       {store.error && (
         <p className="text-danger mt-2 text-xs" role="status">
-          {t(store.error.key)} {store.error.detail && <bdi>{store.error.detail}</bdi>}
+          {t(store.error.key)} {store.error.providerError && <bdi>{store.error.providerError.describe()}</bdi>}
         </p>
       )}
     </div>

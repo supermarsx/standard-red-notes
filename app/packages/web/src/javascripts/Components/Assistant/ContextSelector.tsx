@@ -22,16 +22,47 @@ const scopeOptions = (
 ): {
   value: AssistantContextScope
   label: string
+  abbreviation: string
   icon: 'notes' | 'list-bulleted' | 'folder' | 'window' | 'search'
 }[] => [
-  { value: 'no-note', label: copy('assistantNoNote'), icon: 'window' },
-  { value: 'new-note', label: copy('assistantNewNote'), icon: 'notes' },
-  { value: 'current-note', label: copy('assistantCurrentNote'), icon: 'notes' },
-  { value: 'selection', label: copy('assistantSelectedTextOnly'), icon: 'notes' },
-  { value: 'open-notes', label: copy('assistantOpenNotes'), icon: 'window' },
-  { value: 'all-notes', label: copy('assistantNotebookScope'), icon: 'list-bulleted' },
-  { value: 'topic', label: copy('assistantTopicScope'), icon: 'search' },
-  { value: 'collection', label: copy('assistantCollectionScope'), icon: 'folder' },
+  { value: 'no-note', label: copy('assistantNoNote'), abbreviation: copy('assistantNoNoteShort'), icon: 'window' },
+  { value: 'new-note', label: copy('assistantNewNote'), abbreviation: copy('assistantNewNoteShort'), icon: 'notes' },
+  {
+    value: 'current-note',
+    label: copy('assistantCurrentNote'),
+    abbreviation: copy('assistantCurrentNoteShort'),
+    icon: 'notes',
+  },
+  {
+    value: 'selection',
+    label: copy('assistantSelectedTextOnly'),
+    abbreviation: copy('assistantSelectedTextShort'),
+    icon: 'notes',
+  },
+  {
+    value: 'open-notes',
+    label: copy('assistantOpenNotes'),
+    abbreviation: copy('assistantOpenNotesShort'),
+    icon: 'window',
+  },
+  {
+    value: 'all-notes',
+    label: copy('assistantNotebookScope'),
+    abbreviation: copy('assistantNotebookScopeShort'),
+    icon: 'list-bulleted',
+  },
+  {
+    value: 'topic',
+    label: copy('assistantTopicScope'),
+    abbreviation: copy('assistantTopicScopeShort'),
+    icon: 'search',
+  },
+  {
+    value: 'collection',
+    label: copy('assistantCollectionScope'),
+    abbreviation: copy('assistantCollectionScopeShort'),
+    icon: 'folder',
+  },
 ]
 
 /** Encode a collection selection as a single dropdown value string and back. */
@@ -72,16 +103,6 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
   const popover = usePopoverStore({ placement: 'top-start' })
   const options = scopeOptions(copy)
   const selectedScope = options.find((option) => option.value === selection.scope)
-  const abbreviations = {
-    'no-note': 'None',
-    'new-note': 'New',
-    'current-note': 'Note',
-    selection: 'Sel.',
-    'open-notes': 'Tabs',
-    'all-notes': 'All',
-    topic: 'Topic',
-    collection: 'Set',
-  }
 
   const noExistingNoteContext = selection.scope === 'no-note' || selection.scope === 'new-note'
   const tags = useMemo(
@@ -124,7 +145,7 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
       items.push({ label: `📁 ${folder.title}`, value: `folder:${folder.uuid}` })
     }
     return items
-  }, [application, tags, folders])
+  }, [application, tags, folders, copy])
 
   const handleScopeChange = (value: string) => {
     const scope = value as AssistantContextScope
@@ -168,7 +189,7 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
         className="border-border bg-default text-text hover:bg-contrast flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] disabled:opacity-50"
       >
         <Icon type={selectedScope?.icon ?? 'notes'} size="small" />
-        <span>{abbreviations[selection.scope]}</span>
+        <span>{selectedScope?.abbreviation}</span>
         <Icon type="chevron-down" size="small" />
       </PopoverDisclosure>
       <Popover

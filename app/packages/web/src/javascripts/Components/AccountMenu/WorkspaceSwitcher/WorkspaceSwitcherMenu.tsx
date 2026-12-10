@@ -1,5 +1,6 @@
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
-import { ApplicationDescriptor, ApplicationGroupEvent, ButtonType } from '@standardnotes/snjs'
+import { ApplicationDescriptor, ApplicationGroupEvent } from '@standardnotes/snjs'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import Icon from '@/Components/Icon/Icon'
@@ -21,7 +22,7 @@ const WorkspaceSwitcherMenu: FunctionComponent<Props> = ({
   hideWorkspaceOptions = false,
 }: Props) => {
   const application = useApplication()
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
 
   const [applicationDescriptors, setApplicationDescriptors] = useState<ApplicationDescriptor[]>(
     mainApplicationGroup.getDescriptors(),
@@ -44,17 +45,16 @@ const WorkspaceSwitcherMenu: FunctionComponent<Props> = ({
   }, [mainApplicationGroup])
 
   const signoutAll = useCallback(async () => {
-    const confirmed = await application.alerts.confirm(
-      t('signOutAllWorkspacesConfirm'),
-      undefined,
-      t('signOutAll'),
-      ButtonType.Danger,
-    )
+    const confirmed = await confirmDialog({
+      text: () => i18n.t('auth:signOutAllWorkspacesConfirm'),
+      confirmButtonText: () => i18n.t('auth:signOutAll'),
+      confirmButtonStyle: 'danger',
+    })
     if (!confirmed) {
       return
     }
     mainApplicationGroup.signOutAllWorkspaces().catch(console.error)
-  }, [mainApplicationGroup, application, t])
+  }, [mainApplicationGroup, i18n])
 
   const destroyWorkspace = useCallback(() => {
     application.accountMenuController.setSigningOut(true)
@@ -92,12 +92,12 @@ const WorkspaceSwitcherMenu: FunctionComponent<Props> = ({
 
       <MenuSection>
         <MenuItem onClick={addAnotherWorkspace}>
-          <Icon type="user-add" className="text-neutral mr-2" />
+          <Icon type="user-add" className="text-neutral me-2" />
           {t('addAnotherWorkspace')}
         </MenuItem>
         {!hideWorkspaceOptions && (
           <MenuItem onClick={signoutAll}>
-            <Icon type="signOut" className="text-neutral mr-2" />
+            <Icon type="signOut" className="text-neutral me-2" />
             {t('signOutAllWorkspaces')}
           </MenuItem>
         )}

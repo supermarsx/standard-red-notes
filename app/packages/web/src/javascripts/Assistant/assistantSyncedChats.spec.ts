@@ -409,6 +409,22 @@ it('syncs private checkpoints while preserving other device messages', async () 
   expect(h.raw.sync.sync).toHaveBeenCalledWith({ sourceDescription: 'Assistant encrypted chat checkpoint' })
 })
 
+it('preserves the approved diagnostic when another device reads a saved storage error', async () => {
+  const { application } = harness()
+  const a = new AssistantSyncedChats(application, 'a')
+  const b = new AssistantSyncedChats(application, 'b')
+  const tab = { id: 'chat', title: 'Hello', userRenamed: false }
+  const error = {
+    kind: 'error',
+    id: 'storage-error',
+    text: 'Saved diagnostic fallback',
+    errorKey: 'assistantSendHistoryWriteFailed',
+    storageFailure: { code: 'SYNC_FAILED', stage: 'checkpoint', cause: 'TypeError' },
+  } as const
+  await a.save(tab, [error])
+  expect((await b.read())[0].messages).toEqual([error])
+})
+
 it('syncs explicit mode changes independently of titles and preserves them through stale saves and message removal', async () => {
   const clock = jest.spyOn(Date, 'now').mockReturnValue(1000)
   try {

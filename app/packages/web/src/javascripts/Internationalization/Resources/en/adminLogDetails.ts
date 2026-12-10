@@ -35,6 +35,7 @@ const adminLogDetails = {
   adminLogStart: 'Start auto-refresh',
   adminLogExport: 'Export format',
   adminLogExportFilter: 'Log export format',
+  adminLogExportFilename: 'srn-logs-{{date}}',
   adminLogRefreshEvery: 'Refreshes every {{number}} seconds while visible.',
   adminLogPaused: 'Auto-refresh paused.',
   adminLogLastRefresh: 'Last refreshed: {{timestamp}}.',

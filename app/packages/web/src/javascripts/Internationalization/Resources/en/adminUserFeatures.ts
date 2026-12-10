@@ -7,7 +7,7 @@ export default {
   adminUserFeatureNotReported: 'Not reported',
   adminUserFeatureNotSet: 'Not set',
   adminUserFeatureInvalid: 'Invalid ({{value}})',
-  adminUserFeatureNoAllowance: 'No allowance (0 B)',
+  adminUserFeatureNoAllowance: 'No allowance ({{size}})',
   adminUserFeatureUnlimitedNoRecord: 'Unlimited (none stored, no subscription record)',
   adminUserFeatureEvidenceNotRead: 'These figures have not been read for this user yet.',
   adminUserFeatureEvidenceReading: 'Reading this user’s storage figures from the server…',

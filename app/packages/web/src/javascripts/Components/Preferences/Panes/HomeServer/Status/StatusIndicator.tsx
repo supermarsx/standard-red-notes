@@ -19,14 +19,21 @@ type AccountStatus =
   | { kind: 'otherServer'; email: string; url?: string }
   | { kind: 'signedOut'; url?: string }
 
+const homeServerErrorKeys = new Map<string, string>([
+  ['Home server data location is not set.', 'homeServerErrorLocationUnset'],
+  ['No location selected', 'homeServerErrorNoLocationSelected'],
+])
+
 const StatusIndicator = ({ status, className, homeServerService }: Props) => {
-  const { t } = useTranslation(['settings', 'auth'])
+  const { t } = useTranslation(['settings', 'auth', 'files'])
   const application = useApplication()
   const [accountStatus, setAccountStatus] = useState<AccountStatus>()
 
   let statusClassName: string
   let icon: string
   let statusMessage: string | undefined
+  let errorDetails: string | undefined
+  let diagnostic: string | undefined
 
   switch (status?.state) {
     case 'online':
@@ -34,11 +41,15 @@ const StatusIndicator = ({ status, className, homeServerService }: Props) => {
       icon = 'check'
       statusMessage = t('homeServerOnline')
       break
-    case 'error':
+    case 'error': {
       statusClassName = 'bg-danger text-danger-contrast'
       icon = 'warning'
       statusMessage = t('homeServerOperationError')
+      const key = homeServerErrorKeys.get(status.details)
+      errorDetails = key ? t(key) : undefined
+      diagnostic = key ? undefined : status.details
       break
+    }
     default:
       statusClassName = 'bg-contrast'
       icon = 'sync'
@@ -135,11 +146,19 @@ const StatusIndicator = ({ status, className, homeServerService }: Props) => {
           {status?.state === 'error' && (
             <div className="me-3">
               {status.restoringLocation && <div>{t('homeServerRestoringLocation')}</div>}
-              <bdi>{status.details}</bdi>
+              {errorDetails && <div>{errorDetails}</div>}
             </div>
           )}
         </div>
       </div>
+      {diagnostic && (
+        <details className="ms-8 mt-1 text-sm">
+          <summary className="cursor-pointer">{t('files:fileTechnicalDetails')}</summary>
+          <div className="break-all">
+            <bdi>{diagnostic}</bdi>
+          </div>
+        </details>
+      )}
       {status?.state !== 'restarting' && accountStatus && (
         <div className="mt-2.5 flex flex-row items-center">
           <div className="note-status-tooltip-container relative">

@@ -1,5 +1,10 @@
 import type { NoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
-import { pageGeometryForLayout } from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
+import {
+  noteLayoutToPageLayoutOptions,
+  PageGeometryError,
+  pageGeometryForLayout,
+} from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
+import { validatePdfPageGeometry } from '@/Components/SuperEditor/Lexical/Utils/PDFExport/pageLayoutRender'
 
 export function exportPreflight(text: string, layout: NoteLayout, format: string) {
   const warnings: string[] = []
@@ -8,9 +13,13 @@ export function exportPreflight(text: string, layout: NoteLayout, format: string
   const paginated = format === 'docx' || format === 'odt' || format === 'pdf'
   if (paginated) {
     try {
-      pageGeometryForLayout(layout)
-    } catch {
-      blockers.push('exportPreflightInvalidGeometry')
+      if (format === 'pdf' && layout.columns === 1) {
+        validatePdfPageGeometry(noteLayoutToPageLayoutOptions(layout, true))
+      } else {
+        pageGeometryForLayout(layout)
+      }
+    } catch (error) {
+      blockers.push(error instanceof PageGeometryError ? error.key : 'exportPreflightInvalidGeometry')
     }
     if (format === 'pdf' && layout.columns > 1) {
       blockers.push('exportPreflightPdfColumns')

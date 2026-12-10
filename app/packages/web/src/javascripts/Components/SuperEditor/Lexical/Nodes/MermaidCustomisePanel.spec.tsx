@@ -369,6 +369,27 @@ describe('reset', () => {
 })
 
 describe('a kind of diagram mermaid has fewer options for', () => {
+  it('updates the exact reasons for unavailable controls and presets when the language changes', async () => {
+    const source = MERMAID_SAMPLE_DIAGRAMS.sequence
+    mount(source)
+    const sketch = preset('sketch')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(row('Line style')?.textContent).toContain(
+        'O Mermaid não oferece uma opção de estilo de linha para diagramas do tipo «Diagrama de sequência».',
+      )
+      expect(sketch.title).toBe(
+        'A predefinição «Esboço» não tem opções aplicáveis a diagramas do tipo «Diagrama de sequência».',
+      )
+      expect(container.querySelector('[data-mermaid-preset-unavailable="sketch"]')?.textContent).toBe(sketch.title)
+      expect(sketch.disabled).toBe(true)
+      expect(held.code).toBe(source)
+      expect(edits).toEqual([])
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('says why there is no look and no line style for a sequence diagram, instead of offering them', () => {
     mount(MERMAID_SAMPLE_DIAGRAMS.sequence)
     expect(panel().textContent).toContain('a sequence diagram')

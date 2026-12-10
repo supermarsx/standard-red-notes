@@ -13,6 +13,7 @@ const autoOrganizeUi = {
   autoOrganizePlanAgain: 'Planear novamente',
   autoOrganizeGenerate: 'Gerar plano',
   autoOrganizeGenerateError: 'Não foi possível gerar um plano: {{detail}}',
+  autoOrganizeGenerateFailed: 'Não foi possível gerar um plano.',
   autoOrganizeMissingNote: 'Não há nenhuma nota ativa para organizar.',
   autoOrganizeNoPlan: 'A IA não devolveu um plano de organização utilizável. Tente gerar outro.',
   autoOrganizePartial:

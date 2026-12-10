@@ -48,7 +48,9 @@ import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/Componen
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import RevisionHistoryModal from '@/Components/RevisionHistoryModal/RevisionHistoryModal'
 import ConfirmSignoutContainer from '@/Components/ConfirmSignoutModal/ConfirmSignoutModal'
-import { addToast, ToastContainer, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { LocalizedToastContainer } from './LocalizedToastContainer'
 import {
   estimateStorage,
   formatBytes,
@@ -189,13 +191,14 @@ const ensureRobustStorage = async (application: WebApplication): Promise<void> =
         PrefDefaults[PrefKey.StorageMaxUsageBytes],
       )
       maybeNotifyStorageCapExceeded(estimate, userCapBytes, (usage, limit) => {
-        const locale = i18n.resolvedLanguage
-        addToast({
-          type: ToastType.Error,
-          message: i18n.t('settings:storageHealthCapExceeded', {
-            usage: formatBytes(usage, locale),
-            limit: formatBytes(limit, locale),
-          }),
+        addLocalizedToast({ type: ToastType.Error }, () => {
+          const locale = i18n.resolvedLanguage
+          return {
+            message: i18n.t('settings:storageHealthCapExceeded', {
+              usage: formatBytes(usage, locale),
+              limit: formatBytes(limit, locale),
+            }),
+          }
         })
       })
     }
@@ -265,6 +268,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
       'Open preferences',
       () => application.preferencesController.openPreferences(),
       'tune',
+      'settings:commandTitle_global-open-preferences',
     )
   }, [application.commands, application.preferencesController])
 
@@ -298,7 +302,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
       installNativeNotePrinting(
         () => resolveNativePrintOptions(application),
         (reason) => {
-          addToast({ type: ToastType.Error, message: reason })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: reason() }))
         },
       ),
     [application],
@@ -389,10 +393,9 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
       })
       .catch((error) => {
         console.error('[ApplicationView] Failed to prepare demo session', error)
-        addToast({
-          type: ToastType.Error,
+        addLocalizedToast({ type: ToastType.Error }, () => ({
           message: i18n.t('settings:demoPreparationFailed'),
-        })
+        }))
       })
       .finally(() => {
         i18n.off('languageChanged', refreshStatus)
@@ -445,9 +448,9 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
         } else if (eventName === ApplicationEvent.LocalDatabaseReadError) {
           if (!currentLoadErrorDialog.current) {
             currentLoadErrorDialog.current = confirmDialog({
-              text: i18n.t('settings:localDatabaseLoadFailed'),
-              confirmButtonText: i18n.t('settings:syncTroubleshooting'),
-              cancelButtonText: i18n.t('common:close'),
+              text: () => i18n.t('settings:localDatabaseLoadFailed'),
+              confirmButtonText: () => i18n.t('settings:syncTroubleshooting'),
+              cancelButtonText: () => i18n.t('common:close'),
             })
               .then((showReport) => {
                 if (showReport) {
@@ -462,7 +465,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
         } else if (eventName === ApplicationEvent.LocalDatabaseWriteError) {
           if (!currentWriteErrorDialog.current) {
             currentWriteErrorDialog.current = alertDialog({
-              text: i18n.t('settings:localDatabaseWriteFailed'),
+              text: () => i18n.t('settings:localDatabaseWriteFailed'),
             })
               .then(() => {
                 currentWriteErrorDialog.current = null
@@ -470,10 +473,9 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
               .catch(console.error)
           }
         } else if (eventName === ApplicationEvent.SyncTooManyRequests) {
-          addToast({
-            type: ToastType.Error,
+          addLocalizedToast({ type: ToastType.Error }, () => ({
             message: i18n.t('settings:syncRateLimited'),
-          })
+          }))
         } else if (eventName === ApplicationEvent.SignedIn || eventName === ApplicationEvent.CompletedFullSync) {
           // The session is valid again (the user signed in, or a full sync
           // succeeded after re-auth). Settle the re-auth challenge we left pending
@@ -495,10 +497,9 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
         // the event for context and surface a toast so a failed
         // start/launch/challenge step isn't invisible to the user.
         console.error('[ApplicationView] Error handling application event', eventName, error)
-        addToast({
-          type: ToastType.Error,
+        addLocalizedToast({ type: ToastType.Error }, () => ({
           message: i18n.t('settings:applicationEventFailed'),
-        })
+        }))
       }
     })
 
@@ -708,7 +709,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
             onSignIn={signInFromInvite}
             onLeave={leaveInvite}
           />
-          <ToastContainer />
+          <LocalizedToastContainer />
           {renderChallenges()}
         </AndroidBackHandlerProvider>
       </ApplicationProvider>
@@ -735,7 +736,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
                       </Suspense>
                     </ComponentErrorBoundary>
                   </div>
-                  <ToastContainer />
+                  <LocalizedToastContainer />
                   <FilePreviewModalWrapper application={application} />
                   {renderChallenges()}
                 </FileDragNDropProvider>
@@ -767,7 +768,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
                       </Suspense>
                     </ComponentErrorBoundary>
                   </div>
-                  <ToastContainer />
+                  <LocalizedToastContainer />
                   <FilePreviewModalWrapper application={application} />
                   {renderChallenges()}
                 </FileDragNDropProvider>
@@ -792,7 +793,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
                       <LazyLoadedClipperView applicationGroup={mainApplicationGroup} />
                     </Suspense>
                   </ComponentErrorBoundary>
-                  <ToastContainer />
+                  <LocalizedToastContainer />
                   <FilePreviewModalWrapper application={application} />
                   {renderChallenges()}
                 </FileDragNDropProvider>
@@ -837,7 +838,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
                   />
                   <PurchaseFlowWrapper application={application} />
                   <ConfirmSignoutContainer applicationGroup={mainApplicationGroup} application={application} />
-                  <ToastContainer />
+                  <LocalizedToastContainer />
                   <FilePreviewModalWrapper application={application} />
                   <PermissionsModalWrapper application={application} />
                   <EditorWidthSelectionModalWrapper />

@@ -93,6 +93,25 @@ const fillAndSubmit = async () => {
   return { code, password, confirmation }
 }
 
+it('formats the local merge count in the current language without changing the user’s choice', async () => {
+  mockApplication = createApplication(undefined)
+  const count = 12345
+  mockApplication.accountMenuController.notesAndTagsCount = count
+  await act(async () => root.render(createElement(SignIn, { setMenuPane: jest.fn() })))
+  const checkbox = container.querySelector<HTMLInputElement>('#should-merge-local')!
+  const label = checkbox.closest('label')!
+  expect(label.textContent).toContain('Merge local data (notes and topics: 12,345)')
+  await act(async () => checkbox.click())
+  const checked = checkbox.checked
+
+  await act(() => changeLanguage('ar'))
+  const arabicCount = new Intl.NumberFormat('ar').format(count)
+  expect(label.textContent).toContain(`دمج البيانات المحلية (عدد الملاحظات والمواضيع: ${arabicCount})`)
+  expect(container.querySelector('#should-merge-local')).toBe(checkbox)
+  expect(checkbox.checked).toBe(checked)
+  expect(mockApplication.signIn).not.toHaveBeenCalled()
+})
+
 it('clears recovery secrets and removes Back to sign in after a partial signed-in outcome', async () => {
   mockApplication = createApplication(
     successfulResult({
@@ -109,8 +128,13 @@ it('clears recovery secrets and removes Back to sign in after a partial signed-i
   expect(inputs.password.value).toBe('')
   expect(inputs.confirmation.value).toBe('')
   expect(container.textContent).toContain('You are signed in, but the password was not changed.')
+  expect(container.textContent).toContain('Retry the password change from Security settings.')
+  expect(container.textContent).not.toContain('Retry from Security preferences.')
   expect(container.textContent).not.toContain('Back to sign in')
   expect(container.textContent).toContain('Close')
+  await act(() => changeLanguage('pt-PT'))
+  expect(container.textContent).toContain('Volte a tentar alterar a palavra-passe nas definições de Segurança.')
+  expect(mockApplication.recoverAccount.execute).toHaveBeenCalledTimes(1)
 })
 
 it('renders a bounded manual-copy fallback when clipboard access fails', async () => {

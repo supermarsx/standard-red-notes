@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 const mockApplication = {
   openPreferences: jest.fn(),
@@ -9,9 +9,10 @@ const mockApplication = {
   pluginsService: { installPlugin: jest.fn() },
   features: { isThirdPartyFeature: () => false },
   mutator: { deleteItem: jest.fn() },
-  alerts: { alertV2: jest.fn().mockResolvedValue(undefined) },
+  sync: { sync: jest.fn().mockResolvedValue(undefined) },
 }
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => mockApplication }))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 jest.mock('@/Components/Button/Button', () => ({
   __esModule: true,
   default: ({
@@ -28,8 +29,13 @@ import ConfirmCustomPlugin from './InstallCustom/ConfirmCustomPlugin'
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   jest.clearAllMocks()
+})
+
+afterEach(() => {
+  document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
 })
 
 it('guides legacy catalog entries to built-in controls without installing or requiring a subscription', () => {
@@ -58,27 +64,38 @@ it('guides legacy catalog entries to built-in controls without installing or req
     act(() => root.unmount())
   }
 })
-it('labels installed legacy plugins without removing them or their data', () => {
-  const container = document.createElement('div'),
+it('retranslates the legacy plugin removal confirmation before uninstalling', async () => {
+  const container = document.body.appendChild(document.createElement('div')),
     root = createRoot(container)
+  const plugin = {
+    identifier: 'org.standardnotes.simple-markdown-editor',
+    content_type: 'SN|Component',
+    name: 'Markdown Basic',
+    displayName: 'Markdown Basic',
+  }
   try {
     act(() =>
       root.render(
         createElement(PackageEntrySubInfo, {
-          plugin: {
-            identifier: 'org.standardnotes.simple-markdown-editor',
-            content_type: 'SN|Component',
-            name: 'Markdown Basic',
-            displayName: 'Markdown Basic',
-          } as never,
+          plugin: plugin as never,
         }),
       ),
     )
     expect(container.textContent).toContain('Your installed plugin and its data remain available')
     expect(mockApplication.mutator.deleteItem).not.toHaveBeenCalled()
-    expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toContain('Uninstall')
+    const uninstall = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Uninstall')
+    await act(async () => uninstall?.click())
+    const confirmation = document.querySelector('.sk-modal')
+    expect(confirmation?.textContent).toContain('Uninstall plugin')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(confirmation)
+    expect(confirmation?.textContent).toContain('Desinstalar plugin')
+    expect(mockApplication.mutator.deleteItem).not.toHaveBeenCalled()
+    await act(async () => confirmation?.querySelector<HTMLButtonElement>('#button-1')?.click())
+    expect(mockApplication.mutator.deleteItem).toHaveBeenCalledWith(plugin)
   } finally {
     act(() => root.unmount())
+    container.remove()
   }
 })
 
@@ -124,7 +141,11 @@ it('updates plugin commands in place and translates the result of a pending inst
     expect(mockApplication.pluginsService.installPlugin).toHaveBeenCalledWith(plugin)
 
     await act(async () => finish(plugin))
-    expect(mockApplication.alerts.alertV2).toHaveBeenCalledWith({ text: 'Foi instalado «&lt;Test theme&gt;».' })
+    const notice = document.querySelector('.sk-modal')
+    expect(notice?.textContent).toContain('Foi instalado «<Test theme>».')
+    await act(() => changeLanguage('en-US'))
+    expect(document.querySelector('.sk-modal')).toBe(notice)
+    expect(notice?.textContent).toContain('“<Test theme>” was installed.')
   } finally {
     act(() => root.unmount())
     container.remove()

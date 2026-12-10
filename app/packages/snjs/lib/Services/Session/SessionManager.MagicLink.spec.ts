@@ -1,4 +1,5 @@
 import { ErrorTag } from '@standardnotes/responses'
+import { AlertService } from '@standardnotes/services'
 
 import { SessionManager } from './SessionManager'
 
@@ -8,7 +9,7 @@ describe('SessionManager magic-link delivery', () => {
     getAccountKeyParams: jest.Mock
     createErrorResponse: jest.Mock
   }
-  let alertService: { alert: jest.Mock }
+  let alertService: Pick<AlertService, 'notifyMagicLinkDeliveryFailed' | 'notifyIncorrectMfa'> & { alert: jest.Mock }
   let challengeService: { promptForChallengeResponse: jest.Mock }
   let httpService: { post: jest.Mock }
 
@@ -41,12 +42,12 @@ describe('SessionManager magic-link delivery', () => {
       {} as never,
     )
 
-  const retrieveKeyParams = (manager: SessionManager) =>
+  const retrieveKeyParams = (manager: SessionManager, mfaCode?: string) =>
     (
       manager as unknown as {
-        retrieveKeyParams(dto: { email: string }): Promise<{ response: unknown }>
+        retrieveKeyParams(dto: { email: string; mfaCode?: string }): Promise<{ response: unknown }>
       }
-    ).retrieveKeyParams({ email: 'test@test.te' })
+    ).retrieveKeyParams({ email: 'test@test.te', mfaCode })
 
   beforeEach(() => {
     apiService = {
@@ -59,9 +60,11 @@ describe('SessionManager magic-link delivery', () => {
     }
     alertService = {
       alert: jest.fn().mockResolvedValue(undefined),
+      notifyMagicLinkDeliveryFailed: jest.fn(AlertService.prototype.notifyMagicLinkDeliveryFailed),
+      notifyIncorrectMfa: jest.fn(AlertService.prototype.notifyIncorrectMfa),
     }
     challengeService = {
-      promptForChallengeResponse: jest.fn(),
+      promptForChallengeResponse: jest.fn().mockResolvedValue(undefined),
     }
     httpService = {
       post: jest.fn(),
@@ -80,6 +83,9 @@ describe('SessionManager magic-link delivery', () => {
 
     const result = await retrieveKeyParams(createSessionManager())
 
+    expect(alertService.notifyMagicLinkDeliveryFailed).toHaveBeenCalledWith(
+      'Email delivery is not configured. Magic-link sign-in is unavailable.',
+    )
     expect(alertService.alert).toHaveBeenCalledWith(
       'Email delivery is not configured. Magic-link sign-in is unavailable.',
     )
@@ -111,5 +117,13 @@ describe('SessionManager magic-link delivery', () => {
     )
     expect(challengeService.promptForChallengeResponse).not.toHaveBeenCalled()
     expect(alertService.alert.mock.calls.flat().join(' ')).not.toContain('123456')
+  })
+
+  it('uses the incorrect-code notice when a submitted code is rejected', async () => {
+    await retrieveKeyParams(createSessionManager(), '000000')
+
+    expect(alertService.notifyIncorrectMfa).toHaveBeenCalledTimes(1)
+    expect(alertService.alert).toHaveBeenCalledWith('Incorrect two-factor authentication code. Please try again.')
+    expect(httpService.post).not.toHaveBeenCalled()
   })
 })

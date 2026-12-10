@@ -26,6 +26,7 @@ export default function TableOfContentsRibbon({ nodeKey }: { nodeKey: string }) 
   const { t, i18n } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const contents = t('tocShortContents', { defaultValue: 'Contents' })
+  const defaultTitle = t('tocDefaultTitle', { defaultValue: 'Table of Contents' })
   const fieldLabel = (label: string) =>
     t('tocFieldLabel', {
       defaultValue: `Contents ${label.toLowerCase()}`,
@@ -90,7 +91,7 @@ export default function TableOfContentsRibbon({ nodeKey }: { nodeKey: string }) 
         <input
           aria-label={fieldLabel(label)}
           className={`${inputClass} w-44`}
-          value={format[key]}
+          value={format.title ?? defaultTitle}
           maxLength={maxLength}
           onChange={(event) => change({ [key]: event.target.value })}
         />

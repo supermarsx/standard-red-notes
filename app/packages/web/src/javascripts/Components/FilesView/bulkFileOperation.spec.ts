@@ -104,6 +104,11 @@ describe('describeBulkFileError', () => {
   it('keeps unavailable file failures independent of the current language', () => {
     expect(describeBulkFileError(new BulkFileUnavailableError())).toEqual({ reason: 'unavailable' })
   })
+  it('keeps tagged storage failures available for translation at render time', () => {
+    expect(describeBulkFileError({ tag: 'file-storage-quota', text: 'Storage quota exceeded' })).toEqual({
+      storageErrorKey: 'fileStorageQuota',
+    })
+  })
   it('reads the message off a ClientDisplayableError, which is not an Error subclass', () => {
     expect(describeBulkFileError({ text: 'File server rejected the request' })).toEqual({
       message: 'File server rejected the request',

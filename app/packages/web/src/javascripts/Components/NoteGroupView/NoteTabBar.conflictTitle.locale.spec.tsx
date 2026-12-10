@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { ViewTab } from '@/Controllers/PaneController/ViewTab'
@@ -8,7 +8,12 @@ import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import NoteTabBar from './NoteTabBar'
 
 jest.mock('../Icon/Icon', () => () => null)
-jest.mock('../Popover/Popover', () => () => null)
+jest.mock(
+  '../Popover/Popover',
+  () =>
+    ({ open, children }: { open: boolean; children: ReactNode }) =>
+      open ? children : null,
+)
 jest.mock('./PaneLayoutMenu', () => () => null)
 jest.mock('@/View/editorBehavior', () => ({ useEditorBehavior: () => ({ hideSingleTab: false }) }))
 
@@ -33,6 +38,7 @@ it('titles a conflict tab after its note and never shows a stored English placeh
   document.body.append(container)
   const root = createRoot(container)
   const noop = () => undefined
+  const closeFollowingTabs = jest.fn()
   const tabLabels = () =>
     Array.from(container.querySelectorAll('[role="tab"]')).map((tab) => tab.getAttribute('aria-label'))
 
@@ -59,12 +65,25 @@ it('titles a conflict tab after its note and never shows a stored English placeh
           canSplit={false}
           onCloseTab={noop}
           onCloseOtherTabs={noop}
-          onCloseTabsToRight={noop}
+          onCloseTabsToRight={closeFollowingTabs}
           onCloseAllTabs={noop}
         />,
       )
     })
     expect(tabLabels()).toEqual(['Conflicts: Budget', 'Sync conflict', 'Conflicts: Imported comparison'])
+
+    act(() => {
+      container.querySelector('[role="tab"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))
+    })
+    const menu = container.querySelector('menu')!
+    const followingTabs = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find(
+      (item) => item.textContent === 'Close following tabs',
+    )!
+    await act(() => changeLanguage('ar'))
+    expect(container.querySelector('menu[aria-label="قائمة سياق علامة التبويب"]')).toBe(menu)
+    expect(followingTabs.textContent).toBe('إغلاق علامات التبويب التالية')
+    act(() => followingTabs.click())
+    expect(closeFollowingTabs).toHaveBeenCalledWith({ kind: 'view', id: 'conflict:titled' })
 
     await act(() => changeLanguage('pt-PT'))
     const [budget, untitled, imported] = tabLabels()

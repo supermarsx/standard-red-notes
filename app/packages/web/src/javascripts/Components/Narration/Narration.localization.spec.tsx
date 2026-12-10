@@ -54,9 +54,20 @@ it('relocalizes a focused narration draft and active playback without restarting
     resume: jest.fn(),
     stop: jest.fn(),
   } satisfies TtsHandle
+  const describePlaybackFailure = await assistantHttpErrorDescription(
+    {
+      status: 429,
+      headers: { get: () => 'text/plain' },
+      text: async () => 'Voice endpoint is busy',
+    } as unknown as Response,
+    'direct',
+  )
   jest.mocked(playNarration).mockImplementation((_application, options) => {
     options.onState?.('playing')
-    options.onError?.({ key: 'narrationModelFallback' })
+    options.onError?.({
+      key: 'narrationModelFallback',
+      providerError: new AssistantCompletionError(assistantProviderFailure(describePlaybackFailure)),
+    })
     return handle
   })
   jest.mocked(generateNarration).mockResolvedValue({
@@ -93,6 +104,7 @@ it('relocalizes a focused narration draft and active playback without restarting
     const options = jest.mocked(playNarration).mock.calls[0][1]
     expect(options.text).toBe('Edited narration text')
     expect(narrationPlayerStore.state).toBe('playing')
+    expect(container.textContent).toContain('Assistant endpoint returned HTTP 429.')
     act(() => {
       narrationPlayerStore.setTime(15, 70)
       text.focus()
@@ -107,6 +119,8 @@ it('relocalizes a focused narration draft and active playback without restarting
     const player = container.querySelector('[aria-label="Leitor de narração"]')!
     expect(player.textContent).toContain(note.title)
     expect(player.textContent).toContain('A voz do modelo não está disponível.')
+    expect(player.textContent).toContain('O ponto de acesso do assistente devolveu HTTP 429.')
+    expect(player.textContent).toContain('Voice endpoint is busy')
     expect(player.querySelector('[aria-label="Avançar ou recuar na narração"]')?.getAttribute('aria-valuetext')).toBe(
       '0:15',
     )

@@ -19,6 +19,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   Result,
+  RevisionMetadata,
   SNNote,
 } from '@standardnotes/snjs'
 import {
@@ -26,11 +27,11 @@ import {
   createCollaborationRevisionStamp,
   readCollaborationRevisionStamp,
 } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { WebAlertService } from '@standardnotes/ui-services'
 import { NoteHistoryController } from './NoteHistoryController'
 
-jest.mock('@standardnotes/ui-services', () => ({
-  confirmDialog: () => Promise.resolve(true),
-}))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 const OLD_BODY = '{"root":{"children":[{"text":"what the note said on Tuesday"}]}}'
 
@@ -49,6 +50,9 @@ const note = (content: Partial<NoteContent>): SNNote =>
 
 describe('restoring a revision that was saved from a live shared document', () => {
   it('writes the old body back without the stamp it was saved with', async () => {
+    initializeI18n()
+    localizeAlertActions()
+    await changeLanguage('en-US')
     const tuesday = Date.UTC(2026, 9, 6, 9, 30)
     const stamp = createCollaborationRevisionStamp(
       'epoch-of-tuesday',
@@ -68,6 +72,7 @@ describe('restoring a revision that was saved from a live shared document', () =
 
     const current = note({ passcodeProtected: true })
     const changeAndSave = { execute: jest.fn() }
+    const deleteRevision = { execute: jest.fn() }
     const controller = new NoteHistoryController(
       current,
       {} as never,
@@ -76,14 +81,29 @@ describe('restoring a revision that was saved from a live shared document', () =
       { sync: jest.fn() } as never,
       { getExtensions: jest.fn().mockReturnValue([]), loadExtensionInContextOfItem: jest.fn() } as never,
       { sessionHistoryForItem: jest.fn().mockReturnValue([]) } as never,
-      { alert: jest.fn() } as never,
+      new WebAlertService(),
       { execute: jest.fn() } as never,
       { execute: jest.fn().mockResolvedValue(Result.ok([])) } as never,
-      {} as never,
+      deleteRevision as never,
       changeAndSave as never,
     )
 
-    await controller.restoreRevision({ payload: { uuid: current.uuid, content: revisionContent } } as never)
+    const restore = controller.restoreRevision({ payload: { uuid: current.uuid, content: revisionContent } } as never)
+    const dialog = document.querySelector('.sk-modal')!
+    const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    try {
+      expect(dialog.textContent).toContain('Replace the current note’s contents')
+      await changeLanguage('pt-PT')
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog.textContent).toContain('Substituir o conteúdo atual da nota')
+      expect(confirm.textContent?.trim()).toBe('Confirmar')
+      expect(changeAndSave.execute).not.toHaveBeenCalled()
+      confirm.click()
+      await restore
+    } finally {
+      document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
+      await changeLanguage('en-US')
+    }
 
     expect(changeAndSave.execute).toHaveBeenCalledTimes(1)
     const [target, mutate, updateTimestamps, source] = changeAndSave.execute.mock.calls[0] as [
@@ -109,5 +129,21 @@ describe('restoring a revision that was saved from a live shared document', () =
     expect(restored.passcodeProtected).toBe(true)
     expect(COLLABORATION_REVISION_KEY in restored.appData['org.standardnotes.sn']).toBe(false)
     expect(readCollaborationRevisionStamp(restored)).toBeUndefined()
+
+    const deletion = controller.deleteRemoteRevision({ uuid: 'revision-1' } as RevisionMetadata)
+    const deleteDialog = document.querySelector('.sk-modal')!
+    const cancelDelete = deleteDialog.querySelector<HTMLButtonElement>('#button-0')!
+    try {
+      expect(deleteDialog.textContent).toContain('Are you sure you want to delete this revision?')
+      await changeLanguage('pt-PT')
+      expect(document.querySelector('.sk-modal')).toBe(deleteDialog)
+      expect(deleteDialog.textContent).toContain('Tem a certeza de que pretende eliminar esta revisão?')
+      expect(deleteDialog.querySelector('#button-1')?.textContent?.trim()).toBe('Eliminar revisão')
+    } finally {
+      cancelDelete.click()
+      await deletion
+      await changeLanguage('en-US')
+    }
+    expect(deleteRevision.execute).not.toHaveBeenCalled()
   })
 })

@@ -29,7 +29,10 @@ const audioRecorder = {
   audioRecorderTranscript: 'Transcript',
   audioRecorderInsert: 'Insert into note',
   audioRecorderEmpty: 'The endpoint returned an empty transcript.',
-  audioRecorderFailed: 'Could not transcribe: {{detail}}',
+  audioRecorderMicMissing: 'No microphone was found.',
+  audioRecorderMicFailed: 'Could not start recording. Check that the microphone is available and try again.',
+  audioRecorderFailed: 'Could not transcribe the recording. Check your transcription endpoint and try again.',
+  audioRecorderHttpError: 'The transcription endpoint returned HTTP {{status}}.',
 }
 
 export default audioRecorder

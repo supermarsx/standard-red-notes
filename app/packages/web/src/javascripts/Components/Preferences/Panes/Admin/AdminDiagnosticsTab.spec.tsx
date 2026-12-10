@@ -634,7 +634,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
     }
   })
 
-  it('updates the visible diagnostics controls without changing the open panel or report bytes', async () => {
+  it('updates the visible controls and report headings while keeping the open panel and verdict', async () => {
     await renderTab(makeApplication())
     await openSubtab('Copyable report')
     const report = reportText()
@@ -649,7 +649,8 @@ describe('AdminDiagnosticsTab — the shell', () => {
       const localizedReport = activePanel().querySelector<HTMLTextAreaElement>(
         'textarea[aria-label="Relatório do diagnóstico"]',
       )
-      expect(localizedReport?.value).toBe(report)
+      expect(localizedReport?.value).toContain('## Resumo do diagnóstico')
+      expect(localizedReport?.value).toContain('Registado no servidor em: 2026-08-26T00:00:00.000Z')
       expect(container.querySelector('[data-diagnostics-headline]')?.getAttribute('data-diagnostics-headline')).toBe(
         headline,
       )
@@ -2986,6 +2987,17 @@ describe('AdminDiagnosticsTab — Checks', () => {
       expect(finding?.textContent).toContain('Проверка сервера завершилась по тайм-ауту')
       expect(finding?.textContent).toContain('docker compose ps')
       expect(finding?.textContent).toContain('Доставка запроса и его принятие сервером не подтверждены.')
+
+      const NumberFormat = Intl.NumberFormat
+      const formatter = jest
+        .spyOn(Intl, 'NumberFormat')
+        .mockImplementation((locale, options) => new NumberFormat(locale === 'ar' ? 'ar-EG' : locale, options))
+      try {
+        await act(() => changeLanguage('ar'))
+        expect(activePanel().textContent).toContain('لم يصل رد خلال ٢٠ ث')
+      } finally {
+        formatter.mockRestore()
+      }
     } finally {
       await act(() => changeLanguage('en-US'))
     }
@@ -3283,6 +3295,72 @@ describe('AdminDiagnosticsTab — Copyable report', () => {
     expect(summary.length).toBeLessThan(reportText().length)
     expect(container.textContent).toContain('Summary copied')
     expect(container.textContent).not.toContain('Report copied')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      await clickButton('Copiar resumo')
+      const localizedSummary = writeText.mock.calls[1][0] as string
+      expect(localizedSummary).toContain('# Standard Red Notes — Diagnóstico de funcionalidades')
+      expect(localizedSummary).toContain('## Resumo do diagnóstico')
+      expect(localizedSummary).toContain('| Secção | Estado |')
+      expect(localizedSummary).toContain('## O que requer atenção')
+      expect(localizedSummary).toContain('Primeira ação:')
+      expect(localizedSummary).toContain('Detetado em:')
+      expect(localizedSummary).toContain('Ação (Recompilação necessária):')
+      expect(localizedSummary).toContain('A imagem em execução foi criada sem uma revisão.')
+      expect(localizedSummary).toContain('Motivo: O marcador apresenta “unstamped”')
+      expect(localizedSummary).toContain('Motivo e passos completos')
+      expect(localizedSummary).toContain('O que significam os estados')
+      expect(localizedSummary).toContain('Uma linha sem valor indica o motivo da ausência: sem resposta')
+      expect(localizedSummary).toContain('As secções recolhidas mantêm todos os pormenores')
+      expect(localizedSummary).toContain('Diagnóstico da ligação em tempo real:')
+      expect(localizedSummary).toMatch(/- Constatações que requerem ação: \d+ \(.*Não testado/)
+      expect(localizedSummary).toMatch(/- Dados de diagnóstico abaixo: Linhas: \d+ \(.*\d+ sem resposta/)
+      expect(localizedSummary).toMatch(/- Constatações classificadas sem correção nesta versão: \d+/)
+      expect(localizedSummary).not.toContain('Status, worst first')
+      expect(localizedSummary).toMatch(/- Verificações: \d+ de \d+ verificações passaram/)
+      expect(localizedSummary).not.toContain('## Topologia')
+      const localizedReport = activePanel().querySelector<HTMLTextAreaElement>(
+        'textarea[aria-label="Relatório do diagnóstico"]',
+      )
+      expect(localizedReport?.value).toContain('## Topologia')
+      expect(localizedReport?.value).toContain('Proxy gRPC de sincronização associado: não')
+      expect(localizedReport?.value).toContain('## Condições de arranque')
+      expect(localizedReport?.value).toContain('Via de sincronização ativa:')
+      expect(localizedReport?.value).toContain('| Operação | Servidor | Cliente | Negociada | Estado |')
+      expect(localizedReport?.value).toContain('| SYNC_ITEMS |')
+      expect(localizedReport?.value).toContain('## Navegador')
+      expect(localizedReport?.value).toContain('### Requisitos essenciais')
+      expect(localizedReport?.value).toContain('Origem do estado de SYNC_ITEMS:')
+      expect(localizedReport?.value).toContain('Identificação do navegador (user agent): omitida neste relatório.')
+      expect(localizedReport?.value).toContain('Comprimento dos segredos:')
+      for (const footnote of [
+        'Identificadores da conta',
+        'Tamanhos',
+        'Ficheiros carregados',
+        'Itens armazenados',
+        'Funcionalidades por conta',
+        'Endereços',
+        'Detalhes de falhas por serviço',
+        'Erros ao ler o estado',
+        'Nomes de serviços',
+        'Identificação das filas',
+        'Registos não processáveis da caixa de saída',
+      ]) {
+        expect(localizedReport?.value).toContain(`- ${footnote}: `)
+        expect(localizedSummary).not.toContain(`- ${footnote}: `)
+      }
+      expect(localizedReport?.value).toMatch(/- Linhas: \d+ \(/)
+      expect(localizedReport?.value).toMatch(/- \[[^\]]+\] Esquema da página:/)
+      expect(localizedReport?.value).not.toContain('## Browser')
+      expect(localizedReport?.value).toContain('## Presença da configuração')
+      expect(localizedReport?.value).toContain('### Estado partilhado')
+      expect(localizedReport?.value).toContain('REDIS_URL: definido (obrigatória aqui)')
+      expect(localizedReport?.value).toContain('- [Não testado] Bilhete do socket: não testado')
+      expect(localizedReport?.value).toContain('Descritor de capacidades: Nenhuma capacidade anunciada')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 
@@ -3810,7 +3888,7 @@ describe('AdminDiagnosticsTab — an unreadable diagnostics endpoint', () => {
     expect(report).not.toContain('check that your session carries the admin role')
   })
 
-  it('updates the live lane diagnosis when language changes and keeps the copied report stable', async () => {
+  it('updates the live lane diagnosis and the report when language changes', async () => {
     await renderTab(unreadable(401))
     await openSubtab('Copyable report')
     const englishReport = reportText()
@@ -3827,7 +3905,14 @@ describe('AdminDiagnosticsTab — an unreadable diagnostics endpoint', () => {
       const localizedReport = activePanel().querySelector<HTMLTextAreaElement>(
         'textarea[aria-label="Relatório do diagnóstico"]',
       )
-      expect(localizedReport?.value).toBe(englishReport)
+      expect(localizedReport?.value).toContain('## Resumo do diagnóstico')
+      expect(localizedReport?.value).toContain('O pedido de diagnóstico não foi autenticado (401)')
+      expect(localizedReport?.value).toContain(
+        'Ponto de acesso do diagnóstico: O servidor respondeu com 401 ao pedido de diagnóstico.',
+      )
+      expect(localizedReport?.value).toContain(
+        'O que isto significa: O pedido de diagnóstico não foi autenticado (401)',
+      )
     } finally {
       await act(() => changeLanguage('en-US'))
     }

@@ -1,5 +1,6 @@
 import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
 
+import { isAccountReminderLocale } from '../Domain/EmailReminder/AccountReminderCopy'
 import { EmailReminder } from '../Domain/EmailReminder/EmailReminder'
 import { TypeORMEmailReminder } from '../Infra/TypeORM/TypeORMEmailReminder'
 
@@ -10,6 +11,7 @@ export class EmailReminderPersistenceMapper implements MapperInterface<EmailRemi
         userUuid: projection.userUuid,
         dueAt: Number(projection.dueAt),
         message: projection.message,
+        ...(isAccountReminderLocale(projection.locale) ? { locale: projection.locale } : {}),
         sent: Boolean(projection.sent),
         createdAt: Number(projection.createdAt),
       },
@@ -29,6 +31,7 @@ export class EmailReminderPersistenceMapper implements MapperInterface<EmailRemi
     typeorm.userUuid = domain.props.userUuid
     typeorm.dueAt = domain.props.dueAt
     typeorm.message = domain.props.message
+    typeorm.locale = domain.props.locale ?? null
     typeorm.sent = domain.props.sent
     typeorm.createdAt = domain.props.createdAt
 

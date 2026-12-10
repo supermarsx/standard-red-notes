@@ -8,12 +8,14 @@ import {
   MutatorService,
   NoteContent,
   NoteMutator,
+  NoteType,
   PayloadEmitSource,
   PayloadManager,
   PayloadTimestampDefaults,
   SNNote,
 } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { NotesController } from './NotesController'
 
 jest.mock('@standardnotes/ui-services', () => ({
@@ -21,6 +23,7 @@ jest.mock('@standardnotes/ui-services', () => ({
   confirmDialog: jest.fn(),
 }))
 jest.mock('@/Achievements', () => ({ achievements: { increment: jest.fn() }, METRICS: {} }))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 const setup = async () => {
   const events = { publish: jest.fn(), publishSync: jest.fn(), addEventHandler: jest.fn() }
@@ -49,6 +52,7 @@ const setup = async () => {
       selectNextItem: jest.fn(),
     },
     sync: { sync: jest.fn().mockResolvedValue(undefined) },
+    isAuthorizedToRenderItem: () => true,
     alerts: { alert: jest.fn().mockResolvedValue(undefined) },
   }
   const seed = async (uuid: string, trashed: boolean, vault?: string) => {
@@ -153,4 +157,49 @@ describe('observed Trash count', () => {
     items.deinit()
     payloads.deinit()
   })
+})
+
+it('retranslates PDF compatibility warnings and rechecks the note after confirmation', async () => {
+  initializeI18n()
+  localizeAlertActions()
+  await changeLanguage('en-US')
+  jest.mocked(confirmDialog).mockImplementationOnce(jest.requireActual('@standardnotes/ui-services').confirmDialog)
+  const { controller, items, payloads, mutator } = await setup()
+  let completion: Promise<void> | undefined
+  const dialog = () => document.querySelector('.sk-modal')
+  try {
+    await payloads.emitPayload(
+      new DecryptedPayload<NoteContent>({
+        uuid: 'pdf-note',
+        content_type: ContentType.TYPES.Note,
+        content: FillItemContent<NoteContent>({
+          title: 'Math example',
+          text: JSON.stringify({ root: { children: [{ type: 'math' }] } }),
+          noteType: NoteType.Super,
+        }),
+        ...PayloadTimestampDefaults(),
+      }),
+      PayloadEmitSource.LocalDatabaseLoaded,
+    )
+    completion = controller.quickExportPdf(items.findSureItem<SNNote>('pdf-note'))
+    await Promise.resolve()
+    const warning = dialog()
+    expect(warning?.textContent).toContain('Equations use source text in this format.')
+    await changeLanguage('pt-PT')
+    expect(dialog()).toBe(warning)
+    expect(warning?.textContent).toContain('As equações utilizam o texto de origem neste formato.')
+    await mutator.changeItem<NoteMutator>(items.findSureItem('pdf-note'), (m) => {
+      m.text = 'New version'
+    })
+    warning?.querySelector<HTMLButtonElement>('#button-1')?.click()
+    await Promise.resolve()
+    expect(dialog()?.textContent).toContain('A nota mudou. Volte a exportar para verificar a versão mais recente.')
+  } finally {
+    dialog()?.querySelector<HTMLButtonElement>('#button-0')?.click()
+    await completion
+    controller.deinit()
+    items.deinit()
+    payloads.deinit()
+    await changeLanguage('en-US')
+  }
 })

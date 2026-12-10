@@ -10,7 +10,7 @@ export default {
   todoMoved: 'This todo moved while its schedule was open. Reopen it to continue.',
   todoReopenSchedule: 'Close and reopen the schedule editor before trying again.',
   todoInvalidDue: 'Choose a valid due date. Leave the time blank for 00:00.',
-  todoInvalidInterval: 'Enter an interval from 1 to {{max, number}}.',
+  todoInvalidInterval: 'Enter an interval from {{min, number}} to {{max, number}}.',
   todoInvalidZone: 'This recurrence could not be created in the current time zone.',
   todoSaveFailed: 'The schedule was not saved. Review the error above, then cancel and reopen before retrying.',
   todoClearFailed: 'The schedule was not cleared. Review the error above, then cancel and reopen before retrying.',

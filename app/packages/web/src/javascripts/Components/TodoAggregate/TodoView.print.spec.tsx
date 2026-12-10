@@ -390,7 +390,7 @@ describe('Printing the Todos view', () => {
 describe('The browser print event on the Todos view', () => {
   it('installs the todo list rather than the blank fail-closed page', () => {
     const reasons: string[] = []
-    const uninstall = installNativeNotePrinting(undefined, (reason) => reasons.push(reason))
+    const uninstall = installNativeNotePrinting(undefined, (reason) => reasons.push(reason()))
 
     try {
       act(() => {

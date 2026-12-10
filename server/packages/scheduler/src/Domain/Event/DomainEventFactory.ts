@@ -69,13 +69,7 @@ export class DomainEventFactory implements DomainEventFactoryInterface {
     }
   }
 
-  createEmailRequestedEvent(dto: {
-    userEmail: string
-    messageIdentifier: string
-    level: string
-    body: string
-    subject: string
-  }): EmailRequestedEvent {
+  createEmailRequestedEvent(dto: EmailRequestedEvent['payload']): EmailRequestedEvent {
     return {
       type: 'EMAIL_REQUESTED',
       createdAt: this.timer.getUTCDate(),

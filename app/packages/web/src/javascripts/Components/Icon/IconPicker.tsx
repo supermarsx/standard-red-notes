@@ -7,6 +7,7 @@ import { DropdownItem } from '../Dropdown/DropdownItem'
 import { getEmojiLength } from './EmojiLength'
 import Icon, { isIconEmoji } from './Icon'
 import { IconNameToSvgMapping } from './IconNameToSvgMapping'
+import { iconPickerLabelKeys } from './iconPickerLabels'
 import { IconPickerType } from './IconPickerType'
 import DecoratedInput from '../Input/DecoratedInput'
 
@@ -64,19 +65,12 @@ const IconPicker = ({
   autoFocus,
 }: Props) => {
   const { t } = useTranslation('notes')
-  const iconKeys = useMemo(() => Object.keys(IconNameToSvgMapping), [])
-
   const iconOptions = useMemo(
     () =>
-      iconKeys.map(
-        (value) =>
-          ({
-            label: value,
-            value: value,
-            icon: value,
-          }) as DropdownItem,
-      ),
-    [iconKeys],
+      (Object.keys(IconNameToSvgMapping) as (keyof typeof IconNameToSvgMapping)[]).map((value): DropdownItem => {
+        return { label: t(iconPickerLabelKeys[value]), value, icon: value as DropdownItem['icon'] }
+      }),
+    [t],
   )
 
   const isSelectedEmoji = isIconEmoji(selectedValue)
@@ -142,17 +136,17 @@ const IconPicker = ({
                 iconGridClassName,
               )}
             >
-              {iconKeys.map((iconName, index) => (
+              {iconOptions.map(({ value, label }, index) => (
                 <button
-                  key={iconName}
+                  key={value}
                   type="button"
-                  aria-label={iconName}
+                  aria-label={label}
                   onClick={() => {
-                    handleIconChange(iconName)
+                    handleIconChange(value)
                   }}
                   ref={index === 0 ? focusOnMount : undefined}
                 >
-                  <Icon type={iconName} />
+                  <Icon type={value} />
                 </button>
               ))}
             </div>

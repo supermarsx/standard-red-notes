@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { ProtectedIllustration } from '@standardnotes/icons'
 import Button from '@/Components/Button/Button'
@@ -34,7 +35,7 @@ type Props = {
  * be used as a recovery factor to disable an unavailable passkey.
  */
 const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocked }) => {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [error, setError] = useState<
     'passkeyVerificationFailed' | 'passkeyDisableRetry' | 'passkeyDisableFailed' | null
@@ -57,11 +58,11 @@ const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocke
   }, [application, onUnlocked])
 
   const useVerifiedPasscode = useCallback(async () => {
-    const confirmed = await application.alerts.confirm(
-      t('passkeyDisableConfirm'),
-      t('passkeyUsePasscodeTitle'),
-      t('passkeyUsePasscode'),
-    )
+    const confirmed = await confirmDialog({
+      text: () => i18n.t('settings:passkeyDisableConfirm'),
+      title: () => i18n.t('settings:passkeyUsePasscodeTitle'),
+      confirmButtonText: () => i18n.t('settings:passkeyUsePasscode'),
+    })
     if (!confirmed) {
       return
     }
@@ -81,7 +82,7 @@ const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocke
     } finally {
       setIsAuthenticating(false)
     }
-  }, [application, onUnlocked, t])
+  }, [application, onUnlocked, i18n])
 
   // Auto-prompt once on mount so the OS passkey dialog appears immediately.
   useEffect(() => {

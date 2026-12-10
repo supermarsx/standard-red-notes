@@ -1,10 +1,37 @@
 import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@lexical/list'
 import { $createTextNode, $getRoot, createEditor } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $setChecklistDueAt, $setChecklistFlags, $setChecklistRecurrence } from '../Lexical/Nodes/ChecklistItemNode'
 import { $projectChecklistDueDatesForPortableExport } from './ChecklistPortableExport'
 import { createChecklistRecurrence } from './checklistRecurrence'
 
 describe('portable checklist deadline projection', () => {
+  it('exports translated schedule and flag labels with the canonical UTC deadline', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    try {
+      const editor = createEditor({ nodes: [ListNode, ListItemNode] })
+      const dueAt = '2099-01-02T03:04:00.000Z'
+      editor.update(
+        () => {
+          const item = $createListItemNode(false).append($createTextNode('Original task'))
+          $setChecklistDueAt(item, dueAt)
+          $setChecklistFlags(item, { pinned: true, priority: 'high' })
+          $setChecklistRecurrence(item, createChecklistRecurrence('monthly', dueAt, 'UTC'))
+          $getRoot().append($createListNode('check').append(item))
+          $projectChecklistDueDatesForPortableExport(Date.parse('2099-01-01T00:00:00.000Z'))
+        },
+        { discrete: true },
+      )
+      const text = editor.read(() => $getRoot().getTextContent())
+      expect(text).toContain('Original task - Afixado · Prioridade alta · Prazo:')
+      expect(text).toContain(`[${dueAt}]`)
+      expect(text).toContain('Mensalmente · hora local de UTC')
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('includes pinned/non-default priorities in exported text even without a due date', () => {
     const editor = createEditor({ nodes: [ListNode, ListItemNode] })
     editor.update(

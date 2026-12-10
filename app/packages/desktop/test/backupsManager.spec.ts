@@ -67,6 +67,49 @@ if (canRunElectron) {
     const mappingOnDisk = JSON.parse(await fs.readFile(path.join(location, '.settings', 'info.json'), 'utf8'))
     t.deepEqual(mappingOnDisk, mapping)
   })
+
+  test('uses the new desktop language on the next plaintext backup and retires the old file after persistence', async (t) => {
+    const { appMenu, backups, userDataPath, window } = t.context
+    const location = path.join(userDataPath, 'localized-plaintext-backups')
+    const uuid = '00000000-0000-4000-8000-000000000002'
+    const setLanguage = async (locale: string, label: string) => {
+      await window.setDocumentLanguage(locale)
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const edit = (await appMenu.items()).find((item) => item.role?.toLowerCase() === 'editmenu')
+        if (edit?.label === label) {
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      throw new Error(`Desktop did not adopt ${locale}`)
+    }
+
+    await setLanguage('en-US', 'Edit')
+    await backups.savePlaintextNote(location, uuid, '', [' '], 'First backup')
+    await backups.persistPlaintextMapping(location)
+    const [previous] = (await backups.plaintextMapping(location)).files[uuid]
+    const previousPath = path.join(location, previous.path)
+    t.is(path.dirname(previous.path), 'Untagged')
+    t.true(path.basename(previous.path).startsWith('Untitled - '))
+    t.is(await fs.readFile(previousPath, 'utf8'), 'First backup')
+
+    await setLanguage('fr', 'Édition')
+    t.is(await fs.readFile(previousPath, 'utf8'), 'First backup')
+    await backups.savePlaintextNote(location, uuid, '', [' '], 'Second backup')
+    const [replacement] = (await backups.plaintextMapping(location)).files[uuid]
+    const replacementPath = path.join(location, replacement.path)
+    t.is(path.dirname(replacement.path), 'Sans étiquette')
+    t.true(path.basename(replacement.path).startsWith('Sans titre - '))
+    t.is(replacement.tag, previous.tag)
+    t.is(await fs.readFile(replacementPath, 'utf8'), 'Second backup')
+    t.is(await fs.readFile(previousPath, 'utf8'), 'First backup')
+
+    await backups.persistPlaintextMapping(location)
+    const onDisk = JSON.parse(await fs.readFile(path.join(location, '.settings', 'info.json'), 'utf8'))
+    t.deepEqual(onDisk.files[uuid], [replacement])
+    await t.throwsAsync(fs.stat(previousPath), { code: 'ENOENT' })
+    t.is(await fs.readFile(replacementPath, 'utf8'), 'Second backup')
+  })
 } else {
   test.skip('backupsManager: spawns Electron (needs built app/dist/index.js + display); set RUN_ELECTRON_TESTS=1 to run', () => {})
 }

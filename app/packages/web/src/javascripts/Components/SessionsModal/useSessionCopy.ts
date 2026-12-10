@@ -29,7 +29,18 @@ export function useSessionCopy() {
     return Number.isFinite(date) ? dateFormat.format(date) : t('sessionDateUnavailable')
   }
 
-  const deviceLabel = (session: SessionListEntry) => session.device_info?.trim() || t('sessionUnknownDevice')
+  const deviceLabel = (session: SessionListEntry) => {
+    const legacy = session.device_info?.trim()
+    const [legacyClient, legacyOs, ...remainder] = legacy?.split(' on ') ?? []
+    const { client, os } =
+      session.device_details ??
+      (legacyOs && remainder.length === 0 ? { client: legacyClient, os: legacyOs } : { client: legacy })
+    const knownClient = client === 'Unknown Client' || client === 'Unknown OS' ? undefined : client
+    const knownOs = os === 'Unknown OS' ? undefined : os
+    return knownClient && knownOs
+      ? t('sessionDeviceClientOnOs', { client: knownClient, os: knownOs })
+      : knownClient || knownOs || t('sessionUnknownDevice')
+  }
 
   return { t, formatActivity, formatDate, deviceLabel }
 }

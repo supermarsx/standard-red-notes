@@ -616,7 +616,7 @@ export function CheckListPlugin({
         openScheduleSnapshots.set(shell, latest)
       }
       setChecklistSchedulePanelOpen(shell, true)
-      setChecklistScheduleStatus(shell, 'Schedule changed elsewhere. Review the latest values and try again.')
+      setChecklistScheduleStatus(shell, 'scheduleChangedElsewhere')
       shell.querySelector<HTMLInputElement>(`[${CHECKLIST_DUE_INPUT_ATTR}]`)?.focus()
     }
 
@@ -691,7 +691,7 @@ export function CheckListPlugin({
         // grid exists to prevent, reinstated at the save seam.
         const recurrence = resolveChecklistRecurrenceForSave(schedule.recurrenceChoice, schedule.dueAt, expected)
         if (schedule.recurrenceChoice && !recurrence) {
-          setChecklistScheduleStatus(shell, 'This recurrence could not be created in the current time zone.')
+          setChecklistScheduleStatus(shell, 'todoInvalidZone')
           return
         }
         if (!updateSchedule(itemElement, expected, schedule.dueAt, recurrence)) {

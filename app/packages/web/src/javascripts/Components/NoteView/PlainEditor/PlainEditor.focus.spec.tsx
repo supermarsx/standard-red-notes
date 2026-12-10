@@ -133,6 +133,24 @@ afterEach(() => {
 })
 
 describe('focusing the plain body with more than one note open', () => {
+  it('updates the visible paste notice when the interface language changes', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    try {
+      const tile = mountEditor({ uuid: 'paste-note' })
+      const paste = new Event('paste', { bubbles: true })
+      Object.defineProperty(paste, 'clipboardData', { value: { getData: () => 'a\nb\nc' } })
+      act(() => textareaOf(tile).dispatchEvent(paste))
+      const notice = tile.container.querySelector('[role="status"]')
+      expect(notice?.textContent).toBe('Text pasted · Lines: 3 · Characters: 5')
+
+      await act(() => changeLanguage('fr'))
+      expect(notice?.textContent).toBe('Texte collé · Lignes : 3 · Caractères : 5')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates the mode controls without closing an open Markdown preview', async () => {
     initializeI18n()
     await changeLanguage('en-US')

@@ -7,6 +7,8 @@ import { $addUpdateTag, $getNodeByKey, $getRoot, $getSelection, HISTORY_PUSH_TAG
 import type { SNNote } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { downloadOrShareBlobBasedOnPlatform } from '@/Utils/DownloadOrShareBasedOnPlatform'
+import { PageGeometryError, type PageGeometryErrorKey } from '../Lexical/Utils/DocExport/PageLayoutOptions'
+import { ExportTimeoutError } from '../Lexical/Utils/PDFExport/exportTimeout'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
 import { $createFormFieldNode, $isFormFieldNode } from './FormFieldNode'
 import { FormFieldDialog, formKindLabels } from './FormFieldDialog'
@@ -44,7 +46,7 @@ export function FormRibbon({
   const [dialog, setDialog] = useState<{ initial: FormField; fieldKey?: string; anchorKey?: string }>()
   const [batchOpen, setBatchOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<PageGeometryErrorKey | ExportTimeoutError['key'] | 'formExportError'>()
   const canEdit = useRef(editable)
   canEdit.current = editable
   const mounted = useRef(false)
@@ -75,7 +77,7 @@ export function FormRibbon({
     }
     const user = application.sessions.getUser()
     setBusy(true)
-    setError(false)
+    setError(undefined)
     try {
       flushChanges?.()
       const current = application.items.findItem<SNNote>(note.uuid)
@@ -95,9 +97,13 @@ export function FormRibbon({
         filename: result.fileName,
         isNativeMobileWeb: application.isNativeMobileWeb(),
       })
-    } catch {
+    } catch (failure) {
       if (mounted.current) {
-        setError(true)
+        setError(
+          failure instanceof PageGeometryError || failure instanceof ExportTimeoutError
+            ? failure.key
+            : 'formExportError',
+        )
       }
     } finally {
       if (mounted.current) {
@@ -240,7 +246,7 @@ export function FormRibbon({
           </ToolbarButton>
           {error && (
             <p role="alert" className="text-danger text-xs">
-              {t('formExportError')}
+              {t(error)}
             </p>
           )}
         </div>

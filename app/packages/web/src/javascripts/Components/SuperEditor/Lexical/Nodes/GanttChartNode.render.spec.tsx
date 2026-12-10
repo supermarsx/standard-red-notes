@@ -199,10 +199,15 @@ describe('GanttChartNode preview — routes through MermaidSvgViewport, not a ra
     expect(mermaidRender).toHaveBeenCalledTimes(1)
   })
 
-  it('localizes a generated preview label while keeping exported Mermaid source stable', async () => {
-    const data = { ...TASK_DATA, tasks: [{ ...TASK_DATA.tasks[0], name: '' }] }
+  it('updates the default chart title and generated task label in the preview', async () => {
+    const data = { ...TASK_DATA, title: null, tasks: [{ ...TASK_DATA.tasks[0], name: '' }] }
     await renderGantt(data)
     expect((mermaidRender.mock.lastCall as unknown[])?.[1]).toContain('Task 1 :t0, 2024-01-01, 5d')
+    expect((mermaidRender.mock.lastCall as unknown[])?.[1]).toContain('title Project plan')
+    const edit = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Edit')
+    await act(async () => edit?.click())
+    const title = container.querySelector<HTMLInputElement>('input')
+    expect(title?.value).toBe('Project plan')
 
     await act(async () => {
       await changeLanguage('pt-PT')
@@ -210,6 +215,10 @@ describe('GanttChartNode preview — routes through MermaidSvgViewport, not a ra
     })
 
     expect((mermaidRender.mock.lastCall as unknown[])?.[1]).toContain('Tarefa 1 :t0, 2024-01-01, 5d')
+    expect((mermaidRender.mock.lastCall as unknown[])?.[1]).toContain('title Plano do projeto')
+    expect(container.querySelector('input')).toBe(title)
+    expect(title?.value).toBe('Plano do projeto')
+    expect(mockEditor.update).not.toHaveBeenCalled()
     expect(buildGanttSource(data)).toContain('Task 1 :t0, 2024-01-01, 5d')
   })
 })

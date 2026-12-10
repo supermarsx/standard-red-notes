@@ -1,8 +1,17 @@
-export function getEmailBackupFailedSubject(): string {
-  return 'Your email backup could not be created'
+import { safeHtml } from '@standardnotes/common'
+import type { EmailLocale } from '@standardnotes/domain-core'
+import { backupEmailCopy } from './BackupEmailCopy'
+
+export function getEmailBackupFailedSubject(locale: EmailLocale = 'en-US'): string {
+  return backupEmailCopy(locale)?.failure ?? 'Your email backup could not be created'
 }
 
-export function getEmailBackupFailedBody(): string {
+export function getEmailBackupFailedBody(locale: EmailLocale = 'en-US'): string {
+  const copy = backupEmailCopy(locale)
+  if (copy) {
+    const direction = locale === 'ar' ? 'rtl' : 'ltr'
+    return safeHtml`<p lang="${locale}" dir="${direction}">${copy.recovery}</p>`
+  }
   return [
     '<p>Your encrypted data backup could not be attached because at least one item is larger than the',
     'configured email attachment limit.</p>',

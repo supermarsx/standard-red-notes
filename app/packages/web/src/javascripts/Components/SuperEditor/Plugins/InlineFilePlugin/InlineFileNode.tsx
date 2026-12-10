@@ -13,6 +13,7 @@ import {
 import InlineFileComponent from './InlineFileComponent'
 import { ImageFloat } from '../ImageTools/ImageToolsTypes'
 import { hasCompatibleInlineImageSource, resolvePreviewKind } from '@/Components/FilePreview/isFilePreviewable'
+import { getAttachmentExportCopy, type AttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
 
 type SerializedInlineFileNode = Spread<
   {
@@ -33,6 +34,7 @@ export class InlineFileNode extends DecoratorBlockNode {
   __width: number | undefined
   __caption: string | undefined
   __float: ImageFloat
+  private __exportLabel?: string
 
   static getType(): string {
     return 'inline-file'
@@ -58,7 +60,7 @@ export class InlineFileNode extends DecoratorBlockNode {
   }
 
   static clone(node: InlineFileNode): InlineFileNode {
-    return new InlineFileNode(
+    const clone = new InlineFileNode(
       node.__src,
       node.__mimeType,
       node.__fileName,
@@ -68,6 +70,8 @@ export class InlineFileNode extends DecoratorBlockNode {
       node.__caption,
       node.__float,
     )
+    clone.__exportLabel = node.__exportLabel
+    return clone
   }
 
   static importJSON(serializedNode: SerializedInlineFileNode): InlineFileNode {
@@ -163,8 +167,16 @@ export class InlineFileNode extends DecoratorBlockNode {
     file.setAttribute('data-file-source', this.__src)
     file.setAttribute('data-mime-type', this.__mimeType)
     file.setAttribute('data-file-name', this.__fileName || '')
-    file.textContent = `[File: ${this.__fileName || 'attachment'}]`
+    file.textContent = this.__exportLabel ?? this.getAttachmentLabel(getAttachmentExportCopy())
     return { element: file }
+  }
+
+  private getAttachmentLabel(copy: AttachmentExportCopy): string {
+    return this.__fileName ? copy.namedFile(this.__fileName) : copy.file
+  }
+
+  setExportLabel(copy: AttachmentExportCopy): void {
+    this.getWritable().__exportLabel = this.getAttachmentLabel(copy)
   }
 
   getTextContent(): string {

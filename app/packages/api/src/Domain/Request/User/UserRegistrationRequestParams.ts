@@ -12,4 +12,5 @@ export type UserRegistrationRequestParams = AnyKeyParamsContent & {
   // Only present when the client captured a `?invite=<token>` param; the server
   // ignores it unless invite-only mode is on or the link carries batch slots.
   invite_token?: string
+  email_locale?: string
 }

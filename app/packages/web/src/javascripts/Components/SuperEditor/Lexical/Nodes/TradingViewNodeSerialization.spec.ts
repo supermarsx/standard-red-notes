@@ -171,11 +171,27 @@ describe('buildTradingViewSrcDoc', () => {
     const html = buildTradingViewSrcDoc(sampleData, noticeText, 'ar')
     const document = new DOMParser().parseFromString(html, 'text/html')
     const notice = document.getElementById('fb')
+    expect(document.documentElement.lang).toBe('ar')
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(html).toContain('"locale":"ar_AE"')
     expect(notice?.lang).toBe('ar')
     expect(notice?.dir).toBe('rtl')
     expect(notice?.textContent).toBe(noticeText)
     expect(notice?.childElementCount).toBe(0)
     expect(document.querySelectorAll('script')).toHaveLength(1)
+  })
+
+  it.each([
+    ['de', 'de_DE'],
+    ['ko', 'kr'],
+    ['pt-BR', 'br'],
+    ['zh-CN', 'zh_CN'],
+    ['nl', 'en'],
+    ['uk', 'en'],
+  ])('passes the hosted-widget locale for %s', (language, widgetLocale) => {
+    const html = buildTradingViewSrcDoc(sampleData, 'Chart notice', language)
+    expect(html).toContain(`<html lang="${language}" dir="ltr">`)
+    expect(html).toContain(`"locale":"${widgetLocale}"`)
   })
 })
 
@@ -185,7 +201,7 @@ describe('TradingView interface language', () => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   })
 
-  it('keeps the active draft and chart settings through locale changes without reloading the iframe', async () => {
+  it('preserves the symbol draft and refreshes the frame language without editing the saved chart', async () => {
     await changeLanguage('en-US')
     const noticeKey = 'sn-super-tradingview-note-dismissed'
     localStorage.removeItem(noticeKey)
@@ -254,6 +270,7 @@ describe('TradingView interface language', () => {
       const chartState = activeEditor!.getEditorState().toJSON()
       expect(frame.title).toBe('Gráfico do TradingView para NASDAQ:AAPL')
       expect(srcDoc).toContain('lang="pt-PT" dir="ltr">O gráfico não foi apresentado.')
+      expect(srcDoc).toContain('"locale":"br"')
       expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-popups allow-popups-to-escape-sandbox')
       expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer')
 
@@ -261,7 +278,8 @@ describe('TradingView interface language', () => {
         await changeLanguage('en-US')
       })
       expect(container.querySelector('iframe')).toBe(frame)
-      expect(frame.getAttribute('srcdoc')).toBe(srcDoc)
+      expect(frame.getAttribute('srcdoc')).toContain('lang="en-US" dir="ltr">Chart not shown.')
+      expect(frame.getAttribute('srcdoc')).toContain('"locale":"en"')
       expect(frame.title).toBe('TradingView chart for NASDAQ:AAPL')
       expect(activeEditor!.getEditorState().toJSON()).toEqual(chartState)
       expect(container.textContent).not.toContain('outside your note’s end-to-end encryption')

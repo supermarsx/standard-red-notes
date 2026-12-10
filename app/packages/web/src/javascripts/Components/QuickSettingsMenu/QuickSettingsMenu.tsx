@@ -146,15 +146,15 @@ const QuickSettingsMenu: FunctionComponent<MenuProps> = ({ closeMenu }) => {
               checked={application.componentManager.isComponentActive(component)}
               key={component.uuid}
             >
-              <Icon type="window" className="text-neutral mr-2" />
-              {component.displayName}
+              <Icon type="window" className="text-neutral me-2" />
+              <bdi>{component.displayName}</bdi>
             </MenuSwitchButtonItem>
           ))}
         </MenuSection>
       )}
       <MenuSection title={t('appearanceThemes')}>
         <MenuRadioButtonItem checked={defaultThemeOn} onClick={toggleDefaultTheme} ref={defaultThemeButtonRef}>
-          <span className="mr-auto">Standard Red</span>
+          <span className="me-auto">Standard Red</span>
           <span
             className="border-contrast h-5 w-5 rounded-full border"
             style={{ backgroundColor: STANDARD_RED_SWATCH }}
@@ -176,7 +176,9 @@ const QuickSettingsMenu: FunctionComponent<MenuProps> = ({ closeMenu }) => {
               onClick={() => selectCustomTheme(application, theme.id)}
               key={theme.id}
             >
-              <span className={active ? 'mr-auto font-semibold' : 'mr-auto'}>{theme.name}</span>
+              <bdi className={active ? 'me-auto font-semibold' : 'me-auto'}>
+                {theme.name || t('customThemeUnnamed')}
+              </bdi>
               <span
                 className="border-contrast h-5 w-5 rounded-full border"
                 style={{ backgroundColor: theme.colors.accent }}

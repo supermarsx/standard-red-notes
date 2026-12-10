@@ -18,7 +18,9 @@ type Target = { key: string; format: TableOfContentsFormat }
 export default function TableOfContentsFormatButton() {
   const { t, i18n } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
+  const formatIndex = new Intl.NumberFormat(i18n.language).format
   const contents = t('tocName', { defaultValue: 'Table of contents' })
+  const defaultTitle = t('tocDefaultTitle', { defaultValue: 'Table of Contents' })
   const fieldLabel = (label: string) =>
     t('tocFieldLabel', {
       defaultValue: `Table of contents ${label.toLowerCase()}`,
@@ -200,7 +202,7 @@ export default function TableOfContentsFormatButton() {
                   >
                     {targets.map(({ key, format }, index) => (
                       <option value={key} key={key}>
-                        {format.title.trim() || contents} ({index + 1})
+                        {(format.title ?? defaultTitle).trim() || contents} ({formatIndex(index + 1)})
                       </option>
                     ))}
                   </select>
@@ -243,7 +245,7 @@ export default function TableOfContentsFormatButton() {
                   aria-label={fieldLabel(t('tocTitle', { defaultValue: 'Title' }))}
                   className={fieldClass}
                   maxLength={256}
-                  value={target.format.title}
+                  value={target.format.title ?? defaultTitle}
                   onChange={(event) => change({ title: event.target.value })}
                 />
               </label>

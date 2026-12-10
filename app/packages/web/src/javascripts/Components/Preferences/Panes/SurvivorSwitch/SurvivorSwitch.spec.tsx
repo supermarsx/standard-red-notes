@@ -2,14 +2,15 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
-import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import i18n, { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { toastStore } from '@standardnotes/toast'
 import { encryptShare } from '@/Components/SharedView/shareCrypto'
 import SurvivorSwitch from './SurvivorSwitch'
 
+// Jest maps both package entry points to identity-obj-proxy.
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success' },
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
 }))
 
 jest.mock('@/Components/SharedView/shareCrypto', () => ({
@@ -43,7 +44,6 @@ function applicationFixture() {
       deleteDeadManSwitch: jest.fn().mockResolvedValue({ status: 200, data: {} }),
     },
     items: { getItems: jest.fn().mockReturnValue([{ uuid: 'note-1', title: 'Private draft', text: 'Original' }]) },
-    alerts: { confirm: jest.fn().mockResolvedValue(false) },
   }
 }
 
@@ -55,6 +55,7 @@ beforeEach(async () => {
   jest.clearAllMocks()
   jest.mocked(encryptShare).mockResolvedValue({ encryptedPayload: 'encrypted-fixture', keyHex: 'aabb' })
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   fixture = applicationFixture()
   host = document.createElement('div')
@@ -66,6 +67,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  toastStore.set([])
 })
 
 function input(selector: string): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement {
@@ -125,7 +127,9 @@ it('preserves the form and keeps the encrypted share and schedule payload stable
     message: 'Keep this safe.',
     shareUrl: `${window.location.origin}/?shared=share-123#aabb`,
   })
-  expect(addToast).toHaveBeenCalledWith({ type: 'success', message: 'Partilha por inatividade criada.' })
+  expect(toastStore.get()).toEqual([
+    expect.objectContaining({ type: 'success', message: 'Partilha por inatividade criada.' }),
+  ])
 })
 
 it.each([
@@ -155,26 +159,45 @@ it('localizes a rejected schedule, successful check-in and cancellable deletion'
     },
   })
   await click('Criar partilha por inatividade')
-  expect(addToast).toHaveBeenCalledWith({
+  const [failure] = toastStore.get()
+  expect(failure).toMatchObject({
     type: 'error',
     message: 'Introduza um endereço de e-mail válido para o destinatário.',
   })
 
   await click('Confirmar atividade')
   expect(fixture.legacyApi.checkInDeadManSwitch).toHaveBeenCalledWith('existing-switch')
-  expect(addToast).toHaveBeenCalledWith({
+  const success = toastStore.get()[1]
+  expect(success).toMatchObject({
     type: 'success',
     message: 'Atividade confirmada. O prazo foi prolongado.',
   })
 
   await click('Eliminar')
-  expect(fixture.alerts.confirm).toHaveBeenCalledWith(
+  const dialog = document.querySelector('.sk-modal')!
+  const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+  const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+  expect(dialog.textContent).toContain(
     'Eliminar esta partilha por inatividade? A ligação e a chave guardadas no servidor serão eliminadas e não haverá novos envios.',
-    'Eliminar partilha por inatividade',
-    'Eliminar',
   )
+  expect(confirm.textContent?.trim()).toBe('Eliminar')
+  expect(document.activeElement).toBe(cancel)
+  await act(async () => changeLanguage('en-US'))
+  expect(document.querySelector('.sk-modal')).toBe(dialog)
+  expect(dialog.textContent).toContain('Delete this survivor switch?')
+  expect(cancel.textContent?.trim()).toBe('Cancel')
+  expect(confirm.textContent?.trim()).toBe('Delete')
+  expect(document.activeElement).toBe(cancel)
+  await act(async () => cancel.click())
   expect(fixture.legacyApi.deleteDeadManSwitch).not.toHaveBeenCalled()
-  fixture.alerts.confirm.mockResolvedValueOnce(true)
-  await click('Eliminar')
+  await click('Delete')
+  await act(async () => document.querySelector<HTMLButtonElement>('.sk-modal #button-1')!.click())
   expect(fixture.legacyApi.deleteDeadManSwitch).toHaveBeenCalledWith('existing-switch')
+
+  expect(toastStore.get()).toEqual([
+    expect.objectContaining({ id: failure.id, message: 'Enter a valid recipient email address.' }),
+    expect.objectContaining({ id: success.id, message: 'Checked in. The deadline has been extended.' }),
+  ])
+  expect(fixture.legacyApi.checkInDeadManSwitch).toHaveBeenCalledTimes(1)
+  expect(fixture.legacyApi.deleteDeadManSwitch).toHaveBeenCalledTimes(1)
 })

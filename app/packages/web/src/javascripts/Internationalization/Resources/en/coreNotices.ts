@@ -13,7 +13,7 @@ const coreNotices = {
     'Please allow a few minutes for your subscription benefits to activate. You will see a confirmation alert in the app when your subscription is ready.',
   folderPasscodeRequired: 'Set up this device’s app passcode in Security settings to open this folder.',
   localOnlyAlreadySynced:
-    'Local-only can only be enabled before every note in this tag or folder has synced. Existing server copies cannot be retracted by pausing future sync.',
+    'Enable local-only before any note in this topic or folder syncs. Copies already uploaded remain on the server.',
   achievementTrophy_bronze: 'Bronze achievement trophy',
   achievementTrophy_silver: 'Silver achievement trophy',
   achievementTrophy_gold: 'Gold achievement trophy',

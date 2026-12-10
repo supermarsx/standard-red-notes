@@ -40,7 +40,7 @@ const RevealHiddenButton: FunctionComponent<{ navigationController: NavigationCo
         focusable={true}
         icon={isRevealing ? 'eye-off' : 'eye'}
         title={isRevealing ? t('stopShowingHidden') : t('hiddenFoldersTopics', { count: hiddenCount })}
-        className="text-neutral mr-2 p-0"
+        className="text-neutral me-2 p-0"
         onClick={() => navigationController.setShowHiddenNavigationItems(!isRevealing)}
       />
     )

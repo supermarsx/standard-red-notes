@@ -29,6 +29,7 @@ export interface UserServiceInterface extends AbstractService<AccountEvent, Acco
     workspaceIdentifier?: string,
     // Standard Red Notes: optional invite-URL token (INVITE-URL signup control).
     inviteToken?: string,
+    emailLocale?: string,
   ): Promise<UserRegistrationResponseBody>
   signIn(
     email: string,

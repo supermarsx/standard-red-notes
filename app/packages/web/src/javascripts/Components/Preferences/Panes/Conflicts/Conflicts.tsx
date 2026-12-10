@@ -2,7 +2,10 @@ import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 're
 import { observer } from 'mobx-react-lite'
 import { Trans, useTranslation } from 'react-i18next'
 import { ConflictResolutionStrategyValue } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import i18n from '@/Internationalization/i18n'
+import type settings from '@/Internationalization/Resources/en/settings'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -69,21 +72,18 @@ const RecoveredCopyRow: FunctionComponent<{
   const { t } = useTranslation('settings')
   const [busy, setBusy] = useState(false)
 
-  const run = useCallback(
-    async (action: () => Promise<void>, successMessage: string) => {
-      setBusy(true)
-      try {
-        await action()
-        addToast({ type: ToastType.Success, message: successMessage })
-      } catch (error) {
-        console.error(error)
-        addToast({ type: ToastType.Error, message: t('conflictResolveFailed') })
-      } finally {
-        setBusy(false)
-      }
-    },
-    [t],
-  )
+  const run = useCallback(async (action: () => Promise<void>, successKey: keyof typeof settings) => {
+    setBusy(true)
+    try {
+      await action()
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t(`settings:${successKey}`) }))
+    } catch (error) {
+      console.error(error)
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:conflictResolveFailed') }))
+    } finally {
+      setBusy(false)
+    }
+  }, [])
 
   return (
     <div className="border-border mt-4 rounded border border-solid p-3">
@@ -101,12 +101,12 @@ const RecoveredCopyRow: FunctionComponent<{
           primary
           disabled={busy}
           label={t('conflictKeepRecovered')}
-          onClick={() => void run(() => controller.keepBoth(pair), t('conflictKeptRecovered'))}
+          onClick={() => void run(() => controller.keepBoth(pair), 'conflictKeptRecovered')}
         />
         <Button
           disabled={busy || !canReviewConflictContent(pair.conflictedCopy)}
           label={t('conflictTrashRecovered')}
-          onClick={() => void run(() => controller.keepRemote(pair), t('conflictTrashedRecovered'))}
+          onClick={() => void run(() => controller.keepRemote(pair), 'conflictTrashedRecovered')}
         />
       </div>
     </div>
@@ -153,23 +153,20 @@ const ConflictRow: FunctionComponent<{
   // is configured. We surface the reason when it is unavailable.
   const aiMergeEnabled = aiSettings.enabled && aiAvailability.available
 
-  const run = useCallback(
-    async (action: () => Promise<void>, successMessage: string) => {
-      setBusy(true)
-      try {
-        await action()
-        addToast({ type: ToastType.Success, message: successMessage })
-        return true
-      } catch (error) {
-        console.error(error)
-        addToast({ type: ToastType.Error, message: t('conflictResolveFailed') })
-        return false
-      } finally {
-        setBusy(false)
-      }
-    },
-    [t],
-  )
+  const run = useCallback(async (action: () => Promise<void>, successKey: keyof typeof settings) => {
+    setBusy(true)
+    try {
+      await action()
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t(`settings:${successKey}`) }))
+      return true
+    } catch (error) {
+      console.error(error)
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:conflictResolveFailed') }))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }, [])
 
   const openManualMerge = useCallback(() => {
     setMergeSource(pair)
@@ -185,12 +182,11 @@ const ConflictRow: FunctionComponent<{
     setMergeFromAi(false)
     setMergeText(`${pair.original.title}\n${result.text}`)
     if (!result.clean) {
-      addToast({
-        type: ToastType.Regular,
-        message: t('conflictOverlapping'),
-      })
+      addLocalizedToast({ type: ToastType.Regular }, () => ({
+        message: i18n.t('settings:conflictOverlapping'),
+      }))
     }
-  }, [pair, t])
+  }, [pair])
 
   const startFrom = (draft: string) => {
     setMergeSource(pair)
@@ -211,46 +207,43 @@ const ConflictRow: FunctionComponent<{
     try {
       const merged = await runAiConflictMerge(application, { localText, remoteText })
       if (merged === null) {
-        addToast({
-          type: ToastType.Error,
-          message: t('conflictAiUnusable'),
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: i18n.t('settings:conflictAiUnusable'),
+        }))
         setMergeFromAi(false)
         setMergeText(buildManualMergeStartingText(localText, remoteText))
         return
       }
       setMergeFromAi(true)
       setMergeText(merged)
-      addToast({
-        type: ToastType.Regular,
-        message: t('conflictAiProposed'),
-      })
+      addLocalizedToast({ type: ToastType.Regular }, () => ({
+        message: i18n.t('settings:conflictAiProposed'),
+      }))
     } catch (error) {
       console.error(error)
-      addToast({
-        type: ToastType.Error,
-        message: t('conflictAiFailed'),
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: i18n.t('settings:conflictAiFailed'),
+      }))
       setMergeFromAi(false)
       setMergeText(buildManualMergeStartingText(localText, remoteText))
     } finally {
       setAiMerging(false)
     }
-  }, [aiMergeEnabled, application, canMerge, localText, pair, remoteText, t])
+  }, [aiMergeEnabled, application, canMerge, localText, pair, remoteText])
 
   const saveManualMerge = useCallback(() => {
     if (mergeText === null || !mergeSource || staleDraft || !canMerge || hasUnresolvedMergeMarkers(mergeText)) {
       return
     }
     const { title, text } = splitMergedText(mergeText)
-    void run(() => controller.saveMerged(mergeSource, title, text), t('conflictMergedSaved')).then((saved) => {
+    void run(() => controller.saveMerged(mergeSource, title, text), 'conflictMergedSaved').then((saved) => {
       if (saved) {
         setMergeText(null)
         setMergeFromAi(false)
         setMergeSource(undefined)
       }
     })
-  }, [canMerge, controller, mergeSource, mergeText, run, staleDraft, t])
+  }, [canMerge, controller, mergeSource, mergeText, run, staleDraft])
 
   return (
     <div className="border-border mt-4 rounded border border-solid p-3">
@@ -296,18 +289,18 @@ const ConflictRow: FunctionComponent<{
           <Button
             disabled={busy || !canReview}
             label={t('conflictKeepCopy')}
-            onClick={() => void run(() => controller.keepLocal(pair), t('conflictKeptLocal'))}
+            onClick={() => void run(() => controller.keepLocal(pair), 'conflictKeptLocal')}
           />
         )}
         <Button
           disabled={busy || !canReview}
           label={t('conflictKeepOriginal')}
-          onClick={() => void run(() => controller.keepRemote(pair), t('conflictKeptRemote'))}
+          onClick={() => void run(() => controller.keepRemote(pair), 'conflictKeptRemote')}
         />
         <Button
           disabled={busy || !canReview}
           label={t('conflictKeepBoth')}
-          onClick={() => void run(() => controller.keepBoth(pair), t('conflictKeptBoth'))}
+          onClick={() => void run(() => controller.keepBoth(pair), 'conflictKeptBoth')}
         />
         {canMerge && <Button disabled={busy || aiMerging} label={t('conflictManualMerge')} onClick={openManualMerge} />}
         {canMerge && <Button disabled={busy || aiMerging} label={t('conflictPreviewMerge')} onClick={openAutoMerge} />}
@@ -455,6 +448,7 @@ const Conflicts: FunctionComponent<Props> = ({ application, focusCopyUuid }: Pro
             <Text>{t('conflictAutoResolveDescription')}</Text>
           </div>
           <Switch
+            aria-label={t('conflictAutoResolve')}
             checked={controller.autoResolveEnabled}
             onChange={(checked) => controller.setAutoResolveEnabled(checked)}
           />
@@ -480,6 +474,7 @@ const Conflicts: FunctionComponent<Props> = ({ application, focusCopyUuid }: Pro
             <Text>{t('conflictAiEnableDescription')}</Text>
           </div>
           <Switch
+            aria-label={t('conflictAiEnable')}
             checked={aiSettings.enabled}
             onChange={(checked) =>
               // Turning AI off also clears the fully-automatic apply opt-in.
@@ -498,6 +493,7 @@ const Conflicts: FunctionComponent<Props> = ({ application, focusCopyUuid }: Pro
             <Text>{t('conflictAiAutoApplyDescription')}</Text>
           </div>
           <Switch
+            aria-label={t('conflictAiAutoApply')}
             disabled={!aiSettings.enabled}
             checked={aiSettings.autoApply}
             onChange={(checked) => updateAiSettings({ ...aiSettings, autoApply: checked })}
@@ -587,10 +583,14 @@ const ConflictGroupSection: FunctionComponent<{
                 setConsolidatingGroup(id)
                 try {
                   await controller.consolidateIdentical(identical)
-                  addToast({ type: ToastType.Success, message: t('conflictConsolidated') })
+                  addLocalizedToast({ type: ToastType.Success }, () => ({
+                    message: i18n.t('settings:conflictConsolidated'),
+                  }))
                 } catch (error) {
                   console.error(error)
-                  addToast({ type: ToastType.Error, message: t('conflictResolveFailed') })
+                  addLocalizedToast({ type: ToastType.Error }, () => ({
+                    message: i18n.t('settings:conflictResolveFailed'),
+                  }))
                 } finally {
                   setConsolidatingGroup(undefined)
                 }

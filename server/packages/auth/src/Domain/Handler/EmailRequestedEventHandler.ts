@@ -1,5 +1,6 @@
 import { Email, SettingName, Uuid } from '@standardnotes/domain-core'
-import { DomainEventHandlerInterface, EmailRequestedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, DomainEventService, EmailRequestedEvent } from '@standardnotes/domain-events'
+import { EmailMessageIdentifier, renderBackupEncouragementEmail } from '@standardnotes/common'
 import { TimerInterface } from '@standardnotes/time'
 import { Logger } from 'winston'
 
@@ -26,6 +27,8 @@ import { EmailDeliveryNotConfirmedError } from '../Email/EmailDeliveryNotConfirm
 import { EmailBackupStateRepositoryInterface } from '../Email/EmailBackupStateRepositoryInterface'
 import { EmailAttachment, EmailDeliveryStatus, EmailSenderInterface } from '../Email/EmailSenderInterface'
 import { createEmailDeliveryId } from '../Email/EmailDeliveryId'
+import { getRecipientEmailLocale } from '../Email/GetEmailLocale'
+import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { GetSetting } from '../UseCase/GetSetting/GetSetting'
 import { SetSettingValue } from '../UseCase/SetSettingValue/SetSettingValue'
 
@@ -51,6 +54,7 @@ export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
     private emailBackupsEnabled: boolean,
     private logger: Logger,
     private emailBackupStateRepository?: EmailBackupStateRepositoryInterface,
+    private userRepository?: UserRepositoryInterface,
   ) {}
 
   async handle(event: EmailRequestedEvent): Promise<void> {
@@ -122,15 +126,30 @@ export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
       return
     }
 
-    const delivery = await this.deliver(
-      recipientOrError.getValue().value,
-      event.payload.subject,
-      event.payload.body,
-      [],
-      messageIdentifier,
-      this.deliveryIdForEvent(event, messageIdentifier),
-    )
+    const recipient = recipientOrError.getValue().value
+    const { backupEncouragementHelpUrl } = event.payload
+    const isLocalizableBackupReminder =
+      messageIdentifier === EmailMessageIdentifier.ENCOURAGE_EMAIL_BACKUPS &&
+      event.meta?.origin === DomainEventService.Scheduler &&
+      typeof backupEncouragementHelpUrl === 'string'
+    const locale =
+      isLocalizableBackupReminder && this.userRepository
+        ? await getRecipientEmailLocale(this.userRepository, this.getSetting, recipient)
+        : undefined
+    const message = locale ? renderBackupEncouragementEmail(locale, backupEncouragementHelpUrl) : event.payload
+    const deliveryId = this.deliveryIdForEvent(event, messageIdentifier)
+    const delivery = await this.deliver(recipient, message.subject, message.body, [], messageIdentifier, deliveryId)
     if (!delivery.accepted) {
+      if (isLocalizableBackupReminder && this.emailSender.acceptanceMode === 'durable-queue') {
+        // A replay can render different copy after a locale change. Keep the
+        // first accepted message under the original delivery identifier.
+        const status = await this.getDurableDeliveryStatus(deliveryId, messageIdentifier)
+        if (status === 'pending' || status === 'provider-accepted') {
+          this.logAccepted(messageIdentifier, status === 'provider-accepted')
+          return
+        }
+      }
+
       // Name the lost notification and the cause here, because every publisher
       // of EMAIL_REQUESTED catches and logs through safeErrorLogMetadata, which
       // keeps only the error type.

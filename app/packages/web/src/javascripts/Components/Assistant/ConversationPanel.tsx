@@ -9,6 +9,7 @@ import {
   type AssistantChatStorageFailure,
   type AssistantSharedChatBinding,
 } from '@/Assistant/assistantSyncedChats'
+import { formatChatStorageDiagnostic } from '@/Assistant/assistantChatStorageFailure'
 import { reportAssistantHistoryFailure, reportAssistantHistoryRecovery } from '@/Assistant/assistantHistoryDiagnostics'
 import { changedAssistantMessageIds } from '@/Assistant/assistantMessageRevisions'
 import {
@@ -28,6 +29,13 @@ import AssistantChangeDiff from './AssistantChangeDiff'
 import { useAssistantAutoScroll } from './useAssistantAutoScroll'
 import AssistantActivityGroup from './AssistantActivityGroup'
 import { AssistantActionNotAllowedError } from '@/Assistant/AssistantActionNotAllowedError'
+import {
+  AssistantChatSendError,
+  isAssistantChatErrorKey,
+  renderAssistantChatError,
+  type AssistantChatErrorKey,
+} from '@/Assistant/assistantChatFailureCopy'
+import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
 import type { AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
 import AssistantComposer from './AssistantComposer'
 import AssistantModeSelector from './AssistantModeSelector'
@@ -46,8 +54,9 @@ import { observer } from 'mobx-react-lite'
 import { ApplicationEvent, ContentType, PrefKey, SNNote, isNote } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { confirmAssistantWebRequest } from './confirmAssistantWebRequest'
-import { addToast, ToastType } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
@@ -143,11 +152,6 @@ import {
 } from '@/Assistant/assistantSharedHistory'
 import { serializeAssistantProvider } from '@/Assistant/serializedProvider'
 
-function formatChatStorageDiagnostic(failure: AssistantChatStorageFailure, copy: AssistantCopy): string {
-  const stage = failure.cause ? `${failure.stage} / ${failure.cause}` : failure.stage
-  return copy('assistantChatStorageDiagnostic', { code: failure.code, stage })
-}
-
 export type ToolEntry = {
   id: string
   /** Provider ids can repeat between responses; never use this as a UI identity. */
@@ -157,6 +161,7 @@ export type ToolEntry = {
   /** Static client-generated label restored from the redacted audit record. */
   persistedLabel?: string
   outcome?: ToolExecutionOutcome
+  describeFailure?: () => string
   authorization?: {
     decision: 'allow' | 'deny'
     source: 'policy' | 'safety-review' | 'user-once' | 'user-chat'
@@ -178,7 +183,28 @@ type UIMessage =
       streaming?: boolean
       progressTextLength?: number
     }
-  | { kind: 'error'; id: string; text: string }
+  | {
+      kind: 'error'
+      id: string
+      text: string
+      errorKey?: AssistantChatErrorKey
+      storageFailure?: AssistantChatStorageFailure
+      describeError?: () => string | undefined
+    }
+
+function localizedChatError(
+  id: string,
+  key: AssistantChatErrorKey,
+  storageFailure?: AssistantChatStorageFailure,
+): Extract<UIMessage, { kind: 'error' }> {
+  return {
+    kind: 'error',
+    id,
+    text: renderAssistantChatError(key, getAssistantCopy, storageFailure),
+    errorKey: key,
+    ...(storageFailure ? { storageFailure } : {}),
+  }
+}
 
 const hydrateAssistantHistory = (history: PersistedAssistantMessage[]): UIMessage[] =>
   history.map((message): UIMessage => {
@@ -226,7 +252,13 @@ const hydrateAssistantHistory = (history: PersistedAssistantMessage[]): UIMessag
         attachments: message.attachments,
       }
     }
-    return { kind: 'error', id: message.id, text: message.text }
+    return {
+      kind: 'error',
+      id: message.id,
+      text: message.text,
+      errorKey: message.errorKey,
+      storageFailure: message.storageFailure,
+    }
   })
 
 type ConversationPrompt = {
@@ -921,15 +953,18 @@ function ConversationPanelImpl({
         let confirmed: boolean
         try {
           confirmed = await confirmDialog({
-            title: getAssistantCopy('assistantRemoveMessageTitle'),
-            text: getAssistantCopy(
-              includesNoteChanges ? 'assistantRemoveMessageChanges' : 'assistantRemoveMessageActivity',
-            ),
-            confirmButtonText: i18n.isInitialized ? i18n.t('common:remove') : 'Remove',
+            title: () => getAssistantCopy('assistantRemoveMessageTitle'),
+            text: () =>
+              getAssistantCopy(
+                includesNoteChanges ? 'assistantRemoveMessageChanges' : 'assistantRemoveMessageActivity',
+              ),
+            confirmButtonText: () => (i18n.isInitialized ? i18n.t('common:remove') : 'Remove'),
             confirmButtonStyle: 'danger',
           })
         } catch {
-          addToast({ type: ToastType.Error, message: getAssistantCopy('assistantRemoveMessageConfirmationFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: getAssistantCopy('assistantRemoveMessageConfirmationFailed'),
+          }))
           return
         }
         if (!confirmed) {
@@ -958,17 +993,16 @@ function ConversationPanelImpl({
         try {
           await sharedChatRef.current.removeMessage(messageId)
         } catch {
-          await application.alerts.alert(getAssistantCopy('assistantRemoveMessageSyncFailed'))
+          await alertDialog({ text: () => getAssistantCopy('assistantRemoveMessageSyncFailed') })
           return
         }
       }
       setMessagesSynced((current) => current.filter((candidate) => candidate.id !== messageId))
       const persisted = await flushChatHistory()
       if (expectedDurableWrite && !persisted) {
-        addToast({
-          type: ToastType.Error,
+        addLocalizedToast({ type: ToastType.Error }, () => ({
           message: getAssistantCopy('assistantRemoveMessagePersistenceFailed'),
-        })
+        }))
       }
     },
     [application, flushChatHistory, setMessagesSynced],
@@ -1462,13 +1496,10 @@ function ConversationPanelImpl({
         } catch (error) {
           setMessagesSynced((previous) => [
             ...previous,
-            {
-              kind: 'error',
-              id: newId(),
-              text: getAssistantCopy(
-                error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorUnreadable',
-              ),
-            },
+            localizedChatError(
+              newId(),
+              error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorUnreadable',
+            ),
           ])
           restoreSubmission()
           return
@@ -1497,40 +1528,29 @@ function ConversationPanelImpl({
       const isSessionCurrent = () =>
         !controller.signal.aborted && canFinalizeSession() && (!runLeaseRef.current || runLeaseRef.current.isCurrent())
       if (!runPrincipal.valid || !isSessionCurrent()) {
-        setMessagesSynced((prev) => [
-          ...prev,
-          { kind: 'error', id: newId(), text: getAssistantCopy('assistantSendAccountUnverified') },
-        ])
+        setMessagesSynced((prev) => [...prev, localizedChatError(newId(), 'assistantSendAccountUnverified')])
         restoreSubmission()
         return
       }
       const assistantSettingsScope = getAssistantAccountScope(application)
       if (!assistantSettingsScope) {
-        setMessagesSynced((prev) => [
-          ...prev,
-          { kind: 'error', id: newId(), text: getAssistantCopy('assistantSendAccountSettingsUnavailable') },
-        ])
+        setMessagesSynced((prev) => [...prev, localizedChatError(newId(), 'assistantSendAccountSettingsUnavailable')])
         restoreSubmission()
         return
       }
       const runPersona = getPersona(assistantSettingsScope)
       const runSampling = loadSamplingSettings(assistantSettingsScope)
-      const availability = getSelectionAIAvailability(application)
+      const availability = getSelectionAIAvailability(application, (key) => `settings:${key}`)
       if (!availability.available) {
-        setMessagesSynced((prev) => [
-          ...prev,
-          { kind: 'error', id: newId(), text: availability.reason || getAssistantCopy('assistantNotConfigured') },
-        ])
+        const key = isAssistantChatErrorKey(availability.reason) ? availability.reason : 'assistantNotConfigured'
+        setMessagesSynced((prev) => [...prev, localizedChatError(newId(), key)])
         restoreSubmission()
         return
       }
 
       const currentAccountScope = application.sessions.getUser()?.uuid ?? `anonymous:${application.identifier}`
       if (request.directive && request.directive.accountScope !== currentAccountScope) {
-        setMessagesSynced((prev) => [
-          ...prev,
-          { kind: 'error', id: newId(), text: getAssistantCopy('assistantSendEditorRequestExpired') },
-        ])
+        setMessagesSynced((prev) => [...prev, localizedChatError(newId(), 'assistantSendEditorRequestExpired')])
         return
       }
 
@@ -1543,14 +1563,7 @@ function ConversationPanelImpl({
         : (request.context ?? contextSelectionRef.current)
       const resolvedNoteUuids = new Set(resolveContextNoteUuids(application, activeContextSelection))
       if (request.directive?.noteUuid && !resolvedNoteUuids.has(request.directive.noteUuid)) {
-        setMessagesSynced((prev) => [
-          ...prev,
-          {
-            kind: 'error',
-            id: newId(),
-            text: getAssistantCopy('assistantSendSourceNoteUnavailable'),
-          },
-        ])
+        setMessagesSynced((prev) => [...prev, localizedChatError(newId(), 'assistantSendSourceNoteUnavailable')])
         return
       }
       abortRef.current = controller
@@ -1572,7 +1585,7 @@ function ConversationPanelImpl({
       let prepared = false
       try {
         if (!(await flushComposer())) {
-          throw new Error(getAssistantCopy('assistantSendDraftSyncFailed'))
+          throw new AssistantChatSendError('assistantSendDraftSyncFailed')
         }
         try {
           if (!shared) {
@@ -1584,14 +1597,7 @@ function ConversationPanelImpl({
           if (!isSessionCurrent() || controller.signal.aborted) {
             return
           }
-          setMessagesSynced((prev) => [
-            ...prev,
-            {
-              kind: 'error',
-              id: newId(),
-              text: getAssistantCopy('assistantSendNoteFlushFailed'),
-            },
-          ])
+          setMessagesSynced((prev) => [...prev, localizedChatError(newId(), 'assistantSendNoteFlushFailed')])
           return
         }
         if (!isSessionCurrent() || controller.signal.aborted) {
@@ -1620,7 +1626,7 @@ function ConversationPanelImpl({
         if (shared) {
           try {
             if (!shared.ready) {
-              throw new Error(getAssistantCopy('assistantSendHistoryLoading'))
+              throw new AssistantChatSendError('assistantSendHistoryLoading')
             }
             const guard = await acquireAssistantChatRun(application, tabId, controller)
             runLeaseRef.current = {
@@ -1636,7 +1642,7 @@ function ConversationPanelImpl({
               return
             }
             if (shared.history && !canonical) {
-              throw new Error(getAssistantCopy('assistantSendChatDeleted'))
+              throw new AssistantChatSendError('assistantSendChatDeleted')
             }
             for (const noteUuid of resolvedNoteUuids) {
               await flushAssistantNoteEditors(application, noteUuid)
@@ -1647,7 +1653,7 @@ function ConversationPanelImpl({
               freshScope.size !== resolvedNoteUuids.size ||
               [...freshScope].some((uuid) => !resolvedNoteUuids.has(uuid))
             ) {
-              throw new Error(getAssistantCopy('assistantSendContextChanged'))
+              throw new AssistantChatSendError('assistantSendContextChanged')
             }
             expectedNoteSnapshots.clear()
             for (const noteUuid of freshScope) {
@@ -1675,11 +1681,10 @@ function ConversationPanelImpl({
             if (isSessionCurrent() && !controller.signal.aborted) {
               setMessagesSynced((previous) => [
                 ...previous,
-                {
-                  kind: 'error',
-                  id: newId(),
-                  text: error instanceof Error ? error.message : getAssistantCopy('assistantSendReserveFailed'),
-                },
+                localizedChatError(
+                  newId(),
+                  error instanceof AssistantChatSendError ? error.key : 'assistantSendReserveFailed',
+                ),
               ])
             }
             return
@@ -1690,11 +1695,10 @@ function ConversationPanelImpl({
         if (isSessionCurrent() && !controller.signal.aborted) {
           setMessagesSynced((previous) => [
             ...previous,
-            {
-              kind: 'error',
-              id: newId(),
-              text: error instanceof Error ? error.message : getAssistantCopy('assistantSendPrepareFailed'),
-            },
+            localizedChatError(
+              newId(),
+              error instanceof AssistantChatSendError ? error.key : 'assistantSendPrepareFailed',
+            ),
           ])
         }
         return
@@ -1766,21 +1770,14 @@ function ConversationPanelImpl({
       ) {
         if (!initiallyPersisted && isSessionCurrent() && !controller.signal.aborted) {
           restoreSubmission([pendingUserMessage.id, assistantId])
-          const failure = historyFailureDetailRef.current
-          const detail = failure ? assistantChatStorageMessage(failure.code) : getAssistantCopy('assistantRetryStorage')
-          const summary = getAssistantCopy('assistantSendHistoryWriteFailed', { detail })
-          const text = failure ? `${summary} ${formatChatStorageDiagnostic(failure, getAssistantCopy)}` : summary
+          const error = localizedChatError(newId(), 'assistantSendHistoryWriteFailed', historyFailureDetailRef.current)
           setMessagesSynced((current) => [
             ...current.map((message) => {
               return message.id === assistantId && message.kind === 'assistant'
                 ? { ...message, streaming: false }
                 : message
             }),
-            {
-              kind: 'error',
-              id: newId(),
-              text,
-            },
+            error,
           ])
         }
         await runLeaseRef.current?.release()
@@ -1902,7 +1899,7 @@ function ConversationPanelImpl({
           signal: controller.signal,
         })
         if (sub.errorCode === 'ACTION_NOT_ALLOWED') {
-          throw new AssistantActionNotAllowedError(sub.finalText)
+          throw new AssistantActionNotAllowedError(sub.finalText, sub.describeError)
         }
         return sub.finalText || '(sub-agent finished with no summary)'
       }
@@ -2141,7 +2138,7 @@ function ConversationPanelImpl({
                 message.tools.push({ id: activityId, providerCallId: call.id, name: call.name, args: call.args })
               })
             },
-            onToolResult: (callId, _toolResult, outcome) => {
+            onToolResult: (callId, _toolResult, outcome, describeFailure) => {
               presenceTools.delete(callId)
               if (presenceNoteUuid && isSessionCurrent() && !controller.signal.aborted) {
                 assistantPresence?.update(presenceNoteUuid, 'working')
@@ -2159,7 +2156,7 @@ function ConversationPanelImpl({
                     return {
                       ...message,
                       tools: message.tools.map((tool) => {
-                        return tool.id === activityId ? { ...tool, outcome } : tool
+                        return tool.id === activityId ? { ...tool, outcome, describeFailure } : tool
                       }),
                     }
                   }),
@@ -2235,7 +2232,9 @@ function ConversationPanelImpl({
           }
           setMessagesSynced((prev) => [
             ...prev,
-            { kind: 'error', id: newId(), text: result.finalText || getAssistantCopy('assistantSendRunFailed') },
+            result.errorKey || !result.finalText
+              ? localizedChatError(newId(), result.errorKey ?? 'assistantSendRunFailed')
+              : { kind: 'error', id: newId(), text: result.finalText, describeError: result.describeError },
           ])
         }
       } catch (error) {
@@ -2248,7 +2247,17 @@ function ConversationPanelImpl({
             }
             setMessagesSynced((prev) => [
               ...prev,
-              { kind: 'error', id: newId(), text: error instanceof Error ? error.message : String(error) },
+              error instanceof AssistantCompletionError
+                ? {
+                    kind: 'error',
+                    id: newId(),
+                    text: error.describe() ?? getAssistantCopy('assistantSendRunFailed'),
+                    describeError: () => error.describe() ?? getAssistantCopy('assistantSendRunFailed'),
+                  }
+                : localizedChatError(
+                    newId(),
+                    error instanceof AssistantChatSendError ? error.key : 'assistantSendRunFailed',
+                  ),
             ])
           }
         }
@@ -2440,7 +2449,6 @@ function ConversationPanelImpl({
   let researchWebStatus: string | undefined
   if (researchProgress?.kind === 'researching-web') {
     const locale = i18n.resolvedLanguage
-    const number = new Intl.NumberFormat(locale)
     const duration = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'short' })
     const phase =
       researchProgress.phase === 'searching'
@@ -2451,8 +2459,8 @@ function ConversationPanelImpl({
     researchWebStatus = [
       copy('assistantResearchSourceProgress', {
         phase: copy(phase),
-        sources: number.format(researchProgress.sourceCount),
-        limit: number.format(researchProgress.maxSources),
+        sources: researchProgress.sourceCount,
+        limit: researchProgress.maxSources,
       }),
       duration.format(Math.floor(researchProgress.elapsedMs / 60_000)),
     ].join(' · ')
@@ -2839,14 +2847,17 @@ export const MessageBubble = memo(function MessageBubble({
   }
 
   if (message.kind === 'error') {
+    const text = message.errorKey
+      ? renderAssistantChatError(message.errorKey, copy, message.storageFailure)
+      : (message.describeError?.() ?? message.text)
     return (
-      <AssistantMessageActions message={message} onRemoveMessage={onRemoveMessage}>
+      <AssistantMessageActions message={{ ...message, text }} onRemoveMessage={onRemoveMessage}>
         {(messageTextRef) => (
           <div
             ref={messageTextRef}
             className="border-danger bg-default text-danger rounded-lg border px-2.5 py-1.5 text-sm leading-5"
           >
-            {message.text}
+            {text}
           </div>
         )}
       </AssistantMessageActions>
@@ -2954,6 +2965,9 @@ export const ToolActivity = memo(function ToolActivity({
         </span>
       </summary>
       {!tool.persistedLabel && detail && <div className="text-passive-0 mt-1 whitespace-pre-wrap">{detail}</div>}
+      {tool.describeFailure && (
+        <div className="text-danger mt-1 whitespace-pre-wrap">{tool.describeFailure().slice(0, 1000)}</div>
+      )}
       {authorization && <div className="text-passive-1 mt-1">{authorization}</div>}
       {tool.noteChange && tool.outcome === 'succeeded' && (
         <div className="border-border mt-2 border-t pt-2">
@@ -3014,6 +3028,8 @@ const InlineAssistantConfirmation = ({
 }) => {
   const copy = useAssistantCopy()
   const confirmation = describeAssistantToolConfirmation(request, copy)
+  const allowAll = copy('assistantAllowAll')
+  const denyAll = copy('assistantDenyAll')
   return (
     <section
       className="border-warning bg-warning-faded max-w-[85%] self-start rounded border p-3 text-sm"
@@ -3039,18 +3055,16 @@ const InlineAssistantConfirmation = ({
       )}
       <p className="text-passive-0 mt-3 text-xs">
         {irreversible
-          ? copy('assistantIrreversible')
+          ? copy('assistantIrreversible', { denyAll })
           : canAllowAll
-            ? copy('assistantSafetyReviewedModeHelp')
-            : copy('assistantExplicitDecisionHelp')}
+            ? copy('assistantSafetyReviewedModeHelp', { allowAll, denyAll })
+            : copy('assistantExplicitDecisionHelp', { denyAll })}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button primary small label={copy('assistantAllowOnce')} onClick={() => onResolve(true)} />
-        {canAllowAll && (
-          <Button primary small label={copy('assistantAllowAll')} onClick={() => onResolve(true, true)} />
-        )}
+        {canAllowAll && <Button primary small label={allowAll} onClick={() => onResolve(true, true)} />}
         <Button small label={copy('assistantDenyOnce')} onClick={() => onResolve(false)} />
-        <Button small colorStyle="danger" label={copy('assistantDenyAll')} onClick={() => onResolve(false, true)} />
+        <Button small colorStyle="danger" label={denyAll} onClick={() => onResolve(false, true)} />
       </div>
     </section>
   )

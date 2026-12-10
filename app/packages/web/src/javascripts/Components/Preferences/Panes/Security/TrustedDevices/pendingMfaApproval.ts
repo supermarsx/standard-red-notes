@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import type { SessionDeviceDetails } from '@standardnotes/responses'
 
 /**
  * Standard Red Notes: push-MFA approvals (approving side).
@@ -62,13 +63,8 @@ export type PendingMfaApproval = {
  * tokens in their UA (Edge ships "Chrome", Chrome ships "Safari"), so the more
  * specific brand must be matched first.
  */
-export const describeRequestingDevice = (userAgent: string, t: TFunction<'settings'>): string => {
-  const ua = (userAgent ?? '').trim()
-  if (ua.length === 0) {
-    return t('sessionUnknownDevice')
-  }
-
-  let browser = t('signInApprovalUnknownBrowser')
+export const requestingDeviceDetails = (ua: string): SessionDeviceDetails => {
+  let browser: string | undefined
   if (/Firefox\//.test(ua)) {
     browser = 'Firefox'
   } else if (/Edg\//.test(ua)) {
@@ -81,7 +77,7 @@ export const describeRequestingDevice = (userAgent: string, t: TFunction<'settin
     browser = 'Safari'
   }
 
-  let os = ''
+  let os: string | undefined
   if (/Windows/.test(ua)) {
     os = 'Windows'
   } else if (/iPhone|iPad|iPod/.test(ua)) {
@@ -95,7 +91,17 @@ export const describeRequestingDevice = (userAgent: string, t: TFunction<'settin
     os = 'Linux'
   }
 
+  return { client: browser, os }
+}
+
+export const describeDeviceDetails = ({ client, os }: SessionDeviceDetails, t: TFunction<'settings'>): string => {
+  const browser = client || t('signInApprovalUnknownBrowser')
   return os ? t('signInApprovalBrowserOnOs', { browser, os }) : browser
+}
+
+export const describeRequestingDevice = (userAgent: string, t: TFunction<'settings'>): string => {
+  const ua = (userAgent ?? '').trim()
+  return ua ? describeDeviceDetails(requestingDeviceDetails(ua), t) : t('sessionUnknownDevice')
 }
 
 export const formatApprovalTimestamp = (value: number, t: TFunction<'settings'>, locale?: string): string => {

@@ -1,5 +1,5 @@
 import { parseFileName, createZippableFileName, sanitizeFileName } from '@standardnotes/utils'
-import { createBackupFileName } from './BackupFileName'
+import { createBackupFileName, type BackupEntryNames } from './BackupFileName'
 import {
   BackupFile,
   BackupFileDecryptedContextualPayload,
@@ -28,7 +28,11 @@ export class ArchiveManager {
     return (await import('@zip.js/zip.js')).getMimeType(ext)
   }
 
-  public async downloadBackup(encrypted: boolean, getFileName?: () => string): Promise<void> {
+  public async downloadBackup(
+    encrypted: boolean,
+    getFileName?: () => string,
+    getEntryNames?: () => BackupEntryNames,
+  ): Promise<void> {
     const result = encrypted
       ? await this.application.createEncryptedBackupFile.execute()
       : await this.application.createDecryptedBackupFile.execute()
@@ -49,7 +53,7 @@ export class ArchiveManager {
         getFileName?.() ?? `Standard Notes Encrypted Backup and Import File - ${this.formattedDateForExports()}.txt`,
       )
     } else {
-      const zippedDecryptedItemsBlob = await this.getZippedDecryptedItemsBlob(data)
+      const zippedDecryptedItemsBlob = await this.getZippedDecryptedItemsBlob(data, getEntryNames?.())
       this.downloadData(
         zippedDecryptedItemsBlob,
         getFileName?.() ?? `Standard Notes Backup - ${this.formattedDateForExports()}.zip`,
@@ -67,7 +71,7 @@ export class ArchiveManager {
     return string
   }
 
-  async getZippedDecryptedItemsBlob(data: BackupFile) {
+  async getZippedDecryptedItemsBlob(data: BackupFile, entryNames?: BackupEntryNames) {
     const zip = await import('@zip.js/zip.js')
     const zipWriter = new zip.ZipWriter<Blob>(new zip.BlobWriter('application/zip'))
     const items = data.items
@@ -76,7 +80,7 @@ export class ArchiveManager {
       type: 'text/plain',
     })
 
-    const fileName = createZippableFileName('Standard Notes Backup and Import File')
+    const fileName = createZippableFileName(entryNames?.importFileTitle || 'Standard Notes Backup and Import File')
     await zipWriter.add(fileName, new zip.BlobReader(blob))
 
     // Track the FINAL (sanitized) zip entry paths we've used so two items that
@@ -106,7 +110,7 @@ export class ArchiveManager {
       // so a folder of backups is browsable. A short uuid suffix is added only when
       // needed so two items sharing a title (and second) never overwrite each other.
       const timestamp = item.created_at instanceof Date ? item.created_at : new Date(item.created_at)
-      const baseEntryName = createBackupFileName(name, timestamp, 'txt')
+      const baseEntryName = createBackupFileName(name, timestamp, 'txt', entryNames)
       const { name: baseEntryStem, ext: baseEntryExt } = parseFileName(baseEntryName)
       const folder = `Items/${sanitizeFileName(item.content_type)}/`
 
@@ -189,8 +193,8 @@ export class ArchiveManager {
     this.downloadData(new Blob([JSON.stringify(item.payload.ejected())]), `${item.uuid}.txt`)
   }
 
-  downloadEncryptedItems(items: EncryptedItemInterface[]) {
+  downloadEncryptedItems(items: EncryptedItemInterface[], fileName = 'errored-items.txt') {
     const data = JSON.stringify(items.map((i) => i.payload.ejected()))
-    this.downloadData(new Blob([data]), 'errored-items.txt')
+    this.downloadData(new Blob([data]), fileName)
   }
 }

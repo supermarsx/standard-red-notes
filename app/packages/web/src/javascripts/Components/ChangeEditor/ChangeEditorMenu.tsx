@@ -1,3 +1,4 @@
+import { confirmEditorFormatChange, warnEditorChangeLocked } from './editorChangeDialogs'
 import {
   BaseEditorIdentifier,
   CalendarEditorIdentifier,
@@ -15,6 +16,7 @@ import {
 import {
   getNoteTypePickerMetadata,
   getStructuredNotePickerLabel,
+  readNoteTypePickerCopy,
   useNoteTypePickerCopy,
 } from '@/Utils/noteTypePickerCopy'
 import { useEditorBehavior } from '@/View/editorBehavior'
@@ -22,6 +24,7 @@ import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import {
   UIFeature,
@@ -54,12 +57,8 @@ import {
   createEmptyCanvasDocument,
 } from '../NoteView/CanvasEditor/CanvasDocument'
 import { parseBaseDocument, serializeBaseDocument, createEmptyBaseDocument } from '../NoteView/BaseEditor/BaseDocument'
-import {
-  parseSandboxDocument,
-  serializeSandboxDocument,
-  createJsSandboxStarter,
-  createWebSandboxStarter,
-} from '../NoteView/SandboxEditor/SandboxDocument'
+import { parseSandboxDocument, serializeSandboxDocument } from '../NoteView/SandboxEditor/SandboxDocument'
+import { initializeSandboxNoteText } from '../NoteView/SandboxEditor/initializeSandboxNoteText'
 import {
   parseCalendarDocument,
   serializeCalendarDocument,
@@ -196,24 +195,21 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     [application],
   )
 
-  const confirmReplacement = useCallback(
-    (identifier: StructuredNoteEditorIdentifier) => {
-      const type = getStructuredNotePickerLabel(identifier, copy)
-      return application.alerts.confirm(
-        copy('noteTypePickerReplaceWarning'),
-        copy('noteTypePickerSwitchTitle', { type }),
-        copy('noteTypePickerSwitchAction', { type }),
-      )
-    },
-    [application.alerts, copy],
-  )
+  const confirmReplacement = useCallback((identifier: StructuredNoteEditorIdentifier) => {
+    const getType = () => getStructuredNotePickerLabel(identifier, readNoteTypePickerCopy)
+    return confirmDialog({
+      text: () => readNoteTypePickerCopy('noteTypePickerReplaceWarning'),
+      title: () => readNoteTypePickerCopy('noteTypePickerSwitchTitle', { type: getType() }),
+      confirmButtonText: () => readNoteTypePickerCopy('noteTypePickerSwitchAction', { type: getType() }),
+    })
+  }, [])
 
   const selectCanvas = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+      warnEditorChangeLocked().catch(console.error)
       return
     }
 
@@ -242,14 +238,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement])
+  }, [application, note, closeMenu, confirmReplacement])
 
   const selectBase = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+      warnEditorChangeLocked().catch(console.error)
       return
     }
 
@@ -278,7 +274,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement])
+  }, [application, note, closeMenu, confirmReplacement])
 
   const selectSandbox = useCallback(
     async (identifier: typeof JsSandboxEditorIdentifier | typeof WebSandboxEditorIdentifier) => {
@@ -286,7 +282,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
         return
       }
       if (note.locked) {
-        application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+        warnEditorChangeLocked().catch(console.error)
         return
       }
 
@@ -307,9 +303,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
         noteMutator.noteType = NoteType.Unknown
         noteMutator.editorIdentifier = identifier
         if (!recovered || note.text.length === 0) {
-          const starter =
-            identifier === JsSandboxEditorIdentifier ? createJsSandboxStarter() : createWebSandboxStarter()
-          noteMutator.text = serializeSandboxDocument(starter)
+          noteMutator.text = initializeSandboxNoteText(identifier === JsSandboxEditorIdentifier ? 'js' : 'web')
         } else {
           noteMutator.text = serializeSandboxDocument(parseSandboxDocument(note.text).document)
         }
@@ -318,7 +312,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       setCurrentFeature(undefined)
       closeMenu()
     },
-    [application, note, closeMenu, copy, confirmReplacement],
+    [application, note, closeMenu, confirmReplacement],
   )
 
   const selectCalendar = useCallback(async () => {
@@ -326,7 +320,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       return
     }
     if (note.locked) {
-      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+      warnEditorChangeLocked().catch(console.error)
       return
     }
 
@@ -355,14 +349,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement])
+  }, [application, note, closeMenu, confirmReplacement])
 
   const selectKanban = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+      warnEditorChangeLocked().catch(console.error)
       return
     }
 
@@ -397,14 +391,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement, t])
+  }, [application, note, closeMenu, confirmReplacement, t])
 
   const selectTimeline = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+      warnEditorChangeLocked().catch(console.error)
       return
     }
 
@@ -433,14 +427,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement])
+  }, [application, note, closeMenu, confirmReplacement])
 
   const selectFlashcards = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+      warnEditorChangeLocked().catch(console.error)
       return
     }
 
@@ -471,14 +465,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement, t])
+  }, [application, note, closeMenu, confirmReplacement, t])
 
   const selectMap = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+      warnEditorChangeLocked().catch(console.error)
       return
     }
 
@@ -507,7 +501,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement])
+  }, [application, note, closeMenu, confirmReplacement])
 
   const handleConversionCompletion = useCallback(
     (item?: EditorMenuItem) => {
@@ -546,7 +540,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       }
 
       if (note.locked) {
-        application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
+        warnEditorChangeLocked().catch(console.error)
         return
       }
 
@@ -580,11 +574,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
         )
 
         if (changeRequiresAlert) {
-          shouldMakeSelection = await application.alerts.confirm(
-            copy('noteTypePickerFormatWarning'),
-            copy('noteTypePickerConfirmTitle'),
-            copy('noteTypePickerConfirmAction'),
-          )
+          shouldMakeSelection = await confirmEditorFormatChange()
         }
       }
 
@@ -603,7 +593,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       closeMenu,
       onSelect,
       premiumModal,
-      application.alerts,
       application.componentManager,
       setDisableClickOutside,
       handleConversionCompletion,

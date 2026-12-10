@@ -4,7 +4,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
 import { SNNote } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebApplication } from '@/Application/WebApplication'
 import { FilesController } from '@/Controllers/FilesController'
 import i18n from '@/Internationalization/i18n'
@@ -148,7 +149,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
             language: langLabel,
           }).then((result) => {
             if (result.attached) {
-              addToast({ type: ToastType.Success, message: i18n.t('notes:narrationSaved') })
+              addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('notes:narrationSaved') }))
             }
           })
         },
@@ -217,11 +218,9 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
       // Fall back to the browser's selection-based clipboard path.
     }
     copied = copied || fallbackCopyTextToClipboard(text)
-    addToast(
-      copied
-        ? { type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') }
-        : { type: ToastType.Error, message: i18n.t('settings:copyToClipboardFailed') },
-    )
+    addLocalizedToast({ type: copied ? ToastType.Success : ToastType.Error }, () => ({
+      message: i18n.t(copied ? 'sharing:copiedToClipboard' : 'settings:copyToClipboardFailed'),
+    }))
   }, [narration, rawText])
 
   const isPlaying = ttsState === 'playing' || ttsState === 'loading'
@@ -409,7 +408,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
           <p className="text-passive-0 text-xs">{ttsModeLabel}</p>
           {ttsError && (
             <p className="text-danger text-xs" role="status">
-              {t(ttsError.key)} {ttsError.detail && <bdi>{ttsError.detail}</bdi>}
+              {t(ttsError.key)} {ttsError.providerError && <bdi>{ttsError.providerError.describe()}</bdi>}
             </p>
           )}
 

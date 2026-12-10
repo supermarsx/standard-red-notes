@@ -44,16 +44,19 @@ const QuickSettingsButton = ({ application, isMobileNavigation = false }: Props)
 
   return (
     <>
-      <StyledTooltip label={t('openQuickSettings')}>
+      <StyledTooltip label={t('openQuickSettings')} localizeLabel={false}>
         {isMobileNavigation ? (
           <RoundIconButton
-            className="bg-default ml-2.5"
+            className="bg-default ms-2.5"
             onClick={toggleMenu}
             label={t('openQuickSettings')}
             icon="themes"
           />
         ) : (
           <button
+            type="button"
+            aria-label={t('openQuickSettings')}
+            aria-expanded={isOpen}
             onClick={toggleMenu}
             className="flex h-full w-8 cursor-pointer items-center justify-center"
             ref={buttonRef}

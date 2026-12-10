@@ -281,8 +281,8 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
               <li key={heading.nodeKey}>
                 <button
                   data-outline-heading="true"
-                  className="text-text hover:bg-contrast flex w-full items-center truncate py-1 pr-2 text-left text-sm"
-                  style={{ paddingLeft: (heading.level - 1) * 12 + 8 }}
+                  className="text-text hover:bg-contrast flex w-full items-center truncate py-1 pe-2 text-start text-sm"
+                  style={{ paddingInlineStart: (heading.level - 1) * 12 + 8 }}
                   onClick={() => jumpToHeading(heading.nodeKey)}
                   title={heading.text}
                 >
@@ -306,7 +306,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
                     <button
                       data-outline-bookmark="true"
                       className={classNames(
-                        'text-text hover:bg-contrast flex w-full items-center gap-2 py-1 pr-2 pl-2 text-left text-sm',
+                        'text-text hover:bg-contrast flex w-full items-center gap-2 px-2 py-1 text-start text-sm',
                       )}
                       onClick={() => jumpToBookmark(bookmark.nodeKey, bookmark.bookmarkId)}
                       title={meta?.label ?? t('viewBookmarkDefaultName', { defaultValue: 'Bookmark' })}

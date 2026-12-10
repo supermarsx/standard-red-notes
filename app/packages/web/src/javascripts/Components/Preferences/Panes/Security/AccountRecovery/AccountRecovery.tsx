@@ -1,3 +1,4 @@
+import { confirmDialog } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
@@ -78,13 +79,15 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
       recoveryToast(ToastType.Error, 'accountRecoveryPasswordRequired')
       return
     }
-    const confirmed = await application.alerts.confirm(
-      i18n.t('settings:accountRecoveryDeleteWarning'),
-      i18n.t(
-        status === 'legacy' ? 'settings:accountRecoveryDeleteLegacyTitle' : 'settings:accountRecoveryDisableTitle',
-      ),
-      i18n.t(status === 'legacy' ? 'settings:accountRecoveryDeleteLegacy' : 'settings:accountRecoveryDisable'),
-    )
+    const confirmed = await confirmDialog({
+      text: () => i18n.t('settings:accountRecoveryDeleteWarning'),
+      title: () =>
+        i18n.t(
+          status === 'legacy' ? 'settings:accountRecoveryDeleteLegacyTitle' : 'settings:accountRecoveryDisableTitle',
+        ),
+      confirmButtonText: () =>
+        i18n.t(status === 'legacy' ? 'settings:accountRecoveryDeleteLegacy' : 'settings:accountRecoveryDisable'),
+    })
     if (!confirmed) {
       return
     }

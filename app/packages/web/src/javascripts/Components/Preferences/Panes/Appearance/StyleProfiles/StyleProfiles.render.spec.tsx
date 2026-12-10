@@ -34,7 +34,7 @@
  * assertions fail if a trigger is not wired to open it (the false-green guard:
  * dropping any trigger's onClick leaves the sentinel absent → RED).
  */
-import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
+import { initializeI18n, changeLanguage, localizeAlertActions } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { TypographyProfile } from '@standardnotes/models'
@@ -44,15 +44,13 @@ import type { TypographyProfile } from '@standardnotes/models'
 const mockProfiles: TypographyProfile[] = [
   { id: 'default-profile', name: 'Default', isDefault: true, schemaVersion: 1, blocks: {} },
   { id: 'reading', name: 'Reading', isDefault: false, schemaVersion: 1, blocks: {} },
-  { id: 'compact', name: 'Compact', isDefault: false, schemaVersion: 1, blocks: {} },
+  { id: 'compact', name: '<Compact> & focused', isDefault: false, schemaVersion: 1, blocks: {} },
 ]
+const mockSetPreference = jest.fn()
 
-// useApplication: the mount touches none of these on first render; the stub just
-// keeps the component from throwing (setPreference / downloadData fire only on
-// user actions, which this render guard does not exercise).
 jest.mock('@/Components/ApplicationProvider', () => ({
   useApplication: () => ({
-    setPreference: jest.fn(),
+    setPreference: mockSetPreference,
     getPreference: jest.fn(),
     addEventObserver: () => () => undefined,
     archiveService: { downloadData: () => undefined },
@@ -73,12 +71,7 @@ jest.mock('@/Components/SuperEditor/Plugins/ToolbarPlugin/TypographyStyleEditorM
   default: () => createElement('div', null, 'EDIT_STYLES_MODAL_SENTINEL'),
 }))
 
-// Dialogs and the file picker are only invoked by user actions; no-op them so
-// importing them can't drag heavy browser deps into the mount.
-jest.mock('@standardnotes/ui-services', () => ({
-  confirmDialog: jest.fn().mockResolvedValue(true),
-  alertDialog: jest.fn().mockResolvedValue(undefined),
-}))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 jest.mock('@standardnotes/filepicker', () => ({
   ClassicFileReader: { selectFiles: jest.fn().mockResolvedValue([]) },
@@ -107,6 +100,7 @@ let root: Root
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -114,6 +108,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
   act(() => {
     root.unmount()
   })
@@ -128,6 +123,26 @@ const render = async () => {
 
 const buttonsWithText = (text: string) =>
   Array.from(container.querySelectorAll('button')).filter((b) => (b.textContent ?? '').trim() === text)
+
+it.each([
+  ['Set default', 'Usar «<Compact> & focused» como perfil tipográfico predefinido', 'Definir como predefinido'],
+  ['Delete', 'Eliminar definitivamente o perfil tipográfico «<Compact> & focused»?', 'Eliminar'],
+])('updates the %s confirmation while keeping the profile name literal', async (action, message, confirmLabel) => {
+  await render()
+  const row = buttonsWithText('Delete')[2].parentElement!
+  const trigger = [...row.querySelectorAll('button')].find((button) => button.textContent?.trim() === action)!
+  await act(() => trigger.click())
+  const dialog = document.querySelector('.sk-modal')!
+  const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+  expect(dialog.textContent).toContain('<Compact> & focused')
+  await act(() => changeLanguage('pt-PT'))
+  expect(document.querySelector('.sk-modal')).toBe(dialog)
+  expect(dialog.textContent).toContain(message)
+  expect(dialog.querySelector('#button-1')?.textContent?.trim()).toBe(confirmLabel)
+  expect(document.activeElement).toBe(cancel)
+  await act(() => cancel.click())
+  expect(mockSetPreference).not.toHaveBeenCalled()
+})
 
 describe('StyleProfiles action buttons wrap instead of overflowing', () => {
   it('renders one row per profile, each with all six action buttons', async () => {

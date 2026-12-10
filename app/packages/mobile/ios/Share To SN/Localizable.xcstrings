@@ -1,0 +1,90 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "share.alert.ok": {
+      "comment": "Dismisses a share extension alert.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"حسنًا"}},
+        "de": {"stringUnit":{"state":"translated","value":"OK"}},
+        "en": {"stringUnit":{"state":"translated","value":"OK"}},
+        "es": {"stringUnit":{"state":"translated","value":"Aceptar"}},
+        "fr": {"stringUnit":{"state":"translated","value":"OK"}},
+        "it": {"stringUnit":{"state":"translated","value":"OK"}},
+        "ja": {"stringUnit":{"state":"translated","value":"OK"}},
+        "ko": {"stringUnit":{"state":"translated","value":"확인"}},
+        "nl": {"stringUnit":{"state":"translated","value":"OK"}},
+        "pl": {"stringUnit":{"state":"translated","value":"OK"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"OK"}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"OK"}},
+        "ru": {"stringUnit":{"state":"translated","value":"ОК"}},
+        "tr": {"stringUnit":{"state":"translated","value":"Tamam"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Гаразд"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"确定"}}
+      }
+    },
+    "share.error.loading": {
+      "comment": "Message when an attachment failed to load.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"تعذّر تحميل المحتوى المشترك."}},
+        "de": {"stringUnit":{"state":"translated","value":"Die geteilten Inhalte konnten nicht geladen werden."}},
+        "en": {"stringUnit":{"state":"translated","value":"The shared content could not be loaded."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se pudo cargar el contenido compartido."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Le contenu partagé n’a pas pu être chargé."}},
+        "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile caricare il contenuto condiviso."}},
+        "ja": {"stringUnit":{"state":"translated","value":"共有されたコンテンツを読み込めませんでした。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"공유한 콘텐츠를 불러올 수 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De gedeelde inhoud kon niet worden geladen."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie udało się wczytać udostępnionej zawartości."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível carregar o conteúdo compartilhado."}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Não foi possível carregar o conteúdo partilhado."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Не удалось загрузить содержимое для отправки."}},
+        "tr": {"stringUnit":{"state":"translated","value":"Paylaşılan içerik yüklenemedi."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Не вдалося завантажити вміст, яким ви поділилися."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法载入共享内容。"}}
+      }
+    },
+    "share.error.title": {
+      "comment": "Title of the share extension error.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"تعذّرت المشاركة"}},
+        "de": {"stringUnit":{"state":"translated","value":"Teilen nicht möglich"}},
+        "en": {"stringUnit":{"state":"translated","value":"Unable to share"}},
+        "es": {"stringUnit":{"state":"translated","value":"No se pudo compartir"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Impossible de partager"}},
+        "it": {"stringUnit":{"state":"translated","value":"Impossibile condividere"}},
+        "ja": {"stringUnit":{"state":"translated","value":"共有できません"}},
+        "ko": {"stringUnit":{"state":"translated","value":"공유할 수 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Kan niet delen"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie udało się udostępnić"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível compartilhar"}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Não foi possível partilhar"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Не удалось поделиться"}},
+        "tr": {"stringUnit":{"state":"translated","value":"Paylaşılamadı"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Не вдалося поширити"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法分享"}}
+      }
+    },
+    "share.log.title": {
+      "comment": "Title of the share extension log dialog.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"السجل"}},
+        "de": {"stringUnit":{"state":"translated","value":"Protokoll"}},
+        "en": {"stringUnit":{"state":"translated","value":"Log"}},
+        "es": {"stringUnit":{"state":"translated","value":"Registro"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Journal"}},
+        "it": {"stringUnit":{"state":"translated","value":"Registro"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ログ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"로그"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Logboek"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dziennik"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Registro"}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Registo"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Журнал"}},
+        "tr": {"stringUnit":{"state":"translated","value":"Günlük"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Журнал"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"日志"}}
+      }
+    }
+  },
+  "version": "1.0"
+}

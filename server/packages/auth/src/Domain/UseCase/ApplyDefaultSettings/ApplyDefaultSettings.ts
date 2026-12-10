@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Username, Uuid } from '@standardnotes/domain-core'
+import { isEmailLocale, Result, SettingName, UseCaseInterface, Username, Uuid } from '@standardnotes/domain-core'
 
 import { SettingsAssociationServiceInterface } from '../../Setting/SettingsAssociationServiceInterface'
 import { ApplyDefaultSettingsDTO } from './ApplyDefaultSettingsDTO'
@@ -23,9 +23,10 @@ export class ApplyDefaultSettings implements UseCaseInterface<void> {
       return Result.fail(userNameOrError.getError())
     }
     const userName = userNameOrError.getValue()
+    const privateUsername = userName.isPotentiallyAPrivateUsernameAccount()
 
     let defaultSettingsWithValues = this.settingsAssociationService.getDefaultSettingsAndValuesForNewUser()
-    if (userName.isPotentiallyAPrivateUsernameAccount()) {
+    if (privateUsername) {
       defaultSettingsWithValues =
         this.settingsAssociationService.getDefaultSettingsAndValuesForNewPrivateUsernameAccount()
     }
@@ -38,6 +39,18 @@ export class ApplyDefaultSettings implements UseCaseInterface<void> {
         userUuid: userUuid.value,
         value: setting.value,
       })
+    }
+
+    if (isEmailLocale(dto.emailLocale) && !privateUsername) {
+      try {
+        await this.setSettingValue.execute({
+          settingName: SettingName.NAMES.AccountEmailLocale,
+          userUuid: userUuid.value,
+          value: dto.emailLocale,
+        })
+      } catch {
+        // Saving the email language is optional and must not block registration.
+      }
     }
 
     return Result.ok()

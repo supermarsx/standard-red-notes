@@ -90,10 +90,38 @@ it('finds the collapsible block by its localized name without changing the catal
     expect(mockOptions).toHaveLength(0)
     await act(() => changeLanguage('ru'))
     expect(mockOptions.map((option) => option.key)).toContain('Collapsible')
+    await act(() => mockSearch('сворачиваемый блок'.normalize('NFD')))
+    expect(mockOptions.map((option) => option.key)).toContain('Collapsible')
     await act(() => mockSearch('accordion'))
     expect(mockOptions.map((option) => option.key)).toContain('Collapsible')
   } finally {
     act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})
+
+it('updates the title of a table dialog opened from the slash picker when the language changes', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+
+  try {
+    await act(() => root.render(<BlockPickerMenuPlugin />))
+    await act(() => mockOptions.find((option) => option.key === 'Table')!.onSelect(''))
+    const dialog = document.querySelector('[role="dialog"][aria-labelledby]')!
+    const title = document.getElementById(dialog.getAttribute('aria-labelledby')!)
+    const columns = dialog.querySelector('input[type="number"]')
+    expect(title?.textContent).toBe('Insert Table')
+    await act(() => changeLanguage('zh-CN'))
+    expect(title?.textContent).toBe('插入表格')
+    expect(columns).not.toBeNull()
+    expect(dialog.querySelector('input[type="number"]')).toBe(columns)
+    await act(() => mockSearch('表格'))
+    expect(mockOptions.map((option) => option.key)).toContain('Table')
+  } finally {
+    await act(() => root.unmount())
     container.remove()
     await changeLanguage('en-US')
   }

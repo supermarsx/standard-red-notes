@@ -1,4 +1,7 @@
 import { addToast, ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import i18n from '@/Internationalization/i18n'
+import { getLocaleDirection } from '@/Internationalization/Locales'
 
 /**
  * Standard Red Notes: a tiny notification service used by reminders (and
@@ -35,6 +38,12 @@ export type ShowNotificationOptions = {
   toastActions?: { label: string; handler: (toastId: string) => void }[]
   /** Called when the OS notification itself is clicked. */
   onClick?: () => void
+}
+
+type NotificationCopy = Pick<ShowNotificationOptions, 'body' | 'toastActions'> & { title: string }
+
+function toastCopy({ title, body, toastActions }: NotificationCopy) {
+  return { title, message: body ?? '', actions: toastActions }
 }
 
 function isNotificationSupported(): boolean {
@@ -76,15 +85,25 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
 /**
  * Show a notification. Uses the OS Notification API when permitted, and always
  * also shows an in-app toast as a fallback / focused-page surface.
+ * A copy function lets an open toast update its text and actions on language changes.
  */
-export function showNotification(title: string, options: ShowNotificationOptions = {}): ShowNotificationResult {
+export function showNotification(
+  titleOrCopy: string | (() => NotificationCopy),
+  options: ShowNotificationOptions = {},
+): ShowNotificationResult {
+  const copy =
+    typeof titleOrCopy === 'string'
+      ? { title: titleOrCopy, body: options.body, toastActions: options.toastActions }
+      : titleOrCopy()
   let osNotificationShown = false
 
   if (isNotificationSupported() && window.Notification.permission === 'granted') {
     try {
-      const notification = new window.Notification(title, {
-        body: options.body,
+      const locale = typeof titleOrCopy === 'function' ? (i18n.resolvedLanguage ?? i18n.language) : undefined
+      const notification = new window.Notification(copy.title, {
+        body: copy.body,
         tag: options.tag,
+        ...(locale ? { lang: locale, dir: getLocaleDirection(locale) } : {}),
       })
       if (options.onClick) {
         notification.onclick = () => {
@@ -101,12 +120,12 @@ export function showNotification(title: string, options: ShowNotificationOptions
 
   // Always surface in-app too, so a focused user / denied-permission user still
   // sees the reminder.
-  addToast({
-    type: options.toastType ?? ToastType.Regular,
-    title,
-    message: options.body ?? '',
-    actions: options.toastActions,
-  })
+  const type = options.toastType ?? ToastType.Regular
+  if (typeof titleOrCopy === 'string') {
+    addToast({ type, ...toastCopy(copy) })
+  } else {
+    addLocalizedToast({ type }, () => toastCopy(titleOrCopy()))
+  }
 
   return { osNotificationShown, toastShown: true }
 }

@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { useCallback, useState } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { SharedVaultUserPermissionValue, SharedVaultUserServerHash, VaultListingInterface } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
+import i18n from '@/Internationalization/i18n'
 import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
@@ -109,15 +111,17 @@ export const VaultModalMembers = ({
       try {
         const result = await application.vaultUsers.removeUserFromSharedVault(vault, memberItem.user_uuid)
         if (result.isFailed()) {
-          void application.alerts.alert(vaultAccessErrorCopy(result.getError()))
+          void alertDialog({
+            text: () => vaultAccessErrorCopy(result.getError(), i18n.t('sharing:overviewRemoveFailed')),
+          })
         }
       } catch (error) {
-        void application.alerts.alert(vaultAccessErrorCopy(error))
+        void alertDialog({ text: () => vaultAccessErrorCopy(error, i18n.t('sharing:overviewRemoveFailed')) })
       }
 
       onChange()
     },
-    [application.alerts, application.vaultUsers, vault, onChange],
+    [application.vaultUsers, vault, onChange],
   )
 
   /**
@@ -141,17 +145,19 @@ export const VaultModalMembers = ({
       try {
         const result = await application.vaultUsers.changeMemberPermission(vault, memberItem.user_uuid, permission)
         if (result.isFailed()) {
-          void application.alerts.alert(vaultAccessErrorCopy(result.getError()))
+          void alertDialog({
+            text: () => vaultAccessErrorCopy(result.getError(), i18n.t('sharing:vaultModalPermissionFailed')),
+          })
         }
       } catch (error) {
-        void application.alerts.alert(vaultAccessErrorCopy(error))
+        void alertDialog({ text: () => vaultAccessErrorCopy(error, i18n.t('sharing:vaultModalPermissionFailed')) })
       } finally {
         setPendingPermissionChangeFor(undefined)
       }
 
       onChange()
     },
-    [application.alerts, application.vaultUsers, vault, onChange],
+    [application.vaultUsers, vault, onChange],
   )
 
   const canDesignateSurvivor =

@@ -85,6 +85,7 @@ export class UserApiService implements UserApiServiceInterface {
     // Standard Red Notes: optional invite-URL token (INVITE-URL signup control).
     // Sent as invite_token; only included in the body when supplied.
     inviteToken?: string
+    emailLocale?: string
   }): Promise<HttpResponse<UserRegistrationResponseBody>> {
     this.lockOperation(UserApiOperations.Registering)
 
@@ -109,6 +110,7 @@ export class UserApiService implements UserApiServiceInterface {
         // unused (mirror workspace_identifier / pow_*).
         ...(registerDTO.inviteToken ? { invite_token: registerDTO.inviteToken } : {}),
         ...registerDTO.keyParams.getPortableValue(),
+        ...(registerDTO.emailLocale ? { email_locale: registerDTO.emailLocale } : {}),
       })
 
       this.unlockOperation(UserApiOperations.Registering)

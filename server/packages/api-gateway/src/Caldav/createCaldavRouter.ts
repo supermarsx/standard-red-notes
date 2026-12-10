@@ -6,6 +6,7 @@ import { normalizeCaldavBasePath } from '../Service/Caldav/CaldavBasePath'
 import { CaldavTokenMetadata } from '../Service/Caldav/CaldavTokenStore'
 import { PROJECTED_EVENT_UID_PREFIX, ProjectedEvent, projectTodoToEvent } from '../Service/Caldav/CalendarProjection'
 import { PublishedTodo } from '../Service/Caldav/ICalendarSerializer'
+import { CaldavDiscoveryCopy, caldavDiscoveryCopy } from './caldavDiscoveryCopy'
 
 /**
  * Read-only CalDAV surface for the user's explicit plaintext calendar
@@ -561,8 +562,11 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
       `        <principal-collection-set><href>${xmlEscape(principalCollectionHref)}</href></principal-collection-set>`,
     ].join('\n')
 
-  const principalCollectionProps = (): string =>
-    ['        <resourcetype><collection/></resourcetype>', '        <displayname>Principals</displayname>'].join('\n')
+  const principalCollectionProps = (copy: CaldavDiscoveryCopy): string =>
+    [
+      '        <resourcetype><collection/></resourcetype>',
+      `        <displayname>${xmlEscape(copy.principals)}</displayname>`,
+    ].join('\n')
 
   const principalProps = (userUuid: string): string =>
     [
@@ -575,13 +579,13 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
       )}</href></C:calendar-home-set>`,
     ].join('\n')
 
-  const calendarCollectionProps = (userUuid: string, etag: string): string =>
+  const calendarCollectionProps = (userUuid: string, etag: string, copy: CaldavDiscoveryCopy): string =>
     [
       '        <resourcetype><collection/><C:calendar xmlns:C="urn:ietf:params:xml:ns:caldav"/></resourcetype>',
-      '        <displayname>Published Todos</displayname>',
+      `        <displayname>${xmlEscape(copy.todos)}</displayname>`,
       `        <current-user-principal><href>${xmlEscape(principalHref(userUuid))}</href></current-user-principal>`,
       '        <C:supported-calendar-component-set xmlns:C="urn:ietf:params:xml:ns:caldav"><C:comp name="VTODO"/></C:supported-calendar-component-set>',
-      '        <C:calendar-description xmlns:C="urn:ietf:params:xml:ns:caldav">Explicitly published Standard Red Notes todos</C:calendar-description>',
+      `        <C:calendar-description xmlns:C="urn:ietf:params:xml:ns:caldav">${xmlEscape(copy.todosDescription)}</C:calendar-description>`,
       '        <getcontenttype>text/calendar; charset=utf-8; component=VTODO</getcontenttype>',
       `        <getetag>${xmlEscape(etag)}</getetag>`,
       '        <supported-report-set><supported-report><report><C:calendar-query xmlns:C="urn:ietf:params:xml:ns:caldav"/></report></supported-report><supported-report><report><C:calendar-multiget xmlns:C="urn:ietf:params:xml:ns:caldav"/></report></supported-report></supported-report-set>',
@@ -594,13 +598,13 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
       '        <getcontenttype>text/calendar; charset=utf-8; component=VTODO</getcontenttype>',
     ].join('\n')
 
-  const eventCalendarCollectionProps = (userUuid: string, etag: string): string =>
+  const eventCalendarCollectionProps = (userUuid: string, etag: string, copy: CaldavDiscoveryCopy): string =>
     [
       '        <resourcetype><collection/><C:calendar xmlns:C="urn:ietf:params:xml:ns:caldav"/></resourcetype>',
-      '        <displayname>Task Due Dates</displayname>',
+      `        <displayname>${xmlEscape(copy.dueDates)}</displayname>`,
       `        <current-user-principal><href>${xmlEscape(principalHref(userUuid))}</href></current-user-principal>`,
       '        <C:supported-calendar-component-set xmlns:C="urn:ietf:params:xml:ns:caldav"><C:comp name="VEVENT"/></C:supported-calendar-component-set>',
-      '        <C:calendar-description xmlns:C="urn:ietf:params:xml:ns:caldav">Due dates of published Standard Red Notes tasks</C:calendar-description>',
+      `        <C:calendar-description xmlns:C="urn:ietf:params:xml:ns:caldav">${xmlEscape(copy.dueDatesDescription)}</C:calendar-description>`,
       '        <getcontenttype>text/calendar; charset=utf-8; component=VEVENT</getcontenttype>',
       `        <getetag>${xmlEscape(etag)}</getetag>`,
       '        <supported-report-set><supported-report><report><C:calendar-query xmlns:C="urn:ietf:params:xml:ns:caldav"/></report></supported-report><supported-report><report><C:calendar-multiget xmlns:C="urn:ietf:params:xml:ns:caldav"/></report></supported-report></supported-report-set>',
@@ -624,6 +628,9 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
       return
     }
     const userUuid = tokenFor(response).userUuid
+    const { language, copy } = caldavDiscoveryCopy(request)
+    response.vary('Accept-Language')
+    response.setHeader('Content-Language', language)
 
     if (resource.kind === 'root') {
       sendXml(response, 207, buildMultistatus([propfindResponse(rootHref, rootProps(userUuid))]))
@@ -631,7 +638,7 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
     }
     if (resource.kind === 'principal-collection') {
       const responses = [
-        propfindResponse(principalCollectionHref, principalCollectionProps()),
+        propfindResponse(principalCollectionHref, principalCollectionProps(copy)),
         ...(depth === '1' ? [propfindResponse(principalHref(userUuid), principalProps(userUuid))] : []),
       ]
       sendXml(response, 207, buildMultistatus(responses))
@@ -645,15 +652,16 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
       const responses = [
         propfindResponse(
           calendarHomeHref(userUuid),
-          ['        <resourcetype><collection/></resourcetype>', '        <displayname>Calendars</displayname>'].join(
-            '\n',
-          ),
+          [
+            '        <resourcetype><collection/></resourcetype>',
+            `        <displayname>${xmlEscape(copy.calendars)}</displayname>`,
+          ].join('\n'),
         ),
       ]
       if (depth === '1') {
         const todos = await service.listTodos(userUuid)
         const calendarEtag = strongEtag(service.serializeCalendar(todos))
-        responses.push(propfindResponse(calendarHref(userUuid), calendarCollectionProps(userUuid, calendarEtag)))
+        responses.push(propfindResponse(calendarHref(userUuid), calendarCollectionProps(userUuid, calendarEtag, copy)))
         // The events collection appears in the home listing ONLY while the
         // projection is on, so a client's periodic re-discovery is what removes
         // a calendar the user switched off.
@@ -663,7 +671,7 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
           responses.push(
             propfindResponse(
               eventCalendarHref(userUuid),
-              eventCalendarCollectionProps(userUuid, strongEtag(service.serializeEvents(events))),
+              eventCalendarCollectionProps(userUuid, strongEtag(service.serializeEvents(events)), copy),
             ),
           )
         }
@@ -676,7 +684,7 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
       const responses = [
         propfindResponse(
           eventCalendarHref(userUuid),
-          eventCalendarCollectionProps(userUuid, strongEtag(service.serializeEvents(events))),
+          eventCalendarCollectionProps(userUuid, strongEtag(service.serializeEvents(events)), copy),
         ),
       ]
       if (depth === '1') {
@@ -713,7 +721,9 @@ export function createCaldavRouter(service: CaldavService, options: CaldavRouter
     if (resource.kind === 'calendar') {
       const todos = await service.listTodos(userUuid)
       const calendarEtag = strongEtag(service.serializeCalendar(todos))
-      const responses = [propfindResponse(calendarHref(userUuid), calendarCollectionProps(userUuid, calendarEtag))]
+      const responses = [
+        propfindResponse(calendarHref(userUuid), calendarCollectionProps(userUuid, calendarEtag, copy)),
+      ]
       if (depth === '1') {
         for (const todo of todos) {
           const etag = strongEtag(service.serializeCalendar([todo]))

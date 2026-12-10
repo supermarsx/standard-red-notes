@@ -21,7 +21,12 @@ const test = anyTest as TestFn<{
   host: string
 }>
 
-function get(url: string): Promise<{ body: string; etag: string | undefined; statusCode: number | undefined }> {
+function get(url: string): Promise<{
+  body: string
+  contentType: string | undefined
+  etag: string | undefined
+  statusCode: number | undefined
+}> {
   return new Promise((resolve, reject) => {
     http
       .get(url, (response) => {
@@ -32,7 +37,12 @@ function get(url: string): Promise<{ body: string; etag: string | undefined; sta
             body += chunk
           })
           .on('end', () => {
-            resolve({ body, etag: response.headers.etag, statusCode: response.statusCode })
+            resolve({
+              body,
+              contentType: response.headers['content-type'],
+              etag: response.headers.etag,
+              statusCode: response.statusCode,
+            })
           })
           .on('error', reject)
       })
@@ -40,7 +50,7 @@ function get(url: string): Promise<{ body: string; etag: string | undefined; sta
   })
 }
 
-initializeStrings('en')
+initializeStrings('fr')
 
 test.before(async (t) => {
   await filesManager.ensureDirectoryExists(extensionsDir)
@@ -103,9 +113,11 @@ test('does not serve files outside the Extensions directory', async (t) => {
   t.is(response.statusCode, 500)
 })
 
-test('returns a 404 for files that are not present', async (t) => {
+test('returns a localised UTF-8 404 for files that are not present', async (t) => {
   const response = await get(t.context.host + 'Extensions/nothing')
   t.is(response.statusCode, 404)
+  t.is(response.contentType, 'text/plain; charset=utf-8')
+  t.true(response.body.startsWith('L’extension est introuvable sur votre appareil.'))
 })
 
 test('normalizes file paths to always point somewhere in the Extensions directory', (t) => {

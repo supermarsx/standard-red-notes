@@ -1,3 +1,4 @@
+import { ASSISTANT_PRIVACY_REMINDER_DELAY_DAYS } from '@/Assistant/assistantLocalSettings'
 import { useAssistantCopy } from './useAssistantCopy'
 import Button from '../Button/Button'
 import Modal from '../Modal/Modal'
@@ -38,7 +39,7 @@ export function AssistantNoticeDismissal({ onSelect, onClose }: Props) {
               {copy('assistantJustThisTime')}
             </Button>
             <Button type="button" fullWidth onClick={() => select('15-days')}>
-              {copy('assistantRemind15Days')}
+              {copy('assistantRemind15Days', { days: ASSISTANT_PRIVACY_REMINDER_DELAY_DAYS })}
             </Button>
             <Button type="button" fullWidth onClick={() => select('never')}>
               {copy('assistantSuppressReminder')}

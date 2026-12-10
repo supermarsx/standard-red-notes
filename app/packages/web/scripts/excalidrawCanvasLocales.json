@@ -1,0 +1,2599 @@
+{
+  "ar-SA": {
+    "buttons": {
+      "copyLink": "نسخ الرابط",
+      "systemMode": "وضع النظام"
+    },
+    "labels": {
+      "arrowtypes": "نوع السهم",
+      "arrowtype_sharp": "سهم بزوايا حادة",
+      "arrowtype_round": "سهم منحني",
+      "arrowtype_elbowed": "سهم بزاوية قائمة",
+      "changeBackground": "تغيير لون الخلفية",
+      "changeStroke": "تغيير لون الحد",
+      "clearCanvas": "مسح اللوحة",
+      "imageCropping": "اقتصاص الصورة",
+      "more_options": "خيارات إضافية",
+      "showFonts": "عرض منتقي الخطوط",
+      "theme": "السمة",
+      "toggleGrid": "إظهار الشبكة أو إخفاؤها",
+      "zoomToFit": "ضبط التكبير لعرض كل العناصر",
+      "zoomToFitSelection": "ضبط التكبير لعرض التحديد",
+      "zoomToFitViewport": "ضبط التكبير ليناسب مساحة العرض",
+      "copyElementLink": "نسخ رابط العنصر",
+      "linkToElement": "ربط بعنصر",
+      "loadScene": "تحميل المشهد من ملف",
+      "autoResize": "تفعيل تغيير حجم النص تلقائيًا",
+      "copySource": "نسخ المصدر إلى الحافظة",
+      "convertToCode": "تحويل إلى شيفرة",
+      "arrowhead_circle": "دائرة",
+      "arrowhead_circle_outline": "دائرة مفرغة",
+      "arrowhead_triangle_outline": "مثلث مفرغ",
+      "arrowhead_diamond": "معيّن",
+      "arrowhead_diamond_outline": "معيّن مفرغ",
+      "arrowhead_crowfoot_many": "قدم الغراب (متعدد)",
+      "arrowhead_crowfoot_one": "قدم الغراب (واحد)",
+      "arrowhead_crowfoot_one_or_many": "قدم الغراب (واحد أو أكثر)",
+      "link": {
+        "hint": "اكتب الرابط هنا أو ألصقه",
+        "goToElement": "الانتقال إلى العنصر الهدف"
+      },
+      "lineEditor": {
+        "editArrow": "تحرير السهم"
+      },
+      "textToDiagram": "تحويل النص إلى رسم تخطيطي",
+      "prompt": "تعليمة",
+      "followUs": "تابعنا",
+      "discordChat": "دردشة Discord",
+      "installPWA": "تثبيت Excalidraw محليًا (PWA)",
+      "unCroppedDimension": "الأبعاد قبل الاقتصاص",
+      "wrapSelectionInFrame": "إحاطة التحديد بإطار"
+    },
+    "hints": {
+      "arrowTool": "انقر لإضافة عدة نقاط، أو اسحب لرسم خط واحد. اضغط على {{arrowShortcut}} مجددًا لتغيير نوع السهم.",
+      "dismissSearch": "اضغط على Escape لإغلاق البحث",
+      "createFlowchart": "اضغط باستمرار على CtrlOrCmd مع أحد مفاتيح الأسهم لإنشاء مخطط انسيابي.",
+      "enterCropEditor": "انقر نقرًا مزدوجًا على الصورة أو اضغط على Enter لاقتصاصها.",
+      "leaveCropEditor": "انقر خارج الصورة أو اضغط على Enter أو Escape لإنهاء الاقتصاص."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "هذا الأمر غير متاح",
+      "recents": "المستخدمة مؤخرًا",
+      "shortcutHint": "استخدم {{shortcut}} لفتح لوحة الأوامر",
+      "title": "لوحة الأوامر",
+      "shortcuts": {
+        "select": "تحديد",
+        "confirm": "تأكيد",
+        "close": "إغلاق"
+      },
+      "search": {
+        "placeholder": "ابحث في القوائم والأوامر",
+        "noMatch": "لم يُعثر على أوامر مطابقة"
+      }
+    },
+    "element": {
+      "arrow": "سهم",
+      "diamond": "معيّن",
+      "ellipse": "شكل بيضاوي",
+      "embeddable": "تضمين ويب",
+      "frame": "إطار",
+      "freedraw": "رسم حر",
+      "group": "مجموعة",
+      "iframe": "إطار مضمّن",
+      "image": "صورة",
+      "line": "خط",
+      "magicframe": "تحويل المخطط الهيكلي إلى شيفرة",
+      "rectangle": "مستطيل",
+      "selection": "تحديد",
+      "text": "نص"
+    },
+    "search": {
+      "multipleResults": "نتائج",
+      "noMatch": "لم يُعثر على نتائج",
+      "placeholder": "ابحث عن نص في اللوحة…",
+      "singleResult": "نتيجة",
+      "title": "بحث في اللوحة"
+    },
+    "errors": {
+      "failedToFetchImage": "تعذّر تحميل الصورة.",
+      "saveLibraryError": "تعذّر حفظ المكتبة في وحدة التخزين. احفظها في ملف على جهازك لتجنّب فقدان التغييرات.",
+      "imageToolNotSupported": "الصور معطّلة.",
+      "libraryElementTypeError": {
+        "iframe": "لا يمكن إضافة الإطارات المضمّنة إلى المكتبة."
+      },
+      "asyncPasteFailedOnRead": "تعذّر اللصق بسبب تعذّر القراءة من حافظة النظام.",
+      "asyncPasteFailedOnParse": "تعذّر اللصق.",
+      "copyToSystemClipboardFailed": "تعذّر النسخ إلى الحافظة."
+    },
+    "helpDialog": {
+      "createFlowchart": "إنشاء مخطط انسيابي من عنصر عام",
+      "navigateFlowchart": "التنقل في مخطط انسيابي",
+      "cropStart": "اقتصاص الصورة",
+      "cropFinish": "إنهاء اقتصاص الصورة"
+    },
+    "elementLink": {
+      "title": "ربط بعنصر",
+      "desc": "انقر على شكل في اللوحة أو ألصق رابطًا.",
+      "notFound": "لم يُعثر على العنصر المرتبط في اللوحة."
+    },
+    "shareDialog": {
+      "or": "أو"
+    },
+    "stats": {
+      "shapes": "الأشكال",
+      "fullTitle": "خصائص اللوحة والأشكال",
+      "generalStats": "عام",
+      "elementProperties": "خصائص الشكل"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "نُسخ {{exportSelection}} إلى الحافظة بصيغة SVG\n({{exportColorScheme}})",
+      "elementLinkCopied": "نُسخ الرابط إلى الحافظة"
+    },
+    "mermaid": {
+      "title": "تحويل Mermaid إلى Excalidraw",
+      "button": "إدراج",
+      "description": "ندعم حاليًا <flowchartLink>المخططات الانسيابية</flowchartLink> و<sequenceLink>المخططات التسلسلية</sequenceLink> و<classLink>مخططات الفئات</classLink> فقط. تظهر الأنواع الأخرى كصور في Excalidraw.",
+      "syntax": "صياغة Mermaid",
+      "preview": "معاينة"
+    },
+    "quickSearch": {
+      "placeholder": "بحث سريع"
+    },
+    "fontList": {
+      "badge": {
+        "old": "قديم"
+      },
+      "sceneFonts": "في هذا المشهد",
+      "availableFonts": "الخطوط المتاحة",
+      "empty": "لم يُعثر على خطوط"
+    },
+    "userList": {
+      "empty": "لم يُعثر على مستخدمين",
+      "hint": {
+        "text": "انقر على مستخدم لمتابعته",
+        "followStatus": "أنت تتابع هذا المستخدم الآن",
+        "inCall": "المستخدم في مكالمة صوتية",
+        "micMuted": "ميكروفون المستخدم مكتوم",
+        "isSpeaking": "المستخدم يتحدث"
+      }
+    }
+  },
+  "de-DE": {
+    "buttons": {
+      "copyLink": "Link kopieren",
+      "systemMode": "Systemmodus"
+    },
+    "labels": {
+      "arrowtypes": "Pfeiltyp",
+      "arrowtype_sharp": "Kantiger Pfeil",
+      "arrowtype_round": "Gebogener Pfeil",
+      "arrowtype_elbowed": "Rechtwinkliger Pfeil",
+      "changeBackground": "Hintergrundfarbe ändern",
+      "changeStroke": "Konturfarbe ändern",
+      "clearCanvas": "Zeichenfläche leeren",
+      "imageCropping": "Bildzuschnitt",
+      "more_options": "Weitere Optionen",
+      "showFonts": "Schriftauswahl öffnen",
+      "theme": "Design",
+      "toggleGrid": "Raster ein- oder ausblenden",
+      "zoomToFit": "Zoom auf alle Elemente",
+      "zoomToFitSelection": "Zoom auf die Auswahl",
+      "zoomToFitViewport": "Zoom an den sichtbaren Bereich anpassen",
+      "copyElementLink": "Link zum Objekt kopieren",
+      "linkToElement": "Mit einem Objekt verknüpfen",
+      "loadScene": "Szene aus Datei laden",
+      "autoResize": "Automatische Textgrößenanpassung aktivieren",
+      "arrowhead_crowfoot_many": "Krähenfuß (viele)",
+      "arrowhead_crowfoot_one": "Krähenfuß (eins)",
+      "arrowhead_crowfoot_one_or_many": "Krähenfuß (eins oder viele)",
+      "link": {
+        "hint": "Link hier eingeben oder einfügen",
+        "goToElement": "Zum Zielelement wechseln"
+      },
+      "lineEditor": {
+        "editArrow": "Pfeil bearbeiten"
+      },
+      "followUs": "Folge uns",
+      "discordChat": "Discord-Chat",
+      "installPWA": "Excalidraw lokal installieren (PWA)",
+      "unCroppedDimension": "Abmessungen vor dem Zuschnitt",
+      "wrapSelectionInFrame": "Auswahl in einen Rahmen setzen"
+    },
+    "hints": {
+      "arrowTool": "Klicke für mehrere Punkte oder ziehe für eine einzelne Linie. Drücke erneut {{arrowShortcut}}, um den Pfeiltyp zu ändern.",
+      "dismissSearch": "Drücke Esc, um die Suche zu schließen",
+      "createFlowchart": "Halte CtrlOrCmd gedrückt und drücke eine Pfeiltaste, um ein Flussdiagramm zu erstellen.",
+      "enterCropEditor": "Doppelklicke auf das Bild oder drücke die Eingabetaste, um es zuzuschneiden.",
+      "leaveCropEditor": "Klicke außerhalb des Bilds oder drücke die Eingabe- oder Esc-Taste, um den Zuschnitt abzuschließen."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Befehl nicht verfügbar",
+      "recents": "Kürzlich verwendet",
+      "shortcutHint": "Befehlspalette mit {{shortcut}} öffnen",
+      "title": "Befehlspalette",
+      "shortcuts": {
+        "select": "Auswählen",
+        "confirm": "Bestätigen",
+        "close": "Schließen"
+      },
+      "search": {
+        "placeholder": "Menüs und Befehle durchsuchen",
+        "noMatch": "Keine passenden Befehle gefunden"
+      }
+    },
+    "element": {
+      "arrow": "Pfeil",
+      "diamond": "Raute",
+      "ellipse": "Ellipse",
+      "embeddable": "Web-Einbettung",
+      "frame": "Rahmen",
+      "freedraw": "Freihandzeichnung",
+      "group": "Gruppe",
+      "iframe": "Eingebetteter Frame",
+      "image": "Bild",
+      "line": "Linie",
+      "magicframe": "Drahtmodell in Code umwandeln",
+      "rectangle": "Rechteck",
+      "selection": "Auswahl",
+      "text": "Text"
+    },
+    "search": {
+      "multipleResults": "Ergebnisse",
+      "noMatch": "Keine Treffer gefunden",
+      "placeholder": "Text auf der Zeichenfläche suchen…",
+      "singleResult": "Ergebnis",
+      "title": "Auf der Zeichenfläche suchen"
+    },
+    "errors": {
+      "saveLibraryError": "Die Bibliothek konnte nicht gespeichert werden. Speichere sie lokal als Datei, damit keine Änderungen verloren gehen."
+    },
+    "helpDialog": {
+      "createFlowchart": "Flussdiagramm aus einem beliebigen Element erstellen",
+      "navigateFlowchart": "In einem Flussdiagramm navigieren",
+      "cropStart": "Bild zuschneiden",
+      "cropFinish": "Bildzuschnitt abschließen"
+    },
+    "elementLink": {
+      "title": "Mit einem Objekt verknüpfen",
+      "desc": "Klicke auf eine Form auf der Zeichenfläche oder füge einen Link ein.",
+      "notFound": "Das verknüpfte Objekt wurde auf der Zeichenfläche nicht gefunden."
+    },
+    "shareDialog": {
+      "or": "Oder"
+    },
+    "stats": {
+      "shapes": "Formen",
+      "fullTitle": "Eigenschaften von Zeichenfläche und Formen",
+      "generalStats": "Allgemein",
+      "elementProperties": "Formeigenschaften"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} als SVG in die Zwischenablage kopiert\n({{exportColorScheme}})",
+      "elementLinkCopied": "Link in die Zwischenablage kopiert"
+    },
+    "quickSearch": {
+      "placeholder": "Schnellsuche"
+    },
+    "fontList": {
+      "badge": {
+        "old": "alt"
+      },
+      "sceneFonts": "In dieser Szene",
+      "availableFonts": "Verfügbare Schriftarten",
+      "empty": "Keine Schriftarten gefunden"
+    },
+    "userList": {
+      "empty": "Keine Benutzer gefunden",
+      "hint": {
+        "text": "Klicke auf einen Benutzer, um ihm zu folgen",
+        "followStatus": "Du folgst diesem Benutzer gerade",
+        "inCall": "Benutzer ist in einem Sprachanruf",
+        "micMuted": "Das Mikrofon des Benutzers ist stummgeschaltet",
+        "isSpeaking": "Benutzer spricht"
+      }
+    }
+  },
+  "es-ES": {
+    "buttons": {
+      "copyLink": "Copiar enlace",
+      "systemMode": "Modo del sistema",
+      "embed": "Alternar incrustación"
+    },
+    "labels": {
+      "arrowtypes": "Tipo de flecha",
+      "arrowtype_sharp": "Flecha angular",
+      "arrowtype_round": "Flecha curva",
+      "arrowtype_elbowed": "Flecha en ángulo recto",
+      "changeBackground": "Cambiar el color de fondo",
+      "changeStroke": "Cambiar el color del trazo",
+      "clearCanvas": "Vaciar el lienzo",
+      "imageCropping": "Recorte de imagen",
+      "more_options": "Más opciones",
+      "showFonts": "Mostrar el selector de fuentes",
+      "theme": "Tema",
+      "toggleGrid": "Mostrar u ocultar la cuadrícula",
+      "zoomToFit": "Ajustar el zoom a todos los elementos",
+      "zoomToFitSelection": "Ajustar el zoom a la selección",
+      "zoomToFitViewport": "Ajustar el zoom al área visible",
+      "copyElementLink": "Copiar enlace al objeto",
+      "linkToElement": "Enlazar a un objeto",
+      "loadScene": "Cargar escena desde un archivo",
+      "autoResize": "Activar el ajuste automático del texto",
+      "arrowhead_crowfoot_many": "Pata de cuervo (muchos)",
+      "arrowhead_crowfoot_one": "Pata de cuervo (uno)",
+      "arrowhead_crowfoot_one_or_many": "Pata de cuervo (uno o varios)",
+      "link": {
+        "hint": "Escribe o pega el enlace aquí",
+        "goToElement": "Ir al elemento de destino"
+      },
+      "lineEditor": {
+        "editArrow": "Editar flecha"
+      },
+      "followUs": "Síguenos",
+      "discordChat": "Chat de Discord",
+      "installPWA": "Instalar Excalidraw localmente (PWA)",
+      "unCroppedDimension": "Dimensiones antes del recorte",
+      "wrapSelectionInFrame": "Enmarcar la selección"
+    },
+    "hints": {
+      "arrowTool": "Haz clic para crear varios puntos o arrastra para dibujar una sola línea. Pulsa {{arrowShortcut}} de nuevo para cambiar el tipo de flecha.",
+      "dismissSearch": "Pulsa Esc para cerrar la búsqueda",
+      "createFlowchart": "Mantén pulsada CtrlOrCmd y pulsa una tecla de flecha para crear un diagrama de flujo.",
+      "enterCropEditor": "Haz doble clic en la imagen o pulsa Intro para recortarla.",
+      "leaveCropEditor": "Haz clic fuera de la imagen o pulsa Intro o Esc para terminar de recortarla."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "El comando no está disponible",
+      "recents": "Usados recientemente",
+      "shortcutHint": "Usa {{shortcut}} para abrir la paleta de comandos",
+      "title": "Paleta de comandos",
+      "shortcuts": {
+        "select": "Seleccionar",
+        "confirm": "Confirmar",
+        "close": "Cerrar"
+      },
+      "search": {
+        "placeholder": "Buscar en menús y comandos",
+        "noMatch": "No se encontraron comandos coincidentes"
+      }
+    },
+    "element": {
+      "arrow": "Flecha",
+      "diamond": "Rombo",
+      "ellipse": "Elipse",
+      "embeddable": "Contenido web incrustado",
+      "frame": "Marco",
+      "freedraw": "Dibujo a mano alzada",
+      "group": "Grupo",
+      "iframe": "Marco incrustado",
+      "image": "Imagen",
+      "line": "Línea",
+      "magicframe": "Convertir el esquema en código",
+      "rectangle": "Rectángulo",
+      "selection": "Selección",
+      "text": "Texto"
+    },
+    "search": {
+      "multipleResults": "resultados",
+      "noMatch": "No se encontraron coincidencias",
+      "placeholder": "Buscar texto en el lienzo…",
+      "singleResult": "resultado",
+      "title": "Buscar en el lienzo"
+    },
+    "errors": {
+      "saveLibraryError": "No se pudo guardar la biblioteca. Guárdala en un archivo local para no perder los cambios.",
+      "imageToolNotSupported": "Las imágenes están desactivadas.",
+      "brave_measure_text_error": {
+        "line4": "Si al desactivar esta opción el texto sigue mostrándose mal, abre una <issueLink>incidencia</issueLink> en GitHub o escríbenos en <discordLink>Discord</discordLink>."
+      },
+      "libraryElementTypeError": {
+        "embeddable": "Los elementos incrustados no se pueden añadir a la biblioteca.",
+        "image": "Pronto se podrán añadir imágenes a la biblioteca."
+      }
+    },
+    "helpDialog": {
+      "createFlowchart": "Crear un diagrama de flujo a partir de un elemento genérico",
+      "navigateFlowchart": "Navegar por un diagrama de flujo",
+      "cropStart": "Recortar imagen",
+      "cropFinish": "Terminar de recortar la imagen"
+    },
+    "elementLink": {
+      "title": "Enlazar a un objeto",
+      "desc": "Haz clic en una forma del lienzo o pega un enlace.",
+      "notFound": "No se encontró el objeto enlazado en el lienzo."
+    },
+    "shareDialog": {
+      "or": "O"
+    },
+    "imageExportDialog": {
+      "tooltip": {
+        "embedScene": "Los datos de la escena se guardarán en el archivo PNG o SVG exportado para que puedas restaurar la escena más adelante.\nEsto aumentará el tamaño del archivo."
+      }
+    },
+    "stats": {
+      "shapes": "Formas",
+      "fullTitle": "Propiedades del lienzo y las formas",
+      "generalStats": "General",
+      "elementProperties": "Propiedades de la forma"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "Se copió {{exportSelection}} al portapapeles como SVG\n({{exportColorScheme}})",
+      "unableToEmbed": "Por ahora no se permite incrustar esta URL. Abre una incidencia en GitHub para solicitar que se autorice.",
+      "unrecognizedLinkFormat": "El enlace incrustado no tiene el formato esperado. Pega el código de incrustación que proporciona el sitio de origen.",
+      "elementLinkCopied": "Enlace copiado al portapapeles"
+    },
+    "colorPicker": {
+      "shades": "Tonos",
+      "noShades": "No hay tonos disponibles para este color"
+    },
+    "overwriteConfirm": {
+      "action": {
+        "exportToImage": {
+          "description": "Exporta la escena como imagen para poder importarla más adelante."
+        },
+        "excalidrawPlus": {
+          "title": "Excalidraw+",
+          "description": "Guarda la escena en tu espacio de trabajo de Excalidraw+."
+        }
+      },
+      "modal": {
+        "loadFromFile": {
+          "description": "Al cargar un archivo, <bold>se sustituirá el contenido actual</bold>.<br></br>Puedes hacer una copia de seguridad de tu dibujo con una de las opciones siguientes."
+        }
+      }
+    },
+    "quickSearch": {
+      "placeholder": "Búsqueda rápida"
+    },
+    "fontList": {
+      "badge": {
+        "old": "antigua"
+      },
+      "sceneFonts": "En esta escena",
+      "availableFonts": "Fuentes disponibles",
+      "empty": "No se encontraron fuentes"
+    },
+    "userList": {
+      "empty": "No se encontraron usuarios",
+      "hint": {
+        "text": "Haz clic en un usuario para seguirlo",
+        "followStatus": "Estás siguiendo a este usuario",
+        "inCall": "El usuario está en una llamada de voz",
+        "micMuted": "El micrófono del usuario está silenciado",
+        "isSpeaking": "El usuario está hablando"
+      }
+    }
+  },
+  "fr-FR": {
+    "buttons": {
+      "copyLink": "Copier le lien",
+      "systemMode": "Mode système"
+    },
+    "labels": {
+      "arrowtypes": "Type de flèche",
+      "arrowtype_sharp": "Flèche à angles vifs",
+      "arrowtype_round": "Flèche courbe",
+      "arrowtype_elbowed": "Flèche coudée",
+      "changeBackground": "Changer la couleur de fond",
+      "changeStroke": "Changer la couleur du trait",
+      "clearCanvas": "Effacer le canevas",
+      "imageCropping": "Recadrage de l’image",
+      "more_options": "Autres options",
+      "showFonts": "Afficher le sélecteur de polices",
+      "theme": "Thème",
+      "toggleGrid": "Afficher ou masquer la grille",
+      "zoomToFit": "Ajuster le zoom à tous les éléments",
+      "zoomToFitSelection": "Ajuster le zoom à la sélection",
+      "zoomToFitViewport": "Ajuster le zoom à la zone visible",
+      "copyElementLink": "Copier le lien vers l’objet",
+      "linkToElement": "Créer un lien vers un objet",
+      "loadScene": "Charger une scène depuis un fichier",
+      "autoResize": "Activer le redimensionnement automatique du texte",
+      "arrowhead_diamond_outline": "Losange (contour)",
+      "arrowhead_crowfoot_many": "Patte d’oie (plusieurs)",
+      "arrowhead_crowfoot_one": "Patte d’oie (un)",
+      "arrowhead_crowfoot_one_or_many": "Patte d’oie (un ou plusieurs)",
+      "link": {
+        "hint": "Saisissez ou collez le lien ici",
+        "goToElement": "Accéder à l’élément cible"
+      },
+      "lineEditor": {
+        "editArrow": "Modifier la flèche"
+      },
+      "followUs": "Suivez-nous",
+      "discordChat": "Discussion sur Discord",
+      "installPWA": "Installer Excalidraw localement (PWA)",
+      "unCroppedDimension": "Dimensions avant recadrage",
+      "wrapSelectionInFrame": "Encadrer la sélection"
+    },
+    "hints": {
+      "arrowTool": "Cliquez pour créer plusieurs points ou faites glisser pour tracer une seule ligne. Appuyez de nouveau sur {{arrowShortcut}} pour changer le type de flèche.",
+      "dismissSearch": "Appuyez sur Échap pour fermer la recherche",
+      "createFlowchart": "Maintenez CtrlOrCmd enfoncée et appuyez sur une touche fléchée pour créer un organigramme.",
+      "enterCropEditor": "Double-cliquez sur l’image ou appuyez sur Entrée pour la recadrer.",
+      "leaveCropEditor": "Cliquez en dehors de l’image ou appuyez sur Entrée ou Échap pour terminer le recadrage."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Cette commande est indisponible",
+      "recents": "Utilisées récemment",
+      "shortcutHint": "Utilisez {{shortcut}} pour ouvrir la palette de commandes",
+      "title": "Palette de commandes",
+      "shortcuts": {
+        "select": "Sélectionner",
+        "confirm": "Confirmer",
+        "close": "Fermer"
+      },
+      "search": {
+        "placeholder": "Rechercher dans les menus et les commandes",
+        "noMatch": "Aucune commande correspondante"
+      }
+    },
+    "element": {
+      "arrow": "Flèche",
+      "diamond": "Losange",
+      "ellipse": "Ellipse",
+      "embeddable": "Intégration web",
+      "frame": "Cadre",
+      "freedraw": "Dessin à main levée",
+      "group": "Groupe",
+      "iframe": "Cadre intégré",
+      "image": "Image",
+      "line": "Ligne",
+      "magicframe": "Convertir la maquette en code",
+      "rectangle": "Rectangle",
+      "selection": "Sélection",
+      "text": "Texte"
+    },
+    "search": {
+      "multipleResults": "résultats",
+      "noMatch": "Aucun résultat trouvé",
+      "placeholder": "Rechercher du texte sur le canevas…",
+      "singleResult": "résultat",
+      "title": "Rechercher sur le canevas"
+    },
+    "errors": {
+      "saveLibraryError": "Impossible d’enregistrer la bibliothèque. Enregistrez-la dans un fichier local pour conserver vos modifications.",
+      "libraryElementTypeError": {
+        "iframe": "Les cadres intégrés ne peuvent pas être ajoutés à la bibliothèque."
+      }
+    },
+    "helpDialog": {
+      "createFlowchart": "Créer un organigramme à partir d’un élément générique",
+      "navigateFlowchart": "Naviguer dans un organigramme",
+      "cropStart": "Recadrer l’image",
+      "cropFinish": "Terminer le recadrage"
+    },
+    "elementLink": {
+      "title": "Créer un lien vers un objet",
+      "desc": "Cliquez sur une forme du canevas ou collez un lien.",
+      "notFound": "L’objet lié est introuvable sur le canevas."
+    },
+    "shareDialog": {
+      "or": "Ou"
+    },
+    "stats": {
+      "shapes": "Formes",
+      "fullTitle": "Propriétés du canevas et des formes",
+      "generalStats": "Général",
+      "elementProperties": "Propriétés de la forme"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} copié dans le presse-papiers au format SVG\n({{exportColorScheme}})",
+      "elementLinkCopied": "Lien copié dans le presse-papiers"
+    },
+    "mermaid": {
+      "description": "Seuls les <flowchartLink>organigrammes</flowchartLink>, les <sequenceLink>diagrammes de séquence</sequenceLink> et les <classLink>diagrammes de classes</classLink> sont actuellement pris en charge. Les autres types s’affichent comme images dans Excalidraw."
+    },
+    "quickSearch": {
+      "placeholder": "Recherche rapide"
+    },
+    "fontList": {
+      "badge": {
+        "old": "ancienne"
+      },
+      "sceneFonts": "Dans cette scène",
+      "availableFonts": "Polices disponibles",
+      "empty": "Aucune police trouvée"
+    },
+    "userList": {
+      "empty": "Aucun utilisateur trouvé",
+      "hint": {
+        "text": "Cliquez sur un utilisateur pour le suivre",
+        "followStatus": "Vous suivez actuellement cet utilisateur",
+        "inCall": "L’utilisateur est en appel vocal",
+        "micMuted": "Le micro de l’utilisateur est coupé",
+        "isSpeaking": "L’utilisateur parle"
+      }
+    }
+  },
+  "it-IT": {
+    "buttons": {
+      "copyLink": "Copia collegamento",
+      "systemMode": "Modalità di sistema"
+    },
+    "labels": {
+      "arrowtypes": "Tipo di freccia",
+      "arrowtype_sharp": "Freccia ad angoli vivi",
+      "arrowtype_round": "Freccia curva",
+      "arrowtype_elbowed": "Freccia a gomito",
+      "changeBackground": "Cambia colore di sfondo",
+      "changeStroke": "Cambia colore del tratto",
+      "clearCanvas": "Svuota l’area di disegno",
+      "imageCropping": "Ritaglio dell’immagine",
+      "more_options": "Altre opzioni",
+      "showFonts": "Mostra il selettore dei caratteri",
+      "theme": "Tema",
+      "toggleGrid": "Mostra o nascondi la griglia",
+      "zoomToFit": "Adatta lo zoom a tutti gli elementi",
+      "zoomToFitSelection": "Adatta lo zoom alla selezione",
+      "zoomToFitViewport": "Adatta lo zoom all’area visibile",
+      "copyElementLink": "Copia link all’oggetto",
+      "linkToElement": "Collega a un oggetto",
+      "loadScene": "Carica scena da file",
+      "autoResize": "Attiva il ridimensionamento automatico del testo",
+      "arrowhead_crowfoot_many": "Zampa di corvo (molti)",
+      "arrowhead_crowfoot_one": "Zampa di corvo (uno)",
+      "arrowhead_crowfoot_one_or_many": "Zampa di corvo (uno o molti)",
+      "link": {
+        "hint": "Digita o incolla qui il collegamento",
+        "goToElement": "Vai all’elemento di destinazione"
+      },
+      "lineEditor": {
+        "editArrow": "Modifica freccia"
+      },
+      "followUs": "Seguici",
+      "discordChat": "Chat su Discord",
+      "installPWA": "Installa Excalidraw in locale (PWA)",
+      "unCroppedDimension": "Dimensioni prima del ritaglio",
+      "wrapSelectionInFrame": "Racchiudi la selezione in una cornice"
+    },
+    "hints": {
+      "arrowTool": "Fai clic per creare più punti o trascina per tracciare una sola linea. Premi di nuovo {{arrowShortcut}} per cambiare il tipo di freccia.",
+      "dismissSearch": "Premi Esc per chiudere la ricerca",
+      "createFlowchart": "Tieni premuto CtrlOrCmd e premi un tasto freccia per creare un diagramma di flusso.",
+      "enterCropEditor": "Fai doppio clic sull’immagine o premi Invio per ritagliarla.",
+      "leaveCropEditor": "Fai clic fuori dall’immagine o premi Invio o Esc per terminare il ritaglio."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Comando non disponibile",
+      "recents": "Usati di recente",
+      "shortcutHint": "Usa {{shortcut}} per aprire la tavolozza dei comandi",
+      "title": "Tavolozza dei comandi",
+      "shortcuts": {
+        "select": "Seleziona",
+        "confirm": "Conferma",
+        "close": "Chiudi"
+      },
+      "search": {
+        "placeholder": "Cerca tra menu e comandi",
+        "noMatch": "Nessun comando corrispondente"
+      }
+    },
+    "element": {
+      "arrow": "Freccia",
+      "diamond": "Rombo",
+      "ellipse": "Ellisse",
+      "embeddable": "Contenuto web incorporato",
+      "frame": "Cornice",
+      "freedraw": "Disegno a mano libera",
+      "group": "Gruppo",
+      "iframe": "Riquadro incorporato",
+      "image": "Immagine",
+      "line": "Linea",
+      "magicframe": "Converti il wireframe in codice",
+      "rectangle": "Rettangolo",
+      "selection": "Selezione",
+      "text": "Testo"
+    },
+    "search": {
+      "multipleResults": "risultati",
+      "noMatch": "Nessuna corrispondenza trovata",
+      "placeholder": "Cerca testo nell’area di disegno…",
+      "singleResult": "risultato",
+      "title": "Cerca nell’area di disegno"
+    },
+    "errors": {
+      "saveLibraryError": "Impossibile salvare la libreria. Salvala in un file locale per non perdere le modifiche."
+    },
+    "helpDialog": {
+      "createFlowchart": "Crea un diagramma di flusso da un elemento generico",
+      "navigateFlowchart": "Naviga in un diagramma di flusso",
+      "cropStart": "Ritaglia immagine",
+      "cropFinish": "Completa il ritaglio dell’immagine"
+    },
+    "elementLink": {
+      "title": "Collega a un oggetto",
+      "desc": "Fai clic su una forma nell’area di disegno o incolla un collegamento.",
+      "notFound": "L’oggetto collegato non è stato trovato nell’area di disegno."
+    },
+    "shareDialog": {
+      "or": "Oppure"
+    },
+    "stats": {
+      "shapes": "Forme",
+      "fullTitle": "Proprietà dell’area di disegno e delle forme",
+      "generalStats": "Generale",
+      "elementProperties": "Proprietà della forma"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} copiato negli appunti come SVG\n({{exportColorScheme}})",
+      "elementLinkCopied": "Collegamento copiato negli appunti"
+    },
+    "mermaid": {
+      "title": "Converti da Mermaid a Excalidraw",
+      "description": "Al momento sono supportati solo i <flowchartLink>diagrammi di flusso</flowchartLink>, i <sequenceLink>diagrammi di sequenza</sequenceLink> e i <classLink>diagrammi delle classi</classLink>. Gli altri tipi vengono visualizzati come immagini in Excalidraw.",
+      "syntax": "Sintassi di Mermaid"
+    },
+    "quickSearch": {
+      "placeholder": "Ricerca rapida"
+    },
+    "fontList": {
+      "badge": {
+        "old": "precedente"
+      },
+      "sceneFonts": "In questa scena",
+      "availableFonts": "Caratteri disponibili",
+      "empty": "Nessun carattere trovato"
+    },
+    "userList": {
+      "empty": "Nessun utente trovato",
+      "hint": {
+        "text": "Fai clic su un utente per seguirlo",
+        "followStatus": "Stai seguendo questo utente",
+        "inCall": "L’utente è in una chiamata vocale",
+        "micMuted": "Il microfono dell’utente è disattivato",
+        "isSpeaking": "L’utente sta parlando"
+      }
+    }
+  },
+  "ja-JP": {
+    "buttons": {
+      "copyLink": "リンクをコピー",
+      "systemMode": "システム設定に従う",
+      "embeddableInteractionButton": "クリックして操作",
+      "objectsSnapMode": "オブジェクトにスナップ"
+    },
+    "labels": {
+      "arrowtypes": "矢印の種類",
+      "arrowtype_sharp": "角のある矢印",
+      "arrowtype_round": "曲線矢印",
+      "arrowtype_elbowed": "直角矢印",
+      "changeBackground": "背景色を変更",
+      "changeStroke": "線の色を変更",
+      "clearCanvas": "キャンバスを消去",
+      "imageCropping": "画像の切り抜き",
+      "more_options": "その他のオプション",
+      "showFonts": "フォント選択を表示",
+      "theme": "テーマ",
+      "toggleGrid": "グリッドを表示または非表示",
+      "zoomToFit": "すべての要素が収まるようにズーム",
+      "zoomToFitSelection": "選択範囲が収まるようにズーム",
+      "zoomToFitViewport": "表示領域に合わせてズーム",
+      "copyElementLink": "オブジェクトへのリンクをコピー",
+      "linkToElement": "オブジェクトへのリンクを作成",
+      "loadScene": "ファイルからシーンを読み込む",
+      "autoResize": "テキストの自動サイズ調整を有効にする",
+      "copySource": "ソースをクリップボードにコピー",
+      "convertToCode": "コードに変換",
+      "arrowhead_circle": "円",
+      "arrowhead_circle_outline": "円（枠線のみ）",
+      "arrowhead_triangle_outline": "三角形（枠線のみ）",
+      "arrowhead_diamond": "ひし形",
+      "arrowhead_diamond_outline": "ひし形（枠線のみ）",
+      "arrowhead_crowfoot_many": "カラスの足（多）",
+      "arrowhead_crowfoot_one": "カラスの足（1）",
+      "arrowhead_crowfoot_one_or_many": "カラスの足（1 以上）",
+      "link": {
+        "hint": "リンクを入力するか貼り付けてください",
+        "goToElement": "リンク先の要素に移動"
+      },
+      "lineEditor": {
+        "editArrow": "矢印を編集"
+      },
+      "textToDiagram": "テキストを図に変換",
+      "prompt": "プロンプト",
+      "followUs": "フォローする",
+      "discordChat": "Discord チャット",
+      "installPWA": "Excalidraw をローカルにインストール（PWA）",
+      "unCroppedDimension": "切り抜き前の寸法",
+      "wrapSelectionInFrame": "選択範囲をフレームで囲む"
+    },
+    "hints": {
+      "arrowTool": "クリックして複数の点を追加するか、ドラッグして単一の線を引きます。{{arrowShortcut}} をもう一度押すと矢印の種類を変更できます。",
+      "dismissSearch": "Esc キーで検索を閉じます",
+      "createFlowchart": "CtrlOrCmd を押しながら矢印キーを押すとフローチャートを作成できます。",
+      "disableSnapping": "CtrlOrCmd を押している間はスナップを無効にできます。",
+      "embeddable": "クリックしてドラッグするとウェブ埋め込みを作成できます。",
+      "enterCropEditor": "画像をダブルクリックするか Enter キーを押すと切り抜けます。",
+      "leaveCropEditor": "画像の外側をクリックするか Enter または Esc キーを押して切り抜きを完了します。"
+    },
+    "commandPalette": {
+      "itemNotAvailable": "このコマンドは使用できません",
+      "recents": "最近使用したコマンド",
+      "shortcutHint": "{{shortcut}} でコマンドパレットを開きます",
+      "title": "コマンドパレット",
+      "shortcuts": {
+        "select": "選択",
+        "confirm": "確定",
+        "close": "閉じる"
+      },
+      "search": {
+        "placeholder": "メニューやコマンドを検索",
+        "noMatch": "一致するコマンドがありません"
+      }
+    },
+    "element": {
+      "arrow": "矢印",
+      "diamond": "ひし形",
+      "ellipse": "楕円",
+      "embeddable": "ウェブ埋め込み",
+      "frame": "フレーム",
+      "freedraw": "フリーハンド",
+      "group": "グループ",
+      "iframe": "インラインフレーム",
+      "image": "画像",
+      "line": "線",
+      "magicframe": "ワイヤーフレームをコードに変換",
+      "rectangle": "長方形",
+      "selection": "選択範囲",
+      "text": "テキスト"
+    },
+    "search": {
+      "multipleResults": "件",
+      "noMatch": "一致する結果がありません",
+      "placeholder": "キャンバス上のテキストを検索…",
+      "singleResult": "件",
+      "title": "キャンバス内検索"
+    },
+    "errors": {
+      "failedToFetchImage": "画像を取得できませんでした。",
+      "saveLibraryError": "ライブラリをストレージに保存できませんでした。変更を失わないよう、ライブラリをローカルファイルに保存してください。",
+      "imageToolNotSupported": "画像は無効です。",
+      "libraryElementTypeError": {
+        "embeddable": "埋め込み要素はライブラリに追加できません。",
+        "iframe": "インラインフレームはライブラリに追加できません。",
+        "image": "ライブラリに画像を追加できるようになる予定です。"
+      },
+      "asyncPasteFailedOnRead": "システムのクリップボードを読み取れなかったため、貼り付けできませんでした。",
+      "asyncPasteFailedOnParse": "貼り付けできませんでした。",
+      "copyToSystemClipboardFailed": "クリップボードにコピーできませんでした。"
+    },
+    "helpDialog": {
+      "createFlowchart": "汎用要素からフローチャートを作成",
+      "navigateFlowchart": "フローチャート内を移動",
+      "editLineArrowPoints": "線や矢印の点を編集",
+      "cropStart": "画像を切り抜く",
+      "cropFinish": "画像の切り抜きを完了"
+    },
+    "elementLink": {
+      "title": "オブジェクトへのリンクを作成",
+      "desc": "キャンバスの図形をクリックするか、リンクを貼り付けてください。",
+      "notFound": "リンク先のオブジェクトがキャンバスに見つかりません。"
+    },
+    "shareDialog": {
+      "or": "または"
+    },
+    "imageExportDialog": {
+      "label": {
+        "onlySelected": "選択した要素のみ",
+        "embedScene": "シーンを埋め込む"
+      },
+      "tooltip": {
+        "embedScene": "シーンのデータを PNG または SVG に保存し、後から復元できるようにします。\n書き出されるファイルのサイズは大きくなります。"
+      }
+    },
+    "stats": {
+      "shapes": "図形",
+      "fullTitle": "キャンバスと図形のプロパティ",
+      "generalStats": "全般",
+      "elementProperties": "図形のプロパティ"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} を SVG 形式でクリップボードにコピーしました\n（{{exportColorScheme}}）",
+      "unableToEmbed": "この URL は現在埋め込めません。許可リストへの追加を GitHub の Issue でリクエストしてください。",
+      "unrecognizedLinkFormat": "埋め込んだリンクの形式が正しくありません。リンク元のサイトが提供する埋め込みコードを貼り付けてください。",
+      "elementLinkCopied": "リンクをクリップボードにコピーしました"
+    },
+    "colorPicker": {
+      "noShades": "この色の色調はありません"
+    },
+    "overwriteConfirm": {
+      "action": {
+        "exportToImage": {
+          "description": "後からインポートできる画像としてシーンデータを書き出します。"
+        },
+        "saveToDisk": {
+          "description": "後からインポートできるファイルにシーンデータを書き出します。"
+        }
+      },
+      "modal": {
+        "loadFromFile": {
+          "description": "ファイルを読み込むと、<bold>現在の内容が置き換わります</bold>。<br></br>下のオプションで先に図面をバックアップできます。"
+        },
+        "shareableLink": {
+          "button": "現在の内容を置き換える",
+          "description": "外部の図面を読み込むと、<bold>現在の内容が置き換わります</bold>。<br></br>下のオプションで先に図面をバックアップできます。"
+        }
+      }
+    },
+    "mermaid": {
+      "title": "Mermaid から Excalidraw に変換",
+      "button": "挿入",
+      "description": "現在対応しているのは<flowchartLink>フローチャート</flowchartLink>、<sequenceLink>シーケンス図</sequenceLink>、<classLink>クラス図</classLink>のみです。それ以外は Excalidraw で画像として表示されます。",
+      "syntax": "Mermaid の構文",
+      "preview": "プレビュー"
+    },
+    "quickSearch": {
+      "placeholder": "クイック検索"
+    },
+    "fontList": {
+      "badge": {
+        "old": "旧"
+      },
+      "sceneFonts": "このシーンで使用中",
+      "availableFonts": "利用できるフォント",
+      "empty": "フォントが見つかりません"
+    },
+    "userList": {
+      "empty": "ユーザーが見つかりません",
+      "hint": {
+        "text": "ユーザーをクリックしてフォロー",
+        "followStatus": "このユーザーをフォローしています",
+        "inCall": "ユーザーは音声通話中です",
+        "micMuted": "ユーザーのマイクはミュートされています",
+        "isSpeaking": "ユーザーが話しています"
+      }
+    }
+  },
+  "ko-KR": {
+    "buttons": {
+      "copyLink": "링크 복사",
+      "systemMode": "시스템 설정 따르기"
+    },
+    "labels": {
+      "arrowtypes": "화살표 유형",
+      "arrowtype_sharp": "각진 화살표",
+      "arrowtype_round": "곡선 화살표",
+      "arrowtype_elbowed": "직각 화살표",
+      "changeBackground": "배경색 변경",
+      "changeStroke": "선 색상 변경",
+      "clearCanvas": "캔버스 지우기",
+      "imageCropping": "이미지 자르기",
+      "more_options": "추가 옵션",
+      "showFonts": "글꼴 선택기 표시",
+      "theme": "테마",
+      "toggleGrid": "격자 표시 전환",
+      "zoomToFit": "모든 요소에 맞게 확대·축소",
+      "zoomToFitSelection": "선택 항목에 맞게 확대·축소",
+      "zoomToFitViewport": "보이는 영역에 맞게 확대·축소",
+      "copyElementLink": "개체 링크 복사",
+      "linkToElement": "개체에 연결",
+      "loadScene": "파일에서 장면 불러오기",
+      "autoResize": "텍스트 크기 자동 조정 켜기",
+      "arrowhead_crowfoot_many": "까마귀발 (다수)",
+      "arrowhead_crowfoot_one": "까마귀발 (하나)",
+      "arrowhead_crowfoot_one_or_many": "까마귀발 (하나 이상)",
+      "link": {
+        "hint": "여기에 링크를 입력하거나 붙여넣으세요",
+        "goToElement": "대상 요소로 이동"
+      },
+      "lineEditor": {
+        "editArrow": "화살표 편집"
+      },
+      "followUs": "팔로우하기",
+      "discordChat": "Discord 채팅",
+      "installPWA": "Excalidraw 로컬에 설치 (PWA)",
+      "unCroppedDimension": "자르기 전 크기",
+      "wrapSelectionInFrame": "선택 영역을 프레임으로 감싸기"
+    },
+    "hints": {
+      "arrowTool": "클릭해 여러 점을 추가하거나 드래그해 선 하나를 그립니다. {{arrowShortcut}} 키를 다시 누르면 화살표 유형이 바뀝니다.",
+      "dismissSearch": "Esc 키로 검색 닫기",
+      "createFlowchart": "CtrlOrCmd 키를 누른 채 방향키를 눌러 순서도를 만듭니다.",
+      "enterCropEditor": "이미지를 두 번 클릭하거나 Enter 키를 눌러 자릅니다.",
+      "leaveCropEditor": "이미지 바깥을 클릭하거나 Enter 또는 Esc 키를 눌러 자르기를 마칩니다."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "사용할 수 없는 명령입니다",
+      "recents": "최근 사용한 명령",
+      "shortcutHint": "{{shortcut}} 키로 명령 팔레트를 엽니다",
+      "title": "명령 팔레트",
+      "shortcuts": {
+        "select": "선택",
+        "confirm": "확인",
+        "close": "닫기"
+      },
+      "search": {
+        "placeholder": "메뉴 및 명령 검색",
+        "noMatch": "일치하는 명령이 없습니다"
+      }
+    },
+    "element": {
+      "arrow": "화살표",
+      "diamond": "마름모",
+      "ellipse": "타원",
+      "embeddable": "웹 임베드",
+      "frame": "프레임",
+      "freedraw": "자유 그리기",
+      "group": "그룹",
+      "iframe": "인라인 프레임",
+      "image": "이미지",
+      "line": "선",
+      "magicframe": "와이어프레임을 코드로 변환",
+      "rectangle": "직사각형",
+      "selection": "선택 영역",
+      "text": "텍스트"
+    },
+    "search": {
+      "multipleResults": "개 결과",
+      "noMatch": "일치하는 결과가 없습니다",
+      "placeholder": "캔버스에서 텍스트 검색…",
+      "singleResult": "개 결과",
+      "title": "캔버스에서 찾기"
+    },
+    "errors": {
+      "saveLibraryError": "라이브러리를 저장소에 저장할 수 없습니다. 변경 사항이 사라지지 않도록 로컬 파일로 저장하세요."
+    },
+    "helpDialog": {
+      "createFlowchart": "일반 요소에서 순서도 만들기",
+      "navigateFlowchart": "순서도 탐색",
+      "cropStart": "이미지 자르기",
+      "cropFinish": "이미지 자르기 완료"
+    },
+    "elementLink": {
+      "title": "개체에 연결",
+      "desc": "캔버스의 도형을 클릭하거나 링크를 붙여넣으세요.",
+      "notFound": "연결된 개체를 캔버스에서 찾을 수 없습니다."
+    },
+    "shareDialog": {
+      "or": "또는"
+    },
+    "stats": {
+      "shapes": "도형",
+      "fullTitle": "캔버스와 도형 속성",
+      "generalStats": "일반",
+      "elementProperties": "도형 속성"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}}을(를) SVG로 클립보드에 복사했습니다\n({{exportColorScheme}})",
+      "elementLinkCopied": "링크를 클립보드에 복사했습니다"
+    },
+    "quickSearch": {
+      "placeholder": "빠른 검색"
+    },
+    "fontList": {
+      "badge": {
+        "old": "이전"
+      },
+      "sceneFonts": "이 장면에 사용된 글꼴",
+      "availableFonts": "사용 가능한 글꼴",
+      "empty": "글꼴을 찾을 수 없습니다"
+    },
+    "userList": {
+      "empty": "사용자를 찾을 수 없습니다",
+      "hint": {
+        "text": "사용자를 클릭해 따라갑니다",
+        "followStatus": "현재 이 사용자를 따라가는 중입니다",
+        "inCall": "사용자가 음성 통화 중입니다",
+        "micMuted": "사용자의 마이크가 음소거되었습니다",
+        "isSpeaking": "사용자가 말하는 중입니다"
+      }
+    }
+  },
+  "nl-NL": {
+    "buttons": {
+      "copyLink": "Link kopiëren",
+      "systemMode": "Systeemmodus",
+      "objectsSnapMode": "Aan objecten uitlijnen"
+    },
+    "labels": {
+      "arrowtypes": "Pijltype",
+      "arrowtype_sharp": "Hoekige pijl",
+      "arrowtype_round": "Gebogen pijl",
+      "arrowtype_elbowed": "Haakse pijl",
+      "changeBackground": "Achtergrondkleur wijzigen",
+      "changeStroke": "Lijnkleur wijzigen",
+      "clearCanvas": "Tekenblad wissen",
+      "imageCropping": "Afbeelding bijsnijden",
+      "more_options": "Meer opties",
+      "showFonts": "Lettertypekiezer tonen",
+      "theme": "Thema",
+      "toggleGrid": "Raster tonen of verbergen",
+      "zoomToFit": "Zoomen naar alle elementen",
+      "zoomToFitSelection": "Zoomen naar de selectie",
+      "zoomToFitViewport": "Zoomen naar het zichtbare gebied",
+      "copyElementLink": "Link naar object kopiëren",
+      "linkToElement": "Koppelen aan een object",
+      "loadScene": "Scène uit bestand laden",
+      "autoResize": "Tekst automatisch schalen",
+      "copySource": "Bron naar klembord kopiëren",
+      "convertToCode": "Omzetten naar code",
+      "arrowhead_circle": "Cirkel",
+      "arrowhead_circle_outline": "Cirkel (omtrek)",
+      "arrowhead_triangle_outline": "Driehoek (omtrek)",
+      "arrowhead_diamond": "Ruit",
+      "arrowhead_diamond_outline": "Ruit (omtrek)",
+      "arrowhead_crowfoot_many": "Kraaienpoot (veel)",
+      "arrowhead_crowfoot_one": "Kraaienpoot (één)",
+      "arrowhead_crowfoot_one_or_many": "Kraaienpoot (één of meer)",
+      "zigzag": "Zigzag",
+      "createContainerFromText": "Tekst in een kader plaatsen",
+      "link": {
+        "hint": "Typ of plak hier je link",
+        "goToElement": "Naar het doelelement gaan"
+      },
+      "lineEditor": {
+        "editArrow": "Pijl bewerken"
+      },
+      "selectAllElementsInFrame": "Alle elementen in het kader selecteren",
+      "removeAllElementsFromFrame": "Alle elementen uit het kader verwijderen",
+      "eyeDropper": "Kleur van het tekenblad kiezen",
+      "textToDiagram": "Tekst omzetten naar diagram",
+      "prompt": "Instructie",
+      "followUs": "Volg ons",
+      "discordChat": "Discord-chat",
+      "installPWA": "Excalidraw lokaal installeren (PWA)",
+      "unCroppedDimension": "Afmetingen vóór bijsnijden",
+      "wrapSelectionInFrame": "Selectie in een kader plaatsen"
+    },
+    "hints": {
+      "arrowTool": "Klik voor meerdere punten of sleep voor één lijn. Druk opnieuw op {{arrowShortcut}} om het pijltype te wijzigen.",
+      "dismissSearch": "Druk op Esc om de zoekfunctie te sluiten",
+      "createFlowchart": "Houd CtrlOrCmd ingedrukt en druk op een pijltjestoets om een stroomdiagram te maken.",
+      "deepBoxSelect": "Houd CtrlOrCmd ingedrukt om dieperliggende elementen te selecteren en slepen te voorkomen.",
+      "disableSnapping": "Houd CtrlOrCmd ingedrukt om uitlijnen uit te schakelen.",
+      "enterCropEditor": "Dubbelklik op de afbeelding of druk op Enter om deze bij te snijden.",
+      "eraserRevert": "Houd Alt ingedrukt om elementen die voor verwijdering zijn gemarkeerd te herstellen.",
+      "firefox_clipboard_write": "Je kunt deze functie mogelijk inschakelen door de instelling \"dom.events.asyncClipboard.clipboardItem\" op \"true\" te zetten. Open \"about:config\" om de instellingen van Firefox te wijzigen.",
+      "leaveCropEditor": "Klik buiten de afbeelding of druk op Enter of Esc om het bijsnijden af te ronden.",
+      "lineEditor_nothingSelected": "Selecteer een punt om het te bewerken (houd Shift ingedrukt om meerdere punten te selecteren),\nof houd Alt ingedrukt en klik om punten toe te voegen.",
+      "lineEditor_pointSelected": "Druk op Delete om punten te verwijderen of op CtrlOrCmd+D om ze te dupliceren.\nSleep om ze te verplaatsen.",
+      "placeImage": "Klik om de afbeelding te plaatsen of klik en sleep om het formaat zelf in te stellen.",
+      "resizeImage": "Houd Shift ingedrukt om het formaat vrij te wijzigen,\nof Alt om vanuit het midden te schalen."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Opdracht is niet beschikbaar",
+      "recents": "Onlangs gebruikt",
+      "shortcutHint": "Open het opdrachtenpalet met {{shortcut}}",
+      "title": "Opdrachtenpalet",
+      "shortcuts": {
+        "select": "Selecteren",
+        "confirm": "Bevestigen",
+        "close": "Sluiten"
+      },
+      "search": {
+        "placeholder": "Zoeken in menu’s en opdrachten",
+        "noMatch": "Geen overeenkomende opdrachten"
+      }
+    },
+    "element": {
+      "arrow": "Pijl",
+      "diamond": "Ruit",
+      "ellipse": "Ellips",
+      "embeddable": "Ingesloten webinhoud",
+      "frame": "Kader",
+      "freedraw": "Vrije tekening",
+      "group": "Groep",
+      "iframe": "Ingesloten frame",
+      "image": "Afbeelding",
+      "line": "Lijn",
+      "magicframe": "Wireframe omzetten naar code",
+      "rectangle": "Rechthoek",
+      "selection": "Selectie",
+      "text": "Tekst"
+    },
+    "search": {
+      "multipleResults": "resultaten",
+      "noMatch": "Geen resultaten gevonden",
+      "placeholder": "Tekst zoeken op het tekenblad…",
+      "singleResult": "resultaat",
+      "title": "Zoeken op het tekenblad"
+    },
+    "errors": {
+      "failedToFetchImage": "De afbeelding kon niet worden opgehaald.",
+      "saveLibraryError": "De bibliotheek kon niet worden opgeslagen. Sla deze lokaal op als bestand om wijzigingen te behouden.",
+      "imageToolNotSupported": "Afbeeldingen zijn uitgeschakeld.",
+      "brave_measure_text_error": {
+        "line1": "Het lijkt erop dat in Brave de instelling <bold>Agressieve blokkering van vingerafdrukken</bold> is ingeschakeld.",
+        "line2": "Hierdoor kunnen <bold>tekstelementen</bold> in je tekeningen onjuist worden weergegeven.",
+        "line3": "We raden je aan deze instelling uit te schakelen. Volg hiervoor <link>deze stappen</link>.",
+        "line4": "Als het uitschakelen van deze instelling de weergave van tekst niet herstelt, open dan een <issueLink>melding</issueLink> op GitHub of schrijf ons op <discordLink>Discord</discordLink>."
+      },
+      "libraryElementTypeError": {
+        "iframe": "Ingesloten frames kunnen niet aan de bibliotheek worden toegevoegd."
+      },
+      "asyncPasteFailedOnRead": "Plakken is mislukt omdat het systeemklembord niet kon worden gelezen.",
+      "asyncPasteFailedOnParse": "Plakken is mislukt.",
+      "copyToSystemClipboardFailed": "Kopiëren naar het klembord is mislukt."
+    },
+    "helpDialog": {
+      "deepBoxSelect": "Dieperliggende elementen binnen het kader selecteren zonder ze te verslepen",
+      "createFlowchart": "Een stroomdiagram maken van een algemeen element",
+      "navigateFlowchart": "Door een stroomdiagram navigeren",
+      "editLineArrowPoints": "Punten van lijnen of pijlen bewerken",
+      "editText": "Tekst bewerken of label toevoegen",
+      "toggleElementLock": "Selectie vergrendelen of ontgrendelen",
+      "cropStart": "Afbeelding bijsnijden",
+      "cropFinish": "Bijsnijden afronden"
+    },
+    "elementLink": {
+      "title": "Koppelen aan een object",
+      "desc": "Klik op een vorm op het tekenblad of plak een link.",
+      "notFound": "Het gekoppelde object is niet gevonden op het tekenblad."
+    },
+    "shareDialog": {
+      "or": "Of"
+    },
+    "publishDialog": {
+      "placeholder": {
+        "githubHandle": "GitHub-gebruikersnaam (optioneel), zodat je de bibliotheek na indiening ter beoordeling kunt bewerken",
+        "twitterHandle": "Twitter-gebruikersnaam (optioneel), zodat we je kunnen vermelden wanneer we de bibliotheek op Twitter promoten"
+      },
+      "noteItems": "Geef elk bibliotheekitem een eigen naam, zodat het kan worden gefilterd. De volgende items worden opgenomen:",
+      "atleastOneLibItem": "Selecteer minstens één bibliotheekitem om te beginnen",
+      "republishWarning": "Sommige geselecteerde items zijn al gepubliceerd of ingediend. Dien ze alleen opnieuw in als je een bestaande bibliotheek of inzending bijwerkt."
+    },
+    "imageExportDialog": {
+      "header": "Afbeelding exporteren",
+      "label": {
+        "withBackground": "Achtergrond",
+        "onlySelected": "Alleen geselecteerde elementen",
+        "darkMode": "Donkere modus",
+        "embedScene": "Scène insluiten",
+        "scale": "Schaal",
+        "padding": "Opvulling"
+      },
+      "tooltip": {
+        "embedScene": "Scènegegevens worden in het geëxporteerde PNG- of SVG-bestand opgeslagen, zodat je de scène later kunt herstellen.\nHierdoor wordt het bestand groter."
+      },
+      "title": {
+        "exportToPng": "Exporteren als PNG",
+        "exportToSvg": "Exporteren als SVG",
+        "copyPngToClipboard": "PNG naar klembord kopiëren"
+      },
+      "button": {
+        "exportToPng": "PNG",
+        "exportToSvg": "SVG",
+        "copyPngToClipboard": "Naar klembord kopiëren"
+      }
+    },
+    "stats": {
+      "shapes": "Vormen",
+      "fullTitle": "Eigenschappen van tekenblad en vormen",
+      "generalStats": "Algemeen",
+      "elementProperties": "Vormeigenschappen"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} als SVG naar het klembord gekopieerd\n({{exportColorScheme}})",
+      "elementLinkCopied": "Link naar het klembord gekopieerd"
+    },
+    "colors": {
+      "black": "Zwart",
+      "white": "Wit",
+      "red": "Rood",
+      "pink": "Roze",
+      "grape": "Druifpaars",
+      "violet": "Violet",
+      "gray": "Grijs",
+      "blue": "Blauw",
+      "cyan": "Cyaan",
+      "teal": "Blauwgroen",
+      "green": "Groen",
+      "yellow": "Geel",
+      "orange": "Oranje",
+      "bronze": "Brons"
+    },
+    "welcomeScreen": {
+      "app": {
+        "center_heading": "Al je gegevens worden lokaal in je browser opgeslagen.",
+        "center_heading_plus": "Wilde je naar Excalidraw+ gaan?",
+        "menuHint": "Exporteren, voorkeuren, talen, …"
+      }
+    },
+    "colorPicker": {
+      "mostUsedCustomColors": "Meest gebruikte aangepaste kleuren",
+      "colors": "Kleuren",
+      "shades": "Tinten",
+      "hexCode": "Hexcode",
+      "noShades": "Er zijn geen tinten beschikbaar voor deze kleur"
+    },
+    "overwriteConfirm": {
+      "action": {
+        "exportToImage": {
+          "title": "Exporteren als afbeelding",
+          "button": "Exporteren als afbeelding",
+          "description": "Exporteer de scène als afbeelding om deze later weer te kunnen importeren."
+        },
+        "saveToDisk": {
+          "title": "Opslaan op schijf",
+          "button": "Opslaan op schijf",
+          "description": "Exporteer de scène naar een bestand om deze later weer te kunnen importeren."
+        },
+        "excalidrawPlus": {
+          "title": "Excalidraw+",
+          "button": "Exporteren naar Excalidraw+",
+          "description": "Sla de scène op in je Excalidraw+-werkruimte."
+        }
+      },
+      "modal": {
+        "loadFromFile": {
+          "title": "Laden uit bestand",
+          "button": "Laden uit bestand",
+          "description": "Als je een bestand laadt, <bold>wordt je huidige inhoud vervangen</bold>.<br></br>Maak desgewenst eerst een reservekopie van je tekening via een van de opties hieronder."
+        },
+        "shareableLink": {
+          "title": "Laden via link",
+          "button": "Mijn inhoud vervangen",
+          "description": "Als je een externe tekening laadt, <bold>wordt je huidige inhoud vervangen</bold>.<br></br>Maak desgewenst eerst een reservekopie van je tekening via een van de opties hieronder."
+        }
+      }
+    },
+    "mermaid": {
+      "title": "Mermaid omzetten naar Excalidraw",
+      "button": "Invoegen",
+      "description": "Momenteel worden alleen <flowchartLink>stroomdiagrammen</flowchartLink>, <sequenceLink>sequentiediagrammen</sequenceLink> en <classLink>klassendiagrammen</classLink> ondersteund. Andere typen worden in Excalidraw als afbeeldingen weergegeven.",
+      "syntax": "Mermaid-syntaxis",
+      "preview": "Voorbeeld"
+    },
+    "quickSearch": {
+      "placeholder": "Snel zoeken"
+    },
+    "fontList": {
+      "badge": {
+        "old": "oud"
+      },
+      "sceneFonts": "In deze scène",
+      "availableFonts": "Beschikbare lettertypen",
+      "empty": "Geen lettertypen gevonden"
+    },
+    "userList": {
+      "empty": "Geen gebruikers gevonden",
+      "hint": {
+        "text": "Klik op een gebruiker om die te volgen",
+        "followStatus": "Je volgt deze gebruiker",
+        "inCall": "Gebruiker voert een spraakgesprek",
+        "micMuted": "De microfoon van de gebruiker is gedempt",
+        "isSpeaking": "Gebruiker spreekt"
+      }
+    }
+  },
+  "pl-PL": {
+    "buttons": {
+      "copyLink": "Kopiuj link",
+      "systemMode": "Tryb systemowy"
+    },
+    "labels": {
+      "arrowtypes": "Typ strzałki",
+      "arrowtype_sharp": "Strzałka kanciasta",
+      "arrowtype_round": "Strzałka zakrzywiona",
+      "arrowtype_elbowed": "Strzałka łamana",
+      "changeBackground": "Zmień kolor tła",
+      "changeStroke": "Zmień kolor obrysu",
+      "clearCanvas": "Wyczyść obszar roboczy",
+      "imageCropping": "Kadrowanie obrazu",
+      "more_options": "Więcej opcji",
+      "showFonts": "Pokaż wybór czcionek",
+      "theme": "Motyw",
+      "toggleGrid": "Pokaż lub ukryj siatkę",
+      "zoomToFit": "Powiększ, aby zmieścić wszystkie elementy",
+      "zoomToFitSelection": "Powiększ, aby zmieścić zaznaczenie",
+      "zoomToFitViewport": "Dopasuj powiększenie do obszaru widoku",
+      "copyElementLink": "Kopiuj link do obiektu",
+      "linkToElement": "Dodaj link do obiektu",
+      "loadScene": "Wczytaj scenę z pliku",
+      "autoResize": "Włącz automatyczną zmianę rozmiaru tekstu",
+      "arrowhead_crowfoot_many": "Kurza stopka (wiele)",
+      "arrowhead_crowfoot_one": "Kurza stopka (jeden)",
+      "arrowhead_crowfoot_one_or_many": "Kurza stopka (jeden lub wiele)",
+      "link": {
+        "hint": "Wpisz lub wklej tutaj link",
+        "goToElement": "Przejdź do elementu docelowego"
+      },
+      "lineEditor": {
+        "editArrow": "Edytuj strzałkę"
+      },
+      "prompt": "Polecenie",
+      "followUs": "Obserwuj nas",
+      "discordChat": "Czat na Discordzie",
+      "installPWA": "Zainstaluj Excalidraw lokalnie (PWA)",
+      "unCroppedDimension": "Wymiary przed przycięciem",
+      "wrapSelectionInFrame": "Umieść zaznaczenie w ramce"
+    },
+    "hints": {
+      "arrowTool": "Klikaj, aby dodawać kolejne punkty, lub przeciągnij, aby narysować pojedynczą linię. Naciśnij ponownie {{arrowShortcut}}, aby zmienić typ strzałki.",
+      "dismissSearch": "Naciśnij Esc, aby zamknąć wyszukiwanie",
+      "createFlowchart": "Przytrzymaj CtrlOrCmd i naciśnij klawisz strzałki, aby utworzyć schemat blokowy.",
+      "enterCropEditor": "Kliknij dwukrotnie obraz lub naciśnij Enter, aby go przyciąć.",
+      "leaveCropEditor": "Kliknij poza obrazem lub naciśnij Enter albo Esc, aby zakończyć kadrowanie."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Polecenie jest niedostępne",
+      "recents": "Ostatnio używane",
+      "shortcutHint": "Użyj {{shortcut}}, aby otworzyć paletę poleceń",
+      "title": "Paleta poleceń",
+      "shortcuts": {
+        "select": "Wybierz",
+        "confirm": "Potwierdź",
+        "close": "Zamknij"
+      },
+      "search": {
+        "placeholder": "Szukaj w menu i poleceniach",
+        "noMatch": "Brak pasujących poleceń"
+      }
+    },
+    "element": {
+      "arrow": "Strzałka",
+      "diamond": "Romb",
+      "ellipse": "Elipsa",
+      "embeddable": "Osadzona treść internetowa",
+      "frame": "Ramka",
+      "freedraw": "Rysunek odręczny",
+      "group": "Grupa",
+      "iframe": "Ramka osadzona",
+      "image": "Obraz",
+      "line": "Linia",
+      "magicframe": "Przekształć makietę w kod",
+      "rectangle": "Prostokąt",
+      "selection": "Zaznaczenie",
+      "text": "Tekst"
+    },
+    "search": {
+      "multipleResults": "wyniki",
+      "noMatch": "Nie znaleziono pasujących wyników",
+      "placeholder": "Szukaj tekstu w obszarze roboczym…",
+      "singleResult": "wynik",
+      "title": "Znajdź w obszarze roboczym"
+    },
+    "errors": {
+      "saveLibraryError": "Nie można zapisać biblioteki. Zapisz ją w pliku lokalnym, aby nie utracić zmian."
+    },
+    "helpDialog": {
+      "createFlowchart": "Utwórz schemat blokowy z elementu ogólnego",
+      "navigateFlowchart": "Poruszaj się po schemacie blokowym",
+      "cropStart": "Przytnij obraz",
+      "cropFinish": "Zakończ przycinanie obrazu"
+    },
+    "elementLink": {
+      "title": "Dodaj link do obiektu",
+      "desc": "Kliknij kształt w obszarze roboczym lub wklej link.",
+      "notFound": "Nie znaleziono połączonego obiektu w obszarze roboczym."
+    },
+    "shareDialog": {
+      "or": "Lub"
+    },
+    "stats": {
+      "shapes": "Kształty",
+      "fullTitle": "Właściwości obszaru roboczego i kształtów",
+      "generalStats": "Ogólne",
+      "elementProperties": "Właściwości kształtu"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "Skopiowano {{exportSelection}} do schowka jako SVG\n({{exportColorScheme}})",
+      "elementLinkCopied": "Skopiowano link do schowka"
+    },
+    "quickSearch": {
+      "placeholder": "Szybkie wyszukiwanie"
+    },
+    "fontList": {
+      "badge": {
+        "old": "starsza"
+      },
+      "sceneFonts": "W tej scenie",
+      "availableFonts": "Dostępne czcionki",
+      "empty": "Nie znaleziono czcionek"
+    },
+    "userList": {
+      "empty": "Nie znaleziono użytkowników",
+      "hint": {
+        "text": "Kliknij użytkownika, aby go śledzić",
+        "followStatus": "Obserwujesz tego użytkownika",
+        "inCall": "Użytkownik jest w trakcie rozmowy głosowej",
+        "micMuted": "Mikrofon użytkownika jest wyciszony",
+        "isSpeaking": "Użytkownik mówi"
+      }
+    }
+  },
+  "pt-BR": {
+    "buttons": {
+      "copyLink": "Copiar link",
+      "systemMode": "Modo do sistema",
+      "embed": "Alternar incorporação",
+      "embeddableInteractionButton": "Clique para interagir",
+      "objectsSnapMode": "Ajustar aos objetos"
+    },
+    "labels": {
+      "arrowtypes": "Tipo de seta",
+      "arrowtype_sharp": "Seta angular",
+      "arrowtype_round": "Seta curva",
+      "arrowtype_elbowed": "Seta em ângulo reto",
+      "changeBackground": "Alterar a cor do fundo",
+      "changeStroke": "Alterar a cor do traço",
+      "clearCanvas": "Limpar a tela",
+      "imageCropping": "Recorte de imagem",
+      "more_options": "Mais opções",
+      "showFonts": "Mostrar seletor de fontes",
+      "theme": "Tema",
+      "toggleGrid": "Mostrar ou ocultar a grade",
+      "zoomToFit": "Ajustar o zoom a todos os elementos",
+      "zoomToFitSelection": "Ajustar o zoom à seleção",
+      "zoomToFitViewport": "Ajustar o zoom à área visível",
+      "copyElementLink": "Copiar link do objeto",
+      "linkToElement": "Vincular a um objeto",
+      "loadScene": "Carregar cena de um arquivo",
+      "autoResize": "Ativar o redimensionamento automático do texto",
+      "copySource": "Copiar código-fonte para a área de transferência",
+      "convertToCode": "Converter em código",
+      "arrowhead_circle": "Círculo",
+      "arrowhead_circle_outline": "Círculo (contorno)",
+      "arrowhead_triangle_outline": "Triângulo (contorno)",
+      "arrowhead_diamond": "Losango",
+      "arrowhead_diamond_outline": "Losango (contorno)",
+      "arrowhead_crowfoot_many": "Pé de galinha (muitos)",
+      "arrowhead_crowfoot_one": "Pé de galinha (um)",
+      "arrowhead_crowfoot_one_or_many": "Pé de galinha (um ou muitos)",
+      "link": {
+        "editEmbed": "Editar link incorporado",
+        "labelEmbed": "Vincular e incorporar",
+        "empty": "Nenhum link definido",
+        "hint": "Digite ou cole o link aqui",
+        "goToElement": "Ir para o elemento de destino"
+      },
+      "lineEditor": {
+        "editArrow": "Editar seta"
+      },
+      "textToDiagram": "Converter texto em diagrama",
+      "prompt": "Instrução",
+      "followUs": "Siga-nos",
+      "discordChat": "Bate-papo no Discord",
+      "installPWA": "Instalar o Excalidraw localmente (PWA)",
+      "unCroppedDimension": "Dimensões antes do recorte",
+      "wrapSelectionInFrame": "Colocar seleção em uma moldura"
+    },
+    "hints": {
+      "arrowTool": "Clique para adicionar vários pontos ou arraste para desenhar uma única linha. Pressione {{arrowShortcut}} novamente para mudar o tipo de seta.",
+      "dismissSearch": "Pressione Esc para fechar a busca",
+      "createFlowchart": "Mantenha CtrlOrCmd pressionado e pressione uma tecla de seta para criar um fluxograma.",
+      "disableSnapping": "Mantenha CtrlOrCmd pressionado para desativar o ajuste.",
+      "embeddable": "Clique e arraste para incorporar uma página da web.",
+      "enterCropEditor": "Clique duas vezes na imagem ou pressione Enter para recortá-la.",
+      "leaveCropEditor": "Clique fora da imagem ou pressione Enter ou Esc para concluir o recorte."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Comando indisponível",
+      "recents": "Usados recentemente",
+      "shortcutHint": "Use {{shortcut}} para abrir a paleta de comandos",
+      "title": "Paleta de comandos",
+      "shortcuts": {
+        "select": "Selecionar",
+        "confirm": "Confirmar",
+        "close": "Fechar"
+      },
+      "search": {
+        "placeholder": "Buscar em menus e comandos",
+        "noMatch": "Nenhum comando correspondente"
+      }
+    },
+    "element": {
+      "arrow": "Seta",
+      "diamond": "Losango",
+      "ellipse": "Elipse",
+      "embeddable": "Conteúdo web incorporado",
+      "frame": "Moldura",
+      "freedraw": "Desenho à mão livre",
+      "group": "Grupo",
+      "iframe": "Quadro incorporado",
+      "image": "Imagem",
+      "line": "Linha",
+      "magicframe": "Converter wireframe em código",
+      "rectangle": "Retângulo",
+      "selection": "Seleção",
+      "text": "Texto"
+    },
+    "search": {
+      "multipleResults": "resultados",
+      "noMatch": "Nenhum resultado encontrado",
+      "placeholder": "Buscar texto na tela…",
+      "singleResult": "resultado",
+      "title": "Buscar na tela"
+    },
+    "errors": {
+      "failedToFetchImage": "Não foi possível carregar a imagem.",
+      "saveLibraryError": "Não foi possível salvar a biblioteca. Salve-a em um arquivo local para não perder as alterações.",
+      "imageToolNotSupported": "As imagens estão desativadas.",
+      "libraryElementTypeError": {
+        "embeddable": "Não é possível adicionar elementos incorporados à biblioteca.",
+        "iframe": "Não é possível adicionar quadros incorporados à biblioteca.",
+        "image": "Em breve será possível adicionar imagens à biblioteca."
+      },
+      "asyncPasteFailedOnRead": "Não foi possível colar porque a área de transferência do sistema não pôde ser lida.",
+      "asyncPasteFailedOnParse": "Não foi possível colar.",
+      "copyToSystemClipboardFailed": "Não foi possível copiar para a área de transferência."
+    },
+    "helpDialog": {
+      "createFlowchart": "Criar um fluxograma a partir de um elemento genérico",
+      "navigateFlowchart": "Navegar em um fluxograma",
+      "cropStart": "Recortar imagem",
+      "cropFinish": "Concluir o recorte da imagem"
+    },
+    "elementLink": {
+      "title": "Vincular a um objeto",
+      "desc": "Clique em uma forma na tela ou cole um link.",
+      "notFound": "O objeto vinculado não foi encontrado na tela."
+    },
+    "shareDialog": {
+      "or": "Ou"
+    },
+    "stats": {
+      "shapes": "Formas",
+      "fullTitle": "Propriedades da tela e das formas",
+      "generalStats": "Geral",
+      "elementProperties": "Propriedades da forma"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} foi copiado como SVG para a área de transferência\n({{exportColorScheme}})",
+      "unableToEmbed": "No momento, não é possível incorporar esta URL. Abra uma issue no GitHub para solicitar a liberação.",
+      "unrecognizedLinkFormat": "O link incorporado não está no formato esperado. Cole o código de incorporação fornecido pelo site de origem.",
+      "elementLinkCopied": "Link copiado para a área de transferência"
+    },
+    "mermaid": {
+      "title": "Converter Mermaid em Excalidraw",
+      "button": "Inserir",
+      "description": "No momento, apenas <flowchartLink>fluxogramas</flowchartLink>, <sequenceLink>diagramas de sequência</sequenceLink> e <classLink>diagramas de classes</classLink> são compatíveis. Os outros tipos serão exibidos como imagens no Excalidraw.",
+      "syntax": "Sintaxe do Mermaid",
+      "preview": "Prévia"
+    },
+    "quickSearch": {
+      "placeholder": "Busca rápida"
+    },
+    "fontList": {
+      "badge": {
+        "old": "antiga"
+      },
+      "sceneFonts": "Nesta cena",
+      "availableFonts": "Fontes disponíveis",
+      "empty": "Nenhuma fonte encontrada"
+    },
+    "userList": {
+      "empty": "Nenhum usuário encontrado",
+      "hint": {
+        "text": "Clique em um usuário para acompanhá-lo",
+        "followStatus": "Você está acompanhando este usuário",
+        "inCall": "O usuário está em uma chamada de voz",
+        "micMuted": "O microfone do usuário está silenciado",
+        "isSpeaking": "O usuário está falando"
+      }
+    }
+  },
+  "pt-PT": {
+    "buttons": {
+      "copyLink": "Copiar ligação",
+      "systemMode": "Modo do sistema",
+      "embed": "Alternar incorporação",
+      "embeddableInteractionButton": "Clique para interagir",
+      "objectsSnapMode": "Ajustar aos objetos"
+    },
+    "labels": {
+      "arrowtypes": "Tipo de seta",
+      "arrowtype_sharp": "Seta angular",
+      "arrowtype_round": "Seta curva",
+      "arrowtype_elbowed": "Seta em ângulo reto",
+      "changeBackground": "Alterar a cor de fundo",
+      "changeStroke": "Alterar a cor do traço",
+      "clearCanvas": "Limpar a área de desenho",
+      "imageCropping": "Recorte de imagem",
+      "more_options": "Mais opções",
+      "showFonts": "Mostrar seletor de tipos de letra",
+      "theme": "Tema",
+      "toggleGrid": "Mostrar ou ocultar a grelha",
+      "zoomToFit": "Ajustar o zoom a todos os elementos",
+      "zoomToFitSelection": "Ajustar o zoom à seleção",
+      "zoomToFitViewport": "Ajustar o zoom à área visível",
+      "copyElementLink": "Copiar ligação para o objeto",
+      "linkToElement": "Criar ligação para um objeto",
+      "loadScene": "Carregar cena de um ficheiro",
+      "autoResize": "Ativar o redimensionamento automático do texto",
+      "copySource": "Copiar código-fonte para a área de transferência",
+      "convertToCode": "Converter em código",
+      "arrowhead_circle": "Círculo",
+      "arrowhead_circle_outline": "Círculo (contorno)",
+      "arrowhead_triangle_outline": "Triângulo (contorno)",
+      "arrowhead_diamond": "Losango",
+      "arrowhead_diamond_outline": "Losango (contorno)",
+      "arrowhead_crowfoot_many": "Pé de galinha (muitos)",
+      "arrowhead_crowfoot_one": "Pé de galinha (um)",
+      "arrowhead_crowfoot_one_or_many": "Pé de galinha (um ou muitos)",
+      "link": {
+        "editEmbed": "Editar ligação incorporada",
+        "labelEmbed": "Criar ligação e incorporar",
+        "empty": "Nenhuma ligação definida",
+        "hint": "Escreva ou cole aqui a ligação",
+        "goToElement": "Ir para o elemento de destino"
+      },
+      "lineEditor": {
+        "editArrow": "Editar seta"
+      },
+      "selectAllElementsInFrame": "Selecionar todos os elementos da moldura",
+      "removeAllElementsFromFrame": "Remover todos os elementos da moldura",
+      "eyeDropper": "Escolher uma cor da área de desenho",
+      "textToDiagram": "Converter texto em diagrama",
+      "prompt": "Instrução",
+      "followUs": "Siga-nos",
+      "discordChat": "Conversa no Discord",
+      "installPWA": "Instalar o Excalidraw localmente (PWA)",
+      "unCroppedDimension": "Dimensões antes do recorte",
+      "wrapSelectionInFrame": "Colocar seleção numa moldura"
+    },
+    "hints": {
+      "arrowTool": "Clique para adicionar vários pontos ou arraste para desenhar uma única linha. Prima {{arrowShortcut}} novamente para alterar o tipo de seta.",
+      "dismissSearch": "Prima Esc para fechar a pesquisa",
+      "createFlowchart": "Mantenha CtrlOrCmd premida e prima uma tecla de seta para criar um fluxograma.",
+      "disableSnapping": "Mantenha CtrlOrCmd premida para desativar o ajuste.",
+      "embeddable": "Clique e arraste para incorporar uma página Web.",
+      "enterCropEditor": "Faça duplo clique na imagem ou prima Enter para a recortar.",
+      "leaveCropEditor": "Clique fora da imagem ou prima Enter ou Esc para concluir o recorte."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Comando indisponível",
+      "recents": "Utilizados recentemente",
+      "shortcutHint": "Use {{shortcut}} para abrir a paleta de comandos",
+      "title": "Paleta de comandos",
+      "shortcuts": {
+        "select": "Selecionar",
+        "confirm": "Confirmar",
+        "close": "Fechar"
+      },
+      "search": {
+        "placeholder": "Pesquisar menus e comandos",
+        "noMatch": "Nenhum comando correspondente"
+      }
+    },
+    "element": {
+      "arrow": "Seta",
+      "diamond": "Losango",
+      "ellipse": "Elipse",
+      "embeddable": "Conteúdo Web incorporado",
+      "frame": "Moldura",
+      "freedraw": "Desenho à mão livre",
+      "group": "Grupo",
+      "iframe": "Moldura incorporada",
+      "image": "Imagem",
+      "line": "Linha",
+      "magicframe": "Converter wireframe em código",
+      "rectangle": "Retângulo",
+      "selection": "Seleção",
+      "text": "Texto"
+    },
+    "search": {
+      "multipleResults": "resultados",
+      "noMatch": "Nenhum resultado encontrado",
+      "placeholder": "Pesquisar texto na área de desenho…",
+      "singleResult": "resultado",
+      "title": "Pesquisar na área de desenho"
+    },
+    "errors": {
+      "failedToFetchImage": "Não foi possível carregar a imagem.",
+      "saveLibraryError": "Não foi possível guardar a biblioteca. Guarde-a num ficheiro local para evitar perder as alterações.",
+      "imageToolNotSupported": "As imagens estão desativadas.",
+      "brave_measure_text_error": {
+        "line1": "Parece que está a usar o Brave com a opção <bold>Bloquear agressivamente a impressão digital</bold> ativada.",
+        "line2": "Isto pode impedir que os <bold>elementos de texto</bold> sejam apresentados corretamente nos seus desenhos.",
+        "line3": "Recomendamos vivamente que desative esta opção. Siga <link>estes passos</link> para o fazer.",
+        "line4": "Se desativar esta opção não corrigir a apresentação do texto, abra uma <issueLink>ocorrência</issueLink> no GitHub ou escreva-nos no <discordLink>Discord</discordLink>."
+      },
+      "libraryElementTypeError": {
+        "embeddable": "Não é possível adicionar elementos incorporados à biblioteca.",
+        "iframe": "Não é possível adicionar molduras incorporadas à biblioteca.",
+        "image": "Em breve será possível adicionar imagens à biblioteca."
+      },
+      "asyncPasteFailedOnRead": "Não foi possível colar porque não foi possível ler a área de transferência do sistema.",
+      "asyncPasteFailedOnParse": "Não foi possível colar.",
+      "copyToSystemClipboardFailed": "Não foi possível copiar para a área de transferência."
+    },
+    "helpDialog": {
+      "createFlowchart": "Criar um fluxograma a partir de um elemento genérico",
+      "navigateFlowchart": "Navegar num fluxograma",
+      "cropStart": "Recortar imagem",
+      "cropFinish": "Concluir o recorte da imagem"
+    },
+    "elementLink": {
+      "title": "Criar ligação para um objeto",
+      "desc": "Clique numa forma na área de desenho ou cole uma ligação.",
+      "notFound": "O objeto ligado não foi encontrado na área de desenho."
+    },
+    "shareDialog": {
+      "or": "Ou"
+    },
+    "imageExportDialog": {
+      "label": {
+        "withBackground": "Fundo",
+        "onlySelected": "Apenas os elementos selecionados",
+        "darkMode": "Modo escuro",
+        "scale": "Escala"
+      },
+      "tooltip": {
+        "embedScene": "Os dados da cena serão guardados no ficheiro PNG ou SVG exportado, para que possa recuperar a cena mais tarde.\nIsto aumenta o tamanho do ficheiro."
+      },
+      "title": {
+        "copyPngToClipboard": "Copiar PNG para a área de transferência"
+      },
+      "button": {
+        "copyPngToClipboard": "Copiar para a área de transferência"
+      }
+    },
+    "stats": {
+      "shapes": "Formas",
+      "fullTitle": "Propriedades da área de desenho e das formas",
+      "generalStats": "Geral",
+      "elementProperties": "Propriedades da forma"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} foi copiado como SVG para a área de transferência\n({{exportColorScheme}})",
+      "unableToEmbed": "De momento, não é possível incorporar este URL. Abra uma ocorrência no GitHub para pedir que seja autorizado.",
+      "unrecognizedLinkFormat": "A ligação incorporada não está no formato esperado. Cole o código de incorporação fornecido pelo site de origem.",
+      "elementLinkCopied": "Ligação copiada para a área de transferência"
+    },
+    "colors": {
+      "cyan": "Ciano",
+      "teal": "Verde-azulado"
+    },
+    "colorPicker": {
+      "mostUsedCustomColors": "Cores personalizadas mais utilizadas",
+      "hexCode": "Código hexadecimal",
+      "noShades": "Não há tonalidades disponíveis para esta cor"
+    },
+    "overwriteConfirm": {
+      "action": {
+        "exportToImage": {
+          "title": "Exportar como imagem",
+          "button": "Exportar como imagem",
+          "description": "Exporte a cena como imagem para a poder importar mais tarde."
+        },
+        "saveToDisk": {
+          "description": "Exporte a cena para um ficheiro para a poder importar mais tarde."
+        },
+        "excalidrawPlus": {
+          "title": "Excalidraw+",
+          "button": "Exportar para o Excalidraw+",
+          "description": "Guarde a cena no seu espaço de trabalho do Excalidraw+."
+        }
+      },
+      "modal": {
+        "loadFromFile": {
+          "description": "Ao carregar um ficheiro, <bold>o conteúdo atual será substituído</bold>.<br></br>Pode fazer primeiro uma cópia de segurança do desenho com uma das opções abaixo."
+        },
+        "shareableLink": {
+          "title": "Carregar a partir de uma ligação",
+          "button": "Substituir o meu conteúdo",
+          "description": "Ao carregar um desenho externo, <bold>o conteúdo atual será substituído</bold>.<br></br>Pode fazer primeiro uma cópia de segurança do desenho com uma das opções abaixo."
+        }
+      }
+    },
+    "mermaid": {
+      "title": "Converter Mermaid em Excalidraw",
+      "button": "Inserir",
+      "description": "Atualmente, apenas são suportados <flowchartLink>fluxogramas</flowchartLink>, <sequenceLink>diagramas de sequência</sequenceLink> e <classLink>diagramas de classes</classLink>. Os restantes tipos são apresentados como imagens no Excalidraw.",
+      "syntax": "Sintaxe do Mermaid",
+      "preview": "Pré-visualização"
+    },
+    "quickSearch": {
+      "placeholder": "Pesquisa rápida"
+    },
+    "fontList": {
+      "badge": {
+        "old": "antigo"
+      },
+      "sceneFonts": "Nesta cena",
+      "availableFonts": "Tipos de letra disponíveis",
+      "empty": "Não foram encontrados tipos de letra"
+    },
+    "userList": {
+      "empty": "Não foram encontrados utilizadores",
+      "hint": {
+        "text": "Clique num utilizador para o seguir",
+        "followStatus": "Está a seguir este utilizador",
+        "inCall": "O utilizador está numa chamada de voz",
+        "micMuted": "O microfone do utilizador está silenciado",
+        "isSpeaking": "O utilizador está a falar"
+      }
+    }
+  },
+  "ru-RU": {
+    "buttons": {
+      "copyLink": "Копировать ссылку",
+      "systemMode": "Системный режим",
+      "embed": "Переключить встраивание",
+      "embeddableInteractionButton": "Нажмите для взаимодействия"
+    },
+    "labels": {
+      "arrowtypes": "Тип стрелки",
+      "arrowtype_sharp": "Угловая стрелка",
+      "arrowtype_round": "Изогнутая стрелка",
+      "arrowtype_elbowed": "Прямоугольная стрелка",
+      "changeBackground": "Изменить цвет фона",
+      "changeStroke": "Изменить цвет контура",
+      "clearCanvas": "Очистить холст",
+      "imageCropping": "Обрезка изображения",
+      "more_options": "Другие параметры",
+      "showFonts": "Открыть выбор шрифта",
+      "theme": "Тема",
+      "toggleGrid": "Показать или скрыть сетку",
+      "zoomToFit": "Подогнать масштаб под все элементы",
+      "zoomToFitSelection": "Подогнать масштаб под выделение",
+      "zoomToFitViewport": "Подогнать масштаб под область просмотра",
+      "copyElementLink": "Копировать ссылку на объект",
+      "linkToElement": "Создать ссылку на объект",
+      "loadScene": "Загрузить сцену из файла",
+      "autoResize": "Включить автоматическое изменение размера текста",
+      "arrowhead_circle": "Круг",
+      "arrowhead_circle_outline": "Круг (контур)",
+      "arrowhead_triangle_outline": "Треугольник (контур)",
+      "arrowhead_diamond": "Ромб",
+      "arrowhead_diamond_outline": "Ромб (контур)",
+      "arrowhead_crowfoot_many": "Воронья лапка (многие)",
+      "arrowhead_crowfoot_one": "Воронья лапка (один)",
+      "arrowhead_crowfoot_one_or_many": "Воронья лапка (один или многие)",
+      "link": {
+        "editEmbed": "Изменить ссылку для встраивания",
+        "labelEmbed": "Связать и встроить",
+        "empty": "Ссылка не задана",
+        "hint": "Введите или вставьте ссылку здесь",
+        "goToElement": "Перейти к целевому элементу"
+      },
+      "lineEditor": {
+        "editArrow": "Изменить стрелку"
+      },
+      "selectAllElementsInFrame": "Выбрать все элементы в рамке",
+      "removeAllElementsFromFrame": "Удалить все элементы из рамки",
+      "prompt": "Запрос",
+      "followUs": "Подпишитесь на нас",
+      "discordChat": "Чат в Discord",
+      "installPWA": "Установить Excalidraw на устройство (PWA)",
+      "unCroppedDimension": "Размеры до обрезки",
+      "wrapSelectionInFrame": "Поместить выделение в рамку"
+    },
+    "hints": {
+      "arrowTool": "Щёлкайте, чтобы добавить несколько точек, или перетащите указатель, чтобы провести одну линию. Нажмите {{arrowShortcut}} ещё раз, чтобы изменить тип стрелки.",
+      "dismissSearch": "Нажмите Esc, чтобы закрыть поиск",
+      "createFlowchart": "Удерживайте CtrlOrCmd и нажмите клавишу со стрелкой, чтобы создать блок-схему.",
+      "disableSnapping": "Удерживайте CtrlOrCmd, чтобы отключить привязку.",
+      "embeddable": "Перетащите указатель, чтобы встроить веб-страницу.",
+      "enterCropEditor": "Дважды щёлкните изображение или нажмите Enter, чтобы обрезать его.",
+      "leaveCropEditor": "Щёлкните за пределами изображения или нажмите Enter либо Esc, чтобы завершить обрезку."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Команда недоступна",
+      "recents": "Недавние команды",
+      "shortcutHint": "Откройте палитру команд с помощью {{shortcut}}",
+      "title": "Палитра команд",
+      "shortcuts": {
+        "select": "Выбрать",
+        "confirm": "Подтвердить",
+        "close": "Закрыть"
+      },
+      "search": {
+        "placeholder": "Поиск по меню и командам",
+        "noMatch": "Подходящие команды не найдены"
+      }
+    },
+    "element": {
+      "arrow": "Стрелка",
+      "diamond": "Ромб",
+      "ellipse": "Эллипс",
+      "embeddable": "Встроенная веб-страница",
+      "frame": "Рамка",
+      "freedraw": "Рисунок от руки",
+      "group": "Группа",
+      "iframe": "Встроенный фрейм",
+      "image": "Изображение",
+      "line": "Линия",
+      "magicframe": "Преобразовать каркас в код",
+      "rectangle": "Прямоугольник",
+      "selection": "Выделение",
+      "text": "Текст"
+    },
+    "search": {
+      "multipleResults": "результатов",
+      "noMatch": "Совпадений не найдено",
+      "placeholder": "Найти текст на холсте…",
+      "singleResult": "результат",
+      "title": "Поиск по холсту"
+    },
+    "errors": {
+      "saveLibraryError": "Не удалось сохранить библиотеку в хранилище. Сохраните её в локальный файл, чтобы не потерять изменения.",
+      "libraryElementTypeError": {
+        "embeddable": "Встраиваемые элементы нельзя добавить в библиотеку.",
+        "image": "Скоро в библиотеку можно будет добавлять изображения."
+      }
+    },
+    "helpDialog": {
+      "createFlowchart": "Создать блок-схему из обычного элемента",
+      "navigateFlowchart": "Перемещаться по блок-схеме",
+      "cropStart": "Обрезать изображение",
+      "cropFinish": "Завершить обрезку изображения"
+    },
+    "elementLink": {
+      "title": "Создать ссылку на объект",
+      "desc": "Щёлкните фигуру на холсте или вставьте ссылку.",
+      "notFound": "Связанный объект не найден на холсте."
+    },
+    "shareDialog": {
+      "or": "Или"
+    },
+    "stats": {
+      "shapes": "Фигуры",
+      "fullTitle": "Свойства холста и фигур",
+      "generalStats": "Общие",
+      "elementProperties": "Свойства фигуры"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} скопировано в буфер обмена в формате SVG\n({{exportColorScheme}})",
+      "unableToEmbed": "Встраивание этого URL пока запрещено. Создайте задачу на GitHub, чтобы попросить добавить его в список разрешённых.",
+      "unrecognizedLinkFormat": "Формат встроенной ссылки не распознан. Вставьте код встраивания, предоставленный исходным сайтом.",
+      "elementLinkCopied": "Ссылка скопирована в буфер обмена"
+    },
+    "overwriteConfirm": {
+      "action": {
+        "exportToImage": {
+          "description": "Экспортируйте сцену в изображение, чтобы импортировать её позже."
+        },
+        "saveToDisk": {
+          "description": "Экспортируйте сцену в файл, чтобы импортировать её позже."
+        },
+        "excalidrawPlus": {
+          "description": "Сохраните сцену в своём рабочем пространстве Excalidraw+."
+        }
+      },
+      "modal": {
+        "loadFromFile": {
+          "description": "При загрузке из файла <bold>текущее содержимое будет заменено</bold>.<br></br>Сначала можно сохранить резервную копию рисунка одним из способов ниже."
+        },
+        "shareableLink": {
+          "button": "Заменить моё содержимое",
+          "description": "При загрузке внешнего рисунка <bold>текущее содержимое будет заменено</bold>.<br></br>Сначала можно сохранить резервную копию рисунка одним из способов ниже."
+        }
+      }
+    },
+    "mermaid": {
+      "description": "Сейчас поддерживаются только <flowchartLink>блок-схемы</flowchartLink>, <sequenceLink>диаграммы последовательностей</sequenceLink> и <classLink>диаграммы классов</classLink>. Остальные типы отображаются в Excalidraw как изображения."
+    },
+    "quickSearch": {
+      "placeholder": "Быстрый поиск"
+    },
+    "fontList": {
+      "badge": {
+        "old": "старый"
+      },
+      "sceneFonts": "В этой сцене",
+      "availableFonts": "Доступные шрифты",
+      "empty": "Шрифты не найдены"
+    },
+    "userList": {
+      "empty": "Пользователи не найдены",
+      "hint": {
+        "text": "Щёлкните пользователя, чтобы следовать за ним",
+        "followStatus": "Вы следуете за этим пользователем",
+        "inCall": "Пользователь в голосовом вызове",
+        "micMuted": "Микрофон пользователя выключен",
+        "isSpeaking": "Пользователь говорит"
+      }
+    }
+  },
+  "tr-TR": {
+    "buttons": {
+      "copyLink": "Bağlantıyı kopyala",
+      "systemMode": "Sistem modu",
+      "embed": "Yerleştirmeyi aç veya kapat"
+    },
+    "labels": {
+      "arrowtypes": "Ok türü",
+      "arrowtype_sharp": "Keskin köşeli ok",
+      "arrowtype_round": "Kavisli ok",
+      "arrowtype_elbowed": "Dirsekli ok",
+      "changeBackground": "Arka plan rengini değiştir",
+      "changeStroke": "Çizgi rengini değiştir",
+      "clearCanvas": "Tuvali temizle",
+      "imageCropping": "Görseli kırpma",
+      "more_options": "Diğer seçenekler",
+      "showFonts": "Yazı tipi seçiciyi göster",
+      "theme": "Tema",
+      "toggleGrid": "Izgarayı göster veya gizle",
+      "zoomToFit": "Tüm öğeleri sığdıracak şekilde yakınlaştır",
+      "zoomToFitSelection": "Seçimi sığdıracak şekilde yakınlaştır",
+      "zoomToFitViewport": "Görüntüleme alanına sığdır",
+      "copyElementLink": "Nesne bağlantısını kopyala",
+      "linkToElement": "Bir nesneye bağlantı ekle",
+      "loadScene": "Sahneyi dosyadan yükle",
+      "autoResize": "Otomatik metin boyutlandırmayı etkinleştir",
+      "copySource": "Kaynak kodu panoya kopyala",
+      "convertToCode": "Koda dönüştür",
+      "arrowhead_circle": "Daire",
+      "arrowhead_circle_outline": "Daire (dış çizgi)",
+      "arrowhead_triangle_outline": "Üçgen (dış çizgi)",
+      "arrowhead_diamond": "Eşkenar dörtgen",
+      "arrowhead_diamond_outline": "Eşkenar dörtgen (dış çizgi)",
+      "arrowhead_crowfoot_many": "Karga ayağı (çok)",
+      "arrowhead_crowfoot_one": "Karga ayağı (bir)",
+      "arrowhead_crowfoot_one_or_many": "Karga ayağı (bir veya çok)",
+      "link": {
+        "hint": "Bağlantıyı buraya yazın veya yapıştırın",
+        "goToElement": "Hedef öğeye git"
+      },
+      "lineEditor": {
+        "editArrow": "Oku düzenle"
+      },
+      "textToDiagram": "Metni diyagrama dönüştür",
+      "prompt": "İstem",
+      "followUs": "Bizi takip edin",
+      "discordChat": "Discord sohbeti",
+      "installPWA": "Excalidraw’ı cihaza yükle (PWA)",
+      "unCroppedDimension": "Kırpma öncesi boyutlar",
+      "wrapSelectionInFrame": "Seçimi çerçeve içine al"
+    },
+    "hints": {
+      "arrowTool": "Birden çok nokta eklemek için tıklayın veya tek bir çizgi çizmek için sürükleyin. Ok türünü değiştirmek için {{arrowShortcut}} tuşuna tekrar basın.",
+      "dismissSearch": "Aramayı kapatmak için Esc tuşuna basın",
+      "canvasPanning": "Tuvali taşımak için sürüklerken fare tekerleğini veya boşluk tuşunu basılı tutun ya da el aracını kullanın.",
+      "createFlowchart": "Akış şeması oluşturmak için CtrlOrCmd tuşunu basılı tutup bir ok tuşuna basın.",
+      "disableSnapping": "Hizalamayı devre dışı bırakmak için CtrlOrCmd tuşunu basılı tutun.",
+      "enterCropEditor": "Görseli kırpmak için çift tıklayın veya Enter tuşuna basın.",
+      "firefox_clipboard_write": "Bu özelliği etkinleştirmek için \"dom.events.asyncClipboard.clipboardItem\" ayarını \"true\" olarak değiştirmeyi deneyin. Firefox ayarlarını değiştirmek için \"about:config\" sayfasını açın.",
+      "leaveCropEditor": "Kırpmayı bitirmek için görselin dışına tıklayın ya da Enter veya Esc tuşuna basın."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Komut kullanılamıyor",
+      "recents": "Son kullanılanlar",
+      "shortcutHint": "Komut paletini açmak için {{shortcut}} kullanın",
+      "title": "Komut paleti",
+      "shortcuts": {
+        "select": "Seç",
+        "confirm": "Onayla",
+        "close": "Kapat"
+      },
+      "search": {
+        "placeholder": "Menülerde ve komutlarda ara",
+        "noMatch": "Eşleşen komut bulunamadı"
+      }
+    },
+    "element": {
+      "arrow": "Ok",
+      "diamond": "Eşkenar dörtgen",
+      "ellipse": "Elips",
+      "embeddable": "Gömülü web içeriği",
+      "frame": "Çerçeve",
+      "freedraw": "Serbest çizim",
+      "group": "Grup",
+      "iframe": "Satır içi çerçeve",
+      "image": "Görsel",
+      "line": "Çizgi",
+      "magicframe": "Tel kafesi koda dönüştür",
+      "rectangle": "Dikdörtgen",
+      "selection": "Seçim",
+      "text": "Metin"
+    },
+    "search": {
+      "multipleResults": "sonuç",
+      "noMatch": "Eşleşme bulunamadı",
+      "placeholder": "Tuvalde metin ara…",
+      "singleResult": "sonuç",
+      "title": "Tuvalde ara"
+    },
+    "errors": {
+      "failedToFetchImage": "Görsel alınamadı.",
+      "saveLibraryError": "Kitaplık depolama alanına kaydedilemedi. Değişiklikleri kaybetmemek için kitaplığı yerel bir dosyaya kaydedin.",
+      "imageToolNotSupported": "Görseller devre dışı.",
+      "brave_measure_text_error": {
+        "line1": "Görünüşe göre Brave tarayıcısında <bold>Parmak izi almayı agresif biçimde engelle</bold> ayarı etkin.",
+        "line2": "Bu ayar çizimlerinizdeki <bold>metin öğelerinin</bold> hatalı görünmesine neden olabilir.",
+        "line3": "Bu ayarı devre dışı bırakmanızı öneririz. Bunun için <link>bu adımları</link> izleyebilirsiniz.",
+        "line4": "Ayarı devre dışı bırakmak metin öğelerinin görünümünü düzeltmezse GitHub’da bir <issueLink>sorun kaydı</issueLink> açın veya bize <discordLink>Discord</discordLink> üzerinden yazın."
+      },
+      "libraryElementTypeError": {
+        "embeddable": "Gömülü öğeler kitaplığa eklenemez.",
+        "iframe": "Satır içi çerçeveler kitaplığa eklenemez."
+      },
+      "asyncPasteFailedOnRead": "Sistem panosu okunamadığı için yapıştırılamadı.",
+      "asyncPasteFailedOnParse": "Yapıştırılamadı.",
+      "copyToSystemClipboardFailed": "Panoya kopyalanamadı."
+    },
+    "helpDialog": {
+      "createFlowchart": "Genel bir öğeden akış şeması oluştur",
+      "navigateFlowchart": "Akış şemasında gezin",
+      "cropStart": "Görseli kırp",
+      "cropFinish": "Görsel kırpmayı tamamla"
+    },
+    "elementLink": {
+      "title": "Bir nesneye bağlantı ekle",
+      "desc": "Tuvalde bir şekle tıklayın veya bir bağlantı yapıştırın.",
+      "notFound": "Bağlantılı nesne tuvalde bulunamadı."
+    },
+    "shareDialog": {
+      "or": "Veya"
+    },
+    "imageExportDialog": {
+      "title": {
+        "copyPngToClipboard": "PNG’yi panoya kopyala"
+      }
+    },
+    "stats": {
+      "shapes": "Şekiller",
+      "fullTitle": "Tuval ve şekil özellikleri",
+      "generalStats": "Genel",
+      "elementProperties": "Şekil özellikleri"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} SVG olarak panoya kopyalandı\n({{exportColorScheme}})",
+      "unableToEmbed": "Bu URL’nin gömülmesine şu anda izin verilmiyor. İzin listesine eklenmesini istemek için GitHub’da bir sorun kaydı açın.",
+      "unrecognizedLinkFormat": "Gömülü bağlantı beklenen biçimde değil. Kaynak sitenin sağladığı gömme kodunu yapıştırmayı deneyin.",
+      "elementLinkCopied": "Bağlantı panoya kopyalandı"
+    },
+    "colors": {
+      "bronze": "Bronz"
+    },
+    "welcomeScreen": {
+      "app": {
+        "center_heading": "Tüm verileriniz tarayıcınızda yerel olarak saklanır."
+      },
+      "defaults": {
+        "center_heading": "Diyagram çizmenin kolay yolu."
+      }
+    },
+    "colorPicker": {
+      "shades": "Tonlar",
+      "noShades": "Bu rengin kullanılabilir tonu yok"
+    },
+    "overwriteConfirm": {
+      "action": {
+        "exportToImage": {
+          "title": "Görsel olarak dışa aktar",
+          "button": "Görsel olarak dışa aktar",
+          "description": "Sahneyi daha sonra içe aktarabileceğiniz bir görsel olarak dışa aktarın."
+        },
+        "saveToDisk": {
+          "title": "Diske kaydet",
+          "description": "Sahneyi daha sonra içe aktarabileceğiniz bir dosyaya aktarın."
+        },
+        "excalidrawPlus": {
+          "title": "Excalidraw+",
+          "button": "Excalidraw+’a aktar",
+          "description": "Sahneyi Excalidraw+ çalışma alanınıza kaydedin."
+        }
+      },
+      "modal": {
+        "loadFromFile": {
+          "title": "Dosyadan yükle",
+          "button": "Dosyadan yükle",
+          "description": "Dosyadan yükleme, <bold>mevcut içeriğinizin yerini alır</bold>.<br></br>Aşağıdaki seçeneklerden biriyle önce çiziminizin yedeğini alabilirsiniz."
+        },
+        "shareableLink": {
+          "title": "Bağlantıdan yükle",
+          "button": "İçeriğimi değiştir",
+          "description": "Harici bir çizim yüklemek <bold>mevcut içeriğinizin yerini alır</bold>.<br></br>Aşağıdaki seçeneklerden biriyle önce çiziminizin yedeğini alabilirsiniz."
+        }
+      }
+    },
+    "mermaid": {
+      "title": "Mermaid’den Excalidraw’a dönüştür",
+      "button": "Ekle",
+      "description": "Şu anda yalnızca <flowchartLink>akış şemaları</flowchartLink>, <sequenceLink>sıralama diyagramları</sequenceLink> ve <classLink>sınıf diyagramları</classLink> destekleniyor. Diğer türler Excalidraw’da görsel olarak gösterilir.",
+      "syntax": "Mermaid sözdizimi",
+      "preview": "Önizleme"
+    },
+    "quickSearch": {
+      "placeholder": "Hızlı arama"
+    },
+    "fontList": {
+      "badge": {
+        "old": "eski"
+      },
+      "sceneFonts": "Bu sahnede",
+      "availableFonts": "Kullanılabilir yazı tipleri",
+      "empty": "Yazı tipi bulunamadı"
+    },
+    "userList": {
+      "empty": "Kullanıcı bulunamadı",
+      "hint": {
+        "text": "Takip etmek için kullanıcıya tıklayın",
+        "followStatus": "Şu anda bu kullanıcıyı takip ediyorsunuz",
+        "inCall": "Kullanıcı sesli görüşmede",
+        "micMuted": "Kullanıcının mikrofonu sessizde",
+        "isSpeaking": "Kullanıcı konuşuyor"
+      }
+    }
+  },
+  "uk-UA": {
+    "buttons": {
+      "copyLink": "Копіювати посилання",
+      "systemMode": "Системний режим",
+      "objectsSnapMode": "Прив’язувати до об’єктів"
+    },
+    "labels": {
+      "arrowtypes": "Тип стрілки",
+      "arrowtype_sharp": "Кутова стрілка",
+      "arrowtype_round": "Вигнута стрілка",
+      "arrowtype_elbowed": "Стрілка під прямим кутом",
+      "changeBackground": "Змінити колір тла",
+      "changeStroke": "Змінити колір контуру",
+      "clearCanvas": "Очистити полотно",
+      "imageCropping": "Обрізання зображення",
+      "more_options": "Додаткові параметри",
+      "showFonts": "Показати вибір шрифту",
+      "theme": "Тема",
+      "toggleGrid": "Показати або приховати сітку",
+      "zoomToFit": "Підігнати масштаб під усі елементи",
+      "zoomToFitSelection": "Підігнати масштаб під виділення",
+      "zoomToFitViewport": "Підігнати масштаб під область перегляду",
+      "copyElementLink": "Копіювати посилання на об’єкт",
+      "linkToElement": "Створити посилання на об’єкт",
+      "loadScene": "Завантажити сцену з файлу",
+      "autoResize": "Увімкнути автоматичне змінення розміру тексту",
+      "copySource": "Копіювати вихідний код у буфер обміну",
+      "convertToCode": "Перетворити на код",
+      "arrowhead_circle": "Коло",
+      "arrowhead_circle_outline": "Коло (контур)",
+      "arrowhead_triangle_outline": "Трикутник (контур)",
+      "arrowhead_diamond": "Ромб",
+      "arrowhead_diamond_outline": "Ромб (контур)",
+      "arrowhead_crowfoot_many": "Вороняча лапка (багато)",
+      "arrowhead_crowfoot_one": "Вороняча лапка (один)",
+      "arrowhead_crowfoot_one_or_many": "Вороняча лапка (один або багато)",
+      "link": {
+        "hint": "Введіть або вставте посилання тут",
+        "goToElement": "Перейти до цільового елемента"
+      },
+      "lineEditor": {
+        "editArrow": "Редагувати стрілку"
+      },
+      "textToDiagram": "Перетворити текст на діаграму",
+      "prompt": "Запит",
+      "followUs": "Стежте за нами",
+      "discordChat": "Чат у Discord",
+      "installPWA": "Встановити Excalidraw на пристрій (PWA)",
+      "unCroppedDimension": "Розміри до обрізання",
+      "wrapSelectionInFrame": "Помістити виділення в рамку"
+    },
+    "hints": {
+      "arrowTool": "Клацайте, щоб додати кілька точок, або перетягніть вказівник, щоб провести одну лінію. Натисніть {{arrowShortcut}} ще раз, щоб змінити тип стрілки.",
+      "dismissSearch": "Натисніть Esc, щоб закрити пошук",
+      "createFlowchart": "Утримуйте CtrlOrCmd і натисніть клавішу зі стрілкою, щоб створити блок-схему.",
+      "disableSnapping": "Утримуйте CtrlOrCmd, щоб вимкнути прив’язування.",
+      "enterCropEditor": "Двічі клацніть зображення або натисніть Enter, щоб обрізати його.",
+      "leaveCropEditor": "Клацніть поза зображенням або натисніть Enter чи Esc, щоб завершити обрізання."
+    },
+    "commandPalette": {
+      "itemNotAvailable": "Команда недоступна",
+      "recents": "Нещодавні команди",
+      "shortcutHint": "Відкрийте палітру команд за допомогою {{shortcut}}",
+      "title": "Палітра команд",
+      "shortcuts": {
+        "select": "Вибрати",
+        "confirm": "Підтвердити",
+        "close": "Закрити"
+      },
+      "search": {
+        "placeholder": "Пошук у меню й командах",
+        "noMatch": "Відповідних команд не знайдено"
+      }
+    },
+    "element": {
+      "arrow": "Стрілка",
+      "diamond": "Ромб",
+      "ellipse": "Еліпс",
+      "embeddable": "Вбудований вебвміст",
+      "frame": "Рамка",
+      "freedraw": "Малюнок від руки",
+      "group": "Група",
+      "iframe": "Вбудований фрейм",
+      "image": "Зображення",
+      "line": "Лінія",
+      "magicframe": "Перетворити каркас на код",
+      "rectangle": "Прямокутник",
+      "selection": "Виділення",
+      "text": "Текст"
+    },
+    "search": {
+      "multipleResults": "результатів",
+      "noMatch": "Збігів не знайдено",
+      "placeholder": "Шукати текст на полотні…",
+      "singleResult": "результат",
+      "title": "Пошук на полотні"
+    },
+    "errors": {
+      "failedToFetchImage": "Не вдалося завантажити зображення.",
+      "saveLibraryError": "Не вдалося зберегти бібліотеку у сховищі. Збережіть її в локальний файл, щоб не втратити зміни.",
+      "imageToolNotSupported": "Зображення вимкнено.",
+      "libraryElementTypeError": {
+        "iframe": "Вбудовані фрейми не можна додати до бібліотеки."
+      },
+      "asyncPasteFailedOnRead": "Не вдалося вставити дані, оскільки не вдалося прочитати системний буфер обміну.",
+      "asyncPasteFailedOnParse": "Не вдалося вставити.",
+      "copyToSystemClipboardFailed": "Не вдалося скопіювати в буфер обміну."
+    },
+    "helpDialog": {
+      "createFlowchart": "Створити блок-схему зі звичайного елемента",
+      "navigateFlowchart": "Переміщатися блок-схемою",
+      "cropStart": "Обрізати зображення",
+      "cropFinish": "Завершити обрізання зображення"
+    },
+    "elementLink": {
+      "title": "Створити посилання на об’єкт",
+      "desc": "Клацніть фігуру на полотні або вставте посилання.",
+      "notFound": "Пов’язаний об’єкт не знайдено на полотні."
+    },
+    "shareDialog": {
+      "or": "Або"
+    },
+    "stats": {
+      "shapes": "Фігури",
+      "fullTitle": "Властивості полотна й фігур",
+      "generalStats": "Загальні",
+      "elementProperties": "Властивості фігури"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "{{exportSelection}} скопійовано в буфер обміну у форматі SVG\n({{exportColorScheme}})",
+      "elementLinkCopied": "Посилання скопійовано в буфер обміну"
+    },
+    "mermaid": {
+      "title": "Перетворити Mermaid на Excalidraw",
+      "button": "Вставити",
+      "description": "Наразі підтримуються лише <flowchartLink>блок-схеми</flowchartLink>, <sequenceLink>діаграми послідовностей</sequenceLink> і <classLink>діаграми класів</classLink>. Інші типи відображатимуться в Excalidraw як зображення.",
+      "syntax": "Синтаксис Mermaid",
+      "preview": "Попередній перегляд"
+    },
+    "quickSearch": {
+      "placeholder": "Швидкий пошук"
+    },
+    "fontList": {
+      "badge": {
+        "old": "старий"
+      },
+      "sceneFonts": "У цій сцені",
+      "availableFonts": "Доступні шрифти",
+      "empty": "Шрифтів не знайдено"
+    },
+    "userList": {
+      "empty": "Користувачів не знайдено",
+      "hint": {
+        "text": "Клацніть користувача, щоб стежити за ним",
+        "followStatus": "Ви стежите за цим користувачем",
+        "inCall": "Користувач бере участь у голосовому виклику",
+        "micMuted": "Мікрофон користувача вимкнено",
+        "isSpeaking": "Користувач говорить"
+      }
+    }
+  },
+  "zh-CN": {
+    "buttons": {
+      "copyLink": "复制链接",
+      "systemMode": "跟随系统"
+    },
+    "labels": {
+      "arrowtypes": "箭头类型",
+      "arrowtype_sharp": "尖角箭头",
+      "arrowtype_round": "曲线箭头",
+      "arrowtype_elbowed": "直角箭头",
+      "changeBackground": "更改背景颜色",
+      "changeStroke": "更改描边颜色",
+      "clearCanvas": "清空画布",
+      "imageCropping": "裁剪图像",
+      "more_options": "更多选项",
+      "showFonts": "显示字体选择器",
+      "theme": "主题",
+      "toggleGrid": "显示或隐藏网格",
+      "zoomToFit": "缩放以显示全部元素",
+      "zoomToFitSelection": "缩放以显示所选元素",
+      "zoomToFitViewport": "缩放以适应视口",
+      "copyElementLink": "复制对象链接",
+      "linkToElement": "链接到对象",
+      "loadScene": "从文件加载场景",
+      "autoResize": "启用文本自动缩放",
+      "arrowhead_crowfoot_many": "鸟爪（多）",
+      "arrowhead_crowfoot_one": "鸟爪（一）",
+      "arrowhead_crowfoot_one_or_many": "鸟爪（一或多）",
+      "link": {
+        "hint": "在此输入或粘贴链接",
+        "goToElement": "转到目标元素"
+      },
+      "lineEditor": {
+        "editArrow": "编辑箭头"
+      },
+      "followUs": "关注我们",
+      "discordChat": "Discord 聊天",
+      "installPWA": "将 Excalidraw 安装到本地（PWA）",
+      "unCroppedDimension": "裁剪前的尺寸",
+      "wrapSelectionInFrame": "将选区放入框架"
+    },
+    "hints": {
+      "arrowTool": "单击可添加多个点，拖动可绘制单条线。再次按 {{arrowShortcut}} 可切换箭头类型。",
+      "dismissSearch": "按 Esc 关闭搜索",
+      "createFlowchart": "按住 CtrlOrCmd 并按方向键可创建流程图。",
+      "enterCropEditor": "双击图像或按 Enter 开始裁剪。",
+      "leaveCropEditor": "点击图像外部，或按 Enter 或 Esc 完成裁剪。"
+    },
+    "commandPalette": {
+      "itemNotAvailable": "命令不可用",
+      "recents": "最近使用",
+      "shortcutHint": "使用 {{shortcut}} 打开命令面板",
+      "title": "命令面板",
+      "shortcuts": {
+        "select": "选择",
+        "confirm": "确认",
+        "close": "关闭"
+      },
+      "search": {
+        "placeholder": "搜索菜单和命令",
+        "noMatch": "未找到匹配的命令"
+      }
+    },
+    "element": {
+      "arrow": "箭头",
+      "diamond": "菱形",
+      "ellipse": "椭圆",
+      "embeddable": "网页嵌入内容",
+      "frame": "框架",
+      "freedraw": "自由绘制",
+      "group": "组",
+      "iframe": "内嵌框架",
+      "image": "图像",
+      "line": "线条",
+      "magicframe": "将线框图转换为代码",
+      "rectangle": "矩形",
+      "selection": "选区",
+      "text": "文本"
+    },
+    "search": {
+      "multipleResults": "项结果",
+      "noMatch": "未找到匹配项",
+      "placeholder": "在画布中查找文本…",
+      "singleResult": "项结果",
+      "title": "在画布中查找"
+    },
+    "errors": {
+      "saveLibraryError": "无法将素材库保存到存储空间。请将素材库保存为本地文件，以免丢失更改。"
+    },
+    "helpDialog": {
+      "createFlowchart": "从通用元素创建流程图",
+      "navigateFlowchart": "在流程图中导航",
+      "cropStart": "裁剪图像",
+      "cropFinish": "完成图像裁剪"
+    },
+    "elementLink": {
+      "title": "链接到对象",
+      "desc": "点击画布上的形状，或粘贴链接。",
+      "notFound": "在画布上找不到链接的对象。"
+    },
+    "shareDialog": {
+      "or": "或"
+    },
+    "stats": {
+      "shapes": "形状",
+      "fullTitle": "画布和形状属性",
+      "generalStats": "常规",
+      "elementProperties": "形状属性"
+    },
+    "toast": {
+      "copyToClipboardAsSvg": "已将{{exportSelection}}以 SVG 格式复制到剪贴板\n（{{exportColorScheme}}）",
+      "elementLinkCopied": "链接已复制到剪贴板"
+    },
+    "quickSearch": {
+      "placeholder": "快速搜索"
+    },
+    "fontList": {
+      "badge": {
+        "old": "旧版"
+      },
+      "sceneFonts": "此场景使用的字体",
+      "availableFonts": "可用字体",
+      "empty": "未找到字体"
+    },
+    "userList": {
+      "empty": "未找到用户",
+      "hint": {
+        "text": "点击用户以跟随",
+        "followStatus": "你正在跟随此用户",
+        "inCall": "用户正在进行语音通话",
+        "micMuted": "用户的麦克风已静音",
+        "isSpeaking": "用户正在说话"
+      }
+    }
+  }
+}

@@ -3,6 +3,8 @@ import { $insertNodeToNearestRoot } from '@lexical/utils'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { $createMermaidNode } from '../../Lexical/Nodes/MermaidNode'
+import { getTemplateSource } from '../../Lexical/Nodes/MermaidGraphBuilder'
+import i18n from '@/Internationalization/i18n'
 
 export const MermaidBlock = {
   name: 'Mermaid Diagram',
@@ -21,7 +23,10 @@ export const MermaidBlock = {
   keywords: ['mermaid', 'diagram', 'graph', 'flowchart', 'sequence', 'chart', 'gantt', 'mindmap'],
   onSelect: (editor: LexicalEditor) =>
     editor.update(() => {
-      $insertNodeToNearestRoot($createMermaidNode())
+      const source = getTemplateSource('flowchart', (key, fallback) =>
+        i18n.t(`editor:${key}`, { defaultValue: fallback }),
+      )
+      $insertNodeToNearestRoot($createMermaidNode(source))
     }),
 }
 

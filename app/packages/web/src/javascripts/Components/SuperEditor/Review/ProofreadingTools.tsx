@@ -57,7 +57,11 @@ export function ProofreadingTools() {
 }
 
 function WritingReviewDialog({ close }: { close: () => void }) {
-  const { t } = useTranslation(['editor', 'common'])
+  const { t, i18n } = useTranslation(['editor', 'common'])
+  const languageNames =
+    typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(i18n.resolvedLanguage, { type: 'language', fallback: 'none' })
+      : undefined
   const [editor] = useLexicalComposerContext()
   const application = useApplication()
   const key = JSON.stringify([
@@ -67,7 +71,7 @@ function WritingReviewDialog({ close }: { close: () => void }) {
   ])
   const [options, setOptions] = useState(() => readOptions(key))
   const [issues, setIssues] = useState<WritingIssue[]>()
-  const [status, setStatus] = useState<string>()
+  const [reviewLimited, setReviewLimited] = useState(false)
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -78,7 +82,7 @@ function WritingReviewDialog({ close }: { close: () => void }) {
     const next = { ...options, ...patch }
     setOptions(next)
     setIssues(undefined)
-    setStatus(undefined)
+    setReviewLimited(false)
     setError(undefined)
     try {
       localStorage.setItem(key, JSON.stringify(next))
@@ -92,7 +96,7 @@ function WritingReviewDialog({ close }: { close: () => void }) {
       return
     }
     setError(undefined)
-    setStatus(undefined)
+    setReviewLimited(false)
     const snapshot = editor.getEditorState().read(
       () => ({
         prose: $readWritingBlocks(),
@@ -120,7 +124,7 @@ function WritingReviewDialog({ close }: { close: () => void }) {
       prose.push(block)
     }
     if (prose.length !== snapshot.prose.length) {
-      setStatus('writingReviewLimit')
+      setReviewLimited(true)
     }
     if (!prose.length) {
       return
@@ -210,9 +214,13 @@ function WritingReviewDialog({ close }: { close: () => void }) {
                 value={options.language}
                 onChange={(event) => update({ language: event.target.value as keyof typeof languages })}
               >
-                <option value="auto">{t('writingLanguageAuto')}</option>
-                <option value="en">English</option>
-                <option value="pt-PT">Português (Portugal)</option>
+                {(Object.keys(languages) as (keyof typeof languages)[]).map((language) => (
+                  <option key={language} value={language}>
+                    {language === 'auto'
+                      ? t('writingLanguageAuto')
+                      : (languageNames?.of(language) ?? languages[language])}
+                  </option>
+                ))}
               </select>
             </label>
           </fieldset>
@@ -244,9 +252,9 @@ function WritingReviewDialog({ close }: { close: () => void }) {
               {t('writingChecking')}
             </p>
           )}
-          {status && (
+          {reviewLimited && (
             <p role="status" className="text-sm">
-              {t(status)}
+              {t('writingReviewLimit', { limit: MAX_PROVIDER_CHARS })}
             </p>
           )}
           {error && (

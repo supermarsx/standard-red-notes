@@ -3,6 +3,8 @@ import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import { TrustedContactInterface, classNames } from '@standardnotes/snjs'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import i18n from '@/Internationalization/i18n'
 import EditContactModal from './EditContactModal'
 import { useCallback, useState } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -23,17 +25,23 @@ const ContactItem = ({ contact }: Props) => {
   const collaborationID = application.contacts.getCollaborationIDForTrustedContact(contact)
 
   const deleteContact = useCallback(async () => {
-    if (await application.alerts.confirm(t('contactDeleteConfirm'))) {
+    if (!(await confirmDialog({ text: () => i18n.t('sharing:contactDeleteConfirm') }))) {
+      return
+    }
+    try {
       const result = await application.contacts.deleteContact(contact)
       if (result.isFailed()) {
-        application.alerts
-          .alertV2({
-            text: result.getError(),
-          })
-          .catch(console.error)
+        const key =
+          result.getError() === 'Cannot delete contact that belongs to an owned vault'
+            ? 'sharing:contactDeleteInVault'
+            : 'sharing:contactDeleteFailed'
+        void alertDialog({ text: () => i18n.t(key) })
       }
+    } catch (error) {
+      console.error(error)
+      void alertDialog({ text: () => i18n.t('sharing:contactDeleteFailed') })
     }
-  }, [application.alerts, application.contacts, contact, t])
+  }, [application.contacts, contact])
 
   return (
     <>

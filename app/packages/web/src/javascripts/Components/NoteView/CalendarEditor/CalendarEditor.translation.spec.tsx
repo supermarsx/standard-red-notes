@@ -12,7 +12,10 @@ jest.mock('@/Components/Icon/Icon', () => () => null)
 jest.mock('@/Components/ApplicationProvider', () => ({
   useApplication: () => ({ navigationController: { requiresNotePasscode: () => false } }),
 }))
-jest.mock('@/Utils/ICS/downloadICS', () => ({ downloadICS: jest.fn() }))
+jest.mock('@/Utils/ICS/downloadICS', () => ({
+  ...jest.requireActual('@/Utils/ICS/downloadICS'),
+  downloadICS: jest.fn(),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -67,9 +70,15 @@ it('reformats dates, times, actions and saved previews in place without rewritin
     expect(container.textContent).toContain('3:30 PM Release planning')
     const day = container.querySelector<HTMLButtonElement>('[aria-current="date"]')!
     expect(day.querySelector('.sr-only')?.textContent).toBe('Monday, March 2, 2026')
+    const grid = day.parentElement!
+    expect(grid.firstElementChild?.querySelector('.sr-only')?.textContent).toBe('Sunday')
+    expect(grid.querySelector('button .sr-only')?.textContent).toBe('Sunday, March 1, 2026')
     act(() => day.click())
     const eventTitle = container.querySelector<HTMLInputElement>('input[placeholder="Event title"]')!
     eventTitle.focus()
+    const interval = container.querySelector<HTMLInputElement>('input[type="number"]')!
+    expect(interval.closest('label')?.textContent).toBe('Repeat interval (weeks)')
+    expect(interval.value).toBe('2')
 
     await act(() => changeLanguage('pt-PT'))
     expect(container.textContent).toContain('março de 2026')
@@ -85,6 +94,8 @@ it('reformats dates, times, actions and saved previews in place without rewritin
     expect(container.querySelector('input[type="time"]')?.getAttribute('lang')).toBe('pt-PT')
     expect(container.querySelector('[data-preview]')?.textContent).toBe('Eventos do calendário: 2')
     expect(container.querySelector('option[value="weekly"]')?.textContent).toBe('Semanalmente')
+    expect(interval.closest('label')?.textContent).toBe('Intervalo de repetição (semanas)')
+    expect(interval.value).toBe('2')
     expect(container.querySelector('button[aria-label="Definir cor: Vermelho"]')).not.toBeNull()
     expect(controller.saveAndAwaitLocalPropagation).not.toHaveBeenCalled()
 
@@ -97,10 +108,19 @@ it('reformats dates, times, actions and saved previews in place without rewritin
         expect.objectContaining({ title: 'Release planning', description: 'De: Roadmap' }),
         expect.objectContaining({ title: 'Evento sem título', date }),
       ]),
+      expect.stringMatching(/^Roadmap-\d{4}-\d{2}-\d{2}\.ics$/),
     )
 
     await act(() => changeLanguage('ar'))
     expect(document.documentElement.dir).toBe('rtl')
+    const firstDate = new Date('2026-02-28T00:00:00Z')
+    expect(grid.firstElementChild?.querySelector('.sr-only')?.textContent).toBe(
+      new Intl.DateTimeFormat('ar', { weekday: 'long', timeZone: 'UTC' }).format(firstDate),
+    )
+    expect(grid.querySelector('button .sr-only')?.textContent).toBe(
+      new Intl.DateTimeFormat('ar', { calendar: 'gregory', dateStyle: 'full', timeZone: 'UTC' }).format(firstDate),
+    )
+    expect(day.getAttribute('aria-pressed')).toBe('true')
     expect(container.querySelector('time')?.dateTime).toBe(date)
     expect(container.textContent).toContain('إضافة حدث')
     expect(controller.saveAndAwaitLocalPropagation).not.toHaveBeenCalled()

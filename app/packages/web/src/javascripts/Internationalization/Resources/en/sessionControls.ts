@@ -30,6 +30,7 @@ const sessionControls = {
   sessionLastSeen: 'Last seen: {{time}}',
   sessionDateUnavailable: 'Unavailable',
   sessionUnknownDevice: 'Unknown device',
+  sessionDeviceClientOnOs: '{{client}} on {{os}}',
   sessionManage: 'Manage sessions and devices',
   sessionRevoke: 'Revoke',
   sessionRevokeTitle: 'Revoke this session?',

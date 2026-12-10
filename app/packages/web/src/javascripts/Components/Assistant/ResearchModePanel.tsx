@@ -1,5 +1,5 @@
-import { getAssistantCopy, useAssistantCopy } from './useAssistantCopy'
-import { AssistantResearchError } from '@/Assistant/AssistantResearchError'
+import { useAssistantCopy } from './useAssistantCopy'
+import { describeResearchFailure, type ResearchRunFailure } from '@/Assistant/AssistantResearchError'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent } from '@standardnotes/snjs'
@@ -31,7 +31,7 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
   const [isRunning, setIsRunning] = useState(false)
   const [result, setResult] = useState<ResearchModeResult | null>(null)
   const [createdNoteUuid, setCreatedNoteUuid] = useState<string | null>(null)
-  const [error, setError] = useState<Error | string | null>(null)
+  const [error, setError] = useState<ResearchRunFailure | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const runPrincipalRef = useRef<AssistantSessionPrincipal | null>(null)
   const mountedRef = useRef(true)
@@ -78,6 +78,7 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
   }, [application])
 
   const availability = getResearchModeAvailability(application)
+  const unavailableReason = availability.reason || copy('assistantResearchUnavailable')
 
   const run = useCallback(async () => {
     const trimmed = topic.trim()
@@ -101,14 +102,14 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
         return
       }
       if (run === null) {
-        setError(getResearchModeAvailability(application).reason || getAssistantCopy('assistantResearchUnavailable'))
+        setError({ kind: 'unavailable' })
       } else {
         setResult(run.result)
         setCreatedNoteUuid(run.noteUuid)
       }
     } catch (caught) {
       if (mountedRef.current && !controller.signal.aborted) {
-        setError(caught instanceof Error ? caught : String(caught))
+        setError({ kind: 'failed', cause: caught })
       }
     } finally {
       if (mountedRef.current) {
@@ -158,7 +159,7 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
 
         {!availability.available && (
           <div className="border-border bg-contrast text-neutral mt-3 rounded border p-3 text-sm">
-            {availability.reason || copy('assistantResearchUnavailable')}
+            {unavailableReason}
           </div>
         )}
 
@@ -192,8 +193,8 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
         </div>
 
         {error && (
-          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm">
-            {error instanceof AssistantResearchError ? copy(error.key) : error instanceof Error ? error.message : error}
+          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm" role="alert">
+            {error.kind === 'unavailable' ? unavailableReason : describeResearchFailure(error.cause, copy)}
           </div>
         )}
 

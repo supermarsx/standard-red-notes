@@ -51,10 +51,11 @@ describe('zohoCardToImported', () => {
   })
 
   it('falls back to the whole body for unknown card shapes', () => {
-    const imported = zohoCardToImported(zohoCardUnknownShape, 'unknown.zhtml')
+    const imported = zohoCardToImported(zohoCardUnknownShape, 'unknown.zhtml', undefined, 'Sem título')
     expect(imported.title).toBe('unknown')
     expect(imported.text).toContain('A card type the importer does not specifically understand.')
     expect(imported.tags).toEqual([])
+    expect(zohoCardToImported(zohoCardUnknownShape, '.zhtml', undefined, 'Sem título').title).toBe('Sem título')
   })
 })
 

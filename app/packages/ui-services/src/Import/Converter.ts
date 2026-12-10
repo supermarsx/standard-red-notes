@@ -5,6 +5,19 @@ import { SuperConverterHTMLOptions } from '@standardnotes/snjs'
 
 export type HTMLToSuperConverterFunction = (html: string, options?: SuperConverterHTMLOptions) => string
 
+export type ImportGeneratedCopy = {
+  untitledNoteTitle: string
+  googleKeep?: {
+    linksHeading: string
+    attachmentsHeading: string
+    attachmentsNotice: string
+  }
+  evernote?: {
+    noteTitle: (position: number) => string
+    tagTitle: (position: number) => string
+  }
+}
+
 export interface Converter {
   getImportType(): string
 
@@ -24,6 +37,7 @@ export interface Converter {
       convertHTMLToSuper: HTMLToSuperConverterFunction
       convertMarkdownToSuper: (markdown: string) => string
       readFileAsText: (file: File) => Promise<string>
+      generatedCopy?: ImportGeneratedCopy
       linkItems(
         item: DecryptedItemInterface<ItemContent>,
         itemToLink: DecryptedItemInterface<ItemContent>,

@@ -14,15 +14,17 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import i18n from '@/Internationalization/i18n'
+import { useWidgetTitleInput } from './useWidgetTitleInput'
 
 type KanbanCard = { id: string; text: string }
 /** `color` is an optional hex string (e.g. `#3b82f6`) used as a column accent. */
 type KanbanColumn = { id: string; title: string; color?: string; cards: KanbanCard[] }
-export type KanbanData = { title: string; columns: KanbanColumn[] }
+/** A null title uses the reader's localized default. */
+export type KanbanData = { title: string | null; columns: KanbanColumn[] }
 
 const uid = () => Math.random().toString(36).slice(2, 9)
 
-export const DEFAULT_BOARD_TITLE = 'Kanban board'
+const DEFAULT_BOARD_TITLE = 'Kanban board'
 
 /** A small palette offered as quick-pick swatches in the column header. */
 export const COLUMN_COLOR_PRESETS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'] as const
@@ -40,24 +42,20 @@ function isValidHexColor(value: unknown): value is string {
 }
 
 function createStarterBoard(): KanbanData {
-  const title = i18n.isInitialized ? i18n.t('editor:blockKanbanBoard') : DEFAULT_BOARD_TITLE
   const columnTitles = i18n.isInitialized
     ? [i18n.t('editor:kanbanStarterTodo'), i18n.t('editor:kanbanStarterInProgress'), i18n.t('editor:kanbanStarterDone')]
     : ['To do', 'In progress', 'Done']
-  return { title, columns: columnTitles.map((columnTitle) => ({ id: uid(), title: columnTitle, cards: [] })) }
+  return { title: null, columns: columnTitles.map((columnTitle) => ({ id: uid(), title: columnTitle, cards: [] })) }
 }
 
 /**
  * Normalizes data coming from importJSON. Notes serialized before the board
- * title was editable have no `title` field, so we backfill the default to keep
- * older notes rendering and round-tripping correctly. Likewise, columns from
- * boards saved before per-column colors existed have no `color` field; we leave
- * it undefined (i.e. "no color") so those boards are unaffected. Any invalid
- * color value is dropped rather than persisted.
+ * title was editable have no `title` field, so they use the localized default.
+ * Columns with absent or invalid colors have no color property.
  */
-function normalize(data: KanbanData): KanbanData {
+function normalize(data: SerializedKanbanNode['data']): KanbanData {
   return {
-    title: data.title ?? DEFAULT_BOARD_TITLE,
+    title: typeof data.title === 'string' ? data.title : null,
     columns: (data.columns ?? []).map((c) => {
       if (isValidHexColor(c.color)) {
         return c
@@ -97,7 +95,11 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
     [editor, nodeKey],
   )
 
-  const renameBoard = (title: string) => mutate((d) => (d.title = title))
+  const titleInput = useWidgetTitleInput(
+    data.title,
+    t('blockKanbanBoard', { defaultValue: DEFAULT_BOARD_TITLE }),
+    (title) => mutate((d) => (d.title = title)),
+  )
   const addColumn = () => mutate((d) => d.columns.push({ id: uid(), title: t('kanbanNewColumn'), cards: [] }))
   const removeColumn = (colId: string) => mutate((d) => (d.columns = d.columns.filter((c) => c.id !== colId)))
   const renameColumn = (colId: string, title: string) =>
@@ -164,13 +166,11 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
     >
       <div className="border-border text-passive-1 flex items-center justify-between gap-2 border-b px-2 py-1 text-xs">
         <input
-          key={`board-title-${nodeKey}`}
           className="text-text min-w-0 flex-grow bg-transparent font-semibold outline-none"
-          defaultValue={data.title}
+          {...titleInput}
           dir="auto"
           placeholder={t('kanbanBoardTitle')}
           aria-label={t('kanbanBoardTitle')}
-          onBlur={(e) => renameBoard(e.target.value)}
         />
         <button
           aria-label={t('kanbanAddColumn')}
@@ -329,7 +329,10 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
   )
 }
 
-export type SerializedKanbanNode = Spread<{ data: KanbanData }, SerializedLexicalNode>
+export type SerializedKanbanNode = Spread<
+  { data: Omit<KanbanData, 'title'> & { title?: KanbanData['title'] } },
+  SerializedLexicalNode
+>
 
 export class KanbanNode extends DecoratorNode<React.JSX.Element> {
   __data: KanbanData
@@ -374,7 +377,12 @@ export class KanbanNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    const board = `# ${this.__data.title}`
+    const title =
+      this.__data.title ??
+      (i18n.isInitialized
+        ? i18n.t('editor:blockKanbanBoard', { defaultValue: DEFAULT_BOARD_TITLE })
+        : DEFAULT_BOARD_TITLE)
+    const board = `# ${title}`
     const columns = this.__data.columns
       .map((c) => `## ${c.title}\n${c.cards.map((card) => `- ${card.text}`).join('\n')}`)
       .join('\n\n')

@@ -18,7 +18,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection'
 import Icon from '@/Components/Icon/Icon'
-import { MERMAID_TEMPLATES, templateReplacesUserWork } from './MermaidGraphBuilder'
+import { getTemplateSource, MERMAID_TEMPLATES, templateReplacesUserWork } from './MermaidGraphBuilder'
 const GraphicalBuilder = React.lazy(() => import('./MermaidGraphicalBuilder'))
 import MermaidSvgViewport from './MermaidSvgViewport'
 import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
@@ -322,17 +322,24 @@ function MermaidComponent({
 
   const widthUnit: MermaidWidthUnit = parseMermaidWidth(width)?.unit ?? '%'
 
+  const localTemplateSource = useCallback(
+    (id: string) => getTemplateSource(id, (key, fallback) => t(key, { defaultValue: fallback })),
+    [t],
+  )
+  const lastAppliedTemplate = useRef<string | undefined>(undefined)
+
   // Replace the entire source from the Templates dropdown.
   const applyTemplate = useCallback(
     (templateId: string) => {
-      const source = MERMAID_TEMPLATES.find((t) => t.id === templateId)?.source
+      const source = localTemplateSource(templateId)
       if (source == null) {
         return
       }
+      lastAppliedTemplate.current = source
       setDraft(source)
       persistCode(source)
     },
-    [persistCode],
+    [localTemplateSource, persistCode],
   )
 
   // The template that has been CHOSEN but not yet applied, because applying it
@@ -345,14 +352,19 @@ function MermaidComponent({
   const chooseTemplate = useCallback(
     (templateId: string) => {
       // Asked about the DRAFT, which is what is on screen and what would go.
-      if (templateReplacesUserWork(draft, [DEFAULT_MERMAID])) {
+      const starters = [
+        DEFAULT_MERMAID,
+        lastAppliedTemplate.current ?? '',
+        ...MERMAID_TEMPLATES.map(({ id }) => localTemplateSource(id) ?? ''),
+      ]
+      if (templateReplacesUserWork(draft, starters)) {
         setPendingTemplateId(templateId)
         return
       }
       setPendingTemplateId(null)
       applyTemplate(templateId)
     },
-    [draft, applyTemplate],
+    [draft, applyTemplate, localTemplateSource],
   )
 
   const confirmTemplate = useCallback(() => {

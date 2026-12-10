@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import AdminAiTab from './AdminAiTab'
@@ -12,8 +12,8 @@ jest.mock('./ProfileAssignmentsSection', () => ({ __esModule: true, default: () 
 jest.mock('./CodexPairingWizard', () => ({ __esModule: true, default: () => null }))
 jest.mock('./AdminSubscriptionUsageCard', () => ({ __esModule: true, default: () => null }))
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success' },
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -63,9 +63,55 @@ it('keeps unsaved credentials, provider URLs and limits through a language switc
     )!
     await act(async () => saveLimit.click())
     expect(adminSetServerSettings).toHaveBeenCalledWith({ ai: { dailyRequestLimit: 37 } })
-    expect(addToast).toHaveBeenCalledWith({ type: 'success', message: 'Limite guardado.' })
+    expect(toastStore.get().at(-1)).toMatchObject({ type: ToastType.Success, message: 'Limite guardado.' })
   } finally {
     await act(async () => root.unmount())
     host.remove()
+    toastStore.set([])
   }
 })
+
+it.each([
+  [0, 'Anthropic', 'Anthropic', 'anthropicApiKey'],
+  [1, 'OpenAI-compatible', 'Compatível com OpenAI', 'openaiApiKey'],
+] as const)(
+  'updates the provider %i key-removal confirmation and clears the intended setting',
+  async (index, englishProvider, portugueseProvider, key) => {
+    initializeI18n()
+    localizeAlertActions()
+    await changeLanguage('en-US')
+    const view = { settings: { ai: { anthropicConfigured: true, openaiConfigured: true } } }
+    const adminSetServerSettings = jest.fn().mockResolvedValue({ status: 200, data: view })
+    const application = {
+      legacyApi: {
+        adminGetServerSettings: jest.fn().mockResolvedValue({ status: 200, data: view }),
+        adminSetServerSettings,
+      },
+    } as unknown as WebApplication
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+
+    try {
+      await act(async () => root.render(<AdminAiTab application={application} noteIfForbidden={jest.fn()} />))
+      const clearButtons = [...host.querySelectorAll('button')].filter((button) => button.textContent === 'Clear')
+      await act(() => clearButtons[index].click())
+      const dialog = document.querySelector('.sk-modal')!
+      const approve = dialog.querySelector<HTMLButtonElement>('#button-1')!
+      expect(dialog.textContent).toContain(`Clear the saved API key for ${englishProvider}?`)
+      await act(() => changeLanguage('pt-PT'))
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog.textContent).toContain(`Remover a chave de API guardada para ${portugueseProvider}?`)
+      expect(approve.textContent?.trim()).toBe('Remover chave')
+      expect(adminSetServerSettings).not.toHaveBeenCalled()
+      await act(async () => approve.click())
+      expect(adminSetServerSettings).toHaveBeenCalledTimes(1)
+      expect(adminSetServerSettings).toHaveBeenCalledWith({ ai: { [key]: null } })
+    } finally {
+      await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
+      await act(() => root.unmount())
+      host.remove()
+      toastStore.set([])
+      await changeLanguage('en-US')
+    }
+  },
+)

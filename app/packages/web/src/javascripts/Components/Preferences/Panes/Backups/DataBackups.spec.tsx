@@ -2,20 +2,17 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Result } from '@standardnotes/domain-core'
-import { alertDialog } from '@standardnotes/ui-services'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import DataBackups from './DataBackups'
 
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
-  alertDialog: jest.fn(),
-}))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 jest.mock('@/Achievements', () => ({ achievements: { markEvent: jest.fn() }, METRICS: {} }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 it('relabels the backup settings and translates import and backup results', async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   const container = document.createElement('div')
   document.body.append(container)
@@ -45,6 +42,8 @@ it('relabels the backup settings and translates import and backup results', asyn
     Object.defineProperty(input, 'files', { configurable: true, value: [file] })
     await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
   }
+  const alert = () => document.querySelector('.sk-modal')
+  const dismiss = () => act(async () => alert()?.querySelector<HTMLButtonElement>('#button-0')?.click())
 
   try {
     await act(async () => root.render(<DataBackups application={application} />))
@@ -54,33 +53,34 @@ it('relabels the backup settings and translates import and backup results', asyn
     expect(container.querySelector<HTMLInputElement>('input[type="radio"]')?.checked).toBe(true)
     await selectBackup('999')
     expect(importData).not.toHaveBeenCalled()
-    expect(alertDialog).toHaveBeenLastCalledWith({
-      text: 'Esta cópia usa uma versão incompatível. Atualize a aplicação e tente novamente.',
-    })
+    expect(alert()?.textContent).toContain(
+      'Esta cópia usa uma versão incompatível. Atualize a aplicação e tente novamente.',
+    )
+    await dismiss()
 
     await act(() => changeLanguage('ru'))
     expect(container.textContent).toContain('Импортировать резервную копию')
     await selectBackup('004')
     expect(importData).toHaveBeenCalledWith({ version: '004', items: [] })
-    expect(alertDialog).toHaveBeenLastCalledWith({
-      text: 'Импорт завершён. Элементы, которые останутся зашифрованными до получения ключей: 1.',
-    })
+    expect(alert()?.textContent).toContain(
+      'Импорт завершён. Элементы, которые останутся зашифрованными до получения ключей: 1.',
+    )
+    await dismiss()
 
     await act(async () => container.querySelector('button')!.click())
-    expect(alertDialog).toHaveBeenLastCalledWith({
-      text: expect.stringContaining('Элементы, которые не удалось прочитать: 2.'),
-    })
+    expect(alert()?.textContent).toContain('Элементы, которые не удалось прочитать: 2.')
+    await dismiss()
 
-    for (const [locale, text] of [
-      ['en-US', 'Backup import canceled.'],
-      ['en-GB', 'Backup import cancelled.'],
-    ]) {
-      await act(() => changeLanguage(locale))
-      importData.mockResolvedValueOnce(Result.fail('Import aborted due to canceled password prompt'))
-      await selectBackup('004')
-      expect(alertDialog).toHaveBeenLastCalledWith({ text })
-    }
+    await act(() => changeLanguage('en-US'))
+    importData.mockResolvedValueOnce(Result.fail('Import aborted due to canceled password prompt'))
+    await selectBackup('004')
+    const canceled = alert()
+    expect(canceled?.textContent).toContain('Backup import canceled.')
+    await act(() => changeLanguage('en-GB'))
+    expect(alert()).toBe(canceled)
+    expect(canceled?.textContent).toContain('Backup import cancelled.')
   } finally {
+    await dismiss()
     act(() => root.unmount())
     container.remove()
     await changeLanguage('en-US')

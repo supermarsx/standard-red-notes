@@ -6,21 +6,39 @@ type Props = {
   token: string
 }
 
+type VerificationServiceErrorKey =
+  | 'emailConfirmInvalid'
+  | 'emailConfirmUsed'
+  | 'emailConfirmExpired'
+  | 'emailConfirmVerificationFailed'
+  | 'networkAddressBlocked'
+
 type VerifyState =
   | { status: 'verifying' }
   | { status: 'success'; alreadyConfirmed: boolean }
-  | { status: 'error'; reason: 'invalid' | 'network' }
-  | { status: 'error'; reason: 'server'; message?: string }
+  | {
+      status: 'error'
+      key:
+        VerificationServiceErrorKey | 'emailConfirmInvalidOrExpired' | 'emailConfirmNetworkError' | 'signInRateLimited'
+    }
 
-const verificationErrorKeys = new Map<
-  string,
-  'emailConfirmInvalid' | 'emailConfirmUsed' | 'emailConfirmExpired' | 'emailConfirmVerificationFailed'
->([
+const verificationErrorKeys = new Map<string, VerificationServiceErrorKey>([
   ['This confirmation link is invalid.', 'emailConfirmInvalid'],
   ['This confirmation link has already been used.', 'emailConfirmUsed'],
   ['This confirmation link has expired. Please request a new one.', 'emailConfirmExpired'],
   ['Could not verify the confirmation link.', 'emailConfirmVerificationFailed'],
+  ['Your network address has been blocked by the server administrator.', 'networkAddressBlocked'],
 ] as const)
+
+function verificationErrorKey(httpStatus: number, message?: string) {
+  if (httpStatus === 429) {
+    return 'signInRateLimited'
+  }
+  const knownKey = message && verificationErrorKeys.get(message)
+  return (
+    knownKey || (httpStatus === 400 && !message ? 'emailConfirmInvalidOrExpired' : 'emailConfirmVerificationFailed')
+  )
+}
 
 /**
  * Standard Red Notes: public, unauthenticated landing for the email-confirmation
@@ -32,7 +50,7 @@ const verificationErrorKeys = new Map<
  * exists).
  */
 const EmailConfirmationView = ({ token }: Props) => {
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
   const emailInputId = useId()
   const [state, setState] = useState<VerifyState>({ status: 'verifying' })
   const [resendEmail, setResendEmail] = useState('')
@@ -48,7 +66,7 @@ const EmailConfirmationView = ({ token }: Props) => {
     const verify = async () => {
       if (!token) {
         if (!cancelled) {
-          setState({ status: 'error', reason: 'invalid' })
+          setState({ status: 'error', key: 'emailConfirmInvalid' })
         }
         return
       }
@@ -59,24 +77,24 @@ const EmailConfirmationView = ({ token }: Props) => {
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ token }),
         })
-        const body = (await response.json().catch(() => ({}))) as {
+        const body = (await response.json().catch(() => null)) as {
           success?: boolean
           alreadyConfirmed?: boolean
           error?: { message?: string }
-        }
+        } | null
 
         if (cancelled) {
           return
         }
 
-        if (response.ok && body.success) {
+        if (response.ok && body?.success) {
           setState({ status: 'success', alreadyConfirmed: body.alreadyConfirmed === true })
         } else {
-          setState({ status: 'error', reason: 'server', message: body.error?.message })
+          setState({ status: 'error', key: verificationErrorKey(response.status, body?.error?.message) })
         }
       } catch {
         if (!cancelled) {
-          setState({ status: 'error', reason: 'network' })
+          setState({ status: 'error', key: 'emailConfirmNetworkError' })
         }
       }
     }
@@ -98,23 +116,13 @@ const EmailConfirmationView = ({ token }: Props) => {
       await fetch(apiBase + '/v1/users/email-confirmation/resend', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ email: resendEmail.trim() }),
+        body: JSON.stringify({ email: resendEmail.trim(), locale: i18n.language }),
       })
     } catch {
       // The endpoint responds uniformly; swallow network errors into the same
       // reassuring message so we never leak whether the address exists.
     }
     setResendState('sent')
-  }
-
-  let errorMessage: string | undefined
-  if (state.status === 'error') {
-    if (state.reason === 'server') {
-      const knownKey = state.message && verificationErrorKeys.get(state.message)
-      errorMessage = knownKey ? t(knownKey) : (state.message ?? t('emailConfirmInvalidOrExpired'))
-    } else {
-      errorMessage = t(state.reason === 'invalid' ? 'emailConfirmInvalid' : 'emailConfirmNetworkError')
-    }
   }
 
   return (
@@ -153,7 +161,7 @@ const EmailConfirmationView = ({ token }: Props) => {
             <div role="alert">
               <div className="text-danger text-center text-lg font-bold">{t('emailConfirmFailed')}</div>
               <div className="text-passive-0 mt-2 text-center" dir="auto">
-                {errorMessage}
+                {t(state.key)}
               </div>
             </div>
 

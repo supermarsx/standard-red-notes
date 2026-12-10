@@ -13,7 +13,6 @@ import {
   evidenceProxy,
   evidenceUntested,
   safeNothingToReport,
-  reportLine,
   safeConstant,
   safeCount,
   safeDuration,
@@ -2399,44 +2398,6 @@ function buildQueueBlock(topology: DeploymentTopology | undefined, queues: Queue
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* The section                                                                */
-/* -------------------------------------------------------------------------- */
-
-const REPORT_NO_ADDRESSES = reportLine(
-  safeConstant('Addresses'),
-  safeConstant(
-    'never collected; this section carries reachability states, closed status codes, counts, durations and buckets only',
-  ),
-)
-
-const REPORT_NO_DETAIL = reportLine(
-  safeConstant('Per-service failure detail'),
-  safeConstant('read by nothing here; it is free-form server text and is where a probe failure puts an address'),
-)
-
-const REPORT_NO_ERROR_TEXT = reportLine(
-  safeConstant('Status-read error text'),
-  safeConstant('never stored or printed; reduced to one of five closed codes before anything is built from it'),
-)
-
-const REPORT_SERVICE_NAMES = reportLine(
-  safeConstant('Service names'),
-  safeConstant("only this build's own closed list; a service a newer server reports is counted, never named"),
-)
-
-const REPORT_QUEUE_IDENTITY = reportLine(
-  safeConstant('Queue identity'),
-  safeConstant('reported as a separation state only; no queue address, endpoint or credential is read'),
-)
-
-const REPORT_DEAD_OUTBOX = reportLine(
-  safeConstant('Dead outbox rows'),
-  safeConstant(
-    'no endpoint this pane can read reports a count, and no row is shown for it; there is also no requeue path for the rows it would describe',
-  ),
-)
-
 /**
  * Build the Database & internal communications section.
  *
@@ -2477,12 +2438,12 @@ export function buildBackendSection(input: BackendSectionInput = {}): SectionMod
     id: 'backend',
     blocks,
     extraReportLines: [
-      REPORT_NO_ADDRESSES,
-      REPORT_NO_DETAIL,
-      REPORT_NO_ERROR_TEXT,
-      REPORT_SERVICE_NAMES,
-      REPORT_QUEUE_IDENTITY,
-      REPORT_DEAD_OUTBOX,
+      { key: 'adminDiagExportFootnoteBackendAddresses' },
+      { key: 'adminDiagExportFootnoteServiceFailure' },
+      { key: 'adminDiagExportFootnoteStatusReadError' },
+      { key: 'adminDiagExportFootnoteServiceNames' },
+      { key: 'adminDiagExportFootnoteQueueIdentity' },
+      { key: 'adminDiagExportFootnoteDeadOutbox' },
     ],
   })
 }

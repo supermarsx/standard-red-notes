@@ -22,9 +22,11 @@ global.CSS = {}
 
 import { ReactElement, ReactNode, act, isValidElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { Translation } from 'react-i18next'
 import { NoteType, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { ElementIds } from '@/Constants/ElementIDs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NoteViewController } from './Controller/NoteViewController'
 import NoteView from './NoteView'
 import { CollaborationSaverRegistry } from '../SuperEditor/Collaboration/CollaborationSaverElection'
@@ -84,9 +86,9 @@ const walk = (node: ReactNode): ReactElement[] => {
   return [element, ...walk(element.props?.children)]
 }
 
-const titleInputElementOf = (view: NoteView): ReactElement => {
+const titleInputTranslationOf = (view: NoteView): ReactElement => {
   const found = walk(view.render() as ReactNode).find(
-    (element) => element.type === 'input' && (element.props as { id?: string }).id === ElementIds.NoteTitleEditor,
+    (element) => element.type === Translation && (element.props as { ns?: string }).ns === 'tooltips',
   )
   if (!found) {
     throw new Error('NoteView rendered no title input')
@@ -116,15 +118,20 @@ const mountTitleInput = (view: NoteView): HTMLInputElement => {
   roots.push(root)
 
   act(() => {
-    root.render(titleInputElementOf(view))
+    root.render(titleInputTranslationOf(view))
   })
 
-  const input = container.querySelector('input')
+  const input = container.querySelector<HTMLInputElement>(`#${ElementIds.NoteTitleEditor}`)
   if (!input) {
     throw new Error('The title input did not reach the document')
   }
   return input
 }
+
+beforeAll(() => {
+  initializeI18n()
+  return changeLanguage('en-US')
+})
 
 beforeEach(() => {
   window.matchMedia = jest.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia
@@ -142,18 +149,26 @@ afterEach(() => {
 })
 
 describe('collaboration title saves', () => {
-  it('only marks the collaboration explanation for translation', () => {
+  it('translates the read-only explanation when the language changes and preserves the note title', async () => {
     const view = createViewFor('note-1', 'Close')
     Object.assign(view.state, { editorTitle: 'Close', headerCompact: true })
     const title = mountTitleInput(view)
     expect(title.title).toBe('Close')
-    expect(title.hasAttribute('data-localize-tooltip')).toBe(false)
 
-    Object.assign(view.state, { collaborationTitleReadonly: true })
-    const peerTitle = mountTitleInput(view)
+    const peerView = createViewFor('note-2', 'Close')
+    Object.assign(peerView.state, { editorTitle: 'Close', headerCompact: true, collaborationTitleReadonly: true })
+    const peerTitle = mountTitleInput(peerView)
     expect(peerTitle.title).toBe('Only the device saving changes for this room can change the title')
-    expect(peerTitle.hasAttribute('data-localize-tooltip')).toBe(true)
     expect(peerTitle.disabled).toBe(true)
+
+    try {
+      await act(() => changeLanguage('ja'))
+      expect(peerTitle.title).toBe('このルームの変更を保存している端末だけがタイトルを変更できます')
+      expect(title.title).toBe('Close')
+      expect(peerTitle.value).toBe('Close')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('leaves an unchanged retrieved title and focused input untouched during body acknowledgements', () => {
@@ -298,7 +313,7 @@ describe('focusTitle with more than one note open', () => {
     const tree = view.render() as ReactElement<Record<string, unknown>>
 
     expect(tree.props['data-srn-note-view']).toBe('note-1')
-    expect((titleInputElementOf(view).props as Record<string, unknown>)['data-srn-note-uuid']).toBe('note-1')
+    expect(mountTitleInput(view).dataset.srnNoteUuid).toBe('note-1')
   })
 
   it('does nothing when this view has no mounted input', () => {

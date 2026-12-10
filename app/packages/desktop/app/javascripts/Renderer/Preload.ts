@@ -88,6 +88,7 @@ function buildRemoteBridge(): CrossProcessBridge {
     getHomeServerUrl: () => invoke(I.GetHomeServerUrl),
     getHomeServerLastErrorMessage: () => invoke(I.GetHomeServerLastErrorMessage),
     setSpellCheckerLanguages: (codes) => invoke(I.SetSpellCheckerLanguages, codes),
+    setInterfaceLanguage: (locale) => invoke(I.SetInterfaceLanguage, locale),
   } as CrossProcessBridge
 }
 

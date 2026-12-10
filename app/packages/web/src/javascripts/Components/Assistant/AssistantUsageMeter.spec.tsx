@@ -1,10 +1,4 @@
-/**
- * @jest-environment jsdom
- *
- * AssistantUsageMeter reset-clause guard. When the rolling window has already
- * elapsed, formatResetDuration returns 'now' — the meter must NOT print the
- * nonsensical "resets in now". A still-open window keeps the "resets in …" hint.
- */
+/** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import AssistantUsageMeter from '@/Components/Assistant/AssistantUsageMeter'
@@ -71,6 +65,9 @@ describe('AssistantUsageMeter', () => {
     expand()
     expect(el.textContent).toContain('Input context · 80 / 100 (80%)')
     expect(el.querySelector('[aria-label="Last call input context usage"]')?.getAttribute('aria-valuenow')).toBe('80')
+    expect(el.querySelector('[aria-label="Last call input context usage"]')?.getAttribute('aria-valuetext')).toBe(
+      'Input context · 80 / 100 (80%)',
+    )
     expect(el.querySelector('[aria-label="5-hour AI token usage"]')).not.toBeNull()
     expect(el.querySelector('[aria-label="AI token limits"]')?.textContent).toContain('5h100 / 1K')
     expect(el.textContent).not.toContain('WeeklyUnavailable')
@@ -90,22 +87,32 @@ describe('AssistantUsageMeter', () => {
     expect(el.textContent).toContain('Last call · In not reported · Out not reported')
     expect(el.textContent).toContain('This open chat · In 100 · Out 25')
   })
-  it('does NOT render the reset clause for an already-elapsed window', () => {
+  it('omits the capacity countdown for an already-elapsed window', () => {
     const el = render({
       fiveHour: window({ resetsAt: new Date(Date.now() - 60_000).toISOString() }),
       weekly: undefined,
     })
-    expect(el.querySelector('[aria-label="5-hour AI token usage"]')?.getAttribute('title')).not.toContain('resets')
+    expect(el.querySelector('[aria-label="5-hour AI token usage"]')?.getAttribute('title')).not.toContain('capacity')
   })
 
-  it('renders the "resets in …" hint for a still-open window', () => {
+  it('shows when capacity starts freeing up for an active limited window', () => {
     const el = render({
       fiveHour: window({ resetsAt: new Date(Date.now() + 45 * 60_000).toISOString() }),
       weekly: undefined,
     })
     const detail = el.querySelector('[aria-label="5-hour AI token usage"]')?.getAttribute('title')
-    expect(detail).toContain('resets in')
-    expect(detail).not.toContain('resets in now')
+    expect(detail).toContain('capacity starts freeing up in')
+    expect(detail).not.toContain('in now')
+  })
+
+  it('omits the capacity countdown for an unlimited window', () => {
+    const el = render({
+      fiveHour: window({ limitTokens: 0, resetsAt: new Date(Date.now() + 45 * 60_000).toISOString() }),
+      weekly: undefined,
+    })
+    const detail = el.querySelector('[aria-label="5-hour AI token usage"]')?.getAttribute('title')
+    expect(detail).toContain('100 tokens used / Unlimited')
+    expect(detail).not.toContain('capacity')
   })
 
   it('updates usage counts and accessibility copy without closing the details', async () => {
@@ -133,6 +140,16 @@ describe('AssistantUsageMeter', () => {
     expect(el.textContent).toContain('Última chamada')
     expect(el.textContent).toContain(localized)
     expect(el.textContent).toContain('Indisponível')
-    expect(el.querySelector('[aria-valuenow="63"]')?.getAttribute('title')).toContain('renova em')
+    expect(el.querySelector('[aria-valuenow="63"]')?.getAttribute('title')).toContain('libertar capacidade daqui a')
+
+    await act(() => changeLanguage('ar'))
+    const hours = new Intl.NumberFormat('ar').format(5)
+    expect(el.querySelector(`[aria-label="استخدام رموز الذكاء الاصطناعي — ${hours} ساعات"]`)).not.toBeNull()
+    expect(el.querySelector('[role="group"][aria-label="استخدام الرموز في المحادثة"]')).not.toBeNull()
+    const contextBar = el.querySelector('[aria-label="استخدام سياق الإدخال في آخر استدعاء للنموذج"]')!
+    const percent = new Intl.NumberFormat('ar', { style: 'percent' }).format(0.63)
+    expect(contextBar.getAttribute('aria-valuetext')).toContain(percent)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(toggle)
   })
 })

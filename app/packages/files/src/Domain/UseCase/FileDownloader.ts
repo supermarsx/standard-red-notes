@@ -1,5 +1,6 @@
 import { ClientDisplayableError } from '@standardnotes/responses'
 import { FileDownloadProgress } from '../Types/FileDownloadProgress'
+import { FileDownloadError } from '../Types/FileDownloadError'
 import { Deferred } from '@standardnotes/utils'
 import { FileContent } from '@standardnotes/models'
 import { FilesApiInterface } from '../Api/FilesApiInterface'
@@ -93,13 +94,17 @@ export class FileDownloader {
 
       const expectedChunkSize = this.file.encryptedChunkSizes[state.chunksDownloaded]
       if (expectedChunkSize === undefined) {
-        this.abortRun(state, new ClientDisplayableError('File download returned data beyond its encrypted metadata.'))
+        this.abortRun(
+          state,
+          new FileDownloadError('response', 'File download returned data beyond its encrypted metadata.'),
+        )
         return
       }
       if (bytes.byteLength !== expectedChunkSize) {
         this.abortRun(
           state,
-          new ClientDisplayableError(
+          new FileDownloadError(
+            'response',
             `File download chunk ${state.chunksDownloaded} had ${bytes.byteLength} bytes; expected ${expectedChunkSize}.`,
           ),
         )
@@ -139,7 +144,8 @@ export class FileDownloader {
       state.chunksDownloaded !== this.file.encryptedChunkSizes.length ||
       state.totalBytesDownloaded !== expectedTotal
     ) {
-      return new ClientDisplayableError(
+      return new FileDownloadError(
+        'incomplete',
         `File download ended after ${state.chunksDownloaded} of ${this.file.encryptedChunkSizes.length} encrypted chunks.`,
       )
     }
@@ -165,17 +171,20 @@ export class FileDownloader {
 
   private validateEncryptedChunkSizes(): ClientDisplayableError | undefined {
     if (this.file.encryptedChunkSizes.length === 0) {
-      return new ClientDisplayableError('File download metadata does not contain an authenticated encrypted chunk.')
+      return new FileDownloadError(
+        'metadata',
+        'File download metadata does not contain an authenticated encrypted chunk.',
+      )
     }
 
     let total = 0
     for (const size of this.file.encryptedChunkSizes) {
       if (!Number.isSafeInteger(size) || size <= 0) {
-        return new ClientDisplayableError('File download metadata contains an invalid encrypted chunk size.')
+        return new FileDownloadError('metadata', 'File download metadata contains an invalid encrypted chunk size.')
       }
       total += size
       if (!Number.isSafeInteger(total)) {
-        return new ClientDisplayableError('File download metadata exceeds the supported encrypted size.')
+        return new FileDownloadError('metadata', 'File download metadata exceeds the supported encrypted size.')
       }
     }
 

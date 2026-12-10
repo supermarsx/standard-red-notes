@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
 import type { DecryptedItemInterface, VaultListingInterface } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
 import { useApplication } from '../ApplicationProvider'
 import Icon from '../Icon/Icon'
 import Popover from '../Popover/Popover'
@@ -61,7 +62,7 @@ export default observer(function NoteVaultPicker({
             })
             .catch((error) => {
               console.error(error)
-              void application.alerts.alert(i18n.t('sharing:noteVaultPickerSaveFailed'))
+              void alertDialog({ text: () => i18n.t('sharing:noteVaultPickerSaveFailed') })
             })
             .finally(() => setPreparing(false))
         }}

@@ -76,6 +76,8 @@ test('Node build contracts have their own mandatory runner without excluding app
   assert.equal(ignored('scripts/standard-sheets-patch/workbook-images.test.mjs'), true)
   assert.equal(ignored('scripts/WebpackBuildLimits.test.cjs'), true)
   assert.equal(ignored('scripts/CssAssetExtraction.test.cjs'), true)
+  assert.equal(ignored('scripts/ExcalidrawLocaleLoader.test.cjs'), true)
+  assert.equal(ignored('scripts/localizeWebShell.test.cjs'), true)
   assert.equal(ignored('src/javascripts/example.spec.tsx'), false)
   assert.equal(ignored('src/javascripts/example.test.ts'), false)
   assert.equal(
@@ -84,7 +86,7 @@ test('Node build contracts have their own mandatory runner without excluding app
   )
   assert.equal(
     scripts['lint:build-config'],
-    'node --test scripts/WebpackBuildLimits.test.cjs scripts/CssAssetExtraction.test.cjs scripts/standard-sheets-patch/workbook-images.test.mjs',
+    'node --test scripts/WebpackBuildLimits.test.cjs scripts/CssAssetExtraction.test.cjs scripts/ExcalidrawLocaleLoader.test.cjs scripts/localizeWebShell.test.cjs scripts/standard-sheets-patch/workbook-images.test.mjs',
   )
   assert.ok(scripts.lint.split(' && ').includes('yarn lint:css-compat'))
   assert.ok(scripts.lint.split(' && ').includes('yarn lint:build-config'))

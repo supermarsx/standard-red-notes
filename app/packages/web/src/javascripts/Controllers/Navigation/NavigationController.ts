@@ -4,6 +4,7 @@ import {
   NavigationControllerPersistableValue,
   VaultDisplayService,
   VaultDisplayServiceEvent,
+  type WebAlertService,
 } from '@standardnotes/ui-services'
 import { SMART_TAGS_FEATURE_NAME } from '@/Constants/Constants'
 import i18n from '@/Internationalization/i18n'
@@ -32,7 +33,6 @@ import {
   ItemManagerInterface,
   SyncServiceInterface,
   MutatorClientInterface,
-  AlertService,
   PreferenceServiceInterface,
   ChangeAndSaveItem,
   SNFolder,
@@ -150,7 +150,7 @@ export class NavigationController
     private mutator: MutatorClientInterface,
     private items: ItemManagerInterface,
     private preferences: PreferenceServiceInterface,
-    private alerts: AlertService,
+    private alerts: Pick<WebAlertService, 'alert'>,
     private _changeAndSaveItem: ChangeAndSaveItem,
     private recents: RecentActionsState,
     eventBus: InternalEventBusInterface,
@@ -346,6 +346,7 @@ export class NavigationController
         'Create new tag',
         () => this.createNewTemplate(),
         'add',
+        'settings:commandTitle_global-create-tag',
       ),
     )
 
@@ -501,7 +502,7 @@ export class NavigationController
 
     const futureSiblings = this.items.getTagChildren(parent)
 
-    if (!isValidFutureSiblings(this.alerts, futureSiblings, createdTag)) {
+    if (!isValidFutureSiblings(futureSiblings, createdTag)) {
       this.setAddingSubtagTo(undefined)
       this.remove(createdTag, false).catch(console.error)
       return
@@ -882,7 +883,7 @@ export class NavigationController
       return true
     }
     if (!this.hasAppPasscode()) {
-      await this.alerts.alert(i18n.t('settings:folderPasscodeRequired'))
+      await this.alerts.alert(() => i18n.t('settings:folderPasscodeRequired'))
       return false
     }
     return protections.authorizeItemAccess(locked)
@@ -973,7 +974,7 @@ export class NavigationController
     }
 
     if (localOnly && !this.canEnableLocalOnlyForTagOrFolder(tagOrFolder)) {
-      await this.alerts.alert(i18n.t('settings:localOnlyAlreadySynced'))
+      await this.alerts.alert(() => i18n.t('settings:localOnlyAlreadySynced'))
       return false
     }
 
@@ -1382,9 +1383,10 @@ export class NavigationController
     }
     let shouldDelete = !userTriggered
     if (userTriggered) {
+      const title = escapeHtmlString(folder.title)
       shouldDelete = await confirmDialog({
-        title: i18n.t('notes:topicContextDeleteConfirmTitle', { title: escapeHtmlString(folder.title) }),
-        text: i18n.t('notes:topicContextDeleteFolderHelp'),
+        title: () => i18n.t('notes:topicContextDeleteConfirmTitle', { title }),
+        text: () => i18n.t('notes:topicContextDeleteFolderHelp'),
         confirmButtonStyle: 'danger',
       })
     }
@@ -1758,13 +1760,13 @@ export class NavigationController
 
     if (!futureParent) {
       const futureSiblings = rootTags(this.items)
-      if (!isValidFutureSiblings(this.alerts, futureSiblings, tag)) {
+      if (!isValidFutureSiblings(futureSiblings, tag)) {
         return
       }
       await this.mutator.unsetTagParent(tag)
     } else {
       const futureSiblings = this.items.getTagChildren(futureParent)
-      if (!isValidFutureSiblings(this.alerts, futureSiblings, tag)) {
+      if (!isValidFutureSiblings(futureSiblings, tag)) {
         return
       }
       await this.mutator.setTagParent(futureParent, tag)
@@ -1959,9 +1961,10 @@ export class NavigationController
   public async remove(tag: SNTag | SmartView, userTriggered: boolean) {
     let shouldDelete = !userTriggered
     if (userTriggered) {
+      const title = escapeHtmlString(tag.title)
       shouldDelete = await confirmDialog({
-        title: i18n.t('notes:topicContextDeleteConfirmTitle', { title: escapeHtmlString(tag.title) }),
-        text: i18n.t('notes:topicContextDeleteTopicHelp'),
+        title: () => i18n.t('notes:topicContextDeleteConfirmTitle', { title }),
+        text: () => i18n.t('notes:topicContextDeleteTopicHelp'),
         confirmButtonStyle: 'danger',
       })
     }
@@ -2000,7 +2003,7 @@ export class NavigationController
       if (isTemplateChange) {
         this.undoCreateNewTag()
       }
-      this.alerts.alert(i18n.t('notes:topicContextDuplicateName')).catch(console.error)
+      this.alerts.alert(() => i18n.t('notes:topicContextDuplicateName')).catch(console.error)
       return
     }
 

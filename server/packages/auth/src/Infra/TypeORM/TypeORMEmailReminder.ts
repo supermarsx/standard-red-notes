@@ -24,6 +24,9 @@ export class TypeORMEmailReminder {
   })
   declare message: string
 
+  @Column({ name: 'locale', type: 'varchar', length: 16, nullable: true })
+  declare locale: string | null
+
   @Column({
     name: 'sent',
     type: 'boolean',

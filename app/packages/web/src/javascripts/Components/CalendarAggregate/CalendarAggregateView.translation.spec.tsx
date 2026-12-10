@@ -9,7 +9,10 @@ import { CalendarEditorIdentifier } from '../NoteView/CalendarEditor/CalendarEdi
 import { serializeCalendarDocument } from '../NoteView/CalendarEditor/CalendarDocument'
 import CalendarAggregateView from './CalendarAggregateView'
 
-jest.mock('@/Utils/ICS/downloadICS', () => ({ downloadICS: jest.fn() }))
+jest.mock('@/Utils/ICS/downloadICS', () => ({
+  ...jest.requireActual('@/Utils/ICS/downloadICS'),
+  downloadICS: jest.fn(),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -52,6 +55,8 @@ it('reformats dates and controls in place, keeping the navigated month and selec
       (button) => button.querySelector('.sr-only')?.textContent === 'Monday, March 2, 2026',
     )
     expect(selectedDay).toBeDefined()
+    const grid = selectedDay?.parentElement
+    expect(grid?.firstElementChild?.querySelector('.sr-only')?.textContent).toBe('Sunday')
     act(() => selectedDay?.click())
     expect(selectedDay?.getAttribute('aria-pressed')).toBe('true')
     expect(container.textContent).toContain('+1 more')
@@ -79,7 +84,13 @@ it('reformats dates and controls in place, keeping the navigated month and selec
     act(() => exportButton?.click())
     expect(downloadICS).toHaveBeenCalledWith(
       expect.arrayContaining([expect.objectContaining({ title: 'Release planning', date: sourceDate })]),
+      expect.stringMatching(/^Calendário-\d{4}-\d{2}-\d{2}\.ics$/),
     )
+
+    await act(() => changeLanguage('en-GB'))
+    expect(grid?.firstElementChild?.querySelector('.sr-only')?.textContent).toBe('Monday')
+    expect(grid?.querySelector('button .sr-only')?.textContent).toBe('Monday, 23 February 2026')
+    expect(selectedDay?.getAttribute('aria-pressed')).toBe('true')
 
     await act(() => changeLanguage('ar'))
     expect(document.documentElement.dir).toBe('rtl')

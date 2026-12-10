@@ -1,26 +1,35 @@
 import { safeHtml } from '@standardnotes/common'
+import type { EmailLocale } from '@standardnotes/domain-core'
+import { SIGN_IN_EMAIL_COPY } from './SignInEmailCopy'
 
-export const html = (email: string, device: string, browser: string, timeAndDate: string) => safeHtml`
-<div>
-<p>Hello,</p>
-<p>We've detected a new sign-in to your account ${email}</p>
+export function html(email: string, device: string, browser: string, timeAndDate: string, locale: EmailLocale) {
+  const copy = SIGN_IN_EMAIL_COPY[locale]
+  const description = copy.intro.replace('{{email}}', () => email)
+  const deviceName = !device || device === 'Unknown OS' ? copy.unknown : device
+  const browserName = !browser || browser === 'Unknown Client' ? copy.unknown : browser
+  const direction = locale === 'ar' ? 'rtl' : 'ltr'
+
+  return safeHtml`
+<div lang="${locale}" dir="${direction}">
+<p>${copy.hello}</p>
+<p>${description}</p>
 <p>
-  <b>Device type</b>: ${device}
+  <b>${copy.device}</b>: ${deviceName}
 </p>
 <p>
-  <b>Browser type</b>: ${browser}
+  <b>${copy.browser}</b>: ${browserName}
 </p>
 <p>
-  <strong>Time and date</strong>: <span>${timeAndDate}</span>
+  <strong>${copy.date}</strong>: <span>${timeAndDate}</span>
 </p>
 <p>
-  If this was you, please disregard this email. If it wasn't you, we recommend signing into your account and
-  changing your password immediately, then enabling 2FA.
+  ${copy.advice}
 </p>
 <p>
-  Thanks,
+  ${copy.thanks}
   <br />
   SN
 </p>
 </div>
 `
+}

@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
 import { PermissionName } from '@standardnotes/features'
 
 import { TriggerEmailBackupForUserDTO } from './TriggerEmailBackupForUserDTO'
@@ -6,6 +6,8 @@ import { RoleServiceInterface } from '../../Role/RoleServiceInterface'
 import { GetUserKeyParams } from '../GetUserKeyParams/GetUserKeyParams'
 import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
+import { getEmailLocale } from '../../Email/GetEmailLocale'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 export class TriggerEmailBackupForUser implements UseCaseInterface<void> {
   constructor(
@@ -14,6 +16,7 @@ export class TriggerEmailBackupForUser implements UseCaseInterface<void> {
     private domainEventPublisher: DomainEventPublisherInterface,
     private domainEventFactory: DomainEventFactoryInterface,
     private emailBackupsEnabled: boolean,
+    private getSetting: GetSetting,
   ) {}
 
   async execute(dto: TriggerEmailBackupForUserDTO): Promise<Result<void>> {
@@ -41,8 +44,9 @@ export class TriggerEmailBackupForUser implements UseCaseInterface<void> {
       authenticated: false,
     })
 
+    const locale = await getEmailLocale(this.getSetting, userUuid.value, SettingName.NAMES.EmailBackupLocale)
     await this.domainEventPublisher.publish(
-      this.domainEventFactory.createEmailBackupRequestedEvent(userUuid.value, keyParamsResponse.keyParams),
+      this.domainEventFactory.createEmailBackupRequestedEvent(userUuid.value, keyParamsResponse.keyParams, locale),
     )
 
     return Result.ok()

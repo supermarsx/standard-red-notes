@@ -1,20 +1,21 @@
 /** @jest-environment jsdom */
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import Webhooks from './Webhooks'
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error' },
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
 })
 
 it('relabels selected events and the secret panel without changing their protocol values', async () => {
@@ -37,11 +38,10 @@ it('relabels selected events and the secret panel without changing their protoco
       ],
     },
   })
-  const confirm = jest.fn().mockResolvedValue(false)
+  const deleteWebhook = jest.fn().mockResolvedValue({ status: 200, data: {} })
   const application = {
-    legacyApi: { createWebhook, listWebhooks },
+    legacyApi: { createWebhook, listWebhooks, deleteWebhook },
     featuresController: { isAdminUser: () => true },
-    alerts: { confirm },
   } as unknown as WebApplication
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -74,7 +74,7 @@ it('relabels selected events and the secret panel without changing their protoco
     expect(listWebhooks).toHaveBeenCalledTimes(1)
 
     await act(async () => button('Criar').click())
-    expect(addToast).toHaveBeenLastCalledWith({ type: 'error', message: 'Selecione pelo menos um evento.' })
+    expect(toastStore.get().at(-1)).toMatchObject({ type: ToastType.Error, message: 'Selecione pelo menos um evento.' })
     expect(createWebhook).not.toHaveBeenCalled()
 
     await act(async () => {
@@ -100,13 +100,20 @@ it('relabels selected events and the secret panel without changing their protoco
     expect(container.textContent).toContain('Скопируйте секрет подписи вебхука')
     expect(code.at(-1)?.textContent).toBe('example-signing-secret')
     await act(async () => button('Удалить').click())
-    expect(confirm).toHaveBeenCalledWith(
-      'Удалить этот вебхук? Отправка событий по этому URL прекратится сразу.',
-      'Удаление вебхука',
-      'Удалить',
-    )
+    const dialog = document.querySelector('.sk-modal')
+    expect(dialog?.textContent).toContain('Удалить этот вебхук? Отправка событий по этому URL прекратится сразу.')
+    expect(dialog?.textContent).toContain('Удаление вебхука')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    const confirm = dialog?.querySelector<HTMLButtonElement>('#button-1')
+    expect(confirm?.textContent?.trim()).toBe('Eliminar')
+    expect(deleteWebhook).not.toHaveBeenCalled()
+    await act(async () => confirm?.click())
+    expect(deleteWebhook).toHaveBeenCalledWith('hook-1')
   } finally {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     await act(async () => root.unmount())
     container.remove()
+    toastStore.set([])
   }
 })

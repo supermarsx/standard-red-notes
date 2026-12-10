@@ -1,4 +1,4 @@
-import { ControllerContainerInterface } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, isEmailLocale } from '@standardnotes/domain-core'
 import { Request, Response } from 'express'
 import { BaseHttpController, results } from 'inversify-express-utils'
 
@@ -30,8 +30,10 @@ export class BaseMagicLinkController extends BaseHttpController {
   }
 
   async request(request: Request): Promise<results.JsonResult> {
+    const locale: unknown = request.body.locale
     const result = await this.magicLinkController.request({
       email: request.body.email ?? request.body.username,
+      ...(isEmailLocale(locale) ? { locale } : {}),
     })
 
     return this.json(result.data, result.status)

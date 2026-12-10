@@ -2,7 +2,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { LexicalTypeaheadMenuPlugin, useBasicTypeaheadTriggerMatch } from '@lexical/react/LexicalTypeaheadMenuPlugin'
 import { TextNode } from 'lexical'
 import React, { useCallback, useMemo, useState } from 'react'
-import useModal from '../../Lexical/Hooks/useModal'
+import useModal, { editorModalTitle } from '../../Lexical/Hooks/useModal'
 import { InsertTableDialog } from '../../Plugins/TablePlugin'
 import { BlockPickerOption } from './BlockPickerOption'
 import { BlockPickerMenuItem } from './BlockPickerMenuItem'
@@ -10,6 +10,7 @@ import { GetDynamicPasswordBlocks } from '../Blocks/Password'
 import { GetDynamicTableBlocks } from '../Blocks/Table'
 import Popover from '@/Components/Popover/Popover'
 import { isMobileScreen } from '@/Utils'
+import { normalizeSearchText } from '@/Utils/normalizeSearchText'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { InsertRemoteImageDialog } from '../RemoteImagePlugin/RemoteImagePlugin'
 import { GetIndentBlockOption, GetOutdentBlockOption } from '../Blocks/IndentOutdent'
@@ -28,7 +29,7 @@ import { useTranslation } from 'react-i18next'
 
 export default function BlockPickerMenuPlugin({ popoverZIndex }: { popoverZIndex?: string }): React.JSX.Element {
   const { t, i18n } = useTranslation('editor')
-  const language = i18n.resolvedLanguage
+  const language = i18n.resolvedLanguage ?? i18n.language
   const [editor] = useLexicalComposerContext()
   const application = useApplication()
   const [modal, showModal] = useModal()
@@ -42,11 +43,14 @@ export default function BlockPickerMenuPlugin({ popoverZIndex }: { popoverZIndex
     // Shared modal/command helpers the catalog's dialog-opening blocks need.
     const catalogContext: BlockCatalogContext = {
       openInsertTableDialog: () =>
-        showModal(t('insertTable'), (onClose) => <InsertTableDialog activeEditor={editor} onClose={onClose} />),
+        showModal(editorModalTitle('insertTable'), (onClose) => (
+          <InsertTableDialog activeEditor={editor} onClose={onClose} />
+        )),
       openInsertImageFromUrlDialog: () =>
-        showModal(t('insertImageFromUrl'), (onClose) => <InsertRemoteImageDialog onClose={onClose} />),
+        showModal(editorModalTitle('insertImageFromUrl'), (onClose) => <InsertRemoteImageDialog onClose={onClose} />),
       openFileUpload: () => editor.dispatchCommand(OPEN_FILE_UPLOAD_MODAL_COMMAND, undefined),
-      openInsertSymbolPicker: () => showModal(t('insertSymbol'), (onClose) => <SymbolPickerDialog onClose={onClose} />),
+      openInsertSymbolPicker: () =>
+        showModal(editorModalTitle('insertSymbol'), (onClose) => <SymbolPickerDialog onClose={onClose} />),
     }
 
     // The slash picker shares the toolbar Insert menu's single source of truth
@@ -79,15 +83,15 @@ export default function BlockPickerMenuPlugin({ popoverZIndex }: { popoverZIndex
       ...GetDynamicPasswordBlocks(editor, queryString || ''),
     ]
 
-    const query = queryString?.toLocaleLowerCase(language)
+    const query = normalizeSearchText(queryString ?? '', language)
     return query
       ? [
           ...dynamicOptions,
           ...baseOptions.filter((option) => {
             return (
-              option.title.toLocaleLowerCase(language).includes(query) ||
-              translateBlockName(option.title, t).toLocaleLowerCase(language).includes(query) ||
-              option.keywords.some((keyword) => keyword.toLocaleLowerCase(language).includes(query))
+              normalizeSearchText(option.title, language).includes(query) ||
+              normalizeSearchText(translateBlockName(option.title, t), language).includes(query) ||
+              option.keywords.some((keyword) => normalizeSearchText(keyword, language).includes(query))
             )
           }),
         ]

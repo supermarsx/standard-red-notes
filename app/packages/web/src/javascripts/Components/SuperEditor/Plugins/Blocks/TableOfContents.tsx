@@ -1,6 +1,5 @@
 import { LexicalEditor } from 'lexical'
 import { $insertNodeToNearestRoot } from '@lexical/utils'
-import i18n from 'i18next'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { $createTableOfContentsNode } from '../../Lexical/Nodes/TableOfContentsNode'
@@ -11,11 +10,7 @@ export const TableOfContentsBlock = {
   keywords: ['table of contents', 'toc', 'index', 'outline', 'headings', 'navigation', 'summary'],
   onSelect: (editor: LexicalEditor) =>
     editor.update(() => {
-      const node = $createTableOfContentsNode()
-      if (i18n.isInitialized) {
-        node.setFormat({ title: i18n.t('editor:tocDefaultTitle', { defaultValue: TableOfContentsBlock.name }) })
-      }
-      $insertNodeToNearestRoot(node)
+      $insertNodeToNearestRoot($createTableOfContentsNode())
     }),
 }
 

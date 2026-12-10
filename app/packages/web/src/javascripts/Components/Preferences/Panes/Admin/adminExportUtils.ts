@@ -7,6 +7,7 @@
  * `adminExportUtils.spec.ts`; only `triggerBlobDownload` touches the DOM.
  */
 
+import { sanitizeFileName } from '@standardnotes/utils'
 import type { LogEntry } from './adminHelpers'
 
 // ---------------------------------------------------------------------------
@@ -68,10 +69,6 @@ export const logEntriesToText = (entries: LogEntry[]): string => entries.map(log
 
 /** Pretty-printed JSON array of the raw entries. */
 export const logEntriesToJSON = (entries: LogEntry[]): string => JSON.stringify(entries, null, 2)
-
-/** Default filename for a logs export, e.g. `srn-logs-20260702-1435.log`. */
-export const logsExportFilename = (format: LogExportFormat, now: Date = new Date()): string =>
-  `srn-logs-${exportTimestamp(now)}.${format}`
 
 // ---------------------------------------------------------------------------
 // Audit export
@@ -154,9 +151,11 @@ export const auditEntriesToCSV = (entries: AuditExportEntry[]): string => {
 /** Pretty-printed JSON array of the raw audit entries. */
 export const auditEntriesToJSON = (entries: AuditExportEntry[]): string => JSON.stringify(entries, null, 2)
 
-/** Default filename for an audit export, e.g. `srn-audit-20260702-1435.csv`. */
-export const auditExportFilename = (format: AuditExportFormat, now: Date = new Date()): string =>
-  `srn-audit-${exportTimestamp(now)}.${format}`
+export const adminExportFilename = (
+  format: LogExportFormat | AuditExportFormat,
+  name: (date: string) => string,
+  now: Date = new Date(),
+): string => `${sanitizeFileName(name(exportTimestamp(now)))}.${format}`
 
 // ---------------------------------------------------------------------------
 // Download side-effect (the only impure function here)

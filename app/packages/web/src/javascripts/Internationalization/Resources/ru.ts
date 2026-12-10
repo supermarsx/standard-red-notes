@@ -33,6 +33,7 @@ const ru: LocaleResource = {
     on: 'Вкл.',
     off: 'Выкл.',
     learnMore: 'Подробнее',
+    info: 'Информация',
     options: 'Параметры',
     settings: 'Настройки',
     preferences: 'Настройки',
@@ -50,6 +51,8 @@ const ru: LocaleResource = {
     unprotect: 'Снять защиту',
   },
   navigation: {
+    topicNameExistsAtDestination:
+      'В месте назначения уже есть тема с названием «{{name}}». Переименуйте эту тему и попробуйте ещё раз.',
     notes: 'Заметки',
     allNotes: 'Все заметки',
     files: 'Файлы',

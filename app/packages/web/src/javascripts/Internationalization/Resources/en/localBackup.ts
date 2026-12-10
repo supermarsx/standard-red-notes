@@ -18,6 +18,8 @@ const localBackup = {
   localBackupFileRestored: '{{name}} was decrypted and saved to the selected folder.',
   localBackupRestoreFailed: 'Could not decrypt or save the file. Check the backup and try saving again.',
   localBackupExpectedMetadata: 'Select the metadata file for this backup first.',
+  localBackupMetadataFailed:
+    'Could not read the backup metadata. Check that you selected the metadata file and try again.',
   localBackupSelectMetadataHelp: 'To decrypt a backup, drop its <metadata/> file here or select it below.',
   localBackupSelectMetadata: 'Select metadata file',
   localBackupDecryptingMetadata: 'Decrypting the metadata file…',

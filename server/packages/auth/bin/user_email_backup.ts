@@ -13,8 +13,10 @@ import { RoleServiceInterface } from '../src/Domain/Role/RoleServiceInterface'
 import { PermissionName } from '@standardnotes/features'
 import { UserRepositoryInterface } from '../src/Domain/User/UserRepositoryInterface'
 import { GetUserKeyParams } from '../src/Domain/UseCase/GetUserKeyParams/GetUserKeyParams'
-import { Email } from '@standardnotes/domain-core'
+import { Email, SettingName } from '@standardnotes/domain-core'
 import { safeErrorLogMetadata } from '../src/Domain/Logging/SafeLog'
+import { GetSetting } from '../src/Domain/UseCase/GetSetting/GetSetting'
+import { getEmailLocale } from '../src/Domain/Email/GetEmailLocale'
 
 const inputArgs = process.argv.slice(2)
 const backupEmail = inputArgs[0]
@@ -25,6 +27,7 @@ const requestBackups = async (
   domainEventFactory: DomainEventFactoryInterface,
   domainEventPublisher: DomainEventPublisherInterface,
   getUserKeyParamsUseCase: GetUserKeyParams,
+  getSetting: GetSetting,
 ): Promise<void> => {
   const permissionName = PermissionName.DailyEmailBackup
 
@@ -49,8 +52,9 @@ const requestBackups = async (
     authenticated: false,
   })
 
+  const locale = await getEmailLocale(getSetting, user.uuid, SettingName.NAMES.EmailBackupLocale)
   await domainEventPublisher.publish(
-    domainEventFactory.createEmailBackupRequestedEvent(user.uuid, keyParamsResponse.keyParams),
+    domainEventFactory.createEmailBackupRequestedEvent(user.uuid, keyParamsResponse.keyParams, locale),
   )
 
   return
@@ -74,7 +78,14 @@ void container.load().then((container) => {
   const getUserKeyParamsUseCase: GetUserKeyParams = container.get(TYPES.Auth_GetUserKeyParams)
 
   Promise.resolve(
-    requestBackups(userRepository, roleService, domainEventFactory, domainEventPublisher, getUserKeyParamsUseCase),
+    requestBackups(
+      userRepository,
+      roleService,
+      domainEventFactory,
+      domainEventPublisher,
+      getUserKeyParamsUseCase,
+      container.get<GetSetting>(TYPES.Auth_GetSetting),
+    ),
   )
     .then(() => {
       logger.info('Email-backup request completed.')

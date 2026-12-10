@@ -1,9 +1,11 @@
+import type { EmailLocale } from '@standardnotes/domain-core'
+import { ACCOUNT_EMAIL_COPY } from './AccountEmailCopy'
 import { html } from './user-invited-to-shared-vault.html'
 
-export function getSubject(): string {
-  return "You're Invited to a Shared Vault!"
+export function getSubject(locale: EmailLocale = 'en-US'): string {
+  return ACCOUNT_EMAIL_COPY[locale].vaultSubject
 }
 
-export function getBody(): string {
-  return html()
+export function getBody(locale: EmailLocale = 'en-US'): string {
+  return html(locale)
 }

@@ -144,7 +144,7 @@ describe('Stock Chart interface language', () => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   })
 
-  it('updates date ranges and labels while preserving the symbol draft and loaded chart', async () => {
+  it('refreshes the chart language while preserving the symbol draft and saved range', async () => {
     await changeLanguage('en-US')
     const container = document.body.appendChild(document.createElement('div'))
     const root = createRoot(container)
@@ -206,6 +206,7 @@ describe('Stock Chart interface language', () => {
       const savedState = activeEditor!.getEditorState().toJSON()
       expect(frame.title).toBe('Gráfico de ações para NYSE:TSLA')
       expect(srcDoc).toContain('lang="pt-PT" dir="ltr">O gráfico não foi apresentado.')
+      expect(srcDoc).toContain('"locale":"br"')
       expect(srcDoc).toContain('"dateRange":"YTD"')
       expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-popups allow-popups-to-escape-sandbox')
       expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer')
@@ -215,7 +216,9 @@ describe('Stock Chart interface language', () => {
       activeRange.focus()
       await act(() => changeLanguage('en-US'))
       expect(container.querySelector('iframe')).toBe(frame)
-      expect(frame.getAttribute('srcdoc')).toBe(srcDoc)
+      expect(frame.getAttribute('srcdoc')).toContain('lang="en-US" dir="ltr">Chart not shown.')
+      expect(frame.getAttribute('srcdoc')).toContain('"locale":"en"')
+      expect(frame.getAttribute('srcdoc')).toContain('"dateRange":"YTD"')
       expect(frame.title).toBe('Stock chart for NYSE:TSLA')
       expect(activeEditor!.getEditorState().toJSON()).toEqual(savedState)
       expect(container.querySelector('[role="group"][aria-label="Date range"]')).not.toBeNull()

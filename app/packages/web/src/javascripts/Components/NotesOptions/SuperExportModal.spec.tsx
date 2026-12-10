@@ -14,10 +14,11 @@
  */
 import { createElement, act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { PrefKey, PrefDefaults } from '@standardnotes/snjs'
+import { NoteType, PrefKey, PrefDefaults } from '@standardnotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { normalizeNoteLayout, resetNoteLayout, saveNoteLayout } from '../SuperEditor/Layout/layoutSettings'
 import SuperExportModal from './SuperExportModal'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -28,13 +29,16 @@ class MockResizeObserver {
   disconnect(): void {}
 }
 
-const makeFakeApp = (exportFormat: string) =>
+type ExportNote = { text: string; uuid?: string; noteType?: NoteType }
+
+const makeFakeApp = (exportFormat: string, selectedNotes: ExportNote[]) =>
   ({
     getPreference: (key: PrefKey, def: unknown) => (key === PrefKey.SuperNoteExportFormat ? exportFormat : def),
     addEventObserver: () => () => undefined,
     setPreference: () => Promise.resolve(),
+    isAuthorizedToRenderItem: () => true,
     notesController: {
-      selectedNotes: [{ text: '' }],
+      selectedNotes,
       shouldShowSuperExportModal: true,
       closeSuperExportModal: () => undefined,
       downloadSelectedNotes: () => Promise.resolve(),
@@ -90,8 +94,8 @@ afterEach(async () => {
   Element.prototype.animate = originalAnimate
 })
 
-const render = async (exportFormat: string) => {
-  const fakeApp = makeFakeApp(exportFormat)
+const render = async (exportFormat: string, notes: ExportNote[] = [{ text: '' }]) => {
+  const fakeApp = makeFakeApp(exportFormat, notes)
   await act(async () => {
     root.render(
       createElement(ApplicationProvider, {
@@ -108,6 +112,68 @@ const render = async (exportFormat: string) => {
 // Sanity: PrefDefaults still resolves (the widened union kept a valid default).
 it('keeps a valid default export format', () => {
   expect(['json', 'md', 'html', 'pdf', 'docx', 'odt']).toContain(PrefDefaults[PrefKey.SuperNoteExportFormat])
+})
+
+it('relocalizes compatibility messages while keeping a blocked PDF export disabled', async () => {
+  const uuid = 'export-compatibility-note'
+  saveNoteLayout(
+    uuid,
+    normalizeNoteLayout({ columns: 2, watermark: { enabled: true, text: 'Draft', showInPrint: true } }),
+  )
+
+  try {
+    await render('pdf', [{ uuid, noteType: NoteType.Super, text: '' }])
+    const report = document.querySelector('section[aria-label="Export compatibility"]')!
+    const blocker = report.querySelector('[role="alert"]')
+    const exportButton = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find(
+      (button) => button.textContent?.trim() === 'Export',
+    )!
+    expect(blocker?.textContent).toContain('Direct PDF requires a single column.')
+    expect(exportButton.disabled).toBe(true)
+
+    await act(() => changeLanguage('es'))
+    expect(document.querySelector('section[aria-label="Compatibilidad de exportación"]')).toBe(report)
+    expect(report.querySelector('[role="alert"]')).toBe(blocker)
+    expect(blocker?.textContent).toContain('La exportación directa a PDF requiere una sola columna.')
+    expect(report.textContent).toContain('La marca de agua está disponible al imprimir desde el navegador.')
+    expect(exportButton.disabled).toBe(true)
+  } finally {
+    resetNoteLayout(uuid)
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('explains in the active language when page numbering leaves no room for PDF content', async () => {
+  const uuid = 'export-page-number-space'
+  saveNoteLayout(
+    uuid,
+    normalizeNoteLayout({
+      pageSizeId: 'custom',
+      customPageHeightMm: 25,
+      marginId: 'custom',
+      customMargin: '10mm',
+      pageNumbering: { enabled: true },
+    }),
+  )
+
+  try {
+    await render('pdf', [{ uuid, noteType: NoteType.Super, text: '' }])
+    const report = document.querySelector('section[aria-label="Export compatibility"]')!
+    const blocker = report.querySelector('[role="alert"]')
+    const exportButton = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find(
+      (button) => button.textContent?.trim() === 'Export',
+    )!
+    expect(blocker?.textContent).toContain('The page is too short for its margins and header or footer.')
+    expect(exportButton.disabled).toBe(true)
+
+    await act(() => changeLanguage('ja'))
+    expect(report.querySelector('[role="alert"]')).toBe(blocker)
+    expect(blocker?.textContent).toContain('ページの高さが足りず、余白とヘッダーまたはフッターを収められません。')
+    expect(exportButton.disabled).toBe(true)
+  } finally {
+    resetNoteLayout(uuid)
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 describe('SuperExportModal odt export option', () => {

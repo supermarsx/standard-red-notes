@@ -3,7 +3,9 @@
  */
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { ContentType, FileDownloadProgress, FileItem } from '@standardnotes/snjs'
+import { ClientDisplayableError, ContentType, FileDownloadProgress, FileItem } from '@standardnotes/snjs'
+import { FileDownloadError } from '@standardnotes/files'
+import { FileStorageError } from '@standardnotes/services'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import FilePreview, { PREVIEW_TOTAL_DEADLINE_MS } from './FilePreview'
@@ -16,14 +18,10 @@ jest.mock('./PreviewComponent', () => ({
   },
 }))
 jest.mock('@/Components/Spinner/Spinner', () => ({ __esModule: true, default: () => 'spinner' }))
-jest.mock('./FilePreviewError', () => ({
-  __esModule: true,
-  default: ({ errorMessage }: { errorMessage?: string }) => {
-    const React = jest.requireActual<typeof import('react')>('react')
-    return React.createElement('div', null, errorMessage ?? 'preview-error')
-  },
+jest.mock('@standardnotes/icons', () => ({
+  ProtectedIllustration: () => 'protected',
+  NoPreviewIllustration: () => null,
 }))
-jest.mock('@standardnotes/icons', () => ({ ProtectedIllustration: () => 'protected' }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 type FileStreamEvent = { changed: FileItem[]; inserted: FileItem[]; removed: { uuid: string }[] }
@@ -64,7 +62,7 @@ describe('FilePreview under local item churn', () => {
     const fileObservers: ((event: FileStreamEvent) => void)[] = []
     const downloads: {
       emit: (chunk: Uint8Array, progress?: FileDownloadProgress) => Promise<void>
-      resolve: (error: undefined) => void
+      resolve: (error: ClientDisplayableError | undefined) => void
       signal: AbortSignal
     }[] = []
     const downloadFile = jest.fn(
@@ -72,7 +70,10 @@ describe('FilePreview under local item churn', () => {
         _file: FileItem,
         emit: (chunk: Uint8Array, progress?: FileDownloadProgress) => Promise<void>,
         options: { signal: AbortSignal },
-      ) => new Promise<undefined>((resolve) => downloads.push({ emit, resolve, signal: options.signal })),
+      ) =>
+        new Promise<ClientDisplayableError | undefined>((resolve) =>
+          downloads.push({ emit, resolve, signal: options.signal }),
+        ),
     )
     const application = {
       isAuthorizedToRenderItem: jest.fn(() => true),
@@ -135,6 +136,66 @@ describe('FilePreview under local item churn', () => {
       await Promise.resolve()
     })
     expect(container.textContent).toContain('decrypted-preview:1,2,3')
+  })
+
+  it('updates an on-device storage error in the open preview without re-fetching', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { application, downloadFile, downloads } = mountPreview()
+    try {
+      await act(() => root.render(createElement(FilePreview, { application, file: baseFile })))
+      await act(() => downloads[0].resolve(new FileStorageError('not-on-device')))
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'This file is stored on another device and is unavailable here.',
+      )
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Este ficheiro está guardado noutro dispositivo e não está disponível aqui.',
+      )
+      expect(downloadFile).toHaveBeenCalledTimes(1)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+
+  it('relabels a verification error in the open preview without restarting the transfer', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { application, downloadFile, downloads } = mountPreview()
+    try {
+      await act(() => root.render(createElement(FilePreview, { application, file: baseFile })))
+      await act(() => downloads[0].resolve(new FileDownloadError('authentication', 'transfer diagnostic')))
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'The app could not verify or decrypt the downloaded file.',
+      )
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'L’application n’a pas pu vérifier ou déchiffrer le fichier téléchargé.',
+      )
+      expect(downloadFile).toHaveBeenCalledTimes(1)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+
+  it('localizes a generic download failure and retains the original diagnostic in technical details', async () => {
+    const { application, downloadFile, downloads } = mountPreview()
+    await act(() => root.render(createElement(FilePreview, { application, file: baseFile })))
+    await act(() => downloads[0].resolve(new ClientDisplayableError('Storage upstream\nreturned 502')))
+    const message = container.querySelector('[role="alert"]')
+    const details = container.querySelector('details')
+    expect(message?.textContent).toContain('There was an error loading the file.')
+    expect(details?.open).toBe(false)
+    expect(details?.querySelector('summary')?.textContent).toBe('Technical details')
+    if (details) {
+      details.open = true
+    }
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="alert"]')).toBe(message)
+    expect(message?.textContent).toContain('Ocorreu um erro ao carregar o ficheiro.')
+    expect(details?.open).toBe(true)
+    expect(details?.querySelector('summary')?.textContent).toBe('Detalhes técnicos')
+    expect(details?.querySelector('bdi')?.textContent).toBe('Storage upstream returned 502')
+    expect(downloadFile).toHaveBeenCalledTimes(1)
   })
 
   it('applies a rename mid-download without refetching the bytes', async () => {

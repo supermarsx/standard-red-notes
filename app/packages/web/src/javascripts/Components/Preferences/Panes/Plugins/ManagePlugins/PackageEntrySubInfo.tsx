@@ -3,7 +3,8 @@ import Button from '@/Components/Button/Button'
 import { FunctionComponent, useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnyPackageType } from '../AnyPackageType'
-import { ButtonType, ComponentInterface, ComponentMutator } from '@standardnotes/snjs'
+import { ComponentInterface, ComponentMutator } from '@standardnotes/snjs'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
 import { builtInReplacement } from '../builtInReplacement'
 
 type Props = {
@@ -67,24 +68,21 @@ const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
   }
 
   const uninstall = async () => {
-    application.alerts
-      .confirm(
-        t('pluginsUninstallQuestion'),
-        t('pluginsUninstallTitle'),
-        t('pluginsUninstall'),
-        ButtonType.Danger,
-        t('common:cancel'),
-      )
-      .then(async (shouldRemove: boolean) => {
-        if (shouldRemove) {
-          await application.mutator.deleteItem(plugin)
-          void application.sync.sync()
-        }
+    try {
+      const shouldRemove = await confirmDialog({
+        text: () => i18n.t('settings:pluginsUninstallQuestion'),
+        title: () => i18n.t('settings:pluginsUninstallTitle'),
+        confirmButtonText: () => i18n.t('settings:pluginsUninstall'),
+        confirmButtonStyle: 'danger',
       })
-      .catch((error: unknown) => {
-        console.error(error)
-        application.alerts.alert(i18n.t('settings:pluginsUninstallFailed')).catch(console.error)
-      })
+      if (shouldRemove) {
+        await application.mutator.deleteItem(plugin)
+        void application.sync.sync()
+      }
+    } catch (error) {
+      console.error(error)
+      void alertDialog({ text: () => i18n.t('settings:pluginsUninstallFailed') }).catch(console.error)
+    }
   }
 
   return (

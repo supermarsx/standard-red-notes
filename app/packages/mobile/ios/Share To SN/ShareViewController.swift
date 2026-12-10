@@ -204,21 +204,35 @@ class ShareViewController: SLComposeServiceViewController {
   
   private func dismissWithError() {
     print("[ERROR] Error loading data!")
-    let alert = UIAlertController(title: "Error", message: "Error loading data", preferredStyle: .alert)
-    
-    let action = UIAlertAction(title: "Error", style: .cancel) { _ in
-      self.dismiss(animated: true, completion: nil)
+    DispatchQueue.main.async { [weak self] in
+      guard let self, let context = self.extensionContext, self.presentedViewController == nil else { return }
+      let alert = UIAlertController(
+        title: NSLocalizedString("share.error.title", value: "Unable to share", comment: "Title of the share extension error"),
+        message: NSLocalizedString("share.error.loading", value: "The shared content could not be loaded.", comment: "Message when an attachment failed to load"),
+        preferredStyle: .alert
+      )
+      let action = UIAlertAction(
+        title: NSLocalizedString("share.alert.ok", value: "OK", comment: "Dismisses a share extension alert"),
+        style: .cancel
+      ) { _ in
+        context.completeRequest(returningItems: [], completionHandler: nil)
+      }
+      alert.addAction(action)
+      self.present(alert, animated: true, completion: nil)
     }
-    
-    alert.addAction(action)
-    present(alert, animated: true, completion: nil)
-    extensionContext!.completeRequest(returningItems: [], completionHandler: nil)
   }
   
   private func alertLog(message: String) {
-    let alert = UIAlertController(title: "Log", message: message, preferredStyle: .alert)
+    let alert = UIAlertController(
+      title: NSLocalizedString("share.log.title", value: "Log", comment: "Title of the share extension log dialog"),
+      message: message,
+      preferredStyle: .alert
+    )
     
-    let action = UIAlertAction(title: "OK", style: .default)
+    let action = UIAlertAction(
+      title: NSLocalizedString("share.alert.ok", value: "OK", comment: "Dismisses a share extension alert"),
+      style: .default
+    )
     
     alert.addAction(action)
     present(alert, animated: true, completion: nil)

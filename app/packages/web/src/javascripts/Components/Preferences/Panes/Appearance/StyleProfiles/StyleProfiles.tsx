@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useMemo, useState } from 'react'
 import { PrefKey } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { useApplication } from '@/Components/ApplicationProvider'
 import usePreference from '@/Hooks/usePreference'
 import { Subtitle, Text, SmallText } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -38,7 +39,7 @@ import TypographyStyleEditorModal from '@/Components/SuperEditor/Plugins/Toolbar
 import ProfileTransferWizard, { ProfileTransferWizardMode } from './ProfileTransferWizard'
 
 const StyleProfiles: FunctionComponent = () => {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const application = useApplication()
   const profiles = usePreference(PrefKey.TypographyProfiles)
   const activeIdPref = usePreference(PrefKey.ActiveTypographyProfileId)
@@ -89,9 +90,9 @@ const StyleProfiles: FunctionComponent = () => {
 
   const handleSetDefault = async (id: string, name: string): Promise<void> => {
     const confirmed = await confirmDialog({
-      title: t('profileTransferDefaultTitle'),
-      text: t('profileTransferDefaultConfirm', { name }),
-      confirmButtonText: t('profileTransferSetDefault'),
+      title: () => i18n.t('settings:profileTransferDefaultTitle'),
+      text: () => i18n.t('settings:profileTransferDefaultConfirm', { name: escapeHtmlString(name) }),
+      confirmButtonText: () => i18n.t('settings:profileTransferSetDefault'),
     })
     if (confirmed) {
       persistProfiles(setDefaultProfile(profiles, id))
@@ -100,9 +101,9 @@ const StyleProfiles: FunctionComponent = () => {
 
   const handleDelete = async (id: string, name: string): Promise<void> => {
     const confirmed = await confirmDialog({
-      title: t('profileTransferDeleteTitle'),
-      text: t('profileTransferDeleteConfirm', { name }),
-      confirmButtonText: t('common:delete'),
+      title: () => i18n.t('settings:profileTransferDeleteTitle'),
+      text: () => i18n.t('settings:profileTransferDeleteConfirm', { name: escapeHtmlString(name) }),
+      confirmButtonText: () => i18n.t('common:delete'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {

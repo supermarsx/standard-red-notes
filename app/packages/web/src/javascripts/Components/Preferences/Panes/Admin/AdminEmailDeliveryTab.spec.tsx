@@ -1,11 +1,10 @@
 /** @jest-environment jsdom */
+import { toastStore } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
@@ -124,6 +123,7 @@ const render = async (relayStatus: number | 'pending' = 404) => {
 const remount = async (relayStatus: number | 'pending'): Promise<void> => {
   act(() => root.unmount())
   container.remove()
+  toastStore.set([])
   await render(relayStatus)
 }
 
@@ -148,6 +148,8 @@ const click = async (label: string): Promise<void> => {
 }
 
 beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   await render()
 })
 
@@ -178,8 +180,11 @@ it('sends password null only after an explicit clear action', async () => {
 
   expect(saveSettings).toHaveBeenCalledWith(
     expect.objectContaining({ emailDelivery: expect.objectContaining({ password: null }) }),
-    'Email delivery settings saved.',
+    expect.any(Function),
   )
+  expect(saveSettings.mock.calls[0][1]()).toBe('Email delivery settings saved.')
+  await act(() => changeLanguage('fr'))
+  expect(saveSettings.mock.calls[0][1]()).toBe('Paramètres d’envoi enregistrés.')
 })
 
 it('shows the insecure-transport warning and never displays a raw provider error', async () => {

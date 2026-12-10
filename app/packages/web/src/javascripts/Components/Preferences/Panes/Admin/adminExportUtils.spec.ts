@@ -1,14 +1,13 @@
 import {
+  adminExportFilename,
   auditEntriesToCSV,
   auditEntriesToJSON,
   auditEntryToCSVRow,
-  auditExportFilename,
   csvEscape,
   exportTimestamp,
   logEntriesToJSON,
   logEntriesToText,
   logEntryToLine,
-  logsExportFilename,
   type AuditExportEntry,
 } from './adminExportUtils'
 import type { LogEntry } from './adminHelpers'
@@ -150,13 +149,8 @@ describe('auditEntryToCSVRow / auditEntriesToCSV', () => {
 describe('filenames', () => {
   const now = new Date(2026, 6, 2, 14, 35)
 
-  it('names log exports srn-logs-<stamp>.<ext>', () => {
-    expect(logsExportFilename('log', now)).toBe('srn-logs-20260702-1435.log')
-    expect(logsExportFilename('json', now)).toBe('srn-logs-20260702-1435.json')
-  })
-
-  it('names audit exports srn-audit-<stamp>.<ext>', () => {
-    expect(auditExportFilename('csv', now)).toBe('srn-audit-20260702-1435.csv')
-    expect(auditExportFilename('json', now)).toBe('srn-audit-20260702-1435.json')
+  it('keeps the timestamp and extension with a filesystem-safe localized name', () => {
+    expect(adminExportFilename('log', (date) => `srn-logs-${date}`, now)).toBe('srn-logs-20260702-1435.log')
+    expect(adminExportFilename('csv', (date) => `Audit : ${date}`, now)).toBe('Audit _ 20260702-1435.csv')
   })
 })

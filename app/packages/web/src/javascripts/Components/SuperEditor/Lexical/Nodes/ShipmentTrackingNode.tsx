@@ -85,7 +85,6 @@ export const normalizeShipmentTrackingData = (data: unknown): ShipmentTrackingDa
 
 const cloneShipmentTrackingData = (data: unknown): ShipmentTrackingData => ({ ...normalizeShipmentTrackingData(data) })
 
-/** Keep the editor's extracted text stable. HTML export supplies a translated label. */
 export const shipmentTrackingTextContent = (data: unknown, fallbackLabel = 'Shipment tracking'): string => {
   const normalized = normalizeShipmentTrackingData(data)
   if (!normalized.trackingNumber) {
@@ -389,11 +388,9 @@ export class ShipmentTrackingNode extends DecoratorNode<React.JSX.Element> {
   }
 
   exportDOM(): DOMExportOutput {
-    const data = normalizeShipmentTrackingData(this.getLatest().__data)
     const element = document.createElement('div')
     element.setAttribute('data-shipment-tracking-block', 'true')
-    const fallbackLabel = i18n.isInitialized ? i18n.t('editor:shipmentTrackingTitle') : undefined
-    element.textContent = shipmentTrackingTextContent(data, fallbackLabel)
+    element.textContent = this.getTextContent()
     return { element }
   }
 
@@ -416,7 +413,8 @@ export class ShipmentTrackingNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    return shipmentTrackingTextContent(normalizeShipmentTrackingData(this.getLatest().__data))
+    const fallbackLabel = i18n.isInitialized ? i18n.t('editor:shipmentTrackingTitle') : undefined
+    return shipmentTrackingTextContent(this.getLatest().__data, fallbackLabel)
   }
 
   isInline(): false {

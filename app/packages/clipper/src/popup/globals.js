@@ -14,3 +14,11 @@ window.purchaseUrl = 'about:blank'
 window.plansUrl = 'about:blank'
 window.dashboardUrl = 'about:blank'
 window.isClipper = true
+
+const extensionApi = typeof browser !== 'undefined' ? browser : typeof chrome !== 'undefined' ? chrome : undefined
+if (extensionApi && extensionApi.i18n) {
+  const extensionTitle = extensionApi.i18n.getMessage('extensionName')
+  if (extensionTitle) {
+    document.title = extensionTitle
+  }
+}

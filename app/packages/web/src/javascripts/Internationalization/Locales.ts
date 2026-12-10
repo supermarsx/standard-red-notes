@@ -62,13 +62,17 @@ const matchLocale = (code: string | undefined): LocaleDescriptor | undefined => 
   if (!code) {
     return undefined
   }
-  const normalized = code.toLowerCase()
-  const exact = SUPPORTED_LOCALES.find((locale) => locale.code.toLowerCase() === normalized)
-  if (exact) {
-    return exact
+  const normalized = code.trim().toLowerCase().split(/_#|@/, 1)[0].replace(/_/g, '-')
+  const [primary, firstSubtag, secondSubtag] = normalized.split('-')
+  // A script may come before the region, as in pt-Latn-BR.
+  const region = firstSubtag && /^[a-z]{4}$/.test(firstSubtag) ? secondSubtag : firstSubtag
+  if (region) {
+    const regionalMatch = SUPPORTED_LOCALES.find((locale) => locale.code.toLowerCase() === `${primary}-${region}`)
+    if (regionalMatch) {
+      return regionalMatch
+    }
   }
   // Fall back on the primary subtag, e.g. `pt-AO` -> `pt-PT`, `de-AT` -> `de`.
-  const primary = normalized.split('-')[0]
   return SUPPORTED_LOCALES.find((locale) => locale.code === primary || locale.code.startsWith(`${primary}-`))
 }
 
@@ -86,3 +90,19 @@ export const getLocaleDescriptor = (code: string | undefined): LocaleDescriptor 
   matchLocale(code) ?? SUPPORTED_LOCALES[0]
 
 export const getLocaleDirection = (code: string | undefined): LocaleDirection => getLocaleDescriptor(code).dir
+
+/** Localize a language label while retaining a readable name for unknown codes. */
+export function createLanguageNameFormatter(locale?: string): (code: string, fallback: string) => string {
+  const names =
+    typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' })
+      : undefined
+
+  return (code, fallback) => {
+    try {
+      return names?.of(code) ?? fallback
+    } catch {
+      return fallback
+    }
+  }
+}

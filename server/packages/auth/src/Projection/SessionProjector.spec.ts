@@ -3,7 +3,7 @@ import { SessionProjector } from './SessionProjector'
 
 describe('SessionProjector access policy wire representation', () => {
   const projector = new SessionProjector(
-    { getDeviceInfo: () => 'Test device' } as never,
+    { getDeviceInfo: () => ({ description: 'Chrome on Test OS', client: 'Chrome', os: 'Test OS' }) } as never,
     { convertDateToISOString: (date: Date) => date.toISOString() } as never,
   )
   const session = (readonlyAccess: unknown): Session =>
@@ -28,7 +28,12 @@ describe('SessionProjector access policy wire representation', () => {
     const listed = projector.projectCustom(SessionProjector.CURRENT_SESSION_PROJECTION, current, current)
     expect(simple.readonly_access).toBe(expected)
     expect(listed.readonly_access).toBe(expected)
-    expect(simple).toMatchObject({ uuid: 'session-1', device_info: 'Test device' })
+    expect(simple).toMatchObject({ uuid: 'session-1', device_info: 'Chrome on Test OS' })
+    expect(simple).not.toHaveProperty('device_details')
+    expect(listed).toMatchObject({
+      device_info: 'Chrome on Test OS',
+      device_details: { client: 'Chrome', os: 'Test OS' },
+    })
     expect(listed.current).toBe(true)
   })
 

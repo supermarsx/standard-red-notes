@@ -18,6 +18,7 @@ import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolv
 import { ResponseLocals } from '../ResponseLocals'
 import { SubscriptionResponseLocals } from '../SubscriptionResponseLocals'
 import { GatewayUserDataPurger, purgeGatewayUserDataAfterDeletion } from '../../Service/UserData/GatewayUserDataPurger'
+import { requestEmailLocale } from './requestEmailLocale'
 
 @controller('/v1/users')
 export class UsersController extends BaseHttpController {
@@ -104,11 +105,13 @@ export class UsersController extends BaseHttpController {
 
   @httpPost('/')
   async register(request: Request, response: Response): Promise<void> {
+    const body = request.body as { email?: unknown; email_locale?: unknown } | undefined
+    const locale = requestEmailLocale(request, body?.email_locale)
     await this.httpService.callAuthServer(
       request,
       response,
       this.endpointResolver.resolveEndpointOrMethodIdentifier('POST', 'auth'),
-      request.body,
+      typeof body?.email === 'string' && locale ? { ...body, email_locale: locale } : request.body,
     )
   }
 
@@ -129,11 +132,13 @@ export class UsersController extends BaseHttpController {
 
   @httpPost('/email-confirmation/resend')
   async resendEmailConfirmation(request: Request, response: Response): Promise<void> {
+    const body = request.body as { email?: unknown; locale?: unknown } | undefined
+    const locale = requestEmailLocale(request, body?.locale)
     await this.httpService.callAuthServer(
       request,
       response,
       this.endpointResolver.resolveEndpointOrMethodIdentifier('POST', 'auth/email-confirmation/resend'),
-      request.body,
+      typeof body?.email === 'string' && locale ? { ...body, locale } : request.body,
     )
   }
 

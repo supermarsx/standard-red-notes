@@ -8,6 +8,7 @@
  */
 
 import { createHeadlessEditor } from '@lexical/headless'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import {
   $createMusicStaffNode,
@@ -42,6 +43,21 @@ const sampleData: MusicStaffData = {
 }
 
 describe('MusicStaffNode serialization round-trip', () => {
+  it('localizes a generated scale title while preserving saved ABC notation', async () => {
+    initializeI18n()
+    await changeLanguage('fr')
+    try {
+      const localized = inEditor(() => $createMusicStaffNode().exportJSON())
+      expect(localized.data.source).toBe('X:1\nT:Gamme\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |')
+
+      await changeLanguage('en-US')
+      expect(inEditor(() => MusicStaffNode.importJSON(localized).exportJSON().data.source)).toBe(localized.data.source)
+      expect(inEditor(() => $createMusicStaffNode().exportJSON().data.source)).toContain('T:Scale')
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('round-trips the ABC source without loss', () => {
     const { first, second } = inEditor(() => {
       const first = $createMusicStaffNode(sampleData).exportJSON()

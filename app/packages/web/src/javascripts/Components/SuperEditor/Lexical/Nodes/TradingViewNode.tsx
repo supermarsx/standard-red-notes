@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import labels from '@/Internationalization/Resources/en/tradingView'
 import { EMBED_BLOCKED_STYLE, EMBED_WIDGET_ID, embedBlockedNotice } from './embedBlockedNotice'
+import { tradingViewLocale } from './tradingViewLocale'
 
 /**
  * TradingView "Advanced Chart" embed block.
@@ -133,12 +134,13 @@ export function buildTradingViewSrcDoc(
   noticeMessage = labels.tradingViewBlocked.replace('{{symbol}}', () => data.symbol),
   language?: string,
 ): string {
+  const locale = getLocaleDescriptor(language)
   const config = {
     symbol: data.symbol,
     interval: data.interval,
     theme: data.theme,
     style: '1',
-    locale: 'en',
+    locale: tradingViewLocale(locale.code),
     autosize: true,
     hide_side_toolbar: false,
     allow_symbol_change: true,
@@ -149,8 +151,8 @@ export function buildTradingViewSrcDoc(
   const json = JSON.stringify(config).replace(/<\/script/gi, '<\\/script')
   // The notice is revealed only while the widget container is still empty — see
   // embedBlockedNotice.ts for why a blocked embed would otherwise render blank.
-  const notice = embedBlockedNotice(noticeMessage, getLocaleDescriptor(language))
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#c{margin:0;height:100%;width:100%}${EMBED_BLOCKED_STYLE}</style></head><body><div class="tradingview-widget-container" id="c"><div class="tradingview-widget-container__widget" id="${EMBED_WIDGET_ID}" style="height:100%;width:100%"></div>${notice}<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>${json}</script></div></body></html>`
+  const notice = embedBlockedNotice(noticeMessage, locale)
+  return `<!DOCTYPE html><html lang="${locale.code}" dir="${locale.dir}"><head><meta charset="utf-8"><style>html,body,#c{margin:0;height:100%;width:100%}${EMBED_BLOCKED_STYLE}</style></head><body><div class="tradingview-widget-container" id="c"><div class="tradingview-widget-container__widget" id="${EMBED_WIDGET_ID}" style="height:100%;width:100%"></div>${notice}<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>${json}</script></div></body></html>`
 }
 
 const NOTE_DISMISS_KEY = 'sn-super-tradingview-note-dismissed'
@@ -165,11 +167,7 @@ function noteDismissed(): boolean {
 
 function TradingViewFrame({ data }: { data: TradingViewData }): React.JSX.Element {
   const { t, i18n } = useTranslation('editor')
-  // Keep the frame's document stable until its chart configuration changes.
-  // Updating the outer labels must not run the external script again.
-  const [srcDoc] = useState(() =>
-    buildTradingViewSrcDoc(data, t('tradingViewBlocked', { symbol: data.symbol }), i18n.language),
-  )
+  const srcDoc = buildTradingViewSrcDoc(data, t('tradingViewBlocked', { symbol: data.symbol }), i18n.language)
 
   return (
     <iframe

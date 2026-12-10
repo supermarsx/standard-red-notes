@@ -397,7 +397,7 @@ export async function checkForUpdate(appState: AppState, state: UpdateState, use
       // silently download/install when auto-update is off.
       const result =
         userTriggered && state.enableAutoUpdate
-          ? await autoUpdater.checkForUpdatesAndNotify()
+          ? await autoUpdater.checkForUpdatesAndNotify(str().downloadNotification)
           : await autoUpdater.checkForUpdates()
 
       if (!result) {
@@ -417,6 +417,7 @@ export async function checkForUpdate(appState: AppState, state: UpdateState, use
         void dialog.showMessageBox({
           title: str().finishedChecking.title,
           message,
+          buttons: [str().finishedChecking.acknowledge],
         })
       }
     } catch (error) {
@@ -424,6 +425,7 @@ export async function checkForUpdate(appState: AppState, state: UpdateState, use
         void dialog.showMessageBox({
           title: str().finishedChecking.title,
           message: str().finishedChecking.error(JSON.stringify(error)),
+          buttons: [str().finishedChecking.acknowledge],
         })
       }
     } finally {

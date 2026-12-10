@@ -110,8 +110,32 @@ describe('createNoteExport (lazy-decrypt re-hydration)', () => {
       await changeLanguage('pt-PT')
       expect((await createNoteExport(application, [untitled]))?.fileName).toBe('Nota sem título.txt')
       expect((await createNoteExport(application, [named]))?.fileName).toBe('Research notes.txt')
+      expect(superHTML(untitled, '<p>body</p>')).toContain('<title>Nota sem título</title>')
+      expect(superHTML(named, '<p>body</p>')).toContain('<title>Research notes</title>')
+      expect(superHTML(named, '<p>body</p>')).toContain('<html lang="pt-PT" dir="ltr">')
       await changeLanguage('ru')
       expect((await createNoteExport(application, [untitled]))?.fileName).toBe('Заметка без названия.txt')
+      expect(superHTML(untitled, '<p>body</p>')).toContain('<title>Заметка без названия</title>')
+      await changeLanguage('ar')
+      const body = '<p dir="ltr">Research notes</p><p dir="rtl">ملاحظات</p>'
+      const html = superHTML(named, body)
+      expect(html).toContain('<html lang="ar" dir="rtl">')
+      expect(html).toContain(body)
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
+  it('keeps the language selected at export start when loading an untitled note', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    const application = makeApplication()
+    getFullNoteTextMock.mockImplementationOnce(async () => {
+      await changeLanguage('ar')
+      return 'body'
+    })
+    try {
+      expect((await createNoteExport(application, [makeLiteNote({ title: '' })]))?.fileName).toBe('Nota sem título.txt')
     } finally {
       await changeLanguage('en-US')
     }
@@ -195,21 +219,25 @@ describe('noteHasEmbeddedFiles', () => {
 })
 
 describe('PDF output validation', () => {
-  it('passes the current localized page label to the quick PDF worker', async () => {
+  it('keeps the export language for quick PDF page numbers and filenames during a language change', async () => {
     initializeI18n()
     await changeLanguage('pt-PT')
     const application = { ...makeApplication(), getPreference: () => 'A4' } as unknown as WebApplication
-    const note = makeLiteNote({ uuid: 'local-page-label' })
+    const note = makeLiteNote({ uuid: 'local-page-label', title: '' })
     saveNoteLayout(
       note.uuid,
       normalizeNoteLayout({
         pageNumbering: { enabled: true, format: 'page-n', align: 'center', location: 'footer', startAt: 3 },
       }),
     )
-    getFullNoteTextMock.mockResolvedValue('Text')
+    getFullNoteTextMock.mockImplementationOnce(async () => {
+      await changeLanguage('ar')
+      return 'Text'
+    })
     renderPdfMock.mockResolvedValue(new Blob(['%PDF-1.7'], { type: 'application/pdf' }))
     try {
-      await createQuickPdfExport(application, note)
+      const exported = await createQuickPdfExport(application, note)
+      expect(exported?.fileName).toBe('Nota sem título.pdf')
       expect(renderPdfMock).toHaveBeenLastCalledWith(
         [{ type: 'Text', children: 'Text' }],
         'A4',
@@ -217,6 +245,7 @@ describe('PDF output validation', () => {
         false,
         expect.objectContaining({
           pageNumberLabel: 'Página {page}',
+          pageNumberLocale: 'pt-PT',
           pageNumber: expect.objectContaining({ startAt: 3 }),
         }),
       )

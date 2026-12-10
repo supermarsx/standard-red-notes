@@ -2,9 +2,11 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { UuidGenerator } from '@standardnotes/snjs'
+import { FileDeletionError } from '@standardnotes/services'
 import { toastStore } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import FilesView from './FilesView'
+import { BulkFileDownloadError, describeBulkFileError } from './bulkFileOperation'
 import { Table as TableContract } from '@/Components/Table/CommonTypes'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -279,6 +281,37 @@ describe('FilesView bulk selection', () => {
 })
 
 describe('FilesView bulk actions', () => {
+  it('updates a failed file deletion explanation when switching languages', async () => {
+    const files = createFiles()
+    const failure = new FileDeletionError({
+      kind: 'forbidden',
+      serverMessage: 'Read-only storage',
+      title: 'Unable to Delete',
+      text: 'The server refused to delete this file.',
+      offerLocalRemoval: false,
+    })
+    const deleteFilesPermanently = jest.fn(async () => ({
+      succeeded: [],
+      failed: [{ uuid: files[0].uuid, name: files[0].name, ...describeBulkFileError({ ...failure }) }],
+    }))
+    application = createApplication(files, { deleteFilesPermanently })
+    render()
+    selectRows(['file-1'])
+    act(() => buttonNamed('Delete')!.click())
+    await flush()
+
+    const row = container.querySelector('[data-testid="bulk-failure-item"]')
+    expect(row?.textContent).toContain('The server rejected the request to delete this file.')
+    expect(row?.querySelector('details')?.open).toBe(false)
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[data-testid="bulk-failure-item"]')).toBe(row)
+    expect(row?.textContent).toContain('O servidor rejeitou o pedido para eliminar este ficheiro.')
+    expect(row?.textContent).toContain('Resposta do servidor «Read-only storage»')
+    expect(row?.querySelector('summary')?.textContent).toBe('Detalhes técnicos')
+    expect(row?.textContent).toContain('alpha.txt')
+    expect(deleteFilesPermanently).toHaveBeenCalledTimes(1)
+  })
+
   it('applies a bulk action to every selected file and deselects them all on success', async () => {
     const downloadFiles = jest.fn(async (files: TestFile[]) => ({ succeeded: files, failed: [] }))
     application = createApplication(createFiles(), { downloadFiles })
@@ -308,7 +341,11 @@ describe('FilesView bulk actions', () => {
     const downloadFiles = jest.fn(async () => ({
       succeeded: [files[0]],
       failed: [
-        { uuid: 'file-2', name: 'beta.txt', message: 'Network unreachable' },
+        {
+          uuid: 'file-2',
+          name: 'beta.txt',
+          ...describeBulkFileError(new BulkFileDownloadError({ tag: 'file-storage-cache-integrity' })),
+        },
         { uuid: 'file-3', name: 'gamma.txt', reason: 'unavailable' as const },
       ],
     }))
@@ -327,7 +364,7 @@ describe('FilesView bulk actions', () => {
       (item) => item.textContent,
     )
     expect(failures).toEqual([
-      'beta.txt — Network unreachable',
+      'beta.txt — Unable to download the file: The app could not verify the integrity of the cached file.',
       'gamma.txt — The file is unavailable or access was declined.',
     ])
 
@@ -345,10 +382,8 @@ describe('FilesView bulk actions', () => {
     const localizedFailures = Array.from(container.querySelectorAll('[data-testid="bulk-failure-item"]')).map(
       (item) => item.textContent,
     )
-    expect(localizedFailures).toEqual([
-      'beta.txt — Network unreachable',
-      'gamma.txt — O ficheiro está indisponível ou o acesso foi recusado.',
-    ])
+    expect(localizedFailures[0]).toContain('A aplicação não conseguiu verificar a integridade do ficheiro em cache.')
+    expect(localizedFailures[1]).toBe('gamma.txt — O ficheiro está indisponível ou o acesso foi recusado.')
     expect(toastStore.get()[0].message).toContain('Ficheiros com falhas: beta.txt e gamma.txt.')
     expect(downloadFiles).toHaveBeenCalledTimes(1)
   })
@@ -365,11 +400,23 @@ describe('FilesView bulk actions', () => {
     await flush()
     rerender()
 
-    const failures = Array.from(container.querySelectorAll('[data-testid="bulk-failure-item"]')).map(
-      (item) => item.textContent,
+    const failures = Array.from(container.querySelectorAll('[data-testid="bulk-failure-item"]'))
+    expect(failures.map((item) => item.firstChild?.textContent)).toEqual(['alpha.txt', 'beta.txt'])
+    expect(failures.every((item) => item.querySelector('bdi + bdi')?.textContent === 'Unknown error')).toBe(true)
+    const detail = failures[0].querySelector('details')!
+    expect(detail.open).toBe(false)
+    expect(detail.textContent).toBe('Technical detailsStorage quota exceeded')
+    act(() => detail.querySelector('summary')?.click())
+    expect(detail.open).toBe(true)
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(failures[0].querySelector('bdi + bdi')?.textContent).toBe('Erro desconhecido')
+    expect(detail.textContent).toBe('Detalhes técnicosStorage quota exceeded')
+    expect(detail.open).toBe(true)
+    expect(downloadFiles).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe(
+      'Ficheiros selecionados: 2',
     )
-    expect(failures).toEqual(['alpha.txt — Storage quota exceeded', 'beta.txt — Storage quota exceeded'])
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 2')
   })
 
   it('leaves the selection untouched when a bulk delete is declined at the confirmation', async () => {

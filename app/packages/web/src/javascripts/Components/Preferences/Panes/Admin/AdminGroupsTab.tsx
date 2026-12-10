@@ -14,8 +14,11 @@ import TabList from '@/Components/Tabs/TabList'
 import Tab from '@/Components/Tabs/Tab'
 import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import applicationI18n from '@/Internationalization/i18n'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { rolePickerOptions, toggleRoleName } from './adminGroupsUi'
 import {
   AdminRole,
@@ -106,6 +109,8 @@ const roleDescriptionKeys: Readonly<Record<string, string>> = {
   CORE_USER: 'adminGroupCoreHelp',
   VAULTS_USER: 'adminGroupVaultsHelp',
 }
+
+const notificationText = applicationI18n.getFixedT(null, 'settings')
 
 const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   const { t, i18n } = useTranslation(['settings', 'account', 'common', 'editor'])
@@ -241,26 +246,27 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminSetRolePermissions(role.uuid, draftPermissions)
         if (isErrorResponse(response)) {
-          const message =
-            (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-            t('adminGroupRoleSaveError')
-          addToast({ type: ToastType.Error, message })
+          const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: detail ?? notificationText('adminGroupRoleSaveError'),
+          }))
           return
         }
-        addToast({
-          type: ToastType.Success,
-          message: t('adminGroupRoleSaved', { role: roleLabel(role.name, role.label) }),
-        })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: notificationText('adminGroupRoleSaved', {
+            role: canonicalRoleLabel(role.name, notificationText, role.label || role.name),
+          }),
+        }))
         setEditingRoleUuid(null)
         await Promise.all([loadRoles(), loadCatalog()])
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('adminGroupRoleSaveError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupRoleSaveError') }))
       } finally {
         setSavingRole(false)
       }
     },
-    [application, draftPermissions, loadRoles, loadCatalog, roleLabel, t],
+    [application, draftPermissions, loadRoles, loadCatalog],
   )
 
   // Load holder counts for every role in parallel so the Roles table can show a
@@ -314,7 +320,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminResolveRoleSetPermissions(nextRoles)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('adminGroupResolveError') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupResolveError') }))
           return
         }
         const data = response as { data?: RoleSetResolution }
@@ -325,7 +331,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         setSimLoading(false)
       }
     },
-    [application, t],
+    [application],
   )
 
   const toggleSimRole = useCallback(
@@ -349,28 +355,28 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     try {
       const lookup = await application.legacyApi.adminLookupUser(email)
       if (isErrorResponse(lookup)) {
-        addToast({ type: ToastType.Error, message: t('adminUserLookupMissing') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserLookupMissing') }))
         return
       }
       const uuid = (lookup as { data?: { uuid?: string } }).data?.uuid
       if (!uuid) {
-        addToast({ type: ToastType.Error, message: t('adminUserLookupMissing') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminUserLookupMissing') }))
         return
       }
       const response = await application.legacyApi.adminGetUserEffectivePermissions(uuid)
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('adminGroupEffectiveError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupEffectiveError') }))
         return
       }
       const data = response as { data?: EffectivePermissions }
       setTestResult(data.data ?? null)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminGroupUserTestError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupUserTestError') }))
     } finally {
       setTestLoading(false)
     }
-  }, [application, testEmail, t])
+  }, [application, testEmail])
 
   // ---- Group handlers (unchanged behaviour) --------------------------------
   const createGroup = useCallback(async () => {
@@ -385,29 +391,29 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         newGroupRoles,
       )
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('adminGroupCreateError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupCreateError') }))
         return
       }
       setNewGroupName('')
       setNewGroupDescription('')
       setNewGroupRoles([])
-      addToast({ type: ToastType.Success, message: t('adminGroupCreated') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: notificationText('adminGroupCreated') }))
       await loadGroups()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminGroupCreateError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupCreateError') }))
     } finally {
       setCreatingGroup(false)
     }
-  }, [application, newGroupName, newGroupDescription, newGroupRoles, loadGroups, t])
+  }, [application, newGroupName, newGroupDescription, newGroupRoles, loadGroups])
 
   const deleteGroup = useCallback(
     async (group: AdminGroup) => {
       const confirmed = await confirmDialog({
-        title: t('adminGroupDelete'),
-        text: t('adminGroupDeleteConfirm', { group: group.name }),
-        confirmButtonText: t('adminGroupDelete'),
-        cancelButtonText: t('common:cancel'),
+        title: () => i18n.t('settings:adminGroupDelete'),
+        text: () => i18n.t('settings:adminGroupDeleteConfirm', { group: escapeHtmlString(group.name) }),
+        confirmButtonText: () => i18n.t('settings:adminGroupDelete'),
+        cancelButtonText: () => i18n.t('common:cancel'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -416,7 +422,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminDeleteGroup(group.uuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('adminGroupDeleteError') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupDeleteError') }))
           return
         }
         if (selectedGroupUuid === group.uuid) {
@@ -429,10 +435,10 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         await loadGroups()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('adminGroupDeleteError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupDeleteError') }))
       }
     },
-    [application, loadGroups, selectedGroupUuid, editingRolesUuid, t],
+    [application, loadGroups, selectedGroupUuid, editingRolesUuid, i18n],
   )
 
   const toggleGroupRole = useCallback(
@@ -442,16 +448,18 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminSetGroupRoles(group.uuid, nextRoles)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('adminGroupRolesSaveError') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminGroupRolesSaveError'),
+          }))
           await loadGroups()
         }
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('adminGroupRolesSaveError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupRolesSaveError') }))
         await loadGroups()
       }
     },
-    [application, loadGroups, t],
+    [application, loadGroups],
   )
 
   const loadGroupMembers = useCallback(
@@ -461,7 +469,9 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminListGroupMembers(groupUuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('adminGroupMembersLoadError') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminGroupMembersLoadError'),
+          }))
           return
         }
         const data = (response as { data?: { members?: GroupMember[] } }).data
@@ -472,7 +482,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         setMembersLoading(false)
       }
     },
-    [application, t],
+    [application],
   )
 
   const addMember = useCallback(async () => {
@@ -482,16 +492,16 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     try {
       const response = await application.legacyApi.adminAddUserToGroup(selectedGroupUuid, newMemberUuid.trim())
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('adminGroupMemberInvalid') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupMemberInvalid') }))
         return
       }
       setNewMemberUuid('')
       await loadGroupMembers(selectedGroupUuid)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminGroupMemberAddError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminGroupMemberAddError') }))
     }
-  }, [application, selectedGroupUuid, newMemberUuid, loadGroupMembers, t])
+  }, [application, selectedGroupUuid, newMemberUuid, loadGroupMembers])
 
   const removeMember = useCallback(
     async (memberUuid: string) => {
@@ -501,16 +511,20 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminRemoveUserFromGroup(selectedGroupUuid, memberUuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('adminGroupMemberRemoveError') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminGroupMemberRemoveError'),
+          }))
           return
         }
         await loadGroupMembers(selectedGroupUuid)
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('adminGroupMemberRemoveError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminGroupMemberRemoveError'),
+        }))
       }
     },
-    [application, selectedGroupUuid, loadGroupMembers, t],
+    [application, selectedGroupUuid, loadGroupMembers],
   )
 
   // ---- Derived values -------------------------------------------------------

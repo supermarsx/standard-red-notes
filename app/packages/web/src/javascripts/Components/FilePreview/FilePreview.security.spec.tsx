@@ -34,12 +34,21 @@ jest.mock('@/Components/Spinner/Spinner', () => ({
 }))
 jest.mock('./FilePreviewError', () => ({
   __esModule: true,
-  default: ({ tryAgainCallback, errorMessage }: { tryAgainCallback: () => void; errorMessage?: string }) => {
+  default: ({
+    tryAgainCallback,
+    errorMessage,
+    errorDetail,
+  }: {
+    tryAgainCallback: () => void
+    errorMessage?: string
+    errorDetail?: string
+  }) => {
     const React = jest.requireActual<typeof import('react')>('react')
     return React.createElement(
       'div',
       null,
       React.createElement('span', null, errorMessage ?? 'preview-error'),
+      errorDetail && React.createElement('details', null, errorDetail),
       React.createElement('button', { onClick: tryAgainCallback }, 'retry-preview'),
     )
   },
@@ -440,7 +449,8 @@ describe('FilePreview vault authorization', () => {
       await Promise.resolve()
       await Promise.resolve()
     })
-    expect(container.textContent).toContain('File metadata was not found.')
+    expect(container.textContent).toContain('errorLoadingFile')
+    expect(container.querySelector('details')?.textContent).toBe('File metadata was not found.')
 
     await act(async () => {
       container.querySelector('button')?.click()

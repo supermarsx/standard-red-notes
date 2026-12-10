@@ -1,16 +1,19 @@
 import { FunctionComponent, useState } from 'react'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import IconButton from '@/Components/Button/IconButton'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
   copyValue: string
-  successMessage?: string
+  successMessageKey?: string
 }
 
-const CopyButton: FunctionComponent<Props> = ({ copyValue: secretKey, successMessage }) => {
-  const { t } = useTranslation(['settings', 'sharing'])
+const CopyButton: FunctionComponent<Props> = ({ copyValue, successMessageKey = 'sharing:copiedToClipboard' }) => {
+  const { t, i18n } = useTranslation('settings')
   const [isCopied, setCopied] = useState(false)
+  const reportFailure = () =>
+    addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:copyToClipboardFailed') }))
   return (
     <IconButton
       focusable={false}
@@ -20,15 +23,15 @@ const CopyButton: FunctionComponent<Props> = ({ copyValue: secretKey, successMes
       onClick={async () => {
         try {
           if (!navigator.clipboard) {
-            addToast({ type: ToastType.Error, message: t('copyToClipboardFailed') })
+            reportFailure()
             return
           }
-          await navigator.clipboard.writeText(secretKey)
+          await navigator.clipboard.writeText(copyValue)
           setCopied(true)
-          addToast({ type: ToastType.Success, message: successMessage ?? t('sharing:copiedToClipboard') })
+          addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t(successMessageKey) }))
         } catch (error) {
           console.error(error)
-          addToast({ type: ToastType.Error, message: t('copyToClipboardFailed') })
+          reportFailure()
         }
       }}
     />

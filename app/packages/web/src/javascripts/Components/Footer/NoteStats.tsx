@@ -10,18 +10,15 @@ type Props = {
 
 const NoteStats: FunctionComponent<Props> = ({ application }) => {
   const stats = useNoteStats(application)
-  const { t, i18n } = useTranslation(['notes', 'settings'])
+  const { t } = useTranslation(['notes', 'settings'])
 
   if (!stats) {
     return null
   }
 
-  const number = new Intl.NumberFormat(i18n.resolvedLanguage)
-  // Select the grammatical form with the numeric count and format its displayed value separately.
-  const formatCount = (count: number) => ({ count, replace: { count: number.format(count) } })
-  const words = t('wordCount', formatCount(stats.words))
-  const characters = t('characterCount', formatCount(stats.characters))
-  const paragraphs = t('paragraphCount', formatCount(stats.paragraphs))
+  const words = t('wordCount', { count: stats.words })
+  const characters = t('characterCount', { count: stats.characters })
+  const paragraphs = t('paragraphCount', { count: stats.paragraphs })
   const lines = t('settings:footerLineCount', { count: stats.lines })
   const charactersNoSpaces = t('settings:footerCharacterCountNoSpaces', { count: stats.charactersNoSpaces })
   const compact = [words, characters, lines].join(' · ')

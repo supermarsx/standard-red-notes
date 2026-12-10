@@ -1,9 +1,14 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
 import { accountRecovery } from '@/Internationalization/Resources/en/accountRecovery'
 import AccountRecovery from './AccountRecovery'
+
+jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -22,10 +27,12 @@ beforeEach(async () => {
   document.body.appendChild(container)
   root = createRoot(container)
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
 })
 
 afterEach(async () => {
+  document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
   await act(async () => root.unmount())
   container.remove()
 })
@@ -51,7 +58,6 @@ it('updates the recovery screen and confirmation without reloading status or los
       execute: jest.fn().mockResolvedValue({ isFailed: () => false, getValue: () => 'legacy' }),
     },
     disableAccountRecovery: { execute: jest.fn() },
-    alerts: { confirm: jest.fn().mockResolvedValue(false) },
   }
   await act(async () => root.render(<AccountRecovery application={application as never} />))
   const input = container.querySelector<HTMLInputElement>('input[type="password"]')!
@@ -69,11 +75,14 @@ it('updates the recovery screen and confirmation without reloading status or los
   )
   expect(deleteButton?.disabled).toBe(false)
   await act(async () => deleteButton?.click())
-  expect(application.alerts.confirm).toHaveBeenCalledWith(
-    expect.stringContaining('deixarão de funcionar'),
-    'Eliminar os dados de recuperação antigos?',
-    'Eliminar dados de recuperação antigos',
-  )
+  const dialog = document.querySelector('.sk-modal')
+  expect(dialog?.textContent).toContain('deixarão de funcionar')
+  expect(dialog?.textContent).toContain('Eliminar os dados de recuperação antigos?')
+  expect(dialog?.querySelector('#button-1')?.textContent?.trim()).toBe('Eliminar dados de recuperação antigos')
+  await act(() => changeLanguage('en-US'))
+  expect(document.querySelector('.sk-modal')).toBe(dialog)
+  expect(dialog?.textContent).toContain(accountRecovery.accountRecoveryDeleteLegacyTitle)
+  expect(input.value).toBe('draft password')
   expect(application.disableAccountRecovery.execute).not.toHaveBeenCalled()
 })
 

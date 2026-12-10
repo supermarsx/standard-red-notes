@@ -142,4 +142,17 @@ describe('SessionManager.revokeAllOtherSessions', () => {
     expect(apiService.deleteSession).not.toHaveBeenCalledWith('current')
     expect(result.requestedSessionIds).toEqual(['other'])
   })
+
+  it('preserves the status of a rejected session list before creating any revocation requests', async () => {
+    apiService.getSessionsList.mockResolvedValue({
+      status: 401,
+      data: { error: { message: 'Session expired' } },
+    })
+
+    await expect(createSessionManager().revokeAllOtherSessions()).rejects.toMatchObject({
+      message: 'Session expired',
+      status: 401,
+    })
+    expect(apiService.deleteSession).not.toHaveBeenCalled()
+  })
 })

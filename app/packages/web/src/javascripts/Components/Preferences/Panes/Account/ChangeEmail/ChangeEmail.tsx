@@ -1,6 +1,7 @@
 import { FunctionComponent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CredentialsChangeStrings, INVALID_PASSWORD } from '@standardnotes/services'
+import { alertDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { useBeforeUnload } from '@/Hooks/useBeforeUnload'
 import i18n from '@/Internationalization/i18n'
@@ -40,13 +41,13 @@ const ChangeEmail: FunctionComponent<Props> = ({ onCloseDialog, application }) =
 
   useBeforeUnload()
 
-  const alert = (text: string) => {
-    void application.alerts.alert(text).catch(console.error)
+  const alert = (text: () => string) => {
+    void alertDialog({ text }).catch(console.error)
   }
 
   const dismiss = () => {
     if (changing) {
-      alert(i18n.t('settings:changeEmailPendingClose'))
+      alert(() => i18n.t('settings:changeEmailPendingClose'))
     } else {
       onCloseDialog()
     }
@@ -61,19 +62,19 @@ const ChangeEmail: FunctionComponent<Props> = ({ onCloseDialog, application }) =
       return
     }
     if (!currentPassword) {
-      alert(i18n.t('settings:accountRecoveryPasswordRequired'))
+      alert(() => i18n.t('settings:accountRecoveryPasswordRequired'))
       return
     }
     const email = newEmail.trim()
     if (!email) {
-      alert(i18n.t('auth:signInValidEmail'))
+      alert(() => i18n.t('auth:signInValidEmail'))
       return
     }
 
     setChanging(true)
     try {
       if (!(await application.validateAccountPassword(currentPassword))) {
-        alert(i18n.t('settings:accountRecoveryIncorrectPassword'))
+        alert(() => i18n.t('settings:accountRecoveryIncorrectPassword'))
         return
       }
       await application.performDesktopTextBackup()
@@ -81,13 +82,13 @@ const ChangeEmail: FunctionComponent<Props> = ({ onCloseDialog, application }) =
         showError: false,
       })
       if (error) {
-        alert(describeEmailChangeError(error))
+        alert(() => describeEmailChangeError(error))
         return
       }
       setFinished(true)
     } catch (error) {
       console.error(error)
-      alert(i18n.t('settings:changeEmailUnconfirmed'))
+      alert(() => i18n.t('settings:changeEmailUnconfirmed'))
     } finally {
       setChanging(false)
     }

@@ -33,7 +33,11 @@ const Tools: FunctionComponent<Props> = ({ application }: Props) => {
               <Subtitle>{t('prefsToolsSavingStatus')}</Subtitle>
               <Text>{t('prefsToolsSavingStatusHelp')}</Text>
             </div>
-            <Switch onChange={toggleSavingIndicatorUpdates} checked={updateSavingIndicator} />
+            <Switch
+              aria-label={t('prefsToolsSavingStatus')}
+              onChange={toggleSavingIndicatorUpdates}
+              checked={updateSavingIndicator}
+            />
           </div>
         </div>
       </PreferencesSegment>

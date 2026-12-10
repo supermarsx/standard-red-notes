@@ -1,6 +1,7 @@
 import { visibleDefaultEditor } from '@/Utils/noteTypeVisibility'
 import i18n from '@/Internationalization/i18n'
 import {
+  alertDialog,
   ArchiveManager,
   AutolockService,
   ChangelogService,
@@ -14,7 +15,6 @@ import {
   PluginsService,
   RouteService,
   ThemeManager,
-  ToastService,
   VaultDisplayService,
 } from '@standardnotes/ui-services'
 import { DependencyContainer } from '@standardnotes/utils'
@@ -95,6 +95,7 @@ export class WebDependencies extends DependencyContainer {
             errored: Array.from({ length: value.errorCount }, () => ({
               name: 'item',
               error: new Error('Failed to decrypt or import item'),
+              source: { kind: 'backup' as const },
             })),
           }
         },
@@ -190,7 +191,7 @@ export class WebDependencies extends DependencyContainer {
         application.legacyApi,
         application.alerts,
         application.options.crypto,
-        (reason) => i18n.t(reason, { ns: 'settings' }),
+        (reason) => alertDialog({ text: () => i18n.t(reason, { ns: 'settings' }) }),
       )
     })
 
@@ -447,10 +448,6 @@ export class WebDependencies extends DependencyContainer {
       )
     })
 
-    this.bind(Web_TYPES.ToastService, () => {
-      return new ToastService()
-    })
-
     this.bind(Web_TYPES.ApplicationEventObserver, () => {
       return new ApplicationEventObserver(
         application,
@@ -462,7 +459,6 @@ export class WebDependencies extends DependencyContainer {
         application.sync,
         application.sessions,
         application.subscriptions,
-        this.get<ToastService>(Web_TYPES.ToastService),
         application.user,
       )
     })

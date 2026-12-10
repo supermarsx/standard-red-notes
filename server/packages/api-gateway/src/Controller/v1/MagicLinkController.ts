@@ -5,6 +5,7 @@ import { controller, BaseHttpController, httpGet, httpPost } from 'inversify-exp
 import { TYPES } from '../../Bootstrap/Types'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'
+import { requestEmailLocale } from './requestEmailLocale'
 
 @controller('/v1/mfa/magic-link')
 export class MagicLinkController extends BaseHttpController {
@@ -17,11 +18,13 @@ export class MagicLinkController extends BaseHttpController {
 
   @httpPost('/request')
   async request(request: Request, response: Response): Promise<void> {
+    const body = request.body as { email?: unknown; username?: unknown; locale?: unknown } | undefined
+    const locale = requestEmailLocale(request, body?.locale)
     await this.httpService.callAuthServer(
       request,
       response,
       this.endpointResolver.resolveEndpointOrMethodIdentifier('POST', 'mfa/magic-link/request'),
-      request.body,
+      typeof (body?.email ?? body?.username) === 'string' && locale ? { ...body, locale } : request.body,
     )
   }
 

@@ -75,6 +75,8 @@ module.exports = {
     '<rootDir>/scripts/GuardTextSizeAdjust\\.test\\.cjs$',
     '<rootDir>/scripts/WebpackBuildLimits\\.test\\.cjs$',
     '<rootDir>/scripts/CssAssetExtraction\\.test\\.cjs$',
+    '<rootDir>/scripts/ExcalidrawLocaleLoader\\.test\\.cjs$',
+    '<rootDir>/scripts/localizeWebShell\\.test\\.cjs$',
     '<rootDir>/scripts/standard-sheets-patch/cleanThemeCss\\.test\\.mjs$',
     '<rootDir>/scripts/standard-sheets-patch/workbook-images\\.test\\.mjs$',
   ],
@@ -126,8 +128,10 @@ module.exports = {
     '^.+\\.(js|jsx)$': '<rootDir>/../../jest.javascript-transformer.cjs',
     '\\.svg$': 'svg-jest',
   },
-  // Lexical 0.52 and UUID 14 publish ESM; compile their real runtimes for CommonJS Jest.
-  transformIgnorePatterns: ['node_modules/(?!(react-error-boundary|lexical|@lexical|@preact/signals-core|uuid)/)'],
+  // Compile ESM dependencies used by the editor and toast runtime for CommonJS Jest.
+  transformIgnorePatterns: [
+    'node_modules/(?!(react-error-boundary|lexical|@lexical|@preact/signals-core|uuid|@nanostores/react|nanostores|nanoid)/)',
+  ],
   testEnvironment: 'jsdom',
   setupFiles: ['<rootDir>/src/javascripts/__mocks__/browserMediaQueries.js'],
 }

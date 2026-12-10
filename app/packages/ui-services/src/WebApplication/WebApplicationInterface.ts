@@ -21,7 +21,12 @@ export interface WebApplicationInterface extends ApplicationInterface {
     isFloatingKeyboard: boolean
   }): void
   handleMobileKeyboardDidHideEvent(): void
-  handleReceivedFileEvent(file: { name: string; mimeType: string; data: string }): void
+  handleReceivedFileEvent(file: {
+    name?: string | null
+    extension?: string | null
+    mimeType: string
+    data: string
+  }): void
   handleReceivedTextEvent(item: { text: string; title?: string }): Promise<void>
   handleReceivedLinkEvent(item: { link: string; title: string }): Promise<void>
   handleOpenFilePreviewEvent(item: { id: string }): void

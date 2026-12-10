@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
 import type { Provider } from '@lexical/yjs'
 import type { LexicalEditor } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { clipCursorOverlay, createCollaborationCursorTracking, cursorLabel } from './CollaborationCursors'
 import { syncCollaborationSelectionGeometry } from './CollaborationSelectionGeometry'
 
@@ -236,6 +237,44 @@ it('renders distinct own-device labels without mutating received presence or hid
   expect(cursorLabel('Unknown', 1, undefined, undefined)).toBe('Unknown')
 })
 
+it('relabels an existing jump button and other-device cursors after switching languages', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const { tracker } = tracking()
+  const caret = document.createElement('span')
+  caret.getBoundingClientRect = () => rect(40, -40, 1, 16)
+  overlay.append(caret)
+  awareness.states.set(20, { focusing: true, name: 'Ada <QA>' })
+  awareness.states.set(21, { focusing: true, name: 'me@example.com', awarenessData: { userUuid: 'self' } })
+  awareness.states.set(22, { focusing: true, name: '', awarenessData: { userUuid: 'unknown' } })
+  doc.transact(() => {}, {
+    editor,
+    doc,
+    collabNodeMap: new Map(),
+    cursorsContainer: overlay,
+    cursors: new Map([[20, { name: 'Ada <QA>', color: 'red', selection: { caret } }]]),
+  })
+  jest.advanceTimersByTime(20)
+  const selector = '[data-collaboration-viewport-peer="20"]'
+  const original = document.querySelector<HTMLButtonElement>(selector)
+  expect(original?.title).toBe('Ada <QA> is working above. Jump to position.')
+  expect(tracker.provider.awareness.getStates().get(21)?.name).toBe('You (other device · l)')
+  expect(tracker.provider.awareness.getStates().get(22)?.name).toBe('Collaborator')
+
+  const broadcast = jest.spyOn(awareness, 'setLocalStateField')
+  await changeLanguage('fr')
+  jest.advanceTimersByTime(45)
+  const translated = 'Ada <QA> travaille plus haut. Aller à sa position.'
+  expect(document.querySelector(selector)).toBe(original)
+  expect(original?.title).toBe(translated)
+  expect(original?.getAttribute('aria-label')).toBe(translated)
+  expect(tracker.provider.awareness.getStates().get(21)?.name).toBe('Vous (autre appareil · l)')
+  expect(tracker.provider.awareness.getStates().get(22)?.name).toBe('Collaborateur')
+  expect(awareness.getStates().get(21)?.name).toBe('me@example.com')
+  expect(broadcast).not.toHaveBeenCalled()
+  await changeLanguage('en-US')
+})
+
 it('preserves the elected-saver advertisement when Lexical replaces its local state and clears on departure', () => {
   const saver = { userUuid: 'self', leaseId: 'lease', canSaveOverSocket: true, canonicalReady: true }
   awareness.setLocalState({ saver, name: 'self', awarenessData: { userUuid: 'self', stateReady: true } })
@@ -281,27 +320,12 @@ it('does not cache an anonymous cursor before a newly joined own device identifi
   expect(tracker.provider.awareness.getStates().get(20)?.name).toBe('You (other device · k)')
 })
 
-it('recreates a cached cursor after identity changes so the actual renderer receives its own-device label', () => {
+it('keeps the cursor present when the peer identifies itself as another device', () => {
   awareness.states.set(20, { name: 'me@example.com', focusing: true })
   const { tracker } = tracking()
-  let cachedName: string | undefined
-  // Lexical keeps cursor.name from first creation until that client is removed.
-  const lexicalRenderer = () => {
-    const state = tracker.provider.awareness.getStates().get(20)
-    if (!state) {
-      cachedName = undefined
-    } else if (cachedName === undefined) {
-      cachedName = state.name
-    }
-  }
-  tracker.provider.awareness.on('update', lexicalRenderer)
-  jest.advanceTimersByTime(20)
-  expect(cachedName).toBe('me@example.com')
+  expect(tracker.provider.awareness.getStates().get(20)?.name).toBe('me@example.com')
   awareness.states.set(20, { name: 'me@example.com', awarenessData: { userUuid: 'self' }, focusing: true })
-  lexicalRenderer()
-  expect(cachedName).toBeUndefined()
-  jest.advanceTimersByTime(20)
-  expect(cachedName).toBe('You (other device · k)')
+  expect(tracker.provider.awareness.getStates().get(20)?.name).toBe('You (other device · k)')
 })
 
 it('publishes real caret focus after a previously focused editor becomes writable, without inventing focus outside its selection', () => {

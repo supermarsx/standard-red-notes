@@ -1,0 +1,59 @@
+{
+  "ar-SA": {
+    "magicframe": "تحويل المخطط الهيكلي إلى شيفرة",
+    "mermaidToExcalidraw": "تحويل Mermaid إلى Excalidraw"
+  },
+  "es-ES": {
+    "frame": "Herramienta de marco"
+  },
+  "fr-FR": {
+    "magicframe": "Convertir la maquette en code"
+  },
+  "it-IT": {
+    "magicframe": "Converti il wireframe in codice",
+    "mermaidToExcalidraw": "Converti da Mermaid a Excalidraw"
+  },
+  "ja-JP": {
+    "magicframe": "ワイヤーフレームをコードに変換",
+    "laser": "レーザーポインター",
+    "mermaidToExcalidraw": "Mermaid から Excalidraw に変換"
+  },
+  "nl-NL": {
+    "frame": "Kadergereedschap",
+    "magicframe": "Wireframe omzetten naar code",
+    "laser": "Laseraanwijzer",
+    "hand": "Handje (verschuiven)",
+    "extraTools": "Meer gereedschappen",
+    "mermaidToExcalidraw": "Mermaid omzetten naar Excalidraw"
+  },
+  "pt-BR": {
+    "magicframe": "Converter wireframe em código",
+    "embeddable": "Incorporar página da web",
+    "laser": "Ponteiro laser",
+    "mermaidToExcalidraw": "Converter Mermaid em Excalidraw"
+  },
+  "pt-PT": {
+    "frame": "Ferramenta de moldura",
+    "magicframe": "Converter wireframe em código",
+    "embeddable": "Incorporar página Web",
+    "laser": "Ponteiro laser",
+    "extraTools": "Mais ferramentas",
+    "mermaidToExcalidraw": "Converter Mermaid em Excalidraw"
+  },
+  "ru-RU": {
+    "frame": "Инструмент «Рамка»",
+    "magicframe": "Преобразовать каркас в код",
+    "embeddable": "Встроить веб-страницу",
+    "extraTools": "Другие инструменты"
+  },
+  "tr-TR": {
+    "magicframe": "Tel kafesi koda dönüştür",
+    "hand": "El (kaydırma aracı)",
+    "mermaidToExcalidraw": "Mermaid’den Excalidraw’a dönüştür"
+  },
+  "uk-UA": {
+    "magicframe": "Перетворити каркас на код",
+    "laser": "Лазерна указка",
+    "mermaidToExcalidraw": "Перетворити Mermaid на Excalidraw"
+  }
+}

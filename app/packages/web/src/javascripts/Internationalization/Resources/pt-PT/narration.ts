@@ -30,6 +30,11 @@ const narration = {
   narrationModelFallback: 'A voz do modelo não está disponível. Será utilizada uma voz do navegador.',
   narrationDeviceUnsupported: 'Este navegador não suporta a leitura de texto em voz alta.',
   narrationSynthesisFailed: 'A voz do navegador não conseguiu ler o texto.',
+  narrationPlaybackBlocked: 'O navegador bloqueou a reprodução de áudio. Selecione Reproduzir para tentar novamente.',
+  narrationVoiceUnavailable: 'A voz ou o idioma selecionado não está disponível no navegador. Experimente outra voz.',
+  narrationAudioOutputUnavailable:
+    'A saída de áudio não está disponível. Verifique os altifalantes ou os auscultadores.',
+  narrationVoiceNetworkError: 'A voz do navegador perdeu a ligação. Verifique a rede e tente novamente.',
   narrationStyleHelp_faithful: 'Segue de perto a nota e adapta o texto para uma leitura natural.',
   narrationStyleHelp_summary: 'Resume brevemente os pontos principais em voz alta.',
   narrationStyleHelp_storytelling: 'Reconta a nota com uma voz narrativa acolhedora.',

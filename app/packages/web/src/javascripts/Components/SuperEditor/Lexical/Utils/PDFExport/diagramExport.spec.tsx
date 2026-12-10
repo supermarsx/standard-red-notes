@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { createHeadlessEditor } from '@lexical/headless'
 import { $getRoot } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from '../../Nodes/MermaidNode'
 import { InlineFileNode } from '../../../Plugins/InlineFilePlugin/InlineFileNode'
 import { prepareDiagramExports } from './diagramExport'
@@ -26,20 +27,34 @@ it('exports actual diagram images, reuses repeated renders within the job, and p
     { discrete: true },
   )
   target.setEditorState(target.parseEditorState(live.getEditorState().toJSON()))
-  const render = jest.fn().mockResolvedValue({ svg: '<svg/>' }),
-    rasterize = jest.fn().mockResolvedValue('data:image/png;base64,chart')
-  await prepareDiagramExports(target, render, rasterize)
-  expect(render).toHaveBeenCalledTimes(2)
-  expect(render.mock.calls[1][0]).toMatchObject({ theme: { theme: 'dark' }, forExport: true })
-  expect(rasterize).toHaveBeenCalledWith('<svg/>', '#1f1f1f')
-  target.getEditorState().read(() =>
-    expect(
-      $getRoot()
-        .getChildren()
-        .every((node) => node instanceof InlineFileNode),
-    ).toBe(true),
-  )
-  live.getEditorState().read(() => expect($getRoot().getChildren().every($isMermaidNode)).toBe(true))
+  initializeI18n()
+  await changeLanguage('fr')
+  const render = jest
+    .fn()
+    .mockResolvedValue({ svg: '<svg/>' })
+    .mockImplementationOnce(async () => {
+      await changeLanguage('pt-PT')
+      return { svg: '<svg/>' }
+    })
+  const rasterize = jest.fn().mockResolvedValue('data:image/png;base64,iVBORw0KGgo=')
+  try {
+    await changeLanguage('ar')
+    await prepareDiagramExports(target, render, rasterize, undefined, 'fr')
+    expect(render).toHaveBeenCalledTimes(2)
+    expect(render.mock.calls[1][0]).toMatchObject({ theme: { theme: 'dark' }, forExport: true })
+    expect(rasterize).toHaveBeenCalledWith('<svg/>', '#1f1f1f')
+    target.getEditorState().read(() => {
+      for (const node of $getRoot().getChildren()) {
+        expect(node).toBeInstanceOf(InlineFileNode)
+        const element = (node as InlineFileNode).exportDOM().element as HTMLElement
+        expect(element.tagName).toBe('IMG')
+        expect(element.getAttribute('data-file-name')).toBe('Diagramme')
+      }
+    })
+    live.getEditorState().read(() => expect($getRoot().getChildren().every($isMermaidNode)).toBe(true))
+  } finally {
+    await changeLanguage('en-US')
+  }
 })
 it('rejects a stalled render explicitly instead of exporting forever', async () => {
   jest.useFakeTimers()

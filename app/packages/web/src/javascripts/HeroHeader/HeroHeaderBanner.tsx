@@ -51,7 +51,7 @@ type Props = {
   /** Editing is disabled for locked / readonly / protected-overlay states. */
   disabled?: boolean
   /** Surface a user-facing error message (e.g. oversized / invalid image). */
-  onError?: (message: string) => void
+  onError?: (message: () => string) => void
   /**
    * Turn the covers feature back on, from the hidden-cover notice. Writing the
    * preference is the host's job (this component takes no application), which is

@@ -7,9 +7,11 @@ jest.mock('../Lexical/Utils/PDFExport/PDFExport', () => ({
 }))
 
 import { HeadlessSuperConverter } from './HeadlessSuperConverter'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@lexical/list'
 import { $createParagraphNode, $createTextNode, $getRoot, createEditor } from 'lexical'
-import { $setChecklistDueAt } from '../Lexical/Nodes/ChecklistItemNode'
+import { $setChecklistDueAt, $setChecklistFlags, $setChecklistRecurrence } from '../Lexical/Nodes/ChecklistItemNode'
+import { createChecklistRecurrence } from '../Checklist/checklistRecurrence'
 import { createHeadlessEditor } from '@lexical/headless'
 import { SuperExportNodes } from '../Lexical/Nodes/AllNodes'
 import BlocksEditorTheme from '../Lexical/Theme/Theme'
@@ -21,7 +23,10 @@ function checklistDocument(): string {
   editor.update(
     () => {
       const item = $createListItemNode(false).append($createTextNode('Ship release'))
-      $setChecklistDueAt(item, '2099-01-02T03:04:00.000Z')
+      const dueAt = '2099-01-02T03:04:00.000Z'
+      $setChecklistDueAt(item, dueAt)
+      $setChecklistFlags(item, { pinned: true, priority: 'high' })
+      $setChecklistRecurrence(item, createChecklistRecurrence('daily', dueAt, 'UTC'))
       $getRoot().append($createListNode('check').append(item))
     },
     { discrete: true },
@@ -29,7 +34,7 @@ function checklistDocument(): string {
   return JSON.stringify(editor.getEditorState().toJSON())
 }
 
-function embeddedDocument(secret: string, fileId: string): string {
+function embeddedDocument(secret: string, ...fileIds: string[]): string {
   const editor = createHeadlessEditor({
     namespace: 'HeadlessSuperConverterConcurrencyFixture',
     theme: BlocksEditorTheme,
@@ -41,7 +46,10 @@ function embeddedDocument(secret: string, fileId: string): string {
   })
   editor.update(
     () => {
-      $getRoot().append($createParagraphNode().append($createTextNode(secret)), $createFileNode(fileId))
+      $getRoot().append(
+        $createParagraphNode().append($createTextNode(secret)),
+        ...fileIds.map((id) => $createFileNode(id)),
+      )
     },
     { discrete: true },
   )
@@ -122,6 +130,26 @@ describe('HeadlessSuperConverter portable checklist exports', () => {
     expect(output.match(/Due /g)).toHaveLength(1)
   })
 
+  it('uses the captured export locale for generated checklist labels after the UI language changes', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    try {
+      await changeLanguage('ar')
+      const converter = new HeadlessSuperConverter()
+      const output = await converter.convertSuperStringToOtherFormat(checklistDocument(), 'txt', {
+        locale: 'pt-PT',
+        now: Date.parse('2098-01-01T00:00:00.000Z'),
+      })
+
+      expect(output).toContain('Ship release')
+      expect(output).toContain('Afixado · Prioridade alta · Prazo:')
+      expect(output).toContain('Faltam')
+      expect(output).toContain('Diariamente')
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('leaves the lossless JSON contract unchanged', async () => {
     const input = checklistDocument()
     const converter = new HeadlessSuperConverter()
@@ -131,6 +159,31 @@ describe('HeadlessSuperConverter portable checklist exports', () => {
 })
 
 describe('HeadlessSuperConverter concurrent export isolation', () => {
+  it('uses the export language for reference and inline attachment labels after file loading changes the UI language', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    try {
+      const converter = new HeadlessSuperConverter()
+      const input = embeddedDocument('Attachments', 'kept-reference', 'inline-id')
+      const output = await converter.convertSuperStringToOtherFormat(input, 'html', {
+        embedBehavior: 'inline',
+        getFileItem: (id) =>
+          id === 'inline-id' ? ({ name: 'notes.txt', mimeType: 'text/plain' } as FileItem) : undefined,
+        getFileBase64: async () => {
+          await changeLanguage('ar')
+          return 'data:text/plain;base64,bm90ZXM='
+        },
+      })
+
+      expect(output).toContain('[Ficheiro: kept-reference]')
+      expect(output).toContain('[Ficheiro: notes.txt]')
+      expect(output).toContain('data-file-source="data:text/plain;base64,bm90ZXM="')
+      await expect(converter.convertSuperStringToOtherFormat(input, 'json')).resolves.toBe(input)
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('keeps distinct secrets in their owning export while the first export awaits file I/O', async () => {
     const converter = new HeadlessSuperConverter()
     const alphaSecret = 'ALPHA_EXPORT_PRIVATE_13a2b'

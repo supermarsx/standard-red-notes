@@ -1,5 +1,7 @@
 import { FunctionComponent, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { Subtitle, Text, SmallText } from '@/Components/Preferences/PreferencesComponents/Content'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
@@ -136,7 +138,7 @@ const ThemeEditor: FunctionComponent<{
 
 const CustomThemesSection: FunctionComponent = () => {
   const application = useApplication()
-  const { t } = useTranslation(['settings', 'common', 'editor'])
+  const { t, i18n } = useTranslation(['settings', 'common', 'editor'])
   const [storedState] = useLocalPreference(LocalPrefKey.CustomThemes)
   const state = useMemo(() => normalizeCustomThemesState(storedState), [storedState])
   const dispatch = useCallback(
@@ -171,15 +173,22 @@ const CustomThemesSection: FunctionComponent = () => {
   )
 
   const handleDelete = useCallback(
-    (theme: CustomTheme) => {
-      if (window.confirm(t('customThemeDeleteConfirm', { name: theme.name }))) {
-        dispatch({ type: 'delete', id: theme.id })
-        if (editorMode?.kind === 'edit' && editorMode.id === theme.id) {
-          setEditorMode(null)
-        }
+    async (theme: CustomTheme) => {
+      const { id, name } = theme
+      if (
+        await confirmDialog({
+          text: () =>
+            i18n.t('settings:customThemeDeleteConfirm', {
+              name: escapeHtmlString(name || i18n.t('settings:customThemeUnnamed')),
+            }),
+          confirmButtonStyle: 'danger',
+        })
+      ) {
+        dispatch({ type: 'delete', id })
+        setEditorMode((current) => (current?.kind === 'edit' && current.id === id ? null : current))
       }
     },
-    [dispatch, editorMode, t],
+    [dispatch, i18n],
   )
 
   const handleSelect = useCallback(
@@ -211,7 +220,7 @@ const CustomThemesSection: FunctionComponent = () => {
                     style={{ background: theme.colors.accent }}
                     aria-hidden
                   />
-                  <span className="truncate text-sm font-medium">{theme.name}</span>
+                  <span className="truncate text-sm font-medium">{theme.name || t('customThemeUnnamed')}</span>
                   {isSelected && <span className="text-info text-xs font-bold">{t('customThemeActive')}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

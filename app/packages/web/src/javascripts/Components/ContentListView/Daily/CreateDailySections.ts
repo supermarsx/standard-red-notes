@@ -1,6 +1,5 @@
 import { addDaysToDate } from '@standardnotes/utils'
 import { ListableContentItem } from '../Types/ListableContentItem'
-import { getWeekdayName } from '@/Utils/DateUtils'
 import { DailyItemsDay } from './DailyItemsDaySection'
 import { dateToDailyDayIdentifier } from './Utils'
 
@@ -24,10 +23,8 @@ export const templateEntryForDate = (date: Date): DailyItemsDay => {
   return {
     dateKey: entryDateString,
     date: date,
-    day: date.getDate(),
     isToday: entryDateString === dateToDailyDayIdentifier(new Date()),
     id: entryDateString,
-    weekday: getWeekdayName(date, 'short'),
   }
 }
 

@@ -89,10 +89,10 @@ describe('ResendEmailConfirmation', () => {
     // A send that never resolves must not block the response.
     sendEmailConfirmation.execute.mockReturnValue(new Promise<Result<boolean>>(() => {}))
 
-    const result = await createUseCase().execute({ email: 'a@b.co' })
+    const result = await createUseCase().execute({ email: 'a@b.co', locale: 'pt-PT' })
 
     expect(result.getValue()).toBe(true)
-    expect(sendEmailConfirmation.execute).toHaveBeenCalled()
+    expect(sendEmailConfirmation.execute).toHaveBeenCalledWith(expect.objectContaining({ locale: 'pt-PT' }))
   })
 
   it('logs a fire-and-forget send rejection without blocking or throwing', async () => {

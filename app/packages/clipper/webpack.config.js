@@ -44,6 +44,10 @@ module.exports = (env, argv) => {
             to: './',
           },
           {
+            from: './src/_locales',
+            to: './_locales',
+          },
+          {
             from: './images',
             to: './images',
           },

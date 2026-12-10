@@ -612,7 +612,7 @@ describe('isolated note printing', () => {
     expect(document.querySelector('.Lexical__folded')?.hasAttribute('hidden')).toBe(true)
   })
 
-  it('prints all persisted calendar events with localized headings while preserving the live editor', async () => {
+  it('prints all persisted calendar events with localized headings and dates while preserving the live editor', async () => {
     document.body.innerHTML = `
       <input id="${ElementIds.NoteTitleEditor}" value="Schedule" />
       <div id="${SuperEditorContentId}">
@@ -639,6 +639,7 @@ describe('isolated note printing', () => {
         { date: '2026-07-30', text: 'Off-month planning' },
         { date: '2026-08-11', text: 'Selected meeting' },
         { date: '2026-09-02', text: 'Future launch' },
+        { date: '2026-09-31', text: 'Legacy invalid date' },
       ],
     }))
 
@@ -650,12 +651,23 @@ describe('isolated note printing', () => {
         'Data',
         'Evento',
       ])
-      expect(calendar?.querySelectorAll('tbody tr')).toHaveLength(3)
-      expect(calendar?.textContent).toContain('2026-07-30')
+      expect(calendar?.querySelectorAll('tbody tr')).toHaveLength(4)
+      const dateFormat = new Intl.DateTimeFormat('pt-PT', {
+        calendar: 'gregory',
+        dateStyle: 'full',
+        timeZone: 'UTC',
+      })
+      expect(Array.from(calendar?.querySelectorAll('time') ?? [], (time) => [time.dateTime, time.textContent])).toEqual(
+        ['2026-07-30', '2026-08-11', '2026-09-02'].map((date) => [
+          date,
+          dateFormat.format(new Date(date + 'T00:00:00Z')),
+        ]),
+      )
       expect(calendar?.textContent).toContain('Off-month planning')
       expect(calendar?.textContent).toContain('Selected meeting')
-      expect(calendar?.textContent).toContain('2026-09-02')
       expect(calendar?.textContent).toContain('Future launch')
+      expect(calendar?.textContent).toContain('2026-09-31')
+      expect(calendar?.textContent).toContain('Legacy invalid date')
       expect(snapshot?.textContent).toContain('Before calendar')
       expect(snapshot?.textContent).toContain('After calendar')
       expect(snapshot?.textContent).not.toContain('Previous month')
@@ -877,7 +889,7 @@ describe('isolated note printing', () => {
     expect(snapshot?.textContent).toBe('')
     expect(snapshot?.querySelector('button, iframe, [role="toolbar"]')).toBeNull()
     expect(document.body.classList.contains(PRINTING_BODY_CLASS)).toBe(true)
-    expect(unsupported).toHaveBeenCalledWith(reason)
+    expect(unsupported.mock.lastCall?.[0]()).toBe(reason)
 
     window.dispatchEvent(new Event('afterprint'))
     expect(document.getElementById(PRINT_ROOT_ID)).toBeNull()
@@ -885,7 +897,7 @@ describe('isolated note printing', () => {
     dispose()
   })
 
-  it('still refuses in words when neither a note nor a printable view is on screen', () => {
+  it('reports a localizable reason when neither a note nor a printable view is on screen', async () => {
     // The printable-view registry must not turn "nothing to print" into a
     // silent blank page: with no note editor AND nothing registered, the
     // refusal stays explicit and the compositor still gets the empty snapshot
@@ -900,9 +912,16 @@ describe('isolated note printing', () => {
     })
 
     expect(() => window.dispatchEvent(new Event('beforeprint'))).not.toThrow()
-    expect(unsupported).toHaveBeenCalledWith('Open a note or a printable view before printing.')
-    expect(document.getElementById(PRINT_ROOT_ID)?.getAttribute(PRINT_EMPTY_ATTRIBUTE)).toBe('true')
-    dispose()
+    const reason = unsupported.mock.lastCall?.[0]
+    expect(reason()).toBe('Open a note or a printable view before printing.')
+    try {
+      await changeLanguage('pt-PT')
+      expect(reason()).toBe('Abra uma nota ou uma vista imprimível antes de imprimir.')
+      expect(document.getElementById(PRINT_ROOT_ID)?.getAttribute(PRINT_EMPTY_ATTRIBUTE)).toBe('true')
+    } finally {
+      dispose()
+      await changeLanguage('en-US')
+    }
   })
 
   it('never serves a projection from a view that is no longer on screen', () => {
@@ -1080,7 +1099,7 @@ describe('isolated note printing', () => {
 
     expect(unsupportedShortcut.defaultPrevented).toBe(true)
     expect(print).toHaveBeenCalledTimes(1)
-    expect(unsupported).toHaveBeenCalledWith('This editor cannot provide a safe title-and-body print view.')
+    expect(unsupported.mock.lastCall?.[0]()).toBe('This editor cannot provide a safe title-and-body print view.')
     expect(document.getElementById(PRINT_ROOT_ID)).toBeNull()
 
     dispose()

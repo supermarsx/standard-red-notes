@@ -4,6 +4,7 @@ global.CSS = {}
 
 jest.mock('@/Achievements', () => ({ achievements: { increment: jest.fn() }, METRICS: { manualSyncTotal: 'manual' } }))
 jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
   ToastType: { Success: 'success', Error: 'error', Progress: 'progress' },
   addToast: jest.fn(),
   updateToast: jest.fn(),
@@ -27,7 +28,7 @@ import { act, createRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApplicationEvent, StatusService, WebAppEvent } from '@standardnotes/snjs'
 import { addToast, dismissToast, updateToast } from '@standardnotes/toast'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import Footer from './Footer'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -54,6 +55,7 @@ const buildApplication = () => {
     status,
     sync: { getSyncStatus: () => syncStatus, sync: jest.fn(async (): Promise<void> => undefined) },
     isEncryptionAvailable: () => true,
+    upgradeProtocolVersion: jest.fn(async () => undefined),
     addWebEventObserver: (observer: typeof webObserver) => {
       webObserver = observer
       return () => {
@@ -93,6 +95,7 @@ const buildFooter = () => {
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
 })
 
 beforeEach(async () => {
@@ -292,6 +295,76 @@ it('relabels the rendered footer and Arabic upload percentage without restarting
     expect(manualButton?.getAttribute('aria-label')).toBe('المزامنة الآن (المزامنة اليدوية مفعّلة)')
     expect(lockTooltip?.textContent).toBe('يقفل التطبيق ويمحو البيانات غير المشفّرة من الذاكرة.')
     expect(application.sync.sync).not.toHaveBeenCalled()
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})
+
+it('updates the footer’s open encryption-upgrade confirmation before starting the upgrade', async () => {
+  const { application } = buildApplication()
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const ref = createRef<Footer>()
+  const beforeUnload = window.onbeforeunload
+  try {
+    await act(() =>
+      root.render(<Footer ref={ref} application={application as never} applicationGroup={applicationGroup} />),
+    )
+    await act(() => ref.current?.setState({ dataUpgradeAvailable: true }))
+    const upgrade = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Encryption upgrade available',
+    )!
+    await act(() => upgrade.click())
+    const dialog = document.querySelector('.sk-modal')!
+    const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+    const approve = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    expect(approve.textContent?.trim()).toBe('Upgrade')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Atualização de cifragem disponível')
+    expect(dialog.textContent).toContain('A versão 004 de cifragem está disponível.')
+    expect(approve.textContent?.trim()).toBe('Atualizar')
+    expect(document.activeElement).toBe(cancel)
+    expect(application.upgradeProtocolVersion).not.toHaveBeenCalled()
+    await act(async () => approve.click())
+    expect(application.upgradeProtocolVersion).toHaveBeenCalledTimes(1)
+    expect(window.onbeforeunload).toBe(beforeUnload)
+  } finally {
+    await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
+    await act(() => root.unmount())
+    host.remove()
+  }
+})
+
+it('keeps the footer sync warning localized and exposes the diagnostic on keyboard focus', async () => {
+  const { application } = buildApplication()
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const ref = createRef<Footer>()
+  const diagnostic = 'Transport error $&'
+  try {
+    await act(() =>
+      root.render(<Footer ref={ref} application={application as never} applicationGroup={applicationGroup} />),
+    )
+    await act(() => ref.current?.onAppEvent(ApplicationEvent.FailedSync, { error: { message: diagnostic } }))
+    const warning = Array.from(container.querySelectorAll<HTMLElement>('[data-styled-tooltip-anchor]')).find(
+      (element) => element.textContent === 'Sync error. Please try again later.',
+    )!
+    expect(container.textContent).not.toContain(diagnostic)
+
+    await act(async () => {
+      warning.focus()
+      await jest.advanceTimersByTimeAsync(550)
+    })
+    const tooltip = Array.from(document.querySelectorAll('[role="tooltip"]')).find((element) =>
+      element.textContent?.includes(diagnostic),
+    )!
+    expect(tooltip.textContent).toBe(`Sync error: \u2068${diagnostic}\u2069`)
+
+    await act(() => changeLanguage('ja'))
+    expect(warning.textContent).toBe('同期エラーが発生しました。後でもう一度お試しください。')
+    expect(tooltip.textContent).toBe(`同期エラー：\u2068${diagnostic}\u2069`)
   } finally {
     await act(async () => root.unmount())
     container.remove()

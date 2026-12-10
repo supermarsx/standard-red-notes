@@ -28,12 +28,14 @@ import { $createHorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleN
 import BlocksEditorTheme from '../../Theme/Theme'
 import { SuperExportNodes } from '../../Nodes/AllNodes'
 import { $createInlineFileNode } from '../../../Plugins/InlineFilePlugin/InlineFileNode'
+import { $createFileNode } from '../../../Plugins/EncryptedFilePlugin/Nodes/FileUtils'
 import { $createMermaidNode } from '../../Nodes/MermaidNode'
 import { superStringToDocModel, DocBlock, ListModel, buildPlainTextDocModel } from './DocModel'
 import { buildDocxBlob } from './DocxGenerator'
 import { buildOdtBlob } from './OdtGenerator'
 import { $setChecklistDueAt, $setChecklistRecurrence } from '../../Nodes/ChecklistItemNode'
 import { createChecklistRecurrence } from '../../../Checklist/checklistRecurrence'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const PNG_1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const PNG_DATA_URI = `data:image/png;base64,${PNG_1x1}`
@@ -182,6 +184,39 @@ const assertWellFormedXml = (xml: string): Document => {
   expect(doc.querySelector('parsererror')).toBeNull()
   return doc
 }
+
+it('writes localized attachment placeholders to both document formats and preserves provided names', async () => {
+  initializeI18n()
+  await changeLanguage('pt-PT')
+  try {
+    const name = 'Research $& <draft>.txt'
+    const editor = createHeadlessEditor({ namespace: 'AttachmentExportTest', nodes: SuperExportNodes })
+    editor.update(
+      () => {
+        $getRoot().append(
+          $createInlineFileNode('', 'text/plain', undefined),
+          $createInlineFileNode('', 'text/plain', name),
+          $createInlineFileNode('', 'image/png', undefined),
+          $createFileNode('file-uuid'),
+        )
+      },
+      { discrete: true },
+    )
+    const blocks = await superStringToDocModel(JSON.stringify(editor.getEditorState()))
+    const docx = await unzip(await buildDocxBlob(blocks))
+    const odt = await unzip(await buildOdtBlob(blocks))
+
+    for (const entry of [docx['word/document.xml'], odt['content.xml']]) {
+      const text = assertWellFormedXml(await entry.text()).documentElement.textContent
+      expect(text).toContain('[ficheiro]')
+      expect(text).toContain('[imagem]')
+      expect(text).toContain(`[${name}]`)
+      expect(text).toContain('[Ficheiro: file-uuid]')
+    }
+  } finally {
+    await changeLanguage('en-US')
+  }
+})
 
 /** A comprehensive DocModel that exercises every generator branch. */
 const comprehensiveModel = (): DocBlock[] => [
@@ -426,6 +461,47 @@ describe('buildOdtBlob (OpenDocument)', () => {
       'MermaidFallbackMarker',
     ]) {
       expect(contentXml).toContain(needle)
+    }
+  })
+
+  it('localizes paragraph style names while keeping the style references and note text intact', async () => {
+    initializeI18n()
+    try {
+      await changeLanguage('fr')
+      const localized = await unzip(await buildOdtBlob(comprehensiveModel()))
+      const styles = assertWellFormedXml(await localized['styles.xml'].text())
+      const styleLabels = Object.fromEntries(
+        Array.from(styles.getElementsByTagName('style:style'), (style) => [
+          style.getAttribute('style:name'),
+          style.getAttribute('style:display-name'),
+        ]),
+      )
+      expect(styleLabels).toMatchObject({
+        Heading_20_1: 'Titre 1',
+        Heading_20_6: 'Titre 6',
+        Quotation: 'Citation',
+        Preformatted_20_Text: 'Texte préformaté',
+        Horizontal_20_Line: 'Ligne horizontale',
+      })
+      const body = await localized['content.xml'].text()
+      expect(body).toContain('text:style-name="Heading_20_1"')
+      expect(body).toContain('DocHeading')
+      expect(body).toContain('text:style-name="Quotation"')
+      expect(body).toContain('QuotedText')
+
+      await changeLanguage('ar')
+      const arabic = await unzip(await buildOdtBlob(comprehensiveModel()))
+      const arabicStyles = assertWellFormedXml(await arabic['styles.xml'].text())
+      const firstHeading = Array.from(arabicStyles.getElementsByTagName('style:style')).find(
+        (style) => style.getAttribute('style:name') === 'Heading_20_1',
+      )
+      expect(firstHeading?.getAttribute('style:display-name')).toBe(`العنوان ${new Intl.NumberFormat('ar').format(1)}`)
+      expect(await arabic['content.xml'].text()).toContain('text:style-name="Heading_20_1"')
+
+      const frenchExport = await unzip(await buildOdtBlob(comprehensiveModel(), undefined, undefined, 'fr'))
+      expect(await frenchExport['styles.xml'].text()).toContain('style:display-name="Titre 1"')
+    } finally {
+      await changeLanguage('en-US')
     }
   })
 

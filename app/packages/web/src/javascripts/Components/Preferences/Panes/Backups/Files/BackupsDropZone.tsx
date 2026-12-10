@@ -7,6 +7,7 @@ import { FileBackupMetadataFile, FileBackupsConstantsV1, FileItem, FileHandleRea
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Icon from '@/Components/Icon/Icon'
 import { ClassicFileReader, StreamingFileApi } from '@standardnotes/filepicker'
+import { alertDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import EncryptionStatusItem from '../../Security/EncryptionStatusItem'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
@@ -26,12 +27,31 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
   const fileSystem = useMemo(() => new StreamingFileApi(), [])
 
   useEffect(() => {
-    if (droppedFile) {
-      void application.files.decryptBackupMetadataFile(droppedFile).then(setDecryptedFileItem)
-    } else {
-      setDecryptedFileItem(undefined)
+    if (!droppedFile) {
+      return
     }
-  }, [droppedFile, application])
+    let active = true
+    void application.files
+      .decryptBackupMetadataFile(droppedFile)
+      .then((item) => {
+        if (active) {
+          setDecryptedFileItem(item)
+          if (!item) {
+            setDroppedFile(undefined)
+          }
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(error)
+        if (active) {
+          setDroppedFile(undefined)
+          void alertDialog({ text: () => i18n.t('settings:localBackupMetadataFailed') })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [droppedFile, application.files])
 
   const chooseRelatedBinaryFile = useCallback(async () => {
     const selection = await application.files.selectFile(fileSystem)
@@ -50,46 +70,57 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
 
     setIsSavingAsDecrypted(true)
 
-    const result = await application.files.readBackupFileAndSaveDecrypted(binaryFile, decryptedFileItem, fileSystem)
-
-    if (result === 'success') {
-      void application.alerts.alert(
-        i18n.t('settings:localBackupFileRestored', {
-          name: decryptedFileItem.name,
-          interpolation: { escapeValue: true },
-        }),
-      )
-      setBinaryFile(undefined)
-      setDecryptedFileItem(undefined)
-      setDroppedFile(undefined)
-    } else if (result === 'failed') {
-      void application.alerts.alert(i18n.t('settings:localBackupRestoreFailed'))
+    try {
+      const result = await application.files.readBackupFileAndSaveDecrypted(binaryFile, decryptedFileItem, fileSystem)
+      if (result === 'success') {
+        const name = decryptedFileItem.name
+        void alertDialog({
+          text: () => i18n.t('settings:localBackupFileRestored', { name, interpolation: { escapeValue: true } }),
+        })
+        setBinaryFile(undefined)
+        setDecryptedFileItem(undefined)
+        setDroppedFile(undefined)
+      } else if (result === 'failed') {
+        void alertDialog({ text: () => i18n.t('settings:localBackupRestoreFailed') })
+      }
+    } catch (error) {
+      console.error(error)
+      void alertDialog({ text: () => i18n.t('settings:localBackupRestoreFailed') })
+    } finally {
+      setIsSavingAsDecrypted(false)
     }
-
-    setIsSavingAsDecrypted(false)
   }, [decryptedFileItem, application, binaryFile, fileSystem])
 
   const handleFileSelection = useCallback(
     async (file: File) => {
-      const text = await file.text()
+      if (isSavingAsDecrypted) {
+        return
+      }
       const type = application.files.isFileNameFileBackupRelated(file.name)
       if (type === false) {
         return
       }
 
       if (type === 'binary') {
-        void application.alerts.alert(i18n.t('settings:localBackupExpectedMetadata'))
+        void alertDialog({ text: () => i18n.t('settings:localBackupExpectedMetadata') })
         return
       }
 
       try {
-        const metadata = JSON.parse(text) as FileBackupMetadataFile
+        const metadata = JSON.parse(await file.text()) as FileBackupMetadataFile
+        if (typeof metadata?.file?.uuid !== 'string' || typeof metadata?.itemsKey?.uuid !== 'string') {
+          void alertDialog({ text: () => i18n.t('settings:localBackupMetadataFailed') })
+          return
+        }
+        setDecryptedFileItem(undefined)
+        setBinaryFile(undefined)
         setDroppedFile(metadata)
       } catch (error) {
         console.error(error)
+        void alertDialog({ text: () => i18n.t('settings:localBackupMetadataFailed') })
       }
     },
-    [application.alerts, application.files],
+    [application.files, isSavingAsDecrypted],
   )
 
   const handleDragOver = useCallback((event: DragEvent) => {

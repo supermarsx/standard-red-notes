@@ -1,5 +1,5 @@
 /**
- * A small, dependency-free fuzzy matcher used by the command palette.
+ * A fuzzy matcher used by the command palette.
  *
  * Given a query and a target string it answers two questions:
  *   1. Does every character of the query appear, in order, somewhere in the target?
@@ -8,6 +8,8 @@
  * The matcher is intentionally pure (no app/DOM/network access) so it can be
  * unit tested in isolation and reused for both commands and notes.
  */
+
+import { createSearchNormalizer } from '@/Utils/normalizeSearchText'
 
 export type FuzzyMatchRange = [number, number]
 
@@ -33,8 +35,9 @@ const SCORE_MATCH = 16
 const SCORE_CONSECUTIVE = 18
 const SCORE_START_OF_STRING = 24
 const SCORE_WORD_BOUNDARY = 12
-const PENALTY_LEADING_GAP = 3 // per character skipped before the first match
-const PENALTY_GAP = 1 // per character skipped between matched characters
+// Per character skipped before the first match and between matched characters.
+const PENALTY_LEADING_GAP = 3
+const PENALTY_GAP = 1
 
 const WORD_BOUNDARY_BEFORE = /[\s\-_/.([{]/
 
@@ -45,13 +48,45 @@ function isWordBoundary(target: string, index: number): boolean {
   return WORD_BOUNDARY_BEFORE.test(target[index - 1] as string)
 }
 
-function mergeIntoRanges(ranges: FuzzyMatchRange[], index: number): void {
+function mergeIntoRanges(ranges: FuzzyMatchRange[], start: number, end: number): void {
   const last = ranges[ranges.length - 1]
-  if (last && last[1] === index) {
-    last[1] = index + 1
+  if (last && last[1] >= start) {
+    last[1] = Math.max(last[1], end)
   } else {
-    ranges.push([index, index + 1])
+    ranges.push([start, end])
   }
+}
+
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : undefined
+function originalRanges(
+  raw: string,
+  folded: string,
+  ranges: FuzzyMatchRange[],
+  normalize: (value: string) => string,
+): FuzzyMatchRange[] {
+  // Map offsets when folding changes the length or a match may cover part of a grapheme.
+  if (folded.length === raw.length && !(/[\uD800-\uDBFF]/.test(raw) || /\p{M}/u.test(raw))) {
+    return ranges
+  }
+  const clusters = segmenter
+    ? Array.from(segmenter.segment(raw), ({ segment }) => segment)
+    : (raw.match(/\P{M}\p{M}*|\p{M}+/gu) ?? [])
+  const starts: number[] = []
+  const ends: number[] = []
+  let offset = 0
+  for (const cluster of clusters) {
+    const length = normalize(cluster).length
+    for (let index = 0; index < length; index++) {
+      starts.push(offset)
+      ends.push(offset + cluster.length)
+    }
+    offset += cluster.length
+  }
+  const mapped: FuzzyMatchRange[] = []
+  for (const [start, end] of ranges) {
+    mergeIntoRanges(mapped, starts[start] ?? start, ends[end - 1] ?? end)
+  }
+  return mapped
 }
 
 /**
@@ -60,13 +95,23 @@ function mergeIntoRanges(ranges: FuzzyMatchRange[], index: number): void {
  * Matching is case-insensitive. An empty query matches everything with a
  * neutral score of 0 (callers typically short-circuit the empty-query case).
  */
-export function fuzzyMatch(rawQuery: string, rawTarget: string): FuzzyMatch {
-  const query = rawQuery.toLowerCase().trim()
+export function fuzzyMatch(rawQuery: string, rawTarget: string, locale?: string): FuzzyMatch {
+  return createFuzzyMatcher(rawQuery, locale)(rawTarget)
+}
+
+/** Reuse the folded query and omit highlight work while ranking candidates. */
+export function createFuzzyMatcher(rawQuery: string, locale?: string) {
+  const normalize = createSearchNormalizer(locale)
+  const query = normalize(rawQuery.trim())
+  return (rawTarget: string, highlight = true): FuzzyMatch => match(query, rawTarget, normalize, highlight)
+}
+
+function match(query: string, rawTarget: string, normalize: (value: string) => string, highlight: boolean): FuzzyMatch {
   if (query.length === 0) {
     return { matched: true, score: 0, ranges: [] }
   }
 
-  const target = rawTarget.toLowerCase()
+  const target = normalize(rawTarget)
   if (query.length > target.length) {
     return NO_MATCH
   }
@@ -78,7 +123,7 @@ export function fuzzyMatch(rawQuery: string, rawTarget: string): FuzzyMatch {
     let score = SCORE_MATCH * query.length + SCORE_CONSECUTIVE * (query.length - 1)
     if (directIndex === 0) {
       score += SCORE_START_OF_STRING
-    } else if (isWordBoundary(rawTarget, directIndex)) {
+    } else if (isWordBoundary(target, directIndex)) {
       score += SCORE_WORD_BOUNDARY
     } else {
       score -= PENALTY_LEADING_GAP * directIndex
@@ -88,26 +133,31 @@ export function fuzzyMatch(rawQuery: string, rawTarget: string): FuzzyMatch {
     return {
       matched: true,
       score,
-      ranges: [[directIndex, directIndex + query.length]],
+      ranges: highlight
+        ? originalRanges(rawTarget, target, [[directIndex, directIndex + query.length]], normalize)
+        : [],
     }
   }
 
   // Subsequence walk: every query char must appear in order.
   const ranges: FuzzyMatchRange[] = []
   let score = 0
-  let queryIndex = 0
-  let previousMatchIndex = -1
+  let queryOffset = 0
+  let previousMatchEnd = -1
+  let targetOffset = 0
 
-  for (let targetIndex = 0; targetIndex < target.length && queryIndex < query.length; targetIndex++) {
-    if (target[targetIndex] !== query[queryIndex]) {
+  for (const character of target) {
+    const start = targetOffset
+    targetOffset += character.length
+    if (character.codePointAt(0) !== query.codePointAt(queryOffset)) {
       continue
     }
 
     let charScore = SCORE_MATCH
-    if (previousMatchIndex === -1) {
-      score -= PENALTY_LEADING_GAP * targetIndex
+    if (previousMatchEnd === -1) {
+      score -= PENALTY_LEADING_GAP * start
     } else {
-      const gap = targetIndex - previousMatchIndex - 1
+      const gap = start - previousMatchEnd
       if (gap === 0) {
         charScore += SCORE_CONSECUTIVE
       } else {
@@ -115,24 +165,29 @@ export function fuzzyMatch(rawQuery: string, rawTarget: string): FuzzyMatch {
       }
     }
 
-    if (targetIndex === 0) {
+    if (start === 0) {
       charScore += SCORE_START_OF_STRING
-    } else if (isWordBoundary(rawTarget, targetIndex)) {
+    } else if (isWordBoundary(target, start)) {
       charScore += SCORE_WORD_BOUNDARY
     }
 
     score += charScore
-    mergeIntoRanges(ranges, targetIndex)
-    previousMatchIndex = targetIndex
-    queryIndex++
+    if (highlight) {
+      mergeIntoRanges(ranges, start, targetOffset)
+    }
+    previousMatchEnd = targetOffset
+    queryOffset += character.length
+    if (queryOffset === query.length) {
+      break
+    }
   }
 
-  if (queryIndex < query.length) {
+  if (queryOffset < query.length) {
     return NO_MATCH
   }
 
   score -= Math.max(0, target.length - query.length)
-  return { matched: true, score, ranges }
+  return { matched: true, score, ranges: highlight ? originalRanges(rawTarget, target, ranges, normalize) : ranges }
 }
 
 export interface RankableItem {

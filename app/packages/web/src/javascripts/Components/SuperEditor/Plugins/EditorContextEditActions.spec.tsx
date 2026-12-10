@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { registerRichText } from '@lexical/rich-text'
 import { $createListItemNode, $createListNode, $isListNode } from '@lexical/list'
 import { createEmptyHistoryState, registerHistory } from '@lexical/history'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   $createParagraphNode,
   $createTextNode,
@@ -21,7 +22,12 @@ import EditorContextEditActions, { useEditorContextHistory } from './EditorConte
 
 jest.mock('@/Components/Menu/MenuSubmenu', () => ({
   __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => children,
+  default: ({ children, label }: { children: React.ReactNode; label: string }) => (
+    <>
+      <span>{label}</span>
+      {children}
+    </>
+  ),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -30,6 +36,11 @@ const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboar
 const clipboard = (value: Partial<Clipboard>) =>
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value })
 const cleanup: (() => Promise<void>)[] = []
+
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 afterEach(async () => {
   for (const stop of cleanup.splice(0)) {
@@ -234,6 +245,25 @@ it('pastes plain text literally at the target caret', async () => {
   const ui = await setup('caret')
   await ui.click('Plain text')
   expect(ui.text()).toEqual(['Other row', 'Some **X**bold text'])
+})
+
+it('relocalizes the paste menu and a visible clipboard access error', async () => {
+  const readText = jest.fn().mockRejectedValue(new Error('Clipboard access denied'))
+  clipboard({ readText })
+  const ui = await setup('caret')
+  expect(ui.menu.textContent).toContain('Paste special')
+  await ui.click('Plain text')
+  const status = ui.menu.querySelector('[role=status]')
+  expect(status?.textContent).toContain('Use the keyboard shortcut in the editor.')
+
+  await act(async () => changeLanguage('es'))
+  expect(ui.menu.textContent).toContain('Pegado especial')
+  expect(ui.button('Texto sin formato')).toBeDefined()
+  expect(ui.button('Markdown')).toBeDefined()
+  expect(ui.menu.querySelector('[role=status]')).toBe(status)
+  expect(status?.textContent).toBe('No se puede acceder al portapapeles. Usa el atajo de teclado en el editor.')
+  expect(readText).toHaveBeenCalledTimes(1)
+  expect(ui.text()).toEqual(['Other row', 'Some bold text'])
 })
 
 it('imports markdown at the clicked block without replacing the rest of the document', async () => {

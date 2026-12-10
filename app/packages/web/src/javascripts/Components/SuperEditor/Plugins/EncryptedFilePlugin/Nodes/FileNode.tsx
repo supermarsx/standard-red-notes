@@ -6,6 +6,7 @@ import FileComponent from './FileComponent'
 import { SerializedFileNode } from './SerializedFileNode'
 import { ItemNodeInterface } from '../../ItemNodeInterface'
 import { ImageFloat } from '../../ImageTools/ImageToolsTypes'
+import { getAttachmentExportCopy, type AttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
 
 export class FileNode extends DecoratorBlockNode implements ItemNodeInterface {
   __id: string
@@ -17,6 +18,7 @@ export class FileNode extends DecoratorBlockNode implements ItemNodeInterface {
   // Fold/collapse state. undefined = no explicit choice; the component expands
   // only safely classified images and keeps every generic attachment compact.
   __collapsed: boolean | undefined
+  private __exportLabel?: string
 
   static getType(): string {
     return 'snfile'
@@ -42,7 +44,7 @@ export class FileNode extends DecoratorBlockNode implements ItemNodeInterface {
   }
 
   static clone(node: FileNode): FileNode {
-    return new FileNode(
+    const clone = new FileNode(
       node.__id,
       node.__format,
       node.__key,
@@ -52,6 +54,8 @@ export class FileNode extends DecoratorBlockNode implements ItemNodeInterface {
       node.__float,
       node.__collapsed,
     )
+    clone.__exportLabel = node.__exportLabel
+    return clone
   }
 
   static importJSON(serializedNode: SerializedFileNode): FileNode {
@@ -100,7 +104,11 @@ export class FileNode extends DecoratorBlockNode implements ItemNodeInterface {
   }
 
   getTextContent(_includeInert?: boolean | undefined, _includeDirectionless?: false | undefined): string {
-    return `[File: ${this.__id}]`
+    return this.__exportLabel ?? getAttachmentExportCopy().namedFile(this.__id)
+  }
+
+  setExportLabel(copy: AttachmentExportCopy): void {
+    this.getWritable().__exportLabel = copy.namedFile(this.getId())
   }
 
   setZoomLevel(zoomLevel: number): this {

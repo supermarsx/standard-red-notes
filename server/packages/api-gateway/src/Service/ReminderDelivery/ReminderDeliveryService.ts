@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'crypto'
 import { DeliveryConfigStore } from './DeliveryConfigStore'
 import { ProviderRegistry } from './Providers/ProviderRegistry'
 import { ClaimedReminder, PublishedRemindersStore } from './PublishedRemindersStore'
-import { DeliveryConfig, DeliveryResult, PublishedReminder, formatReminderMessage } from './Types'
+import { DeliveryConfig, DeliveryResult, PublishedReminder, ReminderPublication, formatReminderMessage } from './Types'
 
 /**
  * Standard Red Notes: facade tying together the published-reminders store, the
@@ -43,12 +43,22 @@ export interface ReminderDeliveryServiceOptions {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+/** Reproduce the original queue identity input independently of the current delivery copy. */
+function legacyReminderIdentityText(message: string | undefined, dueAtUtc: string): string {
+  const dueAt = new Date(dueAtUtc)
+  const heading = Number.isFinite(dueAt.getTime())
+    ? `Reminder (due ${dueAt.toISOString().replace('.000Z', 'Z')})`
+    : 'Reminder'
+  const text = message?.trim()
+  return text ? `${heading}: ${text}` : heading
+}
+
 function createPublishedReminderDeliveryId(
   userUuid: string,
-  reminder: Pick<PublishedReminder, 'id' | 'dueAtUtc' | 'deliveryRevision'>,
+  reminder: ReminderDeliveryIdentityInput,
   destination: string,
-  message: string,
 ): string {
+  const { message, dueAtUtc, locale } = reminder
   const digest = createHash('sha256')
   for (const value of [
     userUuid,
@@ -56,7 +66,8 @@ function createPublishedReminderDeliveryId(
     reminder.deliveryRevision ?? 'legacy',
     reminder.dueAtUtc,
     destination,
-    message,
+    legacyReminderIdentityText(message, dueAtUtc),
+    ...(locale && locale !== 'en-US' ? [locale] : []),
   ]) {
     digest.update(`${Buffer.byteLength(value, 'utf8')}:`, 'utf8')
     digest.update(value, 'utf8')
@@ -64,8 +75,7 @@ function createPublishedReminderDeliveryId(
   return `published-reminder-${digest.digest('hex')}`
 }
 
-type ReminderDeliveryIdentityInput = Pick<PublishedReminder, 'id' | 'message' | 'dueAtUtc' | 'deliveryRevision'> &
-  Partial<Pick<PublishedReminder, 'channel' | 'destination'>>
+type ReminderDeliveryIdentityInput = ReminderPublication & Pick<PublishedReminder, 'deliveryRevision'>
 
 function effectiveEmailDeliveryId(
   userUuid: string,
@@ -77,7 +87,7 @@ function effectiveEmailDeliveryId(
   if (channel !== 'email' || !destination) {
     return undefined
   }
-  return createPublishedReminderDeliveryId(userUuid, reminder, destination, formatReminderMessage(reminder))
+  return createPublishedReminderDeliveryId(userUuid, reminder, destination)
 }
 
 function effectiveDeliveryIdentity(
@@ -89,7 +99,8 @@ function effectiveDeliveryIdentity(
   if (!channel || !destination) {
     return undefined
   }
-  return `${channel}\0${destination}\0${formatReminderMessage(reminder)}`
+  const { message, dueAtUtc, locale = 'en-US' } = reminder
+  return `${channel}\0${destination}\0${locale}\0${legacyReminderIdentityText(message, dueAtUtc)}`
 }
 
 function isDeliveryResult(value: unknown): value is DeliveryResult {
@@ -137,12 +148,10 @@ export class ReminderDeliveryService {
 
   // ---- published-reminders API (used by the controller) ----
 
-  async publish(
-    userUuid: string,
-    reminder: Pick<PublishedReminder, 'id' | 'message' | 'dueAtUtc'> &
-      Partial<Pick<PublishedReminder, 'channel' | 'destination'>>,
-  ): Promise<PublishedReminder> {
-    const existing = await this.remindersStore.getForUser(userUuid, reminder.id)
+  async publish(userUuid: string, publication: ReminderPublication): Promise<PublishedReminder> {
+    const existing = await this.remindersStore.getForUser(userUuid, publication.id)
+    const locale = publication.locale ?? existing?.locale
+    const reminder = locale === undefined ? publication : { ...publication, locale }
     if (existing && !existing.sent) {
       const config = await this.configStore.getForUser(userUuid)
       const oldDeliveryId = effectiveEmailDeliveryId(userUuid, existing, config)
@@ -349,7 +358,8 @@ export class ReminderDeliveryService {
         result =
           channel === 'email'
             ? await provider.send(destination, message, {
-                deliveryId: createPublishedReminderDeliveryId(userUuid, reminder, destination, message),
+                deliveryId: createPublishedReminderDeliveryId(userUuid, reminder, destination),
+                ...(reminder.locale ? { locale: reminder.locale } : {}),
               })
             : await provider.send(destination, message)
       } catch (error) {

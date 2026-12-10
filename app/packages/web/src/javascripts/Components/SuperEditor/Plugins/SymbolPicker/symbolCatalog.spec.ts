@@ -14,6 +14,11 @@ describe('SYMBOL_CATALOG integrity', () => {
     }
   })
 
+  it('gives every non-currency symbol a translation key', () => {
+    const catalogLabels = SYMBOL_CATALOG.filter(({ name }) => name !== 'Currency').flatMap(({ symbols }) => symbols)
+    expect(catalogLabels.every(({ labelKey }) => Boolean(labelKey))).toBe(true)
+  })
+
   it('has no duplicate char within a single category', () => {
     for (const category of SYMBOL_CATALOG) {
       const chars = category.symbols.map((symbol) => symbol.char)

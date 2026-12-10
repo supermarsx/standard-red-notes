@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { EditorNavigationAids } from './EditorNavigationAids'
+import * as geometry from './geometry'
 import { ScreenNavigationControls } from '../../Layout/ScreenNavigationControls'
 import {
   DEFAULT_NOTE_LAYOUT,
@@ -12,12 +13,14 @@ import {
 } from '../../Layout/layoutSettings'
 
 const unregister = jest.fn()
-const registerRootListener = jest.fn(() => unregister)
+const registerRootListener = jest.fn((_listener: (root: HTMLElement | null) => void) => unregister)
 const editor = { registerRootListener }
 jest.mock('@lexical/react/LexicalComposerContext', () => ({ useLexicalComposerContext: () => [editor] }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   localStorage.clear()
   jest.clearAllMocks()
   registerRootListener.mockReturnValue(unregister)
@@ -76,22 +79,34 @@ it('renders labelled off-by-default Layout controls and sends independent prefer
   }
 })
 
-it('relabels the focused minimap in place without restarting its editor listener', async () => {
-  initializeI18n()
-  await changeLanguage('en-US')
+it('relabels the focused minimap and visible line numbers without restarting the editor listener', async () => {
+  jest.useFakeTimers()
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
   const canvas = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  const NumberFormat = Intl.NumberFormat
+  const formatter = jest
+    .spyOn(Intl, 'NumberFormat')
+    .mockImplementation((locale, options) => new NumberFormat(locale === 'ar' ? 'ar-u-nu-arab' : locale, options))
+  const measure = jest
+    .spyOn(geometry, 'collectVisualLines')
+    .mockReturnValue([{ top: 0, height: 20, left: 0, right: 40 }])
   try {
-    saveNoteLayout('note', normalizeNoteLayout({ minimap: true }))
+    saveNoteLayout('note', normalizeNoteLayout({ minimap: true, lineNumbers: true }))
     act(() =>
       root.render(
         <EditorNavigationAids noteUuid="note">
-          <div>Content</div>
+          <div data-editor-content="">Content</div>
         </EditorNavigationAids>,
       ),
     )
+    const content = host.querySelector<HTMLElement>('[data-editor-content]')!
+    Object.defineProperty(content, 'clientHeight', { value: 80 })
+    act(() => registerRootListener.mock.calls[0][0](content))
+    await act(() => jest.advanceTimersByTimeAsync(120))
+    const lineNumber = host.querySelector('.srn-line-gutter span')
+    expect(lineNumber?.textContent).toBe('1')
     const minimap = host.querySelector<HTMLButtonElement>('[aria-label="Document minimap"]')!
     act(() => minimap.focus())
 
@@ -101,12 +116,19 @@ it('relabels the focused minimap in place without restarting its editor listener
 
     expect(host.querySelector('[aria-label="Minimapa do documento"]')).toBe(minimap)
     expect(minimap.getAttribute('aria-description')).toContain('Clique para rolar.')
+    await act(() => changeLanguage('ar'))
+    expect(host.querySelector('.srn-line-gutter span')).toBe(lineNumber)
+    expect(lineNumber?.textContent).toBe('١')
     expect(document.activeElement).toBe(minimap)
     expect(registerRootListener).toHaveBeenCalledTimes(1)
+    expect(measure).toHaveBeenCalledTimes(1)
   } finally {
     act(() => root.unmount())
     host.remove()
     canvas.mockRestore()
+    measure.mockRestore()
+    formatter.mockRestore()
+    jest.useRealTimers()
     await changeLanguage('en-US')
   }
 })

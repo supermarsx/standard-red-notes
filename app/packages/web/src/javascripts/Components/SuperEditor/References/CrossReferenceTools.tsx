@@ -25,6 +25,9 @@ import {
   type ReferenceTarget,
 } from './crossReferences'
 
+type ReferenceStatus =
+  { kind: 'choose-position' } | { kind: 'refresh'; result: ReturnType<typeof $refreshCrossReferences> }
+
 export function CrossReferenceTools({ note, editable }: { note: SNNote; editable: boolean }) {
   const { t } = useTranslation(['editor', 'common'])
   const [editor] = useLexicalComposerContext()
@@ -32,7 +35,13 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
   const [draft, setDraft] = useState<{ selection: RangeSelection; targets: ReferenceTarget[] }>()
   const [selectedKey, setSelectedKey] = useState('')
   const [numbered, setNumbered] = useState(false)
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<ReferenceStatus>()
+  const statusText =
+    status?.kind === 'refresh'
+      ? t('crossReferenceRefreshResult', status.result)
+      : status?.kind === 'choose-position'
+        ? t('crossReferenceChoosePosition')
+        : undefined
   const selected = draft?.targets.find(({ key }) => key === selectedKey)
   const bookmarks = () => getNoteBookmarks(application.items.findItem<SNNote>(note.uuid) ?? note)
   const labels: Record<ReferenceKind, string> = {
@@ -54,10 +63,10 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
       { editor },
     )
     if (!snapshot) {
-      setStatus(t('crossReferenceChoosePosition'))
+      setStatus({ kind: 'choose-position' })
       return
     }
-    setStatus('')
+    setStatus(undefined)
     setSelectedKey(snapshot.targets[0]?.key ?? '')
     setNumbered(false)
     setDraft(snapshot)
@@ -76,7 +85,7 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
             return
           }
         }
-        setStatus(t('crossReferenceChoosePosition'))
+        setStatus({ kind: 'choose-position' })
       },
       { tag: HISTORY_PUSH_TAG },
     )
@@ -97,7 +106,7 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
             () => {
               if (editor.isEditable()) {
                 const result = $refreshCrossReferences(bookmarks())
-                setStatus(t('crossReferenceRefreshResult', result))
+                setStatus({ kind: 'refresh', result })
               }
             },
             { tag: HISTORY_PUSH_TAG },
@@ -106,9 +115,9 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
       >
         <span className="text-xs">{t('crossReferenceRefresh')}</span>
       </ToolbarButton>
-      {!draft && status && (
+      {!draft && statusText && (
         <p className="text-passive-1 max-w-48 px-2 text-xs" role="status">
-          {status}
+          {statusText}
         </p>
       )}
       {draft && (
@@ -152,9 +161,9 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
                   {t('crossReferenceUseNumber')}
                 </label>
               )}
-              {status && (
+              {statusText && (
                 <p className="text-danger text-xs" role="alert">
-                  {status}
+                  {statusText}
                 </p>
               )}
             </div>

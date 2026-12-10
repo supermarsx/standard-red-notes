@@ -2,6 +2,7 @@ jest.mock('@standardnotes/toast', () => {
   let toasts: unknown[] = []
   const listeners = new Set<(value: unknown[]) => void>()
   return {
+    ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
     addToast: jest.fn(),
     dismissToast: jest.fn(),
     ToastType: {
@@ -24,9 +25,15 @@ jest.mock('@standardnotes/toast', () => {
   }
 })
 
+const mockZipEntryFailure = jest.fn()
+
 jest.mock('@zip.js/zip.js', () => ({
   ZipWriter: class {
     async add(_name: string, stream: ReadableStream<Uint8Array>) {
+      const failure = mockZipEntryFailure()
+      if (failure) {
+        throw failure
+      }
       const reader = stream.getReader()
       while (!(await reader.read()).done) {
         // Consume each entry so the producer can test progress through real stream writes.
@@ -42,21 +49,27 @@ jest.mock('@zip.js/zip.js', () => ({
 import { TransformStream as NodeTransformStream } from 'node:stream/web'
 import {
   FileArchiveDownloadError,
+  FileArchiveEntryError,
+  FileDownloadStalledError,
   formatFileArchiveDownloadError,
-  formatFileDownloadError,
+  fileDownloadCopy,
 } from '@/Utils/FileErrorMessage'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import type { FileDownloadProgress } from '@standardnotes/files'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { BYTES_IN_ONE_MEGABYTE } from '@/Constants/Constants'
+import { FileDownloadError, FileUploadError, type FileDownloadProgress } from '@standardnotes/files'
+import { FileStorageError } from '@standardnotes/services'
 import { ClientDisplayableError, ContentType, FileItem, Platform } from '@standardnotes/snjs'
 import { addToast, dismissToast, toastStore, ToastType, updateToast } from '@standardnotes/toast'
 import { Deferred } from '@standardnotes/utils'
-import { FILE_DOWNLOAD_IDLE_TIMEOUT_MS, FILE_DOWNLOAD_STALLED_MESSAGE, FilesController } from './FilesController'
+import { BulkFileDownloadError } from '@/Components/FilesView/bulkFileOperation'
+import { FILE_DOWNLOAD_IDLE_TIMEOUT_MS, FilesController } from './FilesController'
 
 const mockedAddToast = jest.mocked(addToast)
 const mockedDismissToast = jest.mocked(dismissToast)
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   mockedAddToast.mockImplementation((options) => {
     const id = options.type === ToastType.Progress ? 'download-progress' : `message-${toastStore.get().length}`
@@ -105,32 +118,136 @@ function controllerFixture(file: FileItem, downloadFile: jest.Mock): FilesContro
   return controller
 }
 
-function invokeExplicitDownload(controller: FilesController, file: FileItem): Promise<void> {
+function invokeExplicitDownload(
+  controller: FilesController,
+  file: FileItem,
+): Promise<BulkFileDownloadError | undefined> {
   const downloadFile = (
     FilesController.prototype as unknown as {
-      downloadFile: (this: FilesController, file: FileItem) => Promise<void>
+      downloadFile: (this: FilesController, file: FileItem) => Promise<BulkFileDownloadError | undefined>
     }
   ).downloadFile
 
   return downloadFile.call(controller, file)
 }
 
-describe('formatFileDownloadError', () => {
-  it('surfaces a bounded actionable server reason', () => {
-    expect(formatFileDownloadError(new Error('Encrypted file metadata was not found.'))).toBe(
-      'Unable to download the file: Encrypted file metadata was not found.',
-    )
+function batchControllerFixture(downloadFile: jest.Mock, files: FileItem[]): FilesController {
+  const controller = new FilesController(
+    { selectedNotes: [] } as never,
+    {} as never,
+    { downloadData: jest.fn() } as never,
+    {} as never,
+    {} as never,
+    {
+      streamItems: () => () => undefined,
+      findItem: (uuid: string) => files.find((file) => file.uuid === uuid),
+    } as never,
+    { downloadFile } as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    Platform.LinuxWeb,
+    undefined,
+    { execute: () => ({ getValue: () => false }) } as never,
+    {} as never,
+    () => true,
+    {} as never,
+  )
+  controller.shouldUseStreamingAPI = false
+  return controller
+}
+
+it('retranslates an open bulk deletion confirmation and keeps the original file selection', async () => {
+  const first = fileFixture()
+  const second = { ...fileFixture(), uuid: 'second-file' } as FileItem
+  const selection = [first, second]
+  const deleteFile = jest.fn().mockResolvedValue(undefined)
+  const controller = batchControllerFixture(jest.fn(), selection)
+  Object.assign(controller, { files: { deleteFile }, sync: { sync: jest.fn().mockResolvedValue(undefined) } })
+
+  const completion = controller.deleteFilesPermanently(selection)
+  const dialog = document.querySelector('.sk-modal')!
+  const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+  const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+  try {
+    expect(confirm.textContent?.trim()).toBe('Delete 2 files')
+    selection.push({ ...fileFixture(), uuid: 'later-file' } as FileItem)
+    await changeLanguage('pt-PT')
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Eliminar permanentemente os ficheiros selecionados (2)?')
+    expect(confirm.textContent?.trim()).toBe('Eliminar 2 ficheiros')
+    expect(document.activeElement).toBe(cancel)
+    expect(deleteFile).not.toHaveBeenCalled()
+    confirm.click()
+    await completion
+    expect(deleteFile.mock.calls).toEqual([[first], [second]])
+  } finally {
+    cancel.click()
+    await completion
+    controller.deinit()
+  }
+})
+
+it('updates the local-only upload prompt while keeping the filename and pending choice', async () => {
+  const controller = batchControllerFixture(jest.fn(), [])
+  const beginNewFileUpload = jest.fn()
+  Object.assign(controller, { files: { minimumChunkSize: () => 1, beginNewFileUpload } })
+  controller.shouldUseStreamingAPI = true
+  const file = new File([], 'Budget <final> & notes.bin', { type: 'application/octet-stream' })
+  Object.defineProperty(file, 'size', { value: 120 * BYTES_IN_ONE_MEGABYTE })
+
+  const completion = controller.uploadNewFile(file)
+  await Promise.resolve()
+  const dialog = document.querySelector('.sk-modal')!
+  const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+  const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+  try {
+    await changeLanguage('pt-PT')
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    const formattedSize = new Intl.NumberFormat('pt-PT', {
+      style: 'unit',
+      unit: 'megabyte',
+      maximumFractionDigits: 0,
+    }).format(120)
+    expect(dialog.textContent).toContain(`«Budget <final> & notes.bin» tem ${formattedSize}`)
+    expect(confirm.textContent?.trim()).toBe('Manter neste dispositivo')
+    expect(document.activeElement).toBe(cancel)
+  } finally {
+    cancel.click()
+    await completion
+    controller.deinit()
+  }
+  expect(beginNewFileUpload).not.toHaveBeenCalled()
+})
+
+describe('fileDownloadCopy', () => {
+  it('keeps an unknown diagnostic separate from the localized failure', () => {
+    expect(fileDownloadCopy(new Error('Encrypted file metadata was not found.'))).toEqual({
+      message: 'There was an error while downloading the file.',
+      detail: 'Encrypted file metadata was not found.',
+    })
   })
 
   it('removes control characters and bounds reflected details', () => {
-    const message = formatFileDownloadError(new Error(`bad\u0000response ${'x'.repeat(500)}`))
+    const { detail } = fileDownloadCopy(new Error(`bad\u0000response ${'x'.repeat(500)}`))
 
-    expect(message).not.toContain('\u0000')
-    expect(message.length).toBeLessThanOrEqual('Unable to download the file: '.length + 300)
+    expect(detail).not.toContain('\u0000')
+    expect(detail?.length).toBeLessThanOrEqual(300)
   })
 
   it('uses a stable fallback for unknown thrown values', () => {
-    expect(formatFileDownloadError({ reason: 'unknown' })).toBe('There was an error while downloading the file.')
+    expect(fileDownloadCopy({ reason: 'unknown' })).toMatchObject({
+      message: 'There was an error while downloading the file.',
+    })
+  })
+
+  it('uses the localized download reason in a ZIP error and preserves the file name', async () => {
+    const error = new FileArchiveEntryError('Notes.zip', new FileDownloadError('incomplete', 'transfer diagnostic'))
+    await changeLanguage('fr')
+    const message = formatFileArchiveDownloadError(error)
+    expect(message).toContain('Notes.zip')
+    expect(message).toContain('Le téléchargement s’est terminé avant la réception du fichier complet.')
   })
 })
 
@@ -154,27 +271,10 @@ describe('ZIP download localization', () => {
     const picker = jest.fn().mockResolvedValue({ createWritable: jest.fn().mockResolvedValue({}) })
     Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: picker })
     Object.defineProperty(globalThis, 'TransformStream', { configurable: true, value: NodeTransformStream })
-    const controller = new FilesController(
-      { selectedNotes: [] } as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      { streamItems: () => () => undefined } as never,
-      { downloadFile } as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      Platform.LinuxWeb,
-      undefined,
-      {} as never,
-      {} as never,
-      () => true,
-      {} as never,
-    )
+    const file = fileFixture()
+    const controller = batchControllerFixture(downloadFile, [file])
     controller.shouldUseStreamingAPI = true
-    const transfer = controller.downloadFilesAsZip([fileFixture()])
+    const transfer = controller.downloadFilesAsZip([file])
     const getToast = () => toastStore.get().at(-1)
     try {
       await Promise.race([started.promise, transfer])
@@ -232,6 +332,65 @@ describe('ZIP download localization', () => {
       'Falha ao transferir os ficheiros como arquivo',
     )
   })
+
+  it.each(['source', 'destination'])(
+    'discards the ZIP when the %s fails and localizes the failed entry',
+    async (failureLocation) => {
+      const file = fileFixture()
+      const error = { tag: 'file-storage-backup-integrity', text: 'Legacy backup diagnostic' }
+      if (failureLocation === 'destination') {
+        mockZipEntryFailure.mockReturnValue(new Error('Destination write failed'))
+      }
+      let downloadSignal: AbortSignal | undefined
+      const downloadFile = jest.fn(
+        async (
+          _file: FileItem,
+          push: (chunk: Uint8Array, progress: object) => Promise<void>,
+          options: { signal: AbortSignal },
+        ) => {
+          downloadSignal = options.signal
+          await push(new Uint8Array([0x42]), { percentComplete: 42 })
+          return error
+        },
+      )
+      const abort = jest.fn().mockResolvedValue(undefined)
+      const originalPicker = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker')
+      const originalTransform = Object.getOwnPropertyDescriptor(globalThis, 'TransformStream')
+      Object.defineProperty(window, 'showSaveFilePicker', {
+        configurable: true,
+        value: jest.fn().mockResolvedValue({ createWritable: async () => ({ abort }) }),
+      })
+      Object.defineProperty(globalThis, 'TransformStream', { configurable: true, value: NodeTransformStream })
+      const controller = batchControllerFixture(downloadFile, [file])
+      controller.shouldUseStreamingAPI = true
+      try {
+        const failure = await controller.downloadFilesAsZip([file]).catch((reason: unknown) => reason)
+        expect(failure).toBeInstanceOf(FileArchiveEntryError)
+        expect(downloadSignal?.aborted).toBe(true)
+        expect(abort).toHaveBeenCalledWith(failure)
+        expect(toastStore.get()).toEqual([])
+        expect(formatFileArchiveDownloadError(failure)).toContain('Could not add “archive.bin” to the ZIP archive.')
+        await changeLanguage('pt-PT')
+        expect(formatFileArchiveDownloadError(failure)).toBe(
+          failureLocation === 'source'
+            ? 'Não foi possível adicionar «archive.bin» ao arquivo ZIP. A aplicação não conseguiu verificar a integridade da cópia de segurança.'
+            : 'Não foi possível adicionar «archive.bin» ao arquivo ZIP.',
+        )
+      } finally {
+        controller.deinit()
+        if (originalPicker) {
+          Object.defineProperty(window, 'showSaveFilePicker', originalPicker)
+        } else {
+          Reflect.deleteProperty(window, 'showSaveFilePicker')
+        }
+        if (originalTransform) {
+          Object.defineProperty(globalThis, 'TransformStream', originalTransform)
+        } else {
+          Reflect.deleteProperty(globalThis, 'TransformStream')
+        }
+      }
+    },
+  )
 })
 
 describe('Batch upload localization', () => {
@@ -298,6 +457,89 @@ describe('Batch upload localization', () => {
   })
 })
 
+it('localizes a local upload quota failure and updates its toast on language change', async () => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  const controller = Object.create(FilesController.prototype) as FilesController
+  const finishLocalOnlyUpload = jest.fn().mockResolvedValue(new FileStorageError('quota'))
+  const file = new File(['mock bytes'], 'large.bin', { type: 'application/octet-stream' })
+  Object.defineProperty(file, 'size', { value: 101 * 1024 * 1024 })
+  Object.assign(controller, {
+    alertIfFileExceedsSizeLimit: () => false,
+    alertIfFileExceedsLocalMax: () => false,
+    confirmLargeLocalOnlyFile: async () => true,
+    uploadProgressMap: new Map(),
+    reader: { readFile: async () => ({ mimeType: file.type }) },
+    files: {
+      minimumChunkSize: () => 1,
+      beginNewLocalOnlyFileUpload: () => ({}),
+      finishLocalOnlyUpload,
+    },
+  })
+
+  try {
+    await expect(controller.uploadNewFile(file)).resolves.toBeUndefined()
+    const toast = toastStore.get().at(-1)
+    expect(toast?.message).toContain('There is not enough space on this device to save the file.')
+    await changeLanguage('fr')
+    expect(toastStore.get().at(-1)).toMatchObject({ id: toast?.id, type: ToastType.Error })
+    expect(toastStore.get().at(-1)?.message).toContain(
+      'Il n’y a pas assez d’espace sur cet appareil pour enregistrer le fichier.',
+    )
+    expect(finishLocalOnlyUpload).toHaveBeenCalledTimes(1)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+it.each([
+  [true, 'You can upload it again.', 'Vous pouvez l’envoyer à nouveau.'],
+  [false, 'Check before uploading it again.', 'Vérifiez avant de l’envoyer à nouveau.'],
+])('localizes a realtime upload failure with safeToFallback=%s', async (safeToFallback, english, french) => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  const controller = Object.create(FilesController.prototype) as FilesController
+  const file = new File(['mock bytes'], 'attachment.bin', { type: 'application/octet-stream' })
+  const pushBytesForUpload = jest
+    .fn()
+    .mockResolvedValue(FileUploadError.fromRealtimeFailure('transfer_interrupted', safeToFallback))
+  const finishUpload = jest.fn()
+  Object.assign(controller, {
+    alertIfFileExceedsSizeLimit: () => false,
+    alertIfFileExceedsLocalMax: () => false,
+    uploadProgressMap: new Map(),
+    vaultDisplayService: {},
+    reader: {
+      readFile: async (_file: File, _chunkSize: number, onChunk: (chunk: object) => Promise<void>) => {
+        await onChunk({ data: new Uint8Array(1), index: 0, isLast: true })
+        return { mimeType: file.type }
+      },
+    },
+    files: {
+      minimumChunkSize: () => 1,
+      beginNewFileUpload: () => ({ getProgress: () => ({ percentComplete: 0 }) }),
+      pushBytesForUpload,
+      finishUpload,
+    },
+  })
+
+  try {
+    await expect(controller.uploadNewFile(file)).resolves.toBeUndefined()
+    expect(pushBytesForUpload).toHaveBeenCalledTimes(1)
+    expect(finishUpload).not.toHaveBeenCalled()
+    const toast = toastStore.get().at(-1)
+    expect(toast?.message).toContain(english)
+    expect(toast?.message).not.toContain('transfer_interrupted')
+    expect(toast?.actions?.[0]?.label).toBe('Technical details')
+    await changeLanguage('fr')
+    expect(toastStore.get().at(-1)).toMatchObject({ id: toast?.id, type: ToastType.Error })
+    const localized = toastStore.get().at(-1)
+    expect(localized?.message).toContain(french)
+    expect(localized?.message).not.toContain('transfer_interrupted')
+    expect(localized?.actions?.[0]?.label).toBe('Détails techniques')
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
 describe('FilesController explicit download errors', () => {
   let consoleError: jest.SpyInstance
 
@@ -310,14 +552,31 @@ describe('FilesController explicit download errors', () => {
     consoleError.mockRestore()
   })
 
-  it('surfaces a ClientDisplayableError reason and dismisses the progress toast', async () => {
+  it('keeps a failed transfer separate from successful files in a bulk result', async () => {
     const file = fileFixture()
-    const downloadFile = jest
-      .fn()
-      .mockResolvedValue(new ClientDisplayableError('Encrypted file metadata was not found.'))
+    const other = { ...file, uuid: 'saved-file', name: 'saved.bin' } as FileItem
+    const error = { tag: 'file-storage-not-on-device', text: 'Legacy storage diagnostic' }
+    const downloadFile = jest.fn(async (requested: FileItem) => (requested.uuid === file.uuid ? error : undefined))
+    const controller = batchControllerFixture(downloadFile, [file, other])
+    try {
+      const result = await controller.downloadFiles([file, other])
+      expect(result?.succeeded).toEqual([other])
+      expect(result?.failed).toEqual([
+        { uuid: file.uuid, name: file.name, downloadFailure: expect.objectContaining({ error }) },
+      ])
+      expect(downloadFile).toHaveBeenCalledTimes(2)
+    } finally {
+      controller.deinit()
+    }
+  })
+
+  it('shows a localized failure and preserves the original download diagnostic behind Technical details', async () => {
+    const file = fileFixture()
+    const detail = 'Encrypted metadata was not found for <img src=example.test>.'
+    const downloadFile = jest.fn().mockResolvedValue(new ClientDisplayableError(detail))
     const controller = controllerFixture(file, downloadFile)
 
-    await expect(invokeExplicitDownload(controller, file)).resolves.toBeUndefined()
+    await expect(invokeExplicitDownload(controller, file)).resolves.toBeInstanceOf(BulkFileDownloadError)
 
     expect(mockedAddToast).toHaveBeenNthCalledWith(
       1,
@@ -328,11 +587,65 @@ describe('FilesController explicit download errors', () => {
     expect(mockedAddToast).toHaveBeenCalledWith(
       expect.objectContaining({
         type: ToastType.Error,
-        message: 'Unable to download the file: Encrypted file metadata was not found.',
+        message: 'There was an error while downloading the file.',
       }),
     )
     expect(mockedDismissToast).toHaveBeenCalledTimes(1)
     expect(mockedDismissToast).toHaveBeenCalledWith('download-progress')
+    const originalToast = toastStore.get().at(-1)
+    expect(originalToast?.actions?.map(({ label }) => label)).toEqual(['Retry', 'Technical details'])
+
+    await changeLanguage('fr')
+    const localized = toastStore.get().at(-1)!
+    expect(localized.id).toBe(originalToast?.id)
+    expect(localized.message).toBe('Une erreur s’est produite lors du téléchargement du fichier.')
+    const showDetails = localized.actions?.find(({ label }) => label === 'Détails techniques')
+    expect(showDetails).toBeDefined()
+    showDetails?.handler(localized.id)
+    const dialog = document.querySelector('.sk-modal')!
+    try {
+      expect(dialog.textContent).toContain('Détails techniques')
+      expect(dialog.textContent).toContain(detail)
+      expect(dialog.querySelector('img')).toBeNull()
+      expect(downloadFile).toHaveBeenCalledTimes(1)
+    } finally {
+      dialog.querySelector<HTMLButtonElement>('#button-0')?.click()
+    }
+  })
+
+  it('updates a known storage failure in the download toast without retrying the transfer', async () => {
+    const file = fileFixture()
+    const downloadFile = jest.fn().mockResolvedValue({ ...new FileStorageError('backup-integrity') })
+    const controller = controllerFixture(file, downloadFile)
+
+    await invokeExplicitDownload(controller, file)
+    const toast = toastStore.get().at(-1)
+    expect(toast?.message).toBe(
+      'Unable to download the file: The app could not verify the integrity of the backup copy.',
+    )
+    await changeLanguage('pt-PT')
+    expect(toastStore.get().at(-1)).toMatchObject({ id: toast?.id, type: ToastType.Error })
+    expect(toastStore.get().at(-1)?.message).toContain(
+      'A aplicação não conseguiu verificar a integridade da cópia de segurança.',
+    )
+    expect(toastStore.get().at(-1)?.actions?.[0].label).toBe('Tentar novamente')
+    expect(downloadFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('updates a known transfer failure in the same toast when the language changes', async () => {
+    const file = fileFixture()
+    const downloadFile = jest.fn().mockResolvedValue(new FileDownloadError('response', 'transfer diagnostic'))
+    const controller = controllerFixture(file, downloadFile)
+
+    await invokeExplicitDownload(controller, file)
+    const toast = toastStore.get().at(-1)
+    expect(toast?.message).toContain('The file server returned data that did not match the encrypted file information.')
+    await changeLanguage('pt-PT')
+    expect(toastStore.get().at(-1)).toMatchObject({ id: toast?.id, type: ToastType.Error })
+    expect(toastStore.get().at(-1)?.message).toContain(
+      'dados que não correspondem às informações do ficheiro encriptado',
+    )
+    expect(downloadFile).toHaveBeenCalledTimes(1)
   })
 
   it('offers a retry affordance on the failure toast that re-runs the download', async () => {
@@ -345,15 +658,13 @@ describe('FilesController explicit download errors', () => {
     const errorToast = mockedAddToast.mock.calls
       .map(([options]) => options)
       .find((options) => options.type === ToastType.Error)
-    // Precondition: there IS a failure toast to carry the affordance.
-    expect(errorToast).toBeDefined()
-    expect(errorToast?.actions).toHaveLength(1)
-    expect(errorToast?.actions?.[0].label).toBe('Retry')
+    const retry = errorToast?.actions?.find(({ label }) => label === 'Retry')
+    expect(retry).toBeDefined()
 
     // Pressing it dismisses its own toast and starts a fresh transfer, so a
     // one-off stall is recoverable without reopening the file.
     expect(downloadFile).toHaveBeenCalledTimes(1)
-    errorToast?.actions?.[0].handler('error-toast-id')
+    retry?.handler('error-toast-id')
     expect(mockedDismissToast).toHaveBeenCalledWith('error-toast-id')
     await Promise.resolve()
     expect(downloadFile).toHaveBeenCalledTimes(2)
@@ -364,7 +675,9 @@ describe('FilesController explicit download errors', () => {
     const downloadFile = jest.fn().mockRejectedValue(new DOMException('Cancelled by the user.', 'AbortError'))
     const controller = controllerFixture(file, downloadFile)
 
-    await expect(invokeExplicitDownload(controller, file)).resolves.toBeUndefined()
+    await expect(invokeExplicitDownload(controller, file)).resolves.toMatchObject({
+      error: expect.objectContaining({ name: 'AbortError' }),
+    })
 
     expect(mockedAddToast).toHaveBeenCalledTimes(1)
     expect(mockedAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: ToastType.Progress }))
@@ -475,7 +788,7 @@ describe('FilesController explicit download stalls', () => {
     expect(mockedAddToast).toHaveBeenCalledWith(
       expect.objectContaining({
         type: ToastType.Error,
-        message: formatFileDownloadError(new Error(FILE_DOWNLOAD_STALLED_MESSAGE)),
+        message: fileDownloadCopy(new FileDownloadStalledError(FILE_DOWNLOAD_IDLE_TIMEOUT_MS / 1000)).message,
         actions: [expect.objectContaining({ label: 'Retry' })],
       }),
     )

@@ -88,7 +88,7 @@ type RenderOptions = {
   coversEnabled: boolean
   disabled?: boolean
   files?: FileItem[]
-  onError?: (message: string) => void
+  onError?: (message: () => string) => void
 }
 
 const render = ({ hero, coversEnabled, disabled, files = [], onError }: RenderOptions): HTMLElement => {
@@ -137,7 +137,7 @@ describe('covers ON (the pre-existing behaviour, unchanged)', () => {
 
   it('updates the open picker without resetting its query, focus or selected results', async () => {
     const file = (name: string) => ({ name, uuid: name, mimeType: 'image/png', decryptedSize: 1536 }) as FileItem
-    const onError = jest.fn()
+    const onError = jest.fn<void, [() => string]>()
     render({ hero: null, coversEnabled: true, files: [file('café.png'), file('foto.png')], onError })
     await act(async () => button('Add cover')!.click())
     const search = document.querySelector<HTMLInputElement>('[placeholder="Search your images"]')!
@@ -159,15 +159,20 @@ describe('covers ON (the pre-existing behaviour, unchanged)', () => {
       expect(document.querySelector('[aria-label="Usar «café.png» como capa"]')).toBe(result)
       expect(notesController.setNoteHeroImage).not.toHaveBeenCalled()
       await act(async () => result.click())
-      expect(onError).toHaveBeenCalledWith('Não foi possível descarregar essa imagem.')
+      const downloadError = onError.mock.calls[0][0]
+      expect(downloadError()).toBe('Não foi possível descarregar essa imagem.')
 
       const chooser = document.querySelector<HTMLInputElement>('input[type="file"]')!
       Object.defineProperty(chooser, 'files', {
         value: [new File(['test'], 'not-an-image.pdf', { type: 'application/pdf' })],
       })
       await act(async () => chooser.dispatchEvent(new Event('change', { bubbles: true })))
-      expect(onError).toHaveBeenLastCalledWith('Escolha uma imagem PNG, JPEG, WebP ou GIF.')
+      const uploadError = onError.mock.calls[1][0]
+      expect(uploadError()).toBe('Escolha uma imagem PNG, JPEG, WebP ou GIF.')
       expect(notesController.setNoteHeroImage).not.toHaveBeenCalled()
+      await act(() => changeLanguage('en-US'))
+      expect(downloadError()).toBe('Could not download that image.')
+      expect(uploadError()).toBe('Choose a PNG, JPEG, WebP or GIF image.')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

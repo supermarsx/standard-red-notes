@@ -21,7 +21,7 @@ export class SessionProjector implements CustomProjectorInterface<Session> {
       api_version: session.apiVersion,
       created_at: this.timer.convertDateToISOString(session.createdAt),
       updated_at: this.timer.convertDateToISOString(session.updatedAt),
-      device_info: this.sessionService.getDeviceInfo(session),
+      device_info: this.sessionService.getDeviceInfo(session).description,
       ip_address: session.ipAddress ?? null,
       readonly_access: this.projectReadonlyAccess(session),
       access_expiration: this.timer.convertDateToISOString(session.accessExpiration),
@@ -31,17 +31,20 @@ export class SessionProjector implements CustomProjectorInterface<Session> {
 
   projectCustom(projectionType: string, session: Session, currentSession: Session): Record<string, unknown> {
     switch (projectionType) {
-      case SessionProjector.CURRENT_SESSION_PROJECTION.toString():
+      case SessionProjector.CURRENT_SESSION_PROJECTION.toString(): {
+        const { description, client, os } = this.sessionService.getDeviceInfo(session)
         return {
           uuid: session.uuid,
           api_version: session.apiVersion,
           created_at: this.timer.convertDateToISOString(session.createdAt),
           updated_at: this.timer.convertDateToISOString(session.updatedAt),
-          device_info: this.sessionService.getDeviceInfo(session),
+          device_info: description,
+          device_details: { client, os },
           ip_address: session.ipAddress ?? null,
           current: session.uuid === currentSession.uuid,
           readonly_access: this.projectReadonlyAccess(session),
         }
+      }
       default:
         throw new Error(`Not supported projection type: ${projectionType}`)
     }

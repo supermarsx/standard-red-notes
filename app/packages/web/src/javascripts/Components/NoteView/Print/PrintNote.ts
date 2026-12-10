@@ -5,6 +5,7 @@ import { SuperEditorContentId } from '@/Components/SuperEditor/Constants'
 import { applyPrintLayout, PRINT_BODY_ID, removePrintLayout } from '@/Components/SuperEditor/Layout/applyPrintLayout'
 import { getPrintableDataTable } from '@/Components/SuperEditor/Lexical/Nodes/PrintableDataTableRegistry'
 import { getPrintableCalendar } from '@/Components/SuperEditor/Lexical/Nodes/PrintableCalendarRegistry'
+import { calendarDate, createCalendarFormatters } from '@/Components/NoteView/CalendarEditor/calendarPresentation'
 import { hasPrintableView, resolvePrintableView } from './PrintableViewRegistry'
 import { projectDiagramsForPrint } from '@/Components/SuperEditor/Layout/diagramPrint'
 import {
@@ -55,8 +56,8 @@ type PrintBodySource =
   /** A non-note view's own projection of what it is showing; already detached. */
   | { kind: 'view'; element: HTMLElement }
 
-export type ActiveNotePrintSupport =
-  { supported: true; source: PrintBodySource['kind'] } | { supported: false; reason: string }
+export type ActiveNotePrintSupport<Reason = string> =
+  { supported: true; source: PrintBodySource['kind'] } | { supported: false; reason: Reason }
 
 type ResolvedPrintSource = {
   titleText: string
@@ -390,6 +391,9 @@ export function sanitizePrintBody(body: HTMLElement, sourceBody?: HTMLElement): 
   // Calendar blocks expose only one selected day in their interactive DOM.
   // Replace each with its explicitly registered all-event semantic model.
   const sourceCalendars = sourceBody?.querySelectorAll<HTMLElement>('[data-calendar-block="true"]') ?? []
+  const printCalendarDate = sourceCalendars.length
+    ? createCalendarFormatters(i18n.resolvedLanguage ?? i18n.language ?? 'en-US').date
+    : undefined
   body.querySelectorAll<HTMLElement>('[data-calendar-block="true"]').forEach((calendar, index) => {
     const sourceCalendar = sourceCalendars[index]
     const printableCalendar = sourceCalendar ? getPrintableCalendar(sourceCalendar) : undefined
@@ -412,7 +416,19 @@ export function sanitizePrintBody(body: HTMLElement, sourceBody?: HTMLElement): 
     printableCalendar.events.forEach((event) => {
       const row = tableBody.insertRow()
       const date = row.insertCell()
-      date.textContent = event.date
+      const civilDate = calendarDate(event.date)
+      if (
+        printCalendarDate &&
+        Number.isFinite(civilDate.getTime()) &&
+        civilDate.toISOString().slice(0, 10) === event.date
+      ) {
+        const time = body.ownerDocument.createElement('time')
+        time.dateTime = event.date
+        time.textContent = printCalendarDate(civilDate)
+        date.appendChild(time)
+      } else {
+        date.textContent = event.date
+      }
       const text = row.insertCell()
       text.textContent = event.text
     })
@@ -605,8 +621,16 @@ export function getActiveNotePrintSupport(
   options: PrintNoteOptions = {},
   targetDocument: Document | undefined = typeof document === 'undefined' ? undefined : document,
 ): ActiveNotePrintSupport {
+  return resolvePrintSupport(options, targetDocument, printMessage)
+}
+
+function resolvePrintSupport<Reason>(
+  options: PrintNoteOptions,
+  targetDocument: Document | undefined,
+  reason: (key: keyof typeof englishMessages) => Reason,
+): ActiveNotePrintSupport<Reason> {
   if (!targetDocument) {
-    return { supported: false, reason: printMessage('printOutsideBrowser') }
+    return { supported: false, reason: reason('printOutsideBrowser') }
   }
 
   const source = resolvePrintSource(targetDocument, options)
@@ -617,12 +641,12 @@ export function getActiveNotePrintSupport(
   // Two separate questions, and with tiles open they have different answers: is ANY
   // note editor on screen, and is the note we were asked for one of the open ones?
   if (!findLiveTitleInput(targetDocument)) {
-    return { supported: false, reason: printMessage('printOpenNote') }
+    return { supported: false, reason: reason('printOpenNote') }
   }
   if (options.noteUuid && !findLiveTitleInput(targetDocument, options.noteUuid)) {
-    return { supported: false, reason: printMessage('printIncomplete') }
+    return { supported: false, reason: reason('printIncomplete') }
   }
-  return { supported: false, reason: printMessage('printUnsafeEditor') }
+  return { supported: false, reason: reason('printUnsafeEditor') }
 }
 
 function cloneCurrentBody(targetDocument: Document, source: PrintBodySource): HTMLElement {
@@ -789,24 +813,24 @@ export function installNativeNotePrinting(
     const title = findLiveTitleInput(document)
     return { noteUuid: title?.getAttribute(PRINT_NOTE_UUID_ATTRIBUTE) ?? undefined }
   },
-  onUnsupported?: (reason: string) => void,
+  onUnsupported?: (reason: () => string) => void,
 ): () => void {
-  const notifyUnsupported = (reason: string) => {
+  const notifyUnsupported = (key: keyof typeof englishMessages) => {
     try {
-      onUnsupported?.(reason)
+      onUnsupported?.(() => printMessage(key))
     } catch {
       // Printing must remain fail-closed even if notification UI fails.
     }
   }
 
-  const failClosedBeforePrint = (reason: string) => {
+  const failClosedBeforePrint = (key: keyof typeof englishMessages) => {
     try {
       prepareEmptyPrintSnapshot()
     } catch {
       // The stylesheet independently defaults to hiding all application roots.
       document.body.classList.add(PRINTING_BODY_CLASS)
     }
-    notifyUnsupported(reason)
+    notifyUnsupported(key)
   }
 
   const handleBeforePrint = () => {
@@ -829,17 +853,17 @@ export function installNativeNotePrinting(
 
     try {
       const options = getOptions() ?? {}
-      const support = getActiveNotePrintSupport(options)
+      const support = resolvePrintSupport(options, document, (key) => key)
       if (!support.supported) {
         failClosedBeforePrint(support.reason)
         return
       }
 
       if (!preparePrintSnapshot(options)) {
-        failClosedBeforePrint(printMessage('printUnsafeEditor'))
+        failClosedBeforePrint('printUnsafeEditor')
       }
     } catch {
-      failClosedBeforePrint(printMessage('printUnreadable'))
+      failClosedBeforePrint('printUnreadable')
     }
   }
 
@@ -861,7 +885,7 @@ export function installNativeNotePrinting(
 
     try {
       const options = getOptions() ?? {}
-      const support = getActiveNotePrintSupport(options)
+      const support = resolvePrintSupport(options, document, (key) => key)
       if (!support.supported) {
         notifyUnsupported(support.reason)
         return
@@ -869,7 +893,7 @@ export function installNativeNotePrinting(
 
       printActiveNote(options)
     } catch {
-      notifyUnsupported(printMessage('printUnreadable'))
+      notifyUnsupported('printUnreadable')
     }
   }
 

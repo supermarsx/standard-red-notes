@@ -3,8 +3,10 @@ import { mergeRegister } from '@lexical/utils'
 import { $isListItemNode, $isListNode } from '@lexical/list'
 import { $isHeadingNode, HeadingNode } from '@lexical/rich-text'
 import { $getNodeByKey, $getRoot, LexicalNode, setDOMUnmanaged } from 'lexical'
+import i18n from 'i18next'
 import { useEffect } from 'react'
 
+import english from '@/Internationalization/Resources/en/layoutExtras'
 import { computeHiddenBlockKeys, computeHiddenListItemKeys, FoldBlock, FoldListItem } from './foldRange'
 
 /**
@@ -59,6 +61,18 @@ const TOGGLE_KIND_CLASSES: Record<FoldControlKind, string> = {
   checklist: `${TOGGLE_CLASS}--checklist`,
 }
 
+function foldControlLabel(kind: FoldControlKind, collapsed: boolean): string {
+  const key =
+    kind === 'heading'
+      ? collapsed
+        ? 'foldExpandSection'
+        : 'foldCollapseSection'
+      : collapsed
+        ? 'foldExpandItems'
+        : 'foldCollapseItems'
+  return i18n.isInitialized ? i18n.t(`editor:${key}`) : english[key]
+}
+
 /**
  * Build the fold-toggle button element, marked Lexical-UNMANAGED.
  *
@@ -78,7 +92,7 @@ export function createFoldToggle(kind: FoldControlKind = 'heading'): HTMLElement
   toggle.setAttribute(PRINT_EXCLUDE_ATTR, 'true')
   toggle.setAttribute('contenteditable', 'false')
   toggle.setAttribute('role', 'button')
-  toggle.setAttribute('aria-label', 'Toggle fold')
+  toggle.setAttribute('aria-label', foldControlLabel(kind, false))
   toggle.setAttribute('aria-expanded', 'true')
   // A real control: focusable, with `aria-expanded` above reporting its state.
   // Enter/Space activate it (see `onKeyDown`) and its mousedown is swallowed so
@@ -131,7 +145,7 @@ export function syncFoldControl(
   toggle.setAttribute(PRINT_EXCLUDE_ATTR, 'true')
   toggle.setAttribute('contenteditable', 'false')
   toggle.setAttribute('role', 'button')
-  toggle.setAttribute('aria-label', 'Toggle fold')
+  toggle.setAttribute('aria-label', foldControlLabel(kind, collapsed))
   toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
   toggle.tabIndex = 0
 
@@ -369,8 +383,12 @@ export default function FoldablePlugin(): null {
 
     // Initial pass.
     applyFolds()
+    i18n.on('languageChanged', applyFolds)
 
-    return cleanup
+    return () => {
+      i18n.off('languageChanged', applyFolds)
+      cleanup()
+    }
   }, [editor])
 
   return null

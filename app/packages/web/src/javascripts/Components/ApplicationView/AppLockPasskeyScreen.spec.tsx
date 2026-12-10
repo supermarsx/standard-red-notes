@@ -6,8 +6,10 @@ import {
   authenticateAppLockPasskey,
   disableAppLockPasskeyAfterVerifiedPasscode,
 } from '@/AppLockPasskey/appLockPasskeyService'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import AppLockPasskeyScreen from './AppLockPasskeyScreen'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 jest.mock('@/AppLockPasskey/appLockPasskeyService', () => ({
   authenticateAppLockPasskey: jest.fn(),
@@ -30,6 +32,7 @@ jest.mock('@/Components/Modal/ModalOverlay', () => ({
 
 it('relabels a pending unlock and keeps the failed passkey gate closed across a language switch', async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   let resolve!: (success: boolean) => void
   const promise = new Promise<boolean>((complete) => {
@@ -37,8 +40,7 @@ it('relabels a pending unlock and keeps the failed passkey gate closed across a 
   })
   jest.mocked(authenticateAppLockPasskey).mockReturnValueOnce(promise)
   const onUnlocked = jest.fn()
-  const confirm = jest.fn().mockResolvedValue(false)
-  const application = { alerts: { confirm } } as unknown as WebApplication
+  const application = {} as WebApplication
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
 
@@ -59,15 +61,21 @@ it('relabels a pending unlock and keeps the failed passkey gate closed across a 
         .find((button) => button.textContent === 'Use verified passcode instead')
         ?.click()
     })
-    expect(confirm).toHaveBeenCalledWith(
-      'Use your verified app passcode and disable the passkey lock on this device?',
-      'Use passcode instead?',
-      'Use passcode',
-    )
+    const dialog = document.querySelector('.sk-modal')
+    expect(dialog?.textContent).toContain('Use your verified app passcode and disable the passkey lock on this device?')
+    expect(dialog?.querySelector('#button-1')?.textContent?.trim()).toBe('Use passcode')
+    await act(() => changeLanguage('de'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog?.querySelector('#button-1')?.textContent?.trim()).toBe('Code verwenden')
+    await act(() => dialog?.querySelector<HTMLButtonElement>('#button-0')?.click())
     expect(jest.mocked(disableAppLockPasskeyAfterVerifiedPasscode)).not.toHaveBeenCalled()
     expect(onUnlocked).not.toHaveBeenCalled()
   } finally {
-    await act(async () => root.unmount())
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
+      root.unmount()
+      await changeLanguage('en-US')
+    })
     container.remove()
   }
 })

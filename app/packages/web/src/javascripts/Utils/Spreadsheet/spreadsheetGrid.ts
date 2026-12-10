@@ -83,7 +83,11 @@ const coerceCellValue = (value: unknown): string | number | boolean | null => {
  * sheet). Returns an empty array when the JSON is missing, invalid, or has no
  * sheets — callers should handle that as "empty sheet".
  */
-export const parseSpreadsheetGrids = (noteText: string, limits?: GridLimits): SpreadsheetGrid[] => {
+export const parseSpreadsheetGrids = (
+  noteText: string,
+  limits?: GridLimits,
+  defaultName = (number: number): string => `Sheet${number}`,
+): SpreadsheetGrid[] => {
   let parsed: KendoSpreadsheetJSON
   try {
     parsed = JSON.parse(noteText) as KendoSpreadsheetJSON
@@ -98,13 +102,14 @@ export const parseSpreadsheetGrids = (noteText: string, limits?: GridLimits): Sp
   if (limits && parsed.sheets.length > limits.sheets) {
     throw new Error('Spreadsheet has too many worksheets')
   }
-  return parsed.sheets.map((sheet, sheetIndex) => kendoSheetToGrid(sheet, sheetIndex, limits))
+  return parsed.sheets.map((sheet, index) => {
+    const name = typeof sheet?.name === 'string' && sheet.name.trim() ? sheet.name : defaultName(index + 1)
+    return kendoSheetToGrid(sheet, name, limits)
+  })
 }
 
-const kendoSheetToGrid = (sheet: KendoSheet, sheetIndex: number, limits?: GridLimits): SpreadsheetGrid => {
-  const name = typeof sheet.name === 'string' && sheet.name.length > 0 ? sheet.name : `Sheet${sheetIndex + 1}`
-
-  const kendoRows = Array.isArray(sheet.rows) ? sheet.rows : []
+const kendoSheetToGrid = (sheet: KendoSheet, name: string, limits?: GridLimits): SpreadsheetGrid => {
+  const kendoRows = Array.isArray(sheet?.rows) ? sheet.rows : []
 
   // First pass: determine the bounding box (max row index, max column index)
   // across all populated cells so we can build a rectangular grid.

@@ -2,6 +2,7 @@ const totpSettings = {
   totpOpenAuthenticator: 'Open your authenticator app.',
   totpScanOrEnterKey: 'Scan this QR code or enter the secret key.',
   totpSecretKey: 'Secret key',
+  totpSecretKeyFilename: 'standardnotes_2fa_key',
   totpSaveSecretKey: 'Save your secret key somewhere safe.',
   totpSecretKeyHelp: 'Use this key to generate codes if you lose access to your authenticator app.',
   totpQrCodeLabel: 'Authenticator setup QR code',

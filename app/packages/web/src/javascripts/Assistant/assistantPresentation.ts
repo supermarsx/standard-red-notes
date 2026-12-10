@@ -293,10 +293,14 @@ export function describeAssistantTool(
     }
     case 'reminders.set':
       return { label: copy('assistantToolSetReminder'), detail: fieldsDetail(args, copy) }
+    case 'reminders.list':
+      return { label: copy('assistantToolListReminders') }
     case 'reminders.clear':
       return { label: copy('assistantToolClearReminders'), detail: copy('assistantToolDetailClearReminders') }
     case 'configure_achievements':
       return { label: copy('assistantToolAchievementSettings'), detail: fieldsDetail(args, copy) }
+    case 'get_achievements':
+      return { label: copy('assistantToolReadAchievements') }
     case 'notes.search':
     case 'notes.retrieve':
       return {

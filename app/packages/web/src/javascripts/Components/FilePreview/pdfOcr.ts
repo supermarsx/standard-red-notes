@@ -29,6 +29,16 @@ export type OcrPageText = {
   text: string
 }
 
+export class ServerOcrResponseError extends Error {
+  constructor(
+    readonly status: number,
+    readonly tag?: string,
+    message?: string,
+  ) {
+    super(message)
+  }
+}
+
 /**
  * Heuristic: a PDF page needs OCR when its *embedded* text layer is empty or
  * near-empty. Scanned / image-only PDFs have no real text layer, so

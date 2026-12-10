@@ -568,8 +568,12 @@ describe('the Super renderer stays out of the eagerly loaded bundle', () => {
 
   it('keeps the share route itself behind a dynamic import', () => {
     const app = readFileSync(join(__dirname, '..', '..', 'App.tsx'), 'utf8')
-    expect(app).toMatch(/lazy\(\(\)\s*=>\s*import\('\.\/Components\/SharedView\/SharedView'\)\)/)
-    expect(app).toMatch(/lazy\(\(\)\s*=>\s*import\('\.\/Components\/ApplicationGroupView\/ApplicationGroupView'\)\)/)
+    expect(app).toMatch(
+      /lazy\(\(\)\s*=>\s*loadLocalizedScreen\(\(\)\s*=>\s*import\('\.\/Components\/SharedView\/SharedView'\)/,
+    )
+    expect(app).toMatch(
+      /lazy\(\(\)\s*=>\s*loadLocalizedScreen\(\(\)\s*=>\s*import\('\.\/Components\/ApplicationGroupView\/ApplicationGroupView'\)/,
+    )
     expect(app).not.toMatch(/^import ApplicationGroupView from/m)
   })
 })

@@ -83,11 +83,7 @@ export class MobileWebReceiver {
         break
       case ReactNativeToWebEvent.ReceivedFile:
         void this.application.handleReceivedFileEvent(
-          messageData as {
-            name: string
-            mimeType: string
-            data: string
-          },
+          messageData as Parameters<WebApplicationInterface['handleReceivedFileEvent']>[0],
         )
         break
       case ReactNativeToWebEvent.ReceivedText:

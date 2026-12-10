@@ -10,6 +10,8 @@ import { TOGGLE_DARK_MODE_COMMAND } from '@standardnotes/ui-services'
 import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/KeyboardShortcutIndicator'
 import { useApplication } from '../ApplicationProvider'
 import { selectBuiltInTheme } from '../Preferences/Panes/Appearance/ThemeSelection'
+import { useTranslation } from 'react-i18next'
+import { themeDisplayName } from '../Preferences/Panes/Appearance/themeDisplayName'
 
 type Props = {
   uiFeature: UIFeature<ThemeFeatureDescription>
@@ -18,8 +20,10 @@ type Props = {
 
 const ThemesMenuButton: FunctionComponent<Props> = ({ uiFeature, customThemeActive = false }) => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
   const keyboardService = useKeyboardService()
   const premiumModal = usePremiumModal()
+  const displayName = themeDisplayName(uiFeature, t)
 
   const isThirdPartyTheme = useMemo(
     () => application.features.isThirdPartyFeature(uiFeature.featureIdentifier),
@@ -33,7 +37,7 @@ const ThemesMenuButton: FunctionComponent<Props> = ({ uiFeature, customThemeActi
 
   const toggleTheme = useCallback(() => {
     if (!canActivateTheme) {
-      premiumModal.activate(`${uiFeature.displayName} theme`)
+      premiumModal.activate(t('appearanceNamedTheme', { name: displayName }))
       return
     }
 
@@ -49,7 +53,7 @@ const ThemesMenuButton: FunctionComponent<Props> = ({ uiFeature, customThemeActi
         void selectBuiltInTheme(application, uiFeature)
       }
     }
-  }, [application, canActivateTheme, customThemeActive, uiFeature, premiumModal])
+  }, [application, canActivateTheme, customThemeActive, displayName, uiFeature, premiumModal, t])
 
   const onClick: MouseEventHandler<HTMLButtonElement> = useCallback(
     (event) => {
@@ -79,12 +83,12 @@ const ThemesMenuButton: FunctionComponent<Props> = ({ uiFeature, customThemeActi
 
   return uiFeature.layerable ? (
     <MenuSwitchButtonItem checked={themeActive} onChange={() => toggleTheme()}>
-      {uiFeature.displayName}
+      <bdi>{displayName}</bdi>
     </MenuSwitchButtonItem>
   ) : (
     <MenuRadioButtonItem checked={themeActive} onClick={onClick}>
-      <span className={classNames('mr-auto', themeActive ? 'font-semibold' : undefined)}>{uiFeature.displayName}</span>
-      {darkThemeShortcut && <KeyboardShortcutIndicator className="mr-2" shortcut={darkThemeShortcut} />}
+      <bdi className={classNames('me-auto', themeActive ? 'font-semibold' : undefined)}>{displayName}</bdi>
+      {darkThemeShortcut && <KeyboardShortcutIndicator className="me-2" shortcut={darkThemeShortcut} />}
       {uiFeature && (
         <div
           className="h-5 w-5 rounded-full"

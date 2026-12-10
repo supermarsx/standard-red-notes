@@ -13,6 +13,7 @@ import {
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import Icon from '@/Components/Icon/Icon'
+import { calendarLeadingDays } from '@/Components/NoteView/CalendarEditor/CalendarDocument'
 import { calendarDate, createCalendarFormatters } from '@/Components/NoteView/CalendarEditor/calendarPresentation'
 import {
   PrintableCalendarSnapshot,
@@ -115,12 +116,12 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
       return { year, month }
     })
 
-  const firstDay = new Date(view.year, view.month, 1).getDay()
+  const leadingDays = calendarLeadingDays(view.year, view.month, format.firstWeekday)
   const daysInMonth = new Date(view.year, view.month + 1, 0).getDate()
   const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate())
 
   const cells: (number | null)[] = []
-  for (let i = 0; i < firstDay; i++) {
+  for (let i = 0; i < leadingDays; i++) {
     cells.push(null)
   }
   for (let d = 1; d <= daysInMonth; d++) {

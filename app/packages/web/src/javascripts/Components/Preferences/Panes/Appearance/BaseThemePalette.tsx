@@ -15,6 +15,7 @@ import { usePremiumModal } from '@/Hooks/usePremiumModal'
 import { sortThemes } from '@/Utils/SortThemes'
 import { Subtitle, Text } from '../../PreferencesComponents/Content'
 import { hasSelectedCustomTheme, selectBuiltInTheme, STANDARD_RED_SWATCH } from './ThemeSelection'
+import { themeDisplayName } from './themeDisplayName'
 
 type Props = {
   application: WebApplication
@@ -71,7 +72,7 @@ const BaseThemePalette: FunctionComponent<Props> = ({ application, loadThemes })
       const isThirdPartyTheme = application.features.isThirdPartyFeature(theme.featureIdentifier)
       const entitled = application.features.getFeatureStatus(theme.uniqueIdentifier) === FeatureStatus.Entitled
       if (!entitled && !isThirdPartyTheme) {
-        premiumModal.activate(t('appearanceNamedTheme', { name: theme.displayName }))
+        premiumModal.activate(t('appearanceNamedTheme', { name: themeDisplayName(theme, t) }))
         return
       }
 
@@ -135,7 +136,7 @@ const BaseThemePalette: FunctionComponent<Props> = ({ application, loadThemes })
                 aria-hidden="true"
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{theme.displayName}</span>
+                <span className="block truncate text-sm font-semibold">{themeDisplayName(theme, t)}</span>
                 <span className="text-passive-0 block text-xs">
                   {t(
                     application.features.isThirdPartyFeature(theme.featureIdentifier)

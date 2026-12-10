@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { ExportModalController } from '@/Controllers/ExportModal/ExportModalController'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { sanitizeFileName } from '@standardnotes/utils'
+import type { ArchiveManager } from '@standardnotes/ui-services'
 import ExportModal from './ExportModal'
 
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: jest.fn() }))
@@ -23,16 +25,18 @@ jest.mock('../Modal/Modal', () => ({
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-it('updates an open export dialog and uses the active language when a backup finishes', async () => {
+it('updates an open export dialog and gives each backup a consistent language', async () => {
   initializeI18n()
   await changeLanguage('en-US')
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  const downloadBackup = jest.fn<Promise<void>, [boolean, () => string]>().mockResolvedValue(undefined)
+  const downloadBackup = jest
+    .fn<Promise<void>, Parameters<ArchiveManager['downloadBackup']>>()
+    .mockResolvedValue(undefined)
   jest.mocked(useApplication).mockReturnValue({
     hasAccount: () => true,
-    archiveService: { downloadBackup, formattedDateForExports: () => 'date' },
+    archiveService: { downloadBackup },
   } as never)
   const exportModalController = new ExportModalController({} as never)
   exportModalController.setIsVisible(true)
@@ -48,8 +52,29 @@ it('updates an open export dialog and uses the active language when a backup fin
     expect(downloadBackup).toHaveBeenCalledTimes(1)
     const [encrypted, fileName] = downloadBackup.mock.calls[0]
     expect(encrypted).toBe(true)
+    await act(async () => container.querySelectorAll('button')[1].click())
+    const [decryptedFlag, decryptedFileName, getEntryNames] = downloadBackup.mock.calls[1]
+    expect(decryptedFlag).toBe(false)
+    expect(getEntryNames?.()).toEqual({
+      importFileTitle: 'Ficheiro de cópia de segurança e importação do Standard Notes',
+      untitledNoteTitle: 'Nota sem título',
+      unknownDate: 'data-desconhecida',
+    })
     await act(() => changeLanguage('ru'))
-    expect(fileName()).toBe('Зашифрованная копия и файл импорта Standard Red Notes - date.txt')
+    const now = new Date(2026, 8, 24, 16, 5, 6)
+    const date = new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeStyle: 'long' }).format(now)
+    const portugueseDate = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'medium', timeStyle: 'long' }).format(now)
+    jest.useFakeTimers({ now })
+    try {
+      expect(fileName?.()).toBe(
+        `${sanitizeFileName(`Зашифрованная копия и файл импорта Standard Red Notes - ${date}`)}.txt`,
+      )
+      expect(decryptedFileName?.()).toBe(
+        `${sanitizeFileName(`Cópia de segurança do Standard Red Notes - ${portugueseDate}`)}.zip`,
+      )
+    } finally {
+      jest.useRealTimers()
+    }
   } finally {
     act(() => root.unmount())
     container.remove()

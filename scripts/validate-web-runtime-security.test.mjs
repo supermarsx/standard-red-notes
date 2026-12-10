@@ -14,6 +14,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { gunzipSync } from "node:zlib";
+import webShell from "../app/packages/web/scripts/localizeWebShell.cjs";
 
 import {
   extractLxcNginxSite,
@@ -1277,10 +1278,13 @@ test("docker CSP hashing rotates the parent hash and fails closed without changi
   const relative = (filePath) =>
     path.relative(root, filePath).split(path.sep).join("/");
   const indexPath = path.join(temporaryDirectory, "index.html");
+  const frenchPath = path.join(temporaryDirectory, "index.fr.html");
   const configPath = path.join(temporaryDirectory, "nginx.conf");
 
   try {
-    writeFileSync(indexPath, read("app/packages/web/src/index.html"));
+    const shell = read("app/packages/web/src/index.html");
+    writeFileSync(indexPath, webShell.localizeWebShell(shell, "en-US", false));
+    writeFileSync(frenchPath, webShell.localizeWebShell(shell, "fr", false));
     writeFileSync(configPath, read("app/docker/nginx.conf"));
 
     const run = (ocrEnabled) =>
@@ -1319,6 +1323,15 @@ test("docker CSP hashing rotates the parent hash and fails closed without changi
     );
 
     const twiceStartedConfig = readFileSync(configPath, "utf8");
+    const frenchShell = readFileSync(frenchPath, "utf8");
+    assert.match(frenchShell, /chiffrée de bout en bout/);
+    const frenchBootstrap = frenchShell.match(/^    <script>([^]*?)<\/script>/m)?.[1];
+    assert.ok(frenchBootstrap);
+    assert.match(frenchBootstrap, /window\.ocrEnabled = true/);
+    assert.equal(
+      `sha256-${createHash("sha256").update(frenchBootstrap).digest("base64")}`,
+      secondHash,
+    );
     assert.ok(
       pinnedBy(twiceStartedConfig, secondHash),
       `a restart must pin ${secondHash}`,

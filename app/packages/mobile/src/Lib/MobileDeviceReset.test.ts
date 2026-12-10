@@ -23,22 +23,30 @@ jest.mock('react-native', () => ({
   Alert: { alert: jest.fn() },
   Appearance: { getColorScheme: jest.fn() },
   AppState: { currentState: 'active' },
-  Linking: {},
+  I18nManager: { getConstants: jest.fn() },
+  Linking: { canOpenURL: jest.fn() },
   NativeModules: {},
   PermissionsAndroid: { PERMISSIONS: {} },
   Platform: { OS: 'ios' },
+  Settings: { get: jest.fn() },
   StatusBar: { setBarStyle: jest.fn() },
+  StyleSheet: { create: (styles: unknown) => styles, absoluteFill: {} },
+  Text: 'Text',
+  View: 'View',
 }))
 jest.mock('react-native-file-viewer', () => ({ __esModule: true, default: {} }))
-jest.mock('react-native-fingerprint-scanner', () => ({ __esModule: true, default: {} }))
+jest.mock('react-native-fingerprint-scanner', () => ({
+  __esModule: true,
+  default: { authenticate: jest.fn(), release: jest.fn() },
+}))
 jest.mock('react-native-flag-secure-android', () => ({ __esModule: true, default: {} }))
-jest.mock('react-native-fs', () => ({}))
+jest.mock('react-native-fs', () => ({ exists: jest.fn(), unlink: jest.fn() }))
 jest.mock('react-native-privacy-snapshot', () => ({}))
-jest.mock('react-native-share', () => ({ __esModule: true, default: {} }))
+jest.mock('react-native-share', () => ({ __esModule: true, default: { open: jest.fn() } }))
 jest.mock('@notifee/react-native', () => ({
   __esModule: true,
   AuthorizationStatus: { AUTHORIZED: 1 },
-  default: {},
+  default: { createChannel: jest.fn() },
 }))
 jest.mock('../AndroidBackHandlerService', () => ({ AndroidBackHandlerService: class {} }))
 jest.mock('../AppStateObserverService', () => ({ AppStateObserverService: class {} }))
@@ -55,7 +63,13 @@ jest.mock('./Database/Database', () => ({
 jest.mock('./Database/LegacyKeyValueStore', () => ({ LegacyKeyValueStore: class {} }))
 jest.mock('./Keychain', () => ({ __esModule: true, default: {} }))
 
+import { SUPPORTED_LOCALE_CODES } from '../../../web/src/javascripts/Internationalization/Locales'
+import { Children, isValidElement } from 'react'
+import { WebViewLoadError } from '../WebViewLoadError'
+import { showLoadFailForItemIds } from './Database/showLoadFailForItemIds'
 import { MobileDevice, MobileDeviceEvent } from './MobileDevice'
+import { getNativeAlertCopy, resolveNativeAlertCopy } from './nativeAlertCopy'
+import nativeAlertMessages from './nativeAlertMessages.json'
 
 describe('MobileDevice runtime reset', () => {
   function createDevice(rawValues = new Map<string, string>(), events: string[] = []) {
@@ -79,6 +93,241 @@ describe('MobileDevice runtime reset', () => {
 
     return { clearRawKeychainValue, databases, device, keyValueStore }
   }
+
+  it('uses the Android locale for the native authentication prompt, failure notice and dismissal', async () => {
+    const { Alert, I18nManager, Platform } = jest.requireMock('react-native')
+    const scanner = jest.requireMock('react-native-fingerprint-scanner').default
+    const previousPlatform = Platform.OS
+    try {
+      Platform.OS = 'android'
+      I18nManager.getConstants.mockReturnValue({ localeIdentifier: 'pt_BR_#Latn' })
+      scanner.authenticate.mockRejectedValueOnce({ name: 'DeviceLocked' })
+
+      await expect(createDevice().device.authenticateWithBiometrics()).resolves.toBe(false)
+      expect(scanner.authenticate).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'Autentique-se para acessar suas notas.', cancelButton: 'Cancelar' }),
+      )
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Falha na autenticação',
+        'Aguarde 30 segundos antes de tentar novamente.',
+        [{ text: 'OK' }],
+      )
+    } finally {
+      Platform.OS = previousPlatform
+    }
+  })
+
+  it.each(['android', 'ios'])('localizes a biometric lockout that needs a device unlock on %s', async (os) => {
+    const { Alert, Platform } = jest.requireMock('react-native')
+    const scanner = jest.requireMock('react-native-fingerprint-scanner').default
+    const previousPlatform = Platform.OS
+    try {
+      Platform.OS = os
+      scanner.authenticate.mockRejectedValueOnce({ name: 'DeviceLockedPermanent' })
+      const { device } = createDevice()
+      device.setInterfaceLanguage('fr')
+
+      await expect(device.authenticateWithBiometrics()).resolves.toBe(false)
+      expect(Alert.alert).toHaveBeenLastCalledWith(
+        'Échec de l’authentification',
+        'Déverrouillez votre appareil à l’aide de son code ou d’une autre méthode de verrouillage de l’écran, puis réessayez.',
+        [{ text: 'OK' }],
+      )
+    } finally {
+      Platform.OS = previousPlatform
+    }
+  })
+
+  it('uses the language active when a pending biometric result is presented', async () => {
+    const { Alert } = jest.requireMock('react-native')
+    const scanner = jest.requireMock('react-native-fingerprint-scanner').default
+    let rejectAuthentication!: (reason: { name: string }) => void
+    scanner.authenticate.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => (rejectAuthentication = reject)),
+    )
+    const { device } = createDevice()
+    device.setInterfaceLanguage('ja')
+    const authentication = device.authenticateWithBiometrics()
+    expect(scanner.authenticate).toHaveBeenCalledWith(
+      expect.objectContaining({ description: nativeAlertMessages.ja.biometricPrompt }),
+    )
+
+    device.setInterfaceLanguage('fr')
+    rejectAuthentication({ name: 'UserCancel' })
+    await expect(authentication).resolves.toBe(false)
+    expect(Alert.alert).toHaveBeenLastCalledWith('Échec de l’authentification', 'Réessayez.', [{ text: 'OK' }])
+  })
+
+  it('uses the next supported iOS language for links, item IDs and the close confirmation', async () => {
+    const { Alert, Linking, Settings } = jest.requireMock('react-native')
+    Settings.get.mockImplementation((key: string) => (key === 'AppleLanguages' ? ['fi-FI', 'fr-CA'] : undefined))
+    Linking.canOpenURL.mockResolvedValue(false)
+    const url = 'https://example.test/?q=$&'
+    const { device } = createDevice()
+
+    device.openUrl(url)
+    await Promise.resolve()
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Impossible d’ouvrir le lien',
+      `Impossible d’ouvrir le lien suivant :\n${url}`,
+      [{ text: 'OK' }],
+    )
+
+    showLoadFailForItemIds(['first-id', 'second-id'])
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Impossible de charger les éléments',
+      expect.stringContaining('Éléments :\nfirst-id\nsecond-id'),
+      [{ text: 'OK' }],
+    )
+
+    device.exitApp(true)
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Fermer l’application',
+      'Voulez-vous fermer l’application ?',
+      [expect.objectContaining({ text: 'Annuler' }), expect.objectContaining({ text: 'Fermer' })],
+      { cancelable: true },
+    )
+  })
+
+  it('chooses the device language for the WebView recovery screen before the app loads', () => {
+    const { I18nManager, Platform } = jest.requireMock('react-native')
+    const previousPlatform = Platform.OS
+    try {
+      Platform.OS = 'android'
+      I18nManager.getConstants.mockReturnValue({ localeIdentifier: 'pt_BR_#Latn' })
+      expect(getNativeAlertCopy()).toMatchObject({
+        webViewLoadFailed: 'Não foi possível carregar o aplicativo',
+        webViewUpdateMessage:
+          'Atualize o Android System WebView para a versão mais recente e abra o aplicativo novamente.',
+        webViewUpdate: 'Atualizar',
+      })
+    } finally {
+      Platform.OS = previousPlatform
+    }
+  })
+
+  it('localizes the native page-load failure while preserving WebView diagnostic values', () => {
+    const { Settings } = jest.requireMock('react-native')
+    Settings.get.mockImplementation((key: string) => (key === 'AppleLanguages' ? ['ja-JP'] : undefined))
+    const { device } = createDevice()
+    const domain = 'NSURLErrorDomain'
+    const description = 'Source file $& was unavailable'
+    const displayedText = (errorView: ReturnType<typeof WebViewLoadError>) =>
+      Children.toArray(errorView.props.children).map((child) =>
+        isValidElement<{ children: string }>(child) ? child.props.children : child,
+      )
+
+    expect(displayedText(WebViewLoadError({ copy: device.getAlertCopy(), domain, code: -1100, description }))).toEqual([
+      nativeAlertMessages.ja.webViewLoadFailed,
+      'エラードメイン：NSURLErrorDomain',
+      'エラーコード：-1100',
+      '詳細：Source file $& was unavailable',
+    ])
+
+    device.setInterfaceLanguage('de')
+    expect(displayedText(WebViewLoadError({ copy: device.getAlertCopy(), code: -1100, description: '' }))).toEqual([
+      'Die App konnte nicht geladen werden',
+      'Fehlercode: -1100',
+    ])
+  })
+
+  it('updates native alerts after the app changes language and ignores unknown locales', () => {
+    const { Alert, Settings } = jest.requireMock('react-native')
+    Settings.get.mockImplementation((key: string) => (key === 'AppleLanguages' ? ['en-US'] : undefined))
+    const { device } = createDevice()
+
+    device.setInterfaceLanguage('fr')
+    device.setInterfaceLanguage('unsupported')
+    expect(device.getAlertCopy().webViewUpdate).toBe('Mettre à jour')
+    device.exitApp(true)
+    expect(Alert.alert).toHaveBeenLastCalledWith('Fermer l’application', expect.any(String), expect.any(Array), {
+      cancelable: true,
+    })
+
+    device.setInterfaceLanguage('en-GB')
+    device.exitApp(true)
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      nativeAlertMessages['en-GB'].closeApp,
+      expect.any(String),
+      expect.any(Array),
+      { cancelable: true },
+    )
+  })
+
+  it('updates the Android file transfers channel when its translated name changes', () => {
+    const { I18nManager, Platform } = jest.requireMock('react-native')
+    const { createChannel } = jest.requireMock('@notifee/react-native').default
+    const previousPlatform = Platform.OS
+    try {
+      Platform.OS = 'android'
+      I18nManager.getConstants.mockReturnValue({ localeIdentifier: 'en-US' })
+      createChannel.mockResolvedValue('files')
+      const { device } = createDevice()
+
+      device.setInterfaceLanguage('fr')
+      device.setInterfaceLanguage('fr')
+      expect(createChannel).toHaveBeenCalledTimes(1)
+      expect(createChannel).toHaveBeenCalledWith({ id: 'files', name: nativeAlertMessages.fr.fileTransfers })
+    } finally {
+      Platform.OS = previousPlatform
+    }
+  })
+
+  it('passes the current interface language to the native file share chooser', async () => {
+    const { I18nManager, Platform } = jest.requireMock('react-native')
+    const { exists } = jest.requireMock('react-native-fs')
+    const { createChannel } = jest.requireMock('@notifee/react-native').default
+    const { open } = jest.requireMock('react-native-share').default
+    const previousPlatform = Platform.OS
+    try {
+      Platform.OS = 'android'
+      I18nManager.getConstants.mockReturnValue({ localeIdentifier: 'pt_BR_#Latn' })
+      createChannel.mockResolvedValue('files')
+      exists.mockResolvedValue(false)
+      const { device } = createDevice()
+      const path = '/tmp/Untouched report.pdf'
+      jest.spyOn(device, 'downloadBase64AsFile').mockResolvedValue(path)
+
+      await device.shareBase64AsFile('YQ==', 'Untouched report.pdf')
+      expect(open).toHaveBeenLastCalledWith({
+        url: `file://${path}`,
+        title: 'Compartilhar arquivo',
+        failOnCancel: false,
+      })
+
+      device.setInterfaceLanguage('zh-CN')
+      await device.shareBase64AsFile('YQ==', 'Untouched report.pdf')
+      expect(open).toHaveBeenLastCalledWith({
+        url: `file://${path}`,
+        title: '分享文件',
+        failOnCancel: false,
+      })
+    } finally {
+      Platform.OS = previousPlatform
+    }
+  })
+
+  it('covers every app locale and preserves the URL and item-list placeholders', () => {
+    expect(Object.keys(nativeAlertMessages).sort()).toEqual([...SUPPORTED_LOCALE_CODES].sort())
+    const english = nativeAlertMessages['en-US']
+    for (const copy of Object.values(nativeAlertMessages)) {
+      expect(Object.keys(copy).sort()).toEqual(Object.keys(english).sort())
+      expect(copy.linkUnavailableMessage.match(/\{\{\w+\}\}/g)).toEqual(['{{url}}'])
+      expect(copy.itemsCouldNotLoadMessage.match(/\{\{\w+\}\}/g)).toEqual(['{{items}}'])
+      expect(copy.shareFile.trim()).not.toBe('')
+      expect(copy.webViewLoadFailed.trim()).not.toBe('')
+      expect(copy.webViewErrorDomain.match(/\{\{\w+\}\}/g)).toEqual(['{{domain}}'])
+      expect(copy.webViewErrorCode.match(/\{\{\w+\}\}/g)).toEqual(['{{code}}'])
+      expect(copy.webViewErrorDescription.match(/\{\{\w+\}\}/g)).toEqual(['{{description}}'])
+      expect(copy.webViewUpdateMessage.trim()).not.toBe('')
+      expect(copy.webViewUpdate.trim()).not.toBe('')
+    }
+    expect(resolveNativeAlertCopy(['pt-Latn-PT'])).toBe(nativeAlertMessages['pt-PT'])
+    expect(resolveNativeAlertCopy(['pt_BR_#Latn'])).toBe(nativeAlertMessages['pt-BR'])
+    expect(resolveNativeAlertCopy(['pt_BR@calendar=gregorian'])).toBe(nativeAlertMessages['pt-BR'])
+    expect(resolveNativeAlertCopy(['en_GB'])).toBe(nativeAlertMessages['en-GB'])
+    expect(resolveNativeAlertCopy([null, 'fi-FI'])).toBe(english)
+  })
 
   it.each([null, undefined, 'unrecognized', 'unknown'])(
     'normalizes unavailable app state %s for the bridge',

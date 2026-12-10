@@ -20,8 +20,5 @@ export function displayCommentError(failure: unknown, t: TFunction, language: st
       defaultValue: failure.message,
     })
   }
-  if (failure instanceof Error) {
-    return failure.message
-  }
   return t('sharing:commentErrorSave', { defaultValue: noteComments.commentErrorSave })
 }

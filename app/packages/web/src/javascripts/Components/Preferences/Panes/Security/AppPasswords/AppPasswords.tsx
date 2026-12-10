@@ -1,7 +1,10 @@
+import { confirmDialog } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -96,11 +99,13 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const trimmed = label.trim()
     if (trimmed.length === 0) {
-      addToast({ type: ToastType.Error, message: t('appPasswordMissingLabel') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:appPasswordMissingLabel') }))
       return
     }
     if (trimmed.length > 255) {
-      addToast({ type: ToastType.Error, message: t('appPasswordLabelTooLong', { limit: 255 }) })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: appI18n.t('settings:appPasswordLabelTooLong', { limit: 255 }),
+      }))
       return
     }
 
@@ -108,7 +113,7 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
     try {
       const response = await application.legacyApi.createAppPassword(trimmed, expiresInDays)
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('appPasswordCreateFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:appPasswordCreateFailed') }))
         return
       }
 
@@ -119,19 +124,19 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       await loadAppPasswords()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('appPasswordCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:appPasswordCreateFailed') }))
     } finally {
       setCreating(false)
     }
-  }, [application, label, expiresInDays, loadAppPasswords, t])
+  }, [application, label, expiresInDays, loadAppPasswords])
 
   const handleRevoke = useCallback(
     async (appPasswordId: string) => {
-      const confirmed = await application.alerts.confirm(
-        t('appPasswordRevokeConfirm'),
-        t('appPasswordRevokeTitle'),
-        t('appPasswordRevoke'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => appI18n.t('settings:appPasswordRevokeConfirm'),
+        title: () => appI18n.t('settings:appPasswordRevokeTitle'),
+        confirmButtonText: () => appI18n.t('settings:appPasswordRevoke'),
+      })
       if (!confirmed) {
         return
       }
@@ -139,25 +144,27 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.revokeAppPassword(appPasswordId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('appPasswordRevokeFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: appI18n.t('settings:appPasswordRevokeFailed'),
+          }))
           return
         }
         await loadAppPasswords()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('appPasswordRevokeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:appPasswordRevokeFailed') }))
       }
     },
-    [application, loadAppPasswords, t],
+    [application, loadAppPasswords],
   )
 
   const handleDeletePermanently = useCallback(
     async (appPasswordId: string) => {
-      const confirmed = await application.alerts.confirm(
-        t('appPasswordDeleteConfirm'),
-        t('common:deletePermanently'),
-        t('common:delete'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => appI18n.t('settings:appPasswordDeleteConfirm'),
+        title: () => appI18n.t('common:deletePermanently'),
+        confirmButtonText: () => appI18n.t('common:delete'),
+      })
       if (!confirmed) {
         return
       }
@@ -165,16 +172,18 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteAppPassword(appPasswordId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('appPasswordDeleteFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: appI18n.t('settings:appPasswordDeleteFailed'),
+          }))
           return
         }
         await loadAppPasswords()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('appPasswordDeleteFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:appPasswordDeleteFailed') }))
       }
     },
-    [application, loadAppPasswords, t],
+    [application, loadAppPasswords],
   )
 
   return (
@@ -236,7 +245,7 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
               <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
                 {createdSecret}
               </code>
-              <CopyButton copyValue={createdSecret} successMessage={t('appPasswordCopied')} />
+              <CopyButton copyValue={createdSecret} successMessageKey="settings:appPasswordCopied" />
             </div>
             <Button className="mt-3" label={t('common:done')} onClick={() => setCreatedSecret(null)} />
           </div>

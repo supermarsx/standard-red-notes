@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { SNNote } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { useCallback } from 'react'
 import Icon from '../Icon/Icon'
 import MenuItem from '../Menu/MenuItem'
@@ -26,20 +28,20 @@ const SpreadsheetNoteOptions = ({ note, closeMenu }: Props) => {
       .then(({ exportSpreadsheetNoteToXLSX }) => exportSpreadsheetNoteToXLSX(note.text, note.title, rtl))
       .catch((error) => {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('excelFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('notes:excelFailed') }))
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu, t, rtl])
+  }, [note.text, note.title, closeMenu, rtl])
 
   const exportToWord = useCallback(() => {
     import('@/Utils/Spreadsheet/exportSpreadsheet')
       .then(({ exportSpreadsheetNoteToDOCX }) => exportSpreadsheetNoteToDOCX(note.text, note.title, rtl))
       .catch((error) => {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('wordFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('notes:wordFailed') }))
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu, t, rtl])
+  }, [note.text, note.title, closeMenu, rtl])
 
   return (
     <MenuSection>

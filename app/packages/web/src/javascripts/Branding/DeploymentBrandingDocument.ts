@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { isStaticDemo } from '@/Application/StaticDemo'
+import i18n from '@/Internationalization/i18n'
+import { DEFAULT_LOCALE, getLocaleDescriptor } from '@/Internationalization/Locales'
+import browserMetadata from '@/Internationalization/Resources/browserMetadata.json'
 import { readAppThemeIsDark, subscribeToAppThemeSignals } from '@/View/AppTheme'
 import {
   DEFAULT_BRANDING,
@@ -57,6 +60,7 @@ function applyAccent(accent?: string) {
 export function startDeploymentBranding(server = ''): () => void {
   setNativeBrandingServer(server)
   const originalTitle = document.title
+  const titleKey = document.querySelector('title[data-localized-title]')?.getAttribute('data-localized-title')
   const icon = document.createElement('link')
   const hasShellIcon = Boolean(document.querySelector('link[rel~="icon"]'))
   icon.rel = 'icon'
@@ -64,7 +68,7 @@ export function startDeploymentBranding(server = ''): () => void {
   icon.referrerPolicy = 'no-referrer'
   const metadata = [
     ...document.querySelectorAll<HTMLMetaElement>(
-      'meta[name="application-name"], meta[name="apple-mobile-web-app-title"]',
+      'meta[name="application-name"], meta[name="apple-mobile-web-app-title"], meta[data-localized-copy]',
     ),
   ].map((element) => ({ element, original: element.content }))
   const touchIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"][href]')
@@ -73,28 +77,33 @@ export function startDeploymentBranding(server = ''): () => void {
   const originalManifest = manifest?.getAttribute('href')
   let manifestKey = ''
   let manifestRequest: AbortController | undefined
-  const restoreManifest = () => {
-    if (originalManifest && manifest?.getAttribute('href') !== originalManifest) {
-      manifest?.setAttribute('href', originalManifest)
+  const setManifest = (href: string) => {
+    if (manifest && manifest.getAttribute('href') !== href) {
+      manifest.setAttribute('href', href)
     }
   }
-  const updateManifest = () => {
-    if (!manifest || !originalManifest || isStaticDemo) {
+  const updateManifest = (locale: string) => {
+    if (!manifest || !originalManifest) {
       return
     }
+    const localized = manifest.hasAttribute('data-localized-manifest') && locale !== DEFAULT_LOCALE
+    const bundled = localized ? originalManifest.replace(/\.webmanifest$/, `.${locale}.webmanifest`) : originalManifest
     const { name, shortName, lightAppIcon, darkAppIcon, lightAccent, darkAccent } = getDeploymentBranding()
     const accent = dark ? darkAccent : lightAccent
     const appIcon = dark ? darkAppIcon : lightAppIcon
     const custom =
       dark || name !== DEFAULT_BRANDING.name || shortName !== DEFAULT_BRANDING.shortName || appIcon || accent
-    const url = hasDeploymentBranding() && custom ? deploymentManifestUrl(dark) : undefined
-    const key = url ? JSON.stringify([url.href, name, shortName, appIcon, accent]) : ''
+    const url = !isStaticDemo && hasDeploymentBranding() && custom ? deploymentManifestUrl(dark) : undefined
+    if (url && localized) {
+      url.searchParams.set('locale', locale)
+    }
+    const key = JSON.stringify([bundled, url?.href, name, shortName, appIcon, accent])
     if (key === manifestKey) {
       return
     }
     manifestKey = key
     manifestRequest?.abort()
-    restoreManifest()
+    setManifest(bundled)
     if (!url) {
       return
     }
@@ -116,7 +125,7 @@ export function startDeploymentBranding(server = ''): () => void {
             'icons' in value &&
             Array.isArray(value.icons)
           ) {
-            manifest.href = url.href
+            setManifest(url.href)
           }
         }
       })
@@ -124,6 +133,7 @@ export function startDeploymentBranding(server = ''): () => void {
   }
   const render = () => {
     const branding = getDeploymentBranding()
+    const locale = getLocaleDescriptor(i18n.language).code as keyof typeof browserMetadata
     const nextDark = readAppThemeIsDark()
     if (dark !== nextDark) {
       dark = nextDark
@@ -131,7 +141,7 @@ export function startDeploymentBranding(server = ''): () => void {
         listener()
       }
     }
-    updateManifest()
+    updateManifest(locale)
 
     const customFavicon = dark ? branding.darkFavicon : branding.lightFavicon
     const favicon = customFavicon ?? bundledBrandAsset(`brand/icon-${dark ? 'dark' : 'light'}.svg`)
@@ -153,11 +163,26 @@ export function startDeploymentBranding(server = ''): () => void {
       }
     }
     applyAccent(dark ? branding.darkAccent : branding.lightAccent)
-    const title = originalTitle.replace(DEFAULT_BRANDING.name, () => branding.name)
+    const brandedTitle = originalTitle.replace(DEFAULT_BRANDING.name, () => branding.name)
+    const titleTemplate =
+      titleKey === 'browserNotesTitle'
+        ? browserMetadata[locale].notesTitle
+        : titleKey === 'demoName' || titleKey === 'clipperTitle'
+          ? browserMetadata[locale][titleKey]
+          : undefined
+    const title = titleTemplate?.replace('{{appName}}', () => branding.name) ?? brandedTitle
     if (document.title !== title) {
       document.title = title
     }
     for (const { element, original } of metadata) {
+      const key = element.dataset.localizedCopy as keyof (typeof browserMetadata)[typeof DEFAULT_LOCALE] | undefined
+      if (key) {
+        const copy = browserMetadata[locale]?.[key]?.replace('{{appName}}', () => branding.name) ?? original
+        if (element.content !== copy) {
+          element.content = copy
+        }
+        continue
+      }
       const name = element.name === 'application-name' ? branding.name : branding.shortName
       const defaultName = element.name === 'application-name' ? DEFAULT_BRANDING.name : DEFAULT_BRANDING.shortName
       const content = name === defaultName ? original : name
@@ -168,16 +193,20 @@ export function startDeploymentBranding(server = ''): () => void {
   }
   const stopTheme = subscribeToAppThemeSignals(render)
   const stopBranding = subscribeToBranding(render)
+  i18n.on('languageChanged', render)
   if (!isStaticDemo) {
     void loadDeploymentBranding()
   }
   return () => {
     stopBranding()
     stopTheme()
+    i18n.off('languageChanged', render)
     icon.remove()
     applyAccent()
     manifestRequest?.abort()
-    restoreManifest()
+    if (originalManifest) {
+      setManifest(originalManifest)
+    }
     if (touchIcon && originalTouchIcon) {
       touchIcon.setAttribute('href', originalTouchIcon)
     }

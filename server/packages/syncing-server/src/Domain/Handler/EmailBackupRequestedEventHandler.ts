@@ -3,7 +3,7 @@ import {
   DomainEventPublisherInterface,
   EmailBackupRequestedEvent,
 } from '@standardnotes/domain-events'
-import { Email, EmailLevel, Uuid } from '@standardnotes/domain-core'
+import { Email, EmailLevel, EmailLocale, isEmailLocale, Uuid } from '@standardnotes/domain-core'
 import { Logger } from 'winston'
 import * as uuid from 'uuid'
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'
@@ -62,6 +62,7 @@ export class EmailBackupRequestedEventHandler implements DomainEventHandlerInter
       return
     }
     const userEmail = userEmailOrError.getValue().value
+    const locale = isEmailLocale(event.payload?.locale) ? event.payload.locale : 'en-US'
 
     const itemQuery: ItemQuery = {
       userUuid: userUuidValue,
@@ -96,7 +97,7 @@ export class EmailBackupRequestedEventHandler implements DomainEventHandlerInter
     } catch (error) {
       await this.cleanupBackupFiles(backupFileNames)
       if (error instanceof BackupContentTooLargeError) {
-        await this.publishOversizedBackupFailure(userUuidValue, userEmail)
+        await this.publishOversizedBackupFailure(userUuidValue, userEmail, locale)
 
         return
       }
@@ -111,10 +112,10 @@ export class EmailBackupRequestedEventHandler implements DomainEventHandlerInter
         await this.domainEventPublisher.publish(
           this.domainEventFactory.createEmailRequestedEvent({
             backupBatchId,
-            body: getBody(userEmail),
+            body: getBody(userEmail, locale),
             level: EmailLevel.LEVELS.System,
             messageIdentifier: 'DATA_BACKUP',
-            subject: getSubject(1, backupFileNames.length, dateOnly),
+            subject: getSubject(1, backupFileNames.length, dateOnly, locale),
             userEmail,
             sender: 'backups@standardnotes.org',
             attachments: backupFileNames.map((backupFileName, index) => ({
@@ -125,7 +126,7 @@ export class EmailBackupRequestedEventHandler implements DomainEventHandlerInter
                   ? `SN-Data-${dateOnly}.txt`
                   : `SN-Data-${dateOnly}-Part-${index + 1}-Of-${backupFileNames.length}.txt`,
               attachmentContentType: 'application/json',
-              emailSubject: getSubject(index + 1, backupFileNames.length, dateOnly),
+              emailSubject: getSubject(index + 1, backupFileNames.length, dateOnly, locale),
               batchIndex: index + 1,
               batchCount: backupFileNames.length,
             })),
@@ -143,13 +144,13 @@ export class EmailBackupRequestedEventHandler implements DomainEventHandlerInter
     })
   }
 
-  private async publishOversizedBackupFailure(userUuid: string, userEmail: string): Promise<void> {
+  private async publishOversizedBackupFailure(userUuid: string, userEmail: string, locale: EmailLocale): Promise<void> {
     await this.domainEventPublisher.publish(
       this.domainEventFactory.createEmailRequestedEvent({
-        body: getEmailBackupFailedBody(),
+        body: getEmailBackupFailedBody(locale),
         level: EmailLevel.LEVELS.System,
         messageIdentifier: 'DATA_BACKUP_FAILED',
-        subject: getEmailBackupFailedSubject(),
+        subject: getEmailBackupFailedSubject(locale),
         userEmail,
         sender: 'backups@standardnotes.org',
         userUuid,

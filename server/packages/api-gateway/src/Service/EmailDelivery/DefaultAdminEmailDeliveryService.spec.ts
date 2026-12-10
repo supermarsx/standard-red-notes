@@ -178,13 +178,15 @@ describe('DefaultAdminEmailDeliveryService', () => {
   })
 
   it('delegates the redacted test result and maps thrown provider details to provider-failure', async () => {
-    await expect(facade.testDelivery({ recipient: 'operator@example.com', relayId: 'smtp-primary' })).resolves.toEqual({
+    await expect(
+      facade.testDelivery({ recipient: 'operator@example.com', relayId: 'smtp-primary', locale: 'pt-PT' }),
+    ).resolves.toEqual({
       accepted: true,
       relayId: 'smtp-primary',
       relayKind: 'smtp',
       outcome: 'sent',
     })
-    expect(delivery.test).toHaveBeenCalledWith('operator@example.com', 'smtp-primary')
+    expect(delivery.test).toHaveBeenCalledWith('operator@example.com', 'smtp-primary', 'pt-PT')
 
     delivery.test.mockRejectedValue(new Error('550 private provider response'))
     await expect(facade.testDelivery({ recipient: 'operator@example.com' })).rejects.toEqual(

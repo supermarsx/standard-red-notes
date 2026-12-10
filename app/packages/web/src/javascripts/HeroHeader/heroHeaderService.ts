@@ -20,12 +20,12 @@ export function coverImageSizeLimit(locale: string | undefined) {
   return formatBytes(MAX_HERO_SOURCE_BYTES, locale)
 }
 
-export function coverImageErrorMessage(error: unknown): string {
+export function coverImageErrorMessage(error: unknown): () => string {
   const key = error instanceof CoverImageError ? error.key : 'coverSaveFailed'
   if (!(error instanceof CoverImageError)) {
     console.error(error)
   }
-  return i18n.t(key, { ns: 'editor', limit: coverImageSizeLimit(i18n.resolvedLanguage ?? i18n.language) })
+  return () => i18n.t(key, { ns: 'editor', limit: coverImageSizeLimit(i18n.resolvedLanguage ?? i18n.language) })
 }
 
 /**

@@ -1,8 +1,23 @@
-import { buildEnvironmentPresence, describeTopology } from './diagnosticEnvironment'
-import { admitToken, DEPLOY_REVISION, VERSION_TOKEN } from './reportAllowlist'
-import { CHECK_STATE_VERDICT, summarizeChecks, type CheckReading } from './diagnosticChecks'
+import { buildEnvironmentPresence, describeTopology, ENVIRONMENT_RELEVANCE_KEYS } from './diagnosticEnvironment'
+import englishExport from '@/Internationalization/Resources/en/adminDiagnosticsExport'
+import {
+  diagnosticOverallKeys,
+  diagnosticReadingCount,
+  diagnosticReadingKeys,
+  diagnosticReadingValue,
+  diagnosticRowLabel,
+  diagnosticRowValue,
+  diagnosticSectionTitle,
+  diagnosticVerdictKeys,
+  diagnosticVerdictMeaningKeys,
+  type DiagnosticUiCopy,
+} from './diagnosticsUiCopy'
+import { admitToken, DEPLOY_REVISION, NOT_REPORTED, VERSION_TOKEN, WITHHELD } from './reportAllowlist'
+import { CHECK_STATE_VERDICT, summarizeChecks, type CheckId, type CheckReading } from './diagnosticChecks'
 import {
   ROW_READINGS,
+  isBlockEmpty,
+  readingCensus,
   READING_MEANING,
   READING_TAG,
   safeConstant,
@@ -19,18 +34,21 @@ import {
 import {
   ACTION_SEVERITY_WORD,
   actionLines,
+  actionSourceLine,
   COVERAGE_SENTENCE,
   describeFindingCounts,
   describeRowCensus,
-  NO_REMEDY_LINE,
+  noRemedyLine,
   OVERALL_SENTENCE,
   overallWord,
   remedyLines,
   SOURCE_JOIN,
   triage,
+  type ActionReportText,
   type ActionSource,
 } from './diagnosticsTriage'
 import {
+  EFFORT_LABEL,
   remedyForClientGap,
   remedyForLiveReason,
   remedyForPrecondition,
@@ -39,10 +57,12 @@ import {
   TOPOLOGY_ENUM_MEMBERS,
   type ClientGapSubject,
   type DeploymentTopology,
+  type RemedyEffort,
 } from './diagnosticRemedies'
 import {
   admitMembers,
   buildCapabilityRows,
+  CAPABILITY_STATUS_KEYS,
   describeDeployment,
   describeDiagnosticsReadFailure,
   describeSyncItems,
@@ -148,9 +168,21 @@ export type DiagnosticsReportInput = {
   sections?: Readonly<Record<SectionId, SectionModel>>
   /** Injected so the report is deterministic under test. */
   generatedAt?: string
+  copy?: DiagnosticUiCopy
+  locale?: string
+  effortLabel?: (effort: RemedyEffort) => string
+  checkTitle?: (id: CheckId) => string
 }
 
-const yesNo = (value: boolean | undefined): string => (value === true ? 'yes' : value === false ? 'no' : 'unknown')
+function yesNo(value: boolean | undefined, copy?: DiagnosticUiCopy): string {
+  if (value === true) {
+    return copy?.('adminDiagValueYes') ?? 'yes'
+  }
+  if (value === false) {
+    return copy?.('adminDiagValueNo') ?? 'no'
+  }
+  return copy?.('adminDiagValueUnknown') ?? 'unknown'
+}
 
 /**
  * `capturedAt` is the ONE free-form string the server sends, and echoing it
@@ -161,23 +193,16 @@ const yesNo = (value: boolean | undefined): string => (value === true ? 'yes' : 
  */
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/
 
-export function describeCaptureInstant(value: string | undefined): string {
+/** Admit the timestamp before displaying it in the pane or export. */
+export function describeCaptureInstant(value: string | undefined, copy?: DiagnosticUiCopy): string {
   if (value === undefined) {
-    return 'not reported'
+    return copy?.('adminDiagValueNotReported') ?? 'not reported'
   }
 
-  return ISO_INSTANT.test(value) ? value : 'reported in an unrecognised format, withheld'
+  return ISO_INSTANT.test(value)
+    ? value
+    : (copy?.('adminDiagValueWithheld') ?? 'reported in an unrecognised format, withheld')
 }
-
-/**
- * Exported so the PANE can print the same capture instant under the same rule.
- *
- * It used to be private, and the header line the pane now carries would have been
- * a second admission rule for the one free-form string the server sends — which
- * is how a screen comes to print something the report refuses. One function, two
- * surfaces.
- */
-const safeTimestamp = describeCaptureInstant
 
 /**
  * Everything a `describeTopology` fact can legitimately say: the members of the
@@ -194,6 +219,27 @@ const TOPOLOGY_FACT_VALUES: readonly string[] = [...TOPOLOGY_ENUM_MEMBERS, 'unkn
  */
 const admitTopologyValue = (value: string): string => {
   return TOPOLOGY_FACT_VALUES.includes(value) ? value : 'withheld (unrecognised)'
+}
+
+function reportTopologyValue(value: string, copy?: DiagnosticUiCopy): string {
+  const admitted = admitTopologyValue(value)
+  if (!copy) {
+    return admitted
+  }
+  switch (admitted) {
+    case 'yes':
+      return copy('adminDiagValueYes')
+    case 'no':
+      return copy('adminDiagValueNo')
+    case 'unknown':
+      return copy('adminDiagValueUnknown')
+    case 'not reported':
+      return copy('adminDiagValueNotReported')
+    case 'withheld (unrecognised)':
+      return copy('adminDiagValueWithheld')
+    default:
+      return admitted
+  }
 }
 
 /**
@@ -248,21 +294,44 @@ const SUMMARY_COLUMNS: readonly Verdict[] = [...VERDICTS].sort(
  * which section to open without opening all of them. Every cell is a section
  * title (a `SafeValue`), a status tag or a count.
  */
-function summaryTable(sections: Readonly<Record<SectionId, SectionModel>>): readonly string[] {
+function summaryTable(
+  sections: Readonly<Record<SectionId, SectionModel>>,
+  copy?: DiagnosticUiCopy,
+  locale?: string,
+): readonly string[] {
+  const numberFormat = new Intl.NumberFormat(locale ?? 'en-US', { useGrouping: Boolean(locale) })
+  const status = (verdict: Verdict) => copy?.(diagnosticVerdictKeys[verdict]) ?? STATUS_TAG[verdict]
   const lines = [
-    `| Section | Status | ${SUMMARY_COLUMNS.map((verdict) => STATUS_TAG[verdict]).join(' | ')} |`,
+    `| ${copy?.('adminDiagExportSection') ?? 'Section'} | ${copy?.('adminDiagExportStatus') ?? 'Status'} | ${SUMMARY_COLUMNS.map(status).join(' | ')} |`,
     `| --- | --- | ${SUMMARY_COLUMNS.map(() => '---:').join(' | ')} |`,
   ]
   for (const id of SECTION_IDS) {
     const model = sections[id]
     lines.push(
-      `| ${SECTION_TITLE[id]} | ${STATUS_TAG[model.worstVerdict]} | ${SUMMARY_COLUMNS.map(
-        (verdict) => model.counts[verdict],
+      `| ${copy ? diagnosticSectionTitle(id, copy) : SECTION_TITLE[id]} | ${status(model.worstVerdict)} | ${SUMMARY_COLUMNS.map(
+        (verdict) => numberFormat.format(model.counts[verdict]),
       ).join(' | ')} |`,
     )
   }
 
   return lines
+}
+
+function reportCheckLine(reading: CheckReading, input: DiagnosticsReportInput): string {
+  const { copy, checkTitle } = input
+  const { definition, outcome } = reading
+  const verdict = outcome ? CHECK_STATE_VERDICT[outcome.state] : 'untested'
+  const status = copy?.(diagnosticVerdictKeys[verdict]) ?? STATUS_TAG[verdict]
+  const title = copy && checkTitle ? checkTitle(definition.id) : definition.title
+  if (!outcome) {
+    return `- [${status}] ${title}: ${copy?.('adminDiagUiReadingUntested') ?? 'not run'}`
+  }
+  const result = copy
+    ? (outcome.reportResult
+        ?.map((part) => (typeof part === 'string' ? diagnosticReadingValue(part, copy) : copy(part.key, part.values)))
+        .join(' ') ?? diagnosticReadingValue(outcome.result, copy))
+    : outcome.result
+  return `- [${status}] ${title}: ${result}`
 }
 
 /**
@@ -364,10 +433,10 @@ type ReportParts = {
 }
 
 function buildParts(input: DiagnosticsReportInput): ReportParts {
-  const { payload, transport, deploymentMarker, checks, loadError, readFailure } = input
+  const { payload, transport, deploymentMarker, checks, loadError, readFailure, copy, locale } = input
   const topology: DeploymentTopology | undefined = payload?.deployment
-  const verdict = describeTransport(transport)
-  const diagnosis = diagnose(payload, transport, readFailure)
+  const verdict = describeTransport(transport, copy)
+  const diagnosis = diagnose(payload, transport, readFailure, copy)
   const syncItems = describeSyncItems(payload)
   const marker = describeDeployment(deploymentMarker)
   const rows = buildCapabilityRows(
@@ -414,25 +483,68 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
     clientGaps,
   })
   const triaged = triage({ ...(input.sections === undefined ? {} : { sections: input.sections }), extra })
-  const overall = overallWord(triaged)
+  const overall = copy?.(diagnosticVerdictKeys[triaged.sectionWorst]) ?? overallWord(triaged)
+  const checksHeading = copy?.('adminDiagUiChecks') ?? 'Checks'
+  const checkSummary = summarizeChecks(checks, copy, locale)
+  const attentionHeading = copy?.('adminDiagUiAttention') ?? 'What needs attention'
+  const sourceLabels = copy
+    ? new Map<string, string>([
+        ...SECTION_IDS.map((id): [string, string] => [SECTION_TITLE[id], diagnosticSectionTitle(id, copy)]),
+        [SOURCE_BOOT_GATE, copy('adminDiagExportBoot')],
+        [SOURCE_DEPLOYMENT, copy('adminDiagExportDeployment')],
+        [SOURCE_CAPABILITIES, copy('adminDiagExportCapabilities')],
+      ])
+    : undefined
+  const actionText: ActionReportText | undefined = copy
+    ? {
+        copy,
+        effort: input.effortLabel ?? ((effort) => EFFORT_LABEL[effort]),
+        sources: (sources) => sources.map((source) => sourceLabels?.get(source) ?? source).join(SOURCE_JOIN),
+        number: new Intl.NumberFormat(locale).format,
+      }
+    : undefined
 
   /* ------------------------------------------------------------------------ */
   /* Header — the facts a reader must not lose when a paste is trimmed        */
   /* ------------------------------------------------------------------------ */
 
+  const buildValues = {
+    revision: marker.unstamped
+      ? marker.revision
+      : admitToken((deploymentMarker as { revision?: unknown } | undefined)?.revision, DEPLOY_REVISION),
+    version:
+      marker.unstamped && (marker.version === 'unstamped' || marker.version === '—')
+        ? marker.version
+        : admitToken((deploymentMarker as { version?: unknown } | undefined)?.version, VERSION_TOKEN),
+    stamped: marker.unstamped ? (copy?.('adminDiagValueNo') ?? 'no') : (copy?.('adminDiagValueYes') ?? 'yes'),
+  }
+  const markerStateKey = marker.revision === 'unstamped' ? 'adminDiagEnvIdentityUnstamped' : 'adminDiagEnvIdentityNone'
+  const displayMarkerValue = (value: string) => {
+    if (!copy) {
+      return value
+    }
+    if (value === 'unstamped' || value === '—') {
+      return copy(markerStateKey)
+    }
+    if (value === WITHHELD || value === NOT_REPORTED) {
+      return copy(value === WITHHELD ? 'adminDiagValueWithheld' : 'adminDiagValueNotReported')
+    }
+    return value
+  }
+  const revision = displayMarkerValue(buildValues.revision)
+  const version = displayMarkerValue(buildValues.version)
   const header: string[] = [
-    '# Standard Red Notes — capability diagnostics',
+    copy ? `# Standard Red Notes — ${copy('adminDiagUiTitle')}` : '# Standard Red Notes — capability diagnostics',
     '',
-    `Generated: ${input.generatedAt ?? new Date().toISOString()}`,
-    `Server captured: ${safeTimestamp(payload?.capturedAt)}`,
+    `${copy?.('adminDiagExportGenerated') ?? 'Generated'}: ${input.generatedAt ?? new Date().toISOString()}`,
+    `${copy?.('adminDiagExportCaptured') ?? 'Server captured'}: ${describeCaptureInstant(payload?.capturedAt, copy)}`,
     // *** BUILD IDENTITY AT THE TOP, AND DELIBERATELY TWICE. *** It is also a row
     // under `## Deployment`, a hundred-odd lines down and behind a collapsed
     // region. "Which commit is live" is the first question anyone reading this
     // asks, and a paste that gets trimmed is trimmed from the bottom.
-    `Build: revision ${marker.unstamped ? marker.revision : admitToken(marker.revision, DEPLOY_REVISION)}, version ${
-      marker.unstamped ? marker.version : admitToken(marker.version, VERSION_TOKEN)
-    }, stamped ${marker.unstamped ? 'no' : 'yes'}`,
-    `Transport in use: ${verdict.label}`,
+    copy?.('adminDiagExportBuild', { ...buildValues, revision, version }) ??
+      `Build: revision ${buildValues.revision}, version ${buildValues.version}, stamped ${buildValues.stamped}`,
+    `${copy?.('adminDiagExportTransport') ?? 'Transport in use'}: ${verdict.label}`,
     '',
   ]
 
@@ -440,48 +552,68 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   /* Verdict — the answer, before any evidence                               */
   /* ------------------------------------------------------------------------ */
 
-  const verdictBlock: string[] = ['## Summary', '']
-  verdictBlock.push(`**${overall}** — ${OVERALL_SENTENCE[triaged.sectionWorst]}`)
+  const verdictBlock: string[] = [`## ${copy?.('adminDiagUiSummaryLabel') ?? 'Summary'}`, '']
+  verdictBlock.push(
+    `**${overall}** — ${copy?.(diagnosticOverallKeys[triaged.sectionWorst]) ?? OVERALL_SENTENCE[triaged.sectionWorst]}`,
+  )
   verdictBlock.push('')
   if (input.sections !== undefined) {
-    verdictBlock.push(...summaryTable(input.sections), '')
+    verdictBlock.push(...summaryTable(input.sections, copy, locale), '')
   }
   // Reuse only built SafeValue rows: the compact export must retain the exact
   // failure and capacity facts needed to distinguish app budgets from disk quota.
   const assistantBlock = input.sections?.browser.blocks.find((block) => block.heading === 'Assistant chat persistence')
   if (assistantBlock) {
     for (const row of assistantBlock.rows) {
-      verdictBlock.push(`- ${row.label}: ${row.value}`)
+      verdictBlock.push(
+        copy ? `- ${diagnosticRowLabel(row, copy)}: ${diagnosticRowValue(row, copy)}` : `- ${row.label}: ${row.value}`,
+      )
     }
   }
-  verdictBlock.push(`- Checks: ${summarizeChecks(checks)}`)
-  verdictBlock.push(`- ${COVERAGE_SENTENCE}`)
-  verdictBlock.push(`- ${DIAGNOSIS_LABEL}: ${diagnosis.headline}`)
+  verdictBlock.push(`- ${checksHeading}: ${checkSummary}`)
+  verdictBlock.push(`- ${copy?.('adminDiagUiCoverage') ?? COVERAGE_SENTENCE}`)
+  verdictBlock.push(`- ${copy?.('adminDiagUiDiagnosis') ?? DIAGNOSIS_LABEL}: ${diagnosis.headline}`)
+  if (triaged.first === undefined) {
+    verdictBlock.push(
+      `- ${copy?.('adminDiagExportFirstNone') ?? 'Do first: nothing. No finding in this pane needs action.'}`,
+    )
+  } else {
+    const sources = actionText?.sources(triaged.first.sources) ?? triaged.first.sources.join(SOURCE_JOIN)
+    verdictBlock.push(
+      `- ${
+        copy?.('adminDiagExportFirst', { code: triaged.first.code, sources, heading: attentionHeading }) ??
+        `Do first: ${triaged.first.code}, reported by ${sources}. It is entry 1 of "What needs attention" below.`
+      }`,
+    )
+  }
+  const count = triaged.actions.length
+  const breakdown = describeFindingCounts(triaged, copy)
   verdictBlock.push(
-    triaged.first === undefined
-      ? '- Do first: nothing. No finding in this pane needs action.'
-      : `- Do first: ${triaged.first.code}, reported by ${triaged.first.sources.join(SOURCE_JOIN)}. It is entry 1 of "What needs attention" below.`,
+    `- ${copy?.('adminDiagExportActionCensus', { count, breakdown }) ?? `Findings needing action: ${count} (${breakdown})`}`,
+    `- ${copy?.('adminDiagExportEvidence') ?? 'Evidence below'}: ${describeRowCensus(triaged, copy)}`,
   )
-  verdictBlock.push(`- Findings needing action: ${triaged.actions.length} (${describeFindingCounts(triaged)})`)
-  verdictBlock.push(`- Evidence below: ${describeRowCensus(triaged)}`)
   // Printed at zero as well. "Every ranked finding carries a fix" is a reading
   // about THIS CLIENT, and an absent line is indistinguishable from a report that
   // never counted — the rule every other count in this document follows.
-  verdictBlock.push(`- Ranked findings this build has no fix for: ${triaged.withoutRemedy}`)
+  verdictBlock.push(
+    `- ${copy?.('adminDiagExportWithoutFix', { count: triaged.withoutRemedy }) ?? `Ranked findings this build has no fix for: ${triaged.withoutRemedy}`}`,
+  )
   if (loadError) {
-    verdictBlock.push(`- Diagnostics endpoint: ${loadError}`)
+    verdictBlock.push(`- ${copy?.('adminDiagExportEndpoint') ?? 'Diagnostics endpoint'}: ${loadError}`)
   }
   // The status-branched meaning, included because the most common use of this
   // report is to hand an unread diagnosis to someone else, and the status is the
   // only fact in it that narrows the cause. Constant copy from this build plus a
   // numeric status, so it carries nothing the public-report rule excludes.
   if (readFailure && !payload) {
-    const failure = describeDiagnosticsReadFailure(readFailure)
-    verdictBlock.push(`- What that means: ${failure.title} — ${failure.detail}`)
+    const failure = describeDiagnosticsReadFailure(readFailure, copy)
+    verdictBlock.push(
+      `- ${copy?.('adminDiagExportMeaning') ?? 'What that means'}: ${failure.title} — ${failure.detail}`,
+    )
   }
   if (!triaged.sectionsSupplied) {
     verdictBlock.push(
-      '- Coverage: the five topic sections were not supplied to this report, so the verdict above is derived from the boot gate and the deployment marker alone. That is a caller defect, not a server that reported nothing.',
+      `- ${copy?.('adminDiagExportIncompleteCoverage') ?? 'Coverage: the five topic sections were not supplied to this report, so the verdict above is derived from the boot gate and the deployment marker alone. That is a caller defect, not a server that reported nothing.'}`,
     )
   }
   verdictBlock.push('')
@@ -490,31 +622,35 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   /* What needs attention                                                    */
   /* ------------------------------------------------------------------------ */
 
-  const actionBlock: string[] = ['## What needs attention', '']
+  const actionBlock: string[] = [`## ${attentionHeading}`, '']
   actionBlock.push(
-    'Worst first, one entry per FACT however many sections observed it. Each entry is a status, where it was seen and ONE thing to do; the steps and the reasoning are folded beneath it. Every sentence is this build’s own copy for the condition — never the server’s.',
+    copy?.('adminDiagExportActionIntro') ??
+      'Worst first, one entry per FACT however many sections observed it. Each entry is a status, where it was seen and ONE thing to do; the steps and the reasoning are folded beneath it. Every sentence is this build’s own copy for the condition — never the server’s.',
   )
   actionBlock.push('')
   if (triaged.actions.length === 0) {
     actionBlock.push(
       triaged.sectionsSupplied
-        ? 'Nothing needs action. No block in any section raised a finding that is broken, degraded, or that the panel could not establish.'
-        : 'Nothing needs action from what this caller supplied — and it supplied no sections, so this is not a clean bill of health. See the Coverage line above.',
+        ? (copy?.('adminDiagUiNoActions') ??
+            'Nothing needs action. No block in any section raised a finding that is broken, degraded, or that the panel could not establish.')
+        : (copy?.('adminDiagExportNoSections') ??
+            'Nothing needs action from what this caller supplied — and it supplied no sections, so this is not a clean bill of health. See the Coverage line above.'),
     )
     actionBlock.push('')
   }
   triaged.actions.forEach((item, index) => {
-    actionBlock.push(...actionLines(item, index + 1))
+    actionBlock.push(...actionLines(item, index + 1, actionText))
   })
   if (triaged.context.length > 0) {
     actionBlock.push(
       ...collapsible(
-        `Context: ${triaged.context.length} finding(s) that are not faults`,
+        copy?.('adminDiagExportContext', { count: triaged.context.length }) ??
+          `Context: ${triaged.context.length} finding(s) that are not faults`,
         triaged.context.flatMap((item) => [
-          `### ${ACTION_SEVERITY_WORD[item.verdict]} — ${item.code}`,
+          `### ${copy?.(diagnosticVerdictKeys[item.verdict]) ?? ACTION_SEVERITY_WORD[item.verdict]} — ${item.code}`,
           '',
-          `- Seen in: ${item.sources.join(SOURCE_JOIN)}`,
-          ...(item.remedy === undefined ? [NO_REMEDY_LINE] : remedyLines(item.remedy)),
+          actionSourceLine(item, actionText),
+          ...(item.remedy === undefined ? [noRemedyLine(actionText)] : remedyLines(item.remedy, actionText)),
           '',
         ]),
       ),
@@ -525,28 +661,7 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   /* How to read this                                                        */
   /* ------------------------------------------------------------------------ */
 
-  const legendBlock: string[] = ['## How to read this', '']
-  legendBlock.push(
-    `- Status, worst first, on every row, finding, section and the headline: ${SUMMARY_COLUMNS.map(
-      (verdict) => `${STATUS_TAG[verdict]} (${VERDICT_MEANING[verdict]})`,
-    ).join(
-      ' · ',
-    )}. ${STATUS_TAG.undetermined} and ${STATUS_TAG.untested} both keep the headline off ${STATUS_TAG.healthy}; ${
-      STATUS_TAG['not-applicable']
-    } and ${STATUS_TAG.informational} never do.`,
-  )
-  legendBlock.push(
-    `- A row with no value says which kind of silence it is: ${ROW_READINGS.filter((reading) => reading !== 'answered')
-      .map((reading) => `"${READING_TAG[reading]}" — ${READING_MEANING[reading]}`)
-      .join(' · ')}. They are different facts and are never merged.`,
-  )
-  legendBlock.push(
-    '- Collapsed regions hold the full detail, unchanged. Nothing is omitted — pasted somewhere that renders no HTML, every line is still here.',
-  )
-  legendBlock.push(
-    '- Configuration PRESENCE only. This report deliberately contains no URL, host, port, token or key — not truncated and not hashed. Every value is a variable NAME, a boolean, a closed status code, a bounded count, a duration or a closed bucket; byte figures are whole megabytes or buckets.',
-  )
-  legendBlock.push('')
+  const legendBlock = reportLegend(copy)
 
   /* ------------------------------------------------------------------------ */
   /* Detail                                                                  */
@@ -555,30 +670,32 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   const detail: string[] = []
 
   const deploymentBody: string[] = []
-  // Admitted by SHAPE, not by the redactor `describeDeployment` applies. That
-  // redactor is a denylist and says itself it cannot catch an unstructured secret:
-  // a marker reading `token-sk-live-...` has no address shape and printed verbatim,
-  // and `v1.2.3-build@<host>` printed with the host removed but the prefix intact.
-  // The marker is served by whatever fronts the bundle, and this report is written
-  // to be pasted in public, so an unrecognised value is refused rather than
-  // repaired. `marker.revision` is already `unstamped` or `—` in those cases,
-  // which the patterns reject, so the sentinels are restored explicitly.
   deploymentBody.push(
-    `- Revision: ${marker.unstamped ? marker.revision : admitToken(marker.revision, DEPLOY_REVISION)}`,
+    `- ${copy?.('adminDiagEnvRevisionLabel') ?? 'Revision'}: ${revision}`,
+    `- ${copy?.('adminDiagExportVersion') ?? 'Version'}: ${version}`,
+    `- ${copy?.('adminDiagExportStamped') ?? 'Stamped'}: ${buildValues.stamped}`,
   )
-  deploymentBody.push(`- Version: ${marker.unstamped ? marker.version : admitToken(marker.version, VERSION_TOKEN)}`)
-  deploymentBody.push(`- Stamped: ${marker.unstamped ? 'no' : 'yes'}`)
   if (marker.note) {
-    deploymentBody.push(`- Note: ${marker.note}`)
+    const noteKey = marker.revision === 'unstamped' ? 'adminDiagExportMarkerUnstamped' : 'adminDiagExportMarkerBlank'
+    deploymentBody.push(`- ${copy?.('adminDiagExportNote') ?? 'Note'}: ${copy?.(noteKey) ?? marker.note}`)
   }
   if (marker.unstamped) {
-    deploymentBody.push('- Fix: ranked as DEPLOYMENT_UNSTAMPED under "What needs attention".')
+    deploymentBody.push(
+      copy
+        ? `- ${copy('adminDiagExportRanked', { code: 'DEPLOYMENT_UNSTAMPED', heading: attentionHeading })}`
+        : '- Fix: ranked as DEPLOYMENT_UNSTAMPED under "What needs attention".',
+    )
   }
   deploymentBody.push('')
+  const deploymentHeading = copy?.('adminDiagExportDeployment') ?? 'Deployment'
+  const deploymentState = copy?.(marker.unstamped ? markerStateKey : 'adminDiagEnvIdentityPublished')
   detail.push(
-    '## Deployment',
+    `## ${deploymentHeading}`,
     '',
-    ...collapsible(`Deployment — ${marker.unstamped ? 'no usable build identity' : 'stamped'}`, deploymentBody),
+    ...collapsible(
+      `${deploymentHeading} — ${deploymentState ?? (marker.unstamped ? 'no usable build identity' : 'stamped')}`,
+      deploymentBody,
+    ),
   )
 
   const topologyFacts = describeTopology(topology)
@@ -594,57 +711,78 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
     // the note. This block is the ONLY consumer of that helper, so admitting here
     // closes it; the five sections re-derive their own values through `safeEnum`
     // and never had the hole.
-    topologyBody.push(`- ${fact.label}: ${admitTopologyValue(fact.value)}${fact.note ? ` — ${fact.note}` : ''}`)
+    const label = (fact.labelKey && copy?.(fact.labelKey)) || fact.label
+    const note = (fact.noteKey && copy?.(fact.noteKey)) || fact.note
+    topologyBody.push(`- ${label}: ${reportTopologyValue(fact.value, copy)}${note ? ` — ${note}` : ''}`)
   }
   topologyBody.push('')
-  detail.push('## Topology', '', ...collapsible(`Topology — ${topologyFacts.length} fact(s)`, topologyBody))
+  const topologyHeading = copy?.('adminDiagExportTopology') ?? 'Topology'
+  detail.push(
+    `## ${topologyHeading}`,
+    '',
+    ...collapsible(
+      copy?.('adminDiagExportTopologyCount', { heading: topologyHeading, count: topologyFacts.length }) ??
+        `Topology — ${topologyFacts.length} fact(s)`,
+      topologyBody,
+    ),
+  )
 
+  const bootHeading = copy?.('adminDiagExportBoot') ?? 'Boot gate'
   const gateBody: string[] = []
-  gateBody.push(`- Recorded: ${yesNo(payload?.gate?.recorded)}`)
-  gateBody.push(`- Sync lane enabled: ${yesNo(payload?.gate?.syncLaneEnabled)}`)
+  gateBody.push(`- ${copy?.('adminDiagSocketBootRecorded') ?? 'Recorded'}: ${yesNo(payload?.gate?.recorded, copy)}`)
+  gateBody.push(
+    `- ${copy?.('adminDiagExportSyncEnabled') ?? 'Sync lane enabled'}: ${yesNo(payload?.gate?.syncLaneEnabled, copy)}`,
+  )
   // Sourced from `syncItems.state`, never from `gate.syncItemsAdvertised`: one
   // source of truth, and the third state has no boolean to read. A server too old
   // to send the verdict reads "could not be determined" here rather than echoing a
   // boolean that build derived from a weaker signal than the handshake's own
   // predicate.
-  gateBody.push(`- SYNC_ITEMS advertised: ${SYNC_ITEMS_STATE_REPORT[syncItems.state]}`)
+  const syncItemsState = copy
+    ? yesNo(syncItems.state === 'NOT_OBSERVED' ? undefined : syncItems.state === 'ADVERTISED', copy)
+    : SYNC_ITEMS_STATE_REPORT[syncItems.state]
+  gateBody.push(`- ${copy?.('adminDiagSyncItemsSocketLabel') ?? 'SYNC_ITEMS advertised'}: ${syncItemsState}`)
   // The cause is a closed enum this build re-validated against its OWN list, so
   // the code printed here is a literal from this file's build and not server text.
   // `- What that means:` follows the read-failure branch above: constant copy from
   // this build, which is what keeps a pasteable report free of server prose.
   if (syncItems.state !== 'ADVERTISED') {
     if (syncItems.cause) {
-      gateBody.push(`- SYNC_ITEMS cause: ${syncItems.cause}`)
+      gateBody.push(`- ${copy?.('adminDiagSyncItemsCauseLabel') ?? 'SYNC_ITEMS cause'}: ${syncItems.cause}`)
     }
-    gateBody.push(`- What that means: ${syncItems.title} — ${syncItems.detail}`)
-    if (syncItems.remedy) {
-      // The server's remedy is a frozen compile-time constant in the contract and
-      // goes through the redactor on the way in regardless — the same treatment
-      // every precondition remedy in this report already gets.
-      gateBody.push(`  - The server reports: ${syncItems.remedy}`)
-    }
+    // The title and detail are selected from this client's catalogue by the admitted cause.
+    gateBody.push(
+      `- ${copy?.('adminDiagExportMeaning') ?? 'What that means'}: ${copy?.(syncItems.ui.title) ?? syncItems.title} — ${copy?.(syncItems.ui.detail) ?? syncItems.detail}`,
+    )
   }
-  gateBody.push(`- Gateway attached: ${yesNo(payload?.gate?.gatewayAttached)}`)
-  gateBody.push(`- Ticket available: ${yesNo(payload?.live?.ticketAvailable)}`)
+  gateBody.push(
+    `- ${copy?.('adminDiagSocketBootAttached') ?? 'Gateway attached'}: ${yesNo(payload?.gate?.gatewayAttached, copy)}`,
+    `- ${copy?.('adminDiagSocketBootTickets') ?? 'Ticket available'}: ${yesNo(payload?.live?.ticketAvailable, copy)}`,
+  )
+  const conditionsLabel = copy?.('adminDiagSocketBootUnmet') ?? 'Unmet conditions'
   if (unmet.named.length === 0 && unmet.unnameable === 0) {
-    gateBody.push('- Unmet conditions: none')
+    gateBody.push(`- ${conditionsLabel}: ${copy?.('adminDiagValueNone') ?? 'none'}`)
   } else {
-    gateBody.push('- Unmet conditions:')
+    gateBody.push(`- ${conditionsLabel}:`)
     for (const code of unmet.named) {
       gateBody.push(`  - ${code}`)
     }
     // Printed at zero as well, exactly as the capability and presence counts are:
     // "every condition the gate named was one this build knows" is a reading, and
     // an absent line is indistinguishable from a report that never asked.
-    gateBody.push(`  - Conditions this build does not recognise: ${unmet.unnameable}`)
-    gateBody.push('  - Every condition above is ranked under "What needs attention", with the fix for THIS topology.')
+    gateBody.push(
+      `  - ${copy?.('adminDiagSocketBootUnknown') ?? 'Conditions this build does not recognise'}: ${actionText?.number(unmet.unnameable) ?? unmet.unnameable}`,
+      `  - ${copy?.('adminDiagExportConditionsRanked', { heading: attentionHeading }) ?? 'Every condition above is ranked under "What needs attention", with the fix for THIS topology.'}`,
+    )
   }
   if (liveReasons.named.length > 0 || liveReasons.unnameable > 0) {
-    gateBody.push('- Live refusal reasons:')
+    gateBody.push(`- ${copy?.('adminDiagSocketRefusalHeading') ?? 'Live refusal reasons'}:`)
     for (const reason of liveReasons.named) {
       gateBody.push(`  - ${reason}`)
     }
-    gateBody.push(`  - Reasons this build does not recognise: ${liveReasons.unnameable}`)
+    gateBody.push(
+      `  - ${copy?.('adminDiagExportRefusalsUnknown') ?? 'Reasons this build does not recognise'}: ${actionText?.number(liveReasons.unnameable) ?? liveReasons.unnameable}`,
+    )
   }
   if (payload?.gate?.files) {
     // The sub-gate's condition is one of four literals this build declares, and it
@@ -653,45 +791,71 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
     // server-chosen string whatever the server sends.
     const filesCondition = payload.gate.files.unmetCondition
     gateBody.push(
-      `- FILES_V1 advertised: ${yesNo(payload.gate.files.advertised)}${
+      `- ${copy?.('adminDiagSocketFilesAdvert') ?? 'FILES_V1 advertised'}: ${yesNo(payload.gate.files.advertised, copy)}${
         filesCondition
-          ? ` (${isKnownFilesUnmetCondition(filesCondition) ? filesCondition : UNRECOGNISED_FILES_CONDITION})`
+          ? ` (${isKnownFilesUnmetCondition(filesCondition) ? filesCondition : (copy?.('adminDiagValueWithheld') ?? UNRECOGNISED_FILES_CONDITION)})`
           : ''
       }`,
     )
   }
   gateBody.push('')
   detail.push(
-    '## Boot gate',
+    `## ${bootHeading}`,
     '',
     ...collapsible(
-      `Boot gate — ${unmet.named.length + unmet.unnameable} unmet condition(s), ${
-        liveReasons.named.length + liveReasons.unnameable
-      } live refusal reason(s)`,
+      copy?.('adminDiagExportBootCounts', {
+        heading: bootHeading,
+        conditions: unmet.named.length + unmet.unnameable,
+        refusals: liveReasons.named.length + liveReasons.unnameable,
+      }) ??
+        `Boot gate — ${unmet.named.length + unmet.unnameable} unmet condition(s), ${
+          liveReasons.named.length + liveReasons.unnameable
+        } live refusal reason(s)`,
       gateBody,
     ),
   )
 
-  const capabilityBody: string[] = []
-  capabilityBody.push('| Operation | Server | Client | Negotiated | Status |')
-  capabilityBody.push('| --- | --- | --- | --- | --- |')
+  const capabilityHeading = copy?.('adminDiagExportCapabilities') ?? 'Capabilities'
+  const capabilityColumns = copy
+    ? [
+        copy('adminDiagExportOperation'),
+        copy('adminDiagExportServer'),
+        copy('adminDiagExportClient'),
+        copy('adminDiagExportNegotiated'),
+        copy('adminDiagExportStatus'),
+      ]
+    : ['Operation', 'Server', 'Client', 'Negotiated', 'Status']
+  const capabilityBody = [`| ${capabilityColumns.join(' | ')} |`, '| --- | --- | --- | --- | --- |']
   for (const row of named) {
     capabilityBody.push(
-      `| ${row.operation} | ${yesNo(row.serverSupported)} | ${yesNo(row.clientImplemented)} | ${yesNo(row.negotiated)} | ${row.status} |`,
+      `| ${row.operation} | ${yesNo(row.serverSupported, copy)} | ${yesNo(row.clientImplemented, copy)} | ${yesNo(row.negotiated, copy)} | ${copy?.(CAPABILITY_STATUS_KEYS[row.status]) ?? row.status} |`,
     )
   }
   capabilityBody.push('')
   // Printed at zero as well: "none that this build cannot name" is a reading, and
   // an absent line would be indistinguishable from a report that never asked.
-  capabilityBody.push(`- Operations this build does not recognise: ${unnameable}`)
+  capabilityBody.push(
+    `- ${copy?.('adminDiagCapabilityUnknownCount') ?? 'Operations this build does not recognise'}: ${actionText?.number(unnameable) ?? unnameable}`,
+  )
   if (clientGaps.length > 0) {
-    capabilityBody.push('- Fix: ranked as CLIENT_GAP under "What needs attention".')
+    capabilityBody.push(
+      copy
+        ? `- ${copy('adminDiagExportRanked', { code: 'CLIENT_GAP', heading: attentionHeading })}`
+        : '- Fix: ranked as CLIENT_GAP under "What needs attention".',
+    )
   }
   capabilityBody.push('')
   detail.push(
-    '## Capabilities',
+    `## ${capabilityHeading}`,
     '',
-    ...collapsible(`Capabilities — ${named.length} named, ${unnameable} unrecognised`, capabilityBody),
+    ...collapsible(
+      copy?.('adminDiagExportCapabilityCount', {
+        heading: capabilityHeading,
+        named: named.length,
+        unknown: unnameable,
+      }) ?? `Capabilities — ${named.length} named, ${unnameable} unrecognised`,
+      capabilityBody,
+    ),
   )
 
   // *** THE ROWS NAME ONLY WHAT THIS BUILD DECLARES. ***
@@ -704,20 +868,23 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   // very block, in a document written to be pasted in public. They are counted
   // instead.
   const presence = buildEnvironmentPresence(topology)
+  const presenceHeading = copy?.('adminDiagExportPresence') ?? 'Configuration presence'
   const presenceBody: string[] = []
   if (!presence.reported) {
-    presenceBody.push('Not reported by this server build.')
+    presenceBody.push(copy?.('adminDiagEnvPresenceEmpty') ?? 'Not reported by this server build.')
     presenceBody.push('')
   }
   let presenceRows = 0
   for (const group of presence.groups) {
-    presenceBody.push(`### ${group.title}`)
+    presenceBody.push(`### ${copy?.(group.headingKey) ?? group.title}`)
     presenceBody.push('')
     for (const row of group.rows) {
       presenceRows += 1
-      presenceBody.push(
-        `- ${row.key}: ${row.present ? 'set' : 'not set'} (${row.relevance})${row.note ? ` — ${row.note}` : ''}`,
-      )
+      const state =
+        copy?.(row.present ? 'adminDiagValueSet' : 'adminDiagValueUnset') ?? (row.present ? 'set' : 'not set')
+      const relevance = copy?.(ENVIRONMENT_RELEVANCE_KEYS[row.relevance]) ?? `(${row.relevance})`
+      const note = row.noteKey ? (copy?.(row.noteKey) ?? row.note) : row.note
+      presenceBody.push(`- ${row.key}: ${state} ${relevance}${note ? ` — ${note}` : ''}`)
     }
     presenceBody.push('')
   }
@@ -726,22 +893,26 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   // report that never asked.
   if (presence.reported) {
     presenceBody.push(
-      `- Variables reported by a newer server that this build does not recognise: ${presence.unrecognised}`,
+      `- ${copy?.('adminDiagEnvUnrecognisedLabel') ?? 'Variables reported by a newer server that this build does not recognise'}: ${actionText?.number(presence.unrecognised) ?? presence.unrecognised}`,
     )
     if (presence.unrecognised > 0) {
       presenceBody.push(
-        '  - Counted and never named. A presence key is chosen by the server, so it is server-controlled text like any value, and this document is written to be pasted in public. The count is the diagnosis: variables this build has no guidance for put the gap on the client, and a client update is what closes it.',
+        `  - ${copy?.('adminDiagEnvUnrecognisedNote') ?? 'Counted and never named. A presence key is chosen by the server, so it is server-controlled text like any value, and this document is written to be pasted in public. The count is the diagnosis: variables this build has no guidance for put the gap on the client, and a client update is what closes it.'}`,
       )
     }
     presenceBody.push('')
   }
   detail.push(
-    '## Configuration presence',
+    `## ${presenceHeading}`,
     '',
     ...collapsible(
       presence.reported
-        ? `Configuration presence — ${presenceRows} variable(s), ${presence.unrecognised} unrecognised`
-        : 'Configuration presence — not reported by this server build',
+        ? (copy?.('adminDiagExportPresenceCount', {
+            heading: presenceHeading,
+            total: presenceRows,
+            unknown: presence.unrecognised,
+          }) ?? `Configuration presence — ${presenceRows} variable(s), ${presence.unrecognised} unrecognised`)
+        : `${presenceHeading} — ${copy?.('adminDiagValueNotReported') ?? 'not reported by this server build'}`,
       presenceBody,
     ),
   )
@@ -751,39 +922,38 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   // place, so "which checks exist, and which were never run" has one answer.
   const checksBody: string[] = []
   if (checks.length === 0) {
-    checksBody.push('No checks were supplied to this report. That is a caller defect, not a run with nothing to test.')
-  }
-  for (const reading of checks) {
     checksBody.push(
-      reading.outcome === undefined
-        ? `- [${STATUS_TAG.untested}] ${reading.definition.title}: not run`
-        : `- [${STATUS_TAG[CHECK_STATE_VERDICT[reading.outcome.state]]}] ${reading.definition.title}: ${
-            reading.outcome.result
-          }`,
+      copy?.('adminDiagExportNoChecks') ??
+        'No checks were supplied to this report. That is a caller defect, not a run with nothing to test.',
     )
   }
+  for (const reading of checks) {
+    checksBody.push(reportCheckLine(reading, input))
+  }
   checksBody.push('')
-  detail.push('## Checks', '', ...collapsible(`Checks — ${summarizeChecks(checks)}`, checksBody))
+  detail.push(`## ${checksHeading}`, '', ...collapsible(`${checksHeading} — ${checkSummary}`, checksBody))
 
   // The five topic sections. Iterated over SECTION_IDS, not over the caller's
   // object, so the order is the pane's order and no section can be skipped.
   if (input.sections === undefined) {
     detail.push(
-      'The five topic sections were not supplied to this report, so WebSocket, Environment & setup, Database & internal comms, Account, space & requirements and Browser are missing from it. That is a caller defect, not a server that reported nothing.',
+      copy?.('adminDiagExportSectionsMissing') ??
+        'The five topic sections were not supplied to this report, so WebSocket, Environment & setup, Database & internal comms, Account, space & requirements and Browser are missing from it. That is a caller defect, not a server that reported nothing.',
     )
     detail.push('')
   } else {
     detail.push(
-      'The five topic sections follow, each with the status it derived from its own rows and findings, and every row tagged with its own. Every value in them is a variable name, a boolean, a closed code, a bounded count, a duration or a closed bucket.',
+      copy?.('adminDiagExportSectionGuide') ??
+        'The five topic sections follow, each with the status it derived from its own rows and findings, and every row tagged with its own. Every value in them is a variable name, a boolean, a closed code, a bounded count, a duration or a closed bucket.',
     )
     detail.push('')
     for (const id of SECTION_IDS) {
       const model = input.sections[id]
       detail.push(
-        ...collapsible(`${SECTION_TITLE[id]} — ${ACTION_SEVERITY_WORD[model.worstVerdict]}`, [
-          ...model.reportLines,
-          '',
-        ]),
+        ...collapsible(
+          `${copy ? diagnosticSectionTitle(id, copy) : SECTION_TITLE[id]} — ${copy?.(diagnosticVerdictKeys[model.worstVerdict]) ?? ACTION_SEVERITY_WORD[model.worstVerdict]}`,
+          [...(copy ? localizedSectionLines(model, copy, input.checkTitle) : model.reportLines), ''],
+        ),
       )
     }
   }
@@ -809,7 +979,7 @@ export function buildDiagnosticsSummary(input: DiagnosticsReportInput): string {
     ...parts.verdictBlock,
     ...parts.actionBlock,
     ...parts.legendBlock,
-    'This is the SUMMARY only. The full report adds the deployment marker, the topology, the boot gate, the capability matrix, configuration presence, the operator checks and all five topic sections, each behind a collapsed region.',
+    input.copy?.('adminDiagExportSummaryOnly') ?? englishExport.adminDiagExportSummaryOnly,
     '',
   ].join('\n')
 }
@@ -820,4 +990,73 @@ export function buildDiagnosticsReport(input: DiagnosticsReportInput): string {
   return [...parts.header, ...parts.verdictBlock, ...parts.actionBlock, ...parts.legendBlock, ...parts.detail].join(
     '\n',
   )
+}
+
+function reportLegend(copy?: DiagnosticUiCopy): string[] {
+  const status = (verdict: Verdict) => copy?.(diagnosticVerdictKeys[verdict]) ?? STATUS_TAG[verdict]
+  const statuses = SUMMARY_COLUMNS.map((verdict) => {
+    const meaning = copy?.(diagnosticVerdictMeaningKeys[verdict]) ?? VERDICT_MEANING[verdict]
+    return `${status(verdict)} (${meaning})`
+  }).join(' · ')
+  const missing = ROW_READINGS.filter((reading) => reading !== 'answered')
+    .map((reading) => {
+      const { label, detail } = diagnosticReadingKeys[reading]
+      return copy ? `${copy(label)} — ${copy(detail)}` : `"${READING_TAG[reading]}" — ${READING_MEANING[reading]}`
+    })
+    .join(' · ')
+  const statusRule = {
+    statuses,
+    unknown: status('undetermined'),
+    untested: status('untested'),
+    healthy: status('healthy'),
+    notApplicable: status('not-applicable'),
+    info: status('informational'),
+  }
+  return [
+    `## ${copy?.('adminDiagUiStatusLegend') ?? 'How to read this'}`,
+    '',
+    `- ${copy?.('adminDiagExportLegendStatuses', statusRule) ?? `Status, worst first, on every row, finding, section and the headline: ${statuses}. ${statusRule.unknown} and ${statusRule.untested} both keep the headline off ${statusRule.healthy}; ${statusRule.notApplicable} and ${statusRule.info} never do.`}`,
+    `- ${copy?.('adminDiagExportLegendMissing', { readings: missing }) ?? `A row with no value says which kind of silence it is: ${missing}. They are different facts and are never merged.`}`,
+    `- ${copy?.('adminDiagExportLegendCollapsed') ?? 'Collapsed regions hold the full detail, unchanged. Nothing is omitted — pasted somewhere that renders no HTML, every line is still here.'}`,
+    `- ${copy?.('adminDiagExportLegendPresence') ?? 'Configuration PRESENCE only. This report deliberately contains no URL, host, port, token or key — not truncated and not hashed. Every value is a variable NAME, a boolean, a closed status code, a bounded count, a duration or a closed bucket; byte figures are whole megabytes or buckets.'}`,
+    '',
+  ]
+}
+
+function localizedSectionLines(
+  model: SectionModel,
+  copy: DiagnosticUiCopy,
+  checkTitle: DiagnosticsReportInput['checkTitle'],
+): string[] {
+  const rows = model.blocks.flatMap((block) => block.rows)
+  const census = readingCensus(rows)
+  const readings = ROW_READINGS.filter((reading) => census[reading] > 0).map((reading) =>
+    diagnosticReadingCount(reading, census[reading], copy),
+  )
+  const lines = [
+    `## ${diagnosticSectionTitle(model.id, copy)}`,
+    '',
+    `- ${copy('adminDiagExportStatus')}: ${copy(diagnosticVerdictKeys[model.worstVerdict])}`,
+    `- ${copy('adminDiagExportRows', { count: rows.length, readings: readings.join(' · ') || copy('adminDiagUiNoRows') })}`,
+    '',
+  ]
+
+  for (const block of model.blocks) {
+    lines.push(`### ${block.ui?.heading ? copy(block.ui.heading) : block.heading}`, '')
+    if (isBlockEmpty(block)) {
+      lines.push(`- ${copy('adminDiagUiEmptyBlock')}`)
+    }
+    for (const row of block.rows) {
+      const label = row.check && checkTitle ? checkTitle(row.check.id) : diagnosticRowLabel(row, copy)
+      lines.push(`- [${copy(diagnosticVerdictKeys[row.verdict])}] ${label}: ${diagnosticRowValue(row, copy)}`)
+    }
+    for (const finding of block.findings) {
+      lines.push(`- ${copy('adminDiagExportFinding')}: ${copy(diagnosticVerdictKeys[finding.verdict])} ${finding.code}`)
+    }
+    lines.push('')
+  }
+  for (const line of model.extraReportLines) {
+    lines.push(typeof line === 'string' ? line : `- ${copy(line.key)}`)
+  }
+  return lines
 }

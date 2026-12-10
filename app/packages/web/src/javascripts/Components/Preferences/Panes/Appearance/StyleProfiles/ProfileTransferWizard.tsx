@@ -350,7 +350,14 @@ const ExportWizardContent: FunctionComponent<{
   const [downloaded, setDownloaded] = useState<SerializedExport | null>(null)
 
   const picked = useMemo(() => selectFromBundle(profiles, selection), [profiles, selection])
-  const serialized = useMemo(() => serializeProfilesForExport(picked), [picked])
+  const serialized = useMemo(
+    () =>
+      serializeProfilesForExport(picked, {
+        profile: t('profileTransferExportProfileFileStem'),
+        bundle: t('profileTransferExportBundleFileStem'),
+      }),
+    [picked, t],
+  )
   const selectedBlockCount = countSelectedBlocks(selection)
   const canExport = picked.length > 0
 

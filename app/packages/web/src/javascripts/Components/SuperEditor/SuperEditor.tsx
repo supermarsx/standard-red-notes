@@ -57,6 +57,7 @@ import { EditorEventSource } from '@/Types/EditorEventSource'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { NoteFromSelectionPlugin } from './Plugins/NoteFromSelectionPlugin'
 import { useCollaborationRoomAccess } from './Collaboration/useCollaborationRoomAccess'
+import { COLLABORATION_WAITING_FOR_SAVER } from './Collaboration/CollaborationAvailability'
 import { CollaborationRoomStatus, CollaborationStatusRegistry } from './Collaboration/CollaborationStatusRegistry'
 import { flushChecklistMutationDurability } from './Checklist/ChecklistMutationBridge'
 import { createChecklistTodoId } from './Lexical/Nodes/ChecklistItemNode'
@@ -562,7 +563,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
         return {
           kind: 'unavailable',
           readonly: true,
-          reason: 'Live collaboration is read-only while the room is waiting for a socket saver.',
+          reason: COLLABORATION_WAITING_FOR_SAVER,
           recovery: 'transient',
         }
       }

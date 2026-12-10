@@ -2,22 +2,33 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { NoteType, type SNNote } from '@standardnotes/snjs'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import Conflicts from './Conflicts'
+import { runAiConflictMerge } from './conflictMerge'
+import { loadConflictAiSettings, saveConflictAiSettings } from './conflictAiSettings'
 import { useConflicts } from './useConflicts'
 
 jest.mock('react-i18next', () => ({
+  ...jest.requireActual('react-i18next'),
   useTranslation: () => ({ t: (key: string) => key }),
   Trans: () => null,
 }))
 jest.mock('./useConflicts', () => ({ ...jest.requireActual('./useConflicts'), useConflicts: jest.fn() }))
 jest.mock('@/Components/RevisionHistoryModal/RevisionDiffView', () => () => null)
-jest.mock('@/Assistant/selectionActions', () => ({ getSelectionAIAvailability: () => ({ available: false }) }))
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Success: 'success', Error: 'error' } }))
+jest.mock('@/Assistant/selectionActions', () => ({
+  getSelectionAIAvailability: jest.fn().mockReturnValue({ available: false }),
+}))
+jest.mock('./conflictMerge', () => ({ runAiConflictMerge: jest.fn() }))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 it('opens a short wording choice in an editable draft and applies only after confirmation', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   const original = {
     uuid: 'original',
     title: 'Plans',
@@ -34,7 +45,12 @@ it('opens a short wording choice in an editable draft and applies only after con
     payload: {},
   } as SNNote
   const pair = { id: copy.uuid, original, conflictedCopy: copy }
-  const saveMerged = jest.fn().mockResolvedValue(undefined)
+  let finishSave!: () => void
+  const saveMerged = jest.fn().mockReturnValue(
+    new Promise<void>((resolve) => {
+      finishSave = resolve
+    }),
+  )
   jest.mocked(useConflicts).mockReturnValue({
     pairs: [pair],
     count: 1,
@@ -61,9 +77,77 @@ it('opens a short wording choice in an editable draft and applies only after con
     await act(async () => button('conflictDraftUseCopy').click())
     await act(async () => button('conflictSaveMerged').click())
     expect(saveMerged).toHaveBeenCalledWith(pair, 'Plans', copy.text)
+    expect(toastStore.get()).toEqual([])
+    await act(() => changeLanguage('fr'))
+    await act(async () => finishSave())
+    expect(toastStore.get()).toEqual([
+      expect.objectContaining({ type: ToastType.Success, message: 'Note fusionnée enregistrée.' }),
+    ])
+    const savedToastId = toastStore.get()[0].id
+    await act(() => changeLanguage('zh-CN'))
+    expect(toastStore.get()).toEqual([
+      expect.objectContaining({ id: savedToastId, type: ToastType.Success, message: '已保存合并后的笔记。' }),
+    ])
   } finally {
     await act(async () => root.unmount())
     host.remove()
+    toastStore.set([])
+    await changeLanguage('en-US')
+  }
+})
+
+it('localizes a rejected AI draft and preserves both versions for a manual merge', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const original = {
+    uuid: 'original',
+    title: 'Plans',
+    text: 'Original paragraph',
+    noteType: NoteType.Plain,
+    payload: {},
+    content: {},
+  } as unknown as SNNote
+  const copy = { ...original, uuid: 'copy', conflictOf: original.uuid, text: 'Different paragraph' } as SNNote
+  const saveMerged = jest.fn()
+  jest.mocked(useConflicts).mockReturnValue({
+    pairs: [{ id: copy.uuid, original, conflictedCopy: copy }],
+    count: 1,
+    clientStrategy: 'ask',
+    saveMerged,
+  } as unknown as ReturnType<typeof useConflicts>)
+  jest.mocked(getSelectionAIAvailability).mockReturnValue({ available: true })
+  jest.mocked(runAiConflictMerge).mockResolvedValueOnce(null)
+  const previousSettings = loadConflictAiSettings()
+  saveConflictAiSettings({ enabled: true, autoApply: false })
+
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  try {
+    await act(() => root.render(<Conflicts application={{ getItemTags: () => [] } as unknown as WebApplication} />))
+    const button = [...host.querySelectorAll('button')].find((item) => item.textContent === 'conflictAiMerge')!
+    await act(async () => button.click())
+    const draft = host.querySelector('textarea')!
+    expect(draft.value).toContain(original.text)
+    expect(draft.value).toContain(copy.text)
+    const toastId = toastStore.get()[0].id
+
+    await act(() => changeLanguage('ko'))
+    expect(host.querySelector('textarea')).toBe(draft)
+    expect(toastStore.get()).toEqual([
+      expect.objectContaining({
+        id: toastId,
+        type: ToastType.Error,
+        message: 'AI 병합 결과를 사용할 수 없습니다. 두 버전을 수동으로 병합하세요.',
+      }),
+    ])
+    expect(saveMerged).not.toHaveBeenCalled()
+  } finally {
+    await act(() => root.unmount())
+    host.remove()
+    toastStore.set([])
+    saveConflictAiSettings(previousSettings)
+    jest.mocked(getSelectionAIAvailability).mockReturnValue({ available: false })
+    await changeLanguage('en-US')
   }
 })
 
@@ -101,6 +185,9 @@ it('opens a conflict group in its own tab and closes Settings', async () => {
     [...host.querySelectorAll('button')].filter((item) => item.textContent === 'conflictOpenInNewTab')
   try {
     await act(async () => root.render(<Conflicts application={application} />))
+    expect(
+      Array.from(host.querySelectorAll('input[type="checkbox"]'), (input) => input.getAttribute('aria-label')),
+    ).toEqual(['conflictAutoResolve', 'conflictAiEnable', 'conflictAiAutoApply'])
     // Only the group whose original survives can be shown as a note conflict tab.
     expect(openButtons()).toHaveLength(1)
 

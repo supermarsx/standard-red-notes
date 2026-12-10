@@ -19,7 +19,7 @@
 
 import { SKAlert } from '@standardnotes/styles/src/Alert/Alert'
 import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
-import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import i18n, { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
@@ -81,6 +81,30 @@ describe('SKAlert inline event handlers', () => {
     expect(document.querySelector('#close-button')).not.toBeNull()
 
     expect(inlineHandlerAttributes(document.body)).toEqual([])
+  })
+
+  it('updates the close label and dialog copy in place and stops updating after dismissal', async () => {
+    initializeI18n()
+    localizeAlertActions()
+    await changeLanguage('en-US')
+    const text = jest.fn(() => i18n.t('settings:survivorSwitchConfirmDelete'))
+    const confirmation = confirmDialog({ title: () => i18n.t('settings:survivorSwitchConfirmDeleteTitle'), text })
+    const close = document.querySelector<HTMLButtonElement>('#close-button')!
+    expect(close.getAttribute('aria-label')).toBe('Close')
+    close.focus()
+
+    await changeLanguage('pt-PT')
+    expect(document.activeElement).toBe(close)
+    expect(close.getAttribute('aria-label')).toBe('Fechar')
+    expect(document.querySelector('[data-alert-title]')?.textContent).toBe('Eliminar partilha por inatividade')
+    expect(document.querySelector('[data-alert-message]')?.textContent).toContain('Eliminar esta partilha')
+    expect(inlineHandlerAttributes(document.body)).toEqual([])
+
+    close.click()
+    await expect(confirmation).resolves.toBe(false)
+    const calls = text.mock.calls.length
+    await changeLanguage('en-US')
+    expect(text).toHaveBeenCalledTimes(calls)
   })
 
   it('closes the dialog when the close button is clicked', () => {

@@ -14,6 +14,7 @@ export class TrustedDeviceHttpMapper implements MapperInterface<TrustedDevice, T
     return {
       uuid: domain.id.toString(),
       label: domain.props.label,
+      ...(domain.props.deviceDetails && { deviceDetails: domain.props.deviceDetails }),
       createdAt: domain.props.createdAt.getTime(),
       lastUsedAt: domain.props.lastUsedAt === null ? null : domain.props.lastUsedAt.getTime(),
       expiresAt: domain.props.expiresAt.getTime(),

@@ -68,6 +68,7 @@ export const RemoteBridgeInvokeChannel = {
   GetHomeServerUrl: 'remote-bridge:get-home-server-url',
   GetHomeServerLastErrorMessage: 'remote-bridge:get-home-server-last-error-message',
   SetSpellCheckerLanguages: 'remote-bridge:set-spellchecker-languages',
+  SetInterfaceLanguage: 'remote-bridge:set-interface-language',
 } as const
 
 /**

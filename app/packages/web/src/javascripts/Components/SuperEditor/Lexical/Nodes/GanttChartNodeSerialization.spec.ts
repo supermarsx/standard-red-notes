@@ -13,6 +13,7 @@ import { createHeadlessEditor } from '@lexical/headless'
 import { $createParagraphNode, $getRoot } from 'lexical'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { GanttChartBlock } from '../../Plugins/Blocks/GanttChart'
+import { $generatePlainTextFromRoot } from '../Utils/PlainTextExport'
 
 import {
   $createGanttChartNode,
@@ -82,7 +83,7 @@ describe('GanttChartNode serialization round-trip', () => {
     // block (with starter tasks) rather than throwing.
     const legacy = { type: 'gantt-chart', version: 1 } as unknown as SerializedGanttChartNode
     const json = inEditor(() => GanttChartNode.importJSON(legacy).exportJSON())
-    expect(typeof json.data.title).toBe('string')
+    expect(json.data.title).toBeNull()
     expect(json.data.tasks.length).toBeGreaterThan(0)
   })
 
@@ -101,7 +102,7 @@ describe('GanttChartNode serialization round-trip', () => {
   })
 })
 
-it('inserts a localized sample only when explicitly adding a Gantt block', async () => {
+it('uses localized sample tasks for insertion and recovery, while retaining saved task names', async () => {
   initializeI18n()
   await changeLanguage('pt-PT')
   try {
@@ -112,7 +113,7 @@ it('inserts a localized sample only when explicitly adding a Gantt block', async
     const inserted = inEditor(() => $getRoot().getChildren().find($isGanttChartNode)?.exportJSON())
     expect(inserted?.data).toEqual({
       version: 1,
-      title: 'Plano do projeto',
+      title: null,
       tasks: [
         { name: 'Investigação', section: 'Fase 1', start: '2024-01-01', duration: '5d' },
         { name: 'Conceção', section: 'Fase 1', start: '', duration: '4d' },
@@ -120,9 +121,35 @@ it('inserts a localized sample only when explicitly adding a Gantt block', async
         { name: 'Lançamento', section: 'Fase 2', start: '', duration: '2d' },
       ],
     })
-    expect(normalize(undefined).title).toBe('Project plan')
+    const exportText = () => editor.getEditorState().read($generatePlainTextFromRoot)
+    expect(exportText()).toContain('title Plano do projeto')
+    const recovered = inEditor(() =>
+      GanttChartNode.importJSON({ type: 'gantt-chart', version: 1 } as SerializedGanttChartNode).exportJSON(),
+    )
+    expect(recovered.data).toEqual(inserted?.data)
     await changeLanguage('en-US')
+    expect(exportText()).toContain('title Project plan')
     expect(inEditor(() => GanttChartNode.importJSON(inserted!).exportJSON())).toEqual(inserted)
+    expect(inEditor(() => GanttChartNode.importJSON(recovered).exportJSON())).toEqual(recovered)
+  } finally {
+    await changeLanguage('en-US')
+  }
+})
+
+it('exports missing titles and unnamed tasks in the active language on older charts', async () => {
+  initializeI18n()
+  await changeLanguage('pt-PT')
+  try {
+    const legacy = { type: 'gantt-chart', version: 1, data: { tasks: [{ ...sampleData.tasks[0], name: '' }] } }
+    inEditor(() =>
+      $getRoot()
+        .clear()
+        .append(GanttChartNode.importJSON(legacy as SerializedGanttChartNode)),
+    )
+    const exported = editor.getEditorState().read($generatePlainTextFromRoot)
+    expect(exported).toContain('title Plano do projeto')
+    expect(exported).toContain('Tarefa 1 :t0, 2024-01-01, 5d')
+    expect(editor.getEditorState().toJSON().root.children[0]).toMatchObject({ data: { title: null } })
   } finally {
     await changeLanguage('en-US')
   }
@@ -131,7 +158,7 @@ it('inserts a localized sample only when explicitly adding a Gantt block', async
 describe('normalize', () => {
   it('returns defaults for null/undefined', () => {
     expect(normalize(null).tasks.length).toBeGreaterThan(0)
-    expect(typeof normalize(undefined).title).toBe('string')
+    expect(normalize(undefined).title).toBeNull()
   })
 
   it('coerces non-array tasks to an empty array', () => {

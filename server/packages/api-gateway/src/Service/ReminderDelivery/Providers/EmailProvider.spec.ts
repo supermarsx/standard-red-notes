@@ -203,10 +203,13 @@ describe('EmailProvider', () => {
       allowInsecure: true,
     })
 
-    const result = await provider.send('user@example.com', '.hidden\n.. already stuffed')
+    const result = await provider.send('user@example.com', '.hidden\n.. already stuffed', {
+      deliveryId: 'published-reminder',
+      locale: 'fr',
+    })
 
     expect(result).toEqual({ ok: true })
-    expect(smtp.received).toEqual(expect.arrayContaining(['..hidden', '... already stuffed']))
+    expect(smtp.received).toEqual(expect.arrayContaining(['Subject: Rappel', '..hidden', '... already stuffed']))
     expect(smtp.received.filter((line) => line === '.')).toHaveLength(1)
   })
 

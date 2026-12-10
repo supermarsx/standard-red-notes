@@ -15,6 +15,7 @@ import {
   type StructuredNoteEditorIdentifier,
 } from '@/Constants/StructuredNoteEditors'
 import englishPickerCopy from '@/Internationalization/Resources/en/noteTypePickerDetails'
+import i18n from '@/Internationalization/i18n'
 
 type PickerKey = keyof typeof englishPickerCopy
 type PickerValues = Record<string, string>
@@ -106,18 +107,19 @@ const noteTypeFilterLabels: Record<NoteType, PickerKey> = {
 export const getNoteTypeFilterLabel = (noteType: NoteType, copy: NoteTypePickerCopy) =>
   copy(noteTypeFilterLabels[noteType])
 
+const pickerOptions = (key: PickerKey, values?: PickerValues) => ({
+  ...values,
+  defaultValue: englishPickerCopy[key].replace(
+    /\{\{(\w+)\}\}/g,
+    (original, name: string) => values?.[name] ?? original,
+  ),
+})
+
+export const readNoteTypePickerCopy: NoteTypePickerCopy = (key, values) =>
+  i18n.t(`notes:${key}`, pickerOptions(key, values))
+
 export const useNoteTypePickerCopy = () => {
   const { t } = useTranslation(['notes', 'common'])
-  const copy = useCallback<NoteTypePickerCopy>(
-    (key, values) =>
-      t(key, {
-        ...values,
-        defaultValue: englishPickerCopy[key].replace(
-          /\{\{(\w+)\}\}/g,
-          (original, name: string) => values?.[name] ?? original,
-        ),
-      }),
-    [t],
-  )
+  const copy = useCallback<NoteTypePickerCopy>((key, values) => t(key, pickerOptions(key, values)), [t])
   return { t, copy }
 }

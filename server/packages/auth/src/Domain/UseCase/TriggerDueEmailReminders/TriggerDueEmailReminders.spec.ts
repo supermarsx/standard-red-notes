@@ -107,6 +107,10 @@ describe('TriggerDueEmailReminders', () => {
   })
 
   it('should email a due reminder and mark it sent', async () => {
+    const original = buildReminder('11111111-1111-1111-1111-111111111111')
+    const dueAt = Date.parse('2026-06-25T09:30:00.000Z')
+    const reminder = EmailReminder.create({ ...original.props, dueAt }, original.id).getValue()
+    ;(emailReminderRepository.findDueUnsent as jest.Mock).mockResolvedValue([reminder])
     const result = await createUseCase().execute({})
 
     expect(result.isFailed()).toBe(false)
@@ -116,6 +120,9 @@ describe('TriggerDueEmailReminders', () => {
     // Subject is "Reminder: <message>".
     const subject = (emailSender.sendEmail as jest.Mock).mock.calls[0][1] as string
     expect(subject).toBe('Reminder: Call the dentist')
+    expect((emailSender.sendEmail as jest.Mock).mock.calls[0][2]).toContain(
+      'This reminder was due Jun 25, 2026, 9:30:00 AM UTC.',
+    )
 
     // Sent to the account email.
     const to = (emailSender.sendEmail as jest.Mock).mock.calls[0][0] as string
@@ -130,6 +137,20 @@ describe('TriggerDueEmailReminders', () => {
     expect(emailReminderRepository.remove).not.toHaveBeenCalled()
     const saved = (emailReminderRepository.save as jest.Mock).mock.calls[0][0] as EmailReminder
     expect(saved.props.sent).toBe(true)
+  })
+
+  it('uses the saved language for the subject, UTC date and instructions', async () => {
+    const original = buildReminder('11111111-1111-1111-1111-111111111111', 'Appeler\r\nle dentiste $&')
+    const localized = EmailReminder.create({ ...original.props, locale: 'fr' }, original.id).getValue()
+    ;(emailReminderRepository.findDueUnsent as jest.Mock).mockResolvedValue([localized])
+
+    expect((await createUseCase().execute({})).getValue()).toBe(1)
+    expect(emailSender.sendEmail).toHaveBeenCalledWith(
+      'user@example.com',
+      'Rappel : Appeler le dentiste $&',
+      expect.stringMatching(/^Appeler\r\nle dentiste \$&\n\nCe rappel était prévu le .+\n\nVous recevez ce message/),
+      expect.objectContaining({ deliverySource: 'reminder' }),
+    )
   })
 
   it('should NOT send when the user has not opted in', async () => {

@@ -11,6 +11,7 @@ import { ChallengePrompt } from '../Challenge/Prompt/ChallengePrompt'
 import { ChallengeReason } from '../Challenge/Types/ChallengeReason'
 import { ChallengeValidation } from '../Challenge/Types/ChallengeValidation'
 import { EncryptionProviderInterface } from './EncryptionProviderInterface'
+import { ChallengeStrings } from '../Strings/Messages'
 
 export async function DecryptItemsKeyWithUserFallback(
   itemsKey: EncryptedPayloadInterface,
@@ -61,8 +62,11 @@ export async function DecryptItemsKeyByPromptingUser(
     [new ChallengePrompt(ChallengeValidation.None, undefined, undefined, true)],
     ChallengeReason.Custom,
     true,
-    KeyRecoveryStrings.KeyRecoveryLoginFlowPrompt(keyParams),
+    keyParams.origination
+      ? KeyRecoveryStrings.KeyRecoveryLoginFlowPrompt(keyParams)
+      : ChallengeStrings.EnterAccountPassword,
     KeyRecoveryStrings.KeyRecoveryPasswordRequired,
+    { origination: keyParams.origination, createdAt: keyParams.createdDate },
   )
 
   const response = await challengor.promptForChallengeResponse(challenge)

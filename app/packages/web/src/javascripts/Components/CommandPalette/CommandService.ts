@@ -1,5 +1,6 @@
 import { GenerateUuid, IconType } from '@standardnotes/snjs'
 import { KeyboardCommand, KeyboardService, KeyboardShortcutCategory } from '@standardnotes/ui-services'
+import i18n from 'i18next'
 import mergeRegister from '../../Hooks/mergeRegister'
 
 type CommandInfo = {
@@ -44,7 +45,15 @@ export class CommandService {
     descriptionKey?: string,
   ) {
     return mergeRegister(
-      this.add(id.description ?? this.generateUuid.execute().getValue(), description, handler, icon, id),
+      this.add(
+        id.description ?? this.generateUuid.execute().getValue(),
+        descriptionKey
+          ? () => (i18n.isInitialized ? i18n.t(descriptionKey, { defaultValue: description }) : description)
+          : description,
+        handler,
+        icon,
+        id,
+      ),
       this.keyboardService.addCommandHandler({
         command: id,
         category,

@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import type { HomeServerEnvironmentConfiguration } from '@standardnotes/snjs'
+import type { HomeServerEnvironmentConfiguration, HomeServerStatus } from '@standardnotes/snjs'
 import HomeServer from './HomeServer'
 import EnvironmentConfiguration from './Settings/EnvironmentConfiguration'
 
@@ -10,7 +10,7 @@ const mockUrl = 'http://127.0.0.1:3127/'
 const mockEmail = 'user+server@example.com'
 
 const mockService = {
-  getHomeServerStatus: jest.fn(async () => ({ status: 'on', url: mockUrl })),
+  getHomeServerStatus: jest.fn(async (): Promise<HomeServerStatus> => ({ status: 'on', url: mockUrl })),
   getHomeServerConfiguration: jest.fn(async () => undefined),
   getHomeServerDataLocation: jest.fn(async () => 'D:\\Notes\\Home Server'),
   getHomeServerUrl: jest.fn(async () => mockUrl),
@@ -36,6 +36,11 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  mockService.getHomeServerStatus.mockImplementation(async () => ({ status: 'on', url: mockUrl }))
+  mockService.getHomeServerDataLocation.mockImplementation(async () => 'D:\\Notes\\Home Server')
+  mockService.getHomeServerUrl.mockImplementation(async () => mockUrl)
+  mockService.isHomeServerEnabled.mockImplementation(async () => true)
+  mockApplication.isUsingHomeServer.mockImplementation(async () => false)
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -48,12 +53,6 @@ afterEach(async () => {
 })
 
 it('relabels connection and setup information without requesting server state again', async () => {
-  mockService.getHomeServerStatus.mockImplementation(async () => ({ status: 'on', url: mockUrl }))
-  mockService.getHomeServerDataLocation.mockImplementation(async () => 'D:\\Notes\\Home Server')
-  mockService.getHomeServerUrl.mockImplementation(async () => mockUrl)
-  mockService.isHomeServerEnabled.mockImplementation(async () => true)
-  mockApplication.isUsingHomeServer.mockImplementation(async () => false)
-
   await act(async () => root.render(<HomeServer />))
   const serviceRequests = mockService.getHomeServerStatus.mock.calls.length
   const accountRequests = mockApplication.isUsingHomeServer.mock.calls.length
@@ -73,6 +72,50 @@ it('relabels connection and setup information without requesting server state ag
   expect(container.querySelector('a[href="https://tailscale.com/"]')?.textContent).toBe('Tailscale.com')
   expect(mockService.getHomeServerStatus).toHaveBeenCalledTimes(serviceRequests)
   expect(mockApplication.isUsingHomeServer).toHaveBeenCalledTimes(accountRequests)
+})
+
+it.each([
+  ['Home server data location is not set.', 'Le dossier des données du serveur domestique n’est pas défini.'],
+  ['No location selected', 'Aucun dossier sélectionné'],
+])('updates the displayed home server error %s in place', async (message, french) => {
+  mockService.getHomeServerStatus.mockImplementationOnce(async () => ({ status: 'off', errorMessage: message }))
+
+  await act(async () => root.render(<HomeServer />))
+  const status = Array.from(container.querySelectorAll('[role="status"]')).find((element) =>
+    element.textContent?.includes(message),
+  )
+  expect(status).toBeDefined()
+  const serviceRequests = mockService.getHomeServerStatus.mock.calls.length
+
+  await act(() => changeLanguage('fr'))
+  expect(status?.textContent).toContain(french)
+  expect(mockService.getHomeServerStatus).toHaveBeenCalledTimes(serviceRequests)
+})
+
+it('keeps startup diagnostics available under a localized disclosure', async () => {
+  const diagnostic = 'EACCES: D:\\Notes\\Home Server'
+  mockService.getHomeServerStatus.mockImplementationOnce(async () => ({ status: 'off', errorMessage: diagnostic }))
+
+  await act(async () => root.render(<HomeServer />))
+  const status = Array.from(container.querySelectorAll('[role="status"]')).find((element) =>
+    element.textContent?.includes('Home server error'),
+  )
+  const summary = Array.from(container.querySelectorAll('summary')).find(
+    (element) => element.textContent === 'Technical details',
+  )
+  const details = summary?.closest('details')
+  expect(status).toBeDefined()
+  expect(status?.textContent).not.toContain(diagnostic)
+  expect(details?.open).toBe(false)
+  details!.open = true
+  const serviceRequests = mockService.getHomeServerStatus.mock.calls.length
+
+  await act(() => changeLanguage('pt-PT'))
+  expect(status?.textContent).toContain('Erro do servidor doméstico')
+  expect(summary?.textContent).toBe('Detalhes técnicos')
+  expect(details?.open).toBe(true)
+  expect(details?.querySelector('bdi')?.textContent).toBe(diagnostic)
+  expect(mockService.getHomeServerStatus).toHaveBeenCalledTimes(serviceRequests)
 })
 
 it('preserves an in-progress environment change and submits the draft on the original save path', async () => {

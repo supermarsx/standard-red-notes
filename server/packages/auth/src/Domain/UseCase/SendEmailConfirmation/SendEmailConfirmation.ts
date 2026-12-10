@@ -9,11 +9,14 @@ import {
   hashEmailConfirmationToken,
 } from '../../EmailConfirmation/hashEmailConfirmationToken'
 import { EmailSenderInterface } from '../../Email/EmailSenderInterface'
+import { confirmationEmail } from '../../Email/ConfirmationEmailCopy'
+import { getEmailLocale } from '../../Email/GetEmailLocale'
 import { createEmailDeliveryId } from '../../Email/EmailDeliveryId'
-import { buildConfirmationUrl, renderConfirmationEmailBody } from '../../Registration/RegistrationConfig'
+import { buildConfirmationUrl } from '../../Registration/RegistrationConfig'
 
 import { SendEmailConfirmationDTO } from './SendEmailConfirmationDTO'
 import { safeErrorLogMetadata } from '../../Logging/SafeLog'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 /**
  * Standard Red Notes: issues a single-use, expiring email-confirmation token for
@@ -32,6 +35,7 @@ export class SendEmailConfirmation implements UseCaseInterface<boolean> {
     private tokenRepository: EmailConfirmationTokenRepositoryInterface,
     private emailSender: EmailSenderInterface,
     private logger: Logger,
+    private getSetting: GetSetting,
   ) {}
 
   /**
@@ -56,6 +60,7 @@ export class SendEmailConfirmation implements UseCaseInterface<boolean> {
     }
 
     try {
+      const locale = (await getEmailLocale(this.getSetting, dto.userUuid)) ?? dto.locale
       const rawToken = generateRawEmailConfirmationToken()
       const hashedToken = hashEmailConfirmationToken(rawToken)
       const now = new Date()
@@ -99,8 +104,12 @@ export class SendEmailConfirmation implements UseCaseInterface<boolean> {
       }
 
       const url = buildConfirmationUrl(dto.registrationConfig.emailConfirmationBaseUrl, rawToken)
-      const body = renderConfirmationEmailBody(dto.registrationConfig.emailConfirmationBody, url)
-      const subject = dto.registrationConfig.emailConfirmationSubject
+      const { subject, body } = confirmationEmail(
+        dto.registrationConfig,
+        url,
+        SendEmailConfirmation.EXPIRATION_HOURS,
+        locale,
+      )
 
       const emailed = await this.emailSender.sendEmail(dto.email, subject, body, {
         deliverySource: 'account',

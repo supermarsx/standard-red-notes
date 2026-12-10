@@ -97,22 +97,27 @@ export const useDiaryScheduler = (application: WebApplication): void => {
       firedForDateThisSession = todayKey
       setLastPromptedDateKey(todayKey)
 
-      showNotification(i18n.t('settings:diaryPromptTitle'), {
-        body: i18n.t('settings:diaryPromptBody'),
-        tag: `diary-${todayKey}`,
-        toastType: ToastType.Regular,
-        onClick: () => {
-          openOrCreateDiaryEntry(application).catch(console.error)
-        },
-        toastActions: [
-          {
-            label: i18n.t('settings:diaryPromptAction'),
-            handler: () => {
-              openOrCreateDiaryEntry(application).catch(console.error)
+      showNotification(
+        () => ({
+          title: i18n.t('settings:diaryPromptTitle'),
+          body: i18n.t('settings:diaryPromptBody'),
+          toastActions: [
+            {
+              label: i18n.t('settings:diaryPromptAction'),
+              handler: () => {
+                openOrCreateDiaryEntry(application).catch(console.error)
+              },
             },
+          ],
+        }),
+        {
+          tag: `diary-${todayKey}`,
+          toastType: ToastType.Regular,
+          onClick: () => {
+            openOrCreateDiaryEntry(application).catch(console.error)
           },
-        ],
-      })
+        },
+      )
     }
 
     // Run shortly after mount so an already-due prompt surfaces promptly, then on

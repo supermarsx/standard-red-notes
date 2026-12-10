@@ -44,8 +44,10 @@ describe('oneNotePageToImported', () => {
   })
 
   it('falls back to the file name when no title or heading is present', () => {
-    const imported = oneNotePageToImported('<html><body><p>x</p></body></html>', 'My Page.html')
+    const body = '<html><body><p>x</p></body></html>'
+    const imported = oneNotePageToImported(body, 'My Page.html', undefined, 'Sem título')
     expect(imported.title).toBe('My Page')
+    expect(oneNotePageToImported(body, '.html', undefined, 'Sem título').title).toBe('Sem título')
   })
 
   it('treats .md input as Markdown and uses the heading as the title', () => {

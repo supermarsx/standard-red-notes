@@ -5,7 +5,7 @@ import type { WebApplication } from '@/Application/WebApplication'
 import type { SNNote } from '@standardnotes/snjs'
 import NoteAccessModal from './NoteAccessModal'
 
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 beforeAll(() => initializeI18n().changeLanguage('en'))
 
@@ -82,6 +82,12 @@ it('moves only the selected note before offering write invitations and reuses th
     expect(element.querySelector('[data-members]')).not.toBeNull()
     expect(element.querySelector('[data-pending-invites]')).not.toBeNull()
     expect(element.textContent).toContain('O acesso é definido pelo cofre partilhado Draft')
+    await act(async () => changeLanguage('de'))
+    expect(element.textContent).toContain(
+      'Der freigegebene Tresor Draft legt die Zugriffsrechte für seinen Inhalt fest.',
+    )
+    expect(element.querySelector('strong')?.textContent).toBe('Draft')
+    expect(getButton(element, 'Personen einladen')).toBeDefined()
     await act(async () => {
       await initializeI18n().changeLanguage('en')
     })

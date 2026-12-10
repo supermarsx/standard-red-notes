@@ -1,6 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
 import {
-  ButtonType,
   Challenge,
   ChallengePrompt,
   ChallengeReason,
@@ -9,6 +8,7 @@ import {
   removeFromArray,
   SessionStrings,
 } from '@standardnotes/snjs'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { ProtectedIllustration } from '@standardnotes/icons'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +25,7 @@ import Modal from '../Modal/Modal'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { useAutoElementRect } from '@/Hooks/useElementRect'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
-import { challengeMessageKey, namedVaultChallengeHeading } from './challengeMessageKey'
+import { challengeMessageKey, keyRecoveryChallengeHeading, namedVaultChallengeHeading } from './challengeMessageKey'
 
 type Props = {
   application: WebApplication
@@ -51,7 +51,7 @@ const validateValues = (values: ChallengeModalValues, prompts: ChallengePrompt[]
 }
 
 const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplicationGroup, challenge, onDismiss }) => {
-  const { t } = useTranslation(['auth', 'common', 'account', 'sharing'])
+  const { t, i18n } = useTranslation(['auth', 'common', 'account', 'sharing'])
   const promptsContainerRef = useRef<HTMLFormElement>(null)
 
   const [values, setValues] = useState<ChallengeModalValues>(() => {
@@ -240,13 +240,15 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
   const headingKey = challengeMessageKey(challenge.heading)
   const vaultHeading = namedVaultChallengeHeading(challenge)
   const approvedMfaHeading = `${SessionStrings.MfaPushApprovedButCodeStillRequired} ${SessionStrings.EnterMfa}`
-  const heading = vaultHeading
-    ? t(vaultHeading.key, { name: `\u2068${vaultHeading.name}\u2069` })
-    : challenge.heading === approvedMfaHeading
-      ? `${t('challengeMfaApproved')} ${t('challengeEnterMfa')}`
-      : headingKey
-        ? t(headingKey)
-        : challenge.heading
+  const heading =
+    keyRecoveryChallengeHeading(challenge.keyRecoveryPrompt, t, i18n.resolvedLanguage ?? i18n.language) ??
+    (vaultHeading
+      ? t(vaultHeading.key, { name: `\u2068${vaultHeading.name}\u2069` })
+      : challenge.heading === approvedMfaHeading
+        ? `${t('challengeMfaApproved')} ${t('challengeEnterMfa')}`
+        : headingKey
+          ? t(headingKey)
+          : challenge.heading)
   const subheadingKey = challengeMessageKey(challenge.subheading)
   const sessionEmail =
     challenge.heading === SessionStrings.EnterEmailAndPassword ? application.sessions.getUser()?.email : undefined
@@ -342,8 +344,12 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
             <Button
               className="flex min-w-76 items-center justify-center"
               onClick={() => {
-                application.alerts
-                  .confirm(t('challengeForgotHelp'), t('challengeForgot'), t('challengeDeleteData'), ButtonType.Danger)
+                confirmDialog({
+                  text: () => i18n.t('auth:challengeForgotHelp'),
+                  title: () => i18n.t('auth:challengeForgot'),
+                  confirmButtonText: () => i18n.t('auth:challengeDeleteData'),
+                  confirmButtonStyle: 'danger',
+                })
                   .then((shouldDeleteLocalData) => {
                     if (shouldDeleteLocalData) {
                       application.user.signOut().catch(console.error)

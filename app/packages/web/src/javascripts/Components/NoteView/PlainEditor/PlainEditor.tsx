@@ -54,7 +54,7 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
     const { t } = useTranslation(['editor', 'common'])
     const [editorText, setEditorText] = useState<string | undefined>()
     const [showPreview, setShowPreview] = useState(false)
-    const [pasteNotice, setPasteNotice] = useState('')
+    const [pasteNotice, setPasteNotice] = useState<{ lines: number; characters: number }>()
     const pasteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     useEffect(
       () => () => {
@@ -435,10 +435,8 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
               if (pasteTimer.current) {
                 clearTimeout(pasteTimer.current)
               }
-              setPasteNotice(
-                `Pasted ${lines.toLocaleString()} ${lines === 1 ? 'line' : 'lines'} · ${pasted.length.toLocaleString()} characters`,
-              )
-              pasteTimer.current = setTimeout(() => setPasteNotice(''), 2400)
+              setPasteNotice({ lines, characters: pasted.length })
+              pasteTimer.current = setTimeout(() => setPasteNotice(undefined), 2400)
             }}
             onKeyDown={onTextAreaKeyDown}
             onFocus={onContentFocus}
@@ -462,7 +460,7 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
             role="status"
             className="border-border bg-default text-text pointer-events-none absolute right-4 bottom-4 rounded border px-2 py-1 text-xs shadow-sm"
           >
-            {pasteNotice}
+            {t('plainEditorPasteNotice', pasteNotice)}
           </span>
         )}
       </div>

@@ -126,8 +126,18 @@
       "entitlements": "./build/entitlements.mac.inherit.plist",
       "entitlementsInherit": "./build/entitlements.mac.inherit.plist",
       "extendInfo": {
-        "NSCameraUsageDescription": "Standard Red Notes requires access to your camera to enable the Moments feature."
+        "NSCameraUsageDescription": "Standard Red Notes uses your camera to take photos and record videos, including automatic photos when Moments is enabled.",
+        "NSMicrophoneUsageDescription": "Standard Red Notes uses your microphone to record audio notes and capture sound in videos."
       },
+      "extraResources": [
+        {
+          "from": "build/mac-localizations",
+          "to": ".",
+          "filter": [
+            "*.lproj/InfoPlist.strings"
+          ]
+        }
+      ],
       "asarUnpack": [
         "node_modules/keytar",
         "node_modules/@standardnotes/home-server"
@@ -155,7 +165,22 @@
       "executableName": "standard-red-notes",
       "desktop": {
         "entry": {
-          "StartupWMClass": "standard red notes"
+          "StartupWMClass": "standard red notes",
+          "Comment[ar]": "تطبيق ملاحظات مشفّر من طرف إلى طرف، صُمّم للاستضافة الذاتية.",
+          "Comment[de]": "Ende-zu-Ende-verschlüsselte Notiz-App für den selbst gehosteten Betrieb.",
+          "Comment[es]": "Aplicación de notas con cifrado de extremo a extremo, diseñada para el alojamiento propio.",
+          "Comment[fr]": "Application de prise de notes chiffrée de bout en bout, conçue pour l’auto-hébergement.",
+          "Comment[it]": "App per appunti con crittografia end-to-end, pensata per l’hosting autonomo.",
+          "Comment[ja]": "セルフホスティングを重視した、エンドツーエンド暗号化対応のノートアプリ。",
+          "Comment[ko]": "자체 호스팅을 위해 설계된 종단 간 암호화 메모 앱입니다.",
+          "Comment[nl]": "Notitie-app met end-to-endversleuteling, ontworpen voor zelfhosting.",
+          "Comment[pl]": "Aplikacja do notatek z szyfrowaniem end-to-end, przeznaczona do samodzielnego hostowania.",
+          "Comment[pt]": "Aplicação de notas com cifragem de ponta a ponta, concebida para alojamento próprio.",
+          "Comment[pt_BR]": "Aplicativo de notas com criptografia de ponta a ponta, projetado para hospedagem própria.",
+          "Comment[ru]": "Приложение для заметок со сквозным шифрованием, рассчитанное на размещение на собственном сервере.",
+          "Comment[tr]": "Kendi sunucunuzda barındırmak için tasarlanmış, uçtan uca şifreli not uygulaması.",
+          "Comment[uk]": "Застосунок для нотаток із наскрізним шифруванням, розроблений для розміщення на власному сервері.",
+          "Comment[zh_CN]": "专为自托管设计的端到端加密笔记应用。"
         }
       },
       "target": [

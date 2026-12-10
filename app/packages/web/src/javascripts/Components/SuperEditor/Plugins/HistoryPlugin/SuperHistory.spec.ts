@@ -137,8 +137,9 @@ describe('SuperHistoryStore action labels', () => {
     expect(previews).toHaveLength(2)
     // The most recent action describes what actually happened (the typed text),
     // not just a snapshot of the note's first line.
-    expect(previews[0]).toContain('charlie')
-    expect(previews[0].toLowerCase()).toMatch(/typed|inserted/)
+    expect(previews[0]).toEqual({ key: 'historyPreviewTyped', values: { text: 'charlie' } })
+    store.undo(1)
+    expect(store.getRedoPreviews(1)[0]).toEqual(previews[0])
     unregister()
   })
 
@@ -153,8 +154,7 @@ describe('SuperHistoryStore action labels', () => {
       },
       { discrete: true },
     )
-    const label = store.getUndoPreviews(1)[0]
-    expect(label.toLowerCase()).toMatch(/deleted|removed/)
+    expect(store.getUndoPreviews(1)[0]).toEqual({ key: 'historyPreviewDeleted', values: { text: 'keepme' } })
     unregister()
   })
 })

@@ -55,6 +55,7 @@ const iconForToastType = (type: ToastType) => {
 
 type Props = {
   toast: ToastPropType
+  dismissLabel: string
   index: number
 }
 
@@ -76,7 +77,7 @@ type GestureState = {
 
 const IDLE_DRAG: DragState = { phase: 'idle', dx: 0, opacity: 1 }
 
-export const Toast = forwardRef(({ toast, index }: Props, ref: ForwardedRef<HTMLDivElement>) => {
+export const Toast = forwardRef(({ toast, index, dismissLabel }: Props, ref: ForwardedRef<HTMLDivElement>) => {
   const icon = toast.icon ?? iconForToastType(toast.type)
   const hasActions = toast.actions && toast.actions.length > 0
   const hasProgress = toast.type === ToastType.Progress && toast.progress !== undefined && toast.progress > -1
@@ -284,7 +285,7 @@ export const Toast = forwardRef(({ toast, index }: Props, ref: ForwardedRef<HTML
     >
       <button
         type="button"
-        aria-label="Dismiss notification"
+        aria-label={dismissLabel}
         className="text-passive-1 hover:bg-passive-3 hover:text-text absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0"
         onClick={(event) => {
           event.preventDefault()

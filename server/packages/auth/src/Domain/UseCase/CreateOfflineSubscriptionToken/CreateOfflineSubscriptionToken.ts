@@ -8,11 +8,14 @@ import { Logger } from 'winston'
 import TYPES from '../../../Bootstrap/Types'
 import { OfflineSubscriptionTokenRepositoryInterface } from '../../Auth/OfflineSubscriptionTokenRepositoryInterface'
 import { getBody, getSubject } from '../../Email/OfflineSubscriptionTokenCreated'
+import { getRecipientEmailLocale } from '../../Email/GetEmailLocale'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { OfflineUserSubscriptionRepositoryInterface } from '../../Subscription/OfflineUserSubscriptionRepositoryInterface'
 import { UseCaseInterface } from '../UseCaseInterface'
 import { CreateOfflineSubscriptionTokenDTO } from './CreateOfflineSubscriptionTokenDTO'
 import { CreateOfflineSubscriptionTokenResponse } from './CreateOfflineSubscriptionTokenResponse'
+import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 @injectable()
 export class CreateOfflineSubscriptionToken implements UseCaseInterface {
@@ -26,6 +29,8 @@ export class CreateOfflineSubscriptionToken implements UseCaseInterface {
     @inject(TYPES.Auth_DomainEventFactory) private domainEventFactory: DomainEventFactoryInterface,
     @inject(TYPES.Auth_Timer) private timer: TimerInterface,
     @inject(TYPES.Auth_Logger) private logger: Logger,
+    @inject(TYPES.Auth_UserRepository) private userRepository: UserRepositoryInterface,
+    @inject(TYPES.Auth_GetSetting) private getSetting: GetSetting,
   ) {}
 
   async execute(dto: CreateOfflineSubscriptionTokenDTO): Promise<CreateOfflineSubscriptionTokenResponse> {
@@ -50,15 +55,17 @@ export class CreateOfflineSubscriptionToken implements UseCaseInterface {
     })
 
     await this.offlineSubscriptionTokenRepository.save(offlineSubscriptionToken)
+    const locale = (await getRecipientEmailLocale(this.userRepository, this.getSetting, dto.userEmail)) ?? dto.locale
 
     await this.domainEventPublisher.publish(
       this.domainEventFactory.createEmailRequestedEvent({
         body: getBody(
           dto.userEmail,
           `https://standardnotes.com/dashboard/offline?subscription_token=${token}&email=${dto.userEmail}`,
+          locale,
         ),
         level: EmailLevel.LEVELS.System,
-        subject: getSubject(),
+        subject: getSubject(locale),
         messageIdentifier: 'OFFLINE_SUBSCRIPTION_ACCESS',
         userEmail: dto.userEmail,
       }),

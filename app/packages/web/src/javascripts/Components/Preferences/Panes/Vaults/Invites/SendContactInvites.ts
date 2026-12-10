@@ -1,5 +1,6 @@
 import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
 import i18n from '@/Internationalization/i18n'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { describeSendVaultInviteFailure } from './vaultInviteErrors'
 
 export type ContactInviteSelection = {
@@ -93,7 +94,7 @@ export function describeContactInviteFailures(result: SendContactInvitesResult):
   const details = result.failures
     .map((failure) =>
       i18n.t('sharing:vaultInviteFailureDetail', {
-        contact: failure.contactName ?? i18n.t('sharing:vaultInviteUnknownContact'),
+        contact: escapeHtmlString(failure.contactName ?? i18n.t('sharing:vaultInviteUnknownContact')),
         reason: describeSendVaultInviteFailure(failure.message),
       }),
     )

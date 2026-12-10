@@ -673,7 +673,11 @@ describe('SessionService', () => {
   })
 
   it('should return device info based on user agent', () => {
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Chrome 69.0 on Mac 10.13')
+    expect(createService().getDeviceInfo(existingSession)).toEqual({
+      description: 'Chrome 69.0 on Mac 10.13',
+      client: 'Chrome 69.0',
+      os: 'Mac 10.13',
+    })
   })
 
   it('should return device info based on undefined user agent', () => {
@@ -682,7 +686,7 @@ describe('SessionService', () => {
       browser: { name: undefined, version: undefined },
       os: { name: undefined, version: undefined },
     })
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Unknown Client on Unknown OS')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Unknown Client on Unknown OS')
   })
 
   it('should return a shorter info based on lack of client in user agent', () => {
@@ -692,7 +696,7 @@ describe('SessionService', () => {
       os: { name: 'iOS', version: '10.3' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('iOS 10.3')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('iOS 10.3')
   })
 
   it('should return a shorter info based on lack of os in user agent', () => {
@@ -702,13 +706,17 @@ describe('SessionService', () => {
       os: { name: '', version: '' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Chrome 69.0')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Chrome 69.0')
   })
 
   it('should return unknown client and os if user agent is cleaned out', () => {
     existingSession.userAgent = null
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Unknown Client on Unknown OS')
+    expect(createService().getDeviceInfo(existingSession)).toStrictEqual({
+      description: 'Unknown Client on Unknown OS',
+      client: undefined,
+      os: undefined,
+    })
   })
 
   it('should return a shorter info based on partial os in user agent', () => {
@@ -718,7 +726,7 @@ describe('SessionService', () => {
       os: { name: 'Windows', version: '' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Chrome 69.0 on Windows')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Chrome 69.0 on Windows')
 
     deviceDetector.getResult = jest.fn().mockReturnValue({
       ua: 'dummy-data',
@@ -726,7 +734,7 @@ describe('SessionService', () => {
       os: { name: '', version: '7' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Chrome 69.0 on 7')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Chrome 69.0 on 7')
   })
 
   it('should return a shorter info based on partial client in user agent', () => {
@@ -736,7 +744,7 @@ describe('SessionService', () => {
       os: { name: 'Windows', version: '7' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('69.0 on Windows 7')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('69.0 on Windows 7')
 
     deviceDetector.getResult = jest.fn().mockReturnValue({
       ua: 'dummy-data',
@@ -744,7 +752,7 @@ describe('SessionService', () => {
       os: { name: 'Windows', version: '7' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Chrome on Windows 7')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Chrome on Windows 7')
   })
 
   it('should return a shorter info based on iOS agent', () => {
@@ -757,7 +765,7 @@ describe('SessionService', () => {
       cpu: { architecture: undefined },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('iOS')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('iOS')
   })
 
   it('should return a shorter info based on partial client and partial os in user agent', () => {
@@ -767,7 +775,7 @@ describe('SessionService', () => {
       os: { name: 'Windows', version: '' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('69.0 on Windows')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('69.0 on Windows')
 
     deviceDetector.getResult = jest.fn().mockReturnValue({
       ua: 'dummy-data',
@@ -775,7 +783,7 @@ describe('SessionService', () => {
       os: { name: '', version: '7' },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Chrome on 7')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Chrome on 7')
   })
 
   it('should return only Android os for okHttp client', () => {
@@ -788,7 +796,7 @@ describe('SessionService', () => {
       cpu: { architecture: undefined },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Android')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Android')
   })
 
   it('should detect the StandardNotes app in user agent', () => {
@@ -801,7 +809,9 @@ describe('SessionService', () => {
       cpu: { architecture: undefined },
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Standard Notes Desktop 3.5.18 on Mac OS 10.16.0')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual(
+      'Standard Notes Desktop 3.5.18 on Mac OS 10.16.0',
+    )
   })
 
   it('should return unknown device info as fallback', () => {
@@ -809,7 +819,7 @@ describe('SessionService', () => {
       throw new Error('something bad happened')
     })
 
-    expect(createService().getDeviceInfo(existingSession)).toEqual('Unknown Client on Unknown OS')
+    expect(createService().getDeviceInfo(existingSession).description).toEqual('Unknown Client on Unknown OS')
   })
 
   it('should revoked a session', async () => {

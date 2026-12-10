@@ -17,17 +17,17 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
 })
-
-const alerts = { confirm: jest.fn(), alert: jest.fn() }
 
 const checkForUpdates = jest.fn()
 const application = {
-  alerts,
   updateCheckService: { check: checkForUpdates },
   getPreference: (_: unknown, fallback: unknown) => fallback,
   addEventObserver: () => () => undefined,
@@ -39,11 +39,12 @@ jest.mock('@/Components/ApplicationProvider', () => ({
 }))
 
 const clearCalls: unknown[] = []
+const mockReload = jest.fn()
 jest.mock('@/Utils/AppCacheReset', () => ({
   SHELL_CACHE_PREFIX: 'srn-shell-',
   reloadApplicationClearingCaches: (...args: unknown[]) => {
     clearCalls.push(args)
-    return Promise.resolve({ deletedCaches: [], preservedCaches: [], unregisteredWorkers: 0 })
+    return mockReload()
   },
 }))
 
@@ -68,8 +69,7 @@ const setOnline = (online: boolean) => {
 
 beforeEach(() => {
   clearCalls.length = 0
-  alerts.confirm.mockReset().mockResolvedValue(true)
-  alerts.alert.mockReset().mockResolvedValue(undefined)
+  mockReload.mockReset().mockResolvedValue({ deletedCaches: [], preservedCaches: [], unregisteredWorkers: 0 })
   setOnline(true)
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -78,6 +78,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
+    currentDialog()?.querySelector<HTMLButtonElement>('#button-0')?.click()
     root.unmount()
   })
   container.remove()
@@ -88,6 +89,14 @@ const render = async (element: Parameters<typeof createElement>[0]) => {
     root.render(createElement(element))
   })
   await act(async () => {})
+}
+
+const currentDialog = () => document.querySelector<HTMLElement>('.sk-modal')
+
+const chooseDialogAction = async (id: 'button-0' | 'button-1') => {
+  const button = currentDialog()?.querySelector<HTMLButtonElement>(`#${id}`)
+  expect(button).toBeDefined()
+  await act(async () => button!.click())
 }
 
 const findButton = (text: string) =>
@@ -155,23 +164,71 @@ describe('ReloadApp control renders and is reachable', () => {
     await render(ReloadApp)
     await clickButton(BUTTON_LABEL)
 
-    expect(alerts.confirm).toHaveBeenCalledTimes(1)
-    const [body, title, confirmLabel] = alerts.confirm.mock.calls[0]
+    const dialog = currentDialog()
+    const body = dialog?.querySelector('[data-alert-message]')?.textContent
+    const title = dialog?.querySelector('[data-alert-title]')?.textContent
+    const confirmLabel = dialog?.querySelector('#button-1')?.textContent?.trim()
     expect(title).toBe('Reload app and clear cached files?')
     expect(confirmLabel).toBe('Reload app')
     expect(body).toContain('cached program files')
     expect(body).toContain('are NOT affected')
     expect(body).not.toContain('offline')
+    expect(clearCalls).toHaveLength(0)
 
+    await chooseDialogAction('button-1')
     expect(clearCalls).toHaveLength(1)
   })
 
   it('does nothing at all when the confirmation is declined', async () => {
-    alerts.confirm.mockResolvedValue(false)
     await render(ReloadApp)
     await clickButton(BUTTON_LABEL)
+    await chooseDialogAction('button-0')
 
     expect(clearCalls).toHaveLength(0)
+  })
+
+  it('uses the language selected while cache clearing is pending when showing its failure', async () => {
+    let reject!: (error: Error) => void
+    mockReload.mockReturnValueOnce(new Promise((_, onError) => (reject = onError)))
+    await render(ReloadApp)
+    try {
+      await clickButton(BUTTON_LABEL)
+      await chooseDialogAction('button-1')
+      await act(() => changeLanguage('pt-PT'))
+      await act(async () => reject(new DOMException('Raw cache error', 'SecurityError')))
+      const dialog = currentDialog()
+      expect(dialog?.textContent).toContain(
+        'Não foi possível limpar a cache de ficheiros da aplicação. Tente novamente.',
+      )
+      expect(dialog?.textContent).toContain('Falha ao recarregar a aplicação')
+      expect(findButton('Limpar a cache de ficheiros e recarregar a aplicação')?.disabled).toBe(false)
+      await act(() => changeLanguage('en-US'))
+      expect(currentDialog()).toBe(dialog)
+      expect(dialog?.textContent).toContain('Reload failed')
+      expect(mockReload).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('describes the scope of cache clearing and the offline consequence in Simplified Chinese', async () => {
+    setOnline(false)
+    try {
+      await render(ReloadApp)
+      await clickButton(BUTTON_LABEL)
+      const dialog = currentDialog()
+      await act(() => changeLanguage('zh-CN'))
+      expect(currentDialog()).toBe(dialog)
+      expect(container.querySelector('strong')?.textContent).toBe('您的笔记和账户会保留。')
+      const body = dialog?.querySelector('[data-alert-message]')?.textContent
+      const title = dialog?.querySelector('[data-alert-title]')?.textContent
+      expect(title).toBe('重新加载应用并清除缓存？')
+      expect(body).toContain('清除缓存中的程序文件（脚本、样式和字体）')
+      expect(body).toContain('应用可能要等到重新联网后才能加载')
+      expect(mockReload).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('warns inline and in the confirmation when offline', async () => {
@@ -184,8 +241,8 @@ describe('ReloadApp control renders and is reachable', () => {
 
     await clickButton(BUTTON_LABEL)
 
-    const [body] = alerts.confirm.mock.calls[0]
-    expect(body).toContain('You appear to be offline.')
+    expect(currentDialog()?.textContent).toContain('You appear to be offline.')
+    await chooseDialogAction('button-1')
     // Still offered — a user whose app is broken by a bad cache must not be
     // locked out of the only fix.
     expect(clearCalls).toHaveLength(1)

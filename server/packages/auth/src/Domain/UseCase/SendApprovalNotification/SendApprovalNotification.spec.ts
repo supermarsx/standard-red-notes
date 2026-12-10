@@ -1,17 +1,20 @@
 import { Logger } from 'winston'
+import { Result } from '@standardnotes/domain-core'
 
 import { EmailSenderInterface } from '../../Email/EmailSenderInterface'
 
 import { SendApprovalNotification } from './SendApprovalNotification'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 describe('SendApprovalNotification', () => {
   let emailSender: EmailSenderInterface
   let logger: Logger
+  let getSetting: jest.Mocked<GetSetting>
 
   const email = 'approved@example.com'
   const userUuid = '11111111-1111-1111-1111-111111111111'
 
-  const createUseCase = () => new SendApprovalNotification(emailSender, logger)
+  const createUseCase = () => new SendApprovalNotification(emailSender, logger, getSetting)
 
   beforeEach(() => {
     emailSender = {
@@ -23,6 +26,9 @@ describe('SendApprovalNotification', () => {
     logger = {} as jest.Mocked<Logger>
     logger.error = jest.fn()
     logger.warn = jest.fn()
+    getSetting = {
+      execute: jest.fn().mockResolvedValue(Result.fail('No locale')),
+    } as unknown as jest.Mocked<GetSetting>
   })
 
   it('should fail if no email is given', async () => {
@@ -72,6 +78,19 @@ describe('SendApprovalNotification', () => {
     const body = (emailSender.sendEmail as jest.Mock).mock.calls[0][2] as string
     expect(body).toContain('Sign in here: https://notes.example.com')
     expect(body).not.toContain('example.com/')
+  })
+
+  it('renders the approval email in the account language and keeps the sign-in link', async () => {
+    getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'fr' }))
+    const result = await createUseCase().execute({ userUuid, email, signInUrl: 'https://notes.example.com/' })
+    expect(result.getValue()).toBe(true)
+
+    expect(emailSender.sendEmail).toHaveBeenCalledWith(
+      email,
+      'Votre compte a été approuvé',
+      expect.stringContaining('Connectez-vous ici : https://notes.example.com'),
+      expect.objectContaining({ deliverySource: 'account' }),
+    )
   })
 
   it('should treat a blank sign-in url as no link at all', async () => {

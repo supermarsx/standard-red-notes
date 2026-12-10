@@ -4,6 +4,7 @@ import { FunctionComponent, ReactNode, useCallback, useEffect, useState } from '
 import { buildHealthReport } from './healthReport'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -19,7 +20,9 @@ import TabList from '@/Components/Tabs/TabList'
 import Tab from '@/Components/Tabs/Tab'
 import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import adminI18n from '@/Internationalization/i18n'
 import { resolveWorkflowsPublicUrl } from '@/Components/Workflows/workflowsStatus'
 import englishIntegrations from '@/Internationalization/Resources/en/adminIntegrationDetails'
 import englishRegistration from '@/Internationalization/Resources/en/adminRegistrationDetails'
@@ -196,6 +199,10 @@ const StatusRow: FunctionComponent<{ name: ReactNode; detail?: ReactNode; chip: 
     <div className="shrink-0">{chip}</div>
   </div>
 )
+
+const notificationText = adminI18n.getFixedT(null, 'settings')
+const serviceNotificationText: AdminServiceText = (key, values) =>
+  notificationText(key, { ...values, defaultValue: englishAdminServiceText(key, values) })
 
 const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   // Second-level tabs inside the Server pane (§2 IA): split the long single
@@ -403,6 +410,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     }
 
     const transportStatus = application.syncTransportStatus
+    const reportText = i18n.getFixedT(null, 'settings')
     const report = buildHealthReport({
       serverStatus,
       dockerControl,
@@ -410,6 +418,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       deploymentMarker,
       statusError: statusError && englishServerCopy[statusError],
       isAdmin: true,
+      locale: i18n.resolvedLanguage ?? i18n.language,
+      copy: (key, values) => reportText(key, { ...values }),
+      transportCopy: (key, values) => reportText(key, { ...values }),
     })
 
     try {
@@ -417,9 +428,11 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       setHealthReportCopied(true)
     } catch {
       setHealthReportCopied(false)
-      addToast({ type: ToastType.Error, message: settingsText('sharing:failedToCopyToClipboard') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('sharing:failedToCopyToClipboard'),
+      }))
     }
-  }, [application, serverStatus, dockerControl, statusError, settingsText])
+  }, [application, serverStatus, dockerControl, statusError, i18n])
 
   const loadControllableServices = useCallback(async () => {
     try {
@@ -459,8 +472,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
   const runServiceAction = useCallback(
     async (name: string, action: ServiceControlAction) => {
-      const { title, text, confirmButtonText } = serviceActionDialogCopy(name, action, serviceText)
-      const confirmed = await confirmDialog({ title, text, confirmButtonText, confirmButtonStyle: 'danger' })
+      const copy = () => serviceActionDialogCopy(escapeHtmlString(name), action, serviceNotificationText)
+      const confirmed = await confirmDialog({
+        title: () => copy().title,
+        text: () => copy().text,
+        confirmButtonText: () => copy().confirmButtonText,
+        confirmButtonStyle: 'danger',
+      })
       if (!confirmed) {
         return
       }
@@ -480,35 +498,38 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           noteIfForbidden(response)
           if (Number(response.status) === 404) {
             setServiceControlSupported(false)
-            addToast({ type: ToastType.Error, message: serviceText('adminServiceUnavailable') })
+            addLocalizedToast({ type: ToastType.Error }, () => ({
+              message: notificationText('adminServiceUnavailable'),
+            }))
             return
           }
-          const message =
-            (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-            serviceText(feedback.failed, { name })
-          addToast({ type: ToastType.Error, message })
+          const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: detail ?? notificationText(feedback.failed, { name }),
+          }))
           return
         }
 
         if (selfInterrupt) {
-          addToast({
-            type: ToastType.Success,
-            message: serviceText('adminServiceGatewayRequested'),
-          })
+          addLocalizedToast({ type: ToastType.Success }, () => ({
+            message: notificationText('adminServiceGatewayRequested'),
+          }))
         } else {
-          addToast({ type: ToastType.Success, message: serviceText(feedback.succeeded, { name }) })
+          addLocalizedToast({ type: ToastType.Success }, () => ({
+            message: notificationText(feedback.succeeded, { name }),
+          }))
           // Refresh the status + availability now that the process changed state.
           void loadServerStatus()
           void loadControllableServices()
         }
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: serviceText(feedback.failed, { name }) })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText(feedback.failed, { name }) }))
       } finally {
         setServiceActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadServerStatus, loadControllableServices, serviceText],
+    [application, noteIfForbidden, loadServerStatus, loadControllableServices],
   )
 
   // Standard Red Notes: restart an infrastructure CONTAINER (Redis/DB) through the
@@ -516,37 +537,49 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   // proxy unreachable) degrades to a clear toast, never a crash.
   const runContainerRestart = useCallback(
     async (name: string) => {
-      const { title, text, confirmButtonText } = dockerRestartDialogCopy(name, serviceText)
-      const confirmed = await confirmDialog({ title, text, confirmButtonText, confirmButtonStyle: 'danger' })
+      const copy = () => dockerRestartDialogCopy(escapeHtmlString(name), serviceNotificationText)
+      const confirmed = await confirmDialog({
+        title: () => copy().title,
+        text: () => copy().text,
+        confirmButtonText: () => copy().confirmButtonText,
+        confirmButtonStyle: 'danger',
+      })
       if (!confirmed) {
         return
       }
 
       const key = `container:${name}`
-      const label = dockerContainerLabel(name, serviceText)
+      const containerLabel = () => dockerContainerLabel(name, serviceNotificationText)
+
       setContainerActionInFlight(key)
       try {
         const response = await application.legacyApi.adminRestartContainer(name)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          const message =
-            (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-            serviceText('adminServiceRestartFailed', { name: label })
-          addToast({ type: ToastType.Error, message })
+          const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: detail ?? serviceNotificationText('adminServiceRestartFailed', { name: containerLabel() }),
+          }))
           // Re-sync capability so a now-unreachable proxy hides the controls.
           void loadControllableServices()
           return
         }
-        addToast({ type: ToastType.Success, message: serviceText('adminServiceRestarted', { name: label }) })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: serviceNotificationText('adminServiceRestarted', { name: containerLabel() }),
+        }))
         void loadServerStatus()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: serviceText('adminServiceRestartFailed', { name: label }) })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: serviceNotificationText('adminServiceRestartFailed', {
+            name: containerLabel(),
+          }),
+        }))
       } finally {
         setContainerActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadServerStatus, loadControllableServices, serviceText],
+    [application, noteIfForbidden, loadServerStatus, loadControllableServices],
   )
 
   const applySettingsView = useCallback((data: AdminServerSettingsResponse | undefined) => {
@@ -678,7 +711,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
   /** PUT a partial server-settings update and re-apply the returned view. */
   const saveServerSettings = useCallback(
-    async (partial: ServerSettingsPatch, successMessage: string): Promise<boolean> => {
+    async (partial: ServerSettingsPatch, successMessage: () => string): Promise<boolean> => {
       setSettingsSaving(true)
       try {
         // t69: the snjs client's adminSetServerSettings param type (owned by the
@@ -689,93 +722,91 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.adminSetServerSettings(partial as AdminSetServerSettingsPartial)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({ type: ToastType.Error, message: settingsText('adminServerSettingsSaveFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminServerSettingsSaveFailed'),
+          }))
           return false
         }
         applySettingsView((response as { data?: AdminServerSettingsResponse }).data)
-        addToast({ type: ToastType.Success, message: successMessage })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: successMessage() }))
         return true
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: settingsText('adminServerSettingsSaveFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminServerSettingsSaveFailed'),
+        }))
         return false
       } finally {
         setSettingsSaving(false)
       }
     },
-    [application, noteIfForbidden, applySettingsView, settingsText],
+    [application, noteIfForbidden, applySettingsView],
   )
 
   const saveUpdateCheckUrl = useCallback(async () => {
     const update = buildUrlSettingUpdate(updateCheckUrl)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: settingsText('adminServerEnterUrl') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminServerEnterUrl') }))
       return
     }
-    await saveServerSettings(
-      { updateCheck: { url: update.value } },
-      settingsText(update.value === null ? 'adminServerSettingCleared' : 'adminServerSettingSaved', {
-        setting: settingsText('adminServerUpdateCheckUrl'),
+    await saveServerSettings({ updateCheck: { url: update.value } }, () =>
+      notificationText(update.value === null ? 'adminServerSettingCleared' : 'adminServerSettingSaved', {
+        setting: notificationText('adminServerUpdateCheckUrl'),
       }),
     )
-  }, [updateCheckUrl, saveServerSettings, settingsText])
+  }, [updateCheckUrl, saveServerSettings])
 
   const savePluginsRepoUrl = useCallback(async () => {
     const update = buildUrlSettingUpdate(pluginsRepoUrl)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: settingsText('adminServerEnterUrl') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminServerEnterUrl') }))
       return
     }
-    await saveServerSettings(
-      { plugins: { repoUrl: update.value } },
-      settingsText(update.value === null ? 'adminServerSettingCleared' : 'adminServerSettingSaved', {
-        setting: settingsText('adminServerPluginsRepo'),
+    await saveServerSettings({ plugins: { repoUrl: update.value } }, () =>
+      notificationText(update.value === null ? 'adminServerSettingCleared' : 'adminServerSettingSaved', {
+        setting: notificationText('adminServerPluginsRepo'),
       }),
     )
-  }, [pluginsRepoUrl, saveServerSettings, settingsText])
+  }, [pluginsRepoUrl, saveServerSettings])
 
   const togglePluginsSameOriginRendering = useCallback(
     async (nextValue: boolean) => {
-      await saveServerSettings(
-        { plugins: { sameOriginRendering: nextValue } },
-        settingsText(nextValue ? 'adminServerSettingEnabled' : 'adminServerSettingDisabled', {
-          setting: settingsText('adminServerPluginSameOrigin'),
+      await saveServerSettings({ plugins: { sameOriginRendering: nextValue } }, () =>
+        notificationText(nextValue ? 'adminServerSettingEnabled' : 'adminServerSettingDisabled', {
+          setting: notificationText('adminServerPluginSameOrigin'),
         }),
       )
     },
-    [saveServerSettings, settingsText],
+    [saveServerSettings],
   )
 
   const toggleNextcloudBackups = useCallback(
     async (nextValue: boolean) => {
-      await saveServerSettings(
-        { nextcloudBackups: { enabled: nextValue } },
-        settingsText(nextValue ? 'adminServerSettingEnabled' : 'adminServerSettingDisabled', {
-          setting: settingsText('adminServerNextcloudBackups'),
+      await saveServerSettings({ nextcloudBackups: { enabled: nextValue } }, () =>
+        notificationText(nextValue ? 'adminServerSettingEnabled' : 'adminServerSettingDisabled', {
+          setting: notificationText('adminServerNextcloudBackups'),
         }),
       )
     },
-    [saveServerSettings, settingsText],
+    [saveServerSettings],
   )
 
   const saveRegistrationDefaultRole = useCallback(
     async (role: string) => {
-      await saveServerSettings(
-        { registration: { defaultRole: role } },
-        registrationText('adminSignupSaved', { setting: registrationText('adminSignupRole') }),
+      await saveServerSettings({ registration: { defaultRole: role } }, () =>
+        notificationText('adminSignupSaved', { setting: notificationText('adminSignupRole') }),
       )
     },
-    [saveServerSettings, registrationText],
+    [saveServerSettings],
   )
 
   const saveRegistrationDomainMode = useCallback(
     async (mode: string) => {
-      await saveServerSettings(
-        { registration: { domainMode: mode as 'off' | 'allowlist' | 'blocklist' } },
-        registrationText('adminSignupSaved', { setting: registrationText('adminSignupEmailDomainMode') }),
+      await saveServerSettings({ registration: { domainMode: mode as 'off' | 'allowlist' | 'blocklist' } }, () =>
+        notificationText('adminSignupSaved', { setting: notificationText('adminSignupEmailDomainMode') }),
       )
     },
-    [saveServerSettings, registrationText],
+    [saveServerSettings],
   )
 
   const saveRegistrationDomainList = useCallback(async () => {
@@ -783,33 +814,30 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       .split(/[\s,]+/)
       .map((entry) => entry.trim())
       .filter((entry) => entry.length > 0)
-    await saveServerSettings(
-      { registration: { domainList: list } },
-      registrationText('adminSignupSaved', { setting: registrationText('adminSignupDomains') }),
+    await saveServerSettings({ registration: { domainList: list } }, () =>
+      notificationText('adminSignupSaved', { setting: notificationText('adminSignupDomains') }),
     )
-  }, [domainListText, saveServerSettings, registrationText])
+  }, [domainListText, saveServerSettings])
 
   // Standard Red Notes: EMAIL CONFIRMATION (part 2) save handlers.
   const saveEmailConfirmationEnabled = useCallback(
     async (enabled: boolean) => {
-      await saveServerSettings(
-        { registration: { emailConfirmationEnabled: enabled } },
-        enabled
-          ? registrationText('adminSignupOn', { setting: registrationText('adminSignupEmailConfirmation') })
-          : registrationText('adminSignupOff', { setting: registrationText('adminSignupEmailConfirmation') }),
+      await saveServerSettings({ registration: { emailConfirmationEnabled: enabled } }, () =>
+        notificationText(enabled ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: notificationText('adminSignupEmailConfirmation'),
+        }),
       )
     },
-    [saveServerSettings, registrationText],
+    [saveServerSettings],
   )
 
   const saveEmailConfirmationGating = useCallback(
     async (mode: string) => {
-      await saveServerSettings(
-        { registration: { emailConfirmationGating: mode as 'block_signin' | 'warn' } },
-        registrationText('adminSignupSaved', { setting: registrationText('adminSignupConfirmationGatingMode') }),
+      await saveServerSettings({ registration: { emailConfirmationGating: mode as 'block_signin' | 'warn' } }, () =>
+        notificationText('adminSignupSaved', { setting: notificationText('adminSignupConfirmationGatingMode') }),
       )
     },
-    [saveServerSettings, registrationText],
+    [saveServerSettings],
   )
 
   const saveEmailConfirmationTemplates = useCallback(async () => {
@@ -821,9 +849,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           emailConfirmationBaseUrl: confirmationBaseUrl.trim(),
         },
       },
-      registrationText('adminSignupSaved', { setting: registrationText('adminSignupEmailConfirmation') }),
+      () => notificationText('adminSignupSaved', { setting: notificationText('adminSignupEmailConfirmation') }),
     )
-  }, [confirmationSubject, confirmationBody, confirmationBaseUrl, saveServerSettings, registrationText])
+  }, [confirmationSubject, confirmationBody, confirmationBaseUrl, saveServerSettings])
 
   // Standard Red Notes: SIGNUP CAPS (t50) save handlers. Each is its own
   // save-on-button row PUTting a partial registration patch (blank/0 max =
@@ -831,167 +859,155 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   const saveSignupsPerIpMax = useCallback(async () => {
     const update = buildSignupCapUpdate(signupsPerIpMax)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupCapInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupCapInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { signupsPerIpMax: update.value } },
-      update.value === null
-        ? registrationText('adminSignupCapCleared', { setting: registrationText('adminSignupIpCap') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupIpCap') }),
+    await saveServerSettings({ registration: { signupsPerIpMax: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupCapCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupIpCap'),
+      }),
     )
-  }, [signupsPerIpMax, saveServerSettings, registrationText])
+  }, [signupsPerIpMax, saveServerSettings])
 
   const saveSignupsPerIpWindow = useCallback(async () => {
     const update = buildSignupWindowUpdate(signupsPerIpWindowHours)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupWindowInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupWindowInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { signupsPerIpWindowHours: update.value } },
-      update.value === null
-        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupIpWindow') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupIpWindow') }),
+    await saveServerSettings({ registration: { signupsPerIpWindowHours: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupReset' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupIpWindow'),
+      }),
     )
-  }, [signupsPerIpWindowHours, saveServerSettings, registrationText])
+  }, [signupsPerIpWindowHours, saveServerSettings])
 
   const saveSignupsPerWeekMax = useCallback(async () => {
     const update = buildSignupCapUpdate(signupsPerWeekMax)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupCapInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupCapInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { signupsPerWeekMax: update.value } },
-      update.value === null
-        ? registrationText('adminSignupCapCleared', { setting: registrationText('adminSignupWeekCap') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupWeekCap') }),
+    await saveServerSettings({ registration: { signupsPerWeekMax: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupCapCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupWeekCap'),
+      }),
     )
-  }, [signupsPerWeekMax, saveServerSettings, registrationText])
+  }, [signupsPerWeekMax, saveServerSettings])
 
   const saveSignupsPerDeviceMax = useCallback(async () => {
     const update = buildSignupCapUpdate(signupsPerDeviceMax)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupCapInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupCapInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { signupsPerDeviceMax: update.value } },
-      update.value === null
-        ? registrationText('adminSignupCapCleared', { setting: registrationText('adminSignupDeviceCap') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupDeviceCap') }),
+    await saveServerSettings({ registration: { signupsPerDeviceMax: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupCapCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupDeviceCap'),
+      }),
     )
-  }, [signupsPerDeviceMax, saveServerSettings, registrationText])
+  }, [signupsPerDeviceMax, saveServerSettings])
 
   const saveSignupsPerDeviceWindow = useCallback(async () => {
     const update = buildSignupWindowUpdate(signupsPerDeviceWindowHours)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupWindowInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupWindowInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { signupsPerDeviceWindowHours: update.value } },
-      update.value === null
-        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupDeviceWindow') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupDeviceWindow') }),
+    await saveServerSettings({ registration: { signupsPerDeviceWindowHours: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupReset' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupDeviceWindow'),
+      }),
     )
-  }, [signupsPerDeviceWindowHours, saveServerSettings, registrationText])
+  }, [signupsPerDeviceWindowHours, saveServerSettings])
 
   // Standard Red Notes: INVITE-URL signup control (t69) toggles + config saves.
   const saveInviteOnly = useCallback(
     async (enabled: boolean) => {
-      await saveServerSettings(
-        { registration: { inviteOnly: enabled } },
-        enabled
-          ? registrationText('adminSignupOn', { setting: registrationText('adminSignupInviteOnly') })
-          : registrationText('adminSignupOff', { setting: registrationText('adminSignupInviteOnly') }),
+      await saveServerSettings({ registration: { inviteOnly: enabled } }, () =>
+        notificationText(enabled ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: notificationText('adminSignupInviteOnly'),
+        }),
       )
     },
-    [saveServerSettings, registrationText],
+    [saveServerSettings],
   )
 
   const saveApprovalRequired = useCallback(
     async (enabled: boolean) => {
-      await saveServerSettings(
-        { registration: { approvalRequired: enabled } },
-        enabled
-          ? registrationText('adminSignupOn', { setting: registrationText('adminSignupQueue') })
-          : registrationText('adminSignupOff', { setting: registrationText('adminSignupQueue') }),
+      await saveServerSettings({ registration: { approvalRequired: enabled } }, () =>
+        notificationText(enabled ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: notificationText('adminSignupQueue'),
+        }),
       )
     },
-    [saveServerSettings, registrationText],
+    [saveServerSettings],
   )
 
   const saveMaxTotalAccounts = useCallback(async () => {
     const update = buildMaxTotalAccountsUpdate(maxTotalAccounts)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupTotalInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupTotalInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { maxTotalAccounts: update.value } },
-      update.value === null
-        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupMaxAccounts') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupMaxAccounts') }),
+    await saveServerSettings({ registration: { maxTotalAccounts: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupReset' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupMaxAccounts'),
+      }),
     )
-  }, [maxTotalAccounts, saveServerSettings, registrationText])
+  }, [maxTotalAccounts, saveServerSettings])
 
   const saveInvitesPerUser = useCallback(async () => {
     const update = buildInvitesPerUserUpdate(invitesPerUser)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupInvitesInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupInvitesInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { invitesPerUser: update.value } },
-      update.value === null
-        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupInvitesPerUser') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupInvitesPerUser') }),
+    await saveServerSettings({ registration: { invitesPerUser: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupReset' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupInvitesPerUser'),
+      }),
     )
-  }, [invitesPerUser, saveServerSettings, registrationText])
+  }, [invitesPerUser, saveServerSettings])
 
   const saveSignupsOpenAt = useCallback(async () => {
     const update = datetimeLocalUtcToISO(signupsOpenAt)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupDateInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupDateInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { signupsOpenAt: update.value } },
-      update.value === null
-        ? registrationText('adminSignupCleared', { setting: registrationText('adminSignupOpenTime') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupOpenTime') }),
+    await saveServerSettings({ registration: { signupsOpenAt: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupOpenTime'),
+      }),
     )
-  }, [signupsOpenAt, saveServerSettings, registrationText])
+  }, [signupsOpenAt, saveServerSettings])
 
   const saveSignupsCloseAt = useCallback(async () => {
     const update = datetimeLocalUtcToISO(signupsCloseAt)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupDateInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupDateInvalid') }))
       return
     }
-    await saveServerSettings(
-      { registration: { signupsCloseAt: update.value } },
-      update.value === null
-        ? registrationText('adminSignupCleared', { setting: registrationText('adminSignupCloseTime') })
-        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupCloseTime') }),
+    await saveServerSettings({ registration: { signupsCloseAt: update.value } }, () =>
+      notificationText(update.value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminSignupCloseTime'),
+      }),
     )
-  }, [signupsCloseAt, saveServerSettings, registrationText])
+  }, [signupsCloseAt, saveServerSettings])
 
   // Standard Red Notes: create an invite link. On success the raw token + path are
   // shown EXACTLY ONCE (held in createdInviteLink) and the list is refreshed.
   const createInviteLink = useCallback(async () => {
     const body = buildCreateInviteLinkBody(inviteForm)
     if (!body.ok) {
-      addToast({
-        type: ToastType.Error,
-        message: registrationText(
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText(
           body.error === englishRegistration.adminSignupMaxUsesInvalid
             ? 'adminSignupMaxUsesInvalid'
             : 'adminSignupExpiryInvalid',
         ),
-      })
+      }))
       return
     }
     setCreatingInviteLink(true)
@@ -999,24 +1015,26 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       const response = await application.legacyApi.adminCreateInviteLink(body.value)
       if (isErrorResponse(response)) {
         noteIfForbidden(response)
-        const message =
-          (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-          registrationText('adminSignupInviteCreateFailed')
-        addToast({ type: ToastType.Error, message })
+        const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: detail ?? notificationText('adminSignupInviteCreateFailed'),
+        }))
         return
       }
       const created = (response as { data?: { inviteLink?: AdminInviteLinkCreated } }).data?.inviteLink ?? null
       setCreatedInviteLink(created)
       setInviteForm(emptyCreateInviteLinkForm())
-      addToast({ type: ToastType.Success, message: registrationText('adminSignupInviteCreated') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: notificationText('adminSignupInviteCreated') }))
       void loadInviteLinks()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminSignupInviteCreateFailed'),
+      }))
     } finally {
       setCreatingInviteLink(false)
     }
-  }, [application, inviteForm, noteIfForbidden, loadInviteLinks, registrationText])
+  }, [application, inviteForm, noteIfForbidden, loadInviteLinks])
 
   const copyCreatedInviteUrl = useCallback(async () => {
     if (!createdInviteLink) {
@@ -1025,20 +1043,21 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     const url = inviteLinkAbsoluteUrl(window.location.origin, createdInviteLink.path)
     try {
       await navigator.clipboard.writeText(url)
-      addToast({ type: ToastType.Success, message: registrationText('adminSignupInviteCopied') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: notificationText('adminSignupInviteCopied') }))
     } catch {
-      addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteCopyFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: notificationText('adminSignupInviteCopyFailed') }))
     }
-  }, [createdInviteLink, registrationText])
+  }, [createdInviteLink])
 
   const revokeInviteLink = useCallback(
     async (link: AdminInviteLinkView) => {
+      const label = link.label ? escapeHtmlString(link.label) : undefined
       const confirmed = await confirmDialog({
-        title: registrationText('adminSignupRevokeTitle'),
-        text: link.label
-          ? registrationText('adminSignupRevokeNamedPrompt', { label: link.label })
-          : registrationText('adminSignupRevokePrompt'),
-        confirmButtonText: registrationText('adminSignupRevokeLabel'),
+        title: () => notificationText('adminSignupRevokeTitle'),
+        text: label
+          ? () => notificationText('adminSignupRevokeNamedPrompt', { label })
+          : () => notificationText('adminSignupRevokePrompt'),
+        confirmButtonText: () => notificationText('adminSignupRevokeLabel'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -1049,19 +1068,25 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.adminRevokeInviteLink(link.uuid)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteRevokeFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminSignupInviteRevokeFailed'),
+          }))
           return
         }
-        addToast({ type: ToastType.Success, message: registrationText('adminSignupInviteRevoked') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: notificationText('adminSignupInviteRevoked'),
+        }))
         void loadInviteLinks()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteRevokeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminSignupInviteRevokeFailed'),
+        }))
       } finally {
         setRevokingInviteUuid(null)
       }
     },
-    [application, noteIfForbidden, loadInviteLinks, registrationText],
+    [application, noteIfForbidden, loadInviteLinks],
   )
 
   // Standard Red Notes: APPROVAL QUEUE actions. Approve flips the access gate;
@@ -1073,33 +1098,33 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.approveUser(row.uuid)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({
-            type: ToastType.Error,
-            message: registrationText('adminSignupApprovalFailed', { email: row.email }),
-          })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminSignupApprovalFailed', { email: row.email }),
+          }))
           return
         }
-        addToast({ type: ToastType.Success, message: registrationText('adminSignupApproved', { email: row.email }) })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: notificationText('adminSignupApproved', { email: row.email }),
+        }))
         void loadPendingUsers()
       } catch (error) {
         console.error(error)
-        addToast({
-          type: ToastType.Error,
-          message: registrationText('adminSignupApprovalFailed', { email: row.email }),
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminSignupApprovalFailed', { email: row.email }),
+        }))
       } finally {
         setPendingActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadPendingUsers, registrationText],
+    [application, noteIfForbidden, loadPendingUsers],
   )
 
   const rejectPendingUser = useCallback(
     async (row: AdminPendingUserRow) => {
       const confirmed = await confirmDialog({
-        title: registrationText('adminSignupRejectTitle'),
-        text: registrationText('adminSignupRejectPrompt', { email: row.email }),
-        confirmButtonText: registrationText('adminSignupRejectSignup'),
+        title: () => notificationText('adminSignupRejectTitle'),
+        text: () => notificationText('adminSignupRejectPrompt', { email: escapeHtmlString(row.email) }),
+        confirmButtonText: () => notificationText('adminSignupRejectSignup'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -1110,34 +1135,34 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.rejectUser(row.uuid)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({
-            type: ToastType.Error,
-            message: registrationText('adminSignupRejectionFailed', { email: row.email }),
-          })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminSignupRejectionFailed', { email: row.email }),
+          }))
           return
         }
-        addToast({ type: ToastType.Success, message: registrationText('adminSignupRejected', { email: row.email }) })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: notificationText('adminSignupRejected', { email: row.email }),
+        }))
         void loadPendingUsers()
       } catch (error) {
         console.error(error)
-        addToast({
-          type: ToastType.Error,
-          message: registrationText('adminSignupRejectionFailed', { email: row.email }),
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminSignupRejectionFailed', { email: row.email }),
+        }))
       } finally {
         setPendingActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadPendingUsers, registrationText],
+    [application, noteIfForbidden, loadPendingUsers],
   )
 
   // Standard Red Notes: runtime LOG VERBOSITY (t50). Saves immediately on change;
   // the server applies it to the gateway + auth loggers within the poll interval.
   const saveLoggingLevel = useCallback(
     async (level: string) => {
-      await saveServerSettings({ logging: { level } }, settingsText('adminLoggingSaved', { level }))
+      await saveServerSettings({ logging: { level } }, () => notificationText('adminLoggingSaved', { level }))
     },
-    [saveServerSettings, settingsText],
+    [saveServerSettings],
   )
 
   // Standard Red Notes: OCR + workflows save handlers. A blank text/number field
@@ -1154,92 +1179,90 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
   const toggleOcrServerEnabled = useCallback(
     async (nextValue: boolean) => {
-      await saveServerSettings(
-        { ocr: { serverEnabled: nextValue } },
-        registrationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', { setting: settingsText('adminSecurityOcr') }),
+      await saveServerSettings({ ocr: { serverEnabled: nextValue } }, () =>
+        notificationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: notificationText('adminSecurityOcr'),
+        }),
       )
     },
-    [registrationText, saveServerSettings, settingsText],
+    [saveServerSettings],
   )
 
   const toggleOcrClientEnabled = useCallback(
     async (nextValue: boolean) => {
-      await saveServerSettings(
-        { ocr: { clientEnabled: nextValue } },
-        registrationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', {
-          setting: integrationText('adminIntegrationBrowser'),
+      await saveServerSettings({ ocr: { clientEnabled: nextValue } }, () =>
+        notificationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: notificationText('adminIntegrationBrowser'),
         }),
       )
     },
-    [integrationText, registrationText, saveServerSettings],
+    [saveServerSettings],
   )
 
   const saveOcrDefaultLanguage = useCallback(async () => {
     const trimmed = ocrDefaultLanguage.trim()
-    await saveServerSettings(
-      { ocr: { defaultLanguage: trimmed === '' ? null : trimmed } },
-      registrationText(trimmed === '' ? 'adminSignupCleared' : 'adminSignupSaved', {
-        setting: integrationText('adminIntegrationServerLanguage'),
+    await saveServerSettings({ ocr: { defaultLanguage: trimmed === '' ? null : trimmed } }, () =>
+      notificationText(trimmed === '' ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminIntegrationServerLanguage'),
       }),
     )
-  }, [ocrDefaultLanguage, integrationText, registrationText, saveServerSettings])
+  }, [ocrDefaultLanguage, saveServerSettings])
 
   const saveOcrClientDefaultLanguage = useCallback(async () => {
     const trimmed = ocrClientDefaultLanguage.trim()
-    await saveServerSettings(
-      { ocr: { clientDefaultLanguage: trimmed === '' ? null : trimmed } },
-      registrationText(trimmed === '' ? 'adminSignupCleared' : 'adminSignupSaved', {
-        setting: integrationText('adminIntegrationBrowserLanguage'),
+    await saveServerSettings({ ocr: { clientDefaultLanguage: trimmed === '' ? null : trimmed } }, () =>
+      notificationText(trimmed === '' ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminIntegrationBrowserLanguage'),
       }),
     )
-  }, [ocrClientDefaultLanguage, integrationText, registrationText, saveServerSettings])
+  }, [ocrClientDefaultLanguage, saveServerSettings])
 
   const saveOcrMaxPages = useCallback(async () => {
     const value = parseIntegerOrClear(ocrMaxPages)
     if (value === undefined) {
-      addToast({ type: ToastType.Error, message: integrationText('adminIntegrationMaxPagesError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminIntegrationMaxPagesError'),
+      }))
       return
     }
-    await saveServerSettings(
-      { ocr: { maxPages: value } },
-      registrationText(value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
-        setting: integrationText('adminIntegrationMaxPages'),
+    await saveServerSettings({ ocr: { maxPages: value } }, () =>
+      notificationText(value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminIntegrationMaxPages'),
       }),
     )
-  }, [ocrMaxPages, parseIntegerOrClear, integrationText, registrationText, saveServerSettings])
+  }, [ocrMaxPages, parseIntegerOrClear, saveServerSettings])
 
   const saveOcrMaxImageBytes = useCallback(async () => {
     const value = parseIntegerOrClear(ocrMaxImageBytes)
     if (value === undefined) {
-      addToast({ type: ToastType.Error, message: integrationText('adminIntegrationMaxBytesError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminIntegrationMaxBytesError'),
+      }))
       return
     }
-    await saveServerSettings(
-      { ocr: { maxImageBytes: value } },
-      registrationText(value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
-        setting: integrationText('adminIntegrationMaxBytes'),
+    await saveServerSettings({ ocr: { maxImageBytes: value } }, () =>
+      notificationText(value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: notificationText('adminIntegrationMaxBytes'),
       }),
     )
-  }, [ocrMaxImageBytes, parseIntegerOrClear, integrationText, registrationText, saveServerSettings])
+  }, [ocrMaxImageBytes, parseIntegerOrClear, saveServerSettings])
 
   const toggleWorkflowsEnabled = useCallback(
     async (nextValue: boolean) => {
-      await saveServerSettings(
-        { workflows: { enabled: nextValue } },
-        registrationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', {
-          setting: integrationText('adminIntegrationWorkflowService'),
+      await saveServerSettings({ workflows: { enabled: nextValue } }, () =>
+        notificationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: notificationText('adminIntegrationWorkflowService'),
         }),
       )
     },
-    [integrationText, registrationText, saveServerSettings],
+    [saveServerSettings],
   )
 
   const saveWorkflowsPublicUrl = useCallback(async () => {
     const trimmed = workflowsPublicUrl.trim()
     if (trimmed === '') {
-      await saveServerSettings(
-        { workflows: { publicUrl: null } },
-        registrationText('adminSignupCleared', { setting: integrationText('adminIntegrationPublicUrl') }),
+      await saveServerSettings({ workflows: { publicUrl: null } }, () =>
+        notificationText('adminSignupCleared', { setting: notificationText('adminIntegrationPublicUrl') }),
       )
       return
     }
@@ -1247,17 +1270,15 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     const browserOrigin = typeof window === 'undefined' ? null : window.location.origin
     const safeUrl = resolveWorkflowsPublicUrl(trimmed, apiHost, browserOrigin)
     if (!safeUrl) {
-      addToast({
-        type: ToastType.Error,
-        message: integrationText('adminIntegrationPublicUrlError'),
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: notificationText('adminIntegrationPublicUrlError'),
+      }))
       return
     }
-    await saveServerSettings(
-      { workflows: { publicUrl: safeUrl } },
-      registrationText('adminSignupSaved', { setting: integrationText('adminIntegrationPublicUrl') }),
+    await saveServerSettings({ workflows: { publicUrl: safeUrl } }, () =>
+      notificationText('adminSignupSaved', { setting: notificationText('adminIntegrationPublicUrl') }),
     )
-  }, [application, workflowsPublicUrl, integrationText, registrationText, saveServerSettings])
+  }, [application, workflowsPublicUrl, saveServerSettings])
 
   const toggleRegistration = useCallback(
     async (nextValue: boolean) => {
@@ -1267,15 +1288,19 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.adminSetRegistrationFlag(nextValue)
         if (isErrorResponse(response)) {
           setRegistrationDisabled(previous)
-          addToast({ type: ToastType.Error, message: settingsText('adminRegistrationUpdateFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: notificationText('adminRegistrationUpdateFailed'),
+          }))
         }
       } catch (error) {
         console.error(error)
         setRegistrationDisabled(previous)
-        addToast({ type: ToastType.Error, message: settingsText('adminRegistrationUpdateFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: notificationText('adminRegistrationUpdateFailed'),
+        }))
       }
     },
-    [application, registrationDisabled, settingsText],
+    [application, registrationDisabled],
   )
 
   const masterSwitches = serverStatus?.masterSwitches
@@ -1458,7 +1483,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       // Friendly label for the in-process WebSocket gateway.
                       const displayName = isWsGateway ? serviceText('adminServiceWebsocket') : service.name
                       const wsDetail = isWsGateway ? serviceText('adminServiceWebsocketDetail') : service.detail
-                      const latency = formatServiceLatency(service.responseTimeMs)
+                      const latency = formatServiceLatency(service.responseTimeMs, locale)
 
                       return (
                         <div key={service.name} className="flex items-center justify-between gap-4 py-2">

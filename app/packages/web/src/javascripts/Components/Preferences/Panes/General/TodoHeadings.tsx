@@ -86,6 +86,7 @@ const TodoHeadings: FunctionComponent<Props> = ({ application }) => {
               <Text>{t('prefsTodoHeadingLevelsHelp')}</Text>
             </div>
             <Switch
+              aria-label={t('prefsTodoHeadingLevels')}
               onChange={(headingLevels) => write({ ...options, headingLevels })}
               checked={options.headingLevels}
             />
@@ -104,6 +105,7 @@ const TodoHeadings: FunctionComponent<Props> = ({ application }) => {
               )}
             </div>
             <Switch
+              aria-label={t('prefsTodoHeadingDescription')}
               disabled={!options.headingLevels}
               onChange={(headingDescriptions) => write({ ...options, headingDescriptions })}
               checked={options.headingDescriptions}

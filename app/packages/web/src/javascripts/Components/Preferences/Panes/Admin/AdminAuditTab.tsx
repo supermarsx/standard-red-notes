@@ -17,7 +17,7 @@ import {
   AuditExportFormat,
   auditEntriesToCSV,
   auditEntriesToJSON,
-  auditExportFilename,
+  adminExportFilename,
   triggerBlobDownload,
 } from './adminExportUtils'
 
@@ -170,13 +170,13 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
     if (entries.length === 0) {
       return
     }
-    const filename = auditExportFilename(exportFormat)
+    const filename = adminExportFilename(exportFormat, (date) => t('adminAuditExportFilename', { date }))
     if (exportFormat === 'json') {
       triggerBlobDownload(filename, auditEntriesToJSON(entries), 'application/json;charset=utf-8')
     } else {
       triggerBlobDownload(filename, auditEntriesToCSV(entries), 'text/csv;charset=utf-8')
     }
-  }, [entries, exportFormat])
+  }, [entries, exportFormat, t])
 
   const hasNewer = offset > 0
   const hasOlder = offset + PAGE_SIZE < total

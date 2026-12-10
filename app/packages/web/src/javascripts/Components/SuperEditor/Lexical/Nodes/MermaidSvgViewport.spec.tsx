@@ -263,7 +263,9 @@ describe('MermaidSvgViewport — navigation controls', () => {
       await act(() => changeLanguage('pt-PT'))
       expect(button('Ajustar à largura')).not.toBeNull()
       const reset = container.querySelector('[data-mermaid-viewport-controls] button:nth-of-type(2)')
-      expect(reset?.textContent).toBe(new Intl.NumberFormat('pt-PT', { style: 'percent' }).format(0.625))
+      const percent = new Intl.NumberFormat('pt-PT', { style: 'percent' })
+      expect(reset?.textContent).toBe(percent.format(0.625))
+      expect(reset?.getAttribute('title')).toBe(`Repor a ${percent.format(1)}`)
       expect(svgHost().style.transform).toBe(zoomTransform)
     } finally {
       await act(() => changeLanguage('en-US'))

@@ -3,7 +3,6 @@ import {
   RouteParserInterface,
   RouteServiceInterface,
   RouteType,
-  ToastServiceInterface,
   WebApplicationInterface,
 } from '@standardnotes/ui-services'
 import {
@@ -13,17 +12,34 @@ import {
   SyncServiceInterface,
   UserServiceInterface,
 } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+import { dismissToast, ToastType } from '@standardnotes/toast'
 
 import { PurchaseFlowController } from '@/Controllers/PurchaseFlow/PurchaseFlowController'
 import { AccountMenuController } from '@/Controllers/AccountMenu/AccountMenuController'
 import { PreferencesController } from '@/Controllers/PreferencesController'
 import { SyncStatusController } from '@/Controllers/SyncStatusController'
 import { AccountMenuPane } from '@/Components/AccountMenu/AccountMenuPane'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 import { EventObserverInterface } from './EventObserverInterface'
 
-export const JoinWorkspaceSuccessString = 'Successfully joined a shared subscription.'
+const invitationFailureKeys = new Map([
+  ['Could not accept invitation.', 'auth:subscriptionInviteFailed'],
+  [
+    'Could not find the subscription invitation. It may have been already accepted or declined.',
+    'auth:subscriptionInviteMissing',
+  ],
+  [
+    'Could not find the invitee in our user database. Please first register an account before accepting the invitation.',
+    'auth:subscriptionInviteAccountMissing',
+  ],
+  [
+    'The person that invited you does not have a running subscription with Standard Notes anymore.',
+    'auth:subscriptionInviteInactive',
+  ],
+  ['Email must be a string', 'auth:subscriptionInviteFailed'],
+])
 
 export class ApplicationEventObserver implements EventObserverInterface {
   constructor(
@@ -36,7 +52,6 @@ export class ApplicationEventObserver implements EventObserverInterface {
     private syncClient: SyncServiceInterface,
     private sessionManager: SessionsClientInterface,
     private subscriptionManager: SubscriptionManagerInterface,
-    private toastService: ToastServiceInterface,
     private userService: UserServiceInterface,
   ) {}
 
@@ -131,33 +146,41 @@ export class ApplicationEventObserver implements EventObserverInterface {
   }
 
   private async acceptSubscriptionInvitation(route: RouteParserInterface): Promise<void> {
-    const processingToastId = this.toastService.showToast(ToastType.Loading, 'Accepting invitation...')
+    const processingToastId = addLocalizedToast({ type: ToastType.Loading }, () => ({
+      message: i18n.t('auth:subscriptionInviteAccepting'),
+    }))
+    const result = await this.subscriptionManager
+      .acceptInvitation(route.subscriptionInviteParams.inviteUuid)
+      .finally(() => dismissToast(processingToastId))
 
-    const acceptResult = await this.subscriptionManager.acceptInvitation(route.subscriptionInviteParams.inviteUuid)
-
-    this.toastService.hideToast(processingToastId)
-
-    const toastType = acceptResult.success ? ToastType.Success : ToastType.Error
-    const toastMessage = acceptResult.success ? JoinWorkspaceSuccessString : acceptResult.message
-
-    this.toastService.showToast(toastType, toastMessage)
+    if (result.success) {
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('auth:subscriptionInviteAccepted') }))
+    } else {
+      const detail = result.message?.trim() ?? ''
+      const key =
+        invitationFailureKeys.get(detail) ??
+        (detail.startsWith('Given value is not a valid email address:') ? 'auth:subscriptionInviteFailed' : undefined)
+      addLocalizedToast({ type: ToastType.Error }, () =>
+        key || !detail
+          ? { message: i18n.t(key ?? 'auth:subscriptionInviteFailed') }
+          : { title: i18n.t('auth:subscriptionInviteFailed'), message: detail },
+      )
+    }
 
     this.routeService.removeQueryParameterFromURL(RootQueryParam.AcceptSubscriptionInvite)
   }
 
   private async sendUserRequest(route: RouteParserInterface): Promise<void> {
-    const processingToastId = this.toastService.showToast(ToastType.Loading, 'Processing your request...')
+    const processingToastId = addLocalizedToast({ type: ToastType.Loading }, () => ({
+      message: i18n.t('auth:userRequestProcessing'),
+    }))
+    const submitted = await this.userService
+      .submitUserRequest(route.userRequestParams.requestType)
+      .finally(() => dismissToast(processingToastId))
 
-    const requestSubmittedSuccessfully = await this.userService.submitUserRequest(route.userRequestParams.requestType)
-
-    this.toastService.hideToast(processingToastId)
-
-    const toastType = requestSubmittedSuccessfully ? ToastType.Success : ToastType.Error
-    const toastMessage = requestSubmittedSuccessfully
-      ? 'We have received your request. Please check your email for further instructions.'
-      : 'We could not process your request. Please try again or contact support if the issue persists.'
-
-    this.toastService.showToast(toastType, toastMessage)
+    addLocalizedToast({ type: submitted ? ToastType.Success : ToastType.Error }, () => ({
+      message: i18n.t(submitted ? 'auth:userRequestSubmitted' : 'auth:userRequestFailed'),
+    }))
 
     this.routeService.removeQueryParameterFromURL(RootQueryParam.UserRequest)
   }

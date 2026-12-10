@@ -3,10 +3,12 @@ import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { EmailBackupFrequency, LogSessionUserAgentOption, SettingName } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import EmailBackups from './Backups/EmailBackups'
 import Privacy from './Security/Privacy'
 import Protections from './Security/Protections'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -15,12 +17,14 @@ let root: Root
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   container = document.body.appendChild(document.createElement('div'))
   root = createRoot(container)
 })
 
 afterEach(async () => {
+  document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
   act(() => root.unmount())
   container.remove()
   await changeLanguage('en-US')
@@ -61,11 +65,9 @@ it('reports a rejected logging change in the active language and restores the pr
   const listSettings = jest.fn().mockResolvedValue({ getSettingValue: () => LogSessionUserAgentOption.Enabled })
   let reject!: () => void
   const updateSetting = jest.fn(() => new Promise<void>((_resolve, fail) => (reject = fail)))
-  const alert = jest.fn().mockResolvedValue(undefined)
   const application = {
     sessions: { getUser: () => ({ uuid: 'account' }) },
     settings: { listSettings, updateSetting },
-    alerts: { alert },
   } as unknown as WebApplication
 
   await act(async () => root.render(<Privacy application={application} />))
@@ -76,10 +78,14 @@ it('reports a rejected logging change in the active language and restores the pr
   await act(() => changeLanguage('pt-PT'))
   expect(toggle.getAttribute('aria-label')).toBe('Registar agentes de utilizador das sessões')
   await act(async () => reject())
-  expect(alert).toHaveBeenCalledWith('Não foi possível guardar a definição da conta. Tente novamente.')
+  const alert = document.querySelector('.sk-modal [data-alert-message]')
+  expect(alert?.textContent).toBe('Não foi possível guardar a definição da conta. Tente novamente.')
   expect(toggle.checked).toBe(true)
   expect(updateSetting).toHaveBeenCalledTimes(1)
   expect(listSettings).toHaveBeenCalledTimes(1)
+  await act(() => changeLanguage('fr'))
+  expect(document.querySelector('.sk-modal [data-alert-message]')).toBe(alert)
+  expect(alert?.textContent).toBe('Impossible d’enregistrer le paramètre du compte. Réessayez.')
 })
 
 it('formats the same temporary protection expiry in the selected language without restarting the session', async () => {

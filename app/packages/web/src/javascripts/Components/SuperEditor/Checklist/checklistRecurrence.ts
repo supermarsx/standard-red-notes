@@ -1,5 +1,6 @@
 import { normalizeChecklistDueAt } from './checklistDueDate'
 
+export const CHECKLIST_RECURRENCE_MIN_INTERVAL = 1
 export const CHECKLIST_RECURRENCE_MAX_INTERVAL = 999
 export const CHECKLIST_RECURRENCE_VERSION = 1
 export const CHECKLIST_RECURRENCE_MAX_CACHED_FORMATTERS = 64
@@ -180,7 +181,7 @@ export function normalizeChecklistRecurrence(value: unknown): ChecklistRecurrenc
   if (rule.frequency !== 'custom') {
     return undefined
   }
-  const interval = integerInRange(rule.interval, 1, CHECKLIST_RECURRENCE_MAX_INTERVAL)
+  const interval = integerInRange(rule.interval, CHECKLIST_RECURRENCE_MIN_INTERVAL, CHECKLIST_RECURRENCE_MAX_INTERVAL)
   if (!interval || !['day', 'week', 'month', 'year'].includes(String(rule.unit))) {
     return undefined
   }

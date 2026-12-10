@@ -32,7 +32,7 @@ const DOUBLE_CLICK_ZOOM = 2
  * - +/- buttons, a Fit button and a 1:1 button mirror the PDF viewer's controls.
  */
 const ZoomableImage: FunctionComponent<Props> = ({ objectUrl }) => {
-  const { t } = useTranslation('files')
+  const { t, i18n } = useTranslation('files')
   const viewportRef = useRef<HTMLDivElement>(null)
   const imageNaturalSize = useRef<{ width: number; height: number }>({ width: 0, height: 0 })
 
@@ -236,7 +236,7 @@ const ZoomableImage: FunctionComponent<Props> = ({ objectUrl }) => {
     }
   }, [])
 
-  const percent = Math.round(transform.scale * 100)
+  const percentFormat = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' })
 
   return (
     <div className="relative flex h-full w-full flex-col">
@@ -285,9 +285,9 @@ const ZoomableImage: FunctionComponent<Props> = ({ objectUrl }) => {
           className="text-neutral hover:bg-contrast pointer-events-auto min-w-[3.5rem] rounded px-1.5 py-1 text-center text-sm"
           onClick={resetToActualSize}
           aria-label={t('resetToActualSize')}
-          title={t('resetTo100')}
+          title={t('resetTo100', { scale: percentFormat.format(1) })}
         >
-          {percent}%
+          {percentFormat.format(transform.scale)}
         </button>
         <StyledTooltip label={t('zoomIn')} className="!z-modal">
           <button

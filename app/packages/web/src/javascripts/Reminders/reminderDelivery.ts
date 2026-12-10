@@ -1,5 +1,7 @@
 import { SettingName, isErrorResponse } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
+import { detectInterfaceLanguage } from '@/Internationalization/Locales'
 
 /**
  * Standard Red Notes: client helpers for the OPTIONAL server-side reminder
@@ -243,6 +245,7 @@ export async function publishReminderForDelivery(
       id: reminder.id,
       message: reminder.message,
       dueAtUtc: reminder.dueAtIso,
+      ...(i18n.language ? { locale: detectInterfaceLanguage([i18n.language]) } : {}),
       ...(reminder.channel ? { channel: reminder.channel } : {}),
       ...(reminder.destination ? { destination: reminder.destination } : {}),
     })
@@ -314,7 +317,7 @@ export async function maybePublishReminderForDelivery(
     }
     return await publishReminderForDelivery(application, {
       id: reminder.id,
-      message: reminder.message?.trim() || 'Reminder',
+      message: reminder.message?.trim() ?? '',
       dueAtIso: reminder.dueAt,
     })
   } catch (error) {

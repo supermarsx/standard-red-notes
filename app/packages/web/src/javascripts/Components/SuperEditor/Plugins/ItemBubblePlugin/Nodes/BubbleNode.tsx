@@ -1,5 +1,7 @@
 import { DOMConversionMap, DOMExportOutput, DecoratorNode, LexicalEditor, NodeKey } from 'lexical'
 import React from 'react'
+import i18n from '@/Internationalization/i18n'
+import english from '@/Internationalization/Resources/en/exportNotes'
 import { $createBubbleNode, convertToBubbleElement } from './BubbleUtils'
 import { BubbleComponent } from './BubbleComponent'
 import { SerializedBubbleNode } from './SerializedBubbleNode'
@@ -67,7 +69,9 @@ export class BubbleNode extends DecoratorNode<React.JSX.Element> implements Item
   }
 
   getTextContent(_includeInert?: boolean | undefined, _includeDirectionless?: false | undefined): string {
-    return `[Item: ${this.__id}]`
+    return i18n.isInitialized
+      ? i18n.t('editor:exportItemReference', { id: this.__id })
+      : english.exportItemReference.replace('{{id}}', () => this.__id)
   }
 
   decorate(_editor: LexicalEditor): React.JSX.Element {

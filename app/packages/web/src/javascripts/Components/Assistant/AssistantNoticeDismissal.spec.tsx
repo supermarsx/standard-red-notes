@@ -1,6 +1,8 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { ASSISTANT_PRIVACY_REMINDER_DELAY_DAYS } from '@/Assistant/assistantLocalSettings'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { AssistantNoticeDismissal } from './AssistantNoticeDismissal'
 
 jest.mock('@/Hooks/useMediaQuery', () => ({
@@ -11,6 +13,11 @@ jest.mock('@/Hooks/useSafeAreaPadding', () => ({ useAvailableSafeAreaPadding: ()
 jest.mock('../Modal/useModalAnimation', () => ({ useModalAnimation: () => [true, () => {}] }))
 jest.mock('../Modal/ModalAndroidBackHandler', () => ({ __esModule: true, default: () => null }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 async function mount() {
   const element = document.createElement('div')
@@ -58,5 +65,24 @@ it('cancels without selecting or changing a reminder policy', async () => {
     expect(view.onClose).toHaveBeenCalledTimes(1)
   } finally {
     await view.close()
+  }
+})
+
+it('formats the reminder delay in the active language and keeps the same dismissal policy', async () => {
+  const view = await mount()
+  try {
+    const dialog = document.querySelector('[role="dialog"]')!
+    await act(() => changeLanguage('ar'))
+    expect(document.querySelector('[role="dialog"]')).toBe(dialog)
+    const days = new Intl.NumberFormat('ar').format(ASSISTANT_PRIVACY_REMINDER_DELAY_DAYS)
+    const reminder = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent === `ذكّرني بعد ${days} يومًا`,
+    )
+    expect(reminder).toBeDefined()
+    await act(async () => reminder!.click())
+    expect(view.onSelect).toHaveBeenCalledWith('15-days')
+  } finally {
+    await view.close()
+    await changeLanguage('en-US')
   }
 })

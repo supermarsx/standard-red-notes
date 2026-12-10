@@ -1,6 +1,13 @@
 import { isLitePayload, type SNNote, type KeySystemRootKeyInterface, type RootKeyInterface } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
+import { collabSessionSetupReasons } from '@/Internationalization/Resources/en/collabSession'
 import {
+  COLLABORATION_AUTHORIZATION_DENIED,
+  COLLABORATION_AUTHORIZATION_INVALID,
+  COLLABORATION_AUTHORIZATION_THROTTLED,
+  COLLABORATION_AUTHORIZATION_UNAVAILABLE,
+  COLLABORATION_SECURE_ROOM_FAILED,
+  COLLABORATION_WAITING_FOR_NOTE_BODY,
   getSuperCollaborationAvailability,
   SUPER_COLLABORATION_SIGN_IN_REASON,
   SUPER_COLLABORATION_VAULT_KEY_REASON,
@@ -120,20 +127,20 @@ function resolveEncryptionKeySource(application: WebApplication, note: SNNote): 
   if (isLitePayload(note.payload)) {
     return {
       available: false,
-      reason: 'Live collaboration is waiting for the full encrypted note body to load.',
+      reason: COLLABORATION_WAITING_FOR_NOTE_BODY,
     }
   }
   try {
     if (!application.isAuthorizedToRenderItem(note)) {
       return {
         available: false,
-        reason: 'Unlock protected note access to use live collaboration.',
+        reason: collabSessionSetupReasons.collabSessionSetupProtectedNote,
       }
     }
   } catch {
     return {
       available: false,
-      reason: 'Unlock protected note access to use live collaboration.',
+      reason: collabSessionSetupReasons.collabSessionSetupProtectedNote,
     }
   }
 
@@ -146,7 +153,7 @@ function resolveEncryptionKeySource(application: WebApplication, note: SNNote): 
   if (!vault && note.user_uuid !== user.uuid) {
     return {
       available: false,
-      reason: 'Live collaboration stopped because the note and account encryption key do not match.',
+      reason: collabSessionSetupReasons.collabSessionSetupAccountKeyMismatch,
     }
   }
   const vaultRootKey = vault && !note.locked ? application.vaultLocks.getUnlockedVaultRootKey(vault) : undefined
@@ -161,7 +168,7 @@ function resolveEncryptionKeySource(application: WebApplication, note: SNNote): 
     if (!accountRootKey?.masterKey || note.key_system_identifier || note.shared_vault_uuid) {
       return {
         available: false,
-        reason: 'Live collaboration stopped because the note and account encryption key do not match.',
+        reason: collabSessionSetupReasons.collabSessionSetupAccountKeyMismatch,
       }
     }
     const keyScope = `account:${user.uuid}`
@@ -172,7 +179,7 @@ function resolveEncryptionKeySource(application: WebApplication, note: SNNote): 
       rootKeySecret: accountRootKey.masterKey,
       userUuid: user.uuid,
       sessionUser: user,
-      username: user.email || 'Collaborator',
+      username: user.email || '',
       sourceId: accountRootKeySourceId(accountRootKey, user.uuid, note.uuid),
     }
   }
@@ -185,7 +192,7 @@ function resolveEncryptionKeySource(application: WebApplication, note: SNNote): 
   if (!vaultRootKey?.key || !identifiersMatch) {
     return {
       available: false,
-      reason: 'Live collaboration stopped because the note and vault encryption key do not match.',
+      reason: collabSessionSetupReasons.collabSessionSetupVaultKeyMismatch,
     }
   }
 
@@ -199,14 +206,14 @@ function resolveEncryptionKeySource(application: WebApplication, note: SNNote): 
     rootKeySecret: vaultRootKey.key,
     userUuid: user.uuid,
     sessionUser: user,
-    username: user.email || 'Collaborator',
+    username: user.email || '',
     sourceId: vaultRootKeySourceId(vaultRootKey, keyScope, note.uuid),
   }
 }
 
 export function resolveCollaborationKeySource(application: WebApplication, note: SNNote): CollaborationKeySource {
   if (note.trashed) {
-    return { available: false, reason: 'Live collaboration is disabled for notes in Trash.' }
+    return { available: false, reason: collabSessionSetupReasons.collabSessionSetupNoteTrashed }
   }
   const platformAvailability = getSuperCollaborationAvailability()
   return platformAvailability.available ? resolveEncryptionKeySource(application, note) : platformAvailability
@@ -327,14 +334,14 @@ export async function prepareCollaborationAccess(
     return {
       available: false,
       reason: rateLimited
-        ? 'Live collaboration is temporarily throttled. It will retry automatically.'
+        ? COLLABORATION_AUTHORIZATION_THROTTLED
         : code === 'COLLABORATION_NOT_AUTHORIZED'
-          ? 'The server did not authorize live editing for this note. Edit permission is required.'
+          ? COLLABORATION_AUTHORIZATION_DENIED
           : code === 'COLLABORATION_AUTHORIZATION_UNAVAILABLE'
-            ? 'Live collaboration authorization is temporarily unavailable. It will retry automatically.'
+            ? COLLABORATION_AUTHORIZATION_UNAVAILABLE
             : code === 'COLLABORATION_PROTOCOL_INVALID'
-              ? 'The collaboration gateway did not provide a valid encrypted room authorization.'
-              : 'Live collaboration could not establish a secure room.',
+              ? COLLABORATION_AUTHORIZATION_INVALID
+              : COLLABORATION_SECURE_ROOM_FAILED,
       sourceId: before.sourceId,
       recovery: terminal ? 'terminal' : 'transient',
       ...(rateLimited
@@ -350,7 +357,7 @@ export async function prepareCollaborationAccess(
   if (!authorization || typeof authorization !== 'object') {
     return {
       available: false,
-      reason: 'Live collaboration could not establish a secure room.',
+      reason: COLLABORATION_SECURE_ROOM_FAILED,
       sourceId: before.sourceId,
       recovery: 'transient',
     }
@@ -375,7 +382,7 @@ export async function prepareCollaborationAccess(
   ) {
     return {
       available: false,
-      reason: 'The collaboration gateway did not provide a valid encrypted room epoch.',
+      reason: collabSessionSetupReasons.collabSessionSetupInvalidRoomEpoch,
       sourceId: before.sourceId,
       recovery: 'terminal',
     }
@@ -393,7 +400,7 @@ export async function prepareCollaborationAccess(
   ) {
     return {
       available: false,
-      reason: after.available ? 'The note encryption key changed while collaboration was starting.' : after.reason,
+      reason: after.available ? collabSessionSetupReasons.collabSessionSetupKeyChangedDuringStartup : after.reason,
       sourceId: before.sourceId,
     }
   }

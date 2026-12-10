@@ -1,4 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { AppLockPasskeyCredential, AppLockPasskeyStorageKey } from './appLockPasskey'
 import {
@@ -127,6 +128,36 @@ describe('registerAppLockPasskey', () => {
     const result = await registerAppLockPasskey(app.application, 'My Laptop')
     expect(result).toMatchObject({ credentialId: 'new-cred', label: 'My Laptop' })
     expect(app.store[AppLockPasskeyStorageKey]).toMatchObject({ credentialId: 'new-cred' })
+  })
+
+  it('uses the selected language in the platform prompt and keeps the same relying-party ID', async () => {
+    initializeI18n()
+    await changeLanguage('fr')
+    const app = makeApplication()
+    mockedStartRegistration.mockResolvedValue({ id: 'fr-credential' })
+    try {
+      await registerAppLockPasskey(app.application)
+      expect(mockedStartRegistration).toHaveBeenLastCalledWith({
+        optionsJSON: expect.objectContaining({
+          rp: { id: window.location.hostname, name: 'Standard Red Notes (Verrouillage de l’application)' },
+          user: expect.objectContaining({
+            name: 'Verrouillage de l’application',
+            displayName: 'Verrouillage de l’application',
+          }),
+        }),
+      })
+      await changeLanguage('pt-PT')
+      mockedStartAuthentication.mockResolvedValue({ id: 'fr-credential' })
+      expect(await authenticateAppLockPasskey(app.application)).toBe(true)
+      expect(mockedStartAuthentication).toHaveBeenLastCalledWith({
+        optionsJSON: expect.objectContaining({
+          rpId: window.location.hostname,
+          allowCredentials: [{ id: 'fr-credential', type: 'public-key' }],
+        }),
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('does not start registration without a recovery passcode', async () => {

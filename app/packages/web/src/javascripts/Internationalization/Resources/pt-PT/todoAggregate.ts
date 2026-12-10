@@ -10,7 +10,7 @@ export default {
   todoMoved: 'Esta tarefa foi movida enquanto editava o agendamento. Volte a abri-lo para continuar.',
   todoReopenSchedule: 'Feche e volte a abrir o editor de agendamentos antes de tentar novamente.',
   todoInvalidDue: 'Escolha uma data de vencimento válida. Deixe a hora em branco para usar as 00:00.',
-  todoInvalidInterval: 'Introduza um intervalo entre 1 e {{max, number}}.',
+  todoInvalidInterval: 'Introduza um intervalo entre {{min, number}} e {{max, number}}.',
   todoInvalidZone: 'Não foi possível criar esta recorrência no fuso horário atual.',
   todoSaveFailed:
     'O agendamento não foi guardado. Consulte o erro acima, cancele e volte a abrir o editor antes de tentar novamente.',

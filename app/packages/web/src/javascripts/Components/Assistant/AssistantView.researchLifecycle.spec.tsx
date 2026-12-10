@@ -2,9 +2,9 @@
 
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ApplicationEvent, ButtonType } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import AssistantView from './AssistantView'
 const mockChatObservers = new Set<() => void>()
 const mockPruneExpiredTrash = jest.fn<Promise<void>, []>()
@@ -121,6 +121,10 @@ jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => nu
 jest.mock('../Panes/ResponsivePaneProvider', () => ({
   useResponsiveAppPane: () => ({ dismissLastPane: jest.fn(), presentPane: jest.fn() }),
 }))
+jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -141,7 +145,6 @@ const createApplication = () => {
     protections: {
       isLocked: async () => locked,
     },
-    alerts: { confirm: jest.fn().mockResolvedValue(true) },
     storage: {
       getValue: (key: string) => values.get(key),
       setValue: (key: string, value: unknown) => {
@@ -181,6 +184,8 @@ const click = (element: Element) => {
   })
 }
 
+const alertButton = (index: number) => document.querySelector<HTMLButtonElement>(`.sk-modal #button-${index}`)!
+
 const renderAssistant = async (root: Root, application: WebApplication) => {
   await act(async () => {
     root.render(createElement(AssistantView, { application, id: 'assistant' }))
@@ -196,6 +201,11 @@ const choose = (select: HTMLSelectElement, mode: string) =>
 describe('AssistantView shared conversation modes', () => {
   let container: HTMLElement
   let root: Root
+  beforeAll(async () => {
+    initializeI18n()
+    localizeAlertActions()
+    await changeLanguage('en-US')
+  })
   beforeEach(() => {
     mockChatObservers.clear()
     mockPruneExpiredTrash.mockReset().mockResolvedValue(undefined)
@@ -206,6 +216,7 @@ describe('AssistantView shared conversation modes', () => {
     root = createRoot(container)
   })
   afterEach(() => {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     act(() => root.unmount())
     container.remove()
     jest.useRealTimers()
@@ -423,8 +434,6 @@ describe('AssistantView shared conversation modes', () => {
   })
 
   it('confirms bulk deletion in history, keeps cancelled chats and then deletes the selected history', async () => {
-    initializeI18n()
-    await changeLanguage('en-US')
     const { application, values } = createApplication()
     values.set('test-synced-chats:account-a', [
       { tab: { id: 'first', title: 'First', kind: 'chat', userRenamed: false } },
@@ -437,30 +446,24 @@ describe('AssistantView shared conversation modes', () => {
     const remove = [...history.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Move selected to trash'),
     )!
-    jest.mocked(application.alerts.confirm).mockResolvedValueOnce(false)
     await act(async () => remove.click())
     expect(history.querySelectorAll('li')).toHaveLength(2)
-    expect(application.alerts.confirm).toHaveBeenCalledWith(
-      expect.stringContaining('Selected conversations: 2'),
-      expect.any(String),
-      'Move to trash',
-      ButtonType.Danger,
-    )
+    const dialog = document.querySelector('.sk-modal')
+    expect(dialog?.textContent).toContain('Selected conversations: 2')
+    expect(alertButton(1).textContent?.trim()).toBe('Move to trash')
     try {
       await act(() => changeLanguage('pt-PT'))
-      jest.mocked(application.alerts.confirm).mockResolvedValueOnce(false)
-      await act(async () => remove.click())
-      expect(application.alerts.confirm).toHaveBeenLastCalledWith(
-        expect.stringContaining('Conversas selecionadas: 2'),
-        'Mover conversas para o lixo?',
-        'Mover para o lixo',
-        ButtonType.Danger,
-      )
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog?.textContent).toContain('Conversas selecionadas: 2')
+      expect(dialog?.textContent).toContain('Mover conversas para o lixo?')
+      expect(alertButton(1).textContent?.trim()).toBe('Mover para o lixo')
+      await act(async () => alertButton(0).click())
       expect(history.querySelectorAll('li')).toHaveLength(2)
     } finally {
       await act(() => changeLanguage('en-US'))
     }
     await act(async () => remove.click())
+    await act(async () => alertButton(1).click())
     expect(values.get('test-synced-chats:account-a')).toEqual([
       expect.objectContaining({ trashed: true }),
       expect.objectContaining({ trashed: true }),
@@ -501,9 +504,7 @@ describe('AssistantView shared conversation modes', () => {
           (item) => item.textContent?.trim() === 'Move chat to trash',
         )!,
       )
-      await act(async () => {
-        await Promise.resolve()
-      })
+      await act(async () => alertButton(1).click())
       expect(mockDeleteWait).toHaveBeenCalledWith('first')
       if (switchFocus) {
         click(tab('Third'))
@@ -536,10 +537,11 @@ describe('AssistantView shared conversation modes', () => {
       [...container.querySelectorAll('button')].find((button) => button.textContent?.startsWith('Trash ('))!
     click(trashButton())
     expect(container.textContent).toContain('Archived project')
-    jest.mocked(application.alerts.confirm).mockResolvedValueOnce(false)
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Permanently delete Archived project"]')!.click(),
     )
+    expect(alertButton(1).textContent?.trim()).toBe('Delete permanently')
+    await act(async () => alertButton(0).click())
     expect(values.get('test-synced-chats:account-a') as unknown[]).toHaveLength(1)
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Restore Archived project"]')!.click(),
@@ -579,17 +581,10 @@ describe('AssistantView shared conversation modes', () => {
     ])
     await renderAssistant(root, harness.application)
     click(container.querySelector('[aria-label="Chat history"]')!)
-    let confirm!: (value: boolean) => void
-    jest.mocked(harness.application.alerts.confirm).mockImplementationOnce(
-      () =>
-        new Promise<boolean>((resolve) => {
-          confirm = resolve
-        }),
-    )
     click(container.querySelector('[aria-label="Move to trash: First"]')!)
     harness.setUserUuid('account-b')
     await act(async () => harness.emit(ApplicationEvent.SignedIn))
-    await act(async () => confirm(true))
+    await act(async () => alertButton(1).click())
     expect(harness.values.get('test-synced-chats:account-a')).toEqual([
       { tab: { id: 'first', title: 'First', kind: 'chat', userRenamed: false } },
     ])

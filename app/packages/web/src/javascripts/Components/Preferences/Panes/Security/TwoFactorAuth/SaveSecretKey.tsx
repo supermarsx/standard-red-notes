@@ -33,7 +33,7 @@ const SaveSecretKey: FunctionComponent<Props> = ({ activation: act }) => {
                 icon="download"
                 className="p-0"
                 onClick={() => {
-                  downloadSecretKey(act.secretKey)
+                  downloadSecretKey(act.secretKey, t('totpSecretKeyFilename'))
                 }}
               />,
             ]}

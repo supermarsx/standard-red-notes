@@ -1,4 +1,4 @@
-import { useAssistantCopy } from './useAssistantCopy'
+import { getAssistantCopy, useAssistantCopy } from './useAssistantCopy'
 import { ReactNode, RefObject, useCallback, useRef, useState } from 'react'
 import { classNames } from '@standardnotes/utils'
 
@@ -121,7 +121,7 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
         icon="copy"
         disabled={copyText.length === 0}
         onClick={() => {
-          copyTextToClipboard(copyText, copy('assistantMessageCopied'))
+          copyTextToClipboard(copyText, () => getAssistantCopy('assistantMessageCopied'))
           closeMenu(true)
         }}
       >

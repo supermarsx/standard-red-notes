@@ -1,6 +1,7 @@
 import type { Provider, SyncCursorPositionsFn } from '@lexical/yjs'
 import { $getSelection, $isNodeSelection, type LexicalEditor } from 'lexical'
 import { $isTableSelection } from '@lexical/table'
+import i18n from 'i18next'
 import type * as Y from 'yjs'
 import { syncCollaborationSelectionGeometry } from './CollaborationSelectionGeometry'
 import { createCollaborationViewportIndicators } from './CollaborationViewportIndicators'
@@ -34,7 +35,12 @@ export function clipCursorOverlay(
 }
 
 export function cursorLabel(name: string, clientId: number, peerUserUuid?: string, selfUserUuid?: string): string {
-  return selfUserUuid && peerUserUuid === selfUserUuid ? `You (other device · ${clientId.toString(36)})` : name
+  if (selfUserUuid && peerUserUuid === selfUserUuid) {
+    const device = clientId.toString(36)
+    const fallback = `You (other device · ${device})`
+    return i18n.isInitialized ? i18n.t('sharing:collabCursorOtherDevice', { device, defaultValue: fallback }) : fallback
+  }
+  return name || (i18n.isInitialized ? i18n.t('sharing:collabRosterAssistantCollaborator') : 'Collaborator')
 }
 
 /**
@@ -50,8 +56,6 @@ export function createCollaborationCursorTracking(
 ): { provider: Provider; dispose(): void } {
   const awareness = actualProvider.awareness
   const cursorListeners = new Set<() => void>()
-  const presentations = new Map<number, string>()
-  const invalidatedPresentations = new Set<number>()
   const root = editor.getRootElement()
   const doc = root?.ownerDocument ?? document
   const view = doc.defaultView!
@@ -81,7 +85,6 @@ export function createCollaborationCursorTracking(
     }
   }
   const paint = () => {
-    invalidatedPresentations.clear()
     const currentRoot = editor.getRootElement()
     const container = overlay()
     let viewport: ReturnType<typeof clipCursorOverlay> | undefined
@@ -133,32 +136,15 @@ export function createCollaborationCursorTracking(
       if (property === 'getStates') {
         return () => {
           const states: ReturnType<typeof target.getStates> = new Map()
-          const live = new Set<number>()
           target.getStates().forEach((state, clientId) => {
-            live.add(clientId)
             const peerUserUuid = (state.awarenessData as { userUuid?: string } | undefined)?.userUuid
-            // An empty first presence must not create a permanent anonymous
-            // cursor. Lexical does not update a cursor's cached name or colour.
+            // Wait for identifying information before displaying a new cursor.
             if (!state.name && !peerUserUuid) {
               return
             }
-            const name = cursorLabel(state.name || 'Collaborator', clientId, peerUserUuid, selfUserUuid)
-            const presentation = JSON.stringify([name, state.color])
-            const previous = presentations.get(clientId)
-            presentations.set(clientId, presentation)
-            if (previous !== undefined && previous !== presentation) {
-              invalidatedPresentations.add(clientId)
-              schedule()
-            }
-            if (!invalidatedPresentations.has(clientId)) {
-              states.set(clientId, { ...state, name })
-            }
+            const name = cursorLabel(state.name, clientId, peerUserUuid, selfUserUuid)
+            states.set(clientId, { ...state, name })
           })
-          for (const clientId of presentations.keys()) {
-            if (!live.has(clientId)) {
-              presentations.delete(clientId)
-            }
-          }
           return states
         }
       }
@@ -227,6 +213,7 @@ export function createCollaborationCursorTracking(
   view.visualViewport?.addEventListener('resize', schedule)
   view.visualViewport?.addEventListener('scroll', schedule)
   awareness.on('update', schedule)
+  i18n.on('languageChanged', schedule)
   ydoc?.on('afterTransaction', observeBinding)
   const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule)
   const unregisterRoot = editor.registerRootListener((nextRoot) => {
@@ -255,6 +242,7 @@ export function createCollaborationCursorTracking(
       view.visualViewport?.removeEventListener('resize', schedule)
       view.visualViewport?.removeEventListener('scroll', schedule)
       awareness.off('update', schedule)
+      i18n.off('languageChanged', schedule)
       ydoc?.off('afterTransaction', observeBinding)
       binding = undefined
       indicators.dispose()
@@ -264,8 +252,6 @@ export function createCollaborationCursorTracking(
       unregisterUpdate()
       unregisterEditable()
       cursorListeners.clear()
-      presentations.clear()
-      invalidatedPresentations.clear()
       if (frame !== undefined) {
         view.cancelAnimationFrame(frame)
         frame = undefined

@@ -147,6 +147,7 @@ describe('GoogleKeepConverter', () => {
     expect(result).not.toBeNull()
     expect(result?.successful.filter((i) => i.content_type === ContentType.TYPES.Note)).toHaveLength(1)
     expect(result?.errored).toHaveLength(2)
+    expect(result?.errored[0].source).toEqual({ kind: 'google-keep', position: 2 })
   })
 
   it('should return null for non-keep json so html fallback can run', async () => {
@@ -224,8 +225,24 @@ describe('keepNoteToImported', () => {
     expect(imported.text).toContain('image.jpg')
   })
 
+  it('uses the supplied language for generated sections while retaining source links and attachment names', () => {
+    const imported = keepNoteToImported(
+      { ...jsonWithAnnotations, attachments: jsonWithAttachments.attachments },
+      {
+        untitledNoteTitle: 'Sem título',
+        googleKeep: {
+          linksHeading: 'Ligações',
+          attachmentsHeading: 'Anexos',
+          attachmentsNotice: 'Os anexos estão no arquivo do Google Takeout.',
+        },
+      },
+    )
+    expect(imported.text).toContain('## Ligações\n- [Example](https://example.com)')
+    expect(imported.text).toContain('## Anexos\n_Os anexos estão no arquivo do Google Takeout._\n- image.jpg')
+  })
+
   it('falls back to the first line of text when title is empty', () => {
-    const imported = keepNoteToImported(jsonNoTitle)
+    const imported = keepNoteToImported(jsonNoTitle, { untitledNoteTitle: 'Sem título' })
     expect(imported.title).toBe('First line becomes the title')
   })
 
@@ -233,6 +250,7 @@ describe('keepNoteToImported', () => {
     const imported = keepNoteToImported({ textContent: '' })
     expect(imported.title).toBe('Untitled')
     expect(imported.text).toBe('')
+    expect(keepNoteToImported({ textContent: '' }, { untitledNoteTitle: 'Sem título' }).title).toBe('Sem título')
   })
 
   it('tolerates missing metadata fields', () => {

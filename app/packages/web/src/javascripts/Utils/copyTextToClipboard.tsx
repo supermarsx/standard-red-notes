@@ -1,4 +1,7 @@
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import englishSharing from '@/Internationalization/Resources/en/sharing'
+import { addLocalizedToast } from './addLocalizedToast'
 
 export function fallbackCopyTextToClipboard(text: string) {
   const textArea = document.createElement('textarea')
@@ -20,12 +23,15 @@ export function fallbackCopyTextToClipboard(text: string) {
   return succeeded
 }
 
-type ClipboardMessage = string | (() => string)
+function clipboardMessage(key: 'copiedToClipboard' | 'failedToCopyToClipboard') {
+  const defaultValue = englishSharing[key]
+  return i18n.isInitialized ? i18n.t(key, { ns: 'sharing', defaultValue }) : defaultValue
+}
 
 export async function copyTextToClipboard(
   text: string,
-  successMessage: ClipboardMessage = 'Copied to clipboard',
-  failureMessage: ClipboardMessage = "Couldn't copy to clipboard",
+  successMessage = () => clipboardMessage('copiedToClipboard'),
+  failureMessage = () => clipboardMessage('failedToCopyToClipboard'),
 ): Promise<boolean> {
   let succeeded = false
   try {
@@ -40,9 +46,6 @@ export async function copyTextToClipboard(
   }
 
   const message = succeeded ? successMessage : failureMessage
-  addToast({
-    type: succeeded ? ToastType.Success : ToastType.Error,
-    message: typeof message === 'function' ? message() : message,
-  })
+  addLocalizedToast({ type: succeeded ? ToastType.Success : ToastType.Error }, () => ({ message: message() }))
   return succeeded
 }

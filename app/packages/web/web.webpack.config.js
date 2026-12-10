@@ -7,12 +7,15 @@ const CopyWebpackPlugin = require('copy-webpack-plugin')
 const mergeWithEnvDefaults = require('./web.webpack-defaults')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const clipperHtmlTemplate = require('./clipper.htmlTemplate')
+const browserMetadata = require('./src/javascripts/Internationalization/Resources/browserMetadata.json')
+const { entryFile, localizeWebShell, manifestFile } = require('./scripts/localizeWebShell.cjs')
 require('dotenv').config()
 
 module.exports = (env) => {
   mergeWithEnvDefaults(env)
   const staticDemo = env.staticDemo === 'true'
   const demoBase = '/standard-red-notes/demo/'
+  const clipper = process.env.BUILD_TARGET === 'clipper'
 
   const copyPluginPatterns = [
     { from: 'src/favicon', to: 'favicon' },
@@ -24,27 +27,40 @@ module.exports = (env) => {
       from: path.join(path.dirname(require.resolve('@excalidraw/excalidraw')), 'fonts'),
       to: 'excalidraw/fonts',
     },
-    { from: 'src/404.html' },
-    { from: 'src/422.html' },
-    { from: 'src/500.html' },
-    { from: staticDemo ? 'src/static-demo/index.html' : 'src/index.html', to: 'index.html' },
-    { from: 'src/sandbox.html' },
-    {
-      from: 'src/manifest.webmanifest',
+    ...['404', '422', '500'].map((code) => ({
+      from: `src/${code}.html`,
       transform: staticDemo
-        ? (content) => {
-            const manifest = JSON.parse(content)
-            return JSON.stringify({
-              ...manifest,
-              id: demoBase,
-              name: 'Standard Red Notes Demo',
-              short_name: 'Red Notes Demo',
-              start_url: demoBase,
-              scope: demoBase,
-            })
-          }
+        ? (content) => content.toString().replace('src="/error-page.js"', `src="${demoBase}error-page.js"`)
         : undefined,
-    },
+    })),
+    ...(clipper ? ['en-US'] : Object.keys(browserMetadata)).map((locale) => ({
+      from: staticDemo ? 'src/static-demo/index.html' : 'src/index.html',
+      to: entryFile(locale),
+      transform: clipper ? undefined : (content) => localizeWebShell(content, locale, staticDemo),
+    })),
+    { from: 'src/sandbox.html' },
+    ...Object.entries(browserMetadata).map(([locale, copy]) => ({
+      from: 'src/manifest.webmanifest',
+      to: manifestFile(locale),
+      transform(content) {
+        const manifest = JSON.parse(content)
+        return JSON.stringify({
+          ...manifest,
+          lang: locale,
+          dir: locale === 'ar' ? 'rtl' : 'ltr',
+          description: staticDemo
+            ? copy.demoDescription.replace('{{appName}}', 'Standard Red Notes')
+            : copy.description,
+          ...(staticDemo && {
+            id: demoBase,
+            name: copy.demoName.replace('{{appName}}', manifest.name),
+            short_name: copy.demoName.replace('{{appName}}', manifest.short_name),
+            start_url: demoBase,
+            scope: demoBase,
+          }),
+        })
+      },
+    })),
     {
       // App-shell service worker, served from the server root (scope `/`).
       // It's copied verbatim (not part of the webpack graph), so we inline the
@@ -77,7 +93,7 @@ module.exports = (env) => {
     { from: 'src/.well-known', to: '.well-known' },
   ]
 
-  if (process.env.BUILD_TARGET !== 'clipper') {
+  if (!clipper) {
     copyPluginPatterns.push({ from: 'src/components', to: 'components' })
   }
   if (staticDemo) {
@@ -106,14 +122,20 @@ module.exports = (env) => {
         config: [__filename],
       },
     },
-    entry: './src/javascripts/index.ts',
+    entry: {
+      main: './src/javascripts/index.ts',
+      'error-page': {
+        import: './src/javascripts/Internationalization/errorPage.ts',
+        filename: './error-page.js',
+      },
+    },
     // The SN web app is intentionally large and already code-splits its heavy
     // editors (Excalidraw/Mermaid/etc.), so the 244 KiB asset-size recommendation
     // is noise here.
     performance: { hints: false },
     output: {
       ...(staticDemo ? { path: path.resolve(__dirname, 'dist-demo'), publicPath: demoBase, clean: true } : {}),
-      filename: process.env.BUILD_TARGET === 'clipper' ? './[name].bundle.js' : './app.js',
+      filename: clipper ? './[name].bundle.js' : './app.js',
       // Lazy chunks carry a hash of their own content, so a chunk's URL changes
       // whenever its bytes do. With the default (`[id].app.js`) a redeploy kept
       // the names and swapped the contents, and a tab still running the previous
@@ -124,31 +146,30 @@ module.exports = (env) => {
       // pinned because the nginx configs mark exactly `<id>.<20 hex>.app.js` /
       // `.app.css` immutable; the entry `app.js` keeps its name (index.html
       // loads it literally) and is revalidated instead.
-      ...(process.env.BUILD_TARGET === 'clipper' ? {} : { chunkFilename: './[id].[contenthash:20].app.js' }),
+      ...(clipper ? {} : { chunkFilename: './[id].[contenthash:20].app.js' }),
       // Evaluate dependency import.meta.url references against the browser at
       // runtime. Webpack's default folds them to file:/// paths on the build
       // machine, leaking host paths and triggering Firefox local-file loads.
       importMetaName: "({ url: typeof document === 'undefined' ? globalThis.location.href : document.baseURI })",
     },
-    optimization:
-      process.env.BUILD_TARGET === 'clipper'
-        ? {
-            splitChunks: {
-              chunks: 'all',
-            },
-          }
-        : // Standard Red Notes: the main web build's index.html loads a single
-          // `<script src="./app.js">` (no HtmlWebpackPlugin to inject extra
-          // tags), so we must NOT split SYNCHRONOUS entry code into separate
-          // chunks — those would never be loaded and the app would break. We
-          // deliberately leave optimization empty here: webpack already emits a
-          // separate async chunk for every dynamic import() (the lazy editors,
-          // Excalidraw, mermaid, katex, PDF viewer, etc.) without any
-          // splitChunks config, and those are fetched on demand by the runtime
-          // embedded in app.js. Enabling `splitChunks: { chunks: 'all' }` here
-          // would require also injecting the resulting initial chunks into the
-          // HTML, which is out of scope for a conservative startup tune-up.
-          {},
+    optimization: clipper
+      ? {
+          splitChunks: {
+            chunks: (chunk) => chunk.name !== 'error-page',
+          },
+        }
+      : // Standard Red Notes: the main web build's index.html loads a single
+        // `<script src="./app.js">` (no HtmlWebpackPlugin to inject extra
+        // tags), so we must NOT split SYNCHRONOUS entry code into separate
+        // chunks — those would never be loaded and the app would break. We
+        // deliberately leave optimization empty here: webpack already emits a
+        // separate async chunk for every dynamic import() (the lazy editors,
+        // Excalidraw, mermaid, katex, PDF viewer, etc.) without any
+        // splitChunks config, and those are fetched on demand by the runtime
+        // embedded in app.js. Enabling `splitChunks: { chunks: 'all' }` here
+        // would require also injecting the resulting initial chunks into the
+        // HTML, which is out of scope for a conservative startup tune-up.
+        {},
     plugins: [
       new CircularDependencyPlugin({
         // exclude detection of files based on a RegExp
@@ -197,11 +218,12 @@ module.exports = (env) => {
         patterns: copyPluginPatterns,
       }),
     ].concat(
-      process.env.BUILD_TARGET === 'clipper'
+      clipper
         ? [
             new HtmlWebpackPlugin({
               filename: 'popup.html',
               inject: false,
+              chunks: ['main'],
               templateContent: clipperHtmlTemplate,
             }),
           ]
@@ -243,6 +265,15 @@ module.exports = (env) => {
         },
       },
       rules: [
+        {
+          // The upstream development bundle uses extensionless roughjs imports.
+          test: /@excalidraw[\\/]excalidraw[\\/]dist[\\/].*\.js$/,
+          resolve: { fullySpecified: false },
+        },
+        {
+          test: /@excalidraw[\\/]excalidraw[\\/]dist[\\/](?:dev|prod)[\\/]index\.js$/,
+          use: path.resolve(__dirname, 'scripts/ExcalidrawLocaleLoader.cjs'),
+        },
         {
           test: /libsodium-sumo[\\/]dist[\\/]modules-sumo[\\/]libsodium-sumo\.js$/,
           use: path.resolve(__dirname, 'scripts/LibsodiumWasmLoader.cjs'),

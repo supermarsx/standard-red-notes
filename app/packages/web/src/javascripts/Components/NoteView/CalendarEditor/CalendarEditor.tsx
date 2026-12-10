@@ -25,7 +25,7 @@ import {
   todayIso,
 } from './CalendarDocument'
 import { calendarDate, createCalendarFormatters } from './calendarPresentation'
-import { downloadICS } from '@/Utils/ICS/downloadICS'
+import { defaultICSFilename, downloadICS } from '@/Utils/ICS/downloadICS'
 import { calendarEventToICS } from '@/Utils/ICS/icsAdapters'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Calendar note. */
@@ -47,6 +47,13 @@ const RECURRENCE_OPTIONS = [
   ['monthly', 'editor:scheduleRepeat_monthly'],
   ['yearly', 'editor:scheduleRepeat_yearly'],
 ] as const
+
+const RECURRENCE_UNITS = {
+  daily: 'editor:scheduleUnit_day',
+  weekly: 'editor:scheduleUnit_week',
+  monthly: 'editor:scheduleUnit_month',
+  yearly: 'editor:scheduleUnit_year',
+} as const satisfies Record<CalendarRecurrenceFreq, string>
 
 type Props = {
   application: WebApplication
@@ -181,7 +188,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
     return disposer
   }, [controller, persist])
 
-  const grid = useMemo(() => buildMonthGrid(view.year, view.month), [view])
+  const grid = useMemo(() => buildMonthGrid(view.year, view.month, format.firstWeekday), [view, format.firstWeekday])
 
   // Expand events (including recurring ones) across the visible grid for fast
   // per-cell lookup. Each cell gets the occurrences that fall on it.
@@ -331,7 +338,10 @@ export const CalendarEditor: FunctionComponent<Props> = ({
       untitled: t('calendarAggregateUntitledEvent'),
       source: (title: string) => t('calendarEditorExportSource', { title }),
     }
-    downloadICS(document.events.map((event) => calendarEventToICS(event, noteUuid, noteTitle, labels)))
+    downloadICS(
+      document.events.map((event) => calendarEventToICS(event, noteUuid, noteTitle, labels)),
+      defaultICSFilename(noteTitle?.trim() || t('calendar')),
+    )
   }, [document.events, t])
 
   return (
@@ -576,7 +586,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                       </select>
                       {event.recurrence && (
                         <label className="flex items-center gap-1">
-                          {t('editor:scheduleEveryField')}
+                          {t('calendarEditorRepeatInterval', { unit: t(RECURRENCE_UNITS[event.recurrence.freq]) })}
                           <input
                             type="number"
                             lang={locale}
@@ -585,7 +595,6 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                             className="border-border bg-default text-text w-14 rounded border px-2 py-1 text-xs disabled:opacity-50"
                             value={event.recurrence.interval ?? 1}
                             disabled={isReadonly}
-                            aria-label={t('calendarEditorRepeatInterval')}
                             onChange={(e) =>
                               setEventRecurrence(event, event.recurrence?.freq ?? 'daily', Number(e.target.value) || 1)
                             }

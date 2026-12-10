@@ -1,4 +1,5 @@
 import { EFFORT_LABEL, type Remedy, type RemedyEffort } from './diagnosticRemedies'
+import { diagnosticReadingCount, diagnosticVerdictKeys, type DiagnosticUiCopy } from './diagnosticsUiCopy'
 import {
   readingCensus,
   ROW_READINGS,
@@ -492,6 +493,13 @@ export const NO_REMEDY_LINE =
  */
 export const SOURCE_JOIN = ' · '
 
+export type ActionReportText = {
+  copy: DiagnosticUiCopy
+  effort: (effort: RemedyEffort) => string
+  sources: (sources: readonly SafeValue[]) => string
+  number: (value: number) => string
+}
+
 /**
  * The remedy as report lines. Every part is a literal this build compiled in.
  *
@@ -503,20 +511,29 @@ export const SOURCE_JOIN = ' · '
  * region. Collapsed is not dropped: pasted somewhere that renders no HTML, every
  * line is still there, with two extra tags.
  */
-export function remedyLines(remedy: Remedy): readonly string[] {
+export function remedyLines(remedy: Remedy, text?: ActionReportText): readonly string[] {
+  const copy = text?.copy
+  const reportCopy = remedy.reportUi
+  const summary = copy && reportCopy ? copy(reportCopy.summary.key, reportCopy.summary.values) : remedy.summary
+  const effort = text?.effort(remedy.effort) ?? EFFORT_LABEL[remedy.effort]
+  const generic = copy?.('adminDiagUiGenericAdvice') ?? 'generic advice'
+  const effortLabel = remedy.basis === 'generic' ? `${effort}, ${generic}` : effort
   const lines = [
-    `- Do (${EFFORT_LABEL[remedy.effort]}${remedy.basis === 'generic' ? ', generic advice' : ''}): ${remedy.summary}`,
+    `- ${copy?.('adminDiagExportAction', { effort: effortLabel, summary }) ?? `Do (${effortLabel}): ${summary}`}`,
   ]
   if (remedy.steps.length === 0 && remedy.because.length === 0) {
     return lines
   }
 
-  lines.push('', '<details>', '<summary>Steps and reasoning</summary>', '')
-  for (const step of remedy.steps) {
-    lines.push(`- ${step}`)
+  lines.push('', '<details>', `<summary>${copy?.('adminDiagUiFullSteps') ?? 'Steps and reasoning'}</summary>`, '')
+  for (const [index, step] of remedy.steps.entries()) {
+    const key = reportCopy?.steps?.[index]
+    lines.push(`- ${(key && copy?.(key)) ?? step}`)
   }
-  for (const fact of remedy.because) {
-    lines.push(`- Because: ${fact}`)
+  for (const [index, fact] of remedy.because.entries()) {
+    const message = reportCopy?.because?.[index]
+    const translated = typeof message === 'string' ? copy?.(message) : message && copy?.(message.key, message.values)
+    lines.push(`- ${copy?.('adminDiagExportBecause', { fact: translated ?? fact }) ?? `Because: ${fact}`}`)
   }
   lines.push('', '</details>')
 
@@ -530,17 +547,28 @@ export function remedyLines(remedy: Remedy): readonly string[] {
  * report has never made, and an operator mid-incident acting on the wrong one of
  * three broken things is the cost of not making it.
  */
-export function actionLines(item: ActionItem, position: number): readonly string[] {
-  const lines = [`### ${position}. ${ACTION_SEVERITY_WORD[item.verdict]} — ${item.code}`, '']
-  lines.push(`- Seen in: ${item.sources.join(SOURCE_JOIN)}`)
+export function actionLines(item: ActionItem, position: number, text?: ActionReportText): readonly string[] {
+  const severity = text?.copy(diagnosticVerdictKeys[item.verdict]) ?? ACTION_SEVERITY_WORD[item.verdict]
+  const lines = [`### ${text?.number(position) ?? position}. ${severity} — ${item.code}`, '']
+  lines.push(actionSourceLine(item, text))
   if (item.remedy === undefined) {
-    lines.push(NO_REMEDY_LINE)
+    lines.push(noRemedyLine(text))
   } else {
-    lines.push(...remedyLines(item.remedy))
+    lines.push(...remedyLines(item.remedy, text))
   }
   lines.push('')
 
   return lines
+}
+
+export function actionSourceLine(item: ActionItem, text?: ActionReportText): string {
+  return text
+    ? `- ${text.copy('adminDiagUiSource', { sources: text.sources(item.sources) })}`
+    : `- Seen in: ${item.sources.join(SOURCE_JOIN)}`
+}
+
+export function noRemedyLine(text?: ActionReportText): string {
+  return text ? `- ${text.copy('adminDiagExportNoFix')}` : NO_REMEDY_LINE
 }
 
 /**
@@ -573,14 +601,17 @@ const CENSUS_PHRASE: Record<RowReading, string> = {
  * for. The parts are separated by a mark no phrase contains and none of them has
  * a clause of its own; what each reading MEANS is the legend's job.
  */
-export function describeRowCensus(triage: Triage): string {
+export function describeRowCensus(triage: Triage, copy?: DiagnosticUiCopy): string {
   if (triage.rowTotal === 0) {
-    return 'no rows were produced, so nothing below is a reading'
+    return copy?.('adminDiagUiNoRows') ?? 'no rows were produced, so nothing below is a reading'
   }
 
-  const parts = ROW_READINGS.map((reading) => `${triage.rows[reading]} ${CENSUS_PHRASE[reading]}`)
+  const readings = ROW_READINGS.map((reading) => {
+    const count = triage.rows[reading]
+    return copy ? diagnosticReadingCount(reading, count, copy) : `${count} ${CENSUS_PHRASE[reading]}`
+  }).join(' · ')
 
-  return `${triage.rowTotal} rows: ${parts.join(' · ')}`
+  return copy?.('adminDiagExportRows', { count: triage.rowTotal, readings }) ?? `${triage.rowTotal} rows: ${readings}`
 }
 
 /**
@@ -597,9 +628,15 @@ export function describeRowCensus(triage: Triage): string {
  * measurements. The words are the status tags, lower-cased, so the count and the
  * entries under it name each status the same way.
  */
-export function describeFindingCounts(triage: Triage): string {
+export function describeFindingCounts(triage: Triage, copy?: DiagnosticUiCopy): string {
   return VERDICTS.filter((verdict) => verdict !== 'healthy' && verdict !== 'not-applicable')
     .sort((left, right) => VERDICT_SEVERITY[right] - VERDICT_SEVERITY[left])
-    .map((verdict) => `${triage.counts[verdict]} ${STATUS_TAG[verdict].toLowerCase()}`)
+    .map(
+      (verdict) =>
+        copy?.('adminDiagUiCountByStatus', {
+          count: triage.counts[verdict],
+          status: copy(diagnosticVerdictKeys[verdict]),
+        }) ?? `${triage.counts[verdict]} ${STATUS_TAG[verdict].toLowerCase()}`,
+    )
     .join(', ')
 }

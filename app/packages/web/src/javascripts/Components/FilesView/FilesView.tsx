@@ -122,7 +122,7 @@ const FileNameCell: FunctionComponent<{
  */
 const FilesView: FunctionComponent<Props> = observer(({ application, className, id }) => {
   const { t, i18n } = useTranslation(['notes', 'files', 'navigation', 'common', 'editor', 'tooltips'])
-  const language = i18n.resolvedLanguage
+  const language = i18n.resolvedLanguage ?? i18n.language
   const getLocalizedFileType = useCallback(
     (file: FileItem) =>
       getFileTypeLabel(file, (extension) => {
@@ -418,7 +418,9 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
       {
         name: t('files:filesTableSize'),
         sortBy: 'decryptedSize',
-        cell: (file) => <span className="text-sm tabular-nums">{formatSizeToReadableString(file.decryptedSize)}</span>,
+        cell: (file) => (
+          <span className="text-sm tabular-nums">{formatSizeToReadableString(file.decryptedSize, language)}</span>
+        ),
       },
       {
         name: t('files:filesTableUploaded'),

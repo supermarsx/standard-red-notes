@@ -56,7 +56,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
   const [visited, setVisited] = useState(layout.commentsOpen)
   const [tasks, setTasks] = useState<{ todoId: string; text: string; key: string }[]>([])
   const [navigationStatus, setNavigationStatus] = useState<
-    'viewCommentTextMoved' | 'viewCommentTargetSelect' | 'viewCommentTargetUnavailable' | Error
+    'viewCommentTextMoved' | 'viewCommentTargetSelect' | 'viewCommentTargetUnavailable' | NoteCommentError
   >()
   const capturedRef = useRef<{ anchor: CommentAnchor; snapshot: string; capture?: CapturedCommentTarget } | undefined>(
     undefined,
@@ -365,7 +365,9 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                           controls.openComments(capture.anchor)
                           setNavigationStatus(undefined)
                         } catch (error) {
-                          setNavigationStatus(error instanceof Error ? error : 'viewCommentTargetUnavailable')
+                          setNavigationStatus(
+                            error instanceof NoteCommentError ? error : 'viewCommentTargetUnavailable',
+                          )
                         }
                       } else {
                         controls.setCommentTarget(value === 'note' ? undefined : value)

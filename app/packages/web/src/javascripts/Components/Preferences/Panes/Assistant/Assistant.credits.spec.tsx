@@ -43,7 +43,8 @@ jest.mock('@/Components/Icon/Icon', () => ({
   default: () => null,
 }))
 
-import Assistant from './Assistant'
+import Assistant, { SubscriptionPairing } from './Assistant'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const PREFERENCES: Record<string, unknown> = {}
@@ -148,6 +149,34 @@ const OPENROUTER_PREFS = {
   assistantApiKey: 'sk-or-v1-browser-held',
   assistantAuthMode: 'api-key',
 }
+
+it('updates the subscription request error when the interface language changes', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const application = {
+    assistantSubscriptionStatus: jest.fn().mockResolvedValue({ paired: false }),
+    assistantSubscriptionStart: jest.fn().mockRejectedValue(new Error('Failed to fetch')),
+  }
+  try {
+    await act(async () =>
+      root.render(
+        createElement(SubscriptionPairing, { application: application as never, onUseServerProxy: jest.fn() }),
+      ),
+    )
+    await act(async () => findButton('Pair with ChatGPT')!.click())
+    expect(container.textContent).toContain('The subscription request could not be completed. Try again.')
+    expect(container.textContent).not.toContain('Failed to fetch')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain(
+      'Não foi possível concluir o pedido relativo à subscrição. Tente novamente.',
+    )
+    expect(application.assistantSubscriptionStart).toHaveBeenCalledTimes(1)
+    expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(1)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 describe('Assistant preferences — Direct-mode remaining credit', () => {
   it('actually renders the credit row and button for OpenRouter', async () => {

@@ -1,10 +1,9 @@
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { SNFolder, SNTag } from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { formatDateForContextMenu } from '@/Utils/DateUtils'
 import TagContextMenu from './TagContextMenu'
 
@@ -19,10 +18,7 @@ jest.mock('../Popover/Popover', () => ({
 }))
 jest.mock('../Icon/IconPicker', () => ({ __esModule: true, default: () => null }))
 jest.mock('./AutoVaultRuleControl', () => ({ __esModule: true, default: () => null }))
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
-  confirmDialog: jest.fn(),
-}))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 const originalMatchMedia = window.matchMedia
 const created = new Date('2026-03-20T14:40:00Z')
@@ -37,6 +33,7 @@ const tag = {
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   window.matchMedia = (query) => ({
     matches: true,
@@ -92,6 +89,18 @@ it('relabels the open menu and dates while preserving the name draft and saving 
     expect(input.labels?.[0]?.textContent).toBe('Name')
     expect(container.querySelector('bdi[dir="ltr"]')?.textContent).toBe(tag.uuid)
 
+    const localOnly = [...menu.querySelectorAll('button')].find((item) =>
+      item.textContent?.includes('Unavailable: at least one note has already synced and has a server copy.'),
+    )
+    expect(localOnly?.disabled).toBe(true)
+
+    await act(async () => changeLanguage('ko'))
+    expect(localOnly?.isConnected).toBe(true)
+    expect(localOnly?.disabled).toBe(true)
+    expect(localOnly?.textContent).toContain(
+      '이미 동기화되어 서버에 사본이 있는 노트가 있어 이 옵션을 사용할 수 없습니다.',
+    )
+
     await act(async () => changeLanguage('pt-PT'))
     expect(container.querySelector('[aria-label="Opções do tópico"]')).not.toBeNull()
     expect(container.querySelector('[aria-label="Menu de contexto do tópico"]')).toBe(menu)
@@ -119,24 +128,31 @@ it('relabels the open menu and dates while preserving the name draft and saving 
   }
 })
 
-it('localizes direct topic and folder delete confirmations and escapes the unchanged title', async () => {
-  await changeLanguage('pt-PT')
-  jest.mocked(confirmDialog).mockResolvedValue(false)
+it.each([
+  ['topic', 'Ao eliminar este tópico, os seus subtópicos e notas são mantidos.'],
+  ['folder', 'Ao eliminar esta pasta, as suas subpastas e notas são mantidas.'],
+])('retranslates an open %s deletion confirmation and keeps the original title', async (kind, expectedMessage) => {
   const deleteItem = jest.fn()
   const controller = { mutator: { deleteItem } } as unknown as NavigationController
   const title = '<untouched&title>'
-  await NavigationController.prototype.remove.call(controller, { ...tag, title } as SNTag, true)
-  await NavigationController.prototype.removeFolder.call(controller, { title } as SNFolder, true)
-
-  expect(confirmDialog).toHaveBeenNthCalledWith(1, {
-    title: 'Eliminar «&lt;untouched&amp;title&gt;»?',
-    text: 'Ao eliminar este tópico, os seus subtópicos e notas são mantidos.',
-    confirmButtonStyle: 'danger',
-  })
-  expect(confirmDialog).toHaveBeenNthCalledWith(2, {
-    title: 'Eliminar «&lt;untouched&amp;title&gt;»?',
-    text: 'Ao eliminar esta pasta, as suas subpastas e notas são mantidas.',
-    confirmButtonStyle: 'danger',
-  })
+  const completion =
+    kind === 'topic'
+      ? NavigationController.prototype.remove.call(controller, { ...tag, title } as SNTag, true)
+      : NavigationController.prototype.removeFolder.call(controller, { title } as SNFolder, true)
+  const dialog = document.querySelector('.sk-modal')!
+  const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+  const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+  try {
+    expect(dialog.querySelector('[data-alert-title]')?.textContent).toContain(title)
+    await changeLanguage('pt-PT')
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.querySelector('[data-alert-title]')?.textContent).toBe(`Eliminar «${title}»?`)
+    expect(dialog.textContent).toContain(expectedMessage)
+    expect(confirm.classList.contains('bg-danger')).toBe(true)
+    expect(cancel.textContent?.trim()).toBe('Cancelar')
+  } finally {
+    cancel.click()
+    await completion
+  }
   expect(deleteItem).not.toHaveBeenCalled()
 })

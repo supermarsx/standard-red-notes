@@ -10,6 +10,11 @@ import {
 } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import {
+  collabSessionDenials,
+  collabSessionReconnectReasons,
+  collabSessionSetupReasons,
+} from '@/Internationalization/Resources/en/collabSession'
+import {
   PreparedCollaborationAccess,
   prepareCollaborationAccess,
   resolveCollaborationKeySource,
@@ -23,7 +28,16 @@ import {
   type RoomDeniedReason,
 } from './CollabChannel'
 import { createGatewayCollabChannel } from './GatewayCollabChannel'
-import { SUPER_COLLABORATION_TRANSPORT_REASON } from './CollaborationAvailability'
+import {
+  COLLABORATION_AUTO_RETRY_SUFFIX,
+  COLLABORATION_NOTE_MISSING,
+  COLLABORATION_SECURE_ROOM_FAILED,
+  COLLABORATION_UNCONFIRMED_REVISION,
+  COLLABORATION_UNSTABLE_REVISION,
+  COLLABORATION_WAITING_FOR_NOTE_BODY,
+  SUPER_COLLABORATION_NO_GATEWAY_REASON,
+  SUPER_COLLABORATION_TRANSPORT_REASON,
+} from './CollaborationAvailability'
 import { isValidCollaborationRoomEpoch } from './RoomCrypto'
 import { showCollaborationThrottle } from './CollaborationThrottle'
 import { CollaborativeDocumentRegistry, type LiveCollaborativeDocument } from './CollaborativeDocumentRegistry'
@@ -34,36 +48,12 @@ export type RoomDenial = { reason: RoomDeniedReason; roomEpoch?: string; retryAf
 
 type LeaseFailure = { reason: string; requiresRemount?: true; denial?: RoomDenial; recovery?: 'terminal' | 'transient' }
 
-export const SUPER_COLLABORATION_NO_GATEWAY_REASON =
-  'Live collaboration is not available on this deployment because no realtime gateway is configured.'
-
 /**
  * What the user is told for each gateway denial reason. The wording is the chip
  * detail, so it must say what happened AND whether anything will retry.
  */
 export function describeRoomDenial(reason: RoomDeniedReason): string {
-  switch (reason) {
-    case 'epoch-mismatch':
-      return 'The collaboration room was reset while this note was joining. Retrying with the current room.'
-    case 'security-revoked':
-      return 'Live collaboration was refused because access to this note was revoked or its encryption key changed.'
-    case 'rate-limited':
-      return 'The collaboration gateway is rate-limiting this connection. Live collaboration will retry shortly.'
-    case 'relay-unhealthy':
-      return 'The collaboration gateway relay is unavailable right now. Live collaboration will retry.'
-    case 'capability-invalid':
-      return 'The collaboration gateway rejected the edit authorization for this note. Edit permission is required.'
-    case 'capability-expired':
-      return 'The collaboration authorization expired. Checking current access and renewing the encrypted room.'
-    case 'room-full':
-      return 'This note already has the maximum number of live collaborators. Live collaboration will retry.'
-    case 'reservation-expired':
-      return 'The collaboration reservation expired before this note finished syncing. Live collaboration will retry.'
-    case 'room-limit':
-      return 'This connection has reached its limit of live collaboration rooms. Live collaboration will retry.'
-    case 'policy':
-      return 'The server did not authorize an editor lease for this note.'
-  }
+  return collabSessionDenials[`collabSessionDenial-${reason}`]
 }
 
 function readRoomDenial(frame: Extract<CollabFrame, { t: 'room-denied' }>): RoomDenial {
@@ -241,7 +231,7 @@ export async function prepareSynchronizedEditorAccess(
   if (isLitePayload(initialNote.payload)) {
     return {
       available: false,
-      reason: 'Live collaboration is waiting for the full encrypted note body to load.',
+      reason: COLLABORATION_WAITING_FOR_NOTE_BODY,
     }
   }
   let candidate = initialNote
@@ -264,7 +254,7 @@ export async function prepareSynchronizedEditorAccess(
     if (!current || current.dirty === true || isLitePayload(current.payload)) {
       return {
         available: false,
-        reason: 'Live collaboration is waiting for this note’s vault identity and pending changes to finish syncing.',
+        reason: collabSessionSetupReasons.collabSessionSetupVaultIdentitySyncing,
         recovery: 'transient',
       }
     }
@@ -279,7 +269,7 @@ export async function prepareSynchronizedEditorAccess(
       return {
         available: false,
         sourceId: result.sourceId,
-        reason: 'The note changed while collaboration was synchronizing.',
+        reason: collabSessionSetupReasons.collabSessionSetupNoteChangedDuringSync,
       }
     }
     // Lease-bound grants are fetched afresh (not served from the authorization
@@ -300,9 +290,7 @@ export async function prepareSynchronizedEditorAccess(
       return {
         available: false,
         sourceId: result.sourceId,
-        reason: current
-          ? 'Live collaboration is waiting for the full encrypted note body to load.'
-          : 'Live collaboration stopped because the note no longer exists after sync.',
+        reason: current ? COLLABORATION_WAITING_FOR_NOTE_BODY : COLLABORATION_NOTE_MISSING,
       }
     }
 
@@ -319,7 +307,7 @@ export async function prepareSynchronizedEditorAccess(
         available: false,
         sourceId: result.sourceId,
         reason: currentSource.available
-          ? 'The note encryption key changed while collaboration was synchronizing.'
+          ? collabSessionSetupReasons.collabSessionSetupKeyChangedDuringSync
           : currentSource.reason,
       }
     }
@@ -337,7 +325,7 @@ export async function prepareSynchronizedEditorAccess(
 
   return {
     available: false,
-    reason: 'Live collaboration could not confirm a clean current server revision. Sync and retry.',
+    reason: COLLABORATION_UNCONFIRMED_REVISION,
   }
 }
 
@@ -365,10 +353,10 @@ function confirmCanonicalRevision(
 ): ConfirmedCanonicalRevision {
   const current = application.items.findItem<SNNote>(expected.noteUuid)
   if (!current) {
-    return { confirmed: false, reason: 'Live collaboration stopped because the note no longer exists.' }
+    return { confirmed: false, reason: COLLABORATION_NOTE_MISSING }
   }
   if (isLitePayload(current.payload)) {
-    return { confirmed: false, reason: 'Live collaboration is waiting for the full encrypted note body to load.' }
+    return { confirmed: false, reason: COLLABORATION_WAITING_FOR_NOTE_BODY }
   }
   const source = resolveCollaborationKeySource(application, current)
   if (
@@ -381,7 +369,9 @@ function confirmCanonicalRevision(
   ) {
     return {
       confirmed: false,
-      reason: source.available ? 'The note encryption key changed while the editor lease was reserved.' : source.reason,
+      reason: source.available
+        ? collabSessionSetupReasons.collabSessionSetupKeyChangedDuringReservation
+        : source.reason,
     }
   }
   if (current.dirty === true && current.serverUpdatedAtTimestamp === expected.serverUpdatedAtTimestamp) {
@@ -397,7 +387,7 @@ function confirmCanonicalRevision(
   if (current.dirty === true || current.serverUpdatedAtTimestamp !== expected.serverUpdatedAtTimestamp) {
     return {
       confirmed: false,
-      reason: 'Live collaboration could not confirm a clean current server revision. Sync and retry.',
+      reason: COLLABORATION_UNCONFIRMED_REVISION,
       staleRevision: true,
     }
   }
@@ -521,7 +511,7 @@ export function beginEditorLeaseReservation(
         frame.roomEpoch !== expectedRoomEpoch ||
         !challengeIsValid
       ) {
-        fail('The collaboration gateway protocol is incompatible with this app.')
+        fail(collabSessionSetupReasons.collabSessionSetupProtocolIncompatible)
         return
       }
       clearPhaseTimeout()
@@ -556,7 +546,7 @@ export function beginEditorLeaseReservation(
         frame.roomEpoch !== reservation.roomEpoch ||
         frame.bootstrap !== reservation.shouldBootstrap
       ) {
-        fail('The collaboration gateway activation did not match its reservation.')
+        fail(collabSessionSetupReasons.collabSessionSetupActivationMismatch)
         return
       }
       clearPhaseTimeout()
@@ -574,7 +564,7 @@ export function beginEditorLeaseReservation(
     }
   })
 
-  armTimeout('The encrypted collaboration room did not acknowledge the editor reservation.')
+  armTimeout(collabSessionSetupReasons.collabSessionSetupReservationTimeout)
   try {
     reserveSent = true
     channel.send({
@@ -587,7 +577,7 @@ export function beginEditorLeaseReservation(
       expectedRoomEpoch,
     })
   } catch {
-    fail('The encrypted collaboration room could not reserve an editor lease.')
+    fail(collabSessionSetupReasons.collabSessionSetupReservationFailed)
   }
 
   return {
@@ -599,11 +589,11 @@ export function beginEditorLeaseReservation(
     },
     activate: (activationCapability: string, expiresAt?: number) => {
       if (phase !== 'reserved') {
-        return Promise.resolve({ reason: 'The editor reservation is not available for activation.' })
+        return Promise.resolve({ reason: collabSessionSetupReasons.collabSessionSetupReservationUnavailable })
       }
       const remainingBudgetMs = activationBudgetRemainingMs()
       if (remainingBudgetMs !== undefined && remainingBudgetMs <= 0) {
-        const reason = 'The collaboration reservation expired before this note finished preparing.'
+        const reason = collabSessionSetupReasons.collabSessionSetupReservationExpired
         fail(reason)
         return Promise.resolve({ reason })
       }
@@ -614,7 +604,7 @@ export function beginEditorLeaseReservation(
       })
       // The budget bounds when `room-join` may be SENT, not how long the gateway may take
       // to acknowledge one it has already accepted; the ack keeps the ordinary timeout.
-      armTimeout('The encrypted collaboration room did not acknowledge editor activation.')
+      armTimeout(collabSessionSetupReasons.collabSessionSetupActivationTimeout)
       try {
         activationSent = true
         channel.send({
@@ -627,7 +617,7 @@ export function beginEditorLeaseReservation(
           expectedRoomEpoch,
         })
       } catch {
-        fail('The encrypted collaboration room could not activate the editor lease.')
+        fail(collabSessionSetupReasons.collabSessionSetupActivationFailed)
       }
       return activation
     },
@@ -636,7 +626,7 @@ export function beginEditorLeaseReservation(
       cleanupListener()
       release()
       if (!wasActive) {
-        fail('The editor lease was cancelled.')
+        fail(collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled)
       } else {
         phase = 'released'
       }
@@ -692,7 +682,7 @@ async function establishEditorAccess(
   }
   if (expectedIdentity?.roomEpoch !== undefined) {
     return {
-      reason: 'The collaboration room epoch changed while collaboration was reconnecting.',
+      reason: collabSessionReconnectReasons.collabSessionRoomChangedDuringReconnect,
       requiresRemount: true,
       denial: first.denial,
     }
@@ -709,7 +699,7 @@ async function establishEditorAccess(
   if ('reason' in second && second.denial?.reason === 'epoch-mismatch') {
     return {
       ...second,
-      reason: 'The collaboration room was reset again while this note was joining. Sync and retry.',
+      reason: collabSessionReconnectReasons.collabSessionRoomResetAgain,
     }
   }
   return second
@@ -724,7 +714,7 @@ async function attemptEditorAccess(
 ): Promise<EstablishedEditorAccess | LeaseFailure> {
   for (let attempt = 0; attempt < MAX_BOOTSTRAP_REVISION_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) {
-      return { reason: 'The editor lease was cancelled.' }
+      return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
     }
     const requestId = createCollaborationRequestId()
     const beforeReservation = await prepareSynchronizedEditorAccess(
@@ -737,7 +727,7 @@ async function attemptEditorAccess(
       retainedBase,
     )
     if (signal?.aborted) {
-      return { reason: 'The editor lease was cancelled.' }
+      return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
     }
     if (!beforeReservation.available) {
       return {
@@ -755,10 +745,10 @@ async function attemptEditorAccess(
     ) {
       return expectedIdentity.roomEpoch !== undefined && beforeReservation.roomEpoch !== expectedIdentity.roomEpoch
         ? {
-            reason: 'The collaboration room epoch changed while collaboration was reconnecting.',
+            reason: collabSessionReconnectReasons.collabSessionRoomChangedDuringReconnect,
             requiresRemount: true,
           }
-        : { reason: 'The signed-in session or note encryption key changed while collaboration was reconnecting.' }
+        : { reason: collabSessionReconnectReasons.collabSessionIdentityChangedDuringReconnect }
     }
 
     const transaction = beginEditorLeaseReservation(
@@ -781,20 +771,20 @@ async function attemptEditorAccess(
     try {
       const reservation = await transaction.promise
       if (signal?.aborted) {
-        return { reason: 'The editor lease was cancelled.' }
+        return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
       }
       if ('reason' in reservation) {
         return reservation
       }
       if (reservation.roomEpoch !== beforeReservation.roomEpoch) {
         transaction.cancel()
-        return { reason: 'The collaboration room epoch changed while the editor lease was reserved.' }
+        return { reason: collabSessionSetupReasons.collabSessionSetupRoomChangedDuringReservation }
       }
 
       const liveAfterReservation = application.items.findItem<SNNote>(initialNote.uuid)
       if (!liveAfterReservation) {
         transaction.cancel()
-        return { reason: 'Live collaboration stopped because the note no longer exists.' }
+        return { reason: COLLABORATION_NOTE_MISSING }
       }
 
       // The challenge-bound authorization happens while the unique Redis reservation is held:
@@ -808,7 +798,7 @@ async function attemptEditorAccess(
         expectedRoomEpoch: reservation.roomEpoch,
       })
       if (signal?.aborted) {
-        return { reason: 'The editor lease was cancelled.' }
+        return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
       }
       if (
         !activationAccess.available ||
@@ -817,7 +807,7 @@ async function attemptEditorAccess(
         transaction.cancel()
         return {
           reason: activationAccess.available
-            ? 'The note encryption key changed before collaboration activation.'
+            ? collabSessionSetupReasons.collabSessionSetupKeyChangedBeforeActivation
             : activationAccess.reason,
           ...(!activationAccess.available ? { recovery: activationAccess.recovery } : {}),
           ...(!activationAccess.available && activationAccess.authorizationFailure === 'rate-limited'
@@ -849,7 +839,7 @@ async function attemptEditorAccess(
       }
       if (lease.roomEpoch !== activationAccess.roomEpoch) {
         lease.release()
-        return { reason: 'The collaboration room epoch changed while the editor lease was activated.' }
+        return { reason: collabSessionSetupReasons.collabSessionSetupRoomChangedDuringActivation }
       }
 
       // The gateway activation is acknowledged before Lexical mounts. Re-run the exact revision
@@ -878,7 +868,7 @@ async function attemptEditorAccess(
     }
   }
 
-  return { reason: 'Live collaboration could not establish a stable current revision. Sync and retry.' }
+  return { reason: COLLABORATION_UNSTABLE_REVISION }
 }
 
 export function useCollaborationRoomAccess(
@@ -1229,7 +1219,7 @@ export function useCollaborationRoomAccess(
       return {
         available: false,
         sourceId,
-        reason: recoveryAllowed.current && !denial ? `${reason} Live collaboration will retry automatically.` : reason,
+        reason: recoveryAllowed.current && !denial ? `${reason}${COLLABORATION_AUTO_RETRY_SUFFIX}` : reason,
         recovery: recoveryAllowed.current ? 'transient' : 'terminal',
         ...(denial ? { denial } : {}),
         ...(!recoveryAllowed.current ? { retriesExhausted: true } : {}),
@@ -1460,11 +1450,11 @@ export function useCollaborationRoomAccess(
             },
             reactivate: async () => {
               if (cancelled || invalidated) {
-                return { reason: 'The editor lease was cancelled.' }
+                return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
               }
               const current = application.items.findItem<SNNote>(noteUuid)
               if (!current) {
-                return { reason: 'Live collaboration stopped because the note no longer exists.' }
+                return { reason: COLLABORATION_NOTE_MISSING }
               }
               const reactivated = await establishEditorAccess(
                 application,
@@ -1494,7 +1484,7 @@ export function useCollaborationRoomAccess(
               }
               if (cancelled || invalidated) {
                 reactivated.lease.release()
-                return { reason: 'The editor lease was cancelled.' }
+                return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
               }
               return trackLease(reactivated.lease)
             },
@@ -1523,7 +1513,7 @@ export function useCollaborationRoomAccess(
           if (!cancelled) {
             setPrepared({
               ...preparedIdentity,
-              result: unavailable('Live collaboration could not establish a secure room.'),
+              result: unavailable(COLLABORATION_SECURE_ROOM_FAILED),
             })
           }
         })

@@ -16,24 +16,60 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import DictationButton from '@/Components/AudioRecorder/DictationButton'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { toastStore } from '@standardnotes/toast'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // DictationButton returns null unless dictation is opted-in AND the browser
 // supports SpeechRecognition. Mock both so it renders in the idle state; keep the
 // real Icon so `mic` actually resolves to MicIcon.
+let mockReportRecognitionError: (error: string) => void
 jest.mock('@/Assistant/dictationSettings', () => ({
   loadDictationSettings: () => ({ dictationEnabled: true, language: '' }),
 }))
 jest.mock('@/Assistant/transcription', () => ({
-  getSpeechRecognitionCtor: () => function () {},
-}))
-jest.mock('@/Assistant/dictation', () => ({
-  startDictation: () => ({ stop() {} }),
+  getSpeechRecognitionCtor: () =>
+    class {
+      onerror?: (event: { error: string }) => void
+
+      start() {
+        mockReportRecognitionError = (error) => this.onerror?.({ error })
+      }
+
+      stop() {}
+    },
 }))
 jest.mock('@/Assistant/insertEditorText', () => ({
   insertTextIntoActiveEditor: () => true,
 }))
+jest.mock('@standardnotes/toast', () => {
+  type Toast = { id: string; message: string }
+  let toasts: Toast[] = []
+  const listeners = new Set<(value: Toast[]) => void>()
+  const toastStore = {
+    get: () => toasts,
+    set: (value: Toast[]) => {
+      toasts = value
+      listeners.forEach((listen) => listen(value))
+    },
+    listen: (listener: (value: Toast[]) => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+  return {
+    ToastType: { Error: 'error' },
+    toastStore,
+    addToast: ({ message }: { message: string }) => {
+      const id = 'dictation-feedback'
+      toastStore.set([{ id, message }])
+      return id
+    },
+    updateToast: (id: string, { message }: { message: string }) => {
+      toastStore.set(toastStore.get().map((toast) => (toast.id === id ? { ...toast, message } : toast)))
+    },
+  }
+})
 
 // MicIcon's first (signature) path — MediaIcons.tsx:36. FileMusicIcon (the old
 // glyph) has no such path, so its presence proves the microphone rendered.
@@ -64,6 +100,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  toastStore.set([])
 })
 
 const render = () => {
@@ -79,6 +116,20 @@ describe('DictationButton idle voice icon', () => {
     expect(mic).not.toBeNull()
     await act(() => changeLanguage('pt-PT'))
     expect(container.querySelector('button[aria-label="Iniciar ditado"]')).toBe(mic)
+  })
+
+  it('updates an active network error toast when the language changes', async () => {
+    render()
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Start dictation"]')!.click())
+    act(() => mockReportRecognitionError('network'))
+    const toast = toastStore.get().at(-1)
+    expect(toast?.message).toBe('Dictation lost its connection. Check your network and try again.')
+
+    await act(() => changeLanguage('fr'))
+    expect(toastStore.get().at(-1)).toMatchObject({
+      id: toast?.id,
+      message: 'La dictée a perdu la connexion. Vérifiez votre réseau, puis réessayez.',
+    })
   })
 
   it('renders the mic toggle in the idle state', () => {

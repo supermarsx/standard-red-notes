@@ -7,8 +7,11 @@
  */
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { Translation } from 'react-i18next'
 
 import Modal from '../UI/Modal'
+
+export const editorModalTitle = (key: string) => <Translation ns="editor">{(t) => t(key)}</Translation>
 
 export default function useModal(): [
   React.JSX.Element | null,

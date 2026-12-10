@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { createHeadlessEditor } from '@lexical/headless'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   $createNodeSelection,
   $getRoot,
@@ -233,4 +234,25 @@ it('allows native control mouse focus without bubbling into a ribbon mouse-down 
   expect(mouseDown.defaultPrevented).toBe(false)
   expect(preventAncestor).not.toHaveBeenCalled()
   ancestor.remove()
+})
+
+it('localizes index numbers in an open chooser while retaining the selected block', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const button = await mount(2)
+  await act(async () => button.click())
+  const targetSelect = element.querySelector<HTMLSelectElement>('select[aria-label="Table of contents to format"]')!
+  const secondIndex = targetSelect.options[1]
+  await changeSelect('Table of contents to format', secondIndex.value)
+  expect(secondIndex.textContent).toBe('Table of Contents (2)')
+
+  try {
+    await act(() => changeLanguage('ar'))
+    const count = new Intl.NumberFormat('ar').format(2)
+    expect(element.querySelector('select[aria-label="جدول المحتويات المراد تنسيقه"]')).toBe(targetSelect)
+    expect(secondIndex.textContent).toBe(`جدول المحتويات (${count})`)
+    expect(targetSelect.value).toBe(secondIndex.value)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })

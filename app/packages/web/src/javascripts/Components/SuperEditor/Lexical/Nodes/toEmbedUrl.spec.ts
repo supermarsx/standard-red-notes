@@ -86,6 +86,13 @@ describe('toTrustedEmbedUrl', () => {
     expect(toTrustedEmbedUrl('https://vimeo.com/123456789')).toBe('https://player.vimeo.com/video/123456789')
   })
 
+  it('uses the interface language only on YouTube and preserves the timestamp', () => {
+    expect(toTrustedEmbedUrl('https://youtu.be/dQw4w9WgXcQ?t=90&hl=en', 'ar')).toBe(
+      'https://www.youtube.com/embed/dQw4w9WgXcQ?start=90&hl=ar',
+    )
+    expect(toTrustedEmbedUrl('https://vimeo.com/123456789', 'ar')).toBe('https://player.vimeo.com/video/123456789')
+  })
+
   it('returns null for arbitrary origins and dangerous schemes', () => {
     expect(toTrustedEmbedUrl('https://example.com/some/page')).toBeNull()
     expect(toTrustedEmbedUrl('javascript:alert(1)')).toBeNull()

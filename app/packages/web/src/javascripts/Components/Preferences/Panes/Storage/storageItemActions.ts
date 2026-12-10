@@ -29,7 +29,7 @@ import {
   SNNote,
 } from '@standardnotes/snjs'
 import { sanitizeFileName } from '@standardnotes/utils'
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { dismissToast, ToastType } from '@standardnotes/toast'
 import { LinkableItem } from '@/Utils/Items/Search/LinkableItem'
 import { StorageLargestItem } from '@/Utils/Storage/storageUsageWorkerProtocol'
 import { isDeletableStorageItem } from './storageItemLabel'
@@ -38,7 +38,7 @@ import { isDeletableStorageItem } from './storageItemLabel'
 export async function openLargestItem(application: WebApplication, uuid: string): Promise<boolean> {
   const item = application.items.findItem(uuid)
   if (!item) {
-    addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionUnavailable') })
+    addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:deviceStorageActionUnavailable') }))
     return false
   }
 
@@ -57,29 +57,26 @@ export async function openLargestItem(application: WebApplication, uuid: string)
 export async function deleteLargestItem(application: WebApplication, row: StorageLargestItem): Promise<boolean> {
   const item = application.items.findItem(row.uuid)
   if (!item) {
-    addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionUnavailable') })
+    addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:deviceStorageActionUnavailable') }))
     return false
   }
 
   if (!isDeletableStorageItem(row.contentType) || !isDeletableStorageItem(item.content_type)) {
-    addToast({
-      type: ToastType.Error,
+    addLocalizedToast({ type: ToastType.Error }, () => ({
       message: i18n.t('settings:deviceStorageActionRecordProtected'),
-    })
+    }))
     return false
   }
 
   if (isFile(item)) {
-    const toastId = addToast({
-      type: ToastType.Loading,
+    const toastId = addLocalizedToast({ type: ToastType.Loading }, () => ({
       message: i18n.t('settings:deviceStorageActionDeletingFile', { name: item.name }),
-    })
+    }))
     try {
       await application.files.deleteFile(item)
-      addToast({
-        type: ToastType.Success,
+      addLocalizedToast({ type: ToastType.Success }, () => ({
         message: i18n.t('settings:deviceStorageActionDeletedFile', { name: item.name }),
-      })
+      }))
     } finally {
       dismissToast(toastId)
     }
@@ -162,10 +159,13 @@ function resolveExportableItems(
  * downloaded).
  */
 export async function exportLargestItems(application: WebApplication, rows: StorageLargestItem[]): Promise<number> {
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const { notes, files, others, totalBytes } = resolveExportableItems(application, rows)
   if (notes.length === 0 && files.length === 0 && others.length === 0) {
     // Everything selected was unavailable or non-exportable (an items key / user preferences).
-    addToast({ type: ToastType.Regular, message: i18n.t('settings:deviceStorageActionSelectionUnavailable') })
+    addLocalizedToast({ type: ToastType.Regular }, () => ({
+      message: i18n.t('settings:deviceStorageActionSelectionUnavailable'),
+    }))
     return 0
   }
 
@@ -174,12 +174,13 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
   // selection big enough to crash the tab proceeds.
   if (totalBytes > ExportTotalBytesWarnThreshold) {
     const proceed = await confirmDialog({
-      title: i18n.t('settings:deviceStorageActionLargeExport'),
-      text: i18n.t('settings:deviceStorageActionLargeExportHelp', {
-        size: formatBytes(totalBytes, i18n.resolvedLanguage),
-      }),
+      title: () => i18n.t('settings:deviceStorageActionLargeExport'),
+      text: () =>
+        i18n.t('settings:deviceStorageActionLargeExportHelp', {
+          size: formatBytes(totalBytes, i18n.resolvedLanguage),
+        }),
       confirmButtonStyle: 'danger',
-      confirmButtonText: i18n.t('settings:deviceStorageActionExportAnyway'),
+      confirmButtonText: () => i18n.t('settings:deviceStorageActionExportAnyway'),
     })
     if (!proceed) {
       return 0
@@ -194,7 +195,7 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
 
     // Notes: native format (reuses NoteExportUtils' converter + super handling).
     if (notes.length > 0) {
-      const noteExport = await createNoteExport(application, notes)
+      const noteExport = await createNoteExport(application, notes, locale)
       if (noteExport) {
         data.push({ name: noteExport.fileName, content: noteExport.blob })
       }
@@ -218,23 +219,22 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
     }
 
     if (data.length === 0) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionNothing') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:deviceStorageActionNothing') }))
       return 0
     }
 
     const zipBlob = await application.archiveService.zipData(data)
     application.archiveService.downloadData(
       zipBlob,
-      localizedArchiveFileName('exportStorageArchiveName', application.archiveService.formattedDateForExports()),
+      localizedArchiveFileName('exportStorageArchiveName', undefined, locale),
     )
-    addToast({
-      type: ToastType.Success,
+    addLocalizedToast({ type: ToastType.Success }, () => ({
       message: i18n.t('settings:deviceStorageActionExported', { count: data.length }),
-    })
+    }))
     return data.length
   } catch (error) {
     console.error(error)
-    addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionFailed') })
+    addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:deviceStorageActionFailed') }))
     return 0
   } finally {
     dismissToast(toastId)

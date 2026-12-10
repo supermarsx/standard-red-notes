@@ -172,6 +172,7 @@ export const formatAdminUserRoles = (roles: string[] | null | undefined, format?
 }
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB']
+const LOCALIZED_BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte']
 
 /** What a byte figure that is not a measurable size prints as. Never '0 B'. */
 export const NOT_A_SIZE_LABEL = 'Not a size'
@@ -185,7 +186,7 @@ export const NOT_A_SIZE_LABEL = 'Not a size'
  * non-negative number formats as a size here; the describe* helpers below decide
  * what to say about everything else.
  */
-export const formatBytes = (bytes: number): string => {
+export const formatBytes = (bytes: number, locale?: string): string => {
   if (!Number.isFinite(bytes) || bytes < 0) {
     return NOT_A_SIZE_LABEL
   }
@@ -196,6 +197,14 @@ export const formatBytes = (bytes: number): string => {
     unitIndex += 1
   }
   const rounded = value >= 100 || Number.isInteger(value) ? Math.round(value) : Math.round(value * 10) / 10
+  if (locale && !/^en(?:-|$)/i.test(locale)) {
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: LOCALIZED_BYTE_UNITS[unitIndex],
+      unitDisplay: 'short',
+      maximumFractionDigits: 1,
+    }).format(rounded)
+  }
   return `${rounded} ${BYTE_UNITS[unitIndex]}`
 }
 
@@ -311,6 +320,7 @@ export type AdminStorageFigure<State> = {
 /** Classify + label a reported `uploadBytesUsed` / `storageUsedBytes`. */
 export const describeAdminStorageUsed = (
   usedBytes: number | null | undefined,
+  locale?: string,
 ): AdminStorageFigure<AdminStorageUsedState> => {
   // `== null` on purpose: `undefined` collapses into the SAME answer as `null`.
   // Nothing can send this field absent while sending the rest of the row — see
@@ -322,12 +332,13 @@ export const describeAdminStorageUsed = (
   if (!Number.isFinite(usedBytes) || usedBytes < 0) {
     return { state: 'invalid', label: `Invalid (${String(usedBytes)})` }
   }
-  return { state: 'measured', label: formatBytes(usedBytes) }
+  return { state: 'measured', label: formatBytes(usedBytes, locale) }
 }
 
 /** Classify + label a reported `uploadBytesLimit` / `storageLimitBytes`. */
 export const describeAdminStorageLimit = (
   limitBytes: number | null | undefined,
+  locale?: string,
 ): AdminStorageFigure<AdminStorageLimitState> => {
   if (limitBytes == null) {
     return { state: 'not-set', label: 'Not set' }
@@ -341,7 +352,7 @@ export const describeAdminStorageLimit = (
   if (limitBytes === 0) {
     return { state: 'no-allowance', label: 'No allowance (0 B)' }
   }
-  return { state: 'measured', label: formatBytes(limitBytes) }
+  return { state: 'measured', label: formatBytes(limitBytes, locale) }
 }
 
 /**
@@ -591,14 +602,24 @@ export type ServerService = {
 export const SERVICE_LATENCY_WARN_MS = 500
 
 /** Compact latency label ("42 ms", "1.3 s"), or '' when there is nothing to show. */
-export const formatServiceLatency = (ms: number | null | undefined): string => {
+export const formatServiceLatency = (ms: number | null | undefined, locale?: string): string => {
   if (ms == null || !Number.isFinite(ms) || ms < 0) {
     return ''
+  }
+  const fractionDigits = ms >= 1000 && ms < 10000 ? 1 : 0
+  if (locale && !/^en(?:-|$)/i.test(locale)) {
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: ms < 1000 ? 'millisecond' : 'second',
+      unitDisplay: 'short',
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    }).format(ms < 1000 ? ms : ms / 1000)
   }
   if (ms < 1000) {
     return `${Math.round(ms)} ms`
   }
-  return `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)} s`
+  return `${(ms / 1000).toFixed(fractionDigits)} s`
 }
 
 /**

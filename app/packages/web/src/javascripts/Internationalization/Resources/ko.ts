@@ -33,6 +33,7 @@ const ko: LocaleResource = {
     on: '켜짐',
     off: '꺼짐',
     learnMore: '자세히 알아보기',
+    info: '정보',
     options: '옵션',
     settings: '설정',
     preferences: '환경설정',
@@ -50,6 +51,8 @@ const ko: LocaleResource = {
     unprotect: '보호 해제',
   },
   navigation: {
+    topicNameExistsAtDestination:
+      '대상 위치에 “{{name}}”이라는 주제가 이미 있습니다. 이 주제의 이름을 바꾸고 다시 시도하세요.',
     notes: '노트',
     allNotes: '모든 노트',
     files: '파일',

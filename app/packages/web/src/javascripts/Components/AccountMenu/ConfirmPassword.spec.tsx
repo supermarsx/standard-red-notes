@@ -21,6 +21,7 @@ import type { WebApplicationGroup } from '@/Application/WebApplicationGroup'
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
+jest.mock('@/Internationalization/i18n', () => ({ __esModule: true, default: { language: 'fr' } }))
 
 // Treat a response as an error only when it carries an explicit error field.
 jest.mock('@standardnotes/snjs', () => ({
@@ -229,6 +230,7 @@ describe('dedicated invitation landing', () => {
     await submitRegistration()
 
     expect(mockApplication.register.mock.calls[0][6]).toBe('signup-secret')
+    expect(mockApplication.register.mock.calls[0][7]).toBe('fr')
     expect(container.textContent).toContain('emailConfirmationRequiredTitle')
     expect(leave).not.toHaveBeenCalled()
     await clickButton('close')

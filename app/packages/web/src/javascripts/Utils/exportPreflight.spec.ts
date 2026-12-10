@@ -24,3 +24,16 @@ test('describes the actual format trade-offs for the current note', () => {
     preserved: ['exportPreflightEditableMath', 'exportPreflightSectionLayouts', 'exportPreflightColumns'],
   })
 })
+
+test('reports the PDF header and footer space error before exporting', () => {
+  const layout = {
+    ...DEFAULT_NOTE_LAYOUT,
+    pageSizeId: 'custom',
+    customPageHeightMm: 25,
+    marginId: 'custom',
+    customMargin: '10mm',
+    pageNumbering: { ...DEFAULT_NOTE_LAYOUT.pageNumbering, enabled: true },
+  }
+  expect(exportPreflight('', layout, 'pdf').blockers).toEqual(['viewPdfHeaderFooterLeaveNoPage'])
+  expect(exportPreflight('', layout, 'docx').blockers).toEqual([])
+})

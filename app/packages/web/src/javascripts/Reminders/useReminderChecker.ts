@@ -66,28 +66,30 @@ export const useReminderChecker = (application: WebApplication): void => {
         }
         firedThisSession.add(fireKey)
 
-        const title = note.title?.trim() || i18n.t('settings:noteReminderTitle', { defaultValue: 'Reminder' })
-        const body =
-          reminder.message?.trim() ||
-          i18n.t('settings:noteReminderAlertDue', { defaultValue: 'A reminder you set is now due.' })
-
-        showNotification(title, {
-          body,
-          tag: `reminder-${reminder.id}`,
-          toastType: ToastType.Regular,
-          onClick: () => {
-            application.itemListController.openNote(note.uuid).catch(console.error)
-          },
-          toastActions: [
-            {
-              label: i18n.t('editor:assistantOpenNote', { defaultValue: 'Open note' }),
-              handler: (toastId) => {
-                application.itemListController.openNote(note.uuid).catch(console.error)
-                dismissToast(toastId)
+        showNotification(
+          () => ({
+            title: note.title?.trim() || i18n.t('settings:noteReminderTitle', { defaultValue: 'Reminder' }),
+            body:
+              reminder.message?.trim() ||
+              i18n.t('settings:noteReminderAlertDue', { defaultValue: 'A reminder you set is now due.' }),
+            toastActions: [
+              {
+                label: i18n.t('editor:assistantOpenNote', { defaultValue: 'Open note' }),
+                handler: (toastId) => {
+                  application.itemListController.openNote(note.uuid).catch(console.error)
+                  dismissToast(toastId)
+                },
               },
+            ],
+          }),
+          {
+            tag: `reminder-${reminder.id}`,
+            toastType: ToastType.Regular,
+            onClick: () => {
+              application.itemListController.openNote(note.uuid).catch(console.error)
             },
-          ],
-        })
+          },
+        )
 
         // Settle the fired reminder: a one-shot is marked notified (so it won't
         // re-fire after reload / on other devices); a recurring one advances its

@@ -107,7 +107,7 @@ export class EditSmartViewModalController {
     this.closeDialog()
 
     const shouldDelete = await confirmDialog({
-      text: i18n.t('notes:smartViewDeleteConfirmation'),
+      text: () => i18n.t('notes:smartViewDeleteConfirmation'),
       confirmButtonStyle: 'danger',
     })
     if (shouldDelete) {

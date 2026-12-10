@@ -119,6 +119,7 @@ export class Register implements UseCaseInterface {
       // Standard Red Notes: pulled out of the spread so the raw invite token is
       // NEVER Object.assign'd onto the persisted User entity.
       inviteToken,
+      emailLocale,
       ...registrationFields
     } = dto
 
@@ -317,6 +318,7 @@ export class Register implements UseCaseInterface {
     const settingsApplicationResult = await this.applyDefaultSettings.execute({
       userName: user.email,
       userUuid: user.uuid,
+      ...(emailLocale ? { emailLocale } : {}),
     })
     if (settingsApplicationResult.isFailed()) {
       return {
@@ -334,6 +336,7 @@ export class Register implements UseCaseInterface {
           userUuid: user.uuid,
           email: user.email,
           registrationConfig,
+          ...(emailLocale ? { locale: emailLocale } : {}),
         })
       } catch (error) {
         // A mail transport's message can carry the recipient address or the

@@ -33,7 +33,7 @@ function CaptionManagerDialog({ editable, close }: { editable: boolean; close: (
   const [rows, setRows] = useState(() => editor.getEditorState().read($readCaptionRows, { editor }))
   const [scope, setScope] = useState('all')
   const [editing, setEditing] = useState<{ key: string; draft: string }>()
-  const [message, setMessage] = useState('')
+  const [indexUpdated, setIndexUpdated] = useState(false)
   const labels = { figure: t('captionFigure'), table: t('captionTable'), equation: t('captionEquation') }
   const kinds = scope === 'all' ? KINDS : KINDS.filter((kind) => kind === scope)
   const visible = rows.filter((row) => kinds.includes(row.kind))
@@ -82,7 +82,7 @@ function CaptionManagerDialog({ editable, close }: { editable: boolean; close: (
               editor.update(
                 () => {
                   if (editor.isEditable() && $buildCaptionIndex(kinds, labels)) {
-                    setMessage(t('captionIndexUpdated'))
+                    setIndexUpdated(true)
                   }
                 },
                 { tag: HISTORY_PUSH_TAG },
@@ -171,9 +171,9 @@ function CaptionManagerDialog({ editable, close }: { editable: boolean; close: (
             ))}
           </ul>
           {!visible.length && <p className="text-passive-1 text-sm">{t('captionEmpty')}</p>}
-          {message && (
+          {indexUpdated && (
             <p role="status" className="text-sm">
-              {message}
+              {t('captionIndexUpdated')}
             </p>
           )}
         </div>

@@ -14,7 +14,12 @@ import { getFullNoteText } from '@/Utils/Items/rehydrateLazyDecryptedNote'
 import { parseSpreadsheetGrids, type SpreadsheetGrid } from '@/Utils/Spreadsheet/spreadsheetGrid'
 import { getBase64FromBlob } from '@/Utils/Utils'
 import { loadNoteLayout } from '../Layout/layoutSettings'
-import { PAGE_TOKEN, noteLayoutToPageLayoutOptions } from '../Lexical/Utils/DocExport/PageLayoutOptions'
+import {
+  PAGE_TOKEN,
+  noteLayoutToPageLayoutOptions,
+  PageGeometryError,
+} from '../Lexical/Utils/DocExport/PageLayoutOptions'
+import { ExportTimeoutError } from '../Lexical/Utils/PDFExport/exportTimeout'
 import {
   buildFormBatchRecords,
   fillPdfFormFields,
@@ -56,7 +61,7 @@ function readWorksheets(text: string): SpreadsheetGrid[] {
   }
   let sheets: SpreadsheetGrid[]
   try {
-    sheets = parseSpreadsheetGrids(text, FORM_BATCH_TABLE_LIMIT)
+    sheets = parseSpreadsheetGrids(text, FORM_BATCH_TABLE_LIMIT, () => '')
   } catch {
     throw new FormBatchError('formBatchErrorRange')
   }
@@ -85,7 +90,7 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<{ current: number; total: number }>()
-  const [error, setError] = useState<FormBatchError>()
+  const [error, setError] = useState<FormBatchError | PageGeometryError | ExportTimeoutError>()
   const mounted = useRef(false)
   const spreadsheetId = source.startsWith('note:') ? source.slice(5) : undefined
 
@@ -135,6 +140,8 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
     if (!source || busy || loading) {
       return
     }
+    const exportLocale = i18n.resolvedLanguage ?? i18n.language
+    const exportT = i18n.getFixedT(exportLocale, 'editor')
     const user = application.sessions.getUser()
     const canExport = () =>
       mounted.current &&
@@ -189,6 +196,7 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
         snapshot,
         {
           embedBehavior: 'inline',
+          locale: exportLocale,
           getFileItem,
           getFileBase64: async (id) => {
             const file = getFileItem(id)
@@ -203,7 +211,8 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
             pageLayout: noteLayoutToPageLayoutOptions(
               loadNoteLayout(note.uuid),
               true,
-              i18n.t('editor:viewPageNumber', { number: PAGE_TOKEN, defaultValue: `Page ${PAGE_TOKEN}` }),
+              exportT('viewPageNumber', { number: PAGE_TOKEN, defaultValue: `Page ${PAGE_TOKEN}` }),
+              exportLocale,
             ),
           },
         },
@@ -228,7 +237,8 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
               if (archiveBytes > MAX_FORM_BATCH_ARCHIVE_BYTES) {
                 throw new FormBatchError('formBatchErrorArchive')
               }
-              await archive.add(`record-${index + 1}.pdf`, new zip.BlobReader(pdf))
+              const filename = sanitizeFileName(exportT('formBatchRecordName', { number: index + 1 }))
+              await archive.add(`${filename}.pdf`, new zip.BlobReader(pdf))
             }
             return await archive.close()
           } catch (error) {
@@ -246,8 +256,8 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
         mobileDevice: application.mobileDevice,
         blob,
         filename: `${sanitizeFileName(
-          i18n.t('editor:formBatchArchiveName', {
-            title: sanitizeFileName(note.title) || i18n.t('editor:formBatchUntitledForm'),
+          exportT('formBatchArchiveName', {
+            title: sanitizeFileName(note.title) || exportT('formBatchUntitledForm'),
           }),
         )}.zip`,
         isNativeMobileWeb: application.isNativeMobileWeb(),
@@ -255,7 +265,13 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
       close()
     } catch (failure) {
       if (mounted.current) {
-        setError(failure instanceof FormBatchError ? failure : new FormBatchError('formBatchError'))
+        setError(
+          failure instanceof FormBatchError ||
+            failure instanceof PageGeometryError ||
+            failure instanceof ExportTimeoutError
+            ? failure
+            : new FormBatchError('formBatchError'),
+        )
       }
     } finally {
       if (mounted.current) {
@@ -321,7 +337,7 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
               >
                 {sheets.map((entry, index) => (
                   <option key={index} value={index}>
-                    {entry.name}
+                    {entry.name || t('notes:spreadsheetSheetName', { number: index + 1 })}
                   </option>
                 ))}
               </select>
@@ -334,7 +350,7 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
           )}
           {error && (
             <p role="alert" className="text-danger text-sm">
-              {t(error.key, error.values ?? {})}
+              {error instanceof FormBatchError ? t(error.key, error.values ?? {}) : t(error.key)}
             </p>
           )}
         </div>

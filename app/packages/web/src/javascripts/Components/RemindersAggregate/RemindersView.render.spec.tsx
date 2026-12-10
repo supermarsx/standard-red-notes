@@ -7,7 +7,10 @@ import { act, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import RemindersView from './RemindersView'
 
-jest.mock('@/Utils/ICS/downloadICS', () => ({ downloadICS: jest.fn() }))
+jest.mock('@/Utils/ICS/downloadICS', () => ({
+  ...jest.requireActual('@/Utils/ICS/downloadICS'),
+  downloadICS: jest.fn(),
+}))
 jest.mock('@/Components/StyledTooltip/StyledTooltip', () => ({
   __esModule: true,
   default: ({ children }: { children: ReactNode }) => children,
@@ -75,15 +78,18 @@ it('keeps the combined page open during a language change and exports the origin
   expect(container.querySelector('pre')?.textContent).toContain('Keep this text')
 
   await click('Exportar todos os lembretes para .ics')
-  expect(downloadICS).toHaveBeenCalledWith([
-    {
-      uid: 'notes-id-renew@standard-red-notes',
-      title: 'Source note',
-      description: 'Keep this text',
-      start: dueAt,
-      recurrence: { frequency: 'weekly' },
-    },
-  ])
+  expect(downloadICS).toHaveBeenCalledWith(
+    [
+      {
+        uid: 'notes-id-renew@standard-red-notes',
+        title: 'Source note',
+        description: 'Keep this text',
+        start: dueAt,
+        recurrence: { frequency: 'weekly' },
+      },
+    ],
+    expect.stringMatching(/^Lembretes-\d{4}-\d{2}-\d{2}\.ics$/),
+  )
 })
 
 it('updates overdue and dismissal labels on the open floating reminder list', async () => {
@@ -91,6 +97,8 @@ it('updates overdue and dismissal labels on the open floating reminder list', as
   expect(container.querySelector('[aria-label="Overdue reminders: 1"]')).not.toBeNull()
   await click('Reminders')
   expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Overdue ·')
+  await act(async () => changeLanguage('ja'))
+  expect(container.querySelector('[role="dialog"][aria-label="リマインダー"]')).not.toBeNull()
   await act(async () => changeLanguage('pt-PT'))
   expect(container.querySelector('[role="dialog"][aria-label="Lembretes"]')?.textContent).toContain('Em atraso · há')
   expect(container.querySelector('[aria-label="Lembretes em atraso: 1"]')).not.toBeNull()

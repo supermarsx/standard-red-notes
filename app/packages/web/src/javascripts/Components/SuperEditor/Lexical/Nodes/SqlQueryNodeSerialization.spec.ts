@@ -6,7 +6,7 @@
  *   2. Old / missing / malformed data degrades gracefully (empty strings, never
  *      throws). Missing fields fall back to '' rather than resurrecting demo
  *      data.
- *   3. The pure shapeSqlResult / formatCell helpers handle empty, multi-result,
+ *   3. The pure shapeSqlResult / shapeSqlCell helpers handle empty, multi-result,
  *      null/blob and malformed inputs.
  *
  * The result-shaping helpers live in sqlQueryResult.ts precisely so they can be
@@ -16,7 +16,7 @@
 import { createHeadlessEditor } from '@lexical/headless'
 
 import { $createSqlQueryNode, normalize, SqlQueryData, SqlQueryNode, SerializedSqlQueryNode } from './SqlQueryNode'
-import { formatCell, shapeSqlResult } from './sqlQueryResult'
+import { shapeSqlCell, shapeSqlResult } from './sqlQueryResult'
 
 const editor = createHeadlessEditor({
   namespace: 'SqlQueryNodeSerializationTest',
@@ -113,19 +113,20 @@ describe('normalize', () => {
   })
 })
 
-describe('formatCell', () => {
+describe('shapeSqlCell', () => {
   it('renders null/undefined as NULL', () => {
-    expect(formatCell(null)).toBe('NULL')
-    expect(formatCell(undefined)).toBe('NULL')
+    expect(shapeSqlCell(null)).toBe('NULL')
+    expect(shapeSqlCell(undefined)).toBe('NULL')
   })
 
   it('renders numbers and strings as-is', () => {
-    expect(formatCell(42)).toBe('42')
-    expect(formatCell('hi')).toBe('hi')
+    expect(shapeSqlCell(42)).toBe('42')
+    expect(shapeSqlCell('hi')).toBe('hi')
   })
 
-  it('summarizes blobs', () => {
-    expect(formatCell(new Uint8Array([1, 2, 3]))).toBe('[blob 3 bytes]')
+  it('retains the byte count without keeping the contents of a blob', () => {
+    expect(shapeSqlCell(new Uint8Array([1, 2, 3]))).toEqual({ blobBytes: 3 })
+    expect(shapeSqlCell(new Uint8Array())).toEqual({ blobBytes: 0 })
   })
 })
 

@@ -1,4 +1,6 @@
 import { createHeadlessEditor } from '@lexical/headless'
+import i18n from '@/Internationalization/i18n'
+import { getAttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
 import { FileItem, PrefKey, PrefValue, SuperConverterServiceInterface } from '@standardnotes/snjs'
 import { $createParagraphNode, $getNodeByKey, $getRoot, $insertNodes, LexicalEditor, LexicalNode } from 'lexical'
 import BlocksEditorTheme from '../Lexical/Theme/Theme'
@@ -8,7 +10,7 @@ import { $generateDOMFromNodes, $generateNodesFromDOM } from '@lexical/html'
 import { TableNode } from '@lexical/table'
 import { $exportTableDomWithLayout, tableLayoutHtmlImport } from '../Lexical/Nodes/TableLayoutPolicy'
 import { $createFileExportNode } from '../Lexical/Nodes/FileExportNode'
-import { $createInlineFileNode } from '../Plugins/InlineFilePlugin/InlineFileNode'
+import { $createInlineFileNode, $isInlineFileNode } from '../Plugins/InlineFilePlugin/InlineFileNode'
 import { $convertFromMarkdownString } from '@lexical/markdown'
 import { $convertToMarkdownString } from '../Lexical/Utils/MarkdownExport'
 import { parseFileName } from '@standardnotes/utils'
@@ -33,6 +35,7 @@ type SuperConversionConfig = {
   }
   /** One stable clock snapshot for every deadline projected by this export. */
   now?: number
+  locale?: string
 }
 
 const blobToDataUrl = (blob: Blob): Promise<string> =>
@@ -93,6 +96,7 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
   private async prepareExportEditor(
     superString: string,
     toFormat: 'txt' | 'md' | 'html' | 'json' | 'pdf',
+    locale: string,
     config?: SuperConversionConfig,
     signal?: AbortSignal,
   ): Promise<LexicalEditor> {
@@ -183,7 +187,20 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
     signal?.throwIfAborted()
     if (toFormat === 'pdf' || toFormat === 'html') {
       const { prepareDiagramExports } = await import('../Lexical/Utils/PDFExport/diagramExport')
-      await prepareDiagramExports(exportEditor, undefined, undefined, signal)
+      await prepareDiagramExports(exportEditor, undefined, undefined, signal, locale)
+    }
+    if (toFormat !== 'json') {
+      const attachmentCopy = getAttachmentExportCopy(locale)
+      exportEditor.update(
+        () => {
+          for (const { node } of $dfs()) {
+            if ($isFileNode(node) || (toFormat === 'html' && $isInlineFileNode(node))) {
+              node.setExportLabel(attachmentCopy)
+            }
+          }
+        },
+        { discrete: true },
+      )
     }
     return exportEditor
   }
@@ -199,10 +216,11 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
     config?: SuperConversionConfig,
     project?: (signal: AbortSignal, ...args: Parameters<PDFWorkerInterface['renderPDF']>) => Promise<Blob>,
   ): Promise<Blob> {
+    const locale = config?.locale ?? i18n.resolvedLanguage ?? i18n.language
     const controller = new AbortController()
     return withExportTimeout(
       (async () => {
-        const exportEditor = await this.prepareExportEditor(superString, 'pdf', config, controller.signal)
+        const exportEditor = await this.prepareExportEditor(superString, 'pdf', locale, config, controller.signal)
         const { $generatePDFFromNodes } = await import('../Lexical/Utils/PDFExport/PDFExport')
         controller.signal.throwIfAborted()
         return $generatePDFFromNodes(
@@ -211,6 +229,7 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
           config?.pdf?.pageLayout,
           config?.now ?? Date.now(),
           project ? (...args) => project(controller.signal, ...args) : undefined,
+          locale,
         )
       })(),
       project ? 180_000 : 90_000,
@@ -234,7 +253,8 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
       return blobToDataUrl(await this.convertSuperStringToPDFBlob(superString, config))
     }
 
-    const exportEditor = await this.prepareExportEditor(superString, toFormat, config)
+    const locale = config?.locale ?? i18n.resolvedLanguage ?? i18n.language
+    const exportEditor = await this.prepareExportEditor(superString, toFormat, locale, config)
     const exportNow = config?.now ?? Date.now()
 
     let content: string | undefined
@@ -242,7 +262,7 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
     await new Promise<void>((resolve) => {
       const convertToFormat = () => {
         if (toFormat === 'txt' || toFormat === 'md' || toFormat === 'html') {
-          $projectChecklistDueDatesForPortableExport(exportNow)
+          $projectChecklistDueDatesForPortableExport(exportNow, locale)
         }
         switch (toFormat) {
           case 'txt': {

@@ -2,25 +2,36 @@ import { Request } from 'express'
 import { Logger } from 'winston'
 
 import { AuthenticateOfflineSubscriptionToken } from '../../../Domain/UseCase/AuthenticateOfflineSubscriptionToken/AuthenticateOfflineSubscriptionToken'
+import { CreateOfflineSubscriptionToken } from '../../../Domain/UseCase/CreateOfflineSubscriptionToken/CreateOfflineSubscriptionToken'
 import { BaseOfflineController } from './BaseOfflineController'
 
 describe('BaseOfflineController subscription token transport', () => {
   let authenticateToken: jest.Mocked<Pick<AuthenticateOfflineSubscriptionToken, 'execute'>>
   let controller: BaseOfflineController
+  let createToken: jest.Mocked<Pick<CreateOfflineSubscriptionToken, 'execute'>>
 
   beforeEach(() => {
     authenticateToken = {
       execute: jest.fn().mockResolvedValue({ success: false }),
     }
+    createToken = { execute: jest.fn().mockResolvedValue({ success: true }) }
     controller = new BaseOfflineController(
       {} as never,
       {} as never,
-      {} as never,
+      createToken as unknown as CreateOfflineSubscriptionToken,
       authenticateToken as unknown as AuthenticateOfflineSubscriptionToken,
       {} as never,
       60,
       { debug: jest.fn() } as unknown as Logger,
     )
+  })
+
+  it('forwards only a supported language to the token email use case', async () => {
+    const email = 'person@example.test'
+    await controller.createToken({ body: { email, locale: 'fr' } } as Request)
+    await controller.createToken({ body: { email, locale: '__proto__' } } as Request)
+
+    expect(createToken.execute.mock.calls).toEqual([[{ userEmail: email, locale: 'fr' }], [{ userEmail: email }]])
   })
 
   it('accepts the fixed-route x-subscription-token header', async () => {

@@ -25,7 +25,8 @@ import {
   SNTag,
   classNames,
 } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { getSuperJSONFromClipPayload } from './getSuperJSONFromClipHTML'
 import ClippedNoteView from './ClippedNoteView'
 import { useStateRef } from '@/Hooks/useStateRef'
@@ -38,6 +39,15 @@ import LinkedItemBubble from '../LinkedItems/LinkedItemBubble'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
 import MenuSwitchButtonItem from '../Menu/MenuSwitchButtonItem'
 import Spinner from '../Spinner/Spinner'
+
+type CaptureMessage =
+  | typeof RuntimeMessageTypes.GetSelection
+  | typeof RuntimeMessageTypes.GetFullPage
+  | typeof RuntimeMessageTypes.GetArticle
+
+function showClipperError(key: 'clipperCaptureFailed' | 'clipperNoArticle' | 'clipperNoContent') {
+  addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(key, { ns: 'notes' }) }))
+}
 
 const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGroup }) => {
   const application = useApplication()
@@ -138,23 +148,23 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
   const showSignOutConfirmation = useCallback(async () => {
     if (
       await confirmDialog({
-        title: t('account:signOut'),
-        text: t('clipperSignOutConfirm'),
-        confirmButtonText: t('account:signOut'),
+        title: () => i18n.t('account:signOut'),
+        text: () => i18n.t('notes:clipperSignOutConfirm'),
+        confirmButtonText: () => i18n.t('account:signOut'),
         confirmButtonStyle: 'danger',
-        cancelButtonText: t('common:cancel'),
+        cancelButtonText: () => i18n.t('common:cancel'),
       })
     ) {
       await application.user.signOut()
     }
-  }, [application.user, t])
+  }, [application.user])
 
   const [isScreenshotMode, setIsScreenshotMode] = useState(false)
   useEffect(() => {
     void sendMessageToActiveTab({
       type: RuntimeMessageTypes.ToggleScreenshotMode,
       enabled: isScreenshotMode,
-    })
+    }).catch(() => undefined)
   }, [isScreenshotMode])
 
   const [hasSelection, setHasSelection] = useState(false)
@@ -163,18 +173,34 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
       return
     }
 
-    try {
-      const checkIfPageHasSelection = async () => {
-        setHasSelection(Boolean(await sendMessageToActiveTab({ type: RuntimeMessageTypes.HasSelection })))
-      }
-
-      void checkIfPageHasSelection()
-    } catch (error) {
-      console.error(error)
-    }
+    void sendMessageToActiveTab({ type: RuntimeMessageTypes.HasSelection })
+      .then((selection) => setHasSelection(Boolean(selection)))
+      .catch(() => setHasSelection(false))
   }, [user])
 
   const [clipPayload, setClipPayload] = useState<ClipPayload>()
+  const captureClip = async (type: CaptureMessage) => {
+    try {
+      const payload = await sendMessageToActiveTab({ type })
+      if (!payload?.content) {
+        showClipperError(type === RuntimeMessageTypes.GetArticle ? 'clipperNoArticle' : 'clipperNoContent')
+        return
+      }
+      setClipPayload(payload)
+    } catch {
+      showClipperError('clipperCaptureFailed')
+    }
+  }
+
+  const startElementSelection = async () => {
+    try {
+      await sendMessageToActiveTab({ type: RuntimeMessageTypes.StartNodeSelection })
+      window.close()
+    } catch {
+      showClipperError('clipperCaptureFailed')
+    }
+  }
+
   useEffect(() => {
     const getClipFromStorage = async () => {
       const result = (await extensionStorage.local.get('clip')) as { clip?: ClipPayload }
@@ -204,10 +230,7 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
         return
       }
       if (!clipPayload.content) {
-        addToast({
-          type: ToastType.Error,
-          message: i18n.t('notes:clipperNoContent'),
-        })
+        showClipperError('clipperNoContent')
         return
       }
       if (clipPayload.isScreenshot) {
@@ -219,7 +242,8 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
          */
         const bytes = decodeDataUrlBytes(clipPayload.content, MAX_LOCAL_FILE_SIZE)
 
-        const file = new File([bytes as BlobPart], `${clipPayload.title} - ${clipPayload.url}.png`, {
+        const title = clipPayload.title?.trim() ? clipPayload.title : i18n.t('notes:clipperScreenshotName')
+        const file = new File([bytes as BlobPart], `${title} - ${clipPayload.url}.png`, {
           type: 'image/png',
         })
         bytes.fill(0)
@@ -233,10 +257,10 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
         return
       }
 
-      const editorStateJSON = await getSuperJSONFromClipPayload(clipPayload)
+      const editorStateJSON = await getSuperJSONFromClipPayload(clipPayload, i18n.t('notes:clipperSourceLabel'))
 
       const note = application.items.createTemplateItem<NoteContent, SNNote>(ContentType.TYPES.Note, {
-        title: clipPayload.title,
+        title: clipPayload.title?.trim() ? clipPayload.title : i18n.t('settings:recentNotesUntitled'),
         text: editorStateJSON,
         editorIdentifier: NativeFeatureIdentifier.TYPES.SuperEditor,
         noteType: NoteType.Super,
@@ -251,10 +275,9 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
 
       setClippedNote(insertedNote as SNNote)
 
-      addToast({
-        type: ToastType.Success,
+      addLocalizedToast({ type: ToastType.Success }, () => ({
         message: i18n.t('notes:clipperSaved'),
-      })
+      }))
 
       const syncRequest = await application.sync.getRawSyncRequestForExternalUse([insertedNote])
 
@@ -323,49 +346,21 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
           <MenuItem
             className="border-border border-b"
             disabled={isScreenshotMode}
-            onClick={async () => {
-              const payload = await sendMessageToActiveTab({ type: RuntimeMessageTypes.GetSelection })
-              if (!payload) {
-                return
-              }
-              setClipPayload(payload)
-            }}
+            onClick={() => captureClip(RuntimeMessageTypes.GetSelection)}
           >
             <Icon type="paragraph" className="text-info me-2" />
             {t('clipperSelection')}
           </MenuItem>
         )}
-        <MenuItem
-          onClick={async () => {
-            const payload = await sendMessageToActiveTab({ type: RuntimeMessageTypes.GetFullPage })
-            if (!payload) {
-              return
-            }
-            setClipPayload(payload)
-          }}
-        >
+        <MenuItem onClick={() => captureClip(RuntimeMessageTypes.GetFullPage)}>
           <Icon type="notes-filled" className="text-info me-2" />
           {isScreenshotMode ? t('clipperCaptureVisible') : t('clipperFullPage')}
         </MenuItem>
-        <MenuItem
-          disabled={isScreenshotMode}
-          onClick={async () => {
-            const payload = await sendMessageToActiveTab({ type: RuntimeMessageTypes.GetArticle })
-            if (!payload) {
-              return
-            }
-            setClipPayload(payload)
-          }}
-        >
+        <MenuItem disabled={isScreenshotMode} onClick={() => captureClip(RuntimeMessageTypes.GetArticle)}>
           <Icon type="rich-text" className="text-info me-2" />
           {t('clipperArticle')}
         </MenuItem>
-        <MenuItem
-          onClick={async () => {
-            void sendMessageToActiveTab({ type: RuntimeMessageTypes.StartNodeSelection })
-            window.close()
-          }}
-        >
+        <MenuItem onClick={startElementSelection}>
           <Icon type="dashboard" className="text-info me-2" />
           {isScreenshotMode ? t('clipperSelectToCapture') : t('clipperSelectToClip')}
         </MenuItem>

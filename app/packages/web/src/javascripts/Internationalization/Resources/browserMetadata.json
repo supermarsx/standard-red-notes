@@ -1,0 +1,138 @@
+{
+  "en-US": {
+    "description": "A self-hosted-first encrypted note-taking app for private notes, documents, and files.",
+    "socialTitle": "{{appName}}, an end-to-end encrypted notes app.",
+    "demoDescription": "Try {{appName}} in your browser with a local demo notebook.",
+    "demoName": "{{appName}} Demo",
+    "notesTitle": "Notes - {{appName}}",
+    "clipperTitle": "{{appName}} Clipper"
+  },
+  "en-GB": {
+    "description": "A self-hosted-first encrypted note-taking app for private notes, documents and files.",
+    "socialTitle": "{{appName}}, an end-to-end encrypted notes app.",
+    "demoDescription": "Try {{appName}} in your browser with a local demo notebook.",
+    "demoName": "{{appName}} Demo",
+    "notesTitle": "Notes - {{appName}}",
+    "clipperTitle": "{{appName}} Clipper"
+  },
+  "pt-PT": {
+    "description": "Uma aplicação de notas cifradas, concebida para alojamento próprio, para notas, documentos e ficheiros privados.",
+    "socialTitle": "{{appName}}, uma aplicação de notas com cifragem de ponta a ponta.",
+    "demoDescription": "Experimente {{appName}} no navegador com um caderno de demonstração local.",
+    "demoName": "Demonstração de {{appName}}",
+    "notesTitle": "Notas - {{appName}}",
+    "clipperTitle": "Capturador Web do {{appName}}"
+  },
+  "pt-BR": {
+    "description": "Um aplicativo de anotações criptografadas, desenvolvido para hospedagem própria, para notas, documentos e arquivos privados.",
+    "socialTitle": "{{appName}}, um aplicativo de anotações com criptografia de ponta a ponta.",
+    "demoDescription": "Experimente {{appName}} no navegador com um caderno de demonstração local.",
+    "demoName": "Demonstração do {{appName}}",
+    "notesTitle": "Notas - {{appName}}",
+    "clipperTitle": "Capturador web do {{appName}}"
+  },
+  "es": {
+    "description": "Una aplicación de notas cifradas pensada para el alojamiento propio de notas, documentos y archivos privados.",
+    "socialTitle": "{{appName}}, una aplicación de notas con cifrado de extremo a extremo.",
+    "demoDescription": "Prueba {{appName}} en tu navegador con un cuaderno de demostración local.",
+    "demoName": "Demostración de {{appName}}",
+    "notesTitle": "Notas - {{appName}}",
+    "clipperTitle": "Recortador de {{appName}}"
+  },
+  "fr": {
+    "description": "Une application de prise de notes chiffrée, conçue pour l’auto-hébergement de notes, de documents et de fichiers privés.",
+    "socialTitle": "{{appName}}, une application de notes chiffrée de bout en bout.",
+    "demoDescription": "Essayez {{appName}} dans votre navigateur avec un carnet de démonstration local.",
+    "demoName": "Démo de {{appName}}",
+    "notesTitle": "Notes - {{appName}}",
+    "clipperTitle": "Capture web pour {{appName}}"
+  },
+  "de": {
+    "description": "Eine verschlüsselte Notiz-App für private Notizen, Dokumente und Dateien, die für den Betrieb auf einem eigenen Server entwickelt wurde.",
+    "socialTitle": "{{appName}}, eine Ende-zu-Ende-verschlüsselte Notiz-App.",
+    "demoDescription": "Testen Sie {{appName}} im Browser mit einem lokalen Demo-Notizbuch.",
+    "demoName": "{{appName}}-Demo",
+    "notesTitle": "Notizen - {{appName}}",
+    "clipperTitle": "Web-Clipper für {{appName}}"
+  },
+  "it": {
+    "description": "Un’app per appunti cifrati pensata per l’hosting autonomo di note, documenti e file privati.",
+    "socialTitle": "{{appName}}, un’app per appunti con crittografia end-to-end.",
+    "demoDescription": "Prova {{appName}} nel browser con un taccuino dimostrativo locale.",
+    "demoName": "Demo di {{appName}}",
+    "notesTitle": "Note - {{appName}}",
+    "clipperTitle": "Web Clipper per {{appName}}"
+  },
+  "nl": {
+    "description": "Een versleutelde notitie-app voor privénotities, documenten en bestanden, ontworpen voor zelfhosting.",
+    "socialTitle": "{{appName}}, een notitie-app met end-to-endversleuteling.",
+    "demoDescription": "Probeer {{appName}} in je browser met een lokaal demonstratienotitieboek.",
+    "demoName": "Demo van {{appName}}",
+    "notesTitle": "Notities - {{appName}}",
+    "clipperTitle": "Webclipper voor {{appName}}"
+  },
+  "pl": {
+    "description": "Aplikacja z szyfrowaniem do prywatnych notatek, dokumentów i plików, stworzona do samodzielnego hostowania.",
+    "socialTitle": "{{appName}}, aplikacja do notatek z szyfrowaniem end-to-end.",
+    "demoDescription": "Wypróbuj {{appName}} w przeglądarce przy użyciu lokalnego notatnika demonstracyjnego.",
+    "demoName": "Demo {{appName}}",
+    "notesTitle": "Notatki - {{appName}}",
+    "clipperTitle": "Nożyczki internetowe do {{appName}}"
+  },
+  "ru": {
+    "description": "Приложение с шифрованием для личных заметок, документов и файлов, рассчитанное прежде всего на собственный сервер.",
+    "socialTitle": "{{appName}} — приложение для заметок со сквозным шифрованием.",
+    "demoDescription": "Попробуйте {{appName}} в браузере с локальным демонстрационным блокнотом.",
+    "demoName": "Демо {{appName}}",
+    "notesTitle": "Заметки — {{appName}}",
+    "clipperTitle": "Веб-клиппер для {{appName}}"
+  },
+  "uk": {
+    "description": "Застосунок із шифруванням для приватних нотаток, документів і файлів, розроблений насамперед для власного сервера.",
+    "socialTitle": "{{appName}} — застосунок для нотаток із наскрізним шифруванням.",
+    "demoDescription": "Спробуйте {{appName}} у браузері з локальним демонстраційним записником.",
+    "demoName": "Демо {{appName}}",
+    "notesTitle": "Нотатки — {{appName}}",
+    "clipperTitle": "Вебкліпер для {{appName}}"
+  },
+  "tr": {
+    "description": "Kişisel notlar, belgeler ve dosyalar için öncelikle kendi sunucunuzda barındırılmak üzere tasarlanmış şifreli bir not alma uygulaması.",
+    "socialTitle": "{{appName}}, uçtan uca şifreli bir not uygulaması.",
+    "demoDescription": "{{appName}} uygulamasını yerel bir demo not defteriyle tarayıcınızda deneyin.",
+    "demoName": "{{appName}} demosu",
+    "notesTitle": "Notlar - {{appName}}",
+    "clipperTitle": "{{appName}} Web Kırpıcı"
+  },
+  "ja": {
+    "description": "プライベートなメモ、文書、ファイルを扱う、セルフホスティングを重視した暗号化メモアプリ。",
+    "socialTitle": "{{appName}} はエンドツーエンド暗号化に対応したメモアプリです。",
+    "demoDescription": "ローカルのデモノートブックを使って、ブラウザーで {{appName}} をお試しください。",
+    "demoName": "{{appName}} デモ",
+    "notesTitle": "メモ - {{appName}}",
+    "clipperTitle": "{{appName}} ウェブクリッパー"
+  },
+  "ko": {
+    "description": "개인 메모, 문서, 파일을 위한 셀프 호스팅 중심의 암호화 메모 앱입니다.",
+    "socialTitle": "{{appName}}은 종단 간 암호화 메모 앱입니다.",
+    "demoDescription": "로컬 데모 노트북으로 브라우저에서 {{appName}}을 사용해 보세요.",
+    "demoName": "{{appName}} 데모",
+    "notesTitle": "노트 - {{appName}}",
+    "clipperTitle": "{{appName}} 웹 클리퍼"
+  },
+  "zh-CN": {
+    "description": "一款优先支持自托管的加密笔记应用，用于保存私人笔记、文档和文件。",
+    "socialTitle": "{{appName}} 是一款端到端加密的笔记应用。",
+    "demoDescription": "在浏览器中使用本地演示笔记本试用 {{appName}}。",
+    "demoName": "{{appName}} 演示",
+    "notesTitle": "笔记 - {{appName}}",
+    "clipperTitle": "{{appName}} 网页剪藏"
+  },
+  "ar": {
+    "description": "تطبيق ملاحظات مشفّر مصمّم أساسًا للاستضافة الذاتية للملاحظات والمستندات والملفات الخاصة.",
+    "socialTitle": "{{appName}}، تطبيق ملاحظات مشفّر من طرف إلى طرف.",
+    "demoDescription": "جرّب {{appName}} في متصفحك باستخدام دفتر ملاحظات تجريبي محلي.",
+    "demoName": "عرض توضيحي لـ {{appName}}",
+    "notesTitle": "الملاحظات - {{appName}}",
+    "clipperTitle": "أداة القص لـ {{appName}}"
+  }
+}

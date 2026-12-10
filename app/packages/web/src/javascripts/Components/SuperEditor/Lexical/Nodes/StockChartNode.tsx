@@ -16,6 +16,7 @@ import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import tradingViewLabels from '@/Internationalization/Resources/en/tradingView'
 import { sanitizeSymbol } from './TradingViewNode'
 import { EMBED_BLOCKED_STYLE, EMBED_WIDGET_ID, embedBlockedNotice } from './embedBlockedNotice'
+import { tradingViewLocale } from './tradingViewLocale'
 
 /**
  * Stock-chart block with selectable date ranges (1D / 1M / YTD / 1Y / 5Y / All).
@@ -110,12 +111,13 @@ export function buildStockChartSrcDoc(
   noticeMessage = tradingViewLabels.tradingViewBlocked.replace('{{symbol}}', () => data.symbol),
   language?: string,
 ): string {
+  const locale = getLocaleDescriptor(language)
   const config = {
     symbols: [[data.symbol]],
     chartOnly: false,
     width: '100%',
     height: '100%',
-    locale: 'en',
+    locale: tradingViewLocale(locale.code),
     colorTheme: dark ? 'dark' : 'light',
     autosize: true,
     showVolume: false,
@@ -128,16 +130,13 @@ export function buildStockChartSrcDoc(
   // Revealed only while the widget container is still empty. Note this widget sets
   // isTransparent, which is why the notice is a sibling rather than a backdrop —
   // see embedBlockedNotice.ts.
-  const notice = embedBlockedNotice(noticeMessage, getLocaleDescriptor(language))
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#c{margin:0;height:100%;width:100%}${EMBED_BLOCKED_STYLE}</style></head><body><div class="tradingview-widget-container" id="c"><div class="tradingview-widget-container__widget" id="${EMBED_WIDGET_ID}" style="height:100%;width:100%"></div>${notice}<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js" async>${json}</script></div></body></html>`
+  const notice = embedBlockedNotice(noticeMessage, locale)
+  return `<!DOCTYPE html><html lang="${locale.code}" dir="${locale.dir}"><head><meta charset="utf-8"><style>html,body,#c{margin:0;height:100%;width:100%}${EMBED_BLOCKED_STYLE}</style></head><body><div class="tradingview-widget-container" id="c"><div class="tradingview-widget-container__widget" id="${EMBED_WIDGET_ID}" style="height:100%;width:100%"></div>${notice}<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js" async>${json}</script></div></body></html>`
 }
 
 function StockChartFrame({ data, dark }: { data: StockChartData; dark: boolean }): React.JSX.Element {
   const { t, i18n } = useTranslation('editor')
-  // Keep the frame's document stable until its chart configuration changes.
-  const [srcDoc] = useState(() =>
-    buildStockChartSrcDoc(data, dark, t('tradingViewBlocked', { symbol: data.symbol }), i18n.language),
-  )
+  const srcDoc = buildStockChartSrcDoc(data, dark, t('tradingViewBlocked', { symbol: data.symbol }), i18n.language)
 
   return (
     <iframe

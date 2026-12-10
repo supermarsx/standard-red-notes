@@ -48,7 +48,6 @@ const application = (options?: {
       archiveService: {
         zipData,
         downloadData,
-        formattedDateForExports: jest.fn().mockReturnValue('date'),
       },
       getPreference: jest.fn(),
     },
@@ -129,7 +128,10 @@ describe('exportAllNotesAsMarkdown', () => {
     const { app, zipData, downloadData } = application({ notes: [unnamed] })
     await expect(exportAllNotesAsMarkdown(app as never)).resolves.toBe(1)
     expect(zipData).toHaveBeenCalledWith([expect.objectContaining({ name: 'Nota sem título-untitled.md' })])
-    expect(downloadData).toHaveBeenCalledWith(expect.any(Blob), 'Exportação Markdown do Standard Red Notes - date.zip')
+    expect(downloadData).toHaveBeenCalledWith(
+      expect.any(Blob),
+      expect.stringMatching(/^Exportação Markdown do Standard Red Notes - .+\.zip$/),
+    )
 
     await changeLanguage('ru')
     const unreadable = application({ invalidItems: [{ uuid: 'unreadable', content_type: ContentType.TYPES.Note }] })

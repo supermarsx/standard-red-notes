@@ -25,14 +25,14 @@ const files = {
   attachmentSearchSubmit: 'Search contents',
   attachmentSearchStop: 'Stop search',
   attachmentSearchStarting: 'Preparing the search…',
-  attachmentSearchProgress: 'Checked {{completed}} of {{total}} files…',
-  attachmentSearchSummary_one: '{{count}} match across {{searched}} searched files',
-  attachmentSearchSummary_other: '{{count}} matches across {{searched}} searched files',
-  attachmentSearchNoMatches: 'No matches in {{searched}} searched files.',
+  attachmentSearchProgress: 'Checked {{completed, number}} of {{total, number}} files…',
+  attachmentSearchSummary_one: '{{count, number}} match across {{searched, number}} searched files',
+  attachmentSearchSummary_other: '{{count, number}} matches across {{searched, number}} searched files',
+  attachmentSearchNoMatches: 'No matches in {{searched, number}} searched files.',
   attachmentSearchLimits:
     'Some files or pages were skipped because they could not be read or the search reached its limits.',
   attachmentSearchResults: 'File content matches',
-  attachmentSearchPage: 'Page {{page}}',
+  attachmentSearchPage: 'Page {{page, number}}',
   attachmentSearchUnavailable: 'This file is no longer available to preview.',
 
   // FileViewWithoutProtection
@@ -53,7 +53,7 @@ const files = {
   fileDescriptionCharacterCount: '{{count}} / {{max}}',
 
   // MultipleSelectedFiles
-  selectedFilesCount: '{{count}} selected files',
+  selectedFilesCount: '{{count, number}} selected files',
   actionsPerformedOnSelected: 'Actions will be performed on all selected files.',
   cancelMultipleSelection: 'Cancel multiple selection',
 
@@ -161,20 +161,29 @@ const files = {
   textPreviewBidiControlsNeutralized:
     'Bidirectional control characters are shown as visible markers to prevent misleading text display.',
   textPreviewReadOnly: 'Read-only preview of {{fileName}}',
+  textPreviewLanguagePlain: 'Plain text',
+  textPreviewLanguageMarkup: 'Markup',
+  textPreviewLanguageConfiguration: 'Configuration',
+  textPreviewLanguageShell: 'Shell',
+  textPreviewLanguageDiff: 'Diff',
+  textPreviewLanguageCode: 'Source code',
 
   // ZoomableImage
   zoomOut: 'Zoom out',
   zoomIn: 'Zoom in',
   resetToActualSize: 'Reset to actual size',
-  resetTo100: 'Reset to 100%',
+  resetTo100: 'Reset to {{scale}}',
   fitToScreen: 'Fit to screen',
 
   // PdfPreview
   unableToRenderPdf: 'Unable to render this PDF.',
   pdfCorruptedOrProtected: 'The file may be corrupted or password-protected.',
   sharedLinkImageFetching: 'Fetching the image from the shared link…',
+  sharedIncomingFileName: 'Shared file',
   downloadFileFailedNamed: 'Could not download “{{name}}”.',
   noteImageArchiveEmpty: 'This note has no images.',
+  noteImageFilename: 'image',
+  noteRemoteImageFilename: 'remote-image-{{number, number}}',
   noteImageArchivePreparing: 'Preparing image archive ({{total, number}} images)…',
   noteImageArchiveProgress: 'Checked {{processed, number}} of {{total, number}} images…',
   noteImageArchiveAllFailed: 'Could not download any images. Images skipped: {{skipped, number}}.',
@@ -194,6 +203,7 @@ const files = {
   bulkFilesFailedList: 'Files that failed: {{names}}.',
   bulkFilesUnavailable: 'The file is unavailable or access was declined.',
   bulkFilesUnknownError: 'Unknown error',
+  fileTechnicalDetails: 'Technical details',
   pdfLoadPage: 'Load PDF page {{page, number}}',
   loadingPdf: 'Loading PDF...',
   previousPage: 'Previous page',
@@ -202,12 +212,12 @@ const files = {
   fitWidth: 'Fit width',
   searchInDocumentShortcut: 'Search in document (Ctrl/Cmd+F)',
   searchInDocument: 'Search in document',
-  copyLinkToPage: 'Copy link to page {{page}}',
+  copyLinkToPage: 'Copy link to page {{page, number}}',
   copyLinkToThisPage: 'Copy link to this page',
   copyLinkToSelectedText: 'Copy link to selected text',
   cancelOcr: 'Cancel OCR',
   preparingOcr: 'Preparing OCR...',
-  ocrProgress: 'OCR page {{current}} / {{total}} ({{percent}}%)',
+  ocrProgress: 'OCR page {{current, number}} / {{total, number}} ({{percent, number(style: percent)}})',
   ocrCachedReRunTooltip: 'Text already extracted (cached). Re-run OCR in your browser (stays on your device).',
   ocrExtractedReRunTooltip: 'Text extracted. Re-run OCR in your browser (stays on your device).',
   ocrExtractTooltip:
@@ -224,7 +234,7 @@ const files = {
   findInDocument: 'Find in document',
   matchCase: 'Match case',
   noResults: 'No results',
-  matchOfTotal: '{{current}} of {{total}}',
+  matchOfTotal: '{{current, number}} of {{total, number}}',
   previousMatch: 'Previous match',
   nextMatch: 'Next match',
   closeSearch: 'Close search',
@@ -244,12 +254,15 @@ const files = {
 
   // PdfPreview toasts (call-time)
   copiedExtractedText: 'Copied extracted text',
-  copiedLinkToPage: 'Copied link to page {{page}}',
+  copiedLinkToPage: 'Copied link to page {{page, number}}',
   copiedLinkToSelectedText: 'Copied link to selected text',
 
   // PdfPreview OCR errors (call-time)
-  serverOcrFailed: 'Server OCR failed: {{message}}',
-  ocrUnknownError: 'unknown error',
+  serverOcrFailed: 'Server OCR failed.',
+  serverOcrDisabled: 'OCR is disabled on this server.',
+  serverOcrNotAllowed: 'Server OCR is unavailable for your account.',
+  serverOcrTooLarge: 'The pages exceeded the server’s OCR limits or contained an empty image.',
+  serverOcrHttpError: 'The OCR request failed (HTTP {{status}}).',
   ocrFailed: 'OCR failed. The language data may have failed to download.',
 }
 

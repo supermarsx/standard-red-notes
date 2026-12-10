@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import Button from '../Button/Button'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { log, LoggingDomain } from '@/Logging'
+import { changeLanguage, waitForInitialInterfaceLanguage } from '@/Internationalization/i18n'
+import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
+import { SkeletonLine } from '../Skeleton/Skeleton'
 
 /**
  * An iframe for use in the desktop and mobile application that allows them to load this app's own origin to
@@ -14,18 +17,21 @@ const U2FAuthIframe = () => {
   const [username, setUsername] = useState('')
   const [apiHost, setApiHost] = useState<string | null>(null)
   const [source, setSource] = useState<MessageEvent['source'] | null>(null)
+  const [languageReady, setLanguageReady] = useState(false)
   const NATIVE_CLIENT_ORIGIN = 'file://'
 
   useEffect(() => {
-    window.parent.postMessage(
-      {
-        mountedAuthView: true,
-      },
-      NATIVE_CLIENT_ORIGIN,
-    )
-  }, [])
+    let active = true
+    let pendingLanguage: Promise<void> | undefined
+    const prepareLanguage = (request: Promise<void>) => {
+      pendingLanguage = request
+      void request.then(() => {
+        if (active && pendingLanguage === request) {
+          setLanguageReady(true)
+        }
+      })
+    }
 
-  useEffect(() => {
     const messageHandler = (event: MessageEvent) => {
       log(LoggingDomain.U2F, 'U2F iframe received message', event)
 
@@ -41,7 +47,15 @@ const U2FAuthIframe = () => {
       }
 
       const data = event.data as Record<string, unknown> | null
-      if (data && typeof data.username === 'string' && typeof data.apiHost === 'string') {
+      if (!data || typeof data !== 'object') {
+        return
+      }
+      if (typeof data.interfaceLanguage === 'string' && SUPPORTED_LOCALE_CODES.includes(data.interfaceLanguage)) {
+        prepareLanguage(changeLanguage(data.interfaceLanguage))
+      } else if (!pendingLanguage && ('username' in data || 'apiHost' in data)) {
+        prepareLanguage(waitForInitialInterfaceLanguage())
+      }
+      if (typeof data.username === 'string' && typeof data.apiHost === 'string') {
         setUsername(data.username)
         setApiHost(data.apiHost)
         setSource(window.parent)
@@ -49,18 +63,18 @@ const U2FAuthIframe = () => {
     }
 
     window.addEventListener('message', messageHandler)
+    window.parent.postMessage({ mountedAuthView: true }, NATIVE_CLIENT_ORIGIN)
 
     return () => {
+      active = false
       window.removeEventListener('message', messageHandler)
     }
   }, [])
 
-  const [info, setInfo] = useState('')
-  const [error, setError] = useState('')
+  const [status, setStatus] = useState<'waitingForSecurityKey' | 'authenticationSuccessful' | 'challengeDeviceFailed'>()
 
   const beginAuthentication = useCallback(async () => {
-    setInfo('')
-    setError('')
+    setStatus(undefined)
 
     try {
       if (!username || !source) {
@@ -82,7 +96,7 @@ const U2FAuthIframe = () => {
         throw new Error('No options returned from server')
       }
 
-      setInfo(t('waitingForSecurityKey'))
+      setStatus('waitingForSecurityKey')
 
       const assertionResponse = await startAuthentication(jsonResponse.data.options)
 
@@ -93,24 +107,34 @@ const U2FAuthIframe = () => {
         NATIVE_CLIENT_ORIGIN,
       )
 
-      setInfo(t('authenticationSuccessful'))
+      setStatus('authenticationSuccessful')
     } catch (error) {
-      if (!error) {
-        return
-      }
-      setError(JSON.stringify(error))
+      setStatus('challengeDeviceFailed')
       console.error(error)
     }
-  }, [source, username, apiHost, t])
+  }, [source, username, apiHost])
+
+  if (!languageReady) {
+    return (
+      <div className="flex h-full w-full items-center justify-center" aria-busy="true">
+        <SkeletonLine className="w-2/3" aria-hidden="true" />
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-2">
       <div className="mb-2 text-center">{t('insertSecurityKeyPrompt')}</div>
       <Button onClick={beginAuthentication}>{t('authenticate')}</Button>
-      <div className="mt-2">
-        <div>{info}</div>
-        <div className="text-danger">{error}</div>
-      </div>
+      {status === 'challengeDeviceFailed' ? (
+        <div className="text-danger mt-2" role="alert">
+          {t(status)}
+        </div>
+      ) : (
+        <div className="mt-2" role="status">
+          {status && t(status)}
+        </div>
+      )}
     </div>
   )
 }

@@ -189,8 +189,8 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
   const deleteSingle = useCallback(
     async (uuid: string) => {
       const confirmed = await confirmDialog({
-        title: t('bulkOrganizeDeleteItem'),
-        text: t('bulkOrganizeDeleteItemConfirm'),
+        title: () => i18n.t('notes:bulkOrganizeDeleteItem'),
+        text: () => i18n.t('notes:bulkOrganizeDeleteItemConfirm'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -213,17 +213,17 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
         return next
       })
     },
-    [tab, folders, tags, navigationController, t],
+    [tab, folders, tags, navigationController, i18n],
   )
 
   const deleteSelected = useCallback(async () => {
-    const uuids = Array.from(selected)
-    if (uuids.length === 0) {
+    const count = selected.size
+    if (count === 0) {
       return
     }
     const confirmed = await confirmDialog({
-      title: t('bulkOrganizeDeleteSelected'),
-      text: t('bulkOrganizeDeleteSelectedConfirm', { count: uuids.length }),
+      title: () => i18n.t('notes:bulkOrganizeDeleteSelected'),
+      text: () => i18n.t('notes:bulkOrganizeDeleteSelectedConfirm', { count }),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -237,7 +237,7 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
       await navigationController.bulkDeleteTags(targets)
     }
     setSelected(new Set())
-  }, [selected, tab, folders, tags, navigationController, t])
+  }, [selected, tab, folders, tags, navigationController, i18n])
 
   const moveSelected = useCallback(
     async (parentUuid: string | undefined) => {

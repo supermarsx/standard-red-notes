@@ -2,6 +2,7 @@ import { createEmptyHistoryState, registerHistory } from '@lexical/history'
 import { createHeadlessEditor } from '@lexical/headless'
 import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@lexical/list'
 import { $createHeadingNode, HeadingNode } from '@lexical/rich-text'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   $createTextNode,
   $createParagraphNode,
@@ -144,6 +145,58 @@ it('collects section completions in one reusable destination, preserving order a
       expect($organizeCompletedTasks(range(open), 'completed-section')).toBe(1)
       expect(names(destination)).toEqual(['done one', 'done two', 'open'])
       expect(list.isAttached()).toBe(false)
+    },
+    { discrete: true },
+  )
+})
+
+it('reuses the saved completion section across languages and keeps its original heading', async () => {
+  initializeI18n()
+  await changeLanguage('fr')
+  const instance = editor()
+  try {
+    instance.update(
+      () => {
+        const done = task('done', true)
+        const source = $createListNode('check').append(done, task('open'))
+        $getRoot().append(heading('Tasks'), source)
+        expect($organizeCompletedTasks(range(done), 'completed-section')).toBe(1)
+        expect($getRoot().getChildren()[2]?.getTextContent()).toBe('Tâches terminées')
+      },
+      { discrete: true },
+    )
+
+    await changeLanguage('en-US')
+    const restored = editor()
+    restored.setEditorState(restored.parseEditorState(instance.getEditorState().toJSON()))
+    restored.update(
+      () => {
+        const source = $getRoot().getChildren()[1] as ListNode
+        const remaining = source.getFirstChildOrThrow() as ListItemNode
+        const destination = $getRoot().getLastChildOrThrow() as ListNode
+        remaining.setChecked(true)
+        expect($organizeCompletedTasks(range(remaining), 'completed-section')).toBe(1)
+        expect(names(destination)).toEqual(['done', 'open'])
+        expect(destination.getPreviousSibling()?.getTextContent()).toBe('Tâches terminées')
+        expect($getRoot().getChildren()).toHaveLength(3)
+      },
+      { discrete: true },
+    )
+  } finally {
+    await changeLanguage('en-US')
+  }
+})
+
+it('keeps using an existing completion section created by an older editor', () => {
+  const instance = editor()
+  instance.update(
+    () => {
+      const done = task('newly done', true)
+      const previous = $createListNode('check').append(task('already done', true))
+      $getRoot().append(heading('Tasks'), $createListNode('check').append(done), heading('Completed tasks'), previous)
+      expect($organizeCompletedTasks(range(done), 'completed-section')).toBe(1)
+      expect(names(previous)).toEqual(['already done', 'newly done'])
+      expect($getRoot().getChildren()).toHaveLength(3)
     },
     { discrete: true },
   )

@@ -1,6 +1,7 @@
 import adminAccountDiagnostics from './adminAccountDiagnostics'
 import adminDiagnosticsEnvironment from './adminDiagnosticsEnvironment'
 import adminBackendDiagnostics from './adminBackendDiagnostics'
+import adminDiagnosticsExport from './adminDiagnosticsExport'
 const adminDiagnosticsUi = {
   ...adminDiagnosticsEnvironment,
   ...adminBackendDiagnostics,
@@ -1893,6 +1894,7 @@ const adminDiagnosticsUi = {
   adminDiagUiTransportUnavailableHelp: 'Este cliente não tem um transporte em tempo real. Todos os pedidos usam HTTP.',
   adminDiagUiTransportUnknownHelp: 'Estado de transporte desconhecido.',
   ...adminAccountDiagnostics,
+  ...adminDiagnosticsExport,
 }
 
 export default adminDiagnosticsUi

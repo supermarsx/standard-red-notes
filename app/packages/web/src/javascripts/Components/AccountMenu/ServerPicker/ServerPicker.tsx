@@ -7,6 +7,7 @@ import { isDesktopApplication } from '@/Utils'
 import RadioButtonGroup from '@/Components/RadioButtonGroup/RadioButtonGroup'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
+import { alertDialog } from '@standardnotes/ui-services'
 
 type Props = {
   className?: string
@@ -14,7 +15,7 @@ type Props = {
 
 const ServerPicker = ({ className }: Props) => {
   const application = useApplication()
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
 
   const [currentType, setCurrentType] = useState<ServerType>('standard')
 
@@ -58,14 +59,14 @@ const ServerPicker = ({ className }: Props) => {
       handleSyncServerChange(window.defaultSyncServer, window.websocketUrl || undefined)
     } else if (type === 'home server') {
       if (!application.homeServer) {
-        application.alerts.alert(t('homeServerNotRunning')).catch(console.error)
+        alertDialog({ text: () => i18n.t('auth:homeServerNotRunning') }).catch(console.error)
 
         return
       }
 
       const homeServerUrl = await application.homeServer.getHomeServerUrl()
       if (!homeServerUrl) {
-        application.alerts.alert(t('homeServerNotRunning')).catch(console.error)
+        alertDialog({ text: () => i18n.t('auth:homeServerNotRunning') }).catch(console.error)
 
         return
       }

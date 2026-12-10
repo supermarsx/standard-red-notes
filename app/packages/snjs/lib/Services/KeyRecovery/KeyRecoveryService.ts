@@ -297,11 +297,11 @@ export class KeyRecoveryService
     const signInResponse = await this.userService.correctiveSignIn(rootKey)
 
     if (!isErrorResponse(signInResponse)) {
-      void this.alertService.alert(KeyRecoveryStrings.KeyRecoveryRootKeyReplaced)
+      void this.alertService.notifyKeyRecovery('credentialsUpdated')
 
       return rootKey
     } else {
-      await this.alertService.alert(KeyRecoveryStrings.KeyRecoveryLoginFlowInvalidPassword)
+      await this.alertService.notifyKeyRecovery('incorrectCredentials')
 
       return this.performServerSignIn()
     }
@@ -313,10 +313,7 @@ export class KeyRecoveryService
     }
     const { wrappingKey, canceled } = await this.challengeService.getWrappingKeyIfApplicable()
     if (canceled) {
-      await this.alertService.alert(
-        KeyRecoveryStrings.KeyRecoveryPasscodeRequiredText,
-        KeyRecoveryStrings.KeyRecoveryPasscodeRequiredTitle,
-      )
+      await this.alertService.notifyKeyRecovery('passcodeRequired')
 
       return this.getWrappingKeyIfApplicable()
     }
@@ -449,7 +446,7 @@ export class KeyRecoveryService
 
     if (!isSuccessResult(result)) {
       if (!result.aborted) {
-        await this.alertService.alert(KeyRecoveryStrings.KeyRecoveryUnableToRecover)
+        await this.alertService.notifyKeyRecovery('unableToRecover')
         this.readdQueueItem(queueItem)
       }
 
@@ -502,9 +499,9 @@ export class KeyRecoveryService
     await this.storageService.savePayloads(decryptedMatching)
 
     if (replacesRootKey) {
-      void this.alertService.alert(KeyRecoveryStrings.KeyRecoveryRootKeyReplaced)
+      void this.alertService.notifyKeyRecovery('credentialsUpdated')
     } else {
-      void this.alertService.alert(KeyRecoveryStrings.KeyRecoveryKeyRecovered)
+      void this.alertService.notifyKeyRecovery('keyRecovered')
     }
 
     if (decryptedMatching.some((p) => p.dirty)) {

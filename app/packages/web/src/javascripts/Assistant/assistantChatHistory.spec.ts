@@ -32,6 +32,42 @@ describe('assistant chat history checkpoints', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())
 
+  it('preserves known error copy keys without applying them to authored messages or accepting arbitrary keys', () => {
+    const text = 'Saved message text'
+    const [error, provider, oldError, unknownKey, unknownSettingsKey, authored] = sanitizeAssistantChatMessages([
+      { kind: 'error', id: 'known', text, errorKey: 'assistantSendChatBusy' },
+      { kind: 'error', id: 'provider', text, errorKey: 'settings:assistantProviderConfigure' },
+      { kind: 'error', id: 'older', text },
+      { kind: 'error', id: 'unknown', text, errorKey: 'assistantDeleteMessageConfirm' },
+      { kind: 'error', id: 'unknown-settings', text, errorKey: 'settings:assistantSettingsTitle' },
+      { kind: 'user', id: 'authored', text, errorKey: 'assistantSendChatBusy' },
+    ])
+    expect(error).toEqual({ kind: 'error', id: 'known', text, errorKey: 'assistantSendChatBusy' })
+    expect(provider).toEqual({ kind: 'error', id: 'provider', text, errorKey: 'settings:assistantProviderConfigure' })
+    expect(oldError).toEqual({ kind: 'error', id: 'older', text })
+    expect(unknownKey).toEqual({ kind: 'error', id: 'unknown', text })
+    expect(unknownSettingsKey).toEqual({ kind: 'error', id: 'unknown-settings', text })
+    expect(authored).toEqual({ kind: 'user', id: 'authored', text })
+  })
+
+  it('retains only allowlisted storage diagnostics on matching error messages', () => {
+    const text = 'Saved fallback text'
+    const storageFailure = { code: 'SYNC_FAILED', stage: 'checkpoint', cause: 'TypeError', detail: 'private text' }
+    const error = { kind: 'error', text, errorKey: 'assistantSendHistoryWriteFailed' }
+    const [valid, invalidCause, invalidCode, otherError, authored] = sanitizeAssistantChatMessages([
+      { ...error, id: 'valid', storageFailure },
+      { ...error, id: 'invalid-cause', storageFailure: { ...storageFailure, cause: 'private text' } },
+      { ...error, id: 'invalid-code', storageFailure: { ...storageFailure, code: { toString: null } } },
+      { ...error, id: 'wrong-key', errorKey: 'assistantSendChatBusy', storageFailure },
+      { ...error, id: 'authored', kind: 'user', storageFailure },
+    ])
+    expect(valid.storageFailure).toEqual({ code: 'SYNC_FAILED', stage: 'checkpoint', cause: 'TypeError' })
+    expect(invalidCause.storageFailure).toEqual({ code: 'SYNC_FAILED', stage: 'checkpoint' })
+    expect(invalidCode.storageFailure).toBeUndefined()
+    expect(otherError.storageFailure).toBeUndefined()
+    expect(authored.storageFailure).toBeUndefined()
+  })
+
   it('preserves a bounded activity text prefix without accepting invalid hiding offsets', () => {
     const message = {
       id: 'assistant-progress',

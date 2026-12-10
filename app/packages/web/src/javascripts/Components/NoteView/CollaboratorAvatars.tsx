@@ -57,6 +57,7 @@ export const CollaboratorAvatar: FunctionComponent<AvatarProps> = ({ collaborato
 type StackProps = {
   /** The collaborators the registry lists for this note, most active first. */
   present: Collaborator[]
+  locale?: string
 }
 
 /**
@@ -67,7 +68,7 @@ type StackProps = {
  * The trigger renders it only at `md` and up, and only while not collapsed;
  * otherwise it shows the count instead.
  */
-export const CollaboratorAvatarStack: FunctionComponent<StackProps> = ({ present }) => {
+export const CollaboratorAvatarStack: FunctionComponent<StackProps> = ({ present, locale }) => {
   const shown = present.slice(0, MAX_BAR_AVATARS)
   const overflow = present.length - shown.length
 
@@ -85,12 +86,12 @@ export const CollaboratorAvatarStack: FunctionComponent<StackProps> = ({ present
       ))}
       {overflow > 0 && (
         // Padded on the left by what the last disc and its ring cover, so the "+" is never under them.
-        <span
+        <bdi
           className="bg-contrast text-text ring-default relative flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full pr-1 pl-2 text-[0.6rem] font-bold ring-2 select-none"
           data-collaborator-overflow
         >
-          +{overflow}
-        </span>
+          {overflow.toLocaleString(locale, { signDisplay: 'always' })}
+        </bdi>
       )}
     </span>
   )

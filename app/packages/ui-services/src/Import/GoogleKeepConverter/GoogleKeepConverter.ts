@@ -1,5 +1,5 @@
 import { DecryptedItemInterface, ItemContent, SNNote, SNTag } from '@standardnotes/models'
-import { Converter, HTMLToSuperConverterFunction, InsertNoteFn, InsertTagFn } from '../Converter'
+import { Converter, HTMLToSuperConverterFunction, ImportGeneratedCopy, InsertNoteFn, InsertTagFn } from '../Converter'
 import { ConversionResult } from '../ConversionResult'
 
 type LinkItemsDependency = (
@@ -95,7 +95,7 @@ const usecToDate = (usec: number | undefined): Date | null => {
  *
  * @throws if the input is not a valid-looking Keep note object.
  */
-export const keepNoteToImported = (json: unknown): ImportedKeepNote => {
+export const keepNoteToImported = (json: unknown, generatedCopy?: ImportGeneratedCopy): ImportedKeepNote => {
   if (!GoogleKeepConverter.isValidGoogleKeepJson(json)) {
     throw new Error('Not a valid Google Keep note')
   }
@@ -126,7 +126,7 @@ export const keepNoteToImported = (json: unknown): ImportedKeepNote => {
         return `- [${label}](${annotation.url})`
       })
       .join('\n')
-    sections.push(`## Links\n${linksMarkdown}`)
+    sections.push(`## ${generatedCopy?.googleKeep?.linksHeading ?? 'Links'}\n${linksMarkdown}`)
   }
 
   const attachments = Array.isArray(note.attachments) ? note.attachments : []
@@ -135,9 +135,11 @@ export const keepNoteToImported = (json: unknown): ImportedKeepNote => {
     .filter((filePath): filePath is string => typeof filePath === 'string' && filePath.length > 0)
   if (attachmentFiles.length > 0) {
     const attachmentsMarkdown = attachmentFiles.map((filePath) => `- ${filePath}`).join('\n')
-    sections.push(
-      `## Attachments\n_The following attachments are stored separately in your Google Takeout archive and were not imported:_\n${attachmentsMarkdown}`,
-    )
+    const heading = generatedCopy?.googleKeep?.attachmentsHeading ?? 'Attachments'
+    const notice =
+      generatedCopy?.googleKeep?.attachmentsNotice ??
+      'The following attachments are stored separately in your Google Takeout archive and were not imported:'
+    sections.push(`## ${heading}\n_${notice}_\n${attachmentsMarkdown}`)
   }
 
   const text = sections.join('\n\n')
@@ -147,7 +149,7 @@ export const keepNoteToImported = (json: unknown): ImportedKeepNote => {
     .split('\n')
     .map((line) => line.trim())
     .find((line) => line.length > 0)
-  const title = explicitTitle.length > 0 ? explicitTitle : firstLine && firstLine.length > 0 ? firstLine : 'Untitled'
+  const title = explicitTitle || firstLine || generatedCopy?.untitledNoteTitle || 'Untitled'
 
   const updatedAt = usecToDate(note.userEditedTimestampUsec) || new Date()
   const createdAt = usecToDate(note.createdTimestampUsec) || updatedAt
@@ -201,7 +203,16 @@ export class GoogleKeepConverter implements Converter {
 
   convert: Converter['convert'] = async (
     file,
-    { insertNote, insertTag, linkItems, canUseSuper, convertHTMLToSuper, convertMarkdownToSuper, readFileAsText },
+    {
+      insertNote,
+      insertTag,
+      linkItems,
+      canUseSuper,
+      convertHTMLToSuper,
+      convertMarkdownToSuper,
+      readFileAsText,
+      generatedCopy,
+    },
   ) => {
     const content = await readFileAsText(file)
 
@@ -211,12 +222,20 @@ export class GoogleKeepConverter implements Converter {
       insertTag,
       linkItems,
       convertMarkdownToSuper,
+      generatedCopy,
     )
     if (jsonResult) {
       return jsonResult
     }
 
-    const htmlNote = await this.tryParseAsHtml(content, file, insertNote, convertHTMLToSuper, canUseSuper)
+    const htmlNote = await this.tryParseAsHtml(
+      content,
+      file,
+      insertNote,
+      convertHTMLToSuper,
+      canUseSuper,
+      generatedCopy?.untitledNoteTitle,
+    )
     if (htmlNote) {
       return {
         successful: [htmlNote],
@@ -233,6 +252,7 @@ export class GoogleKeepConverter implements Converter {
     insertNote: InsertNoteFn,
     convertHTMLToSuper: HTMLToSuperConverterFunction,
     canUseSuper: boolean,
+    untitledNoteTitle = '',
   ): Promise<SNNote> {
     const doc = new DOMParser().parseFromString(data, 'text/html')
     const rootElement = doc.documentElement
@@ -284,7 +304,7 @@ export class GoogleKeepConverter implements Converter {
       throw new Error('Could not parse content')
     }
 
-    const title = rootElement.getElementsByClassName('title')[0]?.textContent || file.name
+    const title = rootElement.getElementsByClassName('title')[0]?.textContent || file.name || untitledNoteTitle
 
     return await insertNote({
       createdAt: date,
@@ -332,6 +352,7 @@ export class GoogleKeepConverter implements Converter {
     insertTag: InsertTagFn,
     linkItems: LinkItemsDependency,
     convertMarkdownToSuper: (md: string) => string,
+    generatedCopy?: ImportGeneratedCopy,
   ): Promise<ConversionResult | null> {
     let parsed: unknown
     try {
@@ -351,7 +372,7 @@ export class GoogleKeepConverter implements Converter {
 
     for (const [index, rawNote] of notes.entries()) {
       try {
-        const imported = keepNoteToImported(rawNote)
+        const imported = keepNoteToImported(rawNote, generatedCopy)
 
         const note = await insertNote({
           createdAt: imported.createdAt,
@@ -383,6 +404,7 @@ export class GoogleKeepConverter implements Converter {
       } catch (error) {
         errored.push({
           name: `Google Keep note ${index + 1}`,
+          source: { kind: 'google-keep', position: index + 1 },
           error: error instanceof Error ? error : new Error('Could not import Google Keep note'),
         })
       }

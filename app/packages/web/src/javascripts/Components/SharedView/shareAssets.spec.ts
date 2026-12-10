@@ -254,6 +254,7 @@ describe('inlineShareAssets', () => {
 
       expect(source.downloaded).toEqual([])
       expect(result.omitted[0].reason).toBe('too-large')
+      expect(nodesOf(result.text)[0].sizeBytes).toBe(SHARE_ASSET_MAX_FILE_BYTES + 1)
       expect(result.text).not.toContain('data:')
     })
 

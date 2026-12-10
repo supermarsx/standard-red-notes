@@ -6,6 +6,7 @@ import Icon from '@/Components/Icon/Icon'
 import { useApplication } from '../ApplicationProvider'
 import ServerPicker from './ServerPicker/ServerPicker'
 import { useTranslation } from 'react-i18next'
+import { alertDialog } from '@standardnotes/ui-services'
 
 type Props = {
   allowServerSelection?: boolean
@@ -51,7 +52,7 @@ const AdvancedOptions: FunctionComponent<Props> = ({
 
       if (!identifier) {
         if (privateUsername?.length > 0) {
-          application.alerts.alert(i18n.t('auth:unableToComputePrivateUsername')).catch(console.error)
+          alertDialog({ text: () => i18n.t('auth:unableToComputePrivateUsername') }).catch(console.error)
         }
         return
       }

@@ -4,6 +4,7 @@ import english from '@/Internationalization/Resources/en/adminSecurityExtras'
 import englishHelp from '@/Internationalization/Resources/en/adminSecurityHelp'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -42,7 +43,7 @@ const useSecurityCopy = () => {
     },
     [t],
   )
-  return { t, copy, locale: i18n.resolvedLanguage ?? i18n.language }
+  return { t, copy, i18n, locale: i18n.resolvedLanguage ?? i18n.language }
 }
 
 // Must match the server's persisted RoleName.NAMES.AdminUser value.
@@ -235,7 +236,7 @@ const formatTimestamp = (createdAt: string, locale?: string): string => {
 const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidden, goToTab }) => {
   // Second-level tabs inside the Security pane (§2 IA): Overview / Anti-abuse &
   // rate limits / Account lockout / Authentication.
-  const { t, copy, locale } = useSecurityCopy()
+  const { t, copy, i18n, locale } = useSecurityCopy()
   const subTab = useTabState({ defaultTab: 'overview' })
 
   const [registration, setRegistration] = useState<RegistrationInfo | null>(null)
@@ -421,9 +422,9 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
   const unlockAccount = useCallback(
     async (identifier: string) => {
       const confirmed = await confirmDialog({
-        title: copy('adminSecurityUnlockAccount'),
-        text: copy('adminSecurityUnlockConfirm', { identifier }),
-        confirmButtonText: copy('adminSecurityUnlockAccount'),
+        title: () => i18n.t('settings:adminSecurityUnlockAccount'),
+        text: () => i18n.t('settings:adminSecurityUnlockConfirm', { identifier: escapeHtmlString(identifier) }),
+        confirmButtonText: () => i18n.t('settings:adminSecurityUnlockAccount'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -446,7 +447,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
         setUnlockBusy(null)
       }
     },
-    [application, noteIfForbidden, loadLockedAccounts, copy],
+    [application, noteIfForbidden, loadLockedAccounts, i18n],
   )
 
   const mutateIp = useCallback(

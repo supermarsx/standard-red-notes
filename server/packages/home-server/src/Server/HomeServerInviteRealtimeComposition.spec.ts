@@ -250,6 +250,8 @@ jest.mock('@standardnotes/domain-events-infra', () => ({
   DirectCallDomainEventPublisher: DirectCallDomainEventPublisherDouble,
 }))
 
+const mockCreateFallbackHandler = jest.fn(() => jest.fn())
+
 jest.mock('@standardnotes/api-gateway', () => ({
   Service: ServiceDouble,
   TYPES: mockTypes,
@@ -261,7 +263,7 @@ jest.mock('@standardnotes/api-gateway', () => ({
   buildDefaultRateLimitRules: jest.fn(() => []),
   configureTrustProxy: jest.fn(),
   createAdminEmailDeliveryRouter: jest.fn(),
-  createFallbackHandler: jest.fn(() => jest.fn()),
+  createFallbackHandler: mockCreateFallbackHandler,
   createRateLimitMiddleware: jest.fn(() => jest.fn()),
   createSharedServerAccessKeyMiddleware: jest.fn(() => jest.fn()),
   // NOT a stub. `CanonicalHomeServerFileResourceAuthorizer` calls this on every
@@ -286,7 +288,6 @@ jest.mock('@standardnotes/api-gateway', () => ({
   // The host-condition remedy table the gate copies its remedy from; the
   // report's own rendering of it is covered in SyncGateDiagnostics.spec.
   SYNC_HOST_REMEDIES: { WEBSOCKET_REDIS_NAMESPACE_INVALID: 'fix or unset WEBSOCKET_REDIS_NAMESPACE' },
-  HOME_SERVER_WELCOME_HTML: '<p>home</p>',
   parseClientIpHeaderName: jest.fn(),
   parseOptionalPositiveInteger: jest.fn((_name: string, value: string | undefined, fallback: number) => {
     return value === undefined ? fallback : Number(value)
@@ -532,6 +533,7 @@ describe('HomeServer invite realtime composition', () => {
     const server = createServer()
     const result = await server.start(configuration)
     expect(result.isFailed()).toBe(false)
+    expect(mockCreateFallbackHandler).toHaveBeenCalledWith({ welcomePage: 'homeServer' })
     expect(mockMembershipReconciler.start).toHaveBeenCalledTimes(1)
     expect(mockSessionInactivity.start).toHaveBeenCalledTimes(1)
     const [filesReader, revisionsReader] = mockAccountStorageUsage.setReaders.mock.calls[0]

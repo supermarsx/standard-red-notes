@@ -2,18 +2,22 @@
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { AlertService, MobileDeviceInterface } from '@standardnotes/services'
+import type { MobileDeviceInterface } from '@standardnotes/services'
 import { AppleIAPProductId, type InternalEventBusInterface } from '@standardnotes/snjs'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { WebAlertService } from '@standardnotes/ui-services'
 import { PurchaseFlowController } from '@/Controllers/PurchaseFlow/PurchaseFlowController'
 import { achievementUnlockToastIcon } from '@/Achievements/AchievementTrophy'
 import { calendarEventToICS, reminderToICS } from '@/Utils/ICS/icsAdapters'
 import { staticDemoNoteContents } from '@/Application/StaticDemoNotes'
 
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
 })
 
 beforeEach(async () => {
@@ -24,33 +28,34 @@ afterAll(async () => {
   await changeLanguage('en-US')
 })
 
-const purchaseController = (alert: jest.Mock) =>
+const purchaseController = () =>
   new PurchaseFlowController(
     {} as never,
     {} as never,
     {} as never,
-    { alert } as unknown as AlertService,
+    new WebAlertService(),
     { purchaseSubscriptionIAP: jest.fn(async () => undefined) } as unknown as MobileDeviceInterface,
     {} as never,
     {} as never,
     {} as InternalEventBusInterface,
   )
 
-it('alerts a failed in-app purchase in the language active when it fails', async () => {
-  const alert = jest.fn(async (_message: string, _title?: string) => undefined)
-  const controller = purchaseController(alert)
-
-  await controller.beginIosIapPurchaseFlow(AppleIAPProductId.ProPlanYearly)
-  await changeLanguage('pt-PT')
-  await controller.beginIosIapPurchaseFlow(AppleIAPProductId.ProPlanYearly)
-  await changeLanguage('de')
-  await controller.beginIosIapPurchaseFlow(AppleIAPProductId.ProPlanYearly)
-
-  expect(alert.mock.calls.map(([message]) => message)).toEqual([
-    'Your purchase was canceled or failed. Please try again.',
-    'A compra foi cancelada ou falhou. Tente novamente.',
-    'Dein Kauf wurde abgebrochen oder ist fehlgeschlagen. Bitte versuche es erneut.',
-  ])
+it('updates an open failed-purchase notice as the language changes', async () => {
+  const controller = purchaseController()
+  try {
+    await controller.beginIosIapPurchaseFlow(AppleIAPProductId.ProPlanYearly)
+    const dialog = document.querySelector('.sk-modal')
+    expect(dialog?.textContent).toContain('Your purchase was canceled or failed. Please try again.')
+    await changeLanguage('pt-PT')
+    expect(dialog?.textContent).toContain('A compra foi cancelada ou falhou. Tente novamente.')
+    await changeLanguage('de')
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog?.textContent).toContain(
+      'Dein Kauf wurde abgebrochen oder ist fehlgeschlagen. Bitte versuche es erneut.',
+    )
+  } finally {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
+  }
 })
 
 it('relocalizes the trophy name of a toast that is already on screen', async () => {

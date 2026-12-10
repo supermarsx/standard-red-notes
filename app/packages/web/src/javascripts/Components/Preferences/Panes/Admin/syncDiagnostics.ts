@@ -777,6 +777,14 @@ export function describeTransport(
 
 export type CapabilityStatus = 'active' | 'not-negotiated' | 'client-gap' | 'recognized-only' | 'unknown'
 
+export const CAPABILITY_STATUS_KEYS = {
+  active: 'adminDiagCapabilityStateActive',
+  'not-negotiated': 'adminDiagCapabilityStateNotNegotiated',
+  'client-gap': 'adminDiagCapabilityStateClientGap',
+  'recognized-only': 'adminDiagCapabilityStateRecognizedOnly',
+  unknown: 'adminDiagCapabilityStateUnknown',
+} as const satisfies Record<CapabilityStatus, DiagnosticUiKey>
+
 export type CapabilityRow = {
   /**
    * Named where this build declares the operation, `UNRECOGNISED_OPERATION`

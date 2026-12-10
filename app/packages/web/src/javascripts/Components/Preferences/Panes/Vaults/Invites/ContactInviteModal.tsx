@@ -11,6 +11,7 @@ import {
 import Spinner from '@/Components/Spinner/Spinner'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import i18n from '@/Internationalization/i18n'
+import { alertDialog } from '@standardnotes/ui-services'
 import { describeContactInviteFailures, sendContactInvites } from './SendContactInvites'
 
 type Props = {
@@ -78,12 +79,15 @@ const ContactInviteModal: FunctionComponent<Props> = ({
       setSelectedContacts((selectedContacts) =>
         selectedContacts.filter((selectedContact) => !result.sentContactUuids.includes(selectedContact.uuid)),
       )
-      void application.alerts.alert(describeContactInviteFailures(result), i18n.t('sharing:inviteFailed'))
+      void alertDialog({
+        text: () => describeContactInviteFailures(result),
+        title: () => i18n.t('sharing:inviteFailed'),
+      })
       return
     }
 
     handleDialogClose()
-  }, [handleDialogClose, selectedContacts, contacts, application.vaultInvites, application.alerts, vault])
+  }, [handleDialogClose, selectedContacts, contacts, application.vaultInvites, vault])
 
   const toggleContact = useCallback(
     (contact: TrustedContactInterface) => {

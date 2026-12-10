@@ -98,7 +98,9 @@ jest.mock('./SmartViews/SmartViews', () => ({
 import ChecklistRecurrence from './ChecklistRecurrence'
 import General from './General'
 import EditorBehavior from './EditorBehavior'
+import EditorViewDefaults from './EditorViewDefaults'
 import LoadingPreferences from '../Appearance/LoadingPreferences'
+import PageLayoutDefaults from './PageLayoutDefaults'
 import TodoHeadings from './TodoHeadings'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -257,6 +259,24 @@ const blurCap = async () => {
 }
 
 describe('Todos from headings', () => {
+  it('updates the switch labels and dependency message when the language changes', async () => {
+    await changeLanguage('en-US')
+    buildHarness([['todoHeadingLevels', false]])
+    await renderCard(TodoHeadings)
+    const [levels, description] = checkboxes()
+    expect(levels.getAttribute('aria-label')).toBe('Headings create todo sublevels')
+    try {
+      await act(() => changeLanguage('ja'))
+      expect(levels.getAttribute('aria-label')).toBe('見出しからタスクの階層を作成')
+      expect(description.getAttribute('aria-label')).toBe('見出しの後のテキストを説明にする')
+      expect(description.disabled).toBe(true)
+      expect(container.textContent).toContain('先に見出しの階層を有効にしてください。')
+      expect(harness.setPreference).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders BOTH switches ON when nothing is stored', async () => {
     buildHarness()
     await renderCard(TodoHeadings)
@@ -317,6 +337,26 @@ describe('Todos from headings', () => {
 })
 
 describe('Recurring checklist tasks', () => {
+  it('uses the editor’s localized action names and formats limits in the active language', async () => {
+    await changeLanguage('en-US')
+    buildHarness([['checklistGenerateCap', 25]])
+    await renderCard(ChecklistRecurrence)
+    const cap = capField()
+    expect(container.textContent).toContain('“Checklist”')
+    expect(container.textContent).toContain('“Generate now”')
+    try {
+      await act(() => changeLanguage('ar'))
+      expect(container.textContent).toContain('«قائمة مهام»')
+      expect(container.textContent).toContain('«إنشاء الآن»')
+      expect(container.textContent).toContain(new Intl.NumberFormat('ar').format(200))
+      expect(capField()).toBe(cap)
+      expect(cap?.value).toBe('25')
+      expect(harness.setPreference).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders auto-generate ON and the cap at 12 when nothing is stored', async () => {
     buildHarness()
     await renderCard(ChecklistRecurrence)
@@ -409,10 +449,35 @@ describe('Recurring checklist tasks', () => {
 
     const text = container.textContent ?? ''
     expect(text).toContain('summary task')
-    expect(text).toContain('copy of the task’s nested subtasks when subtask propagation is enabled')
-    expect(text).toContain('Copies are open and due on the generated occurrence’s date')
-    expect(text).toContain('Checklists panel')
+    expect(text).toContain('copies of nested subtasks')
+    expect(text).toContain('both in your account settings and on the recurring task')
+    expect(text).toContain('unchecked and due on the generated occurrence’s date')
+    expect(text).toContain('“Checklist” panel')
   })
+})
+
+it('matches page and view help to the ribbon labels after a language switch', async () => {
+  await changeLanguage('en-US')
+  buildHarness()
+  await act(async () => {
+    root.render(createElement('div', null, createElement(PageLayoutDefaults), createElement(EditorViewDefaults)))
+  })
+
+  try {
+    expect(container.textContent).toContain('open “Layout”, select “Page size” and choose “Reset note to defaults”')
+    expect(container.textContent).toContain('from the “View” tab')
+
+    await act(() => changeLanguage('ja'))
+    expect(container.textContent).toContain('既定のページレイアウト')
+    expect(container.textContent).toContain(
+      '「レイアウト」から「ページサイズ」を開き、「ノートのレイアウトを既定に戻す」を選択',
+    )
+    expect(container.textContent).toContain('「表示」タブからノートごとの表示を保存できます')
+    expect(container.textContent).toContain('PDF にエクスポートするには1段組みが必要')
+    expect(harness.setPreference).not.toHaveBeenCalled()
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 describe('vanish guard: both cards are reachable in the REAL General pane', () => {

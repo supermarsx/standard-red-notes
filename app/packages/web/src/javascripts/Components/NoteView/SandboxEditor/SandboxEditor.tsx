@@ -30,15 +30,14 @@ import {
   buildSandboxRunPayload,
   claimSandboxRunDelivery,
   createEmptySandboxDocument,
-  createJsSandboxStarter,
   createSandboxRunNonce,
-  createWebSandboxStarter,
   encodeSandboxPreview,
   isSandboxRunPayloadWithinLimit,
   parseSandboxDocument,
   normalizeSandboxConsoleEntry,
   serializeSandboxDocument,
 } from './SandboxDocument'
+import { initializeSandboxNoteText } from './initializeSandboxNoteText'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a JS Sandbox. */
 export { JsSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
@@ -443,6 +442,6 @@ export const SandboxEditor: FunctionComponent<Props> = ({
   )
 }
 
-export const initializeJsSandboxNoteText = (): string => serializeSandboxDocument(createJsSandboxStarter())
-export const initializeWebSandboxNoteText = (): string => serializeSandboxDocument(createWebSandboxStarter())
+export const initializeJsSandboxNoteText = (): string => initializeSandboxNoteText('js')
+export const initializeWebSandboxNoteText = (): string => initializeSandboxNoteText('web')
 export const initializeEmptySandboxNoteText = (): string => serializeSandboxDocument(createEmptySandboxDocument())

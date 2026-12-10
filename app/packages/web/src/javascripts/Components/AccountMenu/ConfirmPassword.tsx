@@ -1,4 +1,3 @@
-import { STRING_NON_MATCHING_PASSWORDS } from '@/Constants/Strings'
 import { observer } from 'mobx-react-lite'
 import {
   FormEventHandler,
@@ -21,6 +20,8 @@ import { isErrorResponse } from '@standardnotes/snjs'
 import MergeLocalDataCheckbox from './MergeLocalDataCheckbox'
 import ConfirmNoMergeDialog from './ConfirmNoMergeDialog'
 import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
+import { RegistrationErrorCopy, registrationErrorCopy } from './registrationErrorCopy'
 
 type Props = {
   inviteToken?: string
@@ -50,7 +51,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({
   const [isRegistering, setIsRegistering] = useState(false)
   const [isEphemeral, setIsEphemeral] = useState(false)
   const [shouldMergeLocal, setShouldMergeLocal] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<RegistrationErrorCopy>()
 
   const [hvmToken, setHVMToken] = useState('')
   const [captchaURL, setCaptchaURL] = useState('')
@@ -65,7 +66,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({
 
   const register = useCallback(() => {
     if (inviteToken !== undefined && application.getHost.execute().getValue() !== window.defaultSyncServer) {
-      setError(t('inviteServerMismatch'))
+      setError({ key: 'inviteServerMismatch' })
       return
     }
     setIsRegistering(true)
@@ -74,7 +75,16 @@ const ConfirmPassword: FunctionComponent<Props> = ({
       // An empty string is treated as the default workspace; the server ignores
       // it entirely unless WORKSPACES_PER_EMAIL_ENABLED is on. The invite token is
       // sent only when the launch carried `?invite=` (undefined otherwise).
-      .register(email, password, hvmToken, isEphemeral, shouldMergeLocal, workspaceIdentifier || undefined, inviteToken)
+      .register(
+        email,
+        password,
+        hvmToken,
+        isEphemeral,
+        shouldMergeLocal,
+        workspaceIdentifier || undefined,
+        inviteToken,
+        i18n.language,
+      )
       .then((response) => {
         // Standard Red Notes: APPROVAL / waitlist queue. A pending-approval
         // response established NO session — do not proceed to a signed-in state;
@@ -92,23 +102,12 @@ const ConfirmPassword: FunctionComponent<Props> = ({
       })
       .catch((err) => {
         console.error(err)
-        setError(err.message)
+        setError(registrationErrorCopy(err))
       })
       .finally(() => {
         setIsRegistering(false)
       })
-  }, [
-    application,
-    close,
-    email,
-    hvmToken,
-    isEphemeral,
-    password,
-    shouldMergeLocal,
-    workspaceIdentifier,
-    inviteToken,
-    t,
-  ])
+  }, [application, close, email, hvmToken, isEphemeral, password, shouldMergeLocal, workspaceIdentifier, inviteToken])
 
   const captchaIframe = useCaptcha(captchaURL, (token) => {
     setHVMToken(token)
@@ -173,7 +172,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({
       }
 
       if (password !== confirmPassword) {
-        setError(STRING_NON_MATCHING_PASSWORDS())
+        setError({ key: 'registrationPasswordsMismatch' })
         setConfirmPassword('')
         passwordInputRef.current?.focus()
         return
@@ -191,8 +190,8 @@ const ConfirmPassword: FunctionComponent<Props> = ({
 
   const handleKeyDown: KeyboardEventHandler = useCallback(
     (e) => {
-      if (error.length) {
-        setError('')
+      if (error) {
+        setError(undefined)
       }
       if (e.key === 'Enter') {
         handleConfirmFormSubmit(e)
@@ -233,7 +232,11 @@ const ConfirmPassword: FunctionComponent<Props> = ({
             value={confirmPassword}
           />
         )}
-        {error ? <div className="text-danger my-2">{error}</div> : null}
+        {error && (
+          <div className="text-danger my-2" role="alert">
+            {t(error.key, { minimum: error.minimum })}
+          </div>
+        )}
         <Button
           primary
           fullWidth

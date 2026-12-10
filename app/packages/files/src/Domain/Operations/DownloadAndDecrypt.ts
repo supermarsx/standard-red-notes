@@ -2,6 +2,7 @@ import { ClientDisplayableError } from '@standardnotes/responses'
 import { AbortFunction, FileDownloader, FileDownloaderResult } from '../UseCase/FileDownloader'
 import { FileDecryptor } from '../UseCase/FileDecryptor'
 import { FileDownloadProgress } from '../Types/FileDownloadProgress'
+import { FileDownloadError } from '../Types/FileDownloadError'
 import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
 import { FileContent } from '@standardnotes/models'
 import { FilesApiInterface } from '../Api/FilesApiInterface'
@@ -46,7 +47,10 @@ export class DownloadAndDecryptFileOperation {
     } catch {
       return {
         success: false,
-        error: new ClientDisplayableError('File download could not initialize its authenticated decryptor.'),
+        error: new FileDownloadError(
+          'authentication',
+          'File download could not initialize its authenticated decryptor.',
+        ),
         aborted: false,
       }
     }
@@ -61,19 +65,24 @@ export class DownloadAndDecryptFileOperation {
     ) => {
       const result = decryptor.decryptBytes(encryptedBytes)
       if (!result) {
-        abortDownload(new ClientDisplayableError('Failed to authenticate and decrypt file chunk.'))
+        abortDownload(new FileDownloadError('authentication', 'Failed to authenticate and decrypt file chunk.'))
         return
       }
 
       const isLastDeclaredChunk = authenticatedChunks === this.file.encryptedChunkSizes.length - 1
       if (result.isFinalChunk && !isLastDeclaredChunk) {
         abortDownload(
-          new ClientDisplayableError('File download authenticated its final chunk before the declared end.'),
+          new FileDownloadError(
+            'authentication',
+            'File download authenticated its final chunk before the declared end.',
+          ),
         )
         return
       }
       if (!result.isFinalChunk && isLastDeclaredChunk) {
-        abortDownload(new ClientDisplayableError('File download ended without an authenticated final chunk.'))
+        abortDownload(
+          new FileDownloadError('authentication', 'File download ended without an authenticated final chunk.'),
+        )
         return
       }
 
@@ -89,7 +98,10 @@ export class DownloadAndDecryptFileOperation {
     } catch {
       return {
         success: false,
-        error: new ClientDisplayableError('File download failed before its encrypted stream could be authenticated.'),
+        error: new FileDownloadError(
+          'transport',
+          'File download failed before its encrypted stream could be authenticated.',
+        ),
         aborted: false,
       }
     }
@@ -113,7 +125,10 @@ export class DownloadAndDecryptFileOperation {
     if (!finalSeen || authenticatedChunks !== this.file.encryptedChunkSizes.length) {
       return {
         success: false,
-        error: new ClientDisplayableError('File download did not contain exactly one authenticated final chunk.'),
+        error: new FileDownloadError(
+          'authentication',
+          'File download did not contain exactly one authenticated final chunk.',
+        ),
         aborted: false,
       }
     }

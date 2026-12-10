@@ -113,7 +113,7 @@ function onRequestError(error: Error | { code: string }, response: ServerRespons
     message = str().unableToLoadExtension
   }
 
-  response.writeHead(responseCode)
+  response.writeHead(responseCode, { 'Content-Type': 'text/plain; charset=utf-8' })
   response.end(message)
 }
 

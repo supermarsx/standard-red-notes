@@ -403,16 +403,17 @@ export function filterBookmarks(
   bookmarks: AggregatedBookmark[],
   query: string,
   localizedUntitledNote?: string,
+  locale?: string,
 ): AggregatedBookmark[] {
-  const trimmed = query.trim().toLowerCase()
+  const trimmed = query.trim().toLocaleLowerCase(locale)
   if (trimmed.length === 0) {
     return bookmarks
   }
-  const matchesUntitled = localizedUntitledNote?.toLowerCase().includes(trimmed)
-  return bookmarks.filter(
-    ({ bookmark, noteTitle, note }) =>
-      bookmark.label.toLowerCase().includes(trimmed) ||
-      noteTitle.toLowerCase().includes(trimmed) ||
-      (matchesUntitled && !note.title?.trim()),
-  )
+  return bookmarks.filter(({ bookmark, noteTitle, note }) => {
+    const displayedTitle = note.title?.trim() || localizedUntitledNote || noteTitle
+    return (
+      bookmark.label.toLocaleLowerCase(locale).includes(trimmed) ||
+      displayedTitle.toLocaleLowerCase(locale).includes(trimmed)
+    )
+  })
 }

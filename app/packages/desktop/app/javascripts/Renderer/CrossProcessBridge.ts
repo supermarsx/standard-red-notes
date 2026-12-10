@@ -29,4 +29,5 @@ export interface CrossProcessBridge extends FileBackupsDevice, DirectoryManagerI
   isSpellCheckerManagerAvailable(): boolean
   getSpellCheckerLanguages(): SpellcheckerLanguage[]
   setSpellCheckerLanguages(codes: string[]): void
+  setInterfaceLanguage(locale: string): Promise<void>
 }

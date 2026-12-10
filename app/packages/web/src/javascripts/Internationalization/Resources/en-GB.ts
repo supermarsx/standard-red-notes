@@ -105,14 +105,15 @@ const enGB: typeof en = {
     assistantWorkspaceCleanupFailed: 'Automatic chat bin cleanup could not complete. {{detail}}',
     assistantResearchErrorCancelledOrAccount:
       'Research stopped because it was cancelled or the active account changed.',
-    assistantTrashCount: 'Bin ({{count}})',
-    assistantHistoryStorageSummary: 'Storage · {{active}} chats · {{trashed}} binned · {{used}}% of chat budget',
+    assistantTrashCount: 'Bin ({{count, number}})',
+    assistantHistoryStorageSummary:
+      'Storage · {{active}} active chats · {{trashed}} in the bin · {{used}} of the storage limit used',
     assistantHistoryStorageLimits:
-      '{{active}} / {{chatLimit}} active chat slots; {{transcriptRecords}} active transcript records; writer record cap {{recordLimit}}; up to {{writers}} writers per chat; single-record limit {{unitLimit}} serialised units.',
+      'Active chats: {{active}} of {{chatLimit}}. Active transcript records: {{transcriptRecords}}. Writer record limit: {{recordLimit}}. Up to {{writers}} writers per chat. Limit per record: {{unitLimit}} serialised units.',
     assistantHistoryStorageUsage:
-      '{{active}} / {{limit}} active serialised units; {{retained}} total retained units; {{trashed}} binned units; {{deleted}} deleted units; {{transcripts}} transcript records; {{lifecycle}} lifecycle markers; {{deletedChats}} deleted chat markers; {{residual}} retained deleted records; {{unreadable}} unreadable records.',
+      'Active serialised units: {{active}} of {{limit}}. Total retained units: {{retained}}, including {{trashed}} in the bin and {{deleted}} for deleted chats. Transcript records: {{transcripts}}. Status markers: {{lifecycle}}. Deletion markers: {{deletedChats}}. Records retained after deletion: {{residual}}. Unreadable records: {{unreadable}}.',
     assistantHistoryStorageHelp:
-      'Hidden chats still use storage. Binned chats can be restored for {{days}} days, then are permanently deleted. Small deletion markers remain to prevent stale devices restoring deleted chats. Bin and deleted records do not count toward active chat limits. Restoring a chat requires room in the active budget. Expired bin is cleaned when the Assistant opens and periodically while it is running. Serialised units count JSON UTF-16 code units before encryption, not device disk space.',
+      'Hidden chats still use storage. You can restore chats from the bin for {{days}} days. After that, they are permanently deleted. Small deletion markers prevent devices with older sync data from restoring deleted chats. The bin and deleted records are excluded from active chat limits. Restoring a chat requires room within those limits. Expired items are removed when the Assistant opens and periodically during use. Serialised units count JSON UTF-16 code units before encryption. Disk space is measured separately.',
     layoutBand_header_color: 'Header colour',
     layoutBand_footer_color: 'Footer colour',
     layoutBandAlign_center: 'Centre',
@@ -194,6 +195,24 @@ const enGB: typeof en = {
   },
   sharing: {
     ...en.sharing,
+    collabSessionSetupNoteTrashed: 'Live collaboration is disabled for notes in the Bin.',
+    collabSessionSetupNoteChangedDuringSync: 'The note changed while collaboration was synchronising.',
+    collabSessionSetupKeyChangedDuringSync: 'The note encryption key changed while collaboration was synchronising.',
+    collabSessionReconnectAuthorizationRejected:
+      'The server rejected this note’s collaboration authorisation. Check note access before reconnecting.',
+    collabSessionReconnectEditingDenied:
+      'The server did not authorise live editing for this note. Check note access before reconnecting.',
+    collabSessionReasonAuthorizationDenied:
+      'The server did not authorise live editing for this note. Edit permission is required.',
+    collabSessionReasonAuthorizationUnavailable:
+      'Live collaboration authorisation is temporarily unavailable. It will retry automatically.',
+    collabSessionReasonAuthorizationInvalid:
+      'The collaboration gateway did not provide a valid encrypted room authorisation.',
+    'collabSessionDenial-capability-invalid':
+      'The collaboration gateway rejected the edit authorisation for this note. Edit permission is required.',
+    'collabSessionDenial-capability-expired':
+      'The collaboration authorisation expired. Checking current access and renewing the encrypted room.',
+    'collabSessionDenial-policy': 'The server did not authorise an editor lease for this note.',
     overviewCancelled: 'Invite cancelled',
     accessLoadFailed: 'Could not load sharing access. Reopen this dialogue to try again.',
   },
@@ -311,8 +330,8 @@ const enGB: typeof en = {
     conflictTrashedRecovered: 'Recovered note moved to Bin.',
     conflictMergeTrashHelp:
       'The first line is the title. The original keeps its tags and attachments. After the merged note saves, the conflict copy goes to Bin.',
-    conflictConsolidateIdentical_one: 'Move {{count}} identical copy to Bin',
-    conflictConsolidateIdentical_other: 'Move {{count}} identical copies to Bin',
+    conflictConsolidateIdentical_one: 'Move {{count, number}} identical copy to Bin',
+    conflictConsolidateIdentical_other: 'Move {{count, number}} identical copies to Bin',
     conflictConsolidated: 'Identical copies moved to Bin.',
     syncDiagConflictUnknown: 'The request was rejected as a conflict. The server provided no recognised reason.',
     importPlanUndoConfirm:

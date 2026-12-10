@@ -285,7 +285,11 @@ export class DomainEventFactory implements DomainEventFactoryInterface {
     }
   }
 
-  createEmailBackupRequestedEvent(userUuid: string, keyParams: KeyParamsData): EmailBackupRequestedEvent {
+  createEmailBackupRequestedEvent(
+    userUuid: string,
+    keyParams: KeyParamsData,
+    locale?: string,
+  ): EmailBackupRequestedEvent {
     return {
       type: 'EMAIL_BACKUP_REQUESTED',
       createdAt: this.timer.getUTCDate(),
@@ -299,6 +303,7 @@ export class DomainEventFactory implements DomainEventFactoryInterface {
       payload: {
         userUuid,
         keyParams,
+        ...(locale ? { locale } : {}),
       },
     }
   }

@@ -127,7 +127,7 @@ export const SubscriptionPairing = ({
   const [status, setStatus] = useState<AssistantSubscriptionStatus | null>(null)
   const [loading, setLoading] = useState(false)
   const [pairing, setPairing] = useState(false)
-  const [error, setError] = useState<{ key: string } | { detail: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const pollRef = useRef<number | null>(null)
   const timeoutRef = useRef<number | null>(null)
@@ -190,13 +190,13 @@ export const SubscriptionPairing = ({
         data.subscriptionId !== DEFAULT_ASSISTANT_SUBSCRIPTION_ID
       ) {
         stopPolling()
-        setError({ key: 'assistantPairInvalid' })
+        setError('assistantPairInvalid')
         return
       }
       const authorizeUrl = safeAssistantAuthorizeUrl(data.authorizeUrl, data.state)
       if (!authorizeUrl) {
         stopPolling()
-        setError({ key: 'assistantPairUnsafe' })
+        setError('assistantPairUnsafe')
         return
       }
       window.open(authorizeUrl, '_blank', 'noopener,noreferrer,width=520,height=720')
@@ -211,13 +211,13 @@ export const SubscriptionPairing = ({
       timeoutRef.current = window.setTimeout(() => {
         stopPolling()
         if (mountedRef.current) {
-          setError({ key: 'assistantPairTimeout' })
+          setError('assistantPairTimeout')
         }
       }, PAIR_POLL_TIMEOUT_MS)
-    } catch (e) {
+    } catch {
       stopPolling()
       if (mountedRef.current) {
-        setError({ detail: e instanceof Error ? e.message : String(e) })
+        setError('assistantPairRequestFailed')
       }
     }
   }, [application, onUseServerProxy, refreshStatus, stopPolling])
@@ -225,18 +225,18 @@ export const SubscriptionPairing = ({
   const handleUnpair = useCallback(async () => {
     setError(null)
     if (status?.profileReferencesKnown === false) {
-      setError({ key: 'assistantPairReferences' })
+      setError('assistantPairReferences')
       return
     }
-    const references = status?.referencedByProfiles ?? []
+    const total = status?.referencedByProfiles?.length ?? 0
     if (
       !(await confirmDialog({
-        title: t('assistantPairConfirm'),
+        title: () => i18n.t('settings:assistantPairConfirm'),
         text:
-          references.length > 0
-            ? t('assistantPairConfirmReferences', { total: references.length })
-            : t('assistantPairConfirmHelp'),
-        confirmButtonText: t('assistantPairRemove'),
+          total > 0
+            ? () => i18n.t('settings:assistantPairConfirmReferences', { total })
+            : () => i18n.t('settings:assistantPairConfirmHelp'),
+        confirmButtonText: () => i18n.t('settings:assistantPairRemove'),
         confirmButtonStyle: 'danger',
       }))
     ) {
@@ -244,27 +244,24 @@ export const SubscriptionPairing = ({
     }
     setLoading(true)
     try {
-      const { ok } = await application.assistantSubscriptionUnpair(
-        DEFAULT_ASSISTANT_SUBSCRIPTION_ID,
-        references.length > 0,
-      )
+      const { ok } = await application.assistantSubscriptionUnpair(DEFAULT_ASSISTANT_SUBSCRIPTION_ID, total > 0)
       if (!ok) {
         if (mountedRef.current) {
-          setError({ key: 'assistantPairRejected' })
+          setError('assistantPairRejected')
         }
         return
       }
       await refreshStatus()
-    } catch (e) {
+    } catch {
       if (mountedRef.current) {
-        setError({ detail: e instanceof Error ? e.message : String(e) })
+        setError('assistantPairRequestFailed')
       }
     } finally {
       if (mountedRef.current) {
         setLoading(false)
       }
     }
-  }, [application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles, t])
+  }, [application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles, i18n])
 
   const paired = status?.paired === true
   const expiry = formatSubscriptionExpiry(locale, status?.expiresAt)
@@ -312,11 +309,11 @@ export const SubscriptionPairing = ({
           <>
             <Text>{t('assistantPairNone')}</Text>
             {status?.usingEnvFallback && <Text className="text-passive-1 mt-1">{t('assistantPairFallback')}</Text>}
-            {status?.reason && <Text className="text-passive-1 mt-1">{reasonKey ? t(reasonKey) : status.reason}</Text>}
+            {reasonKey && <Text className="text-passive-1 mt-1">{t(reasonKey)}</Text>}
           </>
         )}
 
-        {error && <Text className="text-danger mt-2">{'key' in error ? t(error.key) : error.detail}</Text>}
+        {error && <Text className="text-danger mt-2">{t(error)}</Text>}
 
         <HorizontalSeparator classes="my-4" />
 
@@ -357,6 +354,10 @@ const Assistant = ({ application }: { application: WebApplication }) => {
   const { t, i18n } = useTranslation('settings')
   const creditCopy = useAdminProfileCopy()
   const creditPresentation = { copy: creditCopy, locale: i18n?.resolvedLanguage ?? i18n?.language }
+  const samplingNumber = useMemo(
+    () => new Intl.NumberFormat(creditPresentation.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    [creditPresentation.locale],
+  )
   const tabState = useTabState({ defaultTab: 'connection' })
   const [assistantAccountScope, setAssistantAccountScope] = useState(() => getAssistantAccountScope(application))
   const assistantAccountScopeRef = useRef(assistantAccountScope)
@@ -1262,7 +1263,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
               onChange={(event) => updatePersona(event.target.value)}
             />
             <Text className="text-passive-1 mt-1">
-              {persona.length}/{PERSONA_MAX_LENGTH}
+              <bdi>{t('assistantModelCharacterCount', { used: persona.length, limit: PERSONA_MAX_LENGTH })}</bdi>
             </Text>
 
             <HorizontalSeparator classes="my-4" />
@@ -1347,7 +1348,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                         {t('editor:assistantTemperature')}{' '}
                         {activeProfile.useServerTemperature
                           ? t('editor:assistantProviderDefault')
-                          : activeProfile.temperature.toFixed(2)}
+                          : samplingNumber.format(activeProfile.temperature)}
                       </Text>
                       <Switch
                         aria-label={t('editor:assistantUseProviderDefault') + ' — ' + t('adminProfilesTemperature')}
@@ -1361,6 +1362,11 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                       max={TEMPERATURE_MAX}
                       step={0.05}
                       aria-label={t('adminProfilesTemperature')}
+                      aria-valuetext={
+                        activeProfile.useServerTemperature
+                          ? t('editor:assistantProviderDefault')
+                          : samplingNumber.format(activeProfile.temperature)
+                      }
                       value={activeProfile.temperature}
                       disabled={activeProfile.useServerTemperature}
                       onChange={(event) =>
@@ -1376,7 +1382,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                         {t('editor:assistantTopP')}{' '}
                         {activeProfile.useServerTopP
                           ? t('editor:assistantProviderDefault')
-                          : activeProfile.topP.toFixed(2)}
+                          : samplingNumber.format(activeProfile.topP)}
                       </Text>
                       <Switch
                         aria-label={t('editor:assistantUseProviderDefault') + ' — ' + t('editor:assistantTopP')}
@@ -1390,6 +1396,11 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                       max={TOP_P_MAX}
                       step={0.05}
                       aria-label={t('editor:assistantTopP')}
+                      aria-valuetext={
+                        activeProfile.useServerTopP
+                          ? t('editor:assistantProviderDefault')
+                          : samplingNumber.format(activeProfile.topP)
+                      }
                       value={activeProfile.topP}
                       disabled={activeProfile.useServerTopP}
                       onChange={(event) =>

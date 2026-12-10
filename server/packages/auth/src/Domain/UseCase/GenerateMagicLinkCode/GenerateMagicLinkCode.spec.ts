@@ -61,6 +61,20 @@ describe('GenerateMagicLinkCode', () => {
     )
   })
 
+  it('localises the subject and expiry while keeping the code in its original digits', async () => {
+    const result = await createUseCase().execute({ userIdentifier: 'test@test.te', locale: 'ar' })
+
+    expect(result.getValue()).toEqual({ emailed: true })
+    const code = magicLinkTokenRepository.save.mock.calls[0][0].props.code
+    expect(code).toMatch(/^\d{6}$/)
+    expect(emailSender.sendEmail).toHaveBeenCalledWith(
+      'test@test.te',
+      'رمز التحقق لتسجيل الدخول',
+      `رمز التحقق لمرة واحدة هو: ${code}\n\nتنتهي صلاحية هذا الرمز بعد ${(15).toLocaleString('ar')} دقيقة.`,
+      expect.objectContaining({ expiresAt: expect.any(Number) }),
+    )
+  })
+
   it('should fail closed without generating or persisting a code when SMTP is not configured', async () => {
     emailSender.isConfigured.mockResolvedValue(false)
 

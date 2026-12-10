@@ -8,6 +8,7 @@
  */
 
 import { createHeadlessEditor } from '@lexical/headless'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import {
   $createTimingDiagramNode,
@@ -42,6 +43,29 @@ const sampleData: TimingDiagramData = {
 }
 
 describe('TimingDiagramNode serialization round-trip', () => {
+  it('localizes the generated signal names while preserving WaveJSON data and saved names', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    try {
+      const localized = inEditor(() => $createTimingDiagramNode().exportJSON())
+      expect(JSON.parse(localized.data.source)).toEqual({
+        signal: [
+          { name: 'Relógio', wave: 'p......' },
+          { name: 'Dados', wave: 'x.34.5x', data: ['A', 'B', 'C'] },
+          { name: 'Pedido', wave: '0.1..0.' },
+        ],
+      })
+
+      await changeLanguage('en-US')
+      expect(inEditor(() => TimingDiagramNode.importJSON(localized).exportJSON().data.source)).toBe(
+        localized.data.source,
+      )
+      expect(inEditor(() => $createTimingDiagramNode().exportJSON().data.source)).toContain('"name": "clk"')
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('round-trips the WaveJSON source without loss', () => {
     const { first, second } = inEditor(() => {
       const first = $createTimingDiagramNode(sampleData).exportJSON()

@@ -58,6 +58,7 @@ export class ResendEmailConfirmation implements UseCaseInterface<boolean> {
           userUuid: user.uuid,
           email: user.email,
           registrationConfig: config,
+          ...(dto.locale ? { locale: dto.locale } : {}),
         })
         .then((result) => {
           if (result.isFailed()) {

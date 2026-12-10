@@ -41,11 +41,21 @@ it('reformats open timestamps and relabels controls without mutating history dur
   try {
     await act(async () => root.render(<RecentNotes application={application} />))
     const limit = container.querySelector('select')!
+    const note = Array.from(container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Untouched note title'),
+    )!
+    const unavailableNote = container.querySelector<HTMLButtonElement>('button[title].cursor-default')!
+    expect(note.title).toBe('open this note')
+    expect(note.disabled).toBe(false)
+    expect(unavailableNote.title).toBe('this note is no longer available')
+    expect(unavailableNote.disabled).toBe(true)
     expect(limit.value).toBe('25')
     expect(limit.selectedOptions[0].textContent).toBe('25 notes')
     expect(container.textContent).toContain(new Intl.DateTimeFormat('en-US').format(older))
 
     await act(async () => changeLanguage('pt-PT'))
+    expect(note.title).toBe('Abrir esta nota')
+    expect(unavailableNote.title).toBe('Esta nota já não está disponível')
     expect(limit.value).toBe('25')
     expect(limit.selectedOptions[0].textContent).toBe('25 notas')
     expect(container.textContent).toContain('Histórico (2)')
@@ -57,9 +67,6 @@ it('reformats open timestamps and relabels controls without mutating history dur
     expect(state.clear).not.toHaveBeenCalled()
     expect(state.setHistoryLimit).not.toHaveBeenCalled()
 
-    const note = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Untouched note title'),
-    )!
     await act(async () => note.click())
     expect(openNote).toHaveBeenCalledWith('local-item')
     expect(closePreferences).toHaveBeenCalledTimes(1)

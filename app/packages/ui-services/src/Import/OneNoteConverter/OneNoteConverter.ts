@@ -81,12 +81,13 @@ export const oneNotePageToImported = (
   content: string,
   fileName: string,
   lastModified?: number,
+  untitledNoteTitle = 'Untitled OneNote Page',
 ): ImportedOneNotePage => {
   const { name, ext } = parseFileName(fileName)
   const isMarkdown = ext === 'md' || ext === 'markdown'
 
   const date = lastModified ? new Date(lastModified) : new Date()
-  const fallbackTitle = name && name.length > 0 ? name : 'Untitled OneNote Page'
+  const fallbackTitle = name || untitledNoteTitle
 
   if (isMarkdown) {
     const lines = content.split('\n')
@@ -163,7 +164,7 @@ export class OneNoteConverter implements Converter {
 
   convert: Converter['convert'] = async (
     file,
-    { insertNote, insertTag, linkItems, convertHTMLToSuper, convertMarkdownToSuper, readFileAsText },
+    { insertNote, insertTag, linkItems, convertHTMLToSuper, convertMarkdownToSuper, readFileAsText, generatedCopy },
   ) => {
     const content = await readFileAsText(file)
 
@@ -176,6 +177,7 @@ export class OneNoteConverter implements Converter {
       linkItems,
       convertHTMLToSuper,
       convertMarkdownToSuper,
+      generatedCopy?.untitledNoteTitle,
     )
   }
 
@@ -188,13 +190,14 @@ export class OneNoteConverter implements Converter {
     linkItems: LinkItemsDependency,
     convertHTMLToSuper: HTMLToSuperConverterFunction,
     convertMarkdownToSuper: (md: string) => string,
+    untitledNoteTitle?: string,
   ): Promise<ConversionResult> {
     const successful: ConversionResult['successful'] = []
     const errored: ConversionResult['errored'] = []
     const tagsByName = new Map<string, SNTag>()
 
     try {
-      const imported = oneNotePageToImported(content, fileName, lastModified)
+      const imported = oneNotePageToImported(content, fileName, lastModified, untitledNoteTitle)
 
       const text = imported.isMarkdown ? convertMarkdownToSuper(imported.text) : convertHTMLToSuper(imported.text)
 

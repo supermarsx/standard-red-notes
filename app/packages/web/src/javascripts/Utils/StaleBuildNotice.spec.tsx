@@ -4,11 +4,20 @@
 import { act, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import i18n from 'i18next'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import {
+  changeLanguage,
+  initializeI18n,
+  setDeviceLanguageChoice,
+  waitForInitialInterfaceLanguage,
+} from '@/Internationalization/i18n'
 
 type ToastRecord = { id: string; dismissed: boolean; [key: string]: unknown }
 const mockToasts: ToastRecord[] = []
 const mockListeners = new Set<(toasts: ToastRecord[]) => void>()
+
+jest.mock('@/Internationalization/Resources/supplemental/ar.json', () => {
+  throw new Error('Arabic supplemental language chunk unavailable')
+})
 
 function dismissNotice(): void {
   mockToasts[0].dismissed = true
@@ -159,17 +168,35 @@ describe('reportIfStaleBuild and the global listeners', () => {
   })
 })
 
-it('uses English before translations load and updates a visible offline notice without reloading', async () => {
+it('localizes a visible offline notice before i18n starts and when language chunks are unavailable', async () => {
   const reload = jest.fn()
-  announceStaleBuild({ isOnline: () => false, reload })
-  expect(mockToasts[0].title).toBe(OFFLINE_CHUNK_TITLE)
-  initializeI18n()
+  setDeviceLanguageChoice('ja')
 
   try {
-    // This locale's supplemental chunk has not been installed, as when a
-    // stale deployment cannot serve it. English is still available.
-    await i18n.changeLanguage('ja')
-    expect(mockToasts[0].title).toBe(OFFLINE_CHUNK_TITLE)
+    expect(i18n.isInitialized).toBeFalsy()
+    announceStaleBuild({ isOnline: () => false, reload })
+    expect(mockToasts[0]).toMatchObject({
+      title: 'アプリの一部を読み込めませんでした',
+      actions: [{ label: '再読み込み', handler: expect.any(Function) }],
+    })
+
+    initializeI18n()
+    await waitForInitialInterfaceLanguage()
+    expect(i18n.getResource('ar', 'settings', 'whatsNewYourVersion')).toBeUndefined()
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      await changeLanguage('ar')
+      expect(consoleError).toHaveBeenCalledWith(
+        'Could not load additional interface translations',
+        expect.objectContaining({ message: 'Arabic supplemental language chunk unavailable' }),
+      )
+    } finally {
+      consoleError.mockRestore()
+    }
+    expect(mockToasts[0]).toMatchObject({
+      title: 'تعذّر تحميل جزء من التطبيق',
+      actions: [{ label: 'إعادة التحميل', handler: expect.any(Function) }],
+    })
 
     await changeLanguage('pt-PT')
     expect(mockToasts[0]).toMatchObject({
@@ -185,6 +212,7 @@ it('uses English before translations load and updates a visible offline notice w
     expect(mockListeners.size).toBe(0)
     expect(reload).not.toHaveBeenCalled()
   } finally {
+    setDeviceLanguageChoice('auto')
     await changeLanguage('en-US')
   }
 })

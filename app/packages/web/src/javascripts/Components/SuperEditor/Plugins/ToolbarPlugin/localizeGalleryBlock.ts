@@ -21,7 +21,7 @@ export function localizedBlockLabel(key: BlockTypeKey, fallback: string, t: TFun
     return t('blockCallout', { defaultValue: fallback })
   }
   if (/^h[1-6]$/.test(key)) {
-    return t('contextHeadingNumber', { level: key.slice(1), defaultValue: fallback })
+    return t('contextHeadingNumber', { level: Number(key.slice(1)), defaultValue: fallback })
   }
   const labelKey = galleryText[key]?.[0]
   return labelKey ? t(labelKey, { defaultValue: fallback }) : fallback

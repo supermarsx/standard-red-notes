@@ -13,7 +13,7 @@ import type { TrackedChangesControls } from '../../Review/useTrackedChanges'
 import { TableOfContentsBlock } from '../Blocks/TableOfContents'
 import Icon from '@/Components/Icon/Icon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import useModal from '../../Lexical/Hooks/useModal'
+import useModal, { editorModalTitle } from '../../Lexical/Hooks/useModal'
 import { InsertTableDialog } from '../TablePlugin'
 import { getSelectedNode } from '../../Lexical/Utils/getSelectedNode'
 import {
@@ -146,6 +146,7 @@ import {
   CustomPageSizeFields,
   NotePageLayoutSettings,
   PageColumnFields,
+  pageNumberFormatSample,
 } from '../../Layout/PageLayoutFields'
 import LayoutRibbonButton from './LayoutRibbonButton'
 import { ManagePageBreaks } from '../../Layout/ManagePageBreaks'
@@ -291,7 +292,7 @@ import {
   MultilevelStyleMap,
   ListStylePreset,
 } from './listStyle'
-import { Translation, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import BlockStyleGalleryBar from './BlockStyleGallery'
 import InsertSectionsBar from './InsertSectionsBar'
 import InsertImagesButton from './InsertImagesButton'
@@ -353,6 +354,14 @@ const COLOR_PRESETS = [
   { value: '#7c3aed', label: 'notes:palettePurple' },
   { value: '#db2777', label: 'notes:palettePink' },
 ] as const
+
+const TEXT_SHADING_COLOR_LABELS = {
+  '#fff3a3': 'notes:paletteYellow',
+  '#c2f5c2': 'notes:paletteGreen',
+  '#bfe3ff': 'notes:paletteBlue',
+  '#ffd1dc': 'notes:palettePink',
+  '#e4d4ff': 'notes:palettePurple',
+} as const satisfies Record<NonNullable<(typeof TEXT_SHADING_PRESETS)[number]>, string>
 
 const fontCategoryKeys = {
   System: 'fontPickerSystem',
@@ -589,7 +598,7 @@ const ToolbarPlugin = ({
   formBuilderEnabled?: boolean
 }) => {
   const { t, i18n } = useTranslation('editor')
-  const fontPickerLocale = i18n?.resolvedLanguage ?? i18n?.language
+  const locale = i18n?.resolvedLanguage ?? i18n?.language
   const fontDisplayName = useCallback(
     (font: FontDefinition) => {
       switch (font.css) {
@@ -659,7 +668,7 @@ const ToolbarPlugin = ({
       if (!equation) {
         return false
       }
-      showModal(t('equationEdit'), (onClose) => (
+      showModal(editorModalTitle('equationEdit'), (onClose) => (
         <EquationEditorDialog
           editor={owner}
           nodeKey={key}
@@ -670,7 +679,7 @@ const ToolbarPlugin = ({
       ))
       return true
     },
-    [isEditable, showModal, t],
+    [isEditable, showModal],
   )
   useEffect(
     () => editor.registerCommand(OPEN_EQUATION_EDITOR_COMMAND, openEquationEditor, COMMAND_PRIORITY_LOW),
@@ -744,8 +753,8 @@ const ToolbarPlugin = ({
   // Free-text search box at the top of the (categorized) font-family picker.
   const [fontQuery, setFontQuery] = useState('')
   const fontGroups = useMemo(
-    () => groupFontsByCategory(filterFonts(fontQuery, fontDisplayName, fontPickerLocale)),
-    [fontDisplayName, fontPickerLocale, fontQuery],
+    () => groupFontsByCategory(filterFonts(fontQuery, fontDisplayName, locale)),
+    [fontDisplayName, fontQuery, locale],
   )
 
   // Per-font weight dropdown — the available weights depend on the selected font.
@@ -1027,6 +1036,7 @@ const ToolbarPlugin = ({
   const redoAnchorRef = useRef<HTMLButtonElement>(null)
   const undoPreviews = isUndoMenuOpen ? historyStore.getUndoPreviews(HISTORY_DROPDOWN_LIMIT) : []
   const redoPreviews = isRedoMenuOpen ? historyStore.getRedoPreviews(HISTORY_DROPDOWN_LIMIT) : []
+  const historyStepNumber = useMemo(() => new Intl.NumberFormat(locale), [locale])
 
   // Issue 3928: "completed tasks move out of the way" opt-in toggle. Persisted
   // web-locally (localStorage) since synced PrefKeys live in off-limits models.
@@ -1675,15 +1685,15 @@ const ToolbarPlugin = ({
         if (!$isRangeSelection(selection) || selection.isCollapsed()) {
           return
         }
-        $applyLineTransform(selection, (texts) => multiKeySort(texts, options))
+        $applyLineTransform(selection, (texts) => multiKeySort(texts, options, i18n.resolvedLanguage ?? i18n.language))
       })
     },
-    [activeEditor],
+    [activeEditor, i18n],
   )
 
   const openMultiKeySortDialog = useCallback(() => {
     setIsSortMenuOpen(false)
-    showModal(t('sortLinesModalTitle'), (onClose) => (
+    showModal(editorModalTitle('sortLinesModalTitle'), (onClose) => (
       <MultiKeySortDialog
         onApply={(options) => {
           sortLinesMultiKey(options)
@@ -1692,7 +1702,7 @@ const ToolbarPlugin = ({
         onClose={onClose}
       />
     ))
-  }, [showModal, sortLinesMultiKey, t])
+  }, [showModal, sortLinesMultiKey])
 
   const handleClipboardCopy = useCallback(() => {
     activeEditor.getEditorState().read(() => {
@@ -2130,7 +2140,7 @@ const ToolbarPlugin = ({
   const popoverDocumentElement = superEditorPortalTarget(editor.getRootElement())
 
   const openCustomizeDialog = useCallback(() => {
-    showModal(<Translation ns="editor">{(translate) => translate('ribbonCustomize')}</Translation>, (onClose) => (
+    showModal(editorModalTitle('ribbonCustomize'), (onClose) => (
       <CustomizeToolbarDialog config={toolbarConfig} onChange={(next) => setToolbarConfig(next)} onClose={onClose} />
     ))
   }, [showModal, toolbarConfig, setToolbarConfig])
@@ -2249,7 +2259,7 @@ const ToolbarPlugin = ({
         ref={tocAnchorRef}
       >
         <Icon type="toc" size="small" />
-        <span className="ml-1.5 text-sm">{t('tocNavigateHeadings', { defaultValue: 'Navigate headings' })}</span>
+        <span className="ms-1.5 text-sm">{t('tocNavigateHeadings', { defaultValue: 'Navigate headings' })}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.InsertTableOfContents]: canShowAllItems ? (
@@ -2268,7 +2278,7 @@ const ToolbarPlugin = ({
         onSelect={() => editor.dispatchCommand(OPEN_SUPER_SEARCH_COMMAND, undefined)}
       >
         <Icon type="search" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">{t('ribbonGroup_find')}</span>
+        <span className="ms-1.5 text-sm leading-none">{t('ribbonGroup_find')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.FindReplace]: canShowAllItems ? (
@@ -2277,7 +2287,7 @@ const ToolbarPlugin = ({
         onSelect={() => editor.dispatchCommand(OPEN_SUPER_SEARCH_REPLACE_COMMAND, undefined)}
       >
         <Icon type="search" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">{t('ribbonFindReplace')}</span>
+        <span className="ms-1.5 text-sm leading-none">{t('ribbonFindReplace')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.FindNext]: canShowAllItems ? (
@@ -2286,7 +2296,7 @@ const ToolbarPlugin = ({
         onSelect={() => editor.dispatchCommand(SUPER_SEARCH_GO_TO_NEXT_COMMAND, undefined)}
       >
         <Icon type="arrow-down" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">{t('ribbonFindNext')}</span>
+        <span className="ms-1.5 text-sm leading-none">{t('ribbonFindNext')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.SelectAll]: canShowAllItems ? (
@@ -2297,7 +2307,7 @@ const ToolbarPlugin = ({
         }}
       >
         <Icon type="select-all" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">{t('selectAll')}</span>
+        <span className="ms-1.5 text-sm leading-none">{t('selectAll')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.SelectAllText]: canShowAllItems ? (
@@ -2311,7 +2321,7 @@ const ToolbarPlugin = ({
         }}
       >
         <Icon type="select-all-text" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">{t('selectAllText')}</span>
+        <span className="ms-1.5 text-sm leading-none">{t('selectAllText')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.Deselect]: canShowAllItems ? (
@@ -2328,7 +2338,7 @@ const ToolbarPlugin = ({
         }}
       >
         <Icon type="close" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">{t('deselectAll')}</span>
+        <span className="ms-1.5 text-sm leading-none">{t('deselectAll')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.Undo]: canShowAllItems ? (
@@ -3228,13 +3238,16 @@ const ToolbarPlugin = ({
   const blockCatalogContext: BlockCatalogContext = useMemo(
     () => ({
       openInsertTableDialog: () =>
-        showModal(t('insertTable'), (onClose) => <InsertTableDialog activeEditor={editor} onClose={onClose} />),
+        showModal(editorModalTitle('insertTable'), (onClose) => (
+          <InsertTableDialog activeEditor={editor} onClose={onClose} />
+        )),
       openInsertImageFromUrlDialog: () =>
-        showModal(t('insertImageFromUrl'), (onClose) => <InsertRemoteImageDialog onClose={onClose} />),
+        showModal(editorModalTitle('insertImageFromUrl'), (onClose) => <InsertRemoteImageDialog onClose={onClose} />),
       openFileUpload: () => activeEditor.dispatchCommand(OPEN_FILE_UPLOAD_MODAL_COMMAND, undefined),
-      openInsertSymbolPicker: () => showModal(t('insertSymbol'), (onClose) => <SymbolPickerDialog onClose={onClose} />),
+      openInsertSymbolPicker: () =>
+        showModal(editorModalTitle('insertSymbol'), (onClose) => <SymbolPickerDialog onClose={onClose} />),
     }),
-    [showModal, editor, activeEditor, t],
+    [showModal, editor, activeEditor],
   )
 
   // Feature #273 — build the dynamic contextual group for the active widget. It
@@ -3564,7 +3577,7 @@ const ToolbarPlugin = ({
             onSelect={() => {
               const equation = readEquation(activeEditor, key)
               if (equation) {
-                copyTextToClipboard(equation.source, t('equationCopied'))
+                copyTextToClipboard(equation.source, () => i18n.t('editor:equationCopied'))
               }
             }}
           />,
@@ -4520,7 +4533,7 @@ const ToolbarPlugin = ({
         portal={false}
         documentElement={popoverDocumentElement}
       >
-        <div className="text-text mt-1 mb-1.5 px-3 text-sm font-semibold uppercase">{t('tableOfContents')}</div>
+        <div className="text-text mt-1 mb-1.5 px-3 text-sm font-semibold uppercase">{t('tocName')}</div>
         <TableOfContentsPlugin>
           {(tableOfContents) => {
             const headings = tableOfContents.filter(([, text]) => text.trim().length > 0)
@@ -4556,7 +4569,7 @@ const ToolbarPlugin = ({
                       }}
                       onMouseDown={(e) => e.preventDefault()}
                       style={{
-                        paddingLeft: `${(level - 1) * remToPx(1) + remToPx(0.75)}px`,
+                        paddingInlineStart: `${(level - 1) * remToPx(1) + remToPx(0.75)}px`,
                       }}
                     >
                       <Icon type={tag} className="me-2.5 -mt-px flex-shrink-0" />
@@ -5030,7 +5043,7 @@ const ToolbarPlugin = ({
                 onClick={() => {
                   closeLayoutMenu('breaks')
                   breakSelection.current = null
-                  showModal(t('layoutManageBreaks', { defaultValue: 'Manage breaks…' }), () => (
+                  showModal(editorModalTitle('layoutManageBreaks'), () => (
                     <ManagePageBreaks editor={activeEditor} noteUuid={noteUuid} />
                   ))
                 }}
@@ -5095,7 +5108,7 @@ const ToolbarPlugin = ({
             className="hover:bg-contrast flex items-center gap-2 rounded px-2 py-1 text-start text-sm"
             onClick={() => {
               closeLayoutMenu('size')
-              showModal(t('layoutAllSettings'), () => (
+              showModal(editorModalTitle('layoutAllSettings'), () => (
                 <NotePageLayoutSettings
                   noteUuid={activeNoteUuid}
                   onChange={(patch) => {
@@ -5255,9 +5268,9 @@ const ToolbarPlugin = ({
                     }
                     className="border-border bg-default focus:border-info h-8 rounded-md border px-2 text-sm focus:outline-none"
                   >
-                    <option value="page-n">{t('layoutPageNumberSample_page-n')}</option>
-                    <option value="n">{t('layoutPageNumberSample_n')}</option>
-                    <option value="n-of-total">{t('layoutPageNumberSample_n-of-total')}</option>
+                    <option value="page-n">{pageNumberFormatSample('page-n', t)}</option>
+                    <option value="n">{pageNumberFormatSample('n', t)}</option>
+                    <option value="n-of-total">{pageNumberFormatSample('n-of-total', t)}</option>
                   </select>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -5662,14 +5675,14 @@ const ToolbarPlugin = ({
       >
         <Menu a11yLabel={t('sortAndDeduplicateLines')} className="!px-0" onClick={() => setIsSortMenuOpen(false)}>
           <div className="text-passive-0 px-3 py-1 text-xs font-semibold uppercase">{t('sortLines')}</div>
-          {LINE_SORT_MODES.map(({ mode, label, labelKey }) => (
+          {LINE_SORT_MODES.map((mode) => (
             <MenuItem
               key={mode}
               className="hover:bg-contrast overflow-hidden md:py-2"
               onClick={() => transformLines(mode)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className="overflow-hidden text-ellipsis whitespace-nowrap">{labelKey ? t(labelKey) : label}</span>
+              <span className="overflow-hidden text-ellipsis whitespace-nowrap">{t(`lineOperation_${mode}`)}</span>
             </MenuItem>
           ))}
           <MenuItemSeparator />
@@ -5730,7 +5743,7 @@ const ToolbarPlugin = ({
             onClick={() => applyStyleText({ '-webkit-text-stroke': null })}
           >
             <Icon type="trash-sweep" size="custom" className="h-4 w-4 flex-shrink-0" />
-            <span>{t('remove')}</span>
+            <span>{t('remove', { ns: 'common' })}</span>
           </button>
         </div>
       </Popover>
@@ -5821,9 +5834,11 @@ const ToolbarPlugin = ({
               onClick={() => historyStore.undo(index + 1)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">{index + 1}</span>
+              <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">
+                {historyStepNumber.format(index + 1)}
+              </span>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
-                {preview || t('emptyHistoryPreview')}
+                {t(preview.key, preview.values ?? {})}
               </span>
             </MenuItem>
           ))}
@@ -5851,9 +5866,11 @@ const ToolbarPlugin = ({
               onClick={() => historyStore.redo(index + 1)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">{index + 1}</span>
+              <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">
+                {historyStepNumber.format(index + 1)}
+              </span>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
-                {preview || t('emptyHistoryPreview')}
+                {t(preview.key, preview.values ?? {})}
               </span>
             </MenuItem>
           ))}
@@ -6079,7 +6096,9 @@ const ToolbarPlugin = ({
               <button
                 key={color ?? 'none'}
                 type="button"
-                aria-label={color ? t('textShadingSwatch', { color }) : t('noTextShading')}
+                aria-label={
+                  color ? t('textShadingSwatch', { color: t(TEXT_SHADING_COLOR_LABELS[color]) }) : t('noTextShading')
+                }
                 className="border-border h-6 w-6 rounded border"
                 style={{ backgroundColor: color ?? 'transparent' }}
                 onClick={() => runBlockFormat((selection) => $setTextShading(selection, color))}

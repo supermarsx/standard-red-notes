@@ -1,6 +1,8 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { ContentType, DecryptedItemInterface, PayloadEmitSource } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { useEffect } from 'react'
 
 /**
@@ -119,10 +121,10 @@ export function reducePreferenceSync(
   }
 }
 
-const TOAST_MESSAGES: Record<PreferenceSyncOutcome, string> = {
-  synced: 'Settings saved and synced',
-  'saved-locally': 'Settings saved locally (will sync when online)',
-}
+const TOAST_MESSAGE_KEYS = {
+  synced: 'settings:preferenceSyncSaved',
+  'saved-locally': 'settings:preferenceSyncSavedLocally',
+} as const satisfies Record<PreferenceSyncOutcome, string>
 
 const TOAST_TYPES: Record<PreferenceSyncOutcome, ToastType> = {
   synced: ToastType.Success,
@@ -142,10 +144,9 @@ export const usePreferenceSyncToast = (application: WebApplication): void => {
       }
       const outcome = pendingOutcome
       pendingOutcome = undefined
-      addToast({
-        type: TOAST_TYPES[outcome],
-        message: TOAST_MESSAGES[outcome],
-      })
+      addLocalizedToast({ type: TOAST_TYPES[outcome] }, () => ({
+        message: i18n.t(TOAST_MESSAGE_KEYS[outcome]),
+      }))
     }
 
     // Trailing debounce: (re)start the quiet-window timer. Each call pushes the

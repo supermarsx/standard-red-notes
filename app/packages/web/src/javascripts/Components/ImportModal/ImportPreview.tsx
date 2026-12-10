@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ContentType } from '@standardnotes/snjs'
 import type { ImportFilePreview } from './ImportModalController'
-import { describeImportFailure } from './importFailureCopy'
+import { describeImportFailure, describeImportFailureName } from './importFailureCopy'
 
 export function ImportPreview({ files, topic }: { files: ImportFilePreview[]; topic?: string }) {
   const { t } = useTranslation('settings')
@@ -82,9 +82,12 @@ export function ImportPreview({ files, topic }: { files: ImportFilePreview[]; to
                 )}
                 {file.skipped.length > 0 && (
                   <ul className="text-danger space-y-1 text-xs">
-                    {file.skipped.slice(0, 10).map(({ name, error }, index) => (
+                    {file.skipped.slice(0, 10).map((entry, index) => (
                       <li key={index} className="break-all">
-                        {t('importPlanSkipped', { name, reason: describeImportFailure(error, t) })}
+                        {t('importPlanSkipped', {
+                          name: describeImportFailureName(entry, t),
+                          reason: describeImportFailure(entry.error, t),
+                        })}
                       </li>
                     ))}
                     {file.skipped.length > 10 && <li>{t('importPlanMore', { count: file.skipped.length - 10 })}</li>}

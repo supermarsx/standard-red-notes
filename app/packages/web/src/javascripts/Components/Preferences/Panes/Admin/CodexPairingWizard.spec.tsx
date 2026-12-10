@@ -5,19 +5,15 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
 jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
   addToast: () => 'pairing-toast',
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },
   ToastType: { Error: 'error', Success: 'success' },
 }))
 
-jest.mock('@standardnotes/ui-services', () => ({
-  confirmDialog: jest.fn().mockResolvedValue(true),
-  configureAlertActionLabels: jest.fn(),
-}))
-
 import CodexPairingWizard from './CodexPairingWizard'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -47,6 +43,7 @@ const setInput = async (input: HTMLInputElement, value: string) => {
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -54,6 +51,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
   act(() => root.unmount())
   container.remove()
   jest.restoreAllMocks()
@@ -129,6 +127,33 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     expect(container.textContent).toContain('Unpairing is blocked')
   })
 
+  it('updates the unpair disclosure while keeping the original pairing and dependent profiles', async () => {
+    const application = {
+      assistantSubscriptionStatus: jest.fn().mockResolvedValue({
+        paired: true,
+        subscriptionId: 'default',
+        profileReferencesKnown: true,
+        referencedByProfiles: [{ id: 'ops', name: 'Team profile' }],
+      }),
+      assistantSubscriptionUnpair: jest.fn().mockResolvedValue({ ok: true }),
+    }
+
+    await act(async () => root.render(createElement(CodexPairingWizard, { application: application as never })))
+    await act(() => button('Unpair')!.click())
+    const dialog = document.querySelector('.sk-modal')!
+    const approve = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    expect(dialog.textContent).toContain('default')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Desassociar a subscrição «default»?')
+    expect(approve.textContent?.trim()).toBe('Desassociar')
+    expect(container.textContent).toContain('Team profile')
+    expect(application.assistantSubscriptionUnpair).not.toHaveBeenCalled()
+    await act(async () => approve.click())
+    expect(application.assistantSubscriptionUnpair).toHaveBeenCalledTimes(1)
+    expect(application.assistantSubscriptionUnpair).toHaveBeenCalledWith('default', true)
+  })
+
   it('rejects surrounding whitespace instead of silently rewriting a subscription id', async () => {
     const application = {
       assistantSubscriptionStatus: jest.fn().mockResolvedValue({
@@ -183,6 +208,29 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     expect(container.textContent).not.toContain('set ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY')
   })
 
+  it('localizes a failed request and an unfamiliar status reason without reloading the wizard', async () => {
+    const application = {
+      assistantSubscriptionStatus: jest.fn().mockResolvedValue({
+        paired: false,
+        subscriptionId: 'default',
+        reason: 'Unexpected status from the provider',
+      }),
+      assistantSubscriptionStart: jest.fn().mockRejectedValue(new Error('Failed to fetch')),
+    }
+
+    await act(async () => root.render(createElement(CodexPairingWizard, { application: application as never })))
+    await act(async () => button('Generate authorization link')!.click())
+    expect(container.textContent).toContain('Could not load pairing status from the server.')
+    expect(container.textContent).toContain('The subscription request could not be completed. Try again.')
+    expect(container.textContent).not.toContain('Failed to fetch')
+    expect(container.textContent).not.toContain('Unexpected status from the provider')
+
+    await act(() => changeLanguage('fr'))
+    expect(container.textContent).toContain('Impossible de traiter la demande liée à l’abonnement. Réessayez.')
+    expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(1)
+    expect(application.assistantSubscriptionStart).toHaveBeenCalledTimes(1)
+  })
+
   it('updates the authorization step in place and preserves the entered code and subscription slot', async () => {
     const application = {
       assistantSubscriptionStatus: jest.fn().mockResolvedValue({
@@ -203,6 +251,7 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
             error: { message: 'Pairing could not be completed. Generate a new authorization link and try again.' },
           },
         })
+        .mockResolvedValueOnce({ ok: false, data: { error: { message: 'Unexpected provider error' } } })
         .mockResolvedValueOnce({ ok: true }),
       assistantSubscriptionUnpair: jest.fn(),
     }
@@ -229,6 +278,11 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     expect(container.textContent).not.toContain(STATE)
     expect(container.textContent).not.toContain('mock-code')
     expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(statusReads)
+    await act(async () => button('Concluir associação')!.click())
+    expect(container.textContent).toContain(
+      'Não foi possível concluir o pedido relativo à subscrição. Tente novamente.',
+    )
+    expect(container.textContent).not.toContain('Unexpected provider error')
     await act(async () => button('Concluir associação')!.click())
     expect(application.serverJsonRequest).toHaveBeenCalledWith('/v1/assistant/subscription/complete', {
       state: STATE,

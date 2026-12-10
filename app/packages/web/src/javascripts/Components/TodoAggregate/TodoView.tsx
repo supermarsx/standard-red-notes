@@ -56,6 +56,7 @@ import {
 } from '../SuperEditor/Checklist/checklistDueDate'
 import {
   CHECKLIST_RECURRENCE_MAX_INTERVAL,
+  CHECKLIST_RECURRENCE_MIN_INTERVAL,
   checklistRecurrenceChoice,
   resolveChecklistRecurrenceForSave,
   type ChecklistRecurrence,
@@ -143,7 +144,8 @@ type TodoScheduleEditorProps = {
 
 /** Exported for the render-path test; TodoView is its only production caller. */
 export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoScheduleEditorProps) {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const persistedChoice = item.recurrence ? checklistRecurrenceChoice(item.recurrence) : undefined
   const [open, setOpen] = useState(false)
   const [dueDraft, setDueDraft] = useState(() =>
@@ -202,7 +204,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
     }
     const parsedInterval = Number(interval)
     return Number.isInteger(parsedInterval) &&
-      parsedInterval >= 1 &&
+      parsedInterval >= CHECKLIST_RECURRENCE_MIN_INTERVAL &&
       parsedInterval <= CHECKLIST_RECURRENCE_MAX_INTERVAL
       ? { frequency: 'custom', interval: parsedInterval, unit }
       : undefined
@@ -329,6 +331,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
             <input
               ref={dueInputRef}
               type="date"
+              lang={locale}
               className="border-border bg-default text-text max-w-full rounded border px-1.5 py-0.5 text-xs"
               value={dueDraft.date}
               disabled={busy}
@@ -346,6 +349,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
             {t('todoTime')}
             <input
               type="time"
+              lang={locale}
               className="border-border bg-default text-text max-w-full rounded border px-1.5 py-0.5 text-xs"
               value={dueDraft.time}
               disabled={busy}
@@ -375,12 +379,18 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
             </select>
           </label>
           {preset === 'custom' && (
-            <label className="text-passive-1 flex flex-col gap-0.5 text-xs">
+            <div
+              className="text-passive-1 flex flex-col gap-0.5 text-xs"
+              role="group"
+              aria-label={t('scheduleEveryField')}
+            >
               {t('scheduleEveryField')}
               <span className="flex gap-1">
                 <input
                   type="number"
-                  min={1}
+                  lang={locale}
+                  aria-label={t('scheduleCustomInterval')}
+                  min={CHECKLIST_RECURRENCE_MIN_INTERVAL}
                   max={CHECKLIST_RECURRENCE_MAX_INTERVAL}
                   className="border-border bg-default text-text w-16 rounded border px-1.5 py-0.5 text-xs"
                   value={interval}
@@ -390,6 +400,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
                 <select
                   className="border-border bg-default text-text rounded border px-1.5 py-0.5 text-xs"
                   value={unit}
+                  aria-label={t('scheduleCustomUnit')}
                   disabled={busy}
                   onChange={(event) => setUnit(event.currentTarget.value as ChecklistRecurrenceUnit)}
                 >
@@ -399,7 +410,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
                   <option value="year">{t('scheduleUnit_year')}</option>
                 </select>
               </span>
-            </label>
+            </div>
           )}
           <button
             type="button"
@@ -434,7 +445,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
           )}
           {error && (
             <span className="text-danger basis-full text-xs" role="alert">
-              {t(error, { max: CHECKLIST_RECURRENCE_MAX_INTERVAL })}
+              {t(error, { min: CHECKLIST_RECURRENCE_MIN_INTERVAL, max: CHECKLIST_RECURRENCE_MAX_INTERVAL })}
             </span>
           )}
         </div>

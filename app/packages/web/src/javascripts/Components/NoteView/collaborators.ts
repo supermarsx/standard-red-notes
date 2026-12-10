@@ -19,12 +19,30 @@
  */
 import type { LocalPrefKey } from '@standardnotes/snjs'
 import type { TFunction } from 'i18next'
+import {
+  collabSessionDenials,
+  collabSessionProviderFailures,
+  collabSessionReconnectReasons,
+  collabSessionSetupReasons,
+} from '@/Internationalization/Resources/en/collabSession'
 import { CollaborationRoomState } from '../SuperEditor/Collaboration/CollaborationStatusRegistry'
 import { PresentPeer } from '../SuperEditor/Collaboration/PresenceRegistry'
 import { collaboratorColor, collaboratorInitials } from '../SuperEditor/Collaboration/collaboratorColor'
 import {
+  COLLABORATION_AUTHORIZATION_DENIED,
+  COLLABORATION_AUTHORIZATION_INVALID,
+  COLLABORATION_AUTHORIZATION_THROTTLED,
+  COLLABORATION_AUTHORIZATION_UNAVAILABLE,
+  COLLABORATION_AUTO_RETRY_SUFFIX,
+  COLLABORATION_NOTE_MISSING,
+  COLLABORATION_SECURE_ROOM_FAILED,
+  COLLABORATION_UNCONFIRMED_REVISION,
+  COLLABORATION_UNSTABLE_REVISION,
+  COLLABORATION_WAITING_FOR_NOTE_BODY,
+  COLLABORATION_WAITING_FOR_SAVER,
   SUPER_COLLABORATION_CONDITIONAL_REASON,
   SUPER_COLLABORATION_CRYPTO_UNAVAILABLE_REASON,
+  SUPER_COLLABORATION_NO_GATEWAY_REASON,
   SUPER_COLLABORATION_SIGN_IN_REASON,
   SUPER_COLLABORATION_TRANSPORT_REASON,
   SUPER_COLLABORATION_VAULT_KEY_REASON,
@@ -96,6 +114,7 @@ export type CollaboratorRole = 'admin' | 'write' | 'read'
 export type Collaborator = {
   key: string
   name: string
+  hasUnknownName?: true
   /**
    * Set only when `name` is UNKNOWN_MEMBER_NAME: the account id that is all this
    * device knows about them. It is what the vault members screen shows, so it is
@@ -288,6 +307,7 @@ type BuildInput = {
   selfUuid: string | undefined
   /** Used only for the initials on the signed-in account's own row. */
   selfEmail?: string
+  selfName?: string
   selfDeviceId?: string
   state: CollaborationRoomState | undefined
   now: number
@@ -311,6 +331,7 @@ export function buildCollaborators({
   members,
   selfUuid,
   selfEmail,
+  selfName = 'You',
   selfDeviceId,
   state,
   now,
@@ -342,12 +363,14 @@ export function buildCollaborators({
   const others: Collaborator[] = []
   for (const [key, { peer, activity, peers: sessions }] of present) {
     const member = peer.userUuid === undefined ? undefined : roster.get(peer.userUuid)
-    const name = member?.contactName || peer.name
+    const name = member?.contactName || peer.name || (peer.userUuid && rememberedNames?.get(peer.userUuid))
     others.push({
       key,
-      name,
+      name: name || UNKNOWN_MEMBER_NAME,
+      ...(!name ? { hasUnknownName: true } : {}),
+      ...(!name && peer.userUuid ? { accountId: peer.userUuid } : {}),
       color: cursorColor(peer.color, peer.userUuid ?? String(peer.clientId)),
-      initials: collaboratorInitials(name),
+      initials: name ? collaboratorInitials(name) : '?',
       presence: live ? activity : 'reconnecting',
       ...(member?.role ? { role: member.role } : {}),
       isSelf: false,
@@ -367,7 +390,7 @@ export function buildCollaborators({
     others.push({
       key: member.userUuid,
       name: name ?? UNKNOWN_MEMBER_NAME,
-      ...(name === undefined ? { accountId: member.userUuid } : {}),
+      ...(name === undefined ? { hasUnknownName: true, accountId: member.userUuid } : {}),
       color: collaboratorColor(member.userUuid),
       initials: name === undefined ? '?' : collaboratorInitials(name),
       presence: roomIsLive && member.role !== 'read' ? 'away' : 'unknown',
@@ -377,8 +400,8 @@ export function buildCollaborators({
     })
   }
 
-  // Within a status, people with a name come before those known only by account id.
-  const unnamed = (collaborator: Collaborator): number => (collaborator.accountId === undefined ? 0 : 1)
+  // Within a status, show known names first.
+  const unnamed = (collaborator: Collaborator): number => Number(!!collaborator.hasUnknownName)
   others.sort(
     (a, b) =>
       PRESENCE_ORDER.indexOf(a.presence) - PRESENCE_ORDER.indexOf(b.presence) ||
@@ -391,9 +414,9 @@ export function buildCollaborators({
   if (selfUuid !== undefined && (self || openElsewhere)) {
     others.push({
       key: selfUuid,
-      name: 'You',
+      name: selfName,
       color: collaboratorColor(selfUuid),
-      initials: collaboratorInitials(selfEmail || 'You'),
+      initials: collaboratorInitials(selfEmail || selfName),
       presence: 'here',
       ...(self?.role ? { role: self.role } : {}),
       isSelf: true,
@@ -444,6 +467,10 @@ export function unknownMemberExplanation(accountId: string, t: TFunction<'sharin
   return t('collabRosterUnknownMemberHelp', { accountId })
 }
 
+export function collaboratorDisplayName(collaborator: Collaborator, t: TFunction<'sharing'>): string {
+  return collaborator.hasUnknownName ? t('collabRosterUnknownMember') : collaborator.name
+}
+
 /** Why a status reads "Unknown", for the one row where that needs saying. */
 export function unknownPresenceReason(collaborator: Collaborator, t: TFunction<'sharing'>): string {
   return t(collaborator.role === 'read' ? 'collabRosterReaderPresenceHelp' : 'collabRosterPresenceUnavailableHelp')
@@ -479,11 +506,32 @@ const availabilityReasonKeys = new Map<string, string>([
   [SUPER_COLLABORATION_SIGN_IN_REASON, 'collabSessionReasonSignIn'],
   [SUPER_COLLABORATION_TRANSPORT_REASON, 'collabSessionReasonTransport'],
   [SUPER_COLLABORATION_VAULT_KEY_REASON, 'collabSessionReasonKey'],
+  [SUPER_COLLABORATION_NO_GATEWAY_REASON, 'collabSessionReasonNoGateway'],
+  [COLLABORATION_WAITING_FOR_NOTE_BODY, 'collabSessionReasonWaitingForNoteBody'],
+  [COLLABORATION_NOTE_MISSING, 'collabSessionReasonNoteMissing'],
+  [COLLABORATION_UNCONFIRMED_REVISION, 'collabSessionReasonUnconfirmedRevision'],
+  [COLLABORATION_UNSTABLE_REVISION, 'collabSessionReasonUnstableRevision'],
+  [COLLABORATION_SECURE_ROOM_FAILED, 'collabSessionReasonSecureRoomFailed'],
+  [COLLABORATION_AUTHORIZATION_THROTTLED, 'collabSessionReasonAuthorizationThrottled'],
+  [COLLABORATION_AUTHORIZATION_DENIED, 'collabSessionReasonAuthorizationDenied'],
+  [COLLABORATION_AUTHORIZATION_UNAVAILABLE, 'collabSessionReasonAuthorizationUnavailable'],
+  [COLLABORATION_AUTHORIZATION_INVALID, 'collabSessionReasonAuthorizationInvalid'],
+  [COLLABORATION_WAITING_FOR_SAVER, 'collabSessionReasonWaitingForSaver'],
+  ...Object.entries({
+    ...collabSessionDenials,
+    ...collabSessionReconnectReasons,
+    ...collabSessionSetupReasons,
+    ...collabSessionProviderFailures,
+  }).map(([key, reason]): [string, string] => [reason, key]),
 ])
 
 export function localizeCollaborationReason(reason: string, t: TFunction<'sharing'>): string {
-  const key = availabilityReasonKeys.get(reason)
-  return key ? t(key) : reason
+  const willRetry = reason.endsWith(COLLABORATION_AUTO_RETRY_SUFFIX)
+  const baseReason = willRetry ? reason.slice(0, -COLLABORATION_AUTO_RETRY_SUFFIX.length) : reason
+  const key = availabilityReasonKeys.get(baseReason)
+  const detail = key ? t(key) : baseReason
+  const mentionsRetry = baseReason === COLLABORATION_AUTHORIZATION_UNAVAILABLE
+  return willRetry && !mentionsRetry ? t('collabSessionReasonWithAutoRetry', { reason: detail }) : detail
 }
 
 /**
@@ -627,7 +675,7 @@ export function describeAttendance(
     people: Collaborator[],
     key: 'collabSessionAttending' | 'collabSessionAttendingReconnect' | 'collabSessionAttendingReconnectAlso',
   ): string => {
-    const named = people.slice(0, MAX_NAMES_IN_LABEL).map((collaborator) => collaborator.name)
+    const named = people.slice(0, MAX_NAMES_IN_LABEL).map((collaborator) => collaboratorDisplayName(collaborator, t))
     const more = people.length - named.length
     const listed = new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(named)
     const names = more > 0 ? t('collabSessionAttendanceMore', { names: listed, more }) : listed

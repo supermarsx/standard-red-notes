@@ -2,8 +2,9 @@ import { forwardRef, ReactNode, useCallback, useEffect, useId, useMemo, useState
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
-import { classNames } from '@standardnotes/utils'
+import { classNames, sanitizeFileName } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import Icon from '@/Components/Icon/Icon'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
@@ -325,7 +326,9 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
   // Filters / sort / search state.
   const [query, setQuery] = useState('')
   const { t, i18n } = useTranslation('notes')
-  const titleOf = ({ note }: ReferenceItem) => note.title?.trim() || t('settings:commandPaletteUntitled')
+  const locale = getLocaleDescriptor(i18n.language).code
+  const untitled = t('settings:commandPaletteUntitled')
+  const titleOf = useCallback(({ note }: ReferenceItem) => note.title?.trim() || untitled, [untitled])
   const [citationStyle, setCitationStyle] = useState<CitationStyleId>(readCitationStyle)
   const [showBibliography, setShowBibliography] = useState(false)
   const chooseCitationStyle = (value: CitationStyleId) => {
@@ -403,8 +406,8 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
         filter.year = year
       }
     }
-    return sortReferences(filterReferences(library, filter), sortKey, sortDir)
-  }, [library, query, kindFilter, tagFilter, yearFilter, sortKey, sortDir])
+    return sortReferences(filterReferences(library, filter, titleOf, locale), sortKey, sortDir, titleOf, locale)
+  }, [library, query, kindFilter, tagFilter, yearFilter, sortKey, sortDir, titleOf, locale])
 
   const selected = useMemo(() => library.find((item) => item.uuid === selectedUuid), [library, selectedUuid])
   const showDetails = mode.type !== 'browse' || selected !== undefined
@@ -493,13 +496,16 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
     [application, readNotes],
   )
 
+  const exportFilename = (extension: 'bib' | 'csv') =>
+    `${sanitizeFileName(t('researchLibraryExportFilename', { date: todayStamp() }))}.${extension}`
+
   const exportBibTeX = () => {
     if (filteredSorted.length === 0) {
       return
     }
     downloadText(
-      referencesToBibTeX(filteredSorted),
-      `references-${todayStamp()}.bib`,
+      referencesToBibTeX(filteredSorted, titleOf),
+      exportFilename('bib'),
       'application/x-bibtex;charset=utf-8',
     )
   }
@@ -508,7 +514,22 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
     if (filteredSorted.length === 0) {
       return
     }
-    downloadText(referencesToCSV(filteredSorted), `references-${todayStamp()}.csv`, 'text/csv;charset=utf-8')
+    const csv = referencesToCSV(filteredSorted, {
+      columns: {
+        Title: t('title'),
+        Authors: t('researchLibraryAuthors'),
+        Year: t('researchLibraryYear'),
+        Type: t('researchLibraryType'),
+        Publisher: t('researchLibraryPublisher'),
+        URL: 'URL',
+        Tags: t('researchLibraryTags'),
+        Notes: t('navigation:notes'),
+      },
+      detailLabel: (key) => (key === 'doi' || key === 'isbn' ? key.toUpperCase() : t(`researchLibraryField_${key}`)),
+      kindLabel: (kind) => t(`researchLibraryKind_${kind}`),
+      titleOf,
+    })
+    downloadText(csv, exportFilename('csv'), 'text/csv;charset=utf-8')
   }
 
   const sortIndicator = (key: ReferenceSortKey) => (sortKey === key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '')
@@ -769,7 +790,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
                     <option value="">{t('researchLibraryChooseNote')}</option>
                     {candidateNotes.map((note) => (
                       <option key={note.uuid} value={note.uuid}>
-                        {note.title?.trim() || t('settings:commandPaletteUntitled')}
+                        {note.title?.trim() || untitled}
                       </option>
                     ))}
                   </select>

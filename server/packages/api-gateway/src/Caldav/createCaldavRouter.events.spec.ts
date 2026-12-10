@@ -177,6 +177,39 @@ describe('createCaldavRouter: due-date events collection', () => {
       expect(todos).not.toContain('<C:comp name="VEVENT"/>')
     })
 
+    it('serves localized discovery metadata at the same calendar URLs', async () => {
+      await configure({})
+      const home = `${h?.baseUrl}${BASE}/calendars/${USER}/`
+      const response = await fetch(home, {
+        method: 'PROPFIND',
+        headers: { authorization: auth, depth: '1', 'accept-language': 'pt-PT;q=0.5, fr-CA;q=0.9' },
+      })
+      expect(response.status).toBe(207)
+      expect(response.headers.get('content-language')).toBe('fr')
+      expect(response.headers.get('vary')).toContain('Accept-Language')
+      const body = await response.text()
+      expect(body).toContain('<displayname>Calendriers</displayname>')
+      expect(body).toContain('<displayname>Tâches publiées</displayname>')
+      expect(body).toContain('<displayname>Échéances des tâches</displayname>')
+      expect(body).toContain('Dates d’échéance des tâches publiées dans Standard Red Notes')
+      expect(body).toContain('<href>/dav/calendars/user-1/todos/</href>')
+      expect(body).toContain('<href>/dav/calendars/user-1/events/</href>')
+
+      const events = await fetch(eventsUrl, {
+        method: 'PROPFIND',
+        headers: { authorization: auth, depth: '0', 'accept-language': 'pt-PT' },
+      })
+      expect(events.headers.get('content-language')).toBe('pt-PT')
+      expect(await events.text()).toContain('<displayname>Prazos das tarefas</displayname>')
+
+      const fallback = await fetch(todosUrl, {
+        method: 'PROPFIND',
+        headers: { authorization: auth, depth: '0', 'accept-language': 'sv' },
+      })
+      expect(fallback.headers.get('content-language')).toBe('en-US')
+      expect(await fallback.text()).toContain('<displayname>Published Todos</displayname>')
+    })
+
     it('lists one object href per projected event at Depth: 1', async () => {
       await configure({})
       const body = await (

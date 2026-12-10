@@ -46,7 +46,7 @@ export const NoteAttributes: FunctionComponent<{
   note: SNNote
   className?: string
 }> = ({ application, note, className }) => {
-  const { t } = useTranslation('notes')
+  const { t, i18n } = useTranslation('notes')
   const { size, words, characters, paragraphs, readTime, userModifiedDate, dateCreated, format } = useNoteAttributes(
     application,
     note,
@@ -78,7 +78,8 @@ export const NoteAttributes: FunctionComponent<{
         <span className="font-semibold">{t('noteIdLabel')}</span> {note.uuid}
       </div>
       <div>
-        <span className="font-semibold">{t('sizeLabel')}</span> {formatSizeToReadableString(size)}
+        <span className="font-semibold">{t('sizeLabel')}</span>{' '}
+        {formatSizeToReadableString(size, i18n.resolvedLanguage ?? i18n.language)}
       </div>
     </div>
   )

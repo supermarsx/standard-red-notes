@@ -1068,14 +1068,17 @@ describe('Register', () => {
 
     it('creates the user UNCONFIRMED and sends the confirmation email when enabled', async () => {
       const sender = { execute: jest.fn().mockResolvedValue(Result.ok(true)) }
-      const result = await createWith(makeResolver({ emailConfirmationEnabled: true }), sender).execute(dto)
+      const result = await createWith(makeResolver({ emailConfirmationEnabled: true }), sender).execute({
+        ...dto,
+        emailLocale: 'fr',
+      })
 
       expect(result).toEqual({ success: true, emailConfirmationRequired: true })
       expect(authResponseFactory.createResponse).not.toHaveBeenCalled()
       const savedUser = (userRepository.save as jest.Mock).mock.calls[0][0] as User
       expect(savedUser.emailConfirmed).toBe(false)
       expect(sender.execute).toHaveBeenCalledWith(
-        expect.objectContaining({ userUuid: expect.any(String), email: 'person@example.com' }),
+        expect.objectContaining({ userUuid: expect.any(String), email: 'person@example.com', locale: 'fr' }),
       )
     })
 
@@ -1607,11 +1610,18 @@ describe('Register', () => {
       )
 
     it('creates a PENDING user (no session) and returns pendingApproval when approvalRequired is on', async () => {
-      const result = await createWith(makeResolver({ approvalRequired: true })).execute(dtoFor())
+      const result = await createWith(makeResolver({ approvalRequired: true })).execute({
+        ...dtoFor(),
+        emailLocale: 'fr',
+      })
 
       expect(result).toEqual({ success: true, pendingApproval: true })
       const savedUser = (userRepository.save as jest.Mock).mock.calls[0][0] as User
       expect(savedUser.approved).toBe(false)
+      expect(savedUser).not.toHaveProperty('emailLocale')
+      expect(applyDefaultSettings.execute).toHaveBeenCalledWith(
+        expect.objectContaining({ userUuid: savedUser.uuid, emailLocale: 'fr' }),
+      )
       // No session/auth response was created for a pending signup.
       expect(authResponseFactory.createResponse).not.toHaveBeenCalled()
     })

@@ -1,10 +1,12 @@
 import { Logger } from 'winston'
-import { UniqueEntityId } from '@standardnotes/domain-core'
+import { Result, SettingName, UniqueEntityId } from '@standardnotes/domain-core'
 
 import { DeadManSwitch } from '../../DeadManSwitch/DeadManSwitch'
 import { DeadManSwitchRepositoryInterface } from '../../DeadManSwitch/DeadManSwitchRepositoryInterface'
 import { EmailSenderInterface } from '../../Email/EmailSenderInterface'
+import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { CheckInDeadManSwitch } from '../CheckInDeadManSwitch/CheckInDeadManSwitch'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 import { TriggerDueDeadManSwitches } from './TriggerDueDeadManSwitches'
 
@@ -12,8 +14,11 @@ describe('TriggerDueDeadManSwitches', () => {
   let deadManSwitchRepository: DeadManSwitchRepositoryInterface
   let emailSender: EmailSenderInterface
   let logger: Logger
+  let userRepository: jest.Mocked<UserRepositoryInterface>
+  let getSetting: jest.Mocked<GetSetting>
 
-  const createUseCase = () => new TriggerDueDeadManSwitches(deadManSwitchRepository, emailSender, logger)
+  const createUseCase = () =>
+    new TriggerDueDeadManSwitches(deadManSwitchRepository, emailSender, logger, userRepository, getSetting)
 
   const buildSwitch = (id: string, message: string | null = 'hello', sendAttempts = 0) =>
     DeadManSwitch.create(
@@ -68,6 +73,12 @@ describe('TriggerDueDeadManSwitches', () => {
     logger.error = jest.fn()
     logger.info = jest.fn()
     logger.debug = jest.fn()
+    userRepository = {
+      findAllByUsernameOrEmail: jest.fn().mockResolvedValue([]),
+    } as unknown as jest.Mocked<UserRepositoryInterface>
+    getSetting = {
+      execute: jest.fn().mockResolvedValue(Result.fail('not found')),
+    } as unknown as jest.Mocked<GetSetting>
   })
 
   it('should skip the scan when SMTP is not configured', async () => {
@@ -94,12 +105,53 @@ describe('TriggerDueDeadManSwitches', () => {
 
     // The body must include the share url.
     const firstBody = (emailSender.sendEmail as jest.Mock).mock.calls[0][2] as string
+    expect((emailSender.sendEmail as jest.Mock).mock.calls[0][1]).toBe(
+      'A Standard Red Notes message is waiting for you',
+    )
     expect(firstBody).toContain('https://notes.example.com/share/abc#key=secret')
     expect((emailSender.sendEmail as jest.Mock).mock.calls[0][3]).toEqual({
       deliverySource: 'account',
       deliveryId: expect.stringMatching(/^dead-man-switch-[0-9a-f]{64}$/),
       retryMode: 'indefinite',
     })
+  })
+
+  it('uses the recipient’s preferred language and preserves the message and complete note link', async () => {
+    const recipientUuid = '33333333-3333-4333-8333-333333333333'
+    userRepository.findAllByUsernameOrEmail.mockResolvedValue([{ uuid: recipientUuid } as never])
+    getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'fr' }))
+    await createUseCase().execute({})
+
+    expect(getSetting.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ userUuid: recipientUuid, settingName: SettingName.NAMES.AccountEmailLocale }),
+    )
+    expect(getSetting.execute.mock.calls.every(([request]) => request.userUuid === recipientUuid)).toBe(true)
+    const [withMessage, withoutMessage] = jest.mocked(emailSender.sendEmail).mock.calls
+    expect(withMessage[1]).toBe('Un message de Standard Red Notes vous attend')
+    expect(withMessage[2]).toContain(
+      'Cette personne vous a laissé ce message :\n\nhello\n\nVous pouvez ouvrir et déchiffrer la note partagée ici :\nhttps://notes.example.com/share/abc#key=secret',
+    )
+    expect(withoutMessage[2]).not.toContain('Cette personne vous a laissé ce message')
+  })
+
+  it('uses the owner’s preferred language when the recipient has no account preference', async () => {
+    const switchRecord = buildSwitch('11111111-1111-1111-1111-111111111111')
+    jest.mocked(deadManSwitchRepository.findDue).mockResolvedValue([switchRecord])
+    getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'pt-PT' }))
+    await createUseCase().execute({})
+
+    expect(getSetting.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userUuid: switchRecord.props.userUuid,
+        settingName: SettingName.NAMES.AccountEmailLocale,
+      }),
+    )
+    expect(emailSender.sendEmail).toHaveBeenCalledWith(
+      'survivor@example.com',
+      'Tem uma mensagem do Standard Red Notes à sua espera',
+      expect.stringContaining('Pode abrir e decifrar a nota partilhada aqui:'),
+      expect.any(Object),
+    )
   })
 
   it('should not mark a switch triggered when the email could not be sent', async () => {
@@ -138,6 +190,21 @@ describe('TriggerDueDeadManSwitches', () => {
     expect(emailSender.sendEmail).not.toHaveBeenCalled()
     expect(deadManSwitchRepository.save).not.toHaveBeenCalled()
   })
+
+  it.each(['pending', 'provider-accepted'] as const)(
+    'does not schedule a retry when a concurrent delivery was already %s',
+    async (status) => {
+      jest
+        .mocked(deadManSwitchRepository.findDue)
+        .mockResolvedValue([buildSwitch('11111111-1111-1111-1111-111111111111')])
+      useDurableSender('missing', false)
+      jest.mocked(emailSender.getDeliveryStatus!).mockResolvedValueOnce('missing').mockResolvedValueOnce(status)
+
+      expect((await createUseCase().execute({})).getValue()).toBe(0)
+      expect(emailSender.sendEmail).toHaveBeenCalledTimes(1)
+      expect(deadManSwitchRepository.save).not.toHaveBeenCalled()
+    },
+  )
 
   it('marks provider-accepted durable delivery triggered exactly once without sending again', async () => {
     let storedSwitch = buildSwitch('11111111-1111-1111-1111-111111111111')

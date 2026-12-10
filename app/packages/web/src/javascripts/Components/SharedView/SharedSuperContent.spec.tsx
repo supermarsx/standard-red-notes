@@ -178,7 +178,7 @@ describe('SharedSuperContent renders a shared Super note', () => {
   it('updates generated placeholders with the locale while preserving the original note content', async () => {
     await act(async () => changeLanguage('ar'))
 
-    expect(container.querySelector('[data-share-asset="too-large"]')?.textContent).toBe(
+    expect(container.querySelector('[data-share-asset="too-large"] p')?.textContent).toBe(
       'OMITTEDIMAGENAME.png · حجم الملف أكبر من الحد المسموح بإدراجه في رابط مشاركة.',
     )
     expect(text()).toContain('تحتوي هذه الملاحظة على فيديو مضمّن من YouTube. لا تحمّله الصفحة المشتركة.')

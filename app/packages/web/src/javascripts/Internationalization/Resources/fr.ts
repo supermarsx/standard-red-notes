@@ -33,6 +33,7 @@ const fr: LocaleResource = {
     on: 'Activé',
     off: 'Désactivé',
     learnMore: 'En savoir plus',
+    info: 'Informations',
     options: 'Options',
     settings: 'Paramètres',
     preferences: 'Préférences',
@@ -50,6 +51,8 @@ const fr: LocaleResource = {
     unprotect: 'Déprotéger',
   },
   navigation: {
+    topicNameExistsAtDestination:
+      'Un sujet nommé « {{name}} » existe déjà à cet emplacement. Renommez ce sujet et réessayez.',
     notes: 'Notes',
     allNotes: 'Toutes les notes',
     files: 'Fichiers',
@@ -395,7 +398,7 @@ const fr: LocaleResource = {
     details: 'Détails',
 
     // MultipleSelectedFiles
-    selectedFilesCount: '{{count}} fichiers sélectionnés',
+    selectedFilesCount: '{{count, number}} fichiers sélectionnés',
     actionsPerformedOnSelected: 'Les actions seront effectuées sur tous les fichiers sélectionnés.',
     cancelMultipleSelection: 'Annuler la sélection multiple',
 
@@ -493,7 +496,7 @@ const fr: LocaleResource = {
     zoomOut: 'Dézoomer',
     zoomIn: 'Zoomer',
     resetToActualSize: 'Rétablir la taille réelle',
-    resetTo100: 'Rétablir à 100 %',
+    resetTo100: 'Rétablir à {{scale}}',
     fitToScreen: "Ajuster à l'écran",
 
     // PdfPreview
@@ -506,12 +509,12 @@ const fr: LocaleResource = {
     fitWidth: 'Ajuster à la largeur',
     searchInDocumentShortcut: 'Rechercher dans le document (Ctrl/Cmd+F)',
     searchInDocument: 'Rechercher dans le document',
-    copyLinkToPage: 'Copier le lien vers la page {{page}}',
+    copyLinkToPage: 'Copier le lien vers la page {{page, number}}',
     copyLinkToThisPage: 'Copier le lien vers cette page',
     copyLinkToSelectedText: 'Copier le lien vers le texte sélectionné',
     cancelOcr: "Annuler l'OCR",
     preparingOcr: "Préparation de l'OCR...",
-    ocrProgress: 'OCR page {{current}} / {{total}} ({{percent}} %)',
+    ocrProgress: 'OCR de la page {{current, number}} sur {{total, number}} ({{percent, number(style: percent)}})',
     ocrCachedReRunTooltip:
       "Texte déjà extrait (en cache). Relancez l'OCR dans votre navigateur (reste sur votre appareil).",
     ocrExtractedReRunTooltip: "Texte extrait. Relancez l'OCR dans votre navigateur (reste sur votre appareil).",
@@ -530,7 +533,7 @@ const fr: LocaleResource = {
     findInDocument: 'Rechercher dans le document',
     matchCase: 'Respecter la casse',
     noResults: 'Aucun résultat',
-    matchOfTotal: '{{current}} sur {{total}}',
+    matchOfTotal: '{{current, number}} sur {{total, number}}',
     previousMatch: 'Résultat précédent',
     nextMatch: 'Résultat suivant',
     closeSearch: 'Fermer la recherche',
@@ -550,12 +553,11 @@ const fr: LocaleResource = {
 
     // PdfPreview toasts (call-time)
     copiedExtractedText: 'Texte extrait copié',
-    copiedLinkToPage: 'Lien vers la page {{page}} copié',
+    copiedLinkToPage: 'Lien vers la page {{page, number}} copié',
     copiedLinkToSelectedText: 'Lien vers le texte sélectionné copié',
 
     // PdfPreview OCR errors (call-time)
-    serverOcrFailed: "Échec de l'OCR serveur : {{message}}",
-    ocrUnknownError: 'erreur inconnue',
+    serverOcrFailed: 'Échec de la reconnaissance de texte sur le serveur.',
     ocrFailed: "Échec de l'OCR. Le téléchargement des données linguistiques a peut-être échoué.",
   },
   notes: {
@@ -634,7 +636,7 @@ const fr: LocaleResource = {
     selectDefaultNoteType: 'Sélectionner le type de note par défaut',
     titleFormat: 'Format du titre',
     selectTitleFormat: 'Sélectionner le format du titre de la note',
-    customFormatPlaceholder: 'ex. AAAA-MM-JJ',
+    customFormatPlaceholder: 'ex. YYYY-MM-DD',
     preview: 'Aperçu : ',
     useBracketsToEscape: '. Utilisez ',
     toEscapeFormatting: ' pour échapper la mise en forme.',
@@ -718,7 +720,7 @@ const fr: LocaleResource = {
     signOutWorkspace: "Déconnecter l'espace de travail",
 
     // MergeLocalDataCheckbox
-    mergeLocalData: 'Fusionner les données locales ({{count}} notes et sujets)',
+    mergeLocalData: 'Fusionner les données locales (notes et sujets : {{count, number}})',
     mergeLocalDataTooltip:
       "Si cette case n'est pas cochée, vos notes et sujets locaux seront définitivement supprimés et remplacés par les données de votre compte.",
 
@@ -734,8 +736,8 @@ const fr: LocaleResource = {
     signingIn: 'Connexion...',
 
     // User
-    syncUnreachable: 'Synchronisation inaccessible',
-    syncUnreachableMessage: 'Hmm... nous ne parvenons pas à synchroniser votre compte. La raison : {{reason}}',
+    syncUnreachable: 'Synchronisation indisponible',
+    syncUnreachableMessage: 'Impossible de synchroniser votre compte. Réessayez dans quelques instants.',
 
     // WorkspaceSwitcherMenu
     workspaceSwitcherMenuLabel: "Menu de changement d'espace de travail",
@@ -851,9 +853,9 @@ const fr: LocaleResource = {
     oneTimeViewExpiresClause_one: ', et expire complètement {{count}} minute après la première ouverture',
     oneTimeViewExpiresClause_many: ', et expire complètement {{count}} minutes après la première ouverture',
     oneTimeViewExpiresClause_other: ', et expire complètement {{count}} minutes après la première ouverture',
-    linkExpires_one: 'Ce lien expire {{count}} minute après sa première ouverture.',
-    linkExpires_many: 'Ce lien expire {{count}} minutes après sa première ouverture.',
-    linkExpires_other: 'Ce lien expire {{count}} minutes après sa première ouverture.',
+    linkExpires_one: 'Ce lien expire {{count, number}} minute après sa première ouverture.',
+    linkExpires_many: 'Ce lien expire {{count, number}} minutes après sa première ouverture.',
+    linkExpires_other: 'Ce lien expire {{count, number}} minutes après sa première ouverture.',
     untitled: 'Sans titre',
     tagHasNoNotes: 'Ce sujet ne contient aucune note.',
     publicReadOnlyFooter:

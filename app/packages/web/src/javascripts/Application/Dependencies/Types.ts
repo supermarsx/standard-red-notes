@@ -41,7 +41,6 @@ export const Web_TYPES = {
   SearchOptionsController: Symbol.for('SearchOptionsController'),
   SubscriptionController: Symbol.for('SubscriptionController'),
   SyncStatusController: Symbol.for('SyncStatusController'),
-  ToastService: Symbol.for('ToastService'),
   VaultSelectionMenuController: Symbol.for('VaultSelectionMenuController'),
 
   // Use cases

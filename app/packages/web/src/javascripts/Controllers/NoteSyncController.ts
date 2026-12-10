@@ -1,6 +1,5 @@
 import { isDestructiveNoteChange, MutationType, NoteMutator, noteRevisionText, SNNote } from '@standardnotes/models'
 import {
-  AlertService,
   ButtonType,
   ContentType,
   ItemManagerInterface,
@@ -13,7 +12,7 @@ import {
 import { NoteType } from '@standardnotes/features'
 import { Deferred, escapeHtmlString, persistedJsonValuesEqual } from '@standardnotes/utils'
 import { EditorSaveTimeoutDebounce } from '../Components/NoteView/Controller/EditorSaveTimeoutDebounce'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb, type WebAlertService } from '@standardnotes/ui-services'
 import { LargeNoteThreshold } from '@/Constants/Constants'
 import { NoteStatus } from '@/Components/NoteView/NoteStatusIndicator'
 import {
@@ -107,7 +106,7 @@ export class NoteSyncController {
     private mutator: MutatorClientInterface,
     private sessions: SessionsClientInterface,
     private sync: SyncServiceInterface,
-    private alerts: AlertService,
+    private alerts: Pick<WebAlertService, 'alert' | 'confirm'>,
     private _isNativeMobileWeb: IsNativeMobileWeb,
   ) {
     makeObservable(this, {
@@ -428,11 +427,12 @@ export class NoteSyncController {
     this.noteIsGone = true
 
     void this.alerts.alert(
-      i18n.t(translation.description, {
-        ns: 'editor',
-        title: escapeHtmlString(translation.noteTitle || i18n.t('settings:recentNotesUntitled')),
-      }),
-      i18n.t(translation.message, { ns: 'editor' }),
+      () =>
+        i18n.t(translation.description, {
+          ns: 'editor',
+          title: escapeHtmlString(translation.noteTitle || i18n.t('settings:recentNotesUntitled')),
+        }),
+      () => i18n.t(translation.message, { ns: 'editor' }),
     )
   }
 
@@ -584,9 +584,9 @@ export class NoteSyncController {
             from,
             to,
             approved: this.alerts.confirm(
-              i18n.t('editor:noteSaveClearQuestion'),
-              i18n.t('editor:noteSaveClearTitle'),
-              i18n.t('editor:noteSaveClearAccept'),
+              () => i18n.t('editor:noteSaveClearQuestion'),
+              () => i18n.t('editor:noteSaveClearTitle'),
+              () => i18n.t('editor:noteSaveClearAccept'),
               ButtonType.Danger,
               i18n.t('editor:noteSaveClearCancel'),
             ),

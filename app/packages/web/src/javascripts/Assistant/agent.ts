@@ -2,8 +2,11 @@ import {
   isAssistantActionNotAllowedError,
   USER_DECLINED_TOOL_MESSAGE,
   USER_DISMISSED_QUESTION_MESSAGE,
+  MODE_TOOL_DENIAL,
 } from './AssistantActionNotAllowedError'
 import { getAssistantCopy } from './assistantCopy'
+import { getWebToolFailureDescription } from './webTools'
+import type { AssistantChatErrorKey } from './assistantChatFailureCopy'
 import { DEFAULT_SAMPLING_SETTINGS, getMaxRunTimeMs } from './samplingSettings'
 import {
   AssistantToolCall,
@@ -34,7 +37,7 @@ export interface AgentOptions {
   control?: AgentControl
   onTextDelta?: (chunk: string) => void
   onToolCall?: (call: AssistantToolCall) => void
-  onToolResult?: (callId: string, result: string, outcome: ToolExecutionOutcome) => void
+  onToolResult?: (callId: string, result: string, outcome: ToolExecutionOutcome, describeFailure?: () => string) => void
   onAssistantMessage?: (text: string) => void
   onSteer?: (text: string) => void
 }
@@ -43,6 +46,8 @@ export interface AgentResult {
   finalText: string
   steps: number
   errorCode?: 'ACTION_NOT_ALLOWED'
+  errorKey?: AssistantChatErrorKey
+  describeError?: () => string | undefined
   stopReason: 'end_turn' | 'max_tokens' | 'max_steps' | 'time_limit' | 'error' | 'aborted'
 }
 
@@ -77,9 +82,14 @@ function isFailedToolResult(result: unknown): boolean {
  * Model-facing refusal results that have a user-facing equivalent. The tool
  * result stays in English for the model; the run's final notice is localized.
  */
-const DENIED_RESULT_COPY: Record<string, 'assistantActionDeclined' | 'assistantQuestionDismissed'> = {
+const DENIED_RESULT_COPY: Record<
+  string,
+  'assistantActionDeclined' | 'assistantQuestionDismissed' | 'assistantDenyModeTool'
+> = {
   [USER_DECLINED_TOOL_MESSAGE]: 'assistantActionDeclined',
   [USER_DISMISSED_QUESTION_MESSAGE]: 'assistantQuestionDismissed',
+  [MODE_TOOL_DENIAL.chat]: 'assistantDenyModeTool',
+  [MODE_TOOL_DENIAL.plan]: 'assistantDenyModeTool',
 }
 
 function actionNotAllowedMessage(detail: unknown): string {
@@ -87,11 +97,16 @@ function actionNotAllowedMessage(detail: unknown): string {
   // A sub-agent's refusal arrives already prefixed, in English or in the
   // language active when it was produced; never prefix it twice.
   const localizedPrefix = getAssistantCopy('assistantActionNotAllowedReason', { reason: '' })
-  if (reason.startsWith('Action not allowed: ') || (localizedPrefix.trim() && reason.startsWith(localizedPrefix))) {
+  const stopped = getAssistantCopy('assistantActionNotAllowedStopped')
+  if (
+    reason === stopped ||
+    reason.startsWith('Action not allowed: ') ||
+    (localizedPrefix.trim() && reason.startsWith(localizedPrefix))
+  ) {
     return reason
   }
   if (!reason) {
-    return getAssistantCopy('assistantActionNotAllowedStopped')
+    return stopped
   }
   const knownKey = Object.hasOwn(DENIED_RESULT_COPY, reason) ? DENIED_RESULT_COPY[reason] : undefined
   return getAssistantCopy('assistantActionNotAllowedReason', {
@@ -326,7 +341,12 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           assistantText += event.delta
           const markup = toolMarkupPrefix(assistantText)
           if (markup === 'invalid') {
-            return { finalText: getAssistantCopy('assistantRunRawToolMarkup'), steps: step, stopReason: 'error' }
+            return {
+              finalText: getAssistantCopy('assistantRunRawToolMarkup'),
+              errorKey: 'assistantRunRawToolMarkup',
+              steps: step,
+              stopReason: 'error',
+            }
           }
           activeAssistantText = assistantText
           if (markup !== 'pending') {
@@ -339,7 +359,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           stopReason = event.stopReason
           providerReplay = event.providerReplay
         } else if (event.kind === 'error') {
-          return { finalText: event.message, steps: step, stopReason: 'error' }
+          return { finalText: event.message, describeError: event.describe, steps: step, stopReason: 'error' }
         }
       }
       if (deliveredTextLength < assistantText.length) {
@@ -349,6 +369,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
       if (!stopReason) {
         return {
           finalText: getAssistantCopy('assistantRunNoCompletionReason'),
+          errorKey: 'assistantRunNoCompletionReason',
           steps: step,
           stopReason: 'error',
         }
@@ -362,6 +383,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
         if (stopReason === 'tool_use') {
           return {
             finalText: getAssistantCopy('assistantRunToolUseWithoutCall'),
+            errorKey: 'assistantRunToolUseWithoutCall',
             steps: step,
             stopReason: 'error',
           }
@@ -369,6 +391,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
         if (stopReason === 'error') {
           return {
             finalText: assistantText || getAssistantCopy('assistantRunProviderError'),
+            errorKey: assistantText ? undefined : 'assistantRunProviderError',
             steps: step,
             stopReason: 'error',
           }
@@ -438,15 +461,20 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           const serialized = typeof result === 'string' ? result : JSON.stringify(result)
           history.push({ role: 'tool', content: serialized, toolCallId: toolCall.id, name: toolCall.name })
           const denied = isDeniedToolResult(result)
+          const describeFailure = getWebToolFailureDescription(result)
           opts.onToolResult?.(
             toolCall.id,
             serialized,
             denied ? 'denied' : isFailedToolResult(result) ? 'failed' : 'succeeded',
+            ...(describeFailure ? ([describeFailure] as const) : []),
           )
           if (denied) {
             checkBoundary()
+            const reason = (result as { message?: unknown }).message
+            const describeError = () => actionNotAllowedMessage(describeFailure?.() ?? reason)
             return {
-              finalText: actionNotAllowedMessage((result as { message?: unknown }).message),
+              finalText: describeError(),
+              describeError,
               errorCode: 'ACTION_NOT_ALLOWED',
               steps: step,
               stopReason: 'error',
@@ -465,9 +493,16 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
             throw RUN_CANCELLED
           }
           if (isAssistantActionNotAllowedError(error)) {
-            const message = actionNotAllowedMessage(error.message)
+            const describeError = () => actionNotAllowedMessage(error.describe?.() ?? error.message)
+            const message = describeError()
             opts.onToolResult?.(toolCall.id, message, 'denied')
-            return { finalText: message, errorCode: 'ACTION_NOT_ALLOWED', steps: step, stopReason: 'error' }
+            return {
+              finalText: message,
+              describeError,
+              errorCode: 'ACTION_NOT_ALLOWED',
+              steps: step,
+              stopReason: 'error',
+            }
           }
           const message = `error: ${error instanceof Error ? error.message : String(error)}`
           history.push({ role: 'tool', content: message, toolCallId: toolCall.id, name: toolCall.name })

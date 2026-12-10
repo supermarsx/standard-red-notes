@@ -258,3 +258,17 @@ test('plaintext backup paths sanitize hostile title/tag segments and reject mapp
   t.false(isSafeBackupDirectoryName('CON'))
   t.false(isSafeBackupDirectoryName('__proto__'))
 })
+
+test('plaintext backup paths use localized fallback names and preserve timestamps, IDs and usable names', (t) => {
+  const date = new Date(2026, 8, 24, 16, 5, 6)
+  const id = '12345678-1234-1234-1234-123456789abc'
+  const compactId = id.replace(/-/g, '')
+  const filename = createPlaintextBackupFileName('  ', id, 'Sem título', date)
+
+  t.is(filename, `Sem título - 2026-09-24T16_05_06-${compactId}.txt`)
+  t.is(createPlaintextBackupFileName('Untitled', id, 'Sem título', date), `Untitled-${compactId}.txt`)
+  t.is(createPlaintextBackupRelativePath(filename, '  ', 'Sem etiqueta'), path.join('Sem etiqueta', filename))
+  t.is(createPlaintextBackupRelativePath(filename, 'Custom tag', 'Sem etiqueta'), path.join('Custom tag', filename))
+  t.is(createPlaintextBackupRelativePath(filename, undefined, 'Sem etiqueta'), filename)
+  t.is(sanitizePlaintextBackupPathSegment('', 'a/b'), 'a_b')
+})

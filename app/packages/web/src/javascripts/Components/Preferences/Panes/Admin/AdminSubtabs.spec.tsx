@@ -14,12 +14,12 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { toastStore, ToastType } from '@standardnotes/toast'
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
 }))
 
 // Treat a response as an error only when it carries an explicit error field.
@@ -28,10 +28,6 @@ jest.mock('@standardnotes/toast', () => ({
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
-}))
-
-jest.mock('@standardnotes/ui-services', () => ({
-  confirmDialog: jest.fn().mockResolvedValue(true),
 }))
 
 jest.mock('@standardnotes/filepicker', () => ({
@@ -56,6 +52,8 @@ const makeApplication = () => ({
     adminGetPermissionCatalog: jest.fn().mockResolvedValue({ data: { permissions: [] } }),
     adminGetAvailableRoles: jest.fn().mockResolvedValue({ data: { roleNames: [] } }),
     adminListGroups: jest.fn().mockResolvedValue({ data: { groups: [] } }),
+    adminCreateGroup: jest.fn().mockResolvedValue({ data: { group: { uuid: 'readers' } } }),
+    adminDeleteGroup: jest.fn().mockResolvedValue({ data: {} }),
     adminGetRoleHolders: jest.fn().mockResolvedValue({ data: { directUserCount: 0, groups: [] } }),
     // Logs container
     adminGetLogs: jest.fn().mockResolvedValue({ data: { logs: [] } }),
@@ -113,6 +111,7 @@ let root: Root
 
 beforeAll(async () => {
   await initializeI18n().changeLanguage('en')
+  localizeAlertActions()
 })
 
 beforeEach(() => {
@@ -126,6 +125,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
 })
 
 const flush = async () => {
@@ -183,7 +183,32 @@ describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
     expect(container.textContent).toContain('Create group')
   })
 
-  it('updates role labels, field names and a delete confirmation after a live language switch', async () => {
+  it('relabels the group creation result without sending another request', async () => {
+    const application = makeApplication()
+    await render(createElement(AdminGroupsTab, { application: asApp(application), noteIfForbidden: jest.fn() }))
+    await clickTab('Groups')
+
+    const input = container.querySelector<HTMLInputElement>('input[placeholder="Group name"]')!
+    const create = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Create group')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'Readers')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => create.click())
+    const [notice] = toastStore.get()
+    expect(notice).toMatchObject({ type: ToastType.Success, message: 'Group created.' })
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(toastStore.get()).toEqual([expect.objectContaining({ id: notice.id, message: 'Groupe créé.' })])
+      expect(application.legacyApi.adminCreateGroup).toHaveBeenCalledTimes(1)
+      expect(application.legacyApi.adminCreateGroup).toHaveBeenCalledWith('Readers', null, [])
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('updates role labels, field names and an open delete confirmation during language switches', async () => {
     const application = makeApplication()
     application.legacyApi.adminListRolesWithPermissions.mockResolvedValue({
       data: {
@@ -208,10 +233,11 @@ describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
         permissions: ['server:content-limit'],
       },
     })
+    const groupName = 'Ops <Team> & Support'
     application.legacyApi.adminListGroups.mockResolvedValue({
       data: {
         groups: [
-          { uuid: 'group', name: 'Ops Team', description: 'Operator-authored details', roleNames: ['ADMIN_USER'] },
+          { uuid: 'group', name: groupName, description: 'Operator-authored details', roleNames: ['ADMIN_USER'] },
         ],
       },
     })
@@ -234,19 +260,25 @@ describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
       expect(container.textContent).toContain('Operator-authored details')
       const name = container.querySelector<HTMLInputElement>('input[placeholder="Nome do grupo"]')
       expect(name?.labels?.[0]?.textContent).toBe('Nome do grupo')
-      jest.mocked(confirmDialog).mockResolvedValueOnce(false)
       const deleteButton = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Eliminar')
       expect(deleteButton).toBeDefined()
       await act(async () => deleteButton?.click())
-      expect(confirmDialog).toHaveBeenLastCalledWith({
-        title: 'Eliminar grupo',
-        text: 'Eliminar «Ops Team»? Os membros perderão as funções que este grupo lhes atribuiu.',
-        confirmButtonText: 'Eliminar grupo',
-        cancelButtonText: 'Cancelar',
-        confirmButtonStyle: 'danger',
-      })
-      expect(container.textContent).toContain('Ops Team')
+      const dialog = document.querySelector('.sk-modal')!
+      const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+      const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+      expect(dialog.textContent).toContain(`Eliminar «${groupName}»? Os membros perderão as funções`)
+      expect(confirm.textContent?.trim()).toBe('Eliminar grupo')
+      await act(() => changeLanguage('en-US'))
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog.textContent).toContain(groupName)
+      expect(confirm.textContent?.trim()).toBe('Delete group')
+      expect(cancel.textContent?.trim()).toBe('Cancel')
+      expect(confirm.classList.contains('bg-danger')).toBe(true)
+      await act(() => cancel.click())
+      expect(application.legacyApi.adminDeleteGroup).not.toHaveBeenCalled()
+      expect(container.textContent).toContain(groupName)
     } finally {
+      await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
       await act(() => changeLanguage('en-US'))
     }
   })

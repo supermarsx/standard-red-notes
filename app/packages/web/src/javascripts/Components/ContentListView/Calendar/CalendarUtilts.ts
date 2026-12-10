@@ -26,11 +26,6 @@ export function isLeapYear(year: number) {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
 }
 
-export function getStartDayOfMonth(date: Date) {
-  const startDate = new Date(date.getFullYear(), date.getMonth(), 1).getDay()
-  return startDate === 0 ? 7 : startDate
-}
-
 /**
  * Modifies months array in-place.
  */

@@ -3,7 +3,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { SNNote } from '@standardnotes/snjs'
-import { addToast } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { canForkNote, forkNote, resolveForkSourceNote } from '@/Components/SuperEditor/Review/noteFork'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import NoteForkMenu from './NoteForkMenu'
@@ -31,7 +31,7 @@ jest.mock('@/Components/Popover/Popover', () => ({
   __esModule: true,
   default: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? children : null),
 }))
-jest.mock('@standardnotes/toast', () => ({ ToastType: { Error: 'error' }, addToast: jest.fn() }))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 const note = { uuid: 'first', title: 'Release notes', trashed: false } as SNNote
 const fork = { uuid: 'fork', title: 'Release notes (fork)', trashed: false } as SNNote
@@ -65,6 +65,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(() => root.unmount())
   container.remove()
+  toastStore.set([])
 })
 
 it('opens a dedicated keyboard-accessible submenu and creates a fork', async () => {
@@ -95,7 +96,9 @@ it('offers the source on a readable fork and checks access again when opened', a
   expect(findMenuItem('Fork note')).toBeUndefined()
   jest.mocked(resolveForkSourceNote).mockReturnValue(undefined)
   await clickMenuItem('Open source note')
-  expect(addToast).toHaveBeenCalledTimes(1)
+  expect(toastStore.get()).toEqual([
+    expect.objectContaining({ type: ToastType.Error, message: 'Could not create or open the note fork.' }),
+  ])
   expect(mockSelectItem).not.toHaveBeenCalled()
   expect(closeMenu).not.toHaveBeenCalled()
 })

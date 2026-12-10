@@ -54,7 +54,8 @@ describe('CreateTrustedDevice', () => {
 
   it('should persist a device with an expiry of now + trust duration', async () => {
     const before = Date.now()
-    const result = await createUseCase().execute(validDto)
+    const deviceDetails = { client: 'Chrome', os: 'macOS' }
+    const result = await createUseCase().execute({ ...validDto, deviceDetails })
     const after = Date.now()
 
     expect(result.isFailed()).toBe(false)
@@ -65,6 +66,7 @@ describe('CreateTrustedDevice', () => {
 
     expect(created.uuid).toEqual(saved.id.toString())
     expect(saved.props.userUuid).toEqual(userUuid)
+    expect(saved.props.deviceDetails).toEqual(deviceDetails)
     expect(saved.props.lastUsedAt).toBeNull()
     expect(saved.props.expiresAt.getTime()).toBeGreaterThanOrEqual(before + trustDurationDays * 86_400_000)
     expect(saved.props.expiresAt.getTime()).toBeLessThanOrEqual(after + trustDurationDays * 86_400_000)

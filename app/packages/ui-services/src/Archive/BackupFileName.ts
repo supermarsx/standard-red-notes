@@ -2,15 +2,21 @@ import { createZippableFileName } from '@standardnotes/utils'
 
 const MaxTitleLength = 100
 
+export type BackupEntryNames = {
+  importFileTitle: string
+  untitledNoteTitle: string
+  unknownDate: string
+}
+
 /**
  * Formats a Date as `YYYY-MM-DDTHH.mm.ss` (the format requested in the upstream
  * forum issue). We use `.` instead of `:` because `:` is illegal in Windows file
  * names, and we format manually (with zero-padding) so the result is deterministic
  * and locale-independent — the same item always yields the same backup file name.
  */
-export function formatBackupTimestamp(date: Date): string {
+export function formatBackupTimestamp(date: Date, unknownDate = 'unknown-date'): string {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
-    return 'unknown-date'
+    return cleanBackupTitle(unknownDate) || 'unknown-date'
   }
 
   const pad = (value: number, length = 2): string => String(value).padStart(length, '0')
@@ -33,21 +39,25 @@ export function formatBackupTimestamp(date: Date): string {
  * - removes trailing dots/spaces (illegal/awkward on Windows)
  * - falls back to "Untitled" when nothing usable remains
  */
-export function sanitizeBackupTitle(title: string): string {
-  const cleaned = (title ?? '')
-    // collapse all whitespace (incl. tabs/newlines) to a single space FIRST, so the
-    // control-char strip below doesn't silently glue words together.
-    .replace(/\s+/g, ' ')
-    // strip remaining ASCII control characters (0x00-0x1F). The RegExp is built from
-    // char codes so no raw control bytes are embedded in this source file.
-    .replace(new RegExp(`[${String.fromCharCode(0)}-${String.fromCharCode(31)}]`, 'g'), '')
-    .replace(/[\\/:*?"<>|]/g, '_')
-    .trim()
-    // strip trailing dots/spaces (Windows trims/forbids them on real files)
-    .replace(/[. ]+$/, '')
-    .trim()
+function cleanBackupTitle(title: string): string {
+  return (
+    (title ?? '')
+      // collapse all whitespace (incl. tabs/newlines) to a single space FIRST, so the
+      // control-char strip below doesn't silently glue words together.
+      .replace(/\s+/g, ' ')
+      // strip remaining ASCII control characters (0x00-0x1F). The RegExp is built from
+      // char codes so no raw control bytes are embedded in this source file.
+      .replace(new RegExp(`[${String.fromCharCode(0)}-${String.fromCharCode(31)}]`, 'g'), '')
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .trim()
+      // strip trailing dots/spaces (Windows trims/forbids them on real files)
+      .replace(/[. ]+$/, '')
+      .trim()
+  )
+}
 
-  return cleaned.length > 0 ? cleaned : 'Untitled'
+export function sanitizeBackupTitle(title: string, untitled = 'Untitled'): string {
+  return cleanBackupTitle(title) || cleanBackupTitle(untitled) || 'Untitled'
 }
 
 /**
@@ -63,9 +73,14 @@ export function sanitizeBackupTitle(title: string): string {
  * @param timestamp the item's own `created_at`/`updated_at` Date (NOT Date.now())
  * @param extension the file extension to keep (e.g. 'txt', 'json', 'md')
  */
-export function createBackupFileName(title: string, timestamp: Date, extension: string): string {
-  const baseName = sanitizeBackupTitle(title)
-  const suffix = ` - ${formatBackupTimestamp(timestamp)}`
+export function createBackupFileName(
+  title: string,
+  timestamp: Date,
+  extension: string,
+  names?: Pick<BackupEntryNames, 'untitledNoteTitle' | 'unknownDate'>,
+): string {
+  const baseName = sanitizeBackupTitle(title, names?.untitledNoteTitle)
+  const suffix = ` - ${formatBackupTimestamp(timestamp, names?.unknownDate)}`
 
   // createZippableFileName additionally truncates the base to a sane length and
   // appends the suffix + extension. The base is already sanitized above; the

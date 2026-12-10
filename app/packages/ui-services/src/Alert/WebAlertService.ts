@@ -1,7 +1,5 @@
 import { AlertService, ButtonType } from '@standardnotes/services'
-import { sanitizeHtmlString } from '@standardnotes/utils'
-import { SKAlert } from '@standardnotes/styles'
-import { alertDialog, confirmDialog } from './Functions'
+import { alertDialog, blockingDialog, confirmDialog, type DialogText } from './Functions'
 
 export class WebAlertService extends AlertService {
   override confirmV2(dto: {
@@ -28,16 +26,16 @@ export class WebAlertService extends AlertService {
     return alertDialog({ text: dto.text, title: dto.title, closeButtonText: dto.closeButtonText })
   }
 
-  alert(text: string, title?: string, closeButtonText?: string) {
+  alert(text: DialogText, title?: DialogText, closeButtonText?: DialogText) {
     return alertDialog({ text, title, closeButtonText })
   }
 
   confirm(
-    text: string,
-    title?: string,
-    confirmButtonText?: string,
+    text: DialogText,
+    title?: DialogText,
+    confirmButtonText?: DialogText,
     confirmButtonType?: ButtonType,
-    cancelButtonText?: string,
+    cancelButtonText?: DialogText,
   ): Promise<boolean> {
     return confirmDialog({
       text,
@@ -48,15 +46,7 @@ export class WebAlertService extends AlertService {
     })
   }
 
-  blockingDialog(text: string, title?: string) {
-    const alert = new SKAlert({
-      title: title && sanitizeHtmlString(title),
-      text: sanitizeHtmlString(text),
-      buttons: [],
-    })
-    alert.present()
-    return () => {
-      alert.dismiss()
-    }
+  blockingDialog(text: DialogText, title?: DialogText) {
+    return blockingDialog({ text, title })
   }
 }

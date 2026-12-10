@@ -1,9 +1,11 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { caldavWriteErrorKey } from './caldavErrors'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse, PrefKey, SNNote } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 
 import { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
@@ -162,11 +164,13 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
   const reportWriteError = useCallback(
     (data: { error?: { tag?: string; message?: string } } | undefined, fallbackKey: string, summary?: string) => {
       const key = caldavWriteErrorKey(data, fallbackKey)
-      const message = i18n.t(`settings:${key}`, { summary })
       const detail = key === fallbackKey && data?.error?.message
-      addToast(detail ? { type: ToastType.Error, title: message, message: detail } : { type: ToastType.Error, message })
+      addLocalizedToast({ type: ToastType.Error }, () => {
+        const message = appI18n.t(`settings:${key}`, { summary })
+        return detail ? { title: message, message: detail } : { message }
+      })
     },
-    [i18n],
+    [],
   )
 
   const saveProjection = useCallback(
@@ -186,13 +190,15 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
         setProjection({ ...DEFAULT_PROJECTION, ...(stored ?? {}) })
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavDatesProjectionError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t('settings:caldavDatesProjectionError'),
+        }))
         await loadProjection()
       } finally {
         setSaving(false)
       }
     },
-    [application, i18n, loadProjection, reportWriteError],
+    [application, loadProjection, reportWriteError],
   )
 
   const savePublication = useCallback(
@@ -203,18 +209,21 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
         await application.setPreference(PUBLICATION_PREF, { version: 1, ...normalized } as never)
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavDatesScopeError') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:caldavDatesScopeError') }))
       }
     },
-    [application, i18n],
+    [application],
   )
 
   const handleSync = useCallback(async () => {
     setPublishing(true)
     try {
+      const publishT = i18n.getFixedT(i18n.resolvedLanguage ?? i18n.language, 'settings')
       const groups = collectAllTodos(notes as SNNote[])
-      const rows = todoRowsFromGroups(groups, tagsForNote)
-      const publications = todoCalendarPublications(rows, publication)
+      const rows = todoRowsFromGroups(groups, tagsForNote, publishT('sharing:untitled'))
+      const publications = todoCalendarPublications(rows, publication, (title) =>
+        publishT('caldavDatesTaskDescription', { title }),
+      )
 
       const existing = await application.legacyApi.listCaldavTodos()
       const publishedUids = isErrorResponse(existing)
@@ -246,13 +255,12 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
       }
 
       onPublished()
-      addToast({
-        type: ToastType.Success,
-        message: i18n.t('settings:caldavDatesPublished', { published, removed }),
-      })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: appI18n.t('settings:caldavDatesPublished', { published, removed }),
+      }))
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavDatesPublishError') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:caldavDatesPublishError') }))
     } finally {
       setPublishing(false)
     }
@@ -274,14 +282,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
       <HorizontalSeparator classes="my-4" />
       <PreferencesSegment>
         <Subtitle>{t('caldavDatesTitle')}</Subtitle>
-        <Text className="mb-2">
-          <Trans
-            ns="settings"
-            i18nKey="caldavDatesIntro"
-            values={{ calendar: 'Task Due Dates' }}
-            components={{ calendar: <em /> }}
-          />
-        </Text>
+        <Text className="mb-2">{t('caldavDatesIntro')}</Text>
         {loadError && (
           <div className="border-warning bg-warning-faded mt-2 rounded border border-solid p-3">
             <Text>{t('caldavDatesLoadError')}</Text>

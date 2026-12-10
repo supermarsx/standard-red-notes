@@ -12,6 +12,7 @@ import {
   validateEmailQueueProducerLimits,
 } from '@standardnotes/domain-core'
 
+import { reminderSubject } from '../ReminderDelivery/ReminderCopy'
 import {
   DeliveryResult,
   ReminderDeliveryCancellationResult,
@@ -414,7 +415,7 @@ export class QueuedReminderEmailProvider implements ReminderDeliveryProvider {
         return { ok: false, notConfigured: true, reason: 'Email delivery has no ready relay worker.' }
       }
       await this.producer.enqueue(
-        { to: destination, subject: 'Reminder', text: message },
+        { to: destination, subject: reminderSubject(context.locale), text: message },
         'published-reminder',
         context.deliveryId,
       )

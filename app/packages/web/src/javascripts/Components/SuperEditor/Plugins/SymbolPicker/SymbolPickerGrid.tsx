@@ -8,7 +8,7 @@
  * ALREADY-filtered `categories`; this component only renders and reports intent.
  */
 import { ChangeEvent } from 'react'
-import type { SymbolCategory } from './symbolCatalog'
+import type { SymbolCategory, SymbolEntry } from './symbolCatalog'
 
 export type SymbolPickerLabels = {
   /** aria-label / placeholder for the search box. */
@@ -19,6 +19,8 @@ export type SymbolPickerLabels = {
   noResults: string
   /** The caption for a category, given its catalog name; the name itself when absent. */
   category?: (name: string) => string
+  symbolName?: (symbol: SymbolEntry) => string | undefined
+  recentSymbolName?: (char: string) => string | undefined
 }
 
 export type SymbolPickerGridProps = {
@@ -85,7 +87,12 @@ export default function SymbolPickerGrid({
             <CategoryCaption>{labels.recents}</CategoryCaption>
             <div className="flex flex-wrap gap-1">
               {recents.map((char) => (
-                <SymbolButton key={`recent-${char}`} char={char} name={char} onInsert={onInsert} />
+                <SymbolButton
+                  key={`recent-${char}`}
+                  char={char}
+                  name={labels.recentSymbolName?.(char) ?? char}
+                  onInsert={onInsert}
+                />
               ))}
             </div>
           </div>
@@ -100,7 +107,7 @@ export default function SymbolPickerGrid({
                   <SymbolButton
                     key={`${category.name}-${symbol.char}`}
                     char={symbol.char}
-                    name={symbol.name}
+                    name={labels.symbolName?.(symbol) ?? symbol.name}
                     onInsert={onInsert}
                   />
                 ))}

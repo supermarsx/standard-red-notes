@@ -1,7 +1,8 @@
 import { Component, ErrorInfo, ReactNode } from 'react'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import Button from '@/Components/Button/Button'
 import { isDev } from '@/Utils'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { isChunkLoadFailure, reportIfStaleBuild } from '@/Utils/StaleBuildNotice'
 import { isCachedLazyRejection } from './isCachedLazyRejection'
 import { reloadPage } from './reloadPage'
@@ -109,7 +110,8 @@ export class ComponentErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     const label = this.props.regionName ?? this.props.label
-    const context = englishRecoveryRegion(this.props.region, label)
+    const { region } = this.props
+    const context = englishRecoveryRegion(region, label)
 
     // Keep the component stack around so the fallback can display it; React only
     // provides it here (not in getDerivedStateFromError).
@@ -124,10 +126,9 @@ export class ComponentErrorBoundary extends Component<Props, State> {
       if (reportIfStaleBuild(error)) {
         return
       }
-      addToast({
-        type: ToastType.Error,
-        message: translateRecovery('recoveryToast', recoveryRegion(this.props.region, label)),
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: translateRecovery('recoveryToast', recoveryRegion(region, label)),
+      }))
     }
   }
 

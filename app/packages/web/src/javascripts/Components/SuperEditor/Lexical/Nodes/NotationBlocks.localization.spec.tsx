@@ -17,12 +17,6 @@ jest.mock('abcjs', () => ({
   },
 }))
 
-jest.mock('wavedrom', () => ({
-  renderWaveForm: (index: number, _source: object, prefix: string) => {
-    document.getElementById(prefix + index)?.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
-  },
-}))
-
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLDivElement
@@ -115,6 +109,7 @@ it('retains the rendered timing diagram and left-to-right source in a right-to-l
   const timing = container.querySelector('[data-timing-block]')!
   const svg = timing.querySelector('svg')
   expect(svg).not.toBeNull()
+  expect(svg?.textContent).toContain('clk')
   await act(async () => timing.querySelector('button')!.click())
   const draft = timing.querySelector('textarea')!
 

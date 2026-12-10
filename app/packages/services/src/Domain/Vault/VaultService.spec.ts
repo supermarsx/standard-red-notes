@@ -116,6 +116,7 @@ describe('VaultService', () => {
 
     alerts = {} as jest.Mocked<AlertService>
     alerts.alertV2 = jest.fn().mockResolvedValue({})
+    alerts.notifyVaultMoveFailure = jest.fn(AlertService.prototype.notifyVaultMoveFailure)
 
     eventBus = {} as jest.Mocked<InternalEventBusInterface>
 
@@ -289,6 +290,10 @@ describe('VaultService', () => {
 
         const result2 = await service.moveItemToVault(vault, file)
         expect(result2.isFailed()).toBe(true)
+        expect(alerts.notifyVaultMoveFailure).toHaveBeenNthCalledWith(1, 'linkedItems')
+        expect(alerts.notifyVaultMoveFailure).toHaveBeenNthCalledWith(2, 'linkedItems')
+        expect(alerts.alertV2).toHaveBeenCalledWith({ title: 'Cannot move item to vault', text: result.getError() })
+        expect(_moveItemsToVault.execute).not.toHaveBeenCalled()
       })
     })
 
@@ -307,6 +312,9 @@ describe('VaultService', () => {
 
         const result = await service.moveItemToVault(vault, parentTag)
         expect(result.isFailed()).toBe(true)
+        expect(alerts.notifyVaultMoveFailure).toHaveBeenCalledWith('subtags')
+        expect(alerts.alertV2).toHaveBeenCalledWith({ title: 'Cannot move item to vault', text: result.getError() })
+        expect(_moveItemsToVault.execute).not.toHaveBeenCalled()
       })
 
       it('should move parent tag and all deeply nested subtags into vault', async () => {

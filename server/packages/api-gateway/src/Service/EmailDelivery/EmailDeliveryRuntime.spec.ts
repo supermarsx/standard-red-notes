@@ -355,14 +355,14 @@ describe('QueuedReminderEmailProvider', () => {
       notConfigured: true,
     })
     await expect(
-      provider.send('person@example.com', 'Second', { deliveryId: 'published-reminder-stable' }),
+      provider.send('person@example.com', 'Second', { deliveryId: 'published-reminder-stable', locale: 'pt-PT' }),
     ).resolves.toEqual({
       ok: false,
       pending: true,
       reason: 'The reminder is awaiting provider acceptance.',
     })
     expect(enqueue).toHaveBeenCalledWith(
-      { to: 'person@example.com', subject: 'Reminder', text: 'Second' },
+      { to: 'person@example.com', subject: 'Lembrete', text: 'Second' },
       'published-reminder',
       'published-reminder-stable',
     )

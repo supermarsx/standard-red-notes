@@ -133,4 +133,14 @@ describe('describeContactInviteFailures', () => {
 
     expect(message).toContain('1 of 3 invites could not be sent:')
   })
+
+  it('escapes the contact name and uses localized copy for unrecognized failures', () => {
+    const message = describeContactInviteFailures({
+      sentContactUuids: [],
+      failures: [{ contactName: 'Alice <draft>', message: 'Unexpected reply for internal-id' }],
+    })
+
+    expect(message).toContain('Alice &lt;draft&gt;: An unexpected error occurred.')
+    expect(message).not.toContain('internal-id')
+  })
 })

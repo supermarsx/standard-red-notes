@@ -1,8 +1,8 @@
 import { ReactNativeToWebEvent } from '@standardnotes/snjs'
-import { RefObject } from 'react'
+import type { RefObject } from 'react'
 import { AppState, Linking, NativeEventSubscription, NativeModules, Platform } from 'react-native'
 import { readFile } from 'react-native-fs'
-import WebView from 'react-native-webview'
+import type WebView from 'react-native-webview'
 const { ReceiveSharingIntent } = NativeModules
 
 type ReceivedItem = {
@@ -143,10 +143,13 @@ export class ReceivedSharedItemsHandler {
   }
 
   sendFileToWebView = async (item: ReceivedAndroidFile | ReceivedIosFile) => {
-    const path = isReceivedAndroidFile(item) ? item.contentUri : item.path
-    const data = await readFile(decodeURIComponent(path), 'base64')
+    const isAndroidFile = isReceivedAndroidFile(item)
+    const path = isAndroidFile ? item.contentUri : item.path
+    const decodedPath = decodeURIComponent(path)
+    const data = await readFile(decodedPath, 'base64')
     const file = {
-      name: item.fileName || item.path,
+      name: item.fileName?.trim() ? item.fileName : isAndroidFile ? undefined : decodedPath.split('/').pop(),
+      extension: item.extension,
       data,
       mimeType: item.mimeType,
     }

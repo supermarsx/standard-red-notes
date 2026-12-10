@@ -2,7 +2,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ServerManagedAssistantConfiguration } from './ServerManagedAssistantConfiguration'
-import { ServerManagedAssistantConfig } from './useServerManagedAssistantConfig'
+import type { ServerManagedAssistantConfig, ServerManagedAssistantConfigError } from './useServerManagedAssistantConfig'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -37,7 +37,10 @@ describe('ServerManagedAssistantConfiguration', () => {
     container.remove()
   })
 
-  const render = async (config: ServerManagedAssistantConfig | null, loadError: string | null = null) => {
+  const render = async (
+    config: ServerManagedAssistantConfig | null,
+    loadError: ServerManagedAssistantConfigError | null = null,
+  ) => {
     await act(async () => {
       root.render(createElement(ServerManagedAssistantConfiguration, { config, loadError }))
     })
@@ -66,10 +69,23 @@ describe('ServerManagedAssistantConfiguration', () => {
     expect(container.textContent).toContain('Preferences → Admin → AI')
   })
 
-  it('shows an actionable authenticated-config load error', async () => {
-    await render(null, 'Assistant server proxy returned HTTP 401.')
+  it('relabels an already visible authenticated-config error and preserves the HTTP status', async () => {
+    await render(null, { status: 401 })
 
     expect(container.textContent).toContain('Could not load your server-assigned assistant')
     expect(container.textContent).toContain('Sign in again')
+    expect(container.textContent).toContain('Assistant server proxy returned HTTP 401.')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Não foi possível carregar o assistente atribuído pelo servidor.')
+    expect(container.textContent).toContain('HTTP 401')
+    expect(container.textContent).not.toContain('Assistant server proxy returned')
+  })
+
+  it('shows a localized failure for a request without an HTTP response', async () => {
+    await act(() => changeLanguage('pt-PT'))
+    await render(null, {})
+    expect(container.textContent).toContain('Não foi possível carregar o assistente atribuído pelo servidor.')
+    expect(container.textContent).not.toContain('HTTP')
   })
 })

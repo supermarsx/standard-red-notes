@@ -2,6 +2,7 @@ import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import type { WebApplication } from '@/Application/WebApplication'
 import { isErrorResponse, type AdminUserMfaStatus } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
@@ -75,9 +76,9 @@ const AdminUserMfa = ({
     const isCurrent = () => request.active && generation.current === request
     try {
       const confirmed = await confirmDialog({
-        title: t('adminFactorReset'),
-        text: t('adminFactorResetConfirm', { email }),
-        confirmButtonText: t('adminFactorResetAndSignOut'),
+        title: () => i18n.t('settings:adminFactorReset'),
+        text: () => i18n.t('settings:adminFactorResetConfirm', { email: escapeHtmlString(email) }),
+        confirmButtonText: () => i18n.t('settings:adminFactorResetAndSignOut'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed || !isCurrent()) {

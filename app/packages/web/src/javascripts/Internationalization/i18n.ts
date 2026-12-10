@@ -2,70 +2,21 @@ import i18n, { type i18n as I18nInstance } from 'i18next'
 import { configureAlertActionLabels } from '@standardnotes/ui-services'
 import { initReactI18next } from 'react-i18next'
 import { buildI18nResources, DEFAULT_NAMESPACE, NAMESPACES } from './Resources'
-import {
-  DEFAULT_LOCALE,
-  detectInterfaceLanguage,
-  getLocaleDescriptor,
-  normalizeInterfaceLanguageChoice,
-  SUPPORTED_LOCALE_CODES,
-} from './Locales'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALE_CODES } from './Locales'
 import { loadLocaleTranslations } from './loadLocaleTranslations'
+import { applyDocumentLanguage, resolveStartupInterfaceLanguage } from './deviceLanguage'
 
-/**
- * Explicit device language for guests and clients upgrading from the previous
- * language picker. Automatic detection never writes to this key.
- */
-export const LANGUAGE_STORAGE_KEY = 'sn-language'
+export {
+  LANGUAGE_STORAGE_KEY,
+  applyDocumentLanguage,
+  browserLanguages,
+  readDeviceLanguageChoice,
+  resolveInterfaceLanguage,
+  setDeviceLanguageChoice,
+} from './deviceLanguage'
 
-let initialized = false
+let initialInterfaceLanguage: Promise<void> | undefined
 let latestLanguageRequest = 0
-
-export function readDeviceLanguageChoice(): string {
-  try {
-    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
-    return normalizeInterfaceLanguageChoice(stored ?? undefined) ?? 'auto'
-  } catch {
-    return 'auto'
-  }
-}
-
-export function setDeviceLanguageChoice(value: string): void {
-  try {
-    if (value === 'auto') {
-      window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
-    } else {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, value)
-    }
-  } catch {
-    // Device storage can be unavailable in private browsing.
-  }
-}
-
-export function resolveInterfaceLanguage(choice: string, languages: readonly string[]): string {
-  const explicit = normalizeInterfaceLanguageChoice(choice)
-  return explicit && explicit !== 'auto' ? explicit : detectInterfaceLanguage(languages)
-}
-
-export function browserLanguages(): readonly string[] {
-  if (typeof navigator === 'undefined') {
-    return []
-  }
-  return navigator.languages?.length ? navigator.languages : [navigator.language]
-}
-
-/**
- * Reflects the active language onto the document: sets <html lang> and, for
- * RTL languages (e.g. Arabic), <html dir="rtl">. This is the document-level
- * RTL handling for `ar`.
- */
-export const applyDocumentLanguage = (language: string): void => {
-  if (typeof document === 'undefined') {
-    return
-  }
-  const descriptor = getLocaleDescriptor(language)
-  document.documentElement.lang = descriptor.code
-  document.documentElement.dir = descriptor.dir
-}
 
 /**
  * Initializes i18next exactly once at app bootstrap.
@@ -74,13 +25,12 @@ export const applyDocumentLanguage = (language: string): void => {
  *  - Interpolation, pluralization and namespaces are all enabled by i18next.
  */
 export const initializeI18n = (): I18nInstance => {
-  if (initialized) {
+  if (initialInterfaceLanguage) {
     return i18n
   }
-  initialized = true
-  const initialLanguage = resolveInterfaceLanguage(readDeviceLanguageChoice(), browserLanguages())
+  const initialLanguage = resolveStartupInterfaceLanguage()
 
-  i18n
+  initialInterfaceLanguage = i18n
     .use(initReactI18next)
     .init({
       resources: buildI18nResources(),
@@ -98,7 +48,7 @@ export const initializeI18n = (): I18nInstance => {
     })
     .then(() => {
       if (latestLanguageRequest === 0) {
-        void changeLanguage(initialLanguage)
+        return changeLanguage(initialLanguage)
       }
     })
     .catch((error) => {
@@ -113,6 +63,13 @@ export const initializeI18n = (): I18nInstance => {
   })
 
   return i18n
+}
+
+export function waitForInitialInterfaceLanguage(): Promise<void> {
+  if (!initialInterfaceLanguage) {
+    initializeI18n()
+  }
+  return initialInterfaceLanguage!
 }
 
 /** Switches the active language and updates the document. */
@@ -137,9 +94,16 @@ export const changeLanguage = async (requestedLanguage: string): Promise<void> =
 export default i18n
 
 export function localizeAlertActions(): void {
-  configureAlertActionLabels(() => ({
-    confirm: i18n.t('common:confirm'),
-    cancel: i18n.t('common:cancel'),
-    acknowledge: i18n.t('dialogs:acknowledge'),
-  }))
+  configureAlertActionLabels(
+    () => ({
+      confirm: i18n.t('common:confirm'),
+      cancel: i18n.t('common:cancel'),
+      acknowledge: i18n.t('dialogs:acknowledge'),
+      close: i18n.t('common:close'),
+    }),
+    (refresh) => {
+      i18n.on('languageChanged', refresh)
+      return () => i18n.off('languageChanged', refresh)
+    },
+  )
 }

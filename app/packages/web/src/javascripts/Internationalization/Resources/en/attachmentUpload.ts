@@ -16,6 +16,13 @@ const attachmentUpload = {
   attachmentUploadUploaded: 'Uploaded “{{name}}”',
   attachmentUploadLocalFailed: 'Could not save “{{name}}” on this device.',
   attachmentUploadFailed: 'Could not complete the upload for “{{name}}”.',
+  fileUploadAuthorizationFailed: 'The app could not get authorization to upload the file.',
+  fileUploadStartFailed: 'The file server could not start the upload.',
+  fileUploadSendFailed: 'The app could not send the file data to the server.',
+  fileUploadFinishFailed: 'The app could not confirm that the server saved the upload.',
+  fileUploadRealtimeRetry: 'The realtime transfer stopped before the file was saved. You can upload it again.',
+  fileUploadRealtimeCheck:
+    'The realtime transfer stopped and the file may already be saved. Check before uploading it again.',
   attachmentUploadBatchProgress: 'Uploading files ({{done, number}} of {{total, number}})',
   attachmentUploadBatchSuccess: 'Files uploaded: {{completed, number}}',
   attachmentUploadBatchPartial:

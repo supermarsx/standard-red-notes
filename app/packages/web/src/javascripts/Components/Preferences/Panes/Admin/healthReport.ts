@@ -1,5 +1,13 @@
-import { admitToken, DEPLOY_REVISION, VERSION_TOKEN } from './reportAllowlist'
+import englishHealthReport from '@/Internationalization/Resources/en/adminHealthReport'
+import type { DiagnosticUiCopy } from './diagnosticsUiCopy'
+import { admitToken, DEPLOY_REVISION, NOT_REPORTED, VERSION_TOKEN, WITHHELD } from './reportAllowlist'
 import { describeDeployment, describeTransport, type TransportStatusInput } from './syncDiagnostics'
+
+type HealthReportKey = keyof typeof englishHealthReport
+type HealthReportText = (key: HealthReportKey, values?: Record<string, string>) => string
+
+const englishReportText: HealthReportText = (key, values) =>
+  englishHealthReport[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => values?.[name] ?? original)
 
 /**
  * Standard Red Notes: the Health & Services readout as one block of markdown,
@@ -50,6 +58,9 @@ export type HealthReportInput = {
   isAdmin?: boolean
   /** Injected so the report is deterministic under test. */
   generatedAt?: string
+  locale?: string
+  copy?: HealthReportText
+  transportCopy?: DiagnosticUiCopy
 }
 
 /** Supervisord program / service-row names: lowercase, hyphenated, bounded. */
@@ -69,20 +80,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** yes / no / unknown — the only thing a boolean may become. */
-const flag = (value: unknown): string => (value === true ? 'yes' : value === false ? 'no' : 'unknown')
+function flagKey(value: unknown): HealthReportKey {
+  return value === true ? 'adminHealthReportYes' : value === false ? 'adminHealthReportNo' : 'adminHealthReportUnknown'
+}
 
 /**
  * For a value whose CONTENT may never be printed. Says whether it is configured,
  * which is the whole diagnostic question, and nothing about what it says.
  */
-const presence = (value: unknown): string => {
+const presenceKey = (value: unknown): HealthReportKey => {
   if (value === undefined || value === null) {
-    return 'not set (built-in default)'
+    return 'adminHealthReportNotSet'
   }
   if (typeof value === 'string') {
-    return value.trim().length > 0 ? 'set (value withheld)' : 'not set (built-in default)'
+    return value.trim().length > 0 ? 'adminHealthReportSet' : 'adminHealthReportNotSet'
   }
-  return 'unknown'
+  return 'adminHealthReportUnknown'
 }
 
 const admitEnum = <T extends string>(value: unknown, allowed: readonly T[]): string => {
@@ -90,19 +103,39 @@ const admitEnum = <T extends string>(value: unknown, allowed: readonly T[]): str
 }
 
 /** A non-negative integer, bounded so a hostile number cannot become a long string. */
-const admitCount = (value: unknown): string => {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100_000
-    ? String(value)
-    : 'unknown'
+const admitCount = (value: unknown): number | undefined => {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100_000 ? value : undefined
 }
 
-const admitLatency = (value: unknown): string => {
+const admitLatency = (value: unknown): number | undefined => {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 600_000
-    ? `${Math.round(value)} ms`
-    : 'not measured'
+    ? Math.round(value)
+    : undefined
 }
 
 export function buildHealthReport(input: HealthReportInput): string {
+  const text = input.copy ?? englishReportText
+  const numberFormat = new Intl.NumberFormat(input.locale ?? 'en-US', { useGrouping: Boolean(input.locale) })
+  const latencyFormat = new Intl.NumberFormat(input.locale ?? 'en-US', {
+    style: 'unit',
+    unit: 'millisecond',
+    unitDisplay: 'short',
+    useGrouping: Boolean(input.locale),
+  })
+  const formatCount = (value: unknown): string => {
+    const count = admitCount(value)
+    return count === undefined ? text('adminHealthReportUnknown') : numberFormat.format(count)
+  }
+  const formatLatency = (value: unknown): string => {
+    const ms = admitLatency(value)
+    return ms === undefined ? text('adminHealthReportNotMeasured') : latencyFormat.format(ms)
+  }
+  const formatToken = (token: string): string => {
+    if (token === WITHHELD) {
+      return text('adminHealthReportWithheld')
+    }
+    return token === NOT_REPORTED ? text('adminHealthReportNotReported') : token
+  }
   const status = isRecord(input.serverStatus) ? input.serverStatus : undefined
   const health = isRecord(status?.health) ? status.health : undefined
   const auth = isRecord(health?.auth) ? health.auth : undefined
@@ -113,142 +146,142 @@ export function buildHealthReport(input: HealthReportInput): string {
   const services = Array.isArray(status?.services) ? status.services : []
 
   const marker = describeDeployment(input.deploymentMarker)
-  const verdict = describeTransport(input.transport)
+  const verdict = describeTransport(input.transport, input.transportCopy)
   const serverAnswered = status !== undefined
 
   const lines: string[] = []
+  const heading = (key: HealthReportKey) => lines.push(`## ${text(key)}`, '')
+  const field = (key: HealthReportKey, value: string, values?: Record<string, string>) =>
+    lines.push(`- ${text(key, values)}: ${value}`)
+  const none = text('adminHealthReportNone')
 
-  lines.push('# Standard Red Notes — health & services')
-  lines.push('')
-  lines.push(`Generated: ${input.generatedAt ?? new Date().toISOString()}`)
-  lines.push('')
   lines.push(
-    'Configuration PRESENCE only. This report deliberately contains no URL, host, port, token or key — only variable names, booleans and closed status codes.',
+    `# ${text('adminHealthReportTitle')}`,
+    '',
+    `${text('adminHealthReportGenerated')}: ${input.generatedAt ?? new Date().toISOString()}`,
+    '',
+    text('adminHealthReportPrivacy'),
+    '',
+    text('adminHealthReportSources'),
+    '',
   )
-  lines.push('')
-  lines.push(
-    'Facts are grouped by who knows them: this client can report its own transport with no server call, while everything under "Reported by the server" needs the admin status endpoint.',
-  )
-  lines.push('')
 
-  lines.push('## Known by this client')
-  lines.push('')
-  lines.push(`- Sync transport in use: ${verdict.label}`)
+  heading('adminHealthReportClient')
+  field('adminHealthReportTransport', verdict.label)
   // Operation names are this build's own closed union, not server text, but they
   // are admitted by shape anyway so the rule has no exceptions to remember.
-  const operations = (input.transport?.operations ?? []).map((operation) => admitToken(operation, OPERATION_NAME))
-  lines.push(`- Negotiated operations: ${operations.length > 0 ? operations.join(', ') : 'none'}`)
-  lines.push(`- Fallback reason: ${input.transport?.fallbackReason ?? 'none'}`)
+  const operations = (input.transport?.operations ?? []).map((operation) =>
+    formatToken(admitToken(operation, OPERATION_NAME)),
+  )
+  field('adminHealthReportOperations', operations.length > 0 ? operations.join(', ') : none)
+  field('adminHealthReportFallback', input.transport?.fallbackReason ?? none)
   lines.push('')
 
-  lines.push('## Deployment')
-  lines.push('')
+  heading('adminHealthReportDeployment')
   // `describeDeployment` passes these through `sanitizeServerCopy`, which is a
   // DENYLIST and says itself that it cannot catch an unstructured secret. The
   // marker is served by whatever fronts the bundle, so both fields are re-admitted
   // here by shape: the revision is the 40 lowercase hex the Dockerfile validates,
   // or the `unstamped` sentinel, and nothing else is printed.
-  lines.push(`- Revision: ${marker.unstamped ? 'unstamped' : admitToken(marker.revision, DEPLOY_REVISION)}`)
-  lines.push(`- Version: ${marker.unstamped ? 'unstamped' : admitToken(marker.version, VERSION_TOKEN)}`)
-  lines.push(`- Stamped: ${marker.unstamped ? 'no' : 'yes'}`)
+  const unstamped = text('adminHealthReportUnstamped')
+  field(
+    'adminHealthReportRevision',
+    marker.unstamped ? unstamped : formatToken(admitToken(marker.revision, DEPLOY_REVISION)),
+  )
+  field(
+    'adminHealthReportVersion',
+    marker.unstamped ? unstamped : formatToken(admitToken(marker.version, VERSION_TOKEN)),
+  )
+  field('adminHealthReportStamped', text(flagKey(!marker.unstamped)))
   lines.push('')
 
-  lines.push('## Reported by the server')
-  lines.push('')
+  heading('adminHealthReportServer')
   if (!serverAnswered) {
-    lines.push(
-      `- The server did not answer the status endpoint${
-        input.isAdmin === false ? ', and this account does not hold the admin role that endpoint requires' : ''
-      }. Nothing below could be read — this is NOT a report that the server answered "no".`,
-    )
+    lines.push(`- ${text(input.isAdmin === false ? 'adminHealthReportNoAdmin' : 'adminHealthReportNoAnswer')}`)
     if (input.statusError) {
-      lines.push(`- Reported reason: ${admitEnum(errorKind(input.statusError), ERROR_KINDS)}`)
+      field('adminHealthReportReason', admitEnum(errorKind(input.statusError), ERROR_KINDS))
     }
     lines.push('')
     return lines.join('\n')
   }
 
-  lines.push(`- Auth server reachable: ${flag(auth?.reachable)}`)
-  lines.push(`- Auth status detail: ${presence(auth?.status)}`)
+  field('adminHealthReportAuthReachable', text(flagKey(auth?.reachable)))
+  field('adminHealthReportAuthStatus', text(presenceKey(auth?.status)))
   const checks = isRecord(auth?.checks) ? auth.checks : undefined
   for (const check of KNOWN_AUTH_CHECKS) {
     if (checks && check in checks) {
-      lines.push(`- Auth dependency "${check}": ${flag(checks[check])}`)
+      field('adminHealthReportAuthDependency', text(flagKey(checks[check])), { name: check })
     }
   }
   const extraChecks = checks
     ? Object.keys(checks).filter((key) => !(KNOWN_AUTH_CHECKS as readonly string[]).includes(key))
     : []
   if (extraChecks.length > 0) {
-    lines.push(`- Additional auth dependencies reported (names withheld): ${admitCount(extraChecks.length)}`)
+    field('adminHealthReportAuthExtra', formatCount(extraChecks.length))
   }
-  lines.push(`- Gateway cache (Redis): ${flag(gateway?.redis)}`)
+  field('adminHealthReportGatewayCache', text(flagKey(gateway?.redis)))
   lines.push('')
 
-  lines.push('## Services')
-  lines.push('')
+  heading('adminHealthReportServices')
   if (services.length === 0) {
-    lines.push('- No services reported.')
+    lines.push(`- ${text('adminHealthReportNoServices')}`)
   } else {
-    lines.push(`- Services reported: ${admitCount(services.length)}`)
+    field('adminHealthReportServiceCount', formatCount(services.length))
     for (const entry of services) {
       if (!isRecord(entry)) {
         continue
       }
-      const name = admitToken(entry.name, SERVICE_NAME)
       lines.push(
-        `- ${name}: status ${admitEnum(entry.status, SERVICE_STATUSES)}, reachable ${flag(entry.reachable)}, latency ${admitLatency(entry.responseTimeMs)}`,
+        `- ${text('adminHealthReportServiceRow', {
+          name: formatToken(admitToken(entry.name, SERVICE_NAME)),
+          status: admitEnum(entry.status, SERVICE_STATUSES),
+          reachable: text(flagKey(entry.reachable)),
+          latency: formatLatency(entry.responseTimeMs),
+        })}`,
       )
     }
     lines.push('')
-    lines.push(
-      'Per-service failure detail is deliberately omitted: it is free-form server text and is where a probe failure puts the address it could not reach.',
-    )
+    lines.push(text('adminHealthReportServiceOmission'))
   }
   lines.push('')
 
-  lines.push('## Infrastructure containers')
-  lines.push('')
-  lines.push(`- Container control enabled: ${flag(docker?.enabled)}`)
-  lines.push(`- docker-socket-proxy reachable: ${flag(docker?.available)}`)
+  heading('adminHealthReportContainers')
+  field('adminHealthReportContainerControl', text(flagKey(docker?.enabled)))
+  field('adminHealthReportProxyReachable', text(flagKey(docker?.available)))
   const containers = Array.isArray(docker?.containers) ? docker.containers : []
   const namedContainers = containers.filter(
     (container): container is string =>
       typeof container === 'string' && (KNOWN_CONTAINERS as readonly string[]).includes(container),
   )
-  lines.push(`- Controllable containers: ${namedContainers.length > 0 ? namedContainers.join(', ') : 'none'}`)
+  field('adminHealthReportContainerNames', namedContainers.length > 0 ? namedContainers.join(', ') : none)
   if (containers.length > namedContainers.length) {
-    lines.push(
-      `- Additional containers reported (names withheld): ${admitCount(containers.length - namedContainers.length)}`,
-    )
+    field('adminHealthReportContainerExtra', formatCount(containers.length - namedContainers.length))
   }
   lines.push('')
 
-  lines.push('## Feature switches')
-  lines.push('')
-  lines.push(`- OCR server: ${flag(switches?.ocrServerEnabled)}`)
-  lines.push(`- Workflows: ${flag(switches?.workflowsEnabled)}`)
-  lines.push(`- Assistant configured: ${flag(switches?.assistantConfigured)}`)
+  heading('adminHealthReportSwitches')
+  field('adminHealthReportOcr', text(flagKey(switches?.ocrServerEnabled)))
+  field('adminHealthReportWorkflows', text(flagKey(switches?.workflowsEnabled)))
+  field('adminHealthReportAssistant', text(flagKey(switches?.assistantConfigured)))
   const providers = Array.isArray(switches?.assistantProviders) ? switches.assistantProviders : []
   const namedProviders = providers.filter(
     (provider): provider is string =>
       typeof provider === 'string' && (KNOWN_PROVIDERS as readonly string[]).includes(provider),
   )
-  lines.push(
-    `- Assistant providers: ${namedProviders.length > 0 ? namedProviders.join(', ') : 'none recognised'}${
-      providers.length > namedProviders.length
-        ? ` (+${admitCount(providers.length - namedProviders.length)} unrecognised, names withheld)`
-        : ''
-    }`,
-  )
-  lines.push(`- Update check configured: ${flag(switches?.updateCheckConfigured)}`)
-  lines.push(`- Current version: ${admitToken(switches?.currentVersion, VERSION_TOKEN)}`)
+  const recognisedProviders =
+    namedProviders.length > 0 ? namedProviders.join(', ') : text('adminHealthReportNoProviders')
+  const extraProviders =
+    providers.length > namedProviders.length
+      ? ` ${text('adminHealthReportProviderExtra', { count: formatCount(providers.length - namedProviders.length) })}`
+      : ''
+  field('adminHealthReportProviders', recognisedProviders + extraProviders)
+  field('adminHealthReportUpdate', text(flagKey(switches?.updateCheckConfigured)))
+  field('adminHealthReportCurrentVersion', formatToken(admitToken(switches?.currentVersion, VERSION_TOKEN)))
   lines.push('')
 
-  lines.push('## Network (presence only)')
-  lines.push('')
-  lines.push(`- TRUST_PROXY: ${presence(network?.trustProxy)}`)
-  lines.push(`- CLIENT_IP_HEADER: ${presence(network?.clientIpHeader)}`)
+  heading('adminHealthReportNetwork')
+  lines.push(`- TRUST_PROXY: ${text(presenceKey(network?.trustProxy))}`)
+  lines.push(`- CLIENT_IP_HEADER: ${text(presenceKey(network?.clientIpHeader))}`)
   lines.push('')
 
   return lines.join('\n')

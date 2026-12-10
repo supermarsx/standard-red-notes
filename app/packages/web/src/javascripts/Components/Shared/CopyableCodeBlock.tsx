@@ -1,7 +1,7 @@
 import { classNames } from '@standardnotes/utils'
-import { addToast, ToastType } from '@standardnotes/toast'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { copyTextToClipboard } from '@/Utils/copyTextToClipboard'
 import Icon from '../Icon/Icon'
 
 type Props = {
@@ -28,28 +28,17 @@ const CopyableCodeBlock = ({ code }: Props) => {
             'peer border-border bg-default text-text hover:bg-contrast rounded border p-2',
             !isCopyButtonVisible && 'hidden',
           )}
-          onClick={() => {
-            navigator.clipboard.writeText(code).then(
-              () => {
-                setDidCopy(true)
-                addToast({
-                  type: ToastType.Success,
-                  message: t('copiedToClipboard'),
-                })
-                setTimeout(() => {
-                  setDidCopy(false)
-                  buttonRef.current?.blur()
-                }, 1000)
-              },
-              () => {
-                addToast({
-                  type: ToastType.Error,
-                  message: t('failedToCopyToClipboard'),
-                })
+          onClick={async () => {
+            const copied = await copyTextToClipboard(code)
+            setDidCopy(copied)
+            if (copied) {
+              setTimeout(() => {
                 setDidCopy(false)
-              },
-            )
+                buttonRef.current?.blur()
+              }, 1000)
+            }
           }}
+          aria-label={t('copyExampleToClipboard')}
         >
           <Icon type="copy" size="small" />
         </button>

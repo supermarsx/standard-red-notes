@@ -10,6 +10,7 @@ import Checkbox from '@/Components/Checkbox/Checkbox'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import usePreference from '@/Hooks/usePreference'
+import { createLanguageNameFormatter } from '@/Internationalization/Locales'
 import { isDesktopApplication } from '@/Utils'
 import {
   asSpellcheckerDevice,
@@ -21,23 +22,11 @@ type Props = {
   application: WebApplication
 }
 
-function displayLanguageName(names: Intl.DisplayNames | undefined, language: SpellcheckerLanguageDescriptor): string {
-  try {
-    return names?.of(language.code) ?? language.name
-  } catch {
-    return language.name
-  }
-}
-
 const Spellcheck: FunctionComponent<Props> = ({ application }) => {
   const { t, i18n } = useTranslation('settings')
   const spellcheck = usePreference(PrefKey.EditorSpellcheck)
   const locale = i18n.resolvedLanguage
-  const languageNames = useMemo(() => {
-    return typeof Intl.DisplayNames === 'function'
-      ? new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' })
-      : undefined
-  }, [locale])
+  const formatLanguageName = useMemo(() => createLanguageNameFormatter(locale), [locale])
 
   const toggleSpellcheck = useCallback(() => {
     application.toggleGlobalSpellcheck().catch(console.error)
@@ -119,7 +108,7 @@ const Spellcheck: FunctionComponent<Props> = ({ application }) => {
                   <Checkbox
                     key={language.code}
                     name={`spellcheck-language-${language.code}`}
-                    label={displayLanguageName(languageNames, language)}
+                    label={formatLanguageName(language.code, language.name)}
                     checked={language.enabled}
                     onChange={() => toggleLanguage(language.code)}
                   />

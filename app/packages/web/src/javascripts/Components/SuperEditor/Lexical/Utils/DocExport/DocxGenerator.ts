@@ -25,6 +25,7 @@ import {
   type PageLayoutOptions,
 } from './PageLayoutOptions'
 import { sectionLayoutForFields, type SectionLayout } from '../../../Layout/sectionLayout'
+import { getAttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
 
 export const DOCX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
@@ -56,6 +57,7 @@ interface NumberingLevel {
 
 interface Ctx {
   imageBounds: ReturnType<typeof documentImageBounds>
+  imagePlaceholder: string
   docx: Docx
   katex?: typeof import('katex').default
   numberingConfigs: { reference: string; levels: NumberingLevel[] }[]
@@ -178,7 +180,7 @@ const makeImageRun = (ctx: Ctx, image: Extract<Inline, { kind: 'image' }>): Docx
       children: [new TextRun({ text: image.alt || image.src, style: 'Hyperlink' })],
     })
   }
-  return new TextRun({ text: image.alt ? `[${image.alt}]` : '[image]' })
+  return new TextRun({ text: image.alt ? `[${image.alt}]` : ctx.imagePlaceholder })
 }
 
 const inlinesToRuns = (ctx: Ctx, inlines: Inline[], inherited?: InheritedRunStyle): DocxRunChild[] => {
@@ -635,12 +637,23 @@ function docxSectionSettings(
 }
 
 /** Build a real .docx (OOXML) Blob, preserving independent section geometry. */
-export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOptions): Promise<Blob> => {
+export const buildDocxBlob = async (
+  blocks: DocBlock[],
+  options?: PageLayoutOptions,
+  imagePlaceholder = getAttachmentExportCopy().image,
+): Promise<Blob> => {
   const [docx, katex] = await Promise.all([
     import('docx'),
     blocks.some(blockHasEquation) ? import('katex').then((module) => module.default) : undefined,
   ])
-  const ctx: Ctx = { docx, katex, numberingConfigs: [], orderedRefCount: 0, imageBounds: documentImageBounds(options) }
+  const ctx: Ctx = {
+    docx,
+    katex,
+    numberingConfigs: [],
+    orderedRefCount: 0,
+    imageBounds: documentImageBounds(options),
+    imagePlaceholder,
+  }
   const sectionTypes = {
     'section-next': docx.SectionType.NEXT_PAGE,
     'section-column': docx.SectionType.NEXT_COLUMN,

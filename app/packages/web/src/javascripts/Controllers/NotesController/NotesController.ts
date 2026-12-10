@@ -2,6 +2,7 @@ import { destroyAllObjectProperties } from '@/Utils'
 import { achievements, METRICS } from '@/Achievements'
 import { recordItemRestore } from '@/Services/Achievements/restoreCounter'
 import {
+  alertDialog,
   confirmDialog,
   GetItemTags,
   IsGlobalSpellcheckEnabled,
@@ -40,6 +41,8 @@ import { CrossControllerEvent } from '../CrossControllerEvent'
 import { dismissToast, ToastType } from '@standardnotes/toast'
 import { createNoteExport, createQuickPdfExport } from '../../Utils/NoteExportUtils'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { PageGeometryError } from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
+import { ExportTimeoutError } from '@/Components/SuperEditor/Lexical/Utils/PDFExport/exportTimeout'
 import { getFullNoteText, isLiteNote, rehydrateNoteForEditing } from '../../Utils/Items/rehydrateLazyDecryptedNote'
 import { exportPreflight } from '../../Utils/exportPreflight'
 import { loadNoteLayout } from '../../Components/SuperEditor/Layout/layoutSettings'
@@ -618,28 +621,28 @@ export class NotesController
     const notesToDelete = this.getSelectedNotesList()
 
     if (notesToDelete.some((note) => note.locked)) {
-      const text = i18n.t(notesToDelete.length === 1 ? 'notes:trashActionLockedOne' : 'notes:trashActionLockedMany')
-      this.application.alerts.alert(text).catch(console.error)
+      const key = notesToDelete.length === 1 ? 'notes:trashActionLockedOne' : 'notes:trashActionLockedMany'
+      alertDialog({ text: () => i18n.t(key) }).catch(console.error)
       return false
     }
 
-    const title = i18n.t(permanently ? 'common:deletePermanently' : 'common:moveToTrash')
-    let text: string
-    if (notesToDelete.length === 1) {
-      const name = notesToDelete[0].title
-      text = name
-        ? i18n.t(permanently ? 'notes:trashActionDeleteNamed' : 'notes:trashActionMoveNamed', {
-            name: escapeHtmlString(name),
-          })
-        : i18n.t(permanently ? 'notes:trashActionDeleteOne' : 'notes:trashActionMoveOne')
-    } else {
-      text = i18n.t(permanently ? 'notes:trashActionDeleteMany' : 'notes:trashActionMoveMany')
-    }
+    const singleNote = notesToDelete.length === 1
+    const name = singleNote ? notesToDelete[0].title : undefined
 
     if (
       await confirmDialog({
-        title,
-        text,
+        title: () => i18n.t(permanently ? 'common:deletePermanently' : 'common:moveToTrash'),
+        text: () => {
+          if (name) {
+            return i18n.t(permanently ? 'notes:trashActionDeleteNamed' : 'notes:trashActionMoveNamed', {
+              name: escapeHtmlString(name),
+            })
+          }
+          if (singleNote) {
+            return i18n.t(permanently ? 'notes:trashActionDeleteOne' : 'notes:trashActionMoveOne')
+          }
+          return i18n.t(permanently ? 'notes:trashActionDeleteMany' : 'notes:trashActionMoveMany')
+        },
         confirmButtonStyle: 'danger',
       })
     ) {
@@ -736,7 +739,7 @@ export class NotesController
   async setLocalOnlySelectedNotes(localOnly: boolean): Promise<boolean> {
     const notes = this.selectedNotes
     if (localOnly && !this.canEnableLocalOnlyForNotes(notes)) {
-      await this.application.alerts.alert(i18n.t('notes:noteActionLocalOnlyBlocked'))
+      await alertDialog({ text: () => i18n.t('notes:noteActionLocalOnlyBlocked') })
       return false
     }
 
@@ -758,9 +761,9 @@ export class NotesController
     const actionKey = archived ? 'common:archive' : 'common:unarchive'
 
     if (notes.some((note) => note.locked)) {
-      this.application.alerts
-        .alert(i18n.t('notes:noteActionArchiveLocked', { action: i18n.t(actionKey) }))
-        .catch(console.error)
+      alertDialog({ text: () => i18n.t('notes:noteActionArchiveLocked', { action: i18n.t(actionKey) }) }).catch(
+        console.error,
+      )
       return
     }
 
@@ -1821,7 +1824,7 @@ export class NotesController
       try {
         const { deleteEmailReminder, createEmailReminder } = await import('../../Reminders/emailReminders')
         await deleteEmailReminder(this.application, current.emailReminderId)
-        const emailText = advanced.message?.trim() || 'Reminder'
+        const emailText = advanced.message?.trim() || i18n.t('settings:noteReminderTitle')
         const newId = await createEmailReminder(this.application, advanced.dueAt, emailText)
         advanced.emailReminderId = newId ?? undefined
       } catch (error) {
@@ -1869,9 +1872,10 @@ export class NotesController
   }
 
   async emptyTrash(): Promise<void> {
+    const count = this.trashedNotesCount
     if (
       await confirmDialog({
-        text: i18n.t('notes:trashActionEmptyConfirm', { count: this.trashedNotesCount }),
+        text: () => i18n.t('notes:trashActionEmptyConfirm', { count }),
         confirmButtonStyle: 'danger',
       })
     ) {
@@ -2122,17 +2126,23 @@ export class NotesController
         result.blockers.push('exportPreflightBodyUnavailable')
       }
       if (result.blockers.length) {
-        await this.application.alerts.alert(result.blockers.map((key) => t(key)).join('\n'), t('exportPreflight'))
+        await alertDialog({
+          text: () => result.blockers.map((key) => t(key)).join('\n'),
+          title: () => t('exportPreflight'),
+        })
         return
       }
       if (
         result.warnings.length &&
-        !(await this.application.alerts.confirm(result.warnings.map((key) => t(key)).join('\n'), t('exportPreflight')))
+        !(await confirmDialog({
+          text: () => result.warnings.map((key) => t(key)).join('\n'),
+          title: () => t('exportPreflight'),
+        }))
       ) {
         return
       }
       if (!stillCurrent()) {
-        await this.application.alerts.alert(t('exportPreflightRetry'), t('exportPreflight'))
+        await alertDialog({ text: () => t('exportPreflightRetry'), title: () => t('exportPreflight') })
         return
       }
       await this.downloadNotes([note], true, text)
@@ -2169,9 +2179,9 @@ export class NotesController
       })
     } catch (error) {
       console.error(error)
-      addLocalizedToast({ type: ToastType.Error }, () => ({
-        message: i18n.t('editor:exportNotesFailed'),
-      }))
+      const key =
+        error instanceof PageGeometryError || error instanceof ExportTimeoutError ? error.key : 'exportNotesFailed'
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`editor:${key}`) }))
     } finally {
       dismissToast(toast)
     }

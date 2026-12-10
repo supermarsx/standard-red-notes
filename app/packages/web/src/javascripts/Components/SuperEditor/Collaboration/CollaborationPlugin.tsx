@@ -368,7 +368,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
         peers.push({
           userUuid: state.awarenessData?.userUuid,
           deviceId: state.awarenessData?.deviceId,
-          name: state.name ?? 'Collaborator',
+          name: state.name ?? '',
           color: state.color ?? '#888888',
           clientId,
           ...(typeof state.focusing === 'boolean' ? { focusing: state.focusing } : {}),

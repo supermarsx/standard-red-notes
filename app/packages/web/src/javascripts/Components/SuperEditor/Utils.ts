@@ -1,5 +1,6 @@
 import { $getRoot, $isElementNode, $isTextNode, EditorState, ElementNode, LexicalNode, TextNode } from 'lexical'
 import i18n from '@/Internationalization/i18n'
+import { alertDialog } from '@standardnotes/ui-services'
 
 export function truncateString(string: string, limit: number) {
   if (string.length <= limit) {
@@ -151,6 +152,6 @@ export function handleEditorChange(
     onChange?.(stringifiedEditorState, previewText)
   } catch (error) {
     console.error(error)
-    window.alert(i18n.t('editor:serializationFailed'))
+    void alertDialog({ text: () => i18n.t('editor:serializationFailed') }).catch(console.error)
   }
 }

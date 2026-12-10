@@ -2,14 +2,8 @@
  * @jest-environment jsdom
  */
 
-import {
-  RootQueryParam,
-  RouteServiceInterface,
-  RouteParserInterface,
-  RouteType,
-  ToastServiceInterface,
-} from '@standardnotes/ui-services'
-import { ToastType } from '@standardnotes/toast'
+import { RootQueryParam, RouteServiceInterface, RouteParserInterface, RouteType } from '@standardnotes/ui-services'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import {
   ApplicationEvent,
   SessionsClientInterface,
@@ -27,8 +21,11 @@ import { PurchaseFlowController } from '@/Controllers/PurchaseFlow/PurchaseFlowC
 import { SyncStatusController } from '@/Controllers/SyncStatusController'
 import { AccountMenuPane } from '@/Components/AccountMenu/AccountMenuPane'
 
-import { ApplicationEventObserver, JoinWorkspaceSuccessString } from './ApplicationEventObserver'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { ApplicationEventObserver } from './ApplicationEventObserver'
 import { WebApplication } from '@/Application/WebApplication'
+
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 describe('ApplicationEventObserver', () => {
   let application: WebApplication
@@ -40,7 +37,6 @@ describe('ApplicationEventObserver', () => {
   let syncClient: SyncServiceInterface
   let sessionManager: SessionsClientInterface
   let subscriptionManager: SubscriptionManagerInterface
-  let toastService: ToastServiceInterface
   let userService: UserServiceInterface
 
   const createObserver = () =>
@@ -54,11 +50,19 @@ describe('ApplicationEventObserver', () => {
       syncClient,
       sessionManager,
       subscriptionManager,
-      toastService,
       userService,
     )
 
-  beforeEach(() => {
+  const activeToasts = () => toastStore.get().filter((toast) => !toast.dismissed)
+
+  beforeAll(() => {
+    initializeI18n()
+  })
+
+  afterEach(() => toastStore.set([]))
+
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     application = {} as jest.Mocked<WebApplication>
 
     routeService = {} as jest.Mocked<RouteServiceInterface>
@@ -90,12 +94,8 @@ describe('ApplicationEventObserver', () => {
     subscriptionManager = {} as jest.Mocked<SubscriptionManagerInterface>
     subscriptionManager.acceptInvitation = jest.fn()
 
-    toastService = {} as jest.Mocked<ToastServiceInterface>
-    toastService.showToast = jest.fn().mockReturnValue('1')
-    toastService.hideToast = jest.fn()
-
     userService = {} as jest.Mocked<UserServiceInterface>
-    userService.submitUserRequest = jest.fn().mockReturnValue(true)
+    userService.submitUserRequest = jest.fn().mockResolvedValue(true)
   })
 
   describe('Upon Application Launched', () => {
@@ -154,11 +154,11 @@ describe('ApplicationEventObserver', () => {
       expect(accountMenuController.setShow).toHaveBeenCalledWith(true)
       expect(accountMenuController.setCurrentPane).toHaveBeenCalledWith(AccountMenuPane.SignIn)
       expect(subscriptionManager.acceptInvitation).not.toHaveBeenCalled()
-      expect(toastService.showToast).not.toHaveBeenCalled()
+      expect(activeToasts()).toHaveLength(0)
     })
 
     it('should accept subscription invitation if user is logged in', async () => {
-      subscriptionManager.acceptInvitation = jest.fn().mockReturnValue({ success: true })
+      subscriptionManager.acceptInvitation = jest.fn().mockResolvedValue({ success: true })
       routeService.getRoute = jest.fn().mockReturnValue({
         type: RouteType.AcceptSubscriptionInvite,
         subscriptionInviteParams: {
@@ -169,12 +169,14 @@ describe('ApplicationEventObserver', () => {
       await createObserver().handle(ApplicationEvent.Launched)
 
       expect(subscriptionManager.acceptInvitation).toHaveBeenCalledWith('1-2-3')
-      expect(toastService.showToast).toHaveBeenCalledWith(ToastType.Success, JoinWorkspaceSuccessString)
+      expect(activeToasts()).toMatchObject([
+        { type: ToastType.Success, message: 'Successfully joined a shared subscription.' },
+      ])
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.AcceptSubscriptionInvite)
     })
 
     it('should show accept subscription invitation failure if user is logged in and accepting fails', async () => {
-      subscriptionManager.acceptInvitation = jest.fn().mockReturnValue({ success: false, message: 'Oops!' })
+      subscriptionManager.acceptInvitation = jest.fn().mockResolvedValue({ success: false, message: 'Oops!' })
 
       routeService.getRoute = jest.fn().mockReturnValue({
         type: RouteType.AcceptSubscriptionInvite,
@@ -186,8 +188,54 @@ describe('ApplicationEventObserver', () => {
       await createObserver().handle(ApplicationEvent.Launched)
 
       expect(subscriptionManager.acceptInvitation).toHaveBeenCalledWith('1-2-3')
-      expect(toastService.showToast).toHaveBeenCalledWith(ToastType.Error, 'Oops!')
+      expect(activeToasts()).toMatchObject([
+        { type: ToastType.Error, title: 'Could not accept the subscription invitation.', message: 'Oops!' },
+      ])
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.AcceptSubscriptionInvite)
+    })
+
+    it('updates a pending invitation and localizes the known failure when it completes', async () => {
+      type Acceptance = Awaited<ReturnType<SubscriptionManagerInterface['acceptInvitation']>>
+      let finish!: (result: Acceptance) => void
+      subscriptionManager.acceptInvitation = jest.fn().mockReturnValue(
+        new Promise<Acceptance>((resolve) => {
+          finish = resolve
+        }),
+      )
+      routeService.getRoute = jest.fn().mockReturnValue({
+        type: RouteType.AcceptSubscriptionInvite,
+        subscriptionInviteParams: { inviteUuid: '1-2-3' },
+      } as jest.Mocked<RouteParserInterface>)
+
+      const accepting = createObserver().handle(ApplicationEvent.Launched)
+      const pendingId = activeToasts()[0].id
+      expect(activeToasts()).toMatchObject([
+        { id: pendingId, type: ToastType.Loading, message: 'Accepting invitation…' },
+      ])
+      await changeLanguage('fr')
+      expect(activeToasts()).toMatchObject([
+        { id: pendingId, type: ToastType.Loading, message: 'Acceptation de l’invitation…' },
+      ])
+
+      finish({
+        success: false,
+        message: 'Could not find the subscription invitation. It may have been already accepted or declined.',
+      })
+      await accepting
+      expect(activeToasts()).toMatchObject([
+        {
+          type: ToastType.Error,
+          message: 'L’invitation à l’abonnement est introuvable. Elle a peut-être déjà été acceptée ou refusée.',
+        },
+      ])
+      await changeLanguage('pt-PT')
+      expect(activeToasts()).toMatchObject([
+        {
+          type: ToastType.Error,
+          message: 'Não foi possível encontrar o convite para a subscrição. Pode já ter sido aceite ou recusado.',
+        },
+      ])
+      expect(subscriptionManager.acceptInvitation).toHaveBeenCalledTimes(1)
     })
 
     it('leaves a signed-out signup invitation for the dedicated landing', async () => {
@@ -235,11 +283,11 @@ describe('ApplicationEventObserver', () => {
       expect(accountMenuController.setShow).toHaveBeenCalledWith(true)
       expect(accountMenuController.setCurrentPane).toHaveBeenCalledWith(AccountMenuPane.SignIn)
       expect(userService.submitUserRequest).not.toHaveBeenCalled()
-      expect(toastService.showToast).not.toHaveBeenCalled()
+      expect(activeToasts()).toHaveLength(0)
     })
 
     it('should send user request if user is logged in', async () => {
-      userService.submitUserRequest = jest.fn().mockReturnValue(true)
+      userService.submitUserRequest = jest.fn().mockResolvedValue(true)
       routeService.getRoute = jest.fn().mockReturnValue({
         type: RouteType.UserRequest,
         userRequestParams: {
@@ -250,16 +298,17 @@ describe('ApplicationEventObserver', () => {
       await createObserver().handle(ApplicationEvent.Launched)
 
       expect(userService.submitUserRequest).toHaveBeenCalledWith('exit-discount')
-      expect(toastService.showToast).toHaveBeenNthCalledWith(
-        2,
-        ToastType.Success,
-        'We have received your request. Please check your email for further instructions.',
-      )
+      expect(activeToasts()).toMatchObject([
+        {
+          type: ToastType.Success,
+          message: 'We have received your request. Please check your email for further instructions.',
+        },
+      ])
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.UserRequest)
     })
 
     it('should show sending request failure if user is logged in and sending fails', async () => {
-      userService.submitUserRequest = jest.fn().mockReturnValue(false)
+      userService.submitUserRequest = jest.fn().mockResolvedValue(false)
       routeService.getRoute = jest.fn().mockReturnValue({
         type: RouteType.UserRequest,
         userRequestParams: {
@@ -270,12 +319,37 @@ describe('ApplicationEventObserver', () => {
       await createObserver().handle(ApplicationEvent.Launched)
 
       expect(userService.submitUserRequest).toHaveBeenCalledWith('exit-discount')
-      expect(toastService.showToast).toHaveBeenNthCalledWith(
-        2,
-        ToastType.Success,
-        'We could not process your request. Please try again or contact support if the issue persists.',
-      )
+      expect(activeToasts()).toMatchObject([
+        {
+          type: ToastType.Error,
+          message: 'We could not process your request. Please try again or contact support if the issue persists.',
+        },
+      ])
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.UserRequest)
+    })
+
+    it('uses the active language through an in-flight account request', async () => {
+      let finish!: (submitted: boolean) => void
+      userService.submitUserRequest = jest.fn().mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          finish = resolve
+        }),
+      )
+      routeService.getRoute = jest.fn().mockReturnValue({
+        type: RouteType.UserRequest,
+        userRequestParams: { requestType: UserRequestType.ExitDiscount },
+      } as jest.Mocked<RouteParserInterface>)
+
+      const sending = createObserver().handle(ApplicationEvent.Launched)
+      expect(activeToasts()).toMatchObject([{ type: ToastType.Loading, message: 'Processing your request…' }])
+      await changeLanguage('pt-PT')
+      expect(activeToasts()).toMatchObject([{ type: ToastType.Loading, message: 'A processar o seu pedido…' }])
+      finish(true)
+      await sending
+      expect(activeToasts()).toMatchObject([
+        { type: ToastType.Success, message: 'Recebemos o seu pedido. Consulte o seu e-mail para obter instruções.' },
+      ])
+      expect(userService.submitUserRequest).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -295,7 +369,7 @@ describe('ApplicationEventObserver', () => {
     })
 
     it('should accept subscription invitation', async () => {
-      subscriptionManager.acceptInvitation = jest.fn().mockReturnValue({ success: true })
+      subscriptionManager.acceptInvitation = jest.fn().mockResolvedValue({ success: true })
       routeService.getRoute = jest.fn().mockReturnValue({
         type: RouteType.AcceptSubscriptionInvite,
         subscriptionInviteParams: {
@@ -306,12 +380,14 @@ describe('ApplicationEventObserver', () => {
       await createObserver().handle(ApplicationEvent.SignedIn)
 
       expect(subscriptionManager.acceptInvitation).toHaveBeenCalledWith('1-2-3')
-      expect(toastService.showToast).toHaveBeenCalledWith(ToastType.Success, JoinWorkspaceSuccessString)
+      expect(activeToasts()).toMatchObject([
+        { type: ToastType.Success, message: 'Successfully joined a shared subscription.' },
+      ])
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.AcceptSubscriptionInvite)
     })
 
     it('should send user request', async () => {
-      userService.submitUserRequest = jest.fn().mockReturnValue(true)
+      userService.submitUserRequest = jest.fn().mockResolvedValue(true)
       routeService.getRoute = jest.fn().mockReturnValue({
         type: RouteType.UserRequest,
         userRequestParams: {
@@ -322,11 +398,12 @@ describe('ApplicationEventObserver', () => {
       await createObserver().handle(ApplicationEvent.SignedIn)
 
       expect(userService.submitUserRequest).toHaveBeenCalledWith('exit-discount')
-      expect(toastService.showToast).toHaveBeenNthCalledWith(
-        2,
-        ToastType.Success,
-        'We have received your request. Please check your email for further instructions.',
-      )
+      expect(activeToasts()).toMatchObject([
+        {
+          type: ToastType.Success,
+          message: 'We have received your request. Please check your email for further instructions.',
+        },
+      ])
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.UserRequest)
     })
   })

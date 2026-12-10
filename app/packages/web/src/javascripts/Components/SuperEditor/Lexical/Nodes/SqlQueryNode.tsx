@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -126,7 +126,12 @@ export async function runSqlQuery(setup: string, query: string): Promise<SqlResu
 
 function SqlQueryComponent({ data, nodeKey }: { data: SqlQueryData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const byteFormat = useMemo(
+    () => new Intl.NumberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'long' }),
+    [locale],
+  )
   const [setupDraft, setSetupDraft] = useState(data.setup)
   const [queryDraft, setQueryDraft] = useState(data.query)
   const [result, setResult] = useState<SqlResultTable | null>(null)
@@ -271,7 +276,9 @@ function SqlQueryComponent({ data, nodeKey }: { data: SqlQueryData; nodeKey: Nod
                     <tr key={ri}>
                       {row.map((cell, ci) => (
                         <td key={ci} className="border-border text-foreground border px-2 py-1">
-                          {cell}
+                          {typeof cell === 'string'
+                            ? cell
+                            : t('sqlQueryBlobCell', { size: byteFormat.format(cell.blobBytes) })}
                         </td>
                       ))}
                     </tr>

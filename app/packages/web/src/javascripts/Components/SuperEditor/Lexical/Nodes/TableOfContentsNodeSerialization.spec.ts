@@ -21,6 +21,12 @@ describe('table of contents formatting', () => {
       () => {
         const node = TableOfContentsNode.importJSON({ type: 'table-of-contents', version: 1 })
         expect(node.getFormat()).toEqual(DEFAULT_TABLE_OF_CONTENTS_FORMAT)
+        const custom = TableOfContentsNode.importJSON({
+          type: 'table-of-contents',
+          version: 1,
+          format: { title: 'Table of Contents' },
+        })
+        expect(custom.exportJSON().format?.title).toBe('Table of Contents')
       },
       { discrete: true },
     )

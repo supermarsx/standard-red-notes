@@ -1,3 +1,4 @@
+import { confirmEditorFormatChange, warnEditorChangeLocked } from './editorChangeDialogs'
 import { getNoteTypePickerMetadata, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { useEditorBehavior } from '@/View/editorBehavior'
 import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
@@ -81,7 +82,7 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
       }
 
       if (hasSelectedLockedNotes) {
-        void application.alerts.alert(copy('noteTypePickerLocked'))
+        void warnEditorChangeLocked()
         return
       }
 
@@ -98,11 +99,7 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
       })
 
       if (changeRequiresConfirmation) {
-        const canChange = await application.alerts.confirm(
-          copy('noteTypePickerFormatWarning'),
-          copy('noteTypePickerConfirmTitle'),
-          copy('noteTypePickerConfirmAction'),
-        )
+        const canChange = await confirmEditorFormatChange()
         if (!canChange) {
           return
         }
@@ -113,7 +110,6 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
       }
     },
     [
-      application.alerts,
       application.componentManager,
       hasSelectedLockedNotes,
       notes,

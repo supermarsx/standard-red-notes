@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { access, readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import webShell from './localizeWebShell.cjs'
 
 const directory = fileURLToPath(new URL('../dist-demo/', import.meta.url))
 const base = '/standard-red-notes/demo/'
@@ -41,10 +42,28 @@ for (const file of files.filter((file) => file === 'app.css' || file.endsWith('.
     await checkAsset(reference, new URL(file, site))
   }
 }
-const manifest = JSON.parse(await readFile(path.join(directory, 'manifest.webmanifest'), 'utf8'))
-assert.equal(manifest.scope, base)
-assert.equal(manifest.start_url, base)
-for (const icon of manifest.icons) await checkAsset(icon.src)
+const browserMetadata = JSON.parse(
+  await readFile(
+    new URL('../src/javascripts/Internationalization/Resources/browserMetadata.json', import.meta.url),
+    'utf8',
+  ),
+)
+for (const [locale, copy] of Object.entries(browserMetadata)) {
+  const entry = webShell.entryFile(locale)
+  const file = webShell.manifestFile(locale)
+  const localizedHtml = await readFile(path.join(directory, entry), 'utf8')
+  assert.ok(localizedHtml.includes(`<html lang="${locale}"`), entry)
+  assert.ok(localizedHtml.includes(`rel="manifest" href="${file}"`), entry)
+  const manifest = JSON.parse(await readFile(path.join(directory, file), 'utf8'))
+  assert.equal(manifest.id, base)
+  assert.equal(manifest.scope, base)
+  assert.equal(manifest.start_url, base)
+  assert.equal(manifest.lang, locale)
+  assert.equal(manifest.dir, locale === 'ar' ? 'rtl' : 'ltr')
+  assert.equal(manifest.description, copy.demoDescription.replace('{{appName}}', 'Standard Red Notes'))
+  assert.equal(manifest.name, copy.demoName.replace('{{appName}}', 'Standard Red Notes'))
+  for (const icon of manifest.icons) await checkAsset(icon.src)
+}
 for (const file of [
   'service-worker.js',
   'sandbox.html',

@@ -1,18 +1,22 @@
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
+import { EMAIL_LOCALES, Result, SettingName } from '@standardnotes/domain-core'
 
 import { EmailConfirmationTokenRepositoryInterface } from '../../EmailConfirmation/EmailConfirmationTokenRepositoryInterface'
+import { confirmationEmail } from '../../Email/ConfirmationEmailCopy'
 import { EmailSenderInterface } from '../../Email/EmailSenderInterface'
 import { DEFAULT_REGISTRATION_CONFIG, RegistrationConfig } from '../../Registration/RegistrationConfig'
 import { hashEmailConfirmationToken } from '../../EmailConfirmation/hashEmailConfirmationToken'
 
 import { SendEmailConfirmation } from './SendEmailConfirmation'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 describe('SendEmailConfirmation', () => {
   let tokenRepository: jest.Mocked<EmailConfirmationTokenRepositoryInterface>
   let emailSender: jest.Mocked<EmailSenderInterface>
   let logger: jest.Mocked<Logger>
+  let getSetting: jest.Mocked<GetSetting>
 
   const config = (over: Partial<RegistrationConfig> = {}): RegistrationConfig => ({
     ...DEFAULT_REGISTRATION_CONFIG,
@@ -21,7 +25,7 @@ describe('SendEmailConfirmation', () => {
     ...over,
   })
 
-  const createUseCase = () => new SendEmailConfirmation(tokenRepository, emailSender, logger)
+  const createUseCase = () => new SendEmailConfirmation(tokenRepository, emailSender, logger, getSetting)
 
   beforeEach(() => {
     tokenRepository = {
@@ -36,6 +40,9 @@ describe('SendEmailConfirmation', () => {
       sendEmail: jest.fn().mockResolvedValue(true),
     }
     logger = { debug: jest.fn(), warn: jest.fn(), error: jest.fn() } as unknown as jest.Mocked<Logger>
+    getSetting = {
+      execute: jest.fn().mockResolvedValue(Result.fail('No locale')),
+    } as unknown as jest.Mocked<GetSetting>
   })
 
   it('stores only the HASH of the token (never the raw token) and emails a link containing the raw token', async () => {
@@ -84,6 +91,7 @@ describe('SendEmailConfirmation', () => {
     await createUseCase().execute({
       userUuid: 'u-1',
       email: 'a@b.co',
+      locale: 'fr',
       registrationConfig: config({
         emailConfirmationSubject: 'Verify!',
         emailConfirmationBody: 'Link: {{confirmation_url}}',
@@ -94,6 +102,49 @@ describe('SendEmailConfirmation', () => {
     expect(to).toBe('a@b.co')
     expect(subject).toBe('Verify!')
     expect(body).toMatch(/^Link: https:\/\/notes\.example\.com\/\?email_confirmation=/)
+  })
+
+  it('prefers the saved account language to the resend language for the built-in template', async () => {
+    getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'fr' }))
+    await createUseCase().execute({
+      userUuid: 'u-1',
+      email: 'a@b.co',
+      locale: 'pt-PT',
+      registrationConfig: config(),
+    })
+
+    expect(getSetting.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ userUuid: 'u-1', settingName: SettingName.NAMES.AccountEmailLocale }),
+    )
+    const [, subject, body] = emailSender.sendEmail.mock.calls[0]
+    expect(subject).toBe('Confirmez votre adresse courriel')
+    expect(body).toContain('Ce lien expire dans 24 heures.')
+    const rawToken = decodeURIComponent(body.match(/email_confirmation=([^\s&]+)/)![1])
+    expect(hashEmailConfirmationToken(rawToken)).toBe(tokenRepository.save.mock.calls[0][0].props.hashedToken)
+  })
+
+  it('localises each built-in field independently and appends the URL to a custom body when needed', () => {
+    const url = 'https://notes.example.test/?email_confirmation=example'
+    const subjectOnly = confirmationEmail(config({ emailConfirmationSubject: 'Verify!' }), url, 24, 'fr')
+    expect(subjectOnly.subject).toBe('Verify!')
+    expect(subjectOnly.body).toContain('Ce lien expire dans 24 heures.')
+
+    const bodyOnly = confirmationEmail(config({ emailConfirmationBody: 'Custom body.' }), url, 24, 'fr')
+    expect(bodyOnly.subject).toBe('Confirmez votre adresse courriel')
+    expect(bodyOnly.body).toBe(`Custom body.\n\n${url}`)
+  })
+
+  it('keeps the confirmation link and expiry in every language', () => {
+    const url = 'https://notes.example.test/?email_confirmation=example'
+    for (const locale of EMAIL_LOCALES) {
+      const { subject, body } = confirmationEmail(config(), url, 24, locale)
+      expect(body.split(url)).toHaveLength(2)
+      expect(body).toContain((24).toLocaleString(locale))
+      expect(body).not.toContain('{{')
+      if (!locale.startsWith('en-')) {
+        expect(subject).not.toBe(DEFAULT_REGISTRATION_CONFIG.emailConfirmationSubject)
+      }
+    }
   })
 
   it('invalidates prior tokens BEFORE saving the new one, then prunes expired/consumed rows', async () => {

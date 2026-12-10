@@ -1,7 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
 import { DialogDescription, DialogHeading } from '@ariakit/react'
 import { useTranslation } from 'react-i18next'
-import { API_MESSAGE_GENERIC_SYNC_FAIL } from '@standardnotes/services'
+import {
+  API_MESSAGE_GENERIC_SYNC_FAIL,
+  API_MESSAGE_INVALID_SESSION,
+  API_MESSAGE_RATE_LIMITED,
+} from '@standardnotes/services'
+import { ApiCallError, HttpStatusCode } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
 import { observer } from 'mobx-react-lite'
@@ -15,12 +21,34 @@ type Props = {
 
 type SignOutError =
   | { kind: 'incomplete'; revoked: number; requested: number; failed: number }
-  | { kind: 'rejected'; detail: string }
-  | { kind: 'unreachable' }
-  | { kind: 'failed' }
+  | { kind: 'http'; status: number }
+  | { kind: 'message'; key: string }
+
+function describeSessionListFailure(error: unknown): SignOutError {
+  const message = error instanceof Error ? error.message : undefined
+  const status = error instanceof ApiCallError ? error.status : undefined
+  if (
+    status === HttpStatusCode.Unauthorized ||
+    status === HttpStatusCode.ExpiredAccessToken ||
+    message === API_MESSAGE_INVALID_SESSION
+  ) {
+    return { kind: 'message', key: 'otherSessionsSignInRequired' }
+  }
+  if (status === 429 || message === API_MESSAGE_RATE_LIMITED) {
+    return { kind: 'message', key: 'auth:signInRateLimited' }
+  }
+  if (
+    message === API_MESSAGE_GENERIC_SYNC_FAIL ||
+    message === 'Network request failed' ||
+    message === 'Request timed out'
+  ) {
+    return { kind: 'message', key: 'otherSessionsUnreachable' }
+  }
+  return status && status >= 400 ? { kind: 'http', status } : { kind: 'message', key: 'otherSessionsFailed' }
+}
 
 const ConfirmOtherSessionsSignOut = observer(({ application }: Props) => {
-  const { t } = useTranslation(['settings', 'common'])
+  const { t } = useTranslation(['settings', 'common', 'auth'])
   const cancelRef = useRef<HTMLButtonElement>(null)
   const [isRevoking, setIsRevoking] = useState(false)
   const [signOutError, setSignOutError] = useState<SignOutError>()
@@ -55,20 +83,13 @@ const ConfirmOtherSessionsSignOut = observer(({ application }: Props) => {
 
       setIsRevoking(false)
       closeDialog()
-      const message = i18n.t(
-        result.requestedSessionIds.length === 0 ? 'settings:otherSessionsEmpty' : 'settings:otherSessionsSuccess',
+      const key =
+        result.requestedSessionIds.length === 0 ? 'settings:otherSessionsEmpty' : 'settings:otherSessionsSuccess'
+      alertDialog({ text: () => i18n.t(key), closeButtonText: () => i18n.t('settings:accountRecoveryFinish') }).catch(
+        console.error,
       )
-      application.alerts.alert(message, undefined, i18n.t('settings:accountRecoveryFinish')).catch(console.error)
     } catch (error) {
-      if (error instanceof Error && error.message) {
-        setSignOutError(
-          error.message === API_MESSAGE_GENERIC_SYNC_FAIL
-            ? { kind: 'unreachable' }
-            : { kind: 'rejected', detail: error.message },
-        )
-      } else {
-        setSignOutError({ kind: 'failed' })
-      }
+      setSignOutError(describeSessionListFailure(error))
       setIsRevoking(false)
     }
   }, [application, closeDialog])
@@ -80,10 +101,10 @@ const ConfirmOtherSessionsSignOut = observer(({ application }: Props) => {
       revoked: signOutError.revoked,
       failed: signOutError.failed,
     })
-  } else if (signOutError?.kind === 'rejected') {
-    errorMessage = t('otherSessionsFailedDetail', { detail: signOutError.detail })
+  } else if (signOutError?.kind === 'http') {
+    errorMessage = t('otherSessionsFailedDetail', { detail: `HTTP ${signOutError.status}` })
   } else if (signOutError) {
-    errorMessage = t(signOutError.kind === 'unreachable' ? 'otherSessionsUnreachable' : 'otherSessionsFailed')
+    errorMessage = t(signOutError.key)
   }
 
   return (

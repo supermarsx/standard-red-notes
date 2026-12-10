@@ -720,9 +720,17 @@ describe('a template does not replace somebody’s diagram without being asked t
       expect(confirmation?.textContent).toContain('Substituir este diagrama')
       expect(committedSource()).toBe(OWN)
       expect(buttonSaying('Manter o meu diagrama')).not.toBeNull()
+      await click(buttonSaying('Substituir o meu diagrama'))
+      expect(committedSource()).toContain('ENG["Engenharia"]')
+      expect(committedSource()).toContain('CEO --> CTO')
+      expect(templateConfirmation()).toBeNull()
     } finally {
       await act(() => changeLanguage('en-US'))
     }
+    expect(committedSource()).toContain('ENG["Engenharia"]')
+    await choose(templatePickerElement, 'sequence')
+    expect(templateConfirmation()).toBeNull()
+    expect(committedSource()).toContain('U->>S: Request')
   })
 
   it('keeps the diagram on "Keep my diagram"', async () => {

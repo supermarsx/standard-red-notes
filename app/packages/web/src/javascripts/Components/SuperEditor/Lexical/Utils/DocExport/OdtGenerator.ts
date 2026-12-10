@@ -24,6 +24,9 @@ import {
   type PageLayoutOptions,
 } from './PageLayoutOptions'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
+import i18n from '@/Internationalization/i18n'
+import englishExportNotes from '@/Internationalization/Resources/en/exportNotes'
+import { getAttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
 
 export const ODT_MIME_TYPE = 'application/vnd.oasis.opendocument.text'
 
@@ -83,7 +86,10 @@ interface Picture {
 
 /** Accumulates automatic styles + pictures while producing the body XML. */
 class OdtBuilder {
-  constructor(private imageBounds = documentImageBounds()) {}
+  constructor(
+    private imageBounds: ReturnType<typeof documentImageBounds>,
+    private readonly imagePlaceholder: string,
+  ) {}
   // Map from a style signature to its generated style name (dedup).
   private readonly textStyles = new Map<string, string>()
   private readonly paraStyles = new Map<string, string>()
@@ -218,7 +224,7 @@ class OdtBuilder {
     if (image.src) {
       return `<text:a xlink:type="simple" xlink:href="${attrEscape(image.src)}">${xmlEscape(image.alt || image.src)}</text:a>`
     }
-    return xmlEscape(image.alt ? `[${image.alt}]` : '[image]')
+    return xmlEscape(image.alt ? `[${image.alt}]` : this.imagePlaceholder)
   }
 
   private inlineToXml(inline: Inline): string {
@@ -418,23 +424,29 @@ const CONTENT_NS = [
   'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"',
 ].join(' ')
 
-const STYLES_XML = `<?xml version="1.0" encoding="UTF-8"?>
+const buildNamedStylesXml = (locale?: string): string => {
+  const t = i18n.isInitialized ? i18n.getFixedT(locale ?? null, 'editor') : undefined
+  const headings = [28, 22, 18, 15, 13, 12].map((size, index) => {
+    const level = index + 1
+    const label = t?.('contextHeadingNumber', { level }) ?? `Heading ${level}`
+    return `<style:style style:name="Heading_20_${level}" style:display-name="${attrEscape(label)}" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties fo:font-size="${size}pt" fo:font-weight="bold"/></style:style>`
+  })
+  const quotation = t?.('exportOdtStyleQuotation') ?? englishExportNotes.exportOdtStyleQuotation
+  const preformatted = t?.('exportOdtStylePreformatted') ?? englishExportNotes.exportOdtStylePreformatted
+  const horizontalLine = t?.('exportOdtStyleHorizontalLine') ?? englishExportNotes.exportOdtStyleHorizontalLine
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-styles ${CONTENT_NS} office:version="1.2">
 <office:styles>
 <style:style style:name="Standard" style:family="paragraph" style:class="text"/>
-<style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties fo:font-size="28pt" fo:font-weight="bold"/></style:style>
-<style:style style:name="Heading_20_2" style:display-name="Heading 2" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties fo:font-size="22pt" fo:font-weight="bold"/></style:style>
-<style:style style:name="Heading_20_3" style:display-name="Heading 3" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties fo:font-size="18pt" fo:font-weight="bold"/></style:style>
-<style:style style:name="Heading_20_4" style:display-name="Heading 4" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties fo:font-size="15pt" fo:font-weight="bold"/></style:style>
-<style:style style:name="Heading_20_5" style:display-name="Heading 5" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties fo:font-size="13pt" fo:font-weight="bold"/></style:style>
-<style:style style:name="Heading_20_6" style:display-name="Heading 6" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties fo:font-size="12pt" fo:font-weight="bold"/></style:style>
-<style:style style:name="Quotation" style:display-name="Quotation" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-left="1cm" fo:margin-right="1cm"/><style:text-properties fo:font-style="italic"/></style:style>
-<style:style style:name="Preformatted_20_Text" style:display-name="Preformatted Text" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties style:font-name="Courier New" fo:font-family="&apos;Courier New&apos;"/></style:style>
-<style:style style:name="Horizontal_20_Line" style:display-name="Horizontal Line" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:border-bottom="0.5pt solid #999999" fo:padding-bottom="0.05cm" fo:margin-top="0.1cm" fo:margin-bottom="0.1cm"/></style:style>
+${headings.join('\n')}
+<style:style style:name="Quotation" style:display-name="${attrEscape(quotation)}" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-left="1cm" fo:margin-right="1cm"/><style:text-properties fo:font-style="italic"/></style:style>
+<style:style style:name="Preformatted_20_Text" style:display-name="${attrEscape(preformatted)}" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties style:font-name="Courier New" fo:font-family="&apos;Courier New&apos;"/></style:style>
+<style:style style:name="Horizontal_20_Line" style:display-name="${attrEscape(horizontalLine)}" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:border-bottom="0.5pt solid #999999" fo:padding-bottom="0.05cm" fo:margin-top="0.1cm" fo:margin-bottom="0.1cm"/></style:style>
 <style:style style:name="ColumnBreak" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:break-before="column"/></style:style>
 <style:style style:name="PageBreak" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:break-before="page"/></style:style>
 </office:styles>
 </office:document-styles>`
+}
 
 /** ODF text-align keyword for a header/footer alignment. */
 const odfTextAlign = (align: HeaderFooterAlign): string => {
@@ -625,16 +637,15 @@ const buildPageStylesInsertion = (options: PageLayoutOptions): string => {
 }
 
 /**
- * styles.xml for the package. Without options it returns the baseline `STYLES_XML`
- * const verbatim (byte-identical to the pre-t48 export). With options it appends
- * the automatic page-layout + master-styles carrying the header/footer, in the
- * ODF-required order (styles → automatic-styles → master-styles).
+ * Keep paragraph style identifiers stable and localize their display names.
+ * Page layout and master styles follow the named styles in ODF order.
  */
-const buildStylesXml = (options?: PageLayoutOptions): string => {
+const buildStylesXml = (options?: PageLayoutOptions, locale?: string): string => {
+  const namedStyles = buildNamedStylesXml(locale)
   if (!options) {
-    return STYLES_XML
+    return namedStyles
   }
-  return STYLES_XML.replace(
+  return namedStyles.replace(
     '</office:document-styles>',
     `${buildPageStylesInsertion(options)}</office:document-styles>`,
   )
@@ -675,12 +686,17 @@ ${pictureEntries}
  * when present it adds a running header/footer and/or page-number field via a
  * "Standard" master page + page-layout.
  */
-export const buildOdtBlob = async (blocks: DocBlock[], options?: PageLayoutOptions): Promise<Blob> => {
-  const builder = new OdtBuilder(documentImageBounds(options))
+export const buildOdtBlob = async (
+  blocks: DocBlock[],
+  options?: PageLayoutOptions,
+  imagePlaceholder = getAttachmentExportCopy().image,
+  locale?: string,
+): Promise<Blob> => {
+  const builder = new OdtBuilder(documentImageBounds(options), imagePlaceholder)
   const bodyXml = blocks.map((block) => builder.blockToXml(block)).join('')
   const contentXml = buildContentXml(builder, bodyXml)
   const manifestXml = buildManifestXml(builder.pictures)
-  const stylesXml = buildStylesXml(options)
+  const stylesXml = buildStylesXml(options, locale)
 
   const zip = await import('@zip.js/zip.js')
   const { ZipWriter, BlobWriter, TextReader, Uint8ArrayReader } = zip

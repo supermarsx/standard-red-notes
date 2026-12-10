@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 import {
   DecoratorNode,
   DOMExportOutput,
@@ -12,7 +13,7 @@ import {
 } from 'lexical'
 
 import { hasCompatibleInlineImageSource } from '@/Components/FilePreview/isFilePreviewable'
-import { SHARE_ATTACHMENT_MESSAGES } from '@/Components/SharedView/sharedAttachmentCopy'
+import { sharedAttachmentPlaceholder } from '@/Components/SharedView/sharedAttachmentCopy'
 import { ImageFloat } from '../../Plugins/ImageTools/ImageToolsTypes'
 
 /**
@@ -90,8 +91,10 @@ export type SerializedSharedImageNode = Spread<
     fileName?: string
     /** Present only on the placeholder side. */
     reason?: SharedImageOmissionReason
-    /** The sentence to show when there is no image. Authored by `shareAssets`. */
+    /** Fallback copy for older share viewers and omission reasons. */
     message?: string
+    /** Numeric file size for a too-large omission. */
+    sizeBytes?: number
     width?: number
     caption?: string
     float?: ImageFloat
@@ -105,6 +108,7 @@ type ComponentProps = {
   fileName: string | undefined
   reason: SharedImageOmissionReason | undefined
   message: string | undefined
+  sizeBytes: number | undefined
   width: number | undefined
   caption: string | undefined
   float: ImageFloat
@@ -159,6 +163,7 @@ function SharedImageComponent({
   fileName,
   reason,
   message,
+  sizeBytes,
   width,
   caption,
   float,
@@ -170,22 +175,20 @@ function SharedImageComponent({
     // The placeholder is VISIBLE on purpose, and names the file. A reader who
     // is shown nothing has no way to know the note is incomplete; a reader who
     // is shown this can ask the author for the file.
-    const knownReason = reason && Object.hasOwn(SHARE_ATTACHMENT_MESSAGES, reason)
-    const messageKey = knownReason
-      ? SHARE_ATTACHMENT_MESSAGES[reason]
-      : src
-        ? SHARE_ATTACHMENT_MESSAGES['unsafe-source']
-        : 'sharedAttachmentUnavailable'
-    // Older shares may carry useful details, such as a file size, only in the
-    // original English sentence. Preserve that copy for English readers.
-    const preserveMessage = message && (!knownReason || !i18n.language || i18n.language.startsWith('en'))
+    const placeholder = sharedAttachmentPlaceholder({ src, fileName, reason, message, sizeBytes }, i18n.language, t)
     return (
       <div
         {...{ [SHARED_IMAGE_DOM_ATTR]: reason ?? 'unsafe-source' }}
         data-share-asset-name={fileName ?? ''}
         className="border-border text-passive-0 my-2 rounded border border-dashed px-3 py-2 text-sm italic"
       >
-        {preserveMessage ? message : t(messageKey, { name: fileName || t('shareLinkAttachment') })}
+        <p>{placeholder.text}</p>
+        {placeholder.legacyDetail && (
+          <details className="mt-1 break-words not-italic">
+            <summary className="cursor-pointer">{t('technicalDetailLabel')}</summary>
+            <bdi>{placeholder.legacyDetail}</bdi>
+          </details>
+        )}
       </div>
     )
   }
@@ -213,6 +216,7 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
   __fileName: string | undefined
   __reason: SharedImageOmissionReason | undefined
   __message: string | undefined
+  __sizeBytes: number | undefined
   __width: number | undefined
   __caption: string | undefined
   __float: ImageFloat
@@ -228,6 +232,7 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
       fileName?: string
       reason?: SharedImageOmissionReason
       message?: string
+      sizeBytes?: number
       width?: number
       caption?: string
       float?: ImageFloat
@@ -240,6 +245,10 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
     this.__fileName = props.fileName
     this.__reason = props.reason
     this.__message = props.message
+    this.__sizeBytes =
+      typeof props.sizeBytes === 'number' && Number.isSafeInteger(props.sizeBytes) && props.sizeBytes >= 0
+        ? props.sizeBytes
+        : undefined
     this.__width = props.width
     this.__caption = props.caption
     this.__float = props.float ?? 'none'
@@ -253,6 +262,7 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
         fileName: node.__fileName,
         reason: node.__reason,
         message: node.__message,
+        sizeBytes: node.__sizeBytes,
         width: node.__width,
         caption: node.__caption,
         float: node.__float,
@@ -268,6 +278,7 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
       fileName: typeof serializedNode.fileName === 'string' ? serializedNode.fileName : undefined,
       reason: serializedNode.reason,
       message: typeof serializedNode.message === 'string' ? serializedNode.message : undefined,
+      sizeBytes: serializedNode.sizeBytes,
       width: typeof serializedNode.width === 'number' ? serializedNode.width : undefined,
       caption: typeof serializedNode.caption === 'string' ? serializedNode.caption : undefined,
       float: serializedNode.float,
@@ -283,6 +294,7 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
       fileName: this.__fileName,
       reason: this.__reason,
       message: this.__message,
+      sizeBytes: this.__sizeBytes,
       width: this.__width,
       caption: this.__caption,
       float: this.__float,
@@ -324,13 +336,24 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
   /**
    * What a text extraction (search, export, the markdown fallback) sees. An
    * image contributes its name; a missing attachment contributes the very
-   * sentence the reader is shown, so the two never disagree.
+   * translated summary shown to the reader.
    */
   getTextContent(): string {
+    const t = i18next.isInitialized ? i18next.getFixedT(null, 'sharing') : undefined
     if (isRenderableSharedImageSource(this.__src, this.__mimeType, this.__fileName)) {
-      return this.__caption || this.__fileName || '[image]'
+      return this.__caption || this.__fileName || (t ? t('sharedAttachmentImage') : '[image]')
     }
-    return this.__message ?? `[${this.__fileName ?? 'An attachment'} is not included in this share link.]`
+    return sharedAttachmentPlaceholder(
+      {
+        src: this.__src,
+        fileName: this.__fileName,
+        reason: this.__reason,
+        message: this.__message,
+        sizeBytes: this.__sizeBytes,
+      },
+      i18next.language,
+      t,
+    ).text
   }
 
   decorate(_editor: LexicalEditor, _config: EditorConfig): React.JSX.Element {
@@ -341,6 +364,7 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
         fileName={this.__fileName}
         reason={this.__reason}
         message={this.__message}
+        sizeBytes={this.__sizeBytes}
         width={this.__width}
         caption={this.__caption}
         float={this.__float}

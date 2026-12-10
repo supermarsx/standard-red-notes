@@ -36,6 +36,13 @@ normalize_bool() {
 }
 
 if [ -f "$INDEX_HTML" ]; then
+  # Every language URL uses the same inline bootstrap and CSP as the main entry.
+  set -- "$INDEX_HTML"
+  for locale_shell in "${INDEX_HTML%.html}".*.html; do
+    [ -f "$locale_shell" ] || continue
+    set -- "$@" "$locale_shell"
+  done
+
   OCR_ENABLED_VALUE="$(normalize_bool "${OCR_ENABLED:-false}")"
   OCR_LANG_VALUE="${OCR_DEFAULT_LANGUAGE:-eng}"
   # Guard the language against quote/HTML breakage: allow [a-zA-Z0-9_+-] only.
@@ -46,7 +53,7 @@ if [ -f "$INDEX_HTML" ]; then
   sed -i \
     -e "s|window\.ocrEnabled = [^;]*|window.ocrEnabled = ${OCR_ENABLED_VALUE}|" \
     -e "s|window\.ocrDefaultLanguage = '[^']*'|window.ocrDefaultLanguage = '${OCR_LANG_VALUE}'|" \
-    "$INDEX_HTML"
+    "$@"
 
   echo "[entrypoint] OCR config: enabled=${OCR_ENABLED_VALUE} language=${OCR_LANG_VALUE}"
 
@@ -62,7 +69,7 @@ if [ -f "$INDEX_HTML" ]; then
     if [ -n "$SYNC_SERVER_VALUE" ]; then
       sed -i \
         -e "s|window\.defaultSyncServer = [^;]*|window.defaultSyncServer = '${SYNC_SERVER_VALUE}'|" \
-        "$INDEX_HTML"
+        "$@"
       echo "[entrypoint] default sync server: ${SYNC_SERVER_VALUE}"
     fi
   fi

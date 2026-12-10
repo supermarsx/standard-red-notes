@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { toastStore } from '@standardnotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act } from 'react'
@@ -21,10 +22,7 @@ jest.mock('./wrapKeys', () => ({
   }),
 }))
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 jest.mock('@/Achievements', () => ({
   achievements: { markEvent: jest.fn() },
@@ -111,5 +109,6 @@ it('preserves topic IDs, raw access permissions and the full token across langua
   } finally {
     await act(async () => root.unmount())
     container.remove()
+    toastStore.set([])
   }
 })

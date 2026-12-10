@@ -3,10 +3,15 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { FeatureStatus, NativeFeatureIdentifier, NoteType, PrefKey, type SNNote } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { CalendarEditorIdentifier } from '@/Constants/StructuredNoteEditors'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import {
+  CalendarEditorIdentifier,
+  JsSandboxEditorIdentifier,
+  WebSandboxEditorIdentifier,
+} from '@/Constants/StructuredNoteEditors'
 import ApplicationProvider from '../ApplicationProvider'
 import NewNoteDefaults from '../Preferences/Panes/General/NewNoteDefaults'
+import { parseSandboxDocument } from '../NoteView/SandboxEditor/SandboxDocument'
 import ChangeEditorMenu from './ChangeEditorMenu'
 import ChangeEditorButton from './ChangeEditorButton'
 import ChangeMultipleButton from './ChangeMultipleButton'
@@ -18,6 +23,7 @@ jest.mock('../Modal/ModalOverlay', () => ({
 }))
 jest.mock('../SuperEditor/SuperNoteImporter', () => ({ SuperNoteImporter: () => null }))
 jest.mock('../SuperEditor/SuperNoteConverter', () => ({ __esModule: true, default: () => null }))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -31,7 +37,6 @@ const makeApplication = () => ({
     thirdPartyComponentsForArea: () => [],
     editorForNote: () => undefined,
   },
-  alerts: { confirm: jest.fn().mockResolvedValue(false) },
   changeAndSaveItem: { execute: jest.fn() },
   itemListController: { insertCurrentIfTemplate: jest.fn() },
   items: { streamItems: () => () => undefined },
@@ -42,6 +47,7 @@ let root: Root
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
   return changeLanguage('en-US')
 })
 
@@ -62,6 +68,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
   await act(async () => root.unmount())
   container.remove()
   await changeLanguage('en-US')
@@ -113,17 +120,65 @@ it('preserves the non-empty note confirmation from the Planning group across a l
   )
   expect(calendar?.closest('li')?.parentElement?.parentElement?.textContent).toContain('Planning')
 
+  await act(async () => calendar?.click())
+  const confirmation = document.querySelector('.sk-modal')
+  expect(confirmation?.textContent).toContain('Switch to Calendar?')
   await act(() => changeLanguage('pt-PT'))
   expect(calendar?.closest('li')?.parentElement?.parentElement?.textContent).toContain('Planeamento')
   expect(calendar?.textContent).toBe('Calendário')
-  await act(async () => calendar?.click())
-  expect(application.alerts.confirm).toHaveBeenCalledWith(
-    expect.stringContaining('substitui o conteúdo atual'),
-    'Mudar para Calendário?',
-    'Mudar para Calendário',
-  )
+  expect(document.querySelector('.sk-modal')).toBe(confirmation)
+  expect(confirmation?.textContent).toContain('substitui o conteúdo atual')
+  expect(confirmation?.textContent).toContain('Mudar para Calendário?')
+  expect(confirmation?.querySelector('#button-1')?.textContent?.trim()).toBe('Mudar para Calendário')
+  await act(async () => confirmation?.querySelector<HTMLButtonElement>('#button-0')?.click())
   expect(application.changeAndSaveItem.execute).not.toHaveBeenCalled()
   expect(application.itemListController.insertCurrentIfTemplate).not.toHaveBeenCalled()
+})
+
+it.each([
+  {
+    language: 'ja',
+    label: 'JavaScript サンドボックス',
+    identifier: JsSandboxEditorIdentifier,
+    html: '',
+    instructions: '// JavaScript を書いて「実行」を押します。',
+    consoleMessage: 'JavaScript サンドボックスからこんにちは',
+  },
+  {
+    language: 'pt-PT',
+    label: 'Ambiente isolado de aplicações Web',
+    identifier: WebSandboxEditorIdentifier,
+    html: '<h1>Olá, ambiente isolado</h1>',
+    instructions: '<p>Edita os painéis de HTML, CSS e JavaScript.</p>',
+    consoleMessage: 'O ambiente isolado de aplicações Web está pronto',
+  },
+])('saves starter content in $language when selecting a sandbox editor', async (scenario) => {
+  const application = makeApplication()
+  const note = { noteType: NoteType.Plain, editorIdentifier: plain, text: '', locked: false } as SNNote
+  const saved = { text: '', editorIdentifier: '' }
+  application.changeAndSaveItem.execute.mockImplementation((_note, mutate: (value: typeof saved) => void) => {
+    mutate(saved)
+  })
+
+  await act(async () => {
+    root.render(
+      <ChangeEditorMenu application={application as unknown as WebApplication} note={note} closeMenu={jest.fn()} />,
+    )
+  })
+  await act(() => changeLanguage(scenario.language))
+
+  const sandbox = [...container.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(
+    (button) => button.textContent === scenario.label,
+  )
+  expect(sandbox).toBeDefined()
+  await act(async () => sandbox?.click())
+
+  expect(saved.editorIdentifier).toBe(scenario.identifier)
+  const starter = parseSandboxDocument(saved.text)
+  expect(starter.recovered).toBe(true)
+  expect(starter.document.html).toContain(scenario.html)
+  expect(starter.document.js).toContain(`console.log(${JSON.stringify(scenario.consoleMessage)})`)
+  expect(starter.document.html || starter.document.js).toContain(scenario.instructions)
 })
 
 it('selects a structured default through the grouped settings dropdown', async () => {

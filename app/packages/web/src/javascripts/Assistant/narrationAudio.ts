@@ -11,10 +11,11 @@
 // device with no capturable stream, so there is nothing to attach for that backend.
 
 import { FileItem, SNNote } from '@standardnotes/snjs'
+import { sanitizeFileName } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import { FilesController } from '@/Controllers/FilesController'
-import { formatDateAndTimeForNote } from '@/Utils/DateUtils'
 import i18n from '@/Internationalization/i18n'
+import { DEFAULT_LOCALE } from '@/Internationalization/Locales'
 
 const METADATA_KEY = 'standardnotes.narration.audio.v1'
 const MAX_METADATA_ENTRIES = 200
@@ -55,7 +56,15 @@ export function buildNarrationFileName(noteTitle: string, blob: Blob, when = new
   const title = sanitizeTitle(noteTitle)
   // Written once, in the interface language active when the narration is saved.
   const label = i18n.isInitialized ? i18n.t('notes:narrationAudioFileName', { title }) : `Narration — ${title}`
-  return `${label} — ${formatDateAndTimeForNote(when)}.${extensionForBlob(blob)}`
+  const date = when.toLocaleString(i18n.resolvedLanguage ?? DEFAULT_LOCALE, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+  return `${label} — ${sanitizeFileName(date)}.${extensionForBlob(blob)}`
 }
 
 function loadRecords(): NarrationAudioRecord[] {

@@ -23,9 +23,9 @@ describe('adminUserUsage', () => {
   })
 
   it('does not claim an empty rolling window has a future fixed reset', () => {
-    expect(describeAdminTokenRollOff(windowUsage({ usedTokens: 0 }))).toBe('No retained usage is waiting to roll off.')
+    expect(describeAdminTokenRollOff(windowUsage({ usedTokens: 0 }))).toBe('No usage is recorded in this window.')
     expect(describeAdminTokenRollOff(windowUsage({ usedTokens: null, resetsAt: null, unavailable: true }))).toBe(
-      'Next roll-off time unavailable.',
+      'The time when the oldest usage leaves this window is unavailable.',
     )
   })
 

@@ -3,7 +3,8 @@ import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
 import { ContentType, SNNote, isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { confirmDialog } from '@standardnotes/ui-services'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -15,6 +16,8 @@ import Button from '@/Components/Button/Button'
 import Spinner from '@/Components/Spinner/Spinner'
 import { encryptShare, SharePayload } from '@/Components/SharedView/shareCrypto'
 import { achievements, METRICS } from '@/Achievements'
+import type survivorSwitchDetails from '@/Internationalization/Resources/en/survivorSwitchDetails'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 type Props = {
   application: WebApplication
@@ -33,6 +36,10 @@ type DeadManSwitch = {
 
 // Special scope value representing "the whole account" rather than a single note.
 const WHOLE_ACCOUNT = '__whole_account__'
+
+function showSwitchToast(type: ToastType, key: `settings:${keyof typeof survivorSwitchDetails}`) {
+  addLocalizedToast({ type }, () => ({ message: i18n.t(key) }))
+}
 
 function createSwitchErrorKey(message?: string) {
   switch (message) {
@@ -118,17 +125,17 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleSubmit = useCallback(async () => {
     if (!recipientEmail.trim()) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchMissingEmail') })
+      showSwitchToast(ToastType.Error, 'settings:survivorSwitchMissingEmail')
       return
     }
     if (!Number.isFinite(intervalDays) || intervalDays < 1) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchInvalidInterval') })
+      showSwitchToast(ToastType.Error, 'settings:survivorSwitchInvalidInterval')
       return
     }
 
     const payload = buildPayload()
     if (!payload) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchMissingNote') })
+      showSwitchToast(ToastType.Error, 'settings:survivorSwitchMissingNote')
       return
     }
 
@@ -139,13 +146,13 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
       const shareType = scope === WHOLE_ACCOUNT ? 'account' : 'note'
       const shareResponse = await application.legacyApi.createShare({ type: shareType, encryptedPayload })
       if (isErrorResponse(shareResponse)) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchShareFailed') })
+        showSwitchToast(ToastType.Error, 'settings:survivorSwitchShareFailed')
         return
       }
 
       const shareId = (shareResponse as { data?: { shareId?: string } }).data?.shareId
       if (!shareId) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchMissingShareLink') })
+        showSwitchToast(ToastType.Error, 'settings:survivorSwitchMissingShareLink')
         return
       }
 
@@ -158,18 +165,18 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
         intervalDays,
       })
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: i18n.t(createSwitchErrorKey(response.data?.error?.message)) })
+        showSwitchToast(ToastType.Error, createSwitchErrorKey(response.data?.error?.message))
         return
       }
 
       achievements.markEvent(METRICS.survivorSwitchEnabled)
-      addToast({ type: ToastType.Success, message: i18n.t('settings:survivorSwitchCreated') })
+      showSwitchToast(ToastType.Success, 'settings:survivorSwitchCreated')
       setRecipientEmail('')
       setMessage('')
       await loadSwitches()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchCreateFailed') })
+      showSwitchToast(ToastType.Error, 'settings:survivorSwitchCreateFailed')
     } finally {
       setSubmitting(false)
     }
@@ -180,14 +187,14 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.checkInDeadManSwitch(id)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchCheckInFailed') })
+          showSwitchToast(ToastType.Error, 'settings:survivorSwitchCheckInFailed')
           return
         }
-        addToast({ type: ToastType.Success, message: i18n.t('settings:survivorSwitchCheckedIn') })
+        showSwitchToast(ToastType.Success, 'settings:survivorSwitchCheckedIn')
         await loadSwitches()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchCheckInFailed') })
+        showSwitchToast(ToastType.Error, 'settings:survivorSwitchCheckInFailed')
       }
     },
     [application, loadSwitches],
@@ -195,11 +202,11 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleDelete = useCallback(
     async (id: string) => {
-      const confirmed = await application.alerts.confirm(
-        i18n.t('settings:survivorSwitchConfirmDelete'),
-        i18n.t('settings:survivorSwitchConfirmDeleteTitle'),
-        i18n.t('common:delete'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => i18n.t('settings:survivorSwitchConfirmDelete'),
+        title: () => i18n.t('settings:survivorSwitchConfirmDeleteTitle'),
+        confirmButtonText: () => i18n.t('common:delete'),
+      })
       if (!confirmed) {
         return
       }
@@ -207,13 +214,13 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteDeadManSwitch(id)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchDeleteFailed') })
+          showSwitchToast(ToastType.Error, 'settings:survivorSwitchDeleteFailed')
           return
         }
         await loadSwitches()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchDeleteFailed') })
+        showSwitchToast(ToastType.Error, 'settings:survivorSwitchDeleteFailed')
       }
     },
     [application, loadSwitches],

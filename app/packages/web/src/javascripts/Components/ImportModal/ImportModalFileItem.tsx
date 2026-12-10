@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Icon from '../Icon/Icon'
 import { Disclosure, DisclosureContent, DisclosureProvider } from '@ariakit/react'
 import { useTranslation } from 'react-i18next'
-import { describeImportFailure } from './importFailureCopy'
+import { describeImportFailure, describeImportFailureName } from './importFailureCopy'
 
 const NoteImportTypeColors: Record<string, string> = {
   evernote: 'bg-[#14cc45] text-[#000]',
@@ -75,7 +75,9 @@ const ImportErroredAccordion = ({ errored }: { errored: ConversionResult['errore
         {errored.map((item, index) => (
           <div className="flex w-full items-center gap-1 overflow-hidden" key={index}>
             <span>{indexFormat.format(index + 1)}.</span>
-            <bdi className="overflow-hidden font-semibold text-ellipsis whitespace-nowrap">{item.name}</bdi>
+            <bdi className="overflow-hidden font-semibold text-ellipsis whitespace-nowrap">
+              {describeImportFailureName(item, t)}
+            </bdi>
             <bdi className="overflow-hidden text-ellipsis whitespace-nowrap">
               {describeImportFailure(item.error, t)}
             </bdi>

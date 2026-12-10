@@ -17,6 +17,7 @@ import ko from './ko'
 import zhCN from './zh-CN'
 import ar from './ar'
 import { researchReportHeadings } from './researchReportHeadings'
+import startupRecovery from './startupRecovery.json'
 
 export type { LocaleResource }
 
@@ -44,6 +45,10 @@ export const NAMESPACES = [
 ] as const
 export const DEFAULT_NAMESPACE = 'common'
 
+type Namespace = (typeof NAMESPACES)[number]
+type StartupRecoveryCatalog = Partial<Record<Namespace, Readonly<Record<string, string>>>>
+const startupRecoveryCatalogs: Readonly<Partial<Record<string, StartupRecoveryCatalog>>> = startupRecovery
+
 /**
  * Built-in locale resources keyed by BCP-47 code. Surface namespaces can be
  * supplemented at runtime.
@@ -69,6 +74,12 @@ export const LOCALE_RESOURCES: Record<string, LocaleResource> = {
   ar,
 }
 
+/** Recovery text must work before i18next starts or when a supplemental bundle fails to load. */
+export function getStartupRecoveryText(locale: string, namespace: Namespace, key: string): string | undefined {
+  const authored = LOCALE_RESOURCES[locale]?.[namespace] as Record<string, string> | undefined
+  return authored?.[key] ?? startupRecoveryCatalogs[locale]?.[namespace]?.[key]
+}
+
 /**
  * Builds the i18next-shaped resource tree, splitting each flat locale object
  * into the declared namespaces:
@@ -81,11 +92,14 @@ export const buildI18nResources = (): Resource => {
     for (const namespace of NAMESPACES) {
       // The English fallback is available while supplemental messages load.
       const value = (resource as Record<string, unknown>)[namespace]
+      const recovery = startupRecoveryCatalogs[code]?.[namespace]
       if (namespace === 'editor' && researchReportHeadings[code]) {
         resources[code][namespace] = {
           ...((value ?? {}) as Record<string, string>),
           ...researchReportHeadings[code],
         }
+      } else if (recovery) {
+        resources[code][namespace] = { ...recovery, ...((value ?? {}) as Record<string, string>) }
       } else if (value !== undefined) {
         resources[code][namespace] = value as Resource[string][string]
       }

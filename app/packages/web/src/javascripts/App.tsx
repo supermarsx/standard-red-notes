@@ -58,12 +58,13 @@ import { RouteParser, RouteType } from '@standardnotes/ui-services'
 import U2FAuthIframe from './Components/U2FAuthIframe/U2FAuthIframe'
 import { SkeletonList } from './Components/Skeleton/Skeleton'
 import { startDeploymentBranding } from './Branding/DeploymentBrandingDocument'
+import { waitForInitialInterfaceLanguage } from './Internationalization/i18n'
 
 const applicationLoading = <SkeletonList className="mx-auto max-w-3xl px-4 py-8" rowClassName="even:w-4/5" />
 
 /*
- * Standard Red Notes: the four screens this entry can mount are DYNAMIC
- * imports, so webpack emits one chunk each instead of folding all of them into
+ * The application, shared view, and email confirmation screens use dynamic
+ * imports, so webpack emits one chunk each instead of folding them into
  * the single `app.js` that `index.html` loads.
  *
  * The share route is why. A share link is PUBLIC and unauthenticated, and with
@@ -78,9 +79,18 @@ const applicationLoading = <SkeletonList className="mx-auto max-w-3xl px-4 py-8"
  * block above and this function's signature), so they are `import type` and
  * contribute no runtime graph at all.
  */
-const ApplicationGroupView = lazy(() => import('./Components/ApplicationGroupView/ApplicationGroupView'))
-const SharedView = lazy(() => import('./Components/SharedView/SharedView'))
-const EmailConfirmationView = lazy(() => import('./Components/EmailConfirmationView/EmailConfirmationView'))
+function loadLocalizedScreen<Screen>(loadScreen: () => Promise<Screen>): Promise<Screen> {
+  // Resolve the screen and its translations together so Suspense can keep showing the localized loading state.
+  return Promise.all([loadScreen(), waitForInitialInterfaceLanguage()]).then(([screen]) => screen)
+}
+
+const ApplicationGroupView = lazy(() =>
+  loadLocalizedScreen(() => import('./Components/ApplicationGroupView/ApplicationGroupView')),
+)
+const SharedView = lazy(() => loadLocalizedScreen(() => import('./Components/SharedView/SharedView')))
+const EmailConfirmationView = lazy(() =>
+  loadLocalizedScreen(() => import('./Components/EmailConfirmationView/EmailConfirmationView')),
+)
 
 let keyCount = 0
 const getKey = () => {

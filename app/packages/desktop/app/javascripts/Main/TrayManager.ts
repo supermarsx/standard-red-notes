@@ -9,11 +9,11 @@ export interface TrayManager {
   shouldMinimizeToTray(): boolean
   createTrayIcon(): void
   destroyTrayIcon(): void
+  reload(): void
 }
 
 export function createTrayManager(window: Electron.BrowserWindow, store: Store): TrayManager {
   let tray: Tray | undefined
-  let updateContextMenu: (() => void) | undefined
   let stopWatchingIcon: (() => void) | undefined
 
   function showWindow() {
@@ -29,7 +29,7 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
   }
 
   function destroyTrayIcon() {
-    if (!tray || !updateContextMenu) {
+    if (!tray) {
       return
     }
 
@@ -40,7 +40,21 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
     stopWatchingIcon = undefined
     tray.destroy()
     tray = undefined
-    updateContextMenu = undefined
+  }
+
+  function updateContextMenu() {
+    if (!tray) {
+      return
+    }
+    const visible = window.isVisible()
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { id: 'SHOW_WINDOW', label: str().show, visible: !visible, click: showWindow },
+        { id: 'HIDE_WINDOW', label: str().hide, visible, click: () => window.hide() },
+        { type: 'separator' },
+        { role: 'quit', label: str().quit },
+      ]),
+    )
   }
 
   window.once('closed', destroyTrayIcon)
@@ -65,41 +79,6 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
         tray.on('click', showWindow)
       }
 
-      const SHOW_WINDOW_ID = 'SHOW_WINDOW'
-      const HIDE_WINDOW_ID = 'HIDE_WINDOW'
-      const trayContextMenu = Menu.buildFromTemplate([
-        {
-          id: SHOW_WINDOW_ID,
-          label: str().show,
-          click: showWindow,
-        },
-        {
-          id: HIDE_WINDOW_ID,
-          label: str().hide,
-          click() {
-            window.hide()
-          },
-        },
-        {
-          type: 'separator',
-        },
-        {
-          role: 'quit',
-          label: str().quit,
-        },
-      ])
-
-      updateContextMenu = function updateContextMenu() {
-        if (window.isVisible()) {
-          trayContextMenu.getMenuItemById(SHOW_WINDOW_ID)!.visible = false
-          trayContextMenu.getMenuItemById(HIDE_WINDOW_ID)!.visible = true
-        } else {
-          trayContextMenu.getMenuItemById(SHOW_WINDOW_ID)!.visible = true
-          trayContextMenu.getMenuItemById(HIDE_WINDOW_ID)!.visible = false
-        }
-
-        tray!.setContextMenu(trayContextMenu)
-      }
       updateContextMenu()
 
       window.on('hide', updateContextMenu)
@@ -108,5 +87,6 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
     },
 
     destroyTrayIcon,
+    reload: updateContextMenu,
   }
 }

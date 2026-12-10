@@ -55,7 +55,7 @@ afterEach(async () => {
   container.remove()
 })
 
-it('relabels read-only audit events and timestamps without fetching again or rewriting the export', async () => {
+it('relabels audit events, timestamps, and download filenames while preserving the raw export', async () => {
   const adminGetAuditLog = jest.fn().mockResolvedValue({ status: 200, data: { entries, total: 51, offset: 0 } })
   const adminListUsers = jest.fn().mockResolvedValue({
     status: 200,
@@ -99,7 +99,7 @@ it('relabels read-only audit events and timestamps without fetching again or rew
   )
   await act(async () => download?.click())
   expect(triggerBlobDownload).toHaveBeenCalledWith(
-    expect.stringMatching(/\.csv$/),
+    expect.stringMatching(/^srn-auditoria-\d{8}-\d{4}\.csv$/),
     auditEntriesToCSV(entries),
     'text/csv;charset=utf-8',
   )

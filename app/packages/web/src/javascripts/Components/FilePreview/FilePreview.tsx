@@ -13,7 +13,7 @@ import { PdfDeepLinkTarget } from './PdfDeepLink'
 import { useTranslation } from 'react-i18next'
 import { useItemAuthorization } from '@/Hooks/useItemAuthorization'
 import { MAX_TEXT_PREVIEW_BYTES } from './textPreviewContent'
-import { sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
+import { fileDownloadErrorKey, sanitizeFileErrorDetail, type FileDownloadErrorKey } from '@/Utils/FileErrorMessage'
 
 const MAX_MEDIA_PREVIEW_BYTES = 100 * 1024 * 1024
 export const PREVIEW_DOWNLOAD_IDLE_TIMEOUT_MS = 45_000
@@ -39,8 +39,10 @@ type DownloadedPreview = {
   bytes: Uint8Array
 }
 
-type PreviewDownloadError =
-  { key: 'filePreviewKeptRestarting' | 'filePreviewTooLarge' | 'errorLoadingFile' } | { detail: string }
+type PreviewDownloadError = {
+  key: 'filePreviewKeptRestarting' | 'filePreviewTooLarge' | 'errorLoadingFile' | FileDownloadErrorKey
+  detail?: string
+}
 
 const previewDownloadProgressCopy = {
   network: 'inlineAttachmentDownloading',
@@ -49,8 +51,11 @@ const previewDownloadProgressCopy = {
 } as const
 
 function previewDownloadError(error: unknown): PreviewDownloadError {
-  const detail = sanitizeFileErrorDetail(error)
-  return detail === undefined ? { key: 'errorLoadingFile' } : { detail }
+  const key = fileDownloadErrorKey(error)
+  if (key) {
+    return { key }
+  }
+  return { key: 'errorLoadingFile', detail: sanitizeFileErrorDetail(error) }
 }
 
 /**
@@ -463,9 +468,7 @@ const FilePreview = ({
   }
 
   const errorMessage = downloadError
-    ? 'key' in downloadError
-      ? t(downloadError.key)
-      : downloadError.detail
+    ? t(downloadError.key)
     : authoritativeFile && isFilePreviewable(authoritativeFile) && !canPreviewFile
       ? t('filePreviewTooLarge')
       : undefined
@@ -518,6 +521,7 @@ const FilePreview = ({
       tryAgainCallback={retryPreview}
       isFilePreviewable={canPreviewFile}
       errorMessage={errorMessage}
+      errorDetail={downloadError?.detail}
     />
   )
 }

@@ -5,6 +5,8 @@ import type { Provider, ProviderEvent, ProviderRequest, ToolDefinition } from '.
 import { webFetch, webSearch } from './webTools'
 import { isAssistantConversationMode, normalizeAssistantConversationMode } from './conversationModes'
 import { AssistantTools } from './tools'
+import { assistantProviderFailure } from './AssistantCompletionError'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('./webTools', () => ({ ...jest.requireActual('./webTools'), webSearch: jest.fn(), webFetch: jest.fn() }))
 
@@ -108,6 +110,7 @@ it.each(['chat', 'plan'] as const)(
     )
     expect(result.stopReason).toBe('error')
     expect(result.errorCode).toBe('ACTION_NOT_ALLOWED')
+    expect(result.finalText).toBe('Action not allowed: This tool is unavailable in the current mode.')
     expect(harness.seen).toHaveLength(1)
     expect(harness.session.call).not.toHaveBeenCalled()
     expect(harness.seen[0].tools.some((tool) => tool.name === 'notes.create')).toBe(false)
@@ -279,6 +282,23 @@ it('performs no web requests after a denied approval or when the approval path i
   expect(webSearch).not.toHaveBeenCalled()
   await runConversationMode('research', [], harness.options, { ...harness.extras, requestWebConfirmation: undefined })
   expect(webSearch).not.toHaveBeenCalled()
+})
+
+it('keeps the provider notice localizable until the Research conversation reports it', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const failure = assistantProviderFailure('assistantTransportDirectMalformed')
+  const harness = setup(() => [failure])
+  harness.extras.requestWebConfirmation = undefined
+  try {
+    await changeLanguage('pt-PT')
+    const result = await runConversationMode('research', [], harness.options, harness.extras)
+    expect(result.stopReason).toBe('error')
+    expect(result.finalText).toBe(failure.describe?.('one-shot'))
+    expect(result.finalText).not.toBe(failure.message)
+  } finally {
+    await changeLanguage('en-US')
+  }
 })
 
 it('stops if internet permission disappears while approval is open', async () => {

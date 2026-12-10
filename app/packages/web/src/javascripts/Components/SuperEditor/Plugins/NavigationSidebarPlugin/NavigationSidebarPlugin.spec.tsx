@@ -23,6 +23,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $getRoot, $createParagraphNode, $createTextNode, LexicalEditor } from 'lexical'
 import { $createHeadingNode, HeadingNode, QuoteNode } from '@lexical/rich-text'
 import ApplicationProvider from '@/Components/ApplicationProvider'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { STYLED_BLOCK_NODE_OVERRIDES } from '../../Lexical/Nodes/StyledBlockNodes'
 import { BookmarkAnchorNode, $createBookmarkAnchorNode } from '../../Lexical/Nodes/BookmarkAnchorNode'
 import { DEFAULT_NOTE_LAYOUT, saveNoteLayout } from '../../Layout/layoutSettings'
@@ -209,7 +210,9 @@ describe('NavigationSidebar', () => {
     buildOutline.mockRestore()
   })
 
-  it('renders the heading outline (indented by level) and a Bookmarks section when visible', () => {
+  it('indents headings from the reading start and keeps note content when the interface direction changes', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     saveNoteLayout(NOTE_UUID, { ...DEFAULT_NOTE_LAYOUT, navigation: { visible: true, showBookmarks: true } })
     mount()
 
@@ -218,15 +221,26 @@ describe('NavigationSidebar', () => {
 
     const headings = Array.from(container.querySelectorAll('[data-outline-heading]')) as HTMLElement[]
     expect(headings.map((h) => h.textContent)).toEqual(['Introduction', 'Details'])
-    // Level encodes indentation: h1 = 8px, h2 = 20px left padding.
-    expect(headings[0].style.paddingLeft).toBe('8px')
-    expect(headings[1].style.paddingLeft).toBe('20px')
+    expect(headings[0].style.paddingInlineStart).toBe('8px')
+    expect(headings[1].style.paddingInlineStart).toBe('20px')
 
     // Bookmarks section: label joined from the note's appData.
     expect(aside?.textContent).toContain('Bookmarks')
     const bookmarks = Array.from(container.querySelectorAll('[data-outline-bookmark]')) as HTMLElement[]
     expect(bookmarks).toHaveLength(1)
     expect(bookmarks[0].textContent).toContain('My Marked Spot')
+
+    try {
+      await act(() => changeLanguage('ar'))
+      expect(document.documentElement.dir).toBe('rtl')
+      expect(headings[1].style.paddingInlineStart).toBe('20px')
+      expect(headings[1].style.paddingLeft).toBe('')
+      expect(headings[1].classList.contains('text-start')).toBe(true)
+      expect(headings[1].textContent).toBe('Details')
+      expect(bookmarks[0].textContent).toContain('My Marked Spot')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('omits trailing blank headings from navigation while retaining their editor blocks', () => {

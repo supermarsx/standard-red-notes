@@ -2,6 +2,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { PurchaseFlowPane } from '@/Controllers/PurchaseFlow/PurchaseFlowPane'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import CreateAccount from './Panes/CreateAccount'
 import SignIn from './Panes/SignIn'
 import { BrandLockup } from '@/Branding/BrandMark'
@@ -25,6 +26,7 @@ const PurchaseFlowPaneSelector: FunctionComponent<PaneSelectorProps> = ({ curren
 }
 
 const PurchaseFlowView: FunctionComponent<PurchaseFlowViewProps> = ({ application }) => {
+  const { t } = useTranslation('common')
   const { currentPane } = application.purchaseFlowController
 
   return (
@@ -32,7 +34,9 @@ const PurchaseFlowView: FunctionComponent<PurchaseFlowViewProps> = ({ applicatio
       <div className="relative w-fit">
         <div className="rounded-0 border-border bg-default relative mb-4 w-full border border-solid px-8 py-8 md:rounded md:p-12">
           <button
-            className="hover:bg-info-backdrop absolute top-4 right-4 rounded-full p-1"
+            type="button"
+            aria-label={t('close')}
+            className="hover:bg-info-backdrop absolute end-4 top-4 rounded-full p-1"
             onClick={() => {
               application.purchaseFlowController.closePurchaseFlow()
             }}

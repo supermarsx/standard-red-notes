@@ -13,18 +13,18 @@
  *       gate message, proving the Shared-vaults content renders;
  *   (c) clicking "Share links" swaps to the reused Shares panel.
  *
- * Rendering with hasAccount()=false takes the Shared-vaults subtab's built-in
- * signed-out gate, which needs no live vault data — the goal is the tab-bar +
- * panel path, not re-testing the collaboration overview. The Shares child is
- * stubbed with a sentinel (its own render is covered elsewhere).
+ * Signed-out fixtures exercise the tab navigation. The signed-in fixture
+ * exercises the collaboration overview and its action dialogs. The Shares
+ * child is stubbed here and covered separately.
  */
-import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
+import { initializeI18n, changeLanguage, localizeAlertActions } from '@/Internationalization/i18n'
+import { ClientDisplayableError, Result } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: () => undefined,
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
 }))
 
 // The Share links subtab reuses the standalone Shares pane as-is; stub it with a
@@ -63,6 +63,7 @@ let root: Root
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -71,6 +72,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   act(() => {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     root.unmount()
   })
   container.remove()
@@ -99,14 +101,20 @@ describe('Sharing pane renders its two subtabs', () => {
     const invite = { uuid: 'invite-1', permission: 'read' }
     const record = { trusted: true, invite, message: { data: { metadata: { name: 'Incoming Atlas' } } } }
     const getMembers = jest.fn(async () => [member])
-    const confirm = jest.fn(async () => false)
+    const acceptInvite = jest.fn(async () => Result.fail('Could not accept vault invitation: Invite not found'))
+    const deleteInvite = jest.fn(async () =>
+      ClientDisplayableError.FromString('Failed to delete invite {"id":"local-id"}'),
+    )
+    const removeUser = jest.fn(async () => {
+      throw new Error('Cannot remove user from locked vault')
+    })
+    const contactName = 'Ada <img> & Santos'
     const app = makeApplication()
     Object.assign(app, {
       hasAccount: () => true,
       featuresController: { isEntitledToSharedVaults: () => true },
-      contacts: { getAllContacts: () => [{ contactUuid: 'colleague', name: 'Ada Santos' }] },
+      contacts: { getAllContacts: () => [{ contactUuid: 'colleague', name: contactName }] },
       vaults: { getVaults: () => [vault] },
-      alerts: { confirm },
       vaultUsers: {
         ...app.vaultUsers,
         getSharedVaultUsersFromServer: getMembers,
@@ -114,11 +122,14 @@ describe('Sharing pane renders its two subtabs', () => {
         isCurrentUserSharedVaultAdmin: () => true,
         isCurrentUserReadonlyVaultMember: () => false,
         isVaultUserOwner: () => false,
+        removeUserFromSharedVault: removeUser,
       },
       vaultInvites: {
         ...app.vaultInvites,
         getCachedPendingInviteRecords: () => [record],
         getOutboundInvites: async () => [],
+        acceptInvite,
+        deleteInvite,
       },
       items: {
         ...app.items,
@@ -135,15 +146,57 @@ describe('Sharing pane renders its two subtabs', () => {
     expect(tabButtons()[0].textContent).toBe('Cofres partilhados')
     expect(container.textContent).toContain('Proprietário')
     expect(container.textContent).toContain('Leitura e escrita')
-    expect(container.textContent).toContain('Ada Santos')
+    expect(container.textContent).toContain(contactName)
     expect(container.textContent).toContain('Incoming Atlas')
     expect(container.textContent).toContain('Team Atlas')
     expect(container.textContent).toContain('Untitled')
     expect(container.textContent).toContain('Sem título')
     expect(container.textContent).toContain('Itens partilhados: 2')
-    const decline = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Recusar')!
-    await act(async () => decline.click())
-    expect(confirm).toHaveBeenLastCalledWith('Recusar este convite para o cofre?')
+    const button = (label: string) =>
+      Array.from(container.querySelectorAll('button')).find((b) => b.textContent === label)!
+    const dialog = () => document.querySelector('.sk-modal')!
+    const clickDialogButton = (index: number) =>
+      act(async () => dialog().querySelector<HTMLButtonElement>(`#button-${index}`)!.click())
+
+    await act(async () => button('Recusar').click())
+    const decline = dialog()
+    expect(decline.textContent).toContain('Recusar este convite para o cofre?')
+    await act(() => changeLanguage('en-US'))
+    expect(dialog()).toBe(decline)
+    expect(decline.textContent).toContain('Decline this vault invite?')
+    expect(deleteInvite).not.toHaveBeenCalled()
+    await clickDialogButton(1)
+    const failure = dialog()
+    expect(failure.textContent).toContain('Could not decline this vault invitation.')
+    expect(failure.textContent).not.toContain('local-id')
+    await act(() => changeLanguage('pt-PT'))
+    expect(dialog()).toBe(failure)
+    expect(failure.textContent).toContain('Não foi possível recusar este convite para o cofre.')
+    expect(deleteInvite).toHaveBeenCalledWith(invite)
+    await clickDialogButton(0)
+
+    await act(async () => button('Aceitar').click())
+    expect(acceptInvite).toHaveBeenCalledWith(record)
+    expect(dialog().textContent).toContain('este convite já não está disponível.')
+    await clickDialogButton(0)
+    acceptInvite.mockResolvedValueOnce(
+      Result.fail('Could not accept vault invitation: User is already a member of this shared vault'),
+    )
+    await act(async () => button('Aceitar').click())
+    expect(dialog().textContent).toContain('Já é membro deste cofre partilhado.')
+    await clickDialogButton(0)
+    acceptInvite.mockResolvedValueOnce(Result.fail('Server response for local-id'))
+    await act(async () => button('Aceitar').click())
+    expect(dialog().textContent).toContain('Não foi possível aceitar este convite para o cofre.')
+    expect(dialog().textContent).not.toContain('local-id')
+    await clickDialogButton(0)
+
+    await act(async () => button('Remover').click())
+    expect(dialog().textContent).toContain(`Remover ${contactName} deste cofre?`)
+    expect(dialog().querySelector('img')).toBeNull()
+    await clickDialogButton(1)
+    expect(removeUser).toHaveBeenCalledWith(vault, member.user_uuid)
+    expect(dialog().textContent).toContain('Não é possível remover')
     expect(getMembers).toHaveBeenCalledTimes(fetches)
   })
 

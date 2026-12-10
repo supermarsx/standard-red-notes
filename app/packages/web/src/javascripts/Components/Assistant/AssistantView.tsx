@@ -1,11 +1,13 @@
 import { getAssistantCopy, useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { assistantDirectiveContextMatches, AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
 import { forwardRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
-import { ApplicationEvent, ButtonType } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardnotes/snjs'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
@@ -659,10 +661,9 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       )
       if (!target) {
         if (current.filter((tab) => !closedTabIds.includes(tab.id)).length >= MAX_CHAT_TABS) {
-          addToast({
-            type: ToastType.Error,
+          addLocalizedToast({ type: ToastType.Error }, () => ({
             message: getAssistantCopy('assistantDirectiveChatLimit'),
-          })
+          }))
           return
         }
         target = createTab()
@@ -1103,9 +1104,11 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       }
       const transition = sessionTransitionRef.current
       const activation = workspaceActivationRef.current
+      const store = sharedStoreRef.current
       const current = () =>
         transition === sessionTransitionRef.current &&
         activation === workspaceActivationRef.current &&
+        store === sharedStoreRef.current &&
         !workspaceLockedRef.current &&
         loadedChatAccountScope === chatAccountScope
       const targets = [...new Set(ids)].filter((id) => tabsRef.current.some((tab) => tab.id === id))
@@ -1114,18 +1117,20 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       }
       historyActionBusy.current = true
       try {
-        const movingToTrash = Boolean(sharedStoreRef.current)
-        const confirmed = await application.alerts.confirm(
-          movingToTrash
-            ? getAssistantCopy('assistantHistoryConfirmMove', {
-                count: targets.length,
-                days: ASSISTANT_CHAT_TRASH_RETENTION_DAYS,
-              })
-            : getAssistantCopy('assistantHistoryConfirmDelete', { count: targets.length }),
-          getAssistantCopy(movingToTrash ? 'assistantHistoryMoveTitle' : 'assistantHistoryDeleteTitle'),
-          getAssistantCopy(movingToTrash ? 'assistantHistoryMoveAction' : 'assistantDelete'),
-          ButtonType.Danger,
-        )
+        const movingToTrash = Boolean(store)
+        const confirmed = await confirmDialog({
+          text: () => {
+            return movingToTrash
+              ? getAssistantCopy('assistantHistoryConfirmMove', {
+                  count: targets.length,
+                  days: ASSISTANT_CHAT_TRASH_RETENTION_DAYS,
+                })
+              : getAssistantCopy('assistantHistoryConfirmDelete', { count: targets.length })
+          },
+          title: () => getAssistantCopy(movingToTrash ? 'assistantHistoryMoveTitle' : 'assistantHistoryDeleteTitle'),
+          confirmButtonText: () => getAssistantCopy(movingToTrash ? 'assistantHistoryMoveAction' : 'assistantDelete'),
+          confirmButtonStyle: 'danger',
+        })
         if (!confirmed || !current()) {
           return false
         }
@@ -1139,7 +1144,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         historyActionBusy.current = false
       }
     },
-    [application, chatAccountScope, loadedChatAccountScope, deleteChat],
+    [chatAccountScope, loadedChatAccountScope, deleteChat],
   )
 
   const manageTrash = useCallback(
@@ -1164,14 +1169,16 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           return false
         }
         if (operation !== 'restore') {
-          const confirmed = await application.alerts.confirm(
-            operation === 'empty'
-              ? getAssistantCopy('assistantHistoryConfirmEmpty')
-              : getAssistantCopy('assistantHistoryConfirmPurge', { count: targets.length }),
-            getAssistantCopy('assistantHistoryPurgeTitle'),
-            getAssistantCopy('assistantHistoryPurgeAction'),
-            ButtonType.Danger,
-          )
+          const confirmed = await confirmDialog({
+            text: () => {
+              return operation === 'empty'
+                ? getAssistantCopy('assistantHistoryConfirmEmpty')
+                : getAssistantCopy('assistantHistoryConfirmPurge', { count: targets.length })
+            },
+            title: () => getAssistantCopy('assistantHistoryPurgeTitle'),
+            confirmButtonText: () => getAssistantCopy('assistantHistoryPurgeAction'),
+            confirmButtonStyle: 'danger',
+          })
           if (!confirmed || !current()) {
             return false
           }
@@ -1200,7 +1207,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         historyActionBusy.current = false
       }
     },
-    [application, chatAccountScope, loadedChatAccountScope, trashedChats],
+    [chatAccountScope, loadedChatAccountScope, trashedChats],
   )
 
   // Auto-name from the first user message, but never clobber a user-chosen title.

@@ -193,6 +193,29 @@ describe('BaseThemePalette', () => {
     expect(harness.selectDefaultTheme).toHaveBeenCalledTimes(1)
   })
 
+  it('updates built-in names in place and keeps installed theme names and selection IDs', async () => {
+    const midnight = fakeTheme(NativeFeatureIdentifier.TYPES.MidnightTheme, 'Midnight')
+    themes.push(midnight)
+    const harness = createApplication(themes)
+    await act(() =>
+      root.render(createElement(BaseThemePalette, { application: harness.application, loadThemes: () => themes })),
+    )
+    const selector = `[data-theme-id="${midnight.featureIdentifier}"]`
+    const button = container.querySelector<HTMLButtonElement>(selector)
+    expect(button?.textContent).toContain('Midnight')
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector(selector)).toBe(button)
+      expect(button?.textContent).toContain('Minuit')
+      expect(container.querySelector('[data-theme-id="third-party-ocean"]')?.textContent).toContain('Ocean')
+      await act(() => button?.click())
+      expect(harness.selectTheme).toHaveBeenCalledWith(midnight)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('shows no built-in choice as active while a custom theme owns appearance', () => {
     const harness = createApplication(themes, 'native-blue', 'custom-theme:active')
     act(() =>

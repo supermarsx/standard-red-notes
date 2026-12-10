@@ -6,6 +6,7 @@ const adminAuditUi = {
   adminAuditFriendlyNames: 'Mostrar nomes legíveis',
   adminAuditLoadingNames: 'A carregar nomes legíveis',
   adminAuditExportFormat: 'Formato de exportação da auditoria',
+  adminAuditExportFilename: 'srn-auditoria-{{date}}',
   adminAuditExportHelp:
     'Esta transferência contém apenas a página atual. Entradas nesta página: {{count, number}}. Utilize a paginação para transferir outras páginas.',
   adminAuditEmpty: 'Ainda não existem entradas de auditoria.',

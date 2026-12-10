@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { ReviewTools } from './ReviewTools'
 import { mutatePrivateNoteComments } from '@/Comments/PrivateNoteComments'
 import { COMMENT_INDICATORS_PREF_KEY } from '@/Comments/CommentPreferences'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { confirmDialog } from '@standardnotes/ui-services'
 import type { ToolbarButtonProps } from './ToolbarButton'
 
 let mockOwner = false
@@ -20,11 +21,16 @@ const mockApplication = {
   isAuthorizedToRenderItem: () => mockAuthorized,
   vaults: { getItemVault: () => (mockShared ? { isSharedVaultListing: () => true } : undefined) },
   vaultUsers: { isCurrentUserReadonlyVaultMember: () => mockReadOnly },
-  alerts: { confirm: jest.fn() },
   setPreference: jest.fn(),
   notesController: { purgeNoteComments: jest.fn() },
   historyModalController: { openModal: jest.fn() },
 }
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardnotes/ui-services', () => ({
+  ...jest.requireActual('@standardnotes/ui-services'),
+  confirmDialog: jest.fn(),
+}))
+
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => mockApplication }))
 jest.mock('@/Components/NotesOptions/DeferredNoteDialogs', () => ({
   __esModule: true,
@@ -69,12 +75,13 @@ jest.mock('./ToolbarButton', () => ({
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en')
   mockOwner = false
   mockAuthorized = true
   mockReadOnly = false
   mockShared = false
-  mockApplication.alerts.confirm.mockResolvedValue(true)
+  jest.mocked(confirmDialog).mockReset().mockResolvedValue(true)
   mockApplication.setPreference.mockResolvedValue(undefined)
   mockApplication.notesController.purgeNoteComments.mockResolvedValue([])
   jest.mocked(mutatePrivateNoteComments).mockResolvedValue(undefined)
@@ -186,25 +193,32 @@ it('updates a visible Review error and the distinct purge confirmations in the a
     await act(() => changeLanguage('pt-PT'))
     expect(alert()).toBe('Não foi possível guardar a preferência de apresentação dos comentários.')
 
-    mockApplication.alerts.confirm.mockResolvedValueOnce(false)
+    const actualConfirm =
+      jest.requireActual<typeof import('@standardnotes/ui-services')>('@standardnotes/ui-services').confirmDialog
+    jest.mocked(confirmDialog).mockImplementationOnce(actualConfirm)
     await view.click('Eliminar os meus comentários')
-    expect(mockApplication.alerts.confirm).toHaveBeenLastCalledWith(
-      expect.stringContaining('As respostas de outras pessoas são mantidas.'),
-      'Eliminar os seus comentários nesta nota?',
-      'Eliminar comentários',
-      expect.anything(),
-    )
+    const dialog = document.querySelector('.sk-modal')
+    expect(dialog?.textContent).toContain('As respostas de outras pessoas são mantidas.')
+    expect(dialog?.textContent).toContain('Eliminar os seus comentários nesta nota?')
 
-    mockApplication.alerts.confirm.mockResolvedValueOnce(false)
-    await view.click('Eliminar todos os comentários')
-    expect(mockApplication.alerts.confirm).toHaveBeenLastCalledWith(
-      expect.stringContaining('Os comentários privados de outras pessoas são mantidos.'),
-      'Eliminar todos os comentários nesta nota?',
-      'Eliminar comentários',
-      expect.anything(),
-    )
+    await act(() => changeLanguage('en-US'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog?.textContent).toContain('Replies written by other people are kept.')
+    expect(dialog?.querySelector('#button-1')?.textContent?.trim()).toBe('Purge comments')
+    await act(async () => dialog?.querySelector<HTMLButtonElement>('#button-0')?.click())
+
+    jest.mocked(confirmDialog).mockImplementationOnce(actualConfirm)
+    await view.click('Purge all comments')
+    const ownerDialog = document.querySelector('.sk-modal')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(ownerDialog)
+    expect(ownerDialog?.textContent).toContain('Os comentários privados de outras pessoas são mantidos.')
+    expect(ownerDialog?.textContent).toContain('Eliminar todos os comentários nesta nota?')
+    expect(ownerDialog?.querySelector('#button-1')?.textContent?.trim()).toBe('Eliminar comentários')
+    await act(async () => ownerDialog?.querySelector<HTMLButtonElement>('#button-0')?.click())
     expect(mutatePrivateNoteComments).not.toHaveBeenCalled()
   } finally {
+    await act(async () => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
     await view.close()
     await changeLanguage('en-US')
   }
@@ -260,7 +274,7 @@ it('keeps access details available to a shared reader and disables creating a li
 it('requires confirmation and independently removes private and authored shared comments', async () => {
   const view = await mount()
   try {
-    mockApplication.alerts.confirm.mockResolvedValueOnce(false)
+    jest.mocked(confirmDialog).mockResolvedValueOnce(false)
     await view.click('Purge my comments')
     expect(mutatePrivateNoteComments).not.toHaveBeenCalled()
     expect(mockApplication.notesController.purgeNoteComments).not.toHaveBeenCalled()
@@ -278,7 +292,7 @@ it('rechecks ownership and access after the confirmation dialog', async () => {
   mockOwner = true
   const view = await mount()
   try {
-    mockApplication.alerts.confirm.mockImplementationOnce(async () => {
+    jest.mocked(confirmDialog).mockImplementationOnce(async () => {
       mockOwner = false
       return true
     })
@@ -297,7 +311,8 @@ it('the owner can purge all shared comments while clearing only their own privat
   try {
     await view.click('Purge all comments')
     expect(mockApplication.notesController.purgeNoteComments).toHaveBeenCalledWith(mockNote, 'all', mockIdentity)
-    expect(mockApplication.alerts.confirm.mock.calls[0][0]).toContain('Other people’s private comments are kept')
+    const { text } = jest.mocked(confirmDialog).mock.calls[0][0]
+    expect(typeof text === 'function' && text()).toContain('Other people’s private comments are kept')
   } finally {
     await view.close()
   }

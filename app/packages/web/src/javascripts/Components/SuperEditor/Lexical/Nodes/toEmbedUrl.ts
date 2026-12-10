@@ -53,9 +53,15 @@ function parseYouTubeStart(value: string | null | undefined): number | undefined
   return total > 0 ? total : undefined
 }
 
-function buildYouTubeEmbed(videoId: string, start?: number): string {
-  const base = `https://www.youtube.com/embed/${videoId}`
-  return start ? `${base}?start=${start}` : base
+export function buildYouTubeEmbed(videoId: string, { start, language }: { start?: number; language?: string } = {}) {
+  const url = new URL(`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`)
+  if (start) {
+    url.searchParams.set('start', String(start))
+  }
+  if (language) {
+    url.searchParams.set('hl', language)
+  }
+  return url.href
 }
 
 /**
@@ -86,7 +92,7 @@ function isTrustedEmbedUrl(url: string): boolean {
  * Everything else (arbitrary http(s) origins, dangerous schemes, malformed
  * input) returns null — it MUST NOT be auto-loaded in an allow-same-origin iframe.
  */
-export function toEmbedUrl(raw: string): string | null {
+export function toEmbedUrl(raw: string, language?: string): string | null {
   const url = (raw || '').trim()
   if (!url) {
     return null
@@ -119,18 +125,18 @@ export function toEmbedUrl(raw: string): string | null {
     // /embed/ID
     const embed = parsed.pathname.match(/^\/embed\/([\w-]{11})$/)
     if (embed) {
-      return buildYouTubeEmbed(embed[1], start)
+      return buildYouTubeEmbed(embed[1], { start, language })
     }
     // /shorts/ID
     const shorts = parsed.pathname.match(/^\/shorts\/([\w-]{11})$/)
     if (shorts) {
-      return buildYouTubeEmbed(shorts[1], start)
+      return buildYouTubeEmbed(shorts[1], { start, language })
     }
     // /watch?v=ID
     if (parsed.pathname === '/watch') {
       const v = parsed.searchParams.get('v')
       if (v && /^[\w-]{11}$/.test(v)) {
-        return buildYouTubeEmbed(v, start)
+        return buildYouTubeEmbed(v, { start, language })
       }
     }
     return null
@@ -140,7 +146,7 @@ export function toEmbedUrl(raw: string): string | null {
     // youtu.be/ID
     const id = parsed.pathname.match(/^\/([\w-]{11})$/)
     if (id) {
-      return buildYouTubeEmbed(id[1], start)
+      return buildYouTubeEmbed(id[1], { start, language })
     }
     return null
   }
@@ -169,8 +175,8 @@ export function toEmbedUrl(raw: string): string | null {
  * Returns the embed URL or null. The extra origin check is defense-in-depth on
  * top of the provider matching above.
  */
-export function toTrustedEmbedUrl(raw: string): string | null {
-  const embedUrl = toEmbedUrl(raw)
+export function toTrustedEmbedUrl(raw: string, language?: string): string | null {
+  const embedUrl = toEmbedUrl(raw, language)
   if (!embedUrl || !isTrustedEmbedUrl(embedUrl)) {
     return null
   }

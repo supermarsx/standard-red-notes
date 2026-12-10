@@ -12,6 +12,16 @@ const auth = {
   ...challengeModal,
   ...challengeHeadings,
   emailConfirmTitle: 'Email confirmation',
+  subscriptionInviteAccepting: 'Accepting invitation…',
+  subscriptionInviteAccepted: 'Successfully joined a shared subscription.',
+  subscriptionInviteFailed: 'Could not accept the subscription invitation.',
+  subscriptionInviteMissing:
+    'The subscription invitation could not be found. It may have already been accepted or declined.',
+  subscriptionInviteAccountMissing: 'Create an account before accepting the subscription invitation.',
+  subscriptionInviteInactive: 'The person who invited you no longer has an active subscription.',
+  userRequestProcessing: 'Processing your request…',
+  userRequestSubmitted: 'We have received your request. Please check your email for further instructions.',
+  userRequestFailed: 'We could not process your request. Please try again or contact support if the issue persists.',
   emailConfirmVerifying: 'Confirming your email address…',
   emailConfirmAlreadyConfirmed: 'Already confirmed',
   emailConfirmConfirmed: 'Email confirmed',
@@ -76,6 +86,19 @@ const auth = {
 
   // CreateAccount
   createAccount: 'Create account',
+  purchaseSignInInstead: 'Sign in instead',
+  purchaseSubscribeWithoutAccount: 'Subscribe without an account',
+  registrationPasswordsMismatch: 'The passwords do not match. Try again.',
+  registrationFailed: 'Could not create an account. Try again.',
+  registrationUnavailable: 'Account registration is unavailable.',
+  registrationDomainBlocked: 'This server does not allow signups from this email domain.',
+  registrationEmailInUse: 'This email address is already registered.',
+  registrationWorkspaceEmailInUse: 'This email address is already registered for this workspace.',
+  registrationInProgress: 'An account creation request is already in progress.',
+  registrationVerificationFailed: 'Could not complete the verification challenge. Try again.',
+  registrationPasscodeRequired: 'Enter your app passcode to create an account.',
+  registrationCredentialsRequired: 'Enter your email address and password to create an account.',
+  registrationClientUnsupported: 'Update the app to create an account on this server.',
   workspaceNameOptional: 'Workspace name (optional)',
 
   // GeneralAccountMenu
@@ -94,12 +117,12 @@ const auth = {
   signOutWorkspace: 'Sign out workspace',
 
   // MergeLocalDataCheckbox
-  mergeLocalData: 'Merge local data ({{count}} notes and topics)',
+  mergeLocalData: 'Merge local data (notes and topics: {{count, number}})',
   mergeLocalDataTooltip:
     'If unchecked, your local notes and topics will be permanently deleted and replaced with data from your account.',
 
   // ServerPicker
-  homeServerNotRunning: 'Home server is not running. Please open the prefences and home server tab to start it.',
+  homeServerNotRunning: 'Home server is not running. Open the Home Server tab in Preferences to start it.',
   serverDefault: 'Default',
   serverCustom: 'Custom',
   serverHomeServer: 'Home Server',
@@ -109,8 +132,8 @@ const auth = {
   signingIn: 'Signing in...',
 
   // User
-  syncUnreachable: 'Sync Unreachable',
-  syncUnreachableMessage: "Hmm...we can't seem to sync your account. The reason: {{reason}}",
+  syncUnreachable: 'Sync unavailable',
+  syncUnreachableMessage: 'We couldn’t sync your account. Try again shortly.',
 
   // WorkspaceSwitcherMenu
   workspaceSwitcherMenuLabel: 'Workspace switcher menu',

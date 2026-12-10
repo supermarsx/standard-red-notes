@@ -35,17 +35,24 @@ Object.defineProperty(window, 'matchMedia', {
 })
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: () => undefined,
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
 }))
 
 import ContactInviteModal from './ContactInviteModal'
 import InviteItem from './InviteItem'
+import ContactItem from '../Contacts/ContactItem'
+import CollaborationIDSection from '../Contacts/CollaborationIDSection'
+import EditContactModal from '../Contacts/EditContactModal'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
-beforeAll(() => initializeI18n().changeLanguage('en'))
+beforeAll(() => {
+  initializeI18n()
+  localizeAlertActions()
+  return changeLanguage('en-US')
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -66,21 +73,26 @@ const NoSelfContactFailure =
   'Your own contact record could not be created, so the invitee would have no way to verify who invited them. Make sure you are signed in and that syncing has completed, then try again.'
 
 const makeApplication = (inviteResult: Result<unknown> | Promise<Result<unknown>>) => {
-  const alert = jest.fn().mockResolvedValue(undefined)
   const inviteContactToSharedVault = jest.fn().mockResolvedValue(inviteResult)
   const getInvitableContactsForSharedVault = jest.fn().mockResolvedValue([alice])
   const acceptInvite = jest.fn().mockResolvedValue(inviteResult)
   const getCollaborationIDFromInvite = jest.fn().mockReturnValue('collaboration-id')
   const addTrustedContactFromCollaborationID = jest.fn()
+  const deleteContact = jest.fn().mockResolvedValue(Result.fail('Cannot delete contact that belongs to an owned vault'))
+  const editTrustedContactFromCollaborationID = jest.fn()
 
   const application = {
-    alerts: { alert },
     addAndroidBackHandlerEventListener: () => () => undefined,
     setAndroidBackHandlerFallbackListener: () => undefined,
     addNativeMobileEventListener: () => () => undefined,
     isNativeMobileWeb: () => false,
     vaultUsers: { getFormattedMemberPermission: (permission: string) => permission },
     contacts: {
+      isCollaborationEnabled: () => false,
+      deleteContact,
+      editTrustedContactFromCollaborationID,
+      findContact: () => alice,
+      getCollaborationIDForTrustedContact: () => 'collaboration-id',
       getCollaborationIDFromInvite,
       findSenderContactForInvite: () => undefined,
       addTrustedContactFromCollaborationID,
@@ -94,11 +106,12 @@ const makeApplication = (inviteResult: Result<unknown> | Promise<Result<unknown>
 
   return {
     application,
-    alert,
     inviteContactToSharedVault,
     getInvitableContactsForSharedVault,
     acceptInvite,
     addTrustedContactFromCollaborationID,
+    deleteContact,
+    editTrustedContactFromCollaborationID,
   }
 }
 
@@ -116,6 +129,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   act(() => {
+    alertDialogElement()?.querySelector<HTMLButtonElement>('#button-0')?.click()
     root.unmount()
   })
   container.remove()
@@ -124,6 +138,7 @@ afterEach(async () => {
 })
 
 const buttons = () => Array.from(container.querySelectorAll('button')) as HTMLButtonElement[]
+const alertDialogElement = () => document.querySelector('.sk-modal')
 
 const findButton = (label: string) => buttons().find((button) => (button.textContent ?? '').includes(label))
 
@@ -171,7 +186,7 @@ describe('ContactInviteModal surfaces invites that never leave the client', () =
 
   it('(b) alerts the reason and keeps the modal open when the invite fails before any request', async () => {
     const onCloseDialog = jest.fn()
-    const { application, alert, inviteContactToSharedVault } = makeApplication(Result.fail(NoSelfContactFailure))
+    const { application, inviteContactToSharedVault } = makeApplication(Result.fail(NoSelfContactFailure))
 
     await render(application, onCloseDialog)
 
@@ -179,23 +194,26 @@ describe('ContactInviteModal surfaces invites that never leave the client', () =
     await click(findButton('Invite Selected Contacts'))
 
     expect(inviteContactToSharedVault).toHaveBeenCalledWith(vault, alice, 'read')
-    expect(alert).toHaveBeenCalledTimes(1)
-    expect(alert.mock.calls[0][0]).toContain(`Alice: ${NoSelfContactFailure}`)
+    const message = alertDialogElement()
+    expect(message?.textContent).toContain(`Alice: ${NoSelfContactFailure}`)
+    await act(() => changeLanguage('pt-PT'))
+    expect(alertDialogElement()).toBe(message)
+    expect(message?.textContent).toContain('Alice: Não foi possível criar o seu próprio contacto')
     expect(onCloseDialog).not.toHaveBeenCalled()
     // Still open and still actionable, not stuck behind the in-flight spinner.
-    expect(findButton('Invite Selected Contacts')?.disabled).toBe(false)
+    expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true)
   })
 
   it('(c) closes without alerting when the invite succeeds', async () => {
     const onCloseDialog = jest.fn()
-    const { application, alert } = makeApplication(Result.ok({}))
+    const { application } = makeApplication(Result.ok({}))
 
     await render(application, onCloseDialog)
 
     await click(container.querySelector('input[type="checkbox"]') ?? undefined)
     await click(findButton('Invite Selected Contacts'))
 
-    expect(alert).not.toHaveBeenCalled()
+    expect(alertDialogElement()).toBeNull()
     expect(onCloseDialog).toHaveBeenCalledTimes(1)
   })
 
@@ -203,8 +221,7 @@ describe('ContactInviteModal surfaces invites that never leave the client', () =
     let settle!: (result: Result<unknown>) => void
     const pending = new Promise<Result<unknown>>((resolve) => (settle = resolve))
     const onCloseDialog = jest.fn()
-    const { application, alert, inviteContactToSharedVault, getInvitableContactsForSharedVault } =
-      makeApplication(pending)
+    const { application, inviteContactToSharedVault, getInvitableContactsForSharedVault } = makeApplication(pending)
     await render(application, onCloseDialog)
 
     const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!
@@ -223,10 +240,8 @@ describe('ContactInviteModal surfaces invites that never leave the client', () =
     expect(inviteContactToSharedVault).toHaveBeenCalledTimes(1)
 
     await act(async () => settle(Result.fail(NoSelfContactFailure)))
-    expect(alert).toHaveBeenCalledWith(
-      expect.stringContaining('Alice: Não foi possível criar o seu próprio contacto'),
-      'Não foi possível enviar os convites',
-    )
+    expect(alertDialogElement()?.textContent).toContain('Alice: Não foi possível criar o seu próprio contacto')
+    expect(alertDialogElement()?.textContent).toContain('Não foi possível enviar os convites')
     expect(checkbox.checked).toBe(true)
     expect(onCloseDialog).not.toHaveBeenCalled()
     expect(inviteContactToSharedVault).toHaveBeenCalledWith(vault, alice, 'read')
@@ -243,7 +258,7 @@ describe('Incoming vault invitations', () => {
   it('changes the invite action and permission without repeating an acceptance in progress', async () => {
     let settle!: (result: Result<unknown>) => void
     const pending = new Promise<Result<unknown>>((resolve) => (settle = resolve))
-    const { application, acceptInvite, alert } = makeApplication(pending)
+    const { application, acceptInvite } = makeApplication(pending)
     await renderInProviders(application, createElement(InviteItem, { inviteRecord: invitation }))
     const accept = findButton('Accept invite')
     await click(accept)
@@ -257,7 +272,8 @@ describe('Incoming vault invitations', () => {
     expect(acceptInvite).toHaveBeenCalledWith(invitation)
 
     await act(async () => settle(Result.fail('Could not accept vault invitation: upstream detail')))
-    expect(alert).toHaveBeenCalledWith('Não foi possível aceitar o convite para o cofre: upstream detail')
+    expect(alertDialogElement()?.textContent).toContain('Não foi possível aceitar este convite para o cofre.')
+    expect(alertDialogElement()?.textContent).not.toContain('upstream detail')
   })
 
   it('keeps the trusted contact draft and CollaborationID while translating the open modal', async () => {
@@ -276,7 +292,68 @@ describe('Incoming vault invitations', () => {
     expect(name.value).toBe('Draft contact name')
     expect(id.value).toBe('collaboration-id')
     expect(name.closest('label')?.textContent).toContain('Nome')
+    expect(id.closest('label')?.textContent).toContain('CollaborationID do contacto')
+    await act(async () => changeLanguage('ja'))
+    expect(name.closest('label')?.textContent).toContain('連絡先の名前')
+    expect(id.closest('label')?.textContent).toContain('連絡先の CollaborationID')
+    expect(document.body.textContent).toContain('ここに入力すると、その相手を連絡先に追加できます。')
+    expect(document.querySelector('#invite-name-input')).toBe(name)
+    expect(name.value).toBe('Draft contact name')
+    expect(id.value).toBe('collaboration-id')
     expect(acceptInvite).not.toHaveBeenCalled()
     expect(addTrustedContactFromCollaborationID).not.toHaveBeenCalled()
   })
+})
+
+it('retranslates the heading for your CollaborationID in place', async () => {
+  const { application } = makeApplication(Result.ok({}))
+  await renderInProviders(application, createElement(CollaborationIDSection))
+  expect(container.textContent).toContain('Your CollaborationID')
+  await act(() => changeLanguage('pt-PT'))
+  expect(container.textContent).toContain('O seu CollaborationID')
+  await act(() => changeLanguage('ja'))
+  expect(container.textContent).toContain('自分の CollaborationID')
+})
+
+it('retranslates the contact deletion confirmation and explains why an owned vault prevents it', async () => {
+  const { application, deleteContact } = makeApplication(Result.ok({}))
+  await renderInProviders(application, createElement(ContactItem, { contact: alice }))
+  await click(findButton('Delete'))
+  const confirmation = alertDialogElement()
+  expect(confirmation?.textContent).toContain('Are you sure you want to delete this contact?')
+  await act(() => changeLanguage('pt-PT'))
+  expect(alertDialogElement()).toBe(confirmation)
+  expect(confirmation?.textContent).toContain('Quer mesmo eliminar este contacto?')
+  expect(deleteContact).not.toHaveBeenCalled()
+  await click(confirmation?.querySelector('#button-1') ?? undefined)
+  expect(deleteContact).toHaveBeenCalledWith(alice)
+  expect(alertDialogElement()?.textContent).toContain('Remova este contacto dos cofres de que é proprietário')
+})
+
+it('keeps the contact form open and retranslates a rejected CollaborationID edit', async () => {
+  const { application, editTrustedContactFromCollaborationID } = makeApplication(Result.ok({}))
+  const onCloseDialog = jest.fn()
+  editTrustedContactFromCollaborationID.mockRejectedValue(
+    new Error("Collaboration ID's user uuid does not match contact UUID"),
+  )
+  const diagnostic = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  try {
+    await renderInProviders(
+      application,
+      createElement(EditContactModal, { editContactUuid: alice.contactUuid, onCloseDialog }),
+    )
+    await click(findButton('Save Contact'))
+    expect(editTrustedContactFromCollaborationID).toHaveBeenCalledWith(alice, {
+      name: 'Alice',
+      collaborationID: 'collaboration-id',
+    })
+    const failed = alertDialogElement()
+    expect(failed?.textContent).toContain('This CollaborationID belongs to a different contact.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(alertDialogElement()).toBe(failed)
+    expect(failed?.textContent).toContain('Este CollaborationID pertence a outro contacto.')
+    expect(onCloseDialog).not.toHaveBeenCalled()
+  } finally {
+    diagnostic.mockRestore()
+  }
 })

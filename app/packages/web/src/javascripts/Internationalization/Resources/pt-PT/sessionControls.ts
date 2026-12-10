@@ -32,6 +32,7 @@ export default {
   sessionLastSeen: 'Última atividade: {{time}}',
   sessionDateUnavailable: 'Indisponível',
   sessionUnknownDevice: 'Dispositivo desconhecido',
+  sessionDeviceClientOnOs: '{{client}} em {{os}}',
   sessionManage: 'Gerir sessões e dispositivos',
   sessionRevoke: 'Revogar',
   sessionRevokeTitle: 'Revogar esta sessão?',

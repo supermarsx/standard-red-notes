@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { createHeadlessEditor } from '@lexical/headless'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createLinkNode, $isLinkNode, LinkNode } from '@lexical/link'
 import { $createListItemNode, $createListNode, $isListItemNode, ListItemNode, ListNode } from '@lexical/list'
 import { $createHeadingNode, HeadingNode, type HeadingTagType } from '@lexical/rich-text'
@@ -30,12 +31,6 @@ import { $createFootnotesNode, $isFootnotesNode, FootnotesNode } from '../Lexica
 import { $createPageBreakNode, PageBreakNode } from '../Lexical/Nodes/PageBreakNode'
 import HeadingContextActions from './HeadingContextActions'
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (_key: string, { defaultValue, level }: { defaultValue: string; level?: string }) =>
-      defaultValue.replace('{{level}}', level ?? ''),
-  }),
-}))
 jest.mock('@/Components/Menu/MenuSubmenu', () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => children,
@@ -75,7 +70,9 @@ describe('heading context actions', () => {
   })
   let menu: HTMLDivElement
   let root: ReturnType<typeof createRoot>
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     menu = document.createElement('div')
     root = createRoot(menu)
     editor.update(() => $getRoot().clear(), { discrete: true })
@@ -106,6 +103,22 @@ describe('heading context actions', () => {
     expect(button).toBeDefined()
     await act(async () => button!.click())
   }
+
+  it('updates heading levels in the open menu and keeps the selected command valid', async () => {
+    const headingKey = await openMenu(() => {
+      const heading = $heading('h2', 'Original title')
+      $getRoot().append(heading)
+      return heading
+    })
+    const headingThree = [...menu.querySelectorAll('button')].find((item) => item.textContent === 'Heading 3')
+    expect(headingThree).toBeDefined()
+
+    await act(() => changeLanguage('ar'))
+    const label = `العنوان ${new Intl.NumberFormat('ar').format(3)}`
+    expect(headingThree?.textContent).toBe(label)
+    await click(label)
+    expect(editor.getEditorState().read(() => ($getNodeByKey(headingKey) as HeadingNode).getTag())).toBe('h3')
+  })
 
   it.each(['h1', 'h2'] as const)('selects all subordinate content up to the next %s heading', async (boundary) => {
     await openMenu(() => {

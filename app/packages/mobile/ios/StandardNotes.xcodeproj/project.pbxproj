@@ -16,7 +16,11 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		1C2EEB3B45F4EB07AC795C77 /* BuildFile in Frameworks */ = {isa = PBXBuildFile; };
 		33BB1B14071EBE5978EBF3A8 /* libPods-StandardNotes-StandardNotesTests.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04FCB5A3A3387CA3CFC82AA3 /* libPods-StandardNotes-StandardNotesTests.a */; };
+		3830C64F772B4665A36C71A3 /* Share Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 40B9DAE663C640449115A991 /* Share Localizable.xcstrings */; };
+		425D633C1D5A4E81B79868A4 /* Share InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BB23EC4386944D2DA35A0091 /* Share InfoPlist.xcstrings */; };
 		5FB9A6EA9223324D4CE9D0C3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F540DFA7EB538943EA0AD69C /* PrivacyInfo.xcprivacy */; };
+		6D33A6CE844E48D4A9A2EA24 /* StandardNotes InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9DB801F46F5A4A71B92EF6D2 /* StandardNotes InfoPlist.xcstrings */; };
+		789D7CB3573C481B80B8B8EC /* StandardNotesDev InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8EB7EDF957C24B679938CF74 /* StandardNotesDev InfoPlist.xcstrings */; };
 		A2E3A367424A7C15B6A3D31C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E4B39B04304950EBF35F355F /* PrivacyInfo.xcprivacy */; };
 		BC8DEA834BF198E8511F04FF /* libPods-StandardNotesDev.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 51F2D747BE02C2A1BCFEEFD1 /* libPods-StandardNotesDev.a */; };
 		CD6592A9291EEFCC00C09DC6 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD6592A8291EEFCC00C09DC6 /* StoreKit.framework */; };
@@ -63,6 +67,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		40B9DAE663C640449115A991 /* Share Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		8EB7EDF957C24B679938CF74 /* StandardNotesDev InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = StandardNotesDev/InfoPlist.xcstrings; sourceTree = "<group>"; };
+		9DB801F46F5A4A71B92EF6D2 /* StandardNotes InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = StandardNotes/InfoPlist.xcstrings; sourceTree = "<group>"; };
+		BB23EC4386944D2DA35A0091 /* Share InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		00E356EE1AD99517003FC87E /* StandardNotesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StandardNotesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		00E356F11AD99517003FC87E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		00E356F21AD99517003FC87E /* StandardNotesTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = StandardNotesTests.m; sourceTree = "<group>"; };
@@ -164,6 +172,8 @@
 				07CAB75D2A618128008FE1EF /* ShareViewController.swift */,
 				07CAB75F2A618128008FE1EF /* MainInterface.storyboard */,
 				07CAB7622A618128008FE1EF /* Info.plist */,
+				40B9DAE663C640449115A991 /* Share Localizable.xcstrings */,
+				BB23EC4386944D2DA35A0091 /* Share InfoPlist.xcstrings */,
 			);
 			path = "Share To SN";
 			sourceTree = "<group>";
@@ -190,6 +200,7 @@
 				CD7D5EE527801F10005FE1BF /* StandardNotes.entitlements */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				CD7D5EC8278005B6005FE1BF /* Info.plist */,
+				9DB801F46F5A4A71B92EF6D2 /* StandardNotes InfoPlist.xcstrings */,
 				CD7D5EC927800608005FE1BF /* LaunchScreen.storyboard */,
 				07CAB76D2A618353008FE1EF /* ReceiveSharingIntent.swift */,
 				07CAB76C2A618353008FE1EF /* StandardNotes-Bridging-Header.h */,
@@ -228,6 +239,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				CD7D5EE127801645005FE1BF /* StandardNotesDev-Info.plist */,
+				8EB7EDF957C24B679938CF74 /* StandardNotesDev InfoPlist.xcstrings */,
 				CD7D5EE427801EFD005FE1BF /* SNDev.entitlements */,
 				CD7D5EE2278016E3005FE1BF /* Dev.xcassets */,
 				0D0B9F98B8FBE9ED9C11F260 /* Pods */,
@@ -364,6 +376,21 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
+				de,
+				es,
+				fr,
+				it,
+				ja,
+				ko,
+				nl,
+				pl,
+				"pt-BR",
+				"pt-PT",
+				ru,
+				tr,
+				uk,
+				"zh-Hans",
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
@@ -391,6 +418,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				07CAB7612A618128008FE1EF /* MainInterface.storyboard in Resources */,
+				3830C64F772B4665A36C71A3 /* Share Localizable.xcstrings in Resources */,
+				425D633C1D5A4E81B79868A4 /* Share InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -402,6 +431,7 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				CD7D5ECA27800609005FE1BF /* LaunchScreen.storyboard in Resources */,
 				5FB9A6EA9223324D4CE9D0C3 /* PrivacyInfo.xcprivacy in Resources */,
+				6D33A6CE844E48D4A9A2EA24 /* StandardNotes InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -414,6 +444,7 @@
 				CD7D5ED5278015D2005FE1BF /* Images.xcassets in Resources */,
 				CD7D5ED7278015D2005FE1BF /* LaunchScreen.storyboard in Resources */,
 				A2E3A367424A7C15B6A3D31C /* PrivacyInfo.xcprivacy in Resources */,
+				789D7CB3573C481B80B8B8EC /* StandardNotesDev InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

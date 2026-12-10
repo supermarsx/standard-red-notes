@@ -1,4 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   isDeliveryChannel,
   maybePublishReminderForDelivery,
@@ -212,15 +213,26 @@ describe('automatic publish/unpublish gate', () => {
     })
   })
 
-  it('defaults an empty message to "Reminder"', async () => {
+  it('publishes the selected locale and lets the server format an empty reminder', async () => {
     const app = makeApplication({
       legacyApi: {
         getReminderDeliveryDeliveryConfig: jest.fn().mockResolvedValue(okResponse(enabledConfig)),
         publishReminderDelivery: jest.fn().mockResolvedValue(okResponse({ reminder: {} })),
       },
     })
-    await maybePublishReminderForDelivery(app, { id: 'r1', dueAt: '2026-07-02T12:00:00.000Z' })
-    expect(app.legacyApi.publishReminderDelivery).toHaveBeenCalledWith(expect.objectContaining({ message: 'Reminder' }))
+    initializeI18n()
+    try {
+      await changeLanguage('pt-PT')
+      await maybePublishReminderForDelivery(app, { id: 'r1', dueAt: '2026-07-02T12:00:00.000Z' })
+      expect(app.legacyApi.publishReminderDelivery).toHaveBeenCalledWith({
+        id: 'r1',
+        dueAtUtc: '2026-07-02T12:00:00.000Z',
+        message: '',
+        locale: 'pt-PT',
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('does not publish when the delivery config is disabled', async () => {

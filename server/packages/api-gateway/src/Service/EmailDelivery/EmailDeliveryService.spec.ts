@@ -7,6 +7,7 @@ import {
   EmailAttemptLogStore,
   EmailDeliveryConfig,
   EmailDeliveryQueue,
+  EmailMessage,
   EmailProfileRateLimiter,
   EmailRelay,
   EmailRelayFactory,
@@ -94,11 +95,13 @@ class FakeLimiter implements EmailProfileRateLimiter {
 class FakeFactory implements EmailRelayFactory {
   results = new Map<string, EmailRelayResult | Error | Promise<EmailRelayResult>>()
   calls: string[] = []
+  messages: EmailMessage[] = []
 
   create(profile: EmailRelayProfile): EmailRelay {
     return {
-      send: async () => {
+      send: async (message) => {
         this.calls.push(profile.id)
+        this.messages.push(message)
         const result = this.results.get(profile.id) ?? { outcome: 'sent' as const }
         if (result instanceof Error) {
           throw result
@@ -502,8 +505,26 @@ describe('EmailDeliveryService', () => {
     const result = await service.test('private-recipient@example.com')
 
     expect(result).toEqual({ accepted: true, relayId: 'second', relayKind: 'sendgrid', outcome: 'sent' })
+    expect(factory.messages.map(({ subject }) => subject)).toEqual([
+      'Standard Red Notes email delivery test',
+      'Standard Red Notes email delivery test',
+    ])
     expect(JSON.stringify(result)).not.toContain('private-recipient')
     expect(JSON.stringify(logs.entries)).not.toContain('private-recipient')
+  })
+
+  it('sends the test subject and body in the requested locale', async () => {
+    const { service, factory } = build()
+    await expect(service.test('operator@example.com', undefined, 'pt-PT')).resolves.toMatchObject({
+      accepted: true,
+    })
+    expect(factory.messages).toEqual([
+      expect.objectContaining({
+        to: 'operator@example.com',
+        subject: 'Teste de entrega de correio eletrónico do Standard Red Notes',
+        text: expect.stringContaining('serviço de retransmissão configurado'),
+      }),
+    ])
   })
 
   it('rejects invalid message headers before queue persistence', async () => {

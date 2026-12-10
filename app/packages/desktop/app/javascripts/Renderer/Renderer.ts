@@ -3,9 +3,11 @@ import {
   DesktopWatchedDirectoriesChanges,
 } from '@web/Application/Device/DesktopSnjsExports'
 import { StartApplication } from '@web/Application/Device/StartApplication'
+import { SUPPORTED_LOCALE_CODES } from '@web/Internationalization/Locales'
 import { IpcRendererEvent } from 'electron/renderer'
 import { CrossProcessBridge } from './CrossProcessBridge'
 import { DesktopDevice } from './DesktopDevice'
+import { localizeDesktopTitleBar } from './localizeDesktopTitleBar'
 import { ElectronMainEvents } from '../Shared/ElectronMainEvents'
 
 declare const DEFAULT_SYNC_SERVER: string
@@ -51,7 +53,26 @@ const loadAndStartApplication = async () => {
   // ws(s)://<sync-host>/sockets from the sync server at runtime (B4).
   const webSocketUrl = WEBSOCKET_URL || (window as { websocketUrl?: string }).websocketUrl || ''
 
-  return window.startApplication(DEFAULT_SYNC_SERVER, window.device, window.enableUnfinishedFeatures, webSocketUrl)
+  await window.startApplication(DEFAULT_SYNC_SERVER, window.device, window.enableUnfinishedFeatures, webSocketUrl)
+  observeInterfaceLanguage(remoteBridge)
+}
+
+function observeInterfaceLanguage(remoteBridge: CrossProcessBridge) {
+  // The web app resolves account preferences, device settings, and administrator policy into <html lang>.
+  const documentRoot = document.documentElement
+  let lastLocale: string | undefined
+  const update = () => {
+    const locale = documentRoot.lang
+    if (locale !== lastLocale && SUPPORTED_LOCALE_CODES.includes(locale)) {
+      lastLocale = locale
+      localizeDesktopTitleBar(document, locale)
+      void remoteBridge.setInterfaceLanguage(locale).catch(console.error)
+    }
+  }
+  const observer = new MutationObserver(update)
+  observer.observe(documentRoot, { attributeFilter: ['lang'] })
+  window.addEventListener('unload', () => observer.disconnect(), { once: true })
+  update()
 }
 
 window.onload = () => {
@@ -100,6 +121,7 @@ async function configureWindow(remoteBridge: CrossProcessBridge) {
   const appVersion = remoteBridge.appVersion
 
   window.electronAppVersion = appVersion
+  localizeDesktopTitleBar(document, document.documentElement.lang || navigator.language)
 
   /*
   Title bar events

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
 import { SNNote } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import appI18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebApplication } from '@/Application/WebApplication'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import Modal from '@/Components/Modal/Modal'
@@ -102,21 +104,20 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
     const result = await requestNotificationPermission()
     setPermission(result)
     if (result === 'denied') {
-      addToast({
-        type: ToastType.Regular,
-        message: t('noteReminderDesktopBlocked'),
-      })
+      addLocalizedToast({ type: ToastType.Regular }, () => ({
+        message: appI18n.t('settings:noteReminderDesktopBlocked'),
+      }))
     }
-  }, [t])
+  }, [])
 
   const save = useCallback(async () => {
     if (!dueLocal) {
-      addToast({ type: ToastType.Error, message: t('noteReminderDateRequired') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:noteReminderDateRequired') }))
       return
     }
     const dueDate = new Date(dueLocal)
     if (Number.isNaN(dueDate.getTime())) {
-      addToast({ type: ToastType.Error, message: t('noteReminderDateInvalid') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:noteReminderDateInvalid') }))
       return
     }
 
@@ -152,16 +153,13 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
           setAccountOptIn(true)
         }
       }
-      const emailText = trimmedMessage || t('noteReminderTitle')
+      const emailText = trimmedMessage || appI18n.t('settings:noteReminderTitle')
       const newId = await createEmailReminder(application, dueIso, emailText)
       if (newId) {
         reminder.emailReminderId = newId
       } else {
         reminder.emailReminderId = undefined
-        addToast({
-          type: ToastType.Error,
-          message: t('noteReminderEmailFailed'),
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:noteReminderEmailFailed') }))
       }
     } else if (previousEmailId) {
       // Email turned off (or no account): cancel the server record.
@@ -171,20 +169,16 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
 
     try {
       await notesController.upsertNoteReminder(note, reminder)
-      addToast({
-        type: ToastType.Success,
-        message: t('noteReminderSaved', {
-          time: new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: appI18n.t('settings:noteReminderSaved', {
+          time: new Intl.DateTimeFormat(appI18n.resolvedLanguage, { dateStyle: 'medium', timeStyle: 'short' }).format(
             dueDate,
           ),
         }),
-      })
+      }))
       close()
     } catch (error) {
-      addToast({
-        type: ToastType.Error,
-        message: t('noteReminderSaveFailed'),
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:noteReminderSaveFailed') }))
       console.error(error)
     }
   }, [
@@ -195,12 +189,10 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
     editing,
     emailMe,
     hasAccount,
-    i18n,
     message,
     note,
     notesController,
     recurrence,
-    t,
   ])
 
   const clear = useCallback(async () => {
@@ -211,13 +203,13 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
         await deleteEmailReminder(application, editing.emailReminderId)
       }
       await notesController.clearNoteReminders(note)
-      addToast({ type: ToastType.Regular, message: t('noteReminderCleared') })
+      addLocalizedToast({ type: ToastType.Regular }, () => ({ message: appI18n.t('settings:noteReminderCleared') }))
       close()
     } catch (error) {
-      addToast({ type: ToastType.Error, message: t('noteReminderClearFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:noteReminderClearFailed') }))
       console.error(error)
     }
-  }, [application, close, editing, note, notesController, t])
+  }, [application, close, editing, note, notesController])
 
   const previewIso = (() => {
     if (!dueLocal) {
@@ -255,6 +247,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
           <input
             id="reminder-due"
             type="datetime-local"
+            lang={language}
             className="border-border bg-default rounded border px-2 py-1.5 text-sm"
             value={dueLocal}
             onChange={(event) => setDueLocal(event.target.value)}
@@ -302,6 +295,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
               <span className="text-passive-0 text-sm">{t('editor:scheduleEveryField')}</span>
               <input
                 type="number"
+                lang={language}
                 min={1}
                 aria-label={t('editor:scheduleCustomInterval')}
                 className="border-border bg-default w-16 rounded border px-2 py-1.5 text-sm"

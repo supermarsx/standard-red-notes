@@ -17,6 +17,7 @@ import {
   EncryptionService,
   ChallengeStrings,
   ChallengeObserver,
+  type KeyRecoveryPrompt,
 } from '@standardnotes/services'
 import { ChallengeResponse } from './ChallengeResponse'
 import { ChallengeOperation } from './ChallengeOperation'
@@ -72,8 +73,9 @@ export class ChallengeService extends AbstractService implements ChallengeServic
     cancelable: boolean,
     heading?: string,
     subheading?: string,
+    keyRecoveryPrompt?: KeyRecoveryPrompt,
   ): ChallengeInterface {
-    return new Challenge(prompts, reason, cancelable, heading, subheading)
+    return new Challenge(prompts, reason, cancelable, heading, subheading, keyRecoveryPrompt)
   }
 
   public async validateChallengeValue(value: ChallengeValue): Promise<ChallengeValidationResponse> {

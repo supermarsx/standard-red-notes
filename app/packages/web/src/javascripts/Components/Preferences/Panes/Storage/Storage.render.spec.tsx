@@ -1,14 +1,15 @@
 /** @jest-environment jsdom */
 import { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { estimateStorage } from '@/Utils/StorageQuota'
-import { PrefKey } from '@standardnotes/snjs'
+import { ContentType, PrefKey } from '@standardnotes/snjs'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import Storage from './Storage'
 import { BYTES_PER_GB, BYTES_PER_MB } from './storageCap'
 import { cacheKeyFor, saveCachedSnapshot } from './storageDisplay'
 
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 jest.mock('@/Hooks/usePreference', () => ({
   __esModule: true,
   default: () => 2.5 * 1024 * 1024 * 1024,
@@ -105,5 +106,50 @@ it('preserves the custom storage cap, raw stored type and selection during a liv
     await act(async () => root.unmount())
     container.remove()
     localStorage.clear()
+  }
+})
+
+it('updates an open storage deletion prompt and its untitled note label when the language changes', async () => {
+  initializeI18n()
+  localizeAlertActions()
+  await changeLanguage('en-US')
+  const identifier = 'workspace-storage-delete-test'
+  const note = { uuid: 'untitled-note', content_type: ContentType.TYPES.Note, title: '' }
+  const deleteItems = jest.fn()
+  const application = {
+    identifier,
+    items: { findItem: () => note },
+    mutator: { deleteItems },
+  } as unknown as WebApplication
+  jest.mocked(estimateStorage).mockResolvedValue(undefined)
+  saveCachedSnapshot(identifier, {
+    totalBytes: BYTES_PER_MB,
+    itemCount: 1,
+    buckets: [],
+    sources: [],
+    largest: [{ uuid: note.uuid, contentType: note.content_type, title: '', bytes: BYTES_PER_MB }],
+    done: true,
+  })
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(<Storage application={application} />))
+    await act(() => container.querySelector<HTMLButtonElement>('[aria-label="Delete"]')!.click())
+    const dialog = document.querySelector('.sk-modal')!
+    const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+    expect(dialog.textContent).toContain('Untitled note')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Eliminar permanentemente «Nota sem título»?')
+    expect(dialog.querySelector('#button-1')?.textContent?.trim()).toBe('Eliminar')
+    await act(() => cancel.click())
+    expect(deleteItems).not.toHaveBeenCalled()
+  } finally {
+    await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
+    await act(async () => root.unmount())
+    container.remove()
+    localStorage.removeItem(cacheKeyFor(identifier))
+    await changeLanguage('en-US')
   }
 })

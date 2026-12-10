@@ -9,7 +9,7 @@ import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { buildMonthGrid, todayIso } from '../NoteView/CalendarEditor/CalendarDocument'
 import { calendarDate, createCalendarFormatters } from '../NoteView/CalendarEditor/calendarPresentation'
 import { AggregatedCalendarEvent, collectAllCalendarEvents, indexCalendarEventsByDate } from './allCalendarEvents'
-import { downloadICS } from '@/Utils/ICS/downloadICS'
+import { defaultICSFilename, downloadICS } from '@/Utils/ICS/downloadICS'
 import { calendarEventToICS } from '@/Utils/ICS/icsAdapters'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
 
@@ -76,7 +76,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
   }, [application])
 
   const eventsByDate = useMemo(() => indexCalendarEventsByDate(events), [events])
-  const grid = useMemo(() => buildMonthGrid(view.year, view.month), [view])
+  const grid = useMemo(() => buildMonthGrid(view.year, view.month, format.firstWeekday), [view, format.firstWeekday])
   const labelledGrid = useMemo(
     () =>
       grid.map((cell) => ({
@@ -133,7 +133,10 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
       untitled: untitledEvent,
       source: (title: string) => t('calendarEditorExportSource', { title }),
     }
-    downloadICS(events.map(({ event, note }) => calendarEventToICS(event, note.uuid, note.title, labels)))
+    downloadICS(
+      events.map(({ event, note }) => calendarEventToICS(event, note.uuid, note.title, labels)),
+      defaultICSFilename(t('calendar')),
+    )
   }, [events, t, untitledEvent])
 
   return (

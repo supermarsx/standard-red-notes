@@ -122,6 +122,7 @@ it('preserves the draft, custom key and independent storage selection as the dia
   })
   await act(() => changeLanguage('ar'))
   expect(document.documentElement.dir).toBe('rtl')
+  expect(vaultDialog.getAttribute('aria-label')).toBe('إنشاء خزانة مشتركة')
   expect(input('اختر كلمة مرور')).toBe(password)
   expect(password.value).toBe('test-private-key')
   expect(document.activeElement).toBe(password)

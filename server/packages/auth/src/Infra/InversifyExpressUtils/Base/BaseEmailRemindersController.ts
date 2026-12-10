@@ -36,6 +36,7 @@ export class BaseEmailRemindersController extends BaseHttpController {
       userUuid: locals.user.uuid,
       dueAt: request.body.dueAt as number | string,
       message: request.body.message as string,
+      locale: request.body.locale as unknown,
     })
 
     return this.json(result.data, result.status)

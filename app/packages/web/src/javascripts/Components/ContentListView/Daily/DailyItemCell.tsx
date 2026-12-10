@@ -1,6 +1,7 @@
-import { formatDateAndTimeForNote } from '@/Utils/DateUtils'
+import { formatDateAndTimeForNote, getWeekdayName } from '@/Utils/DateUtils'
 import { isNote, SNTag } from '@standardnotes/snjs'
 import { ComponentPropsWithoutRef, forwardRef, FunctionComponent, Ref } from 'react'
+import { useTranslation } from 'react-i18next'
 import ListItemFlagIcons from '../ListItemFlagIcons'
 import ListItemMetadata from '../ListItemMetadata'
 import ListItemTags from '../ListItemTags'
@@ -11,7 +12,7 @@ import { ListItemTitle } from '../ListItemTitle'
 import { EmptyPlaceholderBars } from './EmptyPlaceholderBars'
 
 type DaySquareProps = {
-  day: number
+  day: string
   hasActivity: boolean
   weekday: string
 }
@@ -47,6 +48,10 @@ export const DailyItemCell = forwardRef(
     { item, tags = [], section, onClick, selected, hideDate = false, hidePreview = false, hideTags = false }: Props,
     ref: Ref<HTMLDivElement>,
   ) => {
+    const { i18n } = useTranslation()
+    const locale = i18n.resolvedLanguage ?? i18n.language
+    const day = new Intl.NumberFormat(locale).format(section.date.getDate())
+    const weekday = getWeekdayName(section.date, 'short', locale)
     return (
       <div
         ref={ref}
@@ -58,7 +63,7 @@ export const DailyItemCell = forwardRef(
       >
         <div className="border-border min-w-0 flex-grow border-b border-solid px-4 py-4">
           <div className="flex items-start overflow-hidden text-base">
-            <DaySquare weekday={section.weekday} hasActivity={item != undefined} day={section.day} />
+            <DaySquare weekday={weekday} hasActivity={item != undefined} day={day} />
 
             <div className="w-full leading-[1.3]">
               {item && (
@@ -71,7 +76,9 @@ export const DailyItemCell = forwardRef(
               )}
               {!item && (
                 <div className="w-full">
-                  <div className="break-word me-2 font-semibold">{formatDateAndTimeForNote(section.date, false)}</div>
+                  <div className="break-word me-2 font-semibold">
+                    {formatDateAndTimeForNote(section.date, false, locale)}
+                  </div>
                   <EmptyPlaceholderBars rows={1} />
                 </div>
               )}

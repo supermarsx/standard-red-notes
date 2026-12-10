@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import type { SNNote } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import i18n from '@/Internationalization/i18n'
 import Icon from '@/Components/Icon/Icon'
 import MenuItem from '@/Components/Menu/MenuItem'
 import MenuSubmenu from '@/Components/Menu/MenuSubmenu'
@@ -52,13 +54,13 @@ function NoteForkMenu({
     try {
       const item = await target()
       if (!item) {
-        addToast({ type: ToastType.Error, message: t('forkNoteFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('editor:forkNoteFailed') }))
         return
       }
       await application.itemListController.selectItem(item.uuid, true)
       closeMenu()
     } catch {
-      addToast({ type: ToastType.Error, message: t('forkNoteFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('editor:forkNoteFailed') }))
     } finally {
       inFlight.current = false
       setBusy(false)

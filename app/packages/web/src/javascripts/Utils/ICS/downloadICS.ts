@@ -1,3 +1,4 @@
+import { sanitizeFileName } from '@standardnotes/utils'
 import { ICSEvent, toICS } from './toICS'
 
 /** Local YYYY-MM-DD for "today" (filename stamp). */
@@ -8,7 +9,7 @@ const todayStamp = (now: Date = new Date()): string =>
 
 /** Build a default export filename like `standard-red-notes-2026-06-20.ics`. */
 export const defaultICSFilename = (prefix = 'standard-red-notes', now: Date = new Date()): string =>
-  `${prefix}-${todayStamp(now)}.ics`
+  `${sanitizeFileName(prefix) || 'standard-red-notes'}-${todayStamp(now)}.ics`
 
 /**
  * Generate an `.ics` from events and trigger a browser download via a Blob +

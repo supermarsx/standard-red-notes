@@ -56,7 +56,7 @@ export default function HeadingContextActions({
             icon={tag === headingTag ? 'check' : 'text'}
             onClick={() => run((heading) => heading.setTag(tag))}
           >
-            {t('contextHeadingNumber', { defaultValue: 'Heading {{level}}', level: tag.slice(1) })}
+            {t('contextHeadingNumber', { defaultValue: 'Heading {{level, number}}', level: Number(tag.slice(1)) })}
           </MenuItem>
         ))}
       </MenuSubmenu>

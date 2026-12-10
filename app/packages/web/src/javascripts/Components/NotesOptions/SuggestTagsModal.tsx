@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { SNNote, SNTag } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
 import { WebApplication } from '@/Application/WebApplication'
@@ -10,6 +10,8 @@ import ModalOverlay from '../Modal/ModalOverlay'
 import Icon from '../Icon/Icon'
 import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import { notePlaintextForTags, suggestTagsForNote } from '@/Assistant/tagSuggestions'
+import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 type Props = {
   application: WebApplication
@@ -43,7 +45,7 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [generating, setGenerating] = useState(false)
   const [applying, setApplying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ providerError?: AssistantCompletionError } | null>(null)
   const [ranOnce, setRanOnce] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -56,7 +58,7 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
       return
     }
     if (!plaintext.trim() && !title.trim()) {
-      addToast({ type: ToastType.Regular, message: i18n.t('notes:noteTopicsEmptyNote') })
+      addLocalizedToast({ type: ToastType.Regular }, () => ({ message: i18n.t('notes:noteTopicsEmptyNote') }))
       return
     }
     setGenerating(true)
@@ -78,7 +80,7 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
       })
       setSuggestions(mapped)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError({ providerError: err instanceof AssistantCompletionError ? err : undefined })
     } finally {
       setGenerating(false)
       abortRef.current = null
@@ -105,25 +107,19 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
         await application.linkingController.addTagToItem(tag, note, false)
       }
       await application.sync.sync()
-      addToast({
-        type: ToastType.Success,
+      addLocalizedToast({ type: ToastType.Success }, () => ({
         message: i18n.t('notes:noteTopicsAdded', { count: chosen.length }),
-      })
+      }))
       close()
-    } catch (err) {
-      addToast({
-        type: ToastType.Error,
-        message:
-          err instanceof Error
-            ? i18n.t('files:fileTopicsApplyErrorDetail', { detail: err.message })
-            : i18n.t('files:fileTopicsApplyError'),
-      })
+    } catch {
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('files:fileTopicsApplyError') }))
     } finally {
       setApplying(false)
     }
   }, [application, chosen, note, close])
 
   const noSuggestions = ranOnce && !generating && !error && suggestions.length === 0
+  const errorDetail = error?.providerError?.describe()
 
   return (
     <Modal
@@ -171,7 +167,13 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
             {aiAvailability.reason ?? t('settings:assistantSelectionUnavailable')}
           </p>
         )}
-        {error && <p className="text-danger text-sm">{t('files:fileTopicsSuggestError', { detail: error })}</p>}
+        {error && (
+          <p className="text-danger text-sm" role="alert">
+            {errorDetail
+              ? t('files:fileTopicsSuggestError', { detail: errorDetail })
+              : t('files:fileTopicsSuggestFailed')}
+          </p>
+        )}
         {noSuggestions && <p className="text-passive-0 text-sm">{t('noteTopicsEmptySuggestions')}</p>}
 
         {suggestions.length > 0 && (

@@ -14,4 +14,6 @@ export default {
   sharedPlaceholderUnrenderable: 'This block could not be displayed on the shared page.',
   sharedAttachmentUnsafe: '{{name}} · The shared page could not verify this image.',
   sharedAttachmentUnavailable: '{{name}} · This attachment is unavailable on the shared page.',
+  sharedAttachmentNameWithSize: '{{name}} ({{size}})',
+  sharedAttachmentImage: '[image]',
 }

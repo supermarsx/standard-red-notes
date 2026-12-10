@@ -25,6 +25,7 @@ export interface UserApiServiceInterface {
     // Standard Red Notes: optional invite-URL token, sent as invite_token only
     // when supplied (INVITE-URL signup control).
     inviteToken?: string
+    emailLocale?: string
   }): Promise<HttpResponse<UserRegistrationResponseBody>>
   updateUser(updateDTO: { userUuid: string }): Promise<HttpResponse<UserUpdateResponse>>
 

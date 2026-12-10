@@ -1,5 +1,6 @@
 const markdownPreview = {
   markdownPreviewTitle: 'Pré-visualização de Markdown',
+  plainEditorPasteNotice: 'Texto colado · Linhas: {{lines, number}} · Carateres: {{characters, number}}',
   markdownPreviewPreparing: 'A preparar o Markdown…',
   markdownPreviewFailed: 'Não foi possível preparar a pré-visualização de Markdown.',
   markdownPreviewCopyFailed: 'Não foi possível copiar o Markdown para a área de transferência.',

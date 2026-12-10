@@ -23,6 +23,8 @@ const homeServerSettings = {
   homeServerOnline: 'Online',
   homeServerOnlineLocation: 'Accessible on your local network at <address>{{url}}</address>.',
   homeServerOperationError: 'Home server error',
+  homeServerErrorLocationUnset: 'Home server data location is not set.',
+  homeServerErrorNoLocationSelected: 'No location selected',
   homeServerAction_starting: 'Starting…',
   homeServerAction_stopping: 'Shutting down…',
   homeServerAction_applying: 'Applying changes and restarting…',

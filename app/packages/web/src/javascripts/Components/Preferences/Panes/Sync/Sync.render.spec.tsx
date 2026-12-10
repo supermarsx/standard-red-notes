@@ -24,10 +24,7 @@ beforeAll(() => {
   initializeI18n()
 })
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 jest.mock('@/Achievements', () => ({
   achievements: { increment: () => undefined },
@@ -55,7 +52,7 @@ jest.mock('@/Components/Preferences/Panes/Conflicts/Conflicts', () => ({
 
 import Sync from './Sync'
 import { ClientSyncDiagnostics } from '@/Services/SyncTransport/ClientSyncDiagnostics'
-import { addToast } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const makeApplication = () =>
@@ -100,6 +97,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
   if (clipboardDescriptor) {
     Object.defineProperty(navigator, 'clipboard', clipboardDescriptor)
   } else {
@@ -133,11 +131,12 @@ describe('Sync pane renders its subtabs', () => {
     await act(async () => {
       button?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(addToast).toHaveBeenCalledTimes(1)
-    expect(addToast).toHaveBeenCalledWith({
-      type: 'error',
-      message: 'Sync failed. Check your connection and try again.',
-    })
+    expect(toastStore.get()).toEqual([
+      expect.objectContaining({
+        type: ToastType.Error,
+        message: 'Sync failed. Check your connection and try again.',
+      }),
+    ])
     expect(button?.disabled).toBe(false)
   })
 
@@ -147,7 +146,16 @@ describe('Sync pane renders its subtabs', () => {
     await act(async () => {
       button?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(addToast).toHaveBeenCalledWith({ type: 'success', message: 'Sync complete.' })
+    const [success] = toastStore.get()
+    expect(success).toMatchObject({ type: ToastType.Success, message: 'Sync complete.' })
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(toastStore.get()).toEqual([
+        expect.objectContaining({ id: success.id, message: 'Synchronisation terminée.' }),
+      ])
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
   it('(a) shows the overview, selective sync, troubleshooting, and conflicts tabs', async () => {
     await render()
@@ -280,6 +288,11 @@ describe('Sync pane renders its subtabs', () => {
       expect(container.textContent).toContain('Visão geral')
       expect(container.textContent).toContain('Ligado')
       expect(container.textContent).toContain('Sincronizar agora')
+
+      await act(async () => changeLanguage('ko'))
+      expect(container.textContent).toContain('연결됨')
+      expect(container.textContent).toContain('수동 동기화')
+      expect(container.textContent).toContain('‘지금 동기화’를 눌렀을 때만 동기화')
     } finally {
       await act(async () => changeLanguage('en'))
     }

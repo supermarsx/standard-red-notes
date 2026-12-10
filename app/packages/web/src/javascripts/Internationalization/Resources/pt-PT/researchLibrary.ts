@@ -2,6 +2,7 @@ export default {
   researchLibraryAddReference: 'Adicionar referência',
   researchLibraryAddReferenceHelp: 'Adicionar uma nota existente como referência',
   researchLibraryExportBibTeX: 'Exportar em BibTeX',
+  researchLibraryExportFilename: 'referências-{{date}}',
   researchLibraryExportBibTeXHelp: 'Exportar a lista atual em BibTeX',
   researchLibraryExportCsvHelp: 'Exportar a lista atual em CSV',
   researchLibraryClose: 'Fechar pesquisa',

@@ -26,7 +26,7 @@ import { getIconForItem } from '../../Utils/Items/Icons/getIconForItem'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'
 import type { CommandService } from './CommandService'
 import { requestCloseAllOpenModalsAndPopovers } from '../../Utils/CloseOpenModalsAndPopovers'
-import { fuzzyMatch } from './fuzzySearch'
+import { createFuzzyMatcher } from './fuzzySearch'
 import { registerGlobalCommands } from './GlobalCommands'
 
 type CommandPaletteItem = {
@@ -122,7 +122,7 @@ function ComboboxInput({ placeholder }: { placeholder: string }) {
 // directly in the command palette rather than only having a way to open the menu
 function CommandPalette() {
   const { t, i18n } = useTranslation(['settings', 'navigation'])
-  const language = i18n.resolvedLanguage
+  const language = i18n.resolvedLanguage ?? i18n.language
   const application = useApplication()
   const keyboardService = useKeyboardService()
   const toggleDescription = t('commandPaletteToggle', { defaultValue: 'Toggle command palette' })
@@ -265,7 +265,7 @@ function CommandPalette() {
         tags: 0,
       }
 
-      const searchQuery = query.toLowerCase()
+      const searchQuery = query.trim()
       const hasQuery = searchQuery.length > 0
 
       if (hasQuery) {
@@ -275,10 +275,10 @@ function CommandPalette() {
         // best into CommandPaletteItems.
         type ScoredEntry = {
           score: number
-          range?: [number, number]
           build: () => CommandPaletteItem
         }
         const scored: ScoredEntry[] = []
+        const matchTitle = createFuzzyMatcher(searchQuery, language)
 
         const commands = application.commands.getCommandDescriptions()
         for (let i = 0; i < commands.length; i++) {
@@ -286,13 +286,12 @@ function CommandPalette() {
           if (!command) {
             continue
           }
-          const match = fuzzyMatch(searchQuery, command.description)
+          const match = matchTitle(command.description, false)
           if (!match.matched) {
             continue
           }
           scored.push({
             score: match.score,
-            range: match.ranges[0],
             build: () => createItemForCommand(command),
           })
         }
@@ -303,13 +302,12 @@ function CommandPalette() {
           if (!decryptedItem || !decryptedItem.title) {
             continue
           }
-          const match = fuzzyMatch(searchQuery, decryptedItem.title)
+          const match = matchTitle(decryptedItem.title, false)
           if (!match.matched) {
             continue
           }
           scored.push({
             score: match.score,
-            range: match.ranges[0],
             build: () => createItemForInteractableItem(decryptedItem),
           })
         }
@@ -322,7 +320,7 @@ function CommandPalette() {
             continue
           }
           const item = entry.build()
-          item.resultRange = entry.range
+          item.resultRange = matchTitle(item.description).ranges[0]
           items.push(item)
           itemCounts[item.section]++
         }

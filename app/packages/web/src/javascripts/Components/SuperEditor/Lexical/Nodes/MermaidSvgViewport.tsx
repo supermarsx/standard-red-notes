@@ -740,7 +740,7 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
             className="text-neutral hover:bg-contrast min-w-[3rem] rounded px-1 py-0.5 text-center text-xs"
             onClick={resetToActualSize}
             aria-label={t('resetToActualSize')}
-            title={t('resetTo100')}
+            title={t('resetTo100', { scale: percentFormat.format(1) })}
           >
             {percent}
           </button>

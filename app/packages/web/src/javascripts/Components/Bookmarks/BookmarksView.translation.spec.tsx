@@ -89,6 +89,8 @@ it('preserves the query, selected bookmark and draft on a live language switch',
 
     enterText(search, 'note sans titre')
     expect(container.textContent).toContain('Weekly notes')
+    enterText(search, 'untitled')
+    expect(container.textContent).not.toContain('Weekly notes')
   } finally {
     act(() => root.unmount())
     await changeLanguage('en-US')

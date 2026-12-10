@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -107,7 +108,7 @@ const ReminderDelivery = ({ application }: Props) => {
     const ok = await setReminderDeliveryOptIn(application, next)
     if (!ok) {
       setOptIn(!next)
-      addToast({ type: ToastType.Error, message: i18n.t('settings:reminderDeliveryOptInFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:reminderDeliveryOptInFailed') }))
       return
     }
     // Opting in unlocks the server delivery config; opting out disables delivery.
@@ -131,7 +132,7 @@ const ReminderDelivery = ({ application }: Props) => {
     if (deliveryEnabled) {
       const error = validateDestination(channel, trimmed)
       if (error) {
-        addToast({ type: ToastType.Error, message: i18n.t(`settings:${error}`) })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`settings:${error}`) }))
         return
       }
     }
@@ -143,13 +144,13 @@ const ReminderDelivery = ({ application }: Props) => {
         enabled: deliveryEnabled,
       })
       if (!saved) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:reminderDeliverySaveFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:reminderDeliverySaveFailed') }))
         return
       }
       setChannel(saved.channel)
       setDestination(saved.destination)
       setDeliveryEnabled(saved.enabled)
-      addToast({ type: ToastType.Success, message: i18n.t('settings:reminderDeliverySaved') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:reminderDeliverySaved') }))
       setPublished(await listPublishedReminders(application))
     } finally {
       setSaving(false)

@@ -64,7 +64,7 @@ import { TYPES } from '../src/Bootstrap/Types'
 import { HttpSyncAdmission } from '../src/Service/Sync/HttpSyncAdmission'
 import { Env } from '../src/Bootstrap/Env'
 import { ResponseLocals } from '../src/Controller/ResponseLocals'
-import { createFallbackHandler, API_GATEWAY_WELCOME_HTML } from '../src/Controller/FallbackController'
+import { createFallbackHandler } from '../src/Controller/FallbackController'
 import {
   createSharedServerAccessKeyMiddleware,
   resolveSharedServerAccessKeyConfig,
@@ -492,7 +492,7 @@ void container
     // genuinely-unmatched requests and cannot shadow any controller or the pre-build
     // CalDAV/sockets routes. The old LegacyController's un-versioned legacy
     // proxy is intentionally NOT restored (dead since the Express-5 upgrade).
-    app.use(createFallbackHandler({ welcomeHtml: API_GATEWAY_WELCOME_HTML }))
+    app.use(createFallbackHandler({ welcomePage: 'gateway' }))
 
     // Start the durable consumer before the HTTP listener can advertise a live
     // API. Its short-lived Redis marker is published only when both the worker

@@ -2,6 +2,9 @@
 import { Database } from './Database'
 import { WebDevice } from './Device/WebDevice'
 import { reportLocalStorageHealth } from '@/Utils/LocalStorageHealthEvents'
+import i18n, { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { alertDialog } from '@standardnotes/ui-services'
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 jest.mock('@/Utils/LocalStorageHealthEvents', () => ({ reportLocalStorageHealth: jest.fn() }))
 
 /**
@@ -163,6 +166,54 @@ describe('local storage quota warnings', () => {
     } finally {
       if (original) Object.defineProperty(window, 'indexedDB', original)
       else delete (window as { indexedDB?: IDBFactory }).indexedDB
+    }
+  })
+})
+
+describe('offline database notices', () => {
+  it.each(['app dialog', 'native fallback'])('localizes a database failure shown with the %s', async (surface) => {
+    initializeI18n()
+    localizeAlertActions()
+    await changeLanguage('en-US')
+    const alert = jest.spyOn(window, 'alert').mockImplementation(() => {})
+    const original = Object.getOwnPropertyDescriptor(window, 'indexedDB')
+    const error = new DOMException('Cannot open', 'UnknownError')
+    Object.defineProperty(window, 'indexedDB', {
+      configurable: true,
+      value: {
+        open: () => {
+          const request = Object.assign(new MockRequest(), { error, errorCode: 42 })
+          fireAsync(() => request.onerror?.({ target: request }))
+          return request
+        },
+      },
+    })
+    try {
+      const database = new Database(
+        'locale-test',
+        surface === 'app dialog' ? (text) => alertDialog({ text }) : undefined,
+        (key, values) => i18n.t(key, { ns: 'errors', ...values }),
+      )
+      database.unlock()
+      await expect(database.openDatabase()).rejects.toMatchObject({ name: 'UnknownError' })
+      if (surface === 'app dialog') {
+        const dialog = document.querySelector('.sk-modal')
+        expect(dialog?.textContent).toContain('Offline database issue: 42')
+        await changeLanguage('pt-PT')
+        expect(document.querySelector('.sk-modal')).toBe(dialog)
+        expect(dialog?.textContent).toContain('Problema na base de dados offline: 42')
+      } else {
+        expect(alert).toHaveBeenLastCalledWith('Offline database issue: 42')
+        await changeLanguage('pt-PT')
+        await expect(database.openDatabase()).rejects.toMatchObject({ name: 'UnknownError' })
+        expect(alert).toHaveBeenLastCalledWith('Problema na base de dados offline: 42')
+      }
+    } finally {
+      document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
+      alert.mockRestore()
+      if (original) Object.defineProperty(window, 'indexedDB', original)
+      else delete (window as { indexedDB?: IDBFactory }).indexedDB
+      await changeLanguage('en-US')
     }
   })
 })

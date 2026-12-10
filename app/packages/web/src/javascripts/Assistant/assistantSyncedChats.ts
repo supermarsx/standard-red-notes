@@ -11,64 +11,25 @@ import { WebApplication } from '@/Application/WebApplication'
 import { PersistedAssistantMessage, sanitizeAssistantChatMessages } from './assistantChatHistory'
 import type { AssistantWorkTabKind, ChatTab } from './chatTabs'
 import { AssistantConversationMode, isAssistantConversationMode } from './conversationModes'
-import { getAssistantCopy, type AssistantCopy } from './assistantCopy'
+import {
+  assistantChatStorageMessage,
+  sanitizeAssistantChatStorageFailure,
+  type AssistantChatStorageFailure,
+  type AssistantChatStorageFailureCause,
+  type AssistantChatStorageFailureCode,
+  type AssistantChatStorageFailureStage,
+} from './assistantChatStorageFailure'
 
-/** Closed diagnostics: never expose exception text, note contents or provider credentials. */
-const storageMessageKeys = {
-  QUOTA_EXCEEDED: 'assistantStorageQuota',
-  STORAGE_UNAVAILABLE: 'assistantStorageUnavailable',
-  HISTORY_NOT_READY: 'assistantSendHistoryLoading',
-  HISTORY_INVALID: 'assistantStorageHistoryInvalid',
-  SESSION_CHANGED: 'assistantStorageSessionChanged',
-  OWNERSHIP_LOST: 'assistantStorageOwnershipLost',
-  ATTACHMENT_LIMIT: 'assistantStorageAttachmentLimit',
-  WRITE_FAILED: 'assistantStorageWriteFailed',
-  UNKNOWN_FAILURE: 'assistantStorageUnknownFailure',
-  SYNC_FAILED: 'assistantStorageSyncFailed',
-  READ_ONLY: 'assistantStorageReadOnly',
-  CHAT_TRASHED: 'assistantStorageChatTrashed',
-  CHAT_DELETED: 'assistantSendChatDeleted',
-  CHAT_LIMIT: 'assistantStorageChatLimit',
-  WRITER_LIMIT: 'assistantStorageWriterLimit',
-  RECORD_SIZE_LIMIT: 'assistantStorageRecordSize',
-  STORAGE_RECORD_LIMIT: 'assistantStorageRecordLimit',
-  STORAGE_SIZE_LIMIT: 'assistantStorageSizeLimit',
-  STORAGE_BUDGET: 'assistantStorageBudget',
-  INVALID_CHAT: 'assistantStorageInvalidChat',
-  WRITER_UNAVAILABLE: 'assistantStorageWriterUnavailable',
-  CHECKPOINT_MISSING: 'assistantStorageCheckpointMissing',
-} as const satisfies Record<string, Parameters<AssistantCopy>[0]>
-export type AssistantChatStorageFailureCode = keyof typeof storageMessageKeys
-export const ASSISTANT_CHAT_STORAGE_FAILURE_CODES = Object.keys(
-  storageMessageKeys,
-) as readonly AssistantChatStorageFailureCode[]
-export const ASSISTANT_CHAT_STORAGE_FAILURE_STAGES = [
-  'read',
-  'validate',
-  'write',
-  'checkpoint',
-  'writer',
-  'access',
-] as const
-export type AssistantChatStorageFailureStage = (typeof ASSISTANT_CHAT_STORAGE_FAILURE_STAGES)[number]
-export const ASSISTANT_CHAT_STORAGE_FAILURE_CAUSES = [
-  'TypeError',
-  'InvalidStateError',
-  'AbortError',
-  'SecurityError',
-  'quota',
-  'unknown',
-] as const
-export type AssistantChatStorageFailureCause = (typeof ASSISTANT_CHAT_STORAGE_FAILURE_CAUSES)[number]
-export type AssistantChatStorageFailure = {
-  cause?: AssistantChatStorageFailureCause
-  code: AssistantChatStorageFailureCode
-  stage: AssistantChatStorageFailureStage
-}
-
-export function assistantChatStorageMessage(code: AssistantChatStorageFailureCode, copy = getAssistantCopy): string {
-  return copy(storageMessageKeys[code])
-}
+export {
+  ASSISTANT_CHAT_STORAGE_FAILURE_CAUSES,
+  ASSISTANT_CHAT_STORAGE_FAILURE_CODES,
+  ASSISTANT_CHAT_STORAGE_FAILURE_STAGES,
+  assistantChatStorageMessage,
+  type AssistantChatStorageFailure,
+  type AssistantChatStorageFailureCause,
+  type AssistantChatStorageFailureCode,
+  type AssistantChatStorageFailureStage,
+} from './assistantChatStorageFailure'
 
 export class AssistantChatStorageError extends Error {
   constructor(
@@ -94,21 +55,14 @@ const storageCause = (error: unknown): AssistantChatStorageFailureCause => {
 }
 const isQuotaFailure = (error: unknown): boolean => storageCause(error) === 'quota'
 export function getAssistantChatStorageFailure(error: unknown): AssistantChatStorageFailure {
-  const known =
-    error instanceof AssistantChatStorageError &&
-    Object.hasOwn(storageMessageKeys, error.code) &&
-    ASSISTANT_CHAT_STORAGE_FAILURE_STAGES.includes(error.stage)
-      ? error
-      : new AssistantChatStorageError(
-          isQuotaFailure(error) ? 'QUOTA_EXCEEDED' : 'UNKNOWN_FAILURE',
-          'checkpoint',
-          storageCause(error),
-        )
-  return {
-    code: known.code,
-    stage: known.stage,
-    ...(known.cause && ASSISTANT_CHAT_STORAGE_FAILURE_CAUSES.includes(known.cause) ? { cause: known.cause } : {}),
-  }
+  const known = error instanceof AssistantChatStorageError && sanitizeAssistantChatStorageFailure(error)
+  return (
+    known || {
+      code: isQuotaFailure(error) ? 'QUOTA_EXCEEDED' : 'UNKNOWN_FAILURE',
+      stage: 'checkpoint',
+      cause: storageCause(error),
+    }
+  )
 }
 function storageFailure(error: unknown, stage: AssistantChatStorageFailureStage): AssistantChatStorageError {
   return error instanceof AssistantChatStorageError

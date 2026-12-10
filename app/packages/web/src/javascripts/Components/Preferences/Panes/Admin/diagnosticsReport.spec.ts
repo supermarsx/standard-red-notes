@@ -1,4 +1,5 @@
 import { buildDiagnosticsReport, buildDiagnosticsSummary, type DiagnosticsReportInput } from './diagnosticsReport'
+import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   CHECK_IDS,
   CHECKS,
@@ -204,8 +205,10 @@ describe('buildDiagnosticsReport — what it says', () => {
    */
   it('says the sections are missing rather than quietly ending early', () => {
     const report = buildDiagnosticsReport(input())
+    const localizedReport = buildDiagnosticsReport(input({ copy: englishDiagnosticText }))
 
     expect(report).toContain('five topic sections were not supplied')
+    expect(localizedReport).toContain('The report generator did not supply the five topic sections.')
     for (const id of SECTION_IDS) {
       expect(report).not.toContain(`## ${SECTION_TITLE[id]}`)
     }
@@ -253,22 +256,25 @@ describe('buildDiagnosticsReport — what it says', () => {
     const withVerdict = (syncItems: NonNullable<NonNullable<SyncDiagnosticsPayload['gate']>['syncItems']>) =>
       input({ payload: { ...payload, gate: { ...payload.gate, syncItems } } })
 
-    it('names the cause and what it means when SYNC_ITEMS is withheld', () => {
-      const report = buildDiagnosticsReport(
-        withVerdict({
+    it.each([undefined, englishDiagnosticText])('exports client guidance when SYNC_ITEMS is withheld (%s)', (copy) => {
+      const report = buildDiagnosticsReport({
+        ...withVerdict({
           state: 'WITHHELD',
           cause: 'DURABLE_BACKEND_NOT_READY',
-          remedy: 'the durable command port is bound but FAILED the readiness check the handshake itself makes',
+          remedy: PLANTED_OPAQUE,
           probe: 'NOT_READY',
         }),
-      )
+        copy,
+      })
 
-      expect(report).toContain('- SYNC_ITEMS advertised: no')
-      expect(report).toContain('- SYNC_ITEMS cause: DURABLE_BACKEND_NOT_READY')
+      expect(report).toContain(`- ${copy?.('adminDiagSyncItemsSocketLabel') ?? 'SYNC_ITEMS advertised'}: no`)
+      expect(report).toContain(
+        `- ${copy?.('adminDiagSyncItemsCauseLabel') ?? 'SYNC_ITEMS cause'}: DURABLE_BACKEND_NOT_READY`,
+      )
       expect(report).toContain('- What that means:')
       expect(report).toContain('AUTH_JWT_SECRET')
       expect(report).toContain('SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET')
-      expect(report).toContain('  - The server reports: the durable command port is bound')
+      expect(report).not.toContain(PLANTED_OPAQUE)
     })
 
     it('reports the third state as undetermined rather than as a no', () => {
@@ -532,8 +538,12 @@ describe('buildDiagnosticsReport — what it withholds', () => {
       // Not a pass, and the result is this build's own words.
       expect(outcome.state).toBe('unknown')
       expect(String(outcome.result)).toBe('no usable build identity in the marker')
+      const localizedReport = buildDiagnosticsReport(
+        input({ checks: readingsFrom({ marker: { id: 'marker', ...outcome } }), copy: englishDiagnosticText }),
+      )
       for (const window of [planted, planted.slice(0, 12), planted.slice(-12)]) {
         expect(report).not.toContain(window)
+        expect(localizedReport).not.toContain(window)
       }
       // Not vacuous: the check's own line is in the document.
       expect(report).toContain('] Deployment marker: no usable build identity in the marker')
@@ -546,12 +556,37 @@ describe('buildDiagnosticsReport — what it withholds', () => {
     expect(String(stamped.result)).toBe(`revision ${real}`)
   })
 
+  it('keeps screen-only check explanations and values out of the translated report', () => {
+    const outcome: CheckOutcome = {
+      id: 'marker',
+      state: 'unknown',
+      result: safeConstant('build identity unavailable'),
+      detail: PLANTED_OPAQUE,
+      resultUi: { key: 'adminDiagIdentityRevision', values: { revision: PLANTED_OPAQUE } },
+      detailUi: [{ key: 'adminDiagUiWhatItDoes', values: { detail: PLANTED_OPAQUE } }],
+    }
+    const checks = readingsFrom({ marker: outcome })
+    const report = buildDiagnosticsReport(
+      input({
+        checks,
+        sections: { ...sections(), environment: buildEnvironmentSection({ checks }) },
+        copy: englishDiagnosticText,
+        checkTitle: (id) => (id === 'marker' ? 'Marcador de implementação' : CHECKS[id].title),
+      }),
+    )
+    expect(report.match(/\] Marcador de implementação: build identity unavailable/g)).toHaveLength(2)
+    expect(report).not.toContain(PLANTED_OPAQUE)
+  })
+
   it('carries capture timestamps only when they are timestamps', () => {
     const report = buildDiagnosticsReport(input({ payload: poisoned }))
+    const localizedReport = buildDiagnosticsReport(input({ payload: poisoned, copy: englishDiagnosticText }))
 
     // capturedAt is echoed, so a server that puts a DSN there must not have it
     // reprinted. The scan above covers it; this pins the intent explicitly.
     expect(report).not.toContain('hunter2')
+    expect(localizedReport).toContain('Server captured: withheld (unrecognised format)')
+    expect(localizedReport).not.toContain('hunter2')
   })
 
   /**
@@ -816,6 +851,22 @@ describe('buildDiagnosticsReport — what it withholds', () => {
       '- Version: rel-1.2.3',
     )
     expect(buildDiagnosticsReport(input())).toContain('- Revision: unstamped')
+  })
+
+  it.each(['unstamped', ''])('validates the version even when revision is %j', (revision) => {
+    const unsafeVersion = 'fixture~version~private-detail'
+    const marker = { revision, version: unsafeVersion }
+    const shared = input({ deploymentMarker: marker })
+    const report = buildDiagnosticsReport(shared)
+    const summary = buildDiagnosticsSummary(shared)
+    for (const text of [report, summary, buildDiagnosticsReport({ ...shared, copy: englishDiagnosticText })]) {
+      expect(text).not.toContain(unsafeVersion)
+      expect(text).toContain('withheld (unrecognised format)')
+    }
+    expect(report).toContain('- Version: withheld (unrecognised format)')
+    expect(buildDiagnosticsReport(input({ deploymentMarker: { revision, version: 'rel-1.2.3' } }))).toContain(
+      '- Version: rel-1.2.3',
+    )
   })
 })
 

@@ -29,14 +29,9 @@ it('uses authenticated server routes only after actual approval and preserves th
     ['/v1/web/search', { query: 'public topic', limit: 3 }, controller.signal],
     ['/v1/web/fetch', { url: 'https://example.com/page' }, controller.signal],
   ])
-  expect(confirmDialog).toHaveBeenNthCalledWith(
-    1,
-    expect.objectContaining({ text: expect.stringContaining('Search query: public topic') }),
-  )
-  expect(confirmDialog).toHaveBeenNthCalledWith(
-    2,
-    expect.objectContaining({ text: expect.stringContaining('Page URL: https://example.com/page') }),
-  )
+  const [searchPrompt, fetchPrompt] = jest.mocked(confirmDialog).mock.calls.map(([options]) => options.text)
+  expect(typeof searchPrompt === 'function' && searchPrompt()).toContain('Search query: public topic')
+  expect(typeof fetchPrompt === 'function' && fetchPrompt()).toContain('Page URL: https://example.com/page')
   expect(evidence.sources).toEqual([
     { title: 'Official page', url: 'https://example.com/page', text: 'Actual retrieved text' },
   ])

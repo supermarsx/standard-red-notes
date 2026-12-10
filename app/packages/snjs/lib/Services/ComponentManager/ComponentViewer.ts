@@ -462,10 +462,10 @@ export class ComponentViewer implements ComponentViewerInterface {
 
     if (!this.window) {
       if (essential) {
-        void this.services.alerts.alert(
-          `Standard Notes is trying to communicate with ${this.componentOrFeature.displayName}, ` +
-            'but an error is occurring. Please restart this extension and try again.',
-        )
+        void this.services.alerts.notifyComponentIssue({
+          kind: 'unreachable',
+          name: this.componentOrFeature.displayName,
+        })
       }
       return
     }
@@ -567,16 +567,11 @@ export class ComponentViewer implements ComponentViewerInterface {
       this.services.logger.info('Component not defined for message', {
         action: message.action,
       })
-      void this.services.alerts.alert(
-        'A component is trying to communicate with Standard Notes, ' +
-          'but there is an error establishing a bridge. Please restart the app and try again.',
-      )
+      void this.services.alerts.notifyComponentIssue({ kind: 'bridgeUnavailable' })
       return
     }
     if (this.readonly && ReadwriteActions.includes(message.action)) {
-      void this.services.alerts.alert(
-        `${this.componentOrFeature.displayName} is trying to save, but it is in a locked state and cannot accept changes.`,
-      )
+      void this.services.alerts.notifyComponentIssue({ kind: 'readOnly', name: this.componentOrFeature.displayName })
       return
     }
 
@@ -726,18 +721,14 @@ export class ComponentViewer implements ComponentViewerInterface {
         }
 
         if (lockedNoteCount === 1) {
-          void this.services.alerts.alert(
-            'The note you are attempting to save has editing disabled',
-            'Note has Editing Disabled',
-          )
+          void this.services.alerts.notifyComponentIssue({ kind: 'lockedNote' })
           return
         } else if (lockedCount > 0) {
-          const itemNoun = lockedCount === 1 ? 'item' : lockedNoteCount === lockedCount ? 'notes' : 'items'
-          const auxVerb = lockedCount === 1 ? 'has' : 'have'
-          void this.services.alerts.alert(
-            `${lockedCount} ${itemNoun} you are attempting to save ${auxVerb} editing disabled.`,
-            'Items have Editing Disabled',
-          )
+          void this.services.alerts.notifyComponentIssue({
+            kind: 'lockedItems',
+            count: lockedCount,
+            allNotes: lockedNoteCount === lockedCount,
+          })
 
           return
         }
@@ -910,18 +901,15 @@ export class ComponentViewer implements ComponentViewerInterface {
       requiredPermissions,
       async () => {
         const itemsData = items
-        const noun = itemsData.length === 1 ? 'item' : 'items'
         let reply: { deleted: boolean }
-        const didConfirm = await this.services.alerts.confirm(
-          `Are you sure you want to delete ${itemsData.length} ${noun}?`,
-        )
+        const didConfirm = await this.services.alerts.confirmComponentDeletion(itemsData.length)
 
         if (didConfirm) {
           /* Filter for any components and deactivate before deleting */
           for (const itemData of itemsData) {
             const item = this.services.items.findItem(itemData.uuid)
             if (!item) {
-              void this.services.alerts.alert('The item you are trying to delete cannot be found.')
+              void this.services.alerts.notifyComponentIssue({ kind: 'deletionTargetMissing' })
               continue
             }
             await this.services.mutator.setItemToBeDeleted(item, PayloadEmitSource.ComponentRetrieved)

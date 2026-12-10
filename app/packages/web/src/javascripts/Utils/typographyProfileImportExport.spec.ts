@@ -58,6 +58,12 @@ describe('typographyProfileImportExport', () => {
         'my-reading-profile.typography.json',
       )
       expect(exportFileNameForProfile(makeProfile({ name: '   ' }))).toBe('profile.typography.json')
+      expect(exportFileNameForProfile(makeProfile({ name: 'Café／読書 – Читання' }))).toBe(
+        'café-読書-читання.typography.json',
+      )
+      expect(exportFileNameForProfile(makeProfile({ name: '   ' }), 'プロファイル')).toBe(
+        'プロファイル.typography.json',
+      )
     })
   })
 

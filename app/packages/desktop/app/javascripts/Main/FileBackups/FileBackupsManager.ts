@@ -26,16 +26,9 @@ import {
   resolvePathInsideDirectory,
 } from './PlaintextBackupPaths'
 import { writeFileAtomically } from './AtomicFileWriter'
+import { plaintextBackupNames } from '../Strings'
 
 const TextBackupFileExtension = '.txt'
-
-const formatPlaintextBackupTimestamp = (date: Date): string => {
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}.${pad(date.getMinutes())}.${pad(date.getSeconds())}`
-  )
-}
 
 export const FileBackupsConstantsV1 = {
   Version: '1.0.0',
@@ -367,9 +360,10 @@ export class FilesBackupManager implements FileBackupsDevice {
     const mappedRecords = mapping.files[uuid]
     const previousRecords = Array.isArray(mappedRecords) ? mappedRecords : []
     const newRecords: PlaintextBackupsMapping['files'][string] = []
+    const { untitled, untagged } = plaintextBackupNames()
 
     const writeFileToPath = async (filename: string, data: string, forTag?: string) => {
-      const relativePath = createPlaintextBackupRelativePath(filename, forTag)
+      const relativePath = createPlaintextBackupRelativePath(filename, forTag, untagged)
       const fileAbsolutePath = resolvePathInsideDirectory(location, relativePath)
 
       await this.filesManager.ensureDirectoryExists(path.dirname(fileAbsolutePath))
@@ -381,9 +375,7 @@ export class FilesBackupManager implements FileBackupsDevice {
       })
     }
 
-    const trimmedName = name.trim()
-    const baseName = trimmedName.length > 0 ? trimmedName : formatPlaintextBackupTimestamp(new Date())
-    const backupFilename = createPlaintextBackupFileName(baseName, uuid)
+    const backupFilename = createPlaintextBackupFileName(name, uuid, untitled)
 
     if (tags.length === 0) {
       await writeFileToPath(backupFilename, data)

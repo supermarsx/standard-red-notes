@@ -1,11 +1,27 @@
 import { $createListNode, $isListItemNode, $isListNode, ListItemNode, ListNode } from '@lexical/list'
 import { $createHeadingNode, $isHeadingNode } from '@lexical/rich-text'
-import { $getRoot, $isElementNode, $isRangeSelection, $createTextNode, BaseSelection, LexicalNode } from 'lexical'
+import i18n from 'i18next'
+import {
+  $getRoot,
+  $getState,
+  $isElementNode,
+  $isRangeSelection,
+  $createTextNode,
+  $setState,
+  BaseSelection,
+  createState,
+  LexicalNode,
+} from 'lexical'
 import { $isChecklistPerPerson } from './checklistPersonalTicks'
 import { $isChecklistItemNode, CHECKLIST_MAX_DESCENDANT_NODES } from '../Lexical/Nodes/ChecklistItemNode'
 
 export type ChecklistOrganizationAction = 'selection' | 'section' | 'completed-section'
 type TaskGroup = { task: ListItemNode; nodes: ListItemNode[] }
+const LEGACY_COMPLETED_TITLE = 'Completed tasks'
+const completedSection = createState('srnChecklistCompletedSection', {
+  parse: (value) => value === true,
+  resetOnCopyNode: true,
+})
 
 /** A partially selected list container must not select its untouched siblings. */
 function $selectedItems(selection: BaseSelection): ListItemNode[] {
@@ -220,11 +236,13 @@ export function $organizeCompletedTasks(selection: BaseSelection | null, action:
     return nestedChanges + $moveGroups(moves, target)
   }
   const root = $getRoot()
-  let heading = root
-    .getChildren()
-    .find((node) => $isHeadingNode(node) && node.getTextContent().trim() === 'Completed tasks')
+  const headings = root.getChildren().filter($isHeadingNode)
+  let heading =
+    headings.find((node) => $getState(node, completedSection)) ??
+    headings.find((node) => node.getTextContent().trim() === LEGACY_COMPLETED_TITLE)
   if (!heading) {
-    heading = $createHeadingNode('h2').append($createTextNode('Completed tasks'))
+    const title = i18n.isInitialized ? i18n.t('settings:caldavDatesCompleted') : LEGACY_COMPLETED_TITLE
+    heading = $createHeadingNode('h2').append($createTextNode(title))
     root.append(heading)
   }
   const sibling = heading.getNextSibling()
@@ -233,6 +251,7 @@ export function $organizeCompletedTasks(selection: BaseSelection | null, action:
   if (!actual.length) {
     return 0
   }
+  $setState(heading, completedSection, true)
   if (!target.isAttached()) {
     heading.insertAfter(target)
   }

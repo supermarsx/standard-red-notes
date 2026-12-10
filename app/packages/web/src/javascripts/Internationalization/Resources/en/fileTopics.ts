@@ -13,6 +13,7 @@ const fileTopics = {
   fileTopicsGenerating: 'Suggesting…',
   fileTopicsRetry: 'Suggest again',
   fileTopicsSuggestError: 'Could not suggest topics: {{detail}}',
+  fileTopicsSuggestFailed: 'Could not suggest topics.',
   fileTopicsEmpty: 'No topics were suggested for this file. You can add your own below.',
   fileTopicsChoose: 'Choose which topics to add',
   fileTopicsExisting: '(existing tag)',

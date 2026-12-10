@@ -854,6 +854,9 @@ export const firstWeekdayOfMonth = (year: number, month: number): number => {
   return new Date(year, month, 1).getDay()
 }
 
+export const calendarLeadingDays = (year: number, month: number, firstWeekday: number): number =>
+  (firstWeekdayOfMonth(year, month) - firstWeekday + 7) % 7
+
 const pad2 = (value: number): string => value.toString().padStart(2, '0')
 
 /** Build the ISO YYYY-MM-DD for a y/m(0-based)/d triple. */
@@ -873,9 +876,9 @@ export function readCalendarPreview(preview: string): { count: number } | undefi
  * Leading cells are filled from the previous month, trailing from the next, so
  * the grid is always rectangular. Each cell carries its ISO date and inMonth flag.
  */
-export const buildMonthGrid = (year: number, month: number): CalendarCell[] => {
+export const buildMonthGrid = (year: number, month: number, firstWeekday = 0): CalendarCell[] => {
   const cells: CalendarCell[] = []
-  const leadingPad = firstWeekdayOfMonth(year, month)
+  const leadingPad = calendarLeadingDays(year, month, firstWeekday)
   const totalDays = daysInMonth(year, month)
 
   // Previous month (handle January wrap to December of prior year).

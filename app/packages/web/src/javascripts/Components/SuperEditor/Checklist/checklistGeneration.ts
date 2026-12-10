@@ -38,10 +38,10 @@ import {
   CHECKLIST_AUTO_GENERATE_RECURRENCES_PREF_KEY,
   CHECKLIST_GENERATE_CAP_PREF_KEY,
   checklistBackfillDecision,
-  checklistOccurrenceSummaryText,
   resolveChecklistBackfillSettings,
   type ChecklistBackfillSettings,
 } from './checklistBackfill'
+import { formatChecklistOccurrenceSummary } from './checklistSchedulePresentation'
 import {
   $getChecklistDescendantItems,
   $getChecklistAncestorItems,
@@ -322,7 +322,7 @@ export function $generateMissedChecklistOccurrencesForItem(
       : decision.summary
     // Stated in the rule's own zone, which is the zone the occurrences were
     // computed in, so the two bounds name the same days the task would have used.
-    const text = checklistOccurrenceSummaryText(merged, locale, recurrence.anchor.timeZone)
+    const text = formatChecklistOccurrenceSummary(merged, locale, recurrence.anchor.timeZone)
     if (text) {
       const record = { version: CHECKLIST_OCCURRENCE_SUMMARY_VERSION, ...merged, sourceTodoId: todoId }
       if (existing) {

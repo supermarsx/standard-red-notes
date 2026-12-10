@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
-import { addToast } from '@standardnotes/toast'
+import { toastStore } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { createRoot, Root } from 'react-dom/client'
 import { PrefKey } from '@standardnotes/snjs'
@@ -10,7 +10,7 @@ import SelectionTools from './SelectionTools'
 import { captureSelectionSnapshot } from './SelectionReplacement'
 import { publishAssistantDirective } from '@/Assistant/assistantDirectives'
 
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Error: 'error' } }))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 jest.mock('./SelectionReplacement', () => ({ captureSelectionSnapshot: jest.fn(() => ({ text: 'exact selection' })) }))
 jest.mock('@/Assistant/assistantDirectives', () => ({
   publishAssistantDirective: jest.fn(() => ({ id: 'published' })),
@@ -76,6 +76,7 @@ describe('SelectionTools AI action subtabs', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
+    toastStore.set([])
     jest.clearAllMocks()
   })
 
@@ -183,13 +184,18 @@ describe('SelectionTools AI action subtabs', () => {
     const refine = container.querySelector<HTMLButtonElement>('[aria-label="Melhorar texto"]')!
     jest.mocked(publishAssistantDirective).mockReturnValueOnce(undefined as never)
     await act(async () => refine.click())
-    expect(addToast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ message: 'Não foi possível enviar o contexto da nota ao assistente.' }),
-    )
+    const publicationToast = toastStore.get().at(-1)
+    expect(publicationToast?.message).toBe('Não foi possível enviar o contexto da nota ao assistente.')
     application.isAuthorizedToRenderItem.mockReturnValueOnce(false)
     await act(async () => refine.click())
-    expect(addToast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ message: 'O assistente não tem acesso a esta nota.' }),
+    const accessToast = toastStore.get().at(-1)
+    expect(accessToast?.message).toBe('O assistente não tem acesso a esta nota.')
+    await act(() => changeLanguage('en-US'))
+    expect(toastStore.get().find((toast) => toast.id === publicationToast?.id)?.message).toBe(
+      'The note context could not be sent to the Assistant.',
+    )
+    expect(toastStore.get().find((toast) => toast.id === accessToast?.id)?.message).toBe(
+      'This note is not available to the Assistant.',
     )
   })
 

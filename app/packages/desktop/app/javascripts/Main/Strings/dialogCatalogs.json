@@ -1,0 +1,722 @@
+{
+  "en-GB": {
+    "plaintextBackup": {
+      "untitled": "Untitled",
+      "untagged": "Untagged"
+    },
+    "selectFolder": "Select Folder",
+    "extensions": {
+      "missingExtension": "The extension was not found on your system, possibly because it is still downloading. If the extension doesn't load, try uninstalling then reinstalling the extension.",
+      "unableToLoadExtension": "Unable to load extension. Please restart the application and try again. If the issue persists, try uninstalling then reinstalling the extension."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Automatic Updates Enabled.",
+        "message": "Automatic updates have been enabled. Please note that this functionality is currently in beta, and that you are advised to periodically check in and ensure you are running the latest version."
+      },
+      "finishedChecking": {
+        "title": "Finished checking for updates.",
+        "acknowledge": "OK",
+        "error": "An issue occurred while checking for updates. Please try again.\nIf this issue persists please contact support with the following information: {{value}}",
+        "updateAvailable": "A new update is available (version {{value}}). You can wait for the app to update itself, or manually download and install this update.",
+        "noUpdateAvailable": "Your version ({{value}}) is the latest available version."
+      },
+      "updateReady": {
+        "title": "Update Ready",
+        "message": "A new update (version {{value}}) is ready to install.",
+        "quitAndInstall": "Quit and Install",
+        "installLater": "Install Later",
+        "noRecentBackupMessage": "An update is ready to install, but your backups folder does not appear to contain a recent enough backup. Please download a backup manually before proceeding with the installation.",
+        "backupInstructions": "You can download a backup from the Account menu in the bottom-left corner of the app.",
+        "backupFolderEmpty": "Your backups folder is empty.",
+        "lastBackup": "Your latest automatic backup is from {{value}}.",
+        "noRecentBackupChecbox": "I have downloaded a backup, proceed with installation"
+      },
+      "errorDownloading": {
+        "title": "Error Downloading",
+        "message": "An error occurred while trying to download your update file. Please try again."
+      },
+      "updateNotification": {
+        "title": "Update Available",
+        "body": "A new version ({{value}}) is available. Click to view the release."
+      },
+      "unknownVersionName": "Unknown",
+      "downloadNotificationBody": "{appName} version {version} has been downloaded and will be automatically installed on exit."
+    }
+  },
+  "ar": {
+    "plaintextBackup": {
+      "untitled": "بدون عنوان",
+      "untagged": "بلا وسم"
+    },
+    "selectFolder": "اختيار مجلد",
+    "extensions": {
+      "missingExtension": "لم يتم العثور على الإضافة على جهازك. ربما لا يزال تنزيلها جاريًا. إذا لم تُحمَّل، فأزلها وثبّتها مجددًا.",
+      "unableToLoadExtension": "تعذّر تحميل الإضافة. أعد تشغيل التطبيق وحاول مرة أخرى. إذا استمرت المشكلة، فأزل الإضافة وثبّتها مجددًا."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "تم تفعيل التحديثات التلقائية",
+        "message": "تم تفعيل التحديثات التلقائية. هذه الميزة تجريبية حاليًا. تحقق دوريًا من أنك تستخدم أحدث إصدار."
+      },
+      "finishedChecking": {
+        "title": "اكتمل التحقق من التحديثات",
+        "acknowledge": "موافق",
+        "error": "حدث خطأ أثناء التحقق من التحديثات. حاول مرة أخرى. إذا استمرت المشكلة، أرسل هذه المعلومات إلى الدعم:\n{{value}}",
+        "updateAvailable": "يتوفر تحديث جديد، الإصدار {{value}}. يمكنك انتظار تحديث التطبيق تلقائيًا أو تنزيل التحديث وتثبيته يدويًا.",
+        "noUpdateAvailable": "الإصدار {{value}} الذي تستخدمه هو أحدث إصدار متاح."
+      },
+      "updateReady": {
+        "title": "التحديث جاهز",
+        "message": "التحديث الجديد، الإصدار {{value}}، جاهز للتثبيت.",
+        "quitAndInstall": "خروج وتثبيت",
+        "installLater": "التثبيت لاحقًا",
+        "noRecentBackupMessage": "التحديث جاهز للتثبيت، لكن مجلد النسخ الاحتياطية لا يبدو أنه يحتوي على نسخة حديثة بما يكفي. نزّل نسخة احتياطية يدويًا قبل متابعة التثبيت.",
+        "backupInstructions": "يمكنك تنزيل نسخة احتياطية من قائمة الحساب أسفل يسار التطبيق.",
+        "backupFolderEmpty": "مجلد النسخ الاحتياطية فارغ.",
+        "lastBackup": "تاريخ أحدث نسخة احتياطية تلقائية: {{value}}.",
+        "noRecentBackupChecbox": "نزّلت نسخة احتياطية. تابع التثبيت."
+      },
+      "errorDownloading": {
+        "title": "تعذّر تنزيل التحديث",
+        "message": "حدث خطأ أثناء تنزيل ملف التحديث. حاول مرة أخرى."
+      },
+      "updateNotification": {
+        "title": "يتوفر تحديث",
+        "body": "يتوفر إصدار جديد ({{value}}). انقر لعرض الإصدار."
+      },
+      "unknownVersionName": "غير معروف",
+      "downloadNotificationBody": "تم تنزيل الإصدار {version} من {appName} وسيُثبّت تلقائيًا عند الخروج."
+    }
+  },
+  "de": {
+    "plaintextBackup": {
+      "untitled": "Ohne Titel",
+      "untagged": "Ohne Schlagwort"
+    },
+    "selectFolder": "Ordner auswählen",
+    "extensions": {
+      "missingExtension": "Die Erweiterung wurde auf Ihrem Gerät nicht gefunden. Sie wird möglicherweise noch heruntergeladen. Wenn sie nicht geladen wird, deinstallieren Sie sie und installieren Sie sie erneut.",
+      "unableToLoadExtension": "Die Erweiterung konnte nicht geladen werden. Starten Sie die App neu und versuchen Sie es erneut. Wenn das Problem weiterhin besteht, deinstallieren Sie die Erweiterung und installieren Sie sie erneut."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Automatische Updates aktiviert",
+        "message": "Automatische Updates sind jetzt aktiviert. Diese Funktion befindet sich noch in der Betaphase. Prüfen Sie regelmäßig, ob Sie die neueste Version verwenden."
+      },
+      "finishedChecking": {
+        "title": "Suche nach Updates abgeschlossen",
+        "acknowledge": "OK",
+        "error": "Bei der Suche nach Updates ist ein Fehler aufgetreten. Versuchen Sie es erneut. Wenn das Problem weiterhin besteht, senden Sie dem Support diese Informationen:\n{{value}}",
+        "updateAvailable": "Ein neues Update ist verfügbar (Version {{value}}). Sie können auf das automatische Update warten oder das Update manuell herunterladen und installieren.",
+        "noUpdateAvailable": "Ihre Version ({{value}}) ist die neueste verfügbare Version."
+      },
+      "updateReady": {
+        "title": "Update zur Installation bereit",
+        "message": "Ein neues Update (Version {{value}}) ist zur Installation bereit.",
+        "quitAndInstall": "Beenden und installieren",
+        "installLater": "Später installieren",
+        "noRecentBackupMessage": "Ein Update ist zur Installation bereit, aber Ihr Sicherungsordner enthält offenbar keine ausreichend aktuelle Sicherung. Laden Sie vor der Installation manuell eine Sicherung herunter.",
+        "backupInstructions": "Sie können im Kontomenü unten links in der App eine Sicherung herunterladen.",
+        "backupFolderEmpty": "Ihr Sicherungsordner ist leer.",
+        "lastBackup": "Ihre letzte automatische Sicherung stammt vom {{value}}.",
+        "noRecentBackupChecbox": "Ich habe eine Sicherung heruntergeladen. Mit der Installation fortfahren."
+      },
+      "errorDownloading": {
+        "title": "Download fehlgeschlagen",
+        "message": "Beim Herunterladen der Updatedatei ist ein Fehler aufgetreten. Versuchen Sie es erneut."
+      },
+      "updateNotification": {
+        "title": "Update verfügbar",
+        "body": "Eine neue Version ({{value}}) ist verfügbar. Klicken Sie hier, um die Veröffentlichung anzuzeigen."
+      },
+      "unknownVersionName": "Unbekannt",
+      "downloadNotificationBody": "{appName} Version {version} wurde heruntergeladen und wird beim Beenden automatisch installiert."
+    }
+  },
+  "es": {
+    "plaintextBackup": {
+      "untitled": "Sin título",
+      "untagged": "Sin etiqueta"
+    },
+    "selectFolder": "Seleccionar carpeta",
+    "extensions": {
+      "missingExtension": "No se encontró la extensión en tu dispositivo. Puede que aún se esté descargando. Si no se carga, desinstálala y vuelve a instalarla.",
+      "unableToLoadExtension": "No se pudo cargar la extensión. Reinicia la aplicación y vuelve a intentarlo. Si el problema continúa, desinstala la extensión y vuelve a instalarla."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Actualizaciones automáticas activadas",
+        "message": "Se han activado las actualizaciones automáticas. Esta función está en fase beta. Comprueba periódicamente que estás usando la última versión."
+      },
+      "finishedChecking": {
+        "title": "Búsqueda de actualizaciones completada",
+        "acknowledge": "Aceptar",
+        "error": "Ocurrió un error al buscar actualizaciones. Vuelve a intentarlo. Si el problema continúa, envía al equipo de soporte la siguiente información:\n{{value}}",
+        "updateAvailable": "Hay una nueva actualización disponible (versión {{value}}). Puedes esperar a que la aplicación se actualice sola o descargar e instalar la actualización manualmente.",
+        "noUpdateAvailable": "Tu versión ({{value}}) es la última disponible."
+      },
+      "updateReady": {
+        "title": "Actualización lista",
+        "message": "Hay una nueva actualización (versión {{value}}) lista para instalar.",
+        "quitAndInstall": "Salir e instalar",
+        "installLater": "Instalar más tarde",
+        "noRecentBackupMessage": "Hay una actualización lista, pero tu carpeta de copias de seguridad parece no contener una copia lo suficientemente reciente. Descarga una copia manualmente antes de instalarla.",
+        "backupInstructions": "Puedes descargar una copia desde el menú Cuenta, abajo a la izquierda de la aplicación.",
+        "backupFolderEmpty": "Tu carpeta de copias de seguridad está vacía.",
+        "lastBackup": "Tu última copia de seguridad automática es del {{value}}.",
+        "noRecentBackupChecbox": "He descargado una copia de seguridad. Continuar con la instalación."
+      },
+      "errorDownloading": {
+        "title": "Error de descarga",
+        "message": "Ocurrió un error al descargar el archivo de actualización. Vuelve a intentarlo."
+      },
+      "updateNotification": {
+        "title": "Actualización disponible",
+        "body": "Hay una nueva versión disponible ({{value}}). Haz clic para ver la versión publicada."
+      },
+      "unknownVersionName": "Desconocida",
+      "downloadNotificationBody": "Se descargó la versión {version} de {appName} y se instalará automáticamente al salir."
+    }
+  },
+  "fr": {
+    "plaintextBackup": {
+      "untitled": "Sans titre",
+      "untagged": "Sans étiquette"
+    },
+    "selectFolder": "Sélectionner un dossier",
+    "extensions": {
+      "missingExtension": "L’extension est introuvable sur votre appareil. Elle est peut-être encore en cours de téléchargement. Si elle ne se charge pas, désinstallez-la, puis réinstallez-la.",
+      "unableToLoadExtension": "Impossible de charger l’extension. Redémarrez l’application et réessayez. Si le problème persiste, désinstallez l’extension, puis réinstallez-la."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Mises à jour automatiques activées",
+        "message": "Les mises à jour automatiques sont activées. Cette fonction est encore en bêta. Vérifiez régulièrement que vous utilisez la dernière version."
+      },
+      "finishedChecking": {
+        "title": "Recherche de mises à jour terminée",
+        "acknowledge": "OK",
+        "error": "Une erreur s’est produite lors de la recherche de mises à jour. Réessayez. Si le problème persiste, communiquez les informations suivantes à l’assistance :\n{{value}}",
+        "updateAvailable": "Une mise à jour est disponible (version {{value}}). Vous pouvez attendre que l’application se mette à jour ou télécharger et installer la mise à jour manuellement.",
+        "noUpdateAvailable": "Votre version ({{value}}) est la dernière disponible."
+      },
+      "updateReady": {
+        "title": "Mise à jour prête",
+        "message": "Une mise à jour (version {{value}}) est prête à être installée.",
+        "quitAndInstall": "Quitter et installer",
+        "installLater": "Installer plus tard",
+        "noRecentBackupMessage": "Une mise à jour est prête, mais votre dossier de sauvegardes ne semble pas contenir de sauvegarde suffisamment récente. Téléchargez une sauvegarde manuellement avant de poursuivre l’installation.",
+        "backupInstructions": "Vous pouvez télécharger une sauvegarde depuis le menu Compte, en bas à gauche de l’application.",
+        "backupFolderEmpty": "Votre dossier de sauvegardes est vide.",
+        "lastBackup": "Votre dernière sauvegarde automatique date du {{value}}.",
+        "noRecentBackupChecbox": "J’ai téléchargé une sauvegarde. Poursuivre l’installation."
+      },
+      "errorDownloading": {
+        "title": "Échec du téléchargement",
+        "message": "Une erreur s’est produite lors du téléchargement du fichier de mise à jour. Réessayez."
+      },
+      "updateNotification": {
+        "title": "Mise à jour disponible",
+        "body": "Une nouvelle version ({{value}}) est disponible. Cliquez pour voir la version publiée."
+      },
+      "unknownVersionName": "Inconnue",
+      "downloadNotificationBody": "La version {version} de {appName} a été téléchargée et sera installée automatiquement à la fermeture."
+    }
+  },
+  "it": {
+    "plaintextBackup": {
+      "untitled": "Senza titolo",
+      "untagged": "Senza etichetta"
+    },
+    "selectFolder": "Seleziona cartella",
+    "extensions": {
+      "missingExtension": "L’estensione non è stata trovata sul dispositivo. Potrebbe essere ancora in fase di download. Se non si carica, disinstallala e reinstallala.",
+      "unableToLoadExtension": "Impossibile caricare l’estensione. Riavvia l’app e riprova. Se il problema persiste, disinstalla e reinstalla l’estensione."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Aggiornamenti automatici attivati",
+        "message": "Gli aggiornamenti automatici sono stati attivati. La funzione è ancora in beta. Verifica periodicamente di usare l’ultima versione."
+      },
+      "finishedChecking": {
+        "title": "Ricerca di aggiornamenti completata",
+        "acknowledge": "OK",
+        "error": "Si è verificato un errore durante la ricerca di aggiornamenti. Riprova. Se il problema persiste, invia all’assistenza queste informazioni:\n{{value}}",
+        "updateAvailable": "È disponibile un aggiornamento (versione {{value}}). Puoi attendere l’aggiornamento automatico oppure scaricarlo e installarlo manualmente.",
+        "noUpdateAvailable": "La tua versione ({{value}}) è la più recente disponibile."
+      },
+      "updateReady": {
+        "title": "Aggiornamento pronto",
+        "message": "Un nuovo aggiornamento (versione {{value}}) è pronto per l’installazione.",
+        "quitAndInstall": "Esci e installa",
+        "installLater": "Installa più tardi",
+        "noRecentBackupMessage": "L’aggiornamento è pronto, ma la cartella dei backup sembra non contenere un backup abbastanza recente. Scaricane uno manualmente prima di procedere con l’installazione.",
+        "backupInstructions": "Puoi scaricare un backup dal menu Account in basso a sinistra nell’app.",
+        "backupFolderEmpty": "La cartella dei backup è vuota.",
+        "lastBackup": "L’ultimo backup automatico risale a {{value}}.",
+        "noRecentBackupChecbox": "Ho scaricato un backup. Procedi con l’installazione."
+      },
+      "errorDownloading": {
+        "title": "Errore di download",
+        "message": "Si è verificato un errore durante il download del file di aggiornamento. Riprova."
+      },
+      "updateNotification": {
+        "title": "Aggiornamento disponibile",
+        "body": "È disponibile una nuova versione ({{value}}). Fai clic per vedere la versione pubblicata."
+      },
+      "unknownVersionName": "Sconosciuta",
+      "downloadNotificationBody": "La versione {version} di {appName} è stata scaricata e verrà installata automaticamente alla chiusura."
+    }
+  },
+  "ja": {
+    "plaintextBackup": {
+      "untitled": "無題",
+      "untagged": "タグなし"
+    },
+    "selectFolder": "フォルダーを選択",
+    "extensions": {
+      "missingExtension": "拡張機能が端末に見つかりませんでした。ダウンロード中の可能性があります。読み込めない場合は、アンインストールしてから再インストールしてください。",
+      "unableToLoadExtension": "拡張機能を読み込めませんでした。アプリを再起動して再試行してください。解決しない場合は拡張機能をアンインストールしてから再インストールしてください。"
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "自動更新が有効になりました",
+        "message": "自動更新が有効になりました。この機能は現在ベータ版です。最新バージョンを使用していることを定期的に確認してください。"
+      },
+      "finishedChecking": {
+        "title": "更新の確認が完了しました",
+        "acknowledge": "OK",
+        "error": "更新の確認中に問題が発生しました。再試行してください。問題が続く場合は、次の情報をサポートにお知らせください。\n{{value}}",
+        "updateAvailable": "新しい更新（バージョン {{value}}）があります。アプリが自動で更新されるのを待つか、手動でダウンロードしてインストールできます。",
+        "noUpdateAvailable": "現在のバージョン（{{value}}）は利用可能な最新バージョンです。"
+      },
+      "updateReady": {
+        "title": "更新の準備ができました",
+        "message": "新しい更新（バージョン {{value}}）をインストールできます。",
+        "quitAndInstall": "終了してインストール",
+        "installLater": "後でインストール",
+        "noRecentBackupMessage": "更新の準備ができましたが、バックアップフォルダーに十分新しいバックアップが見つかりません。インストールする前に手動でバックアップをダウンロードしてください。",
+        "backupInstructions": "アプリの左下にあるアカウントメニューからバックアップをダウンロードできます。",
+        "backupFolderEmpty": "バックアップフォルダーは空です。",
+        "lastBackup": "最新の自動バックアップ：{{value}}。",
+        "noRecentBackupChecbox": "バックアップをダウンロードしました。インストールを続行します。"
+      },
+      "errorDownloading": {
+        "title": "ダウンロードエラー",
+        "message": "更新ファイルのダウンロード中にエラーが発生しました。再試行してください。"
+      },
+      "updateNotification": {
+        "title": "更新があります",
+        "body": "新しいバージョン（{{value}}）があります。クリックしてリリースを表示します。"
+      },
+      "unknownVersionName": "不明",
+      "downloadNotificationBody": "{appName} のバージョン {version} をダウンロードしました。アプリの終了時に自動でインストールされます。"
+    }
+  },
+  "ko": {
+    "plaintextBackup": {
+      "untitled": "제목 없음",
+      "untagged": "태그 없음"
+    },
+    "selectFolder": "폴더 선택",
+    "extensions": {
+      "missingExtension": "기기에서 확장 프로그램을 찾을 수 없습니다. 아직 다운로드 중일 수 있습니다. 불러올 수 없으면 삭제한 후 다시 설치하세요.",
+      "unableToLoadExtension": "확장 프로그램을 불러올 수 없습니다. 앱을 다시 시작하고 다시 시도하세요. 문제가 계속되면 확장 프로그램을 삭제한 후 다시 설치하세요."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "자동 업데이트가 켜졌습니다",
+        "message": "자동 업데이트가 켜졌습니다. 이 기능은 베타 버전입니다. 최신 버전을 사용 중인지 주기적으로 확인하세요."
+      },
+      "finishedChecking": {
+        "title": "업데이트 확인 완료",
+        "acknowledge": "확인",
+        "error": "업데이트를 확인하는 중 오류가 발생했습니다. 다시 시도하세요. 문제가 계속되면 다음 정보를 지원팀에 보내 주세요.\n{{value}}",
+        "updateAvailable": "새 업데이트(버전 {{value}})가 있습니다. 앱이 자동으로 업데이트될 때까지 기다리거나 업데이트를 직접 다운로드해 설치할 수 있습니다.",
+        "noUpdateAvailable": "현재 버전({{value}})이 최신 버전입니다."
+      },
+      "updateReady": {
+        "title": "업데이트 준비 완료",
+        "message": "새 업데이트(버전 {{value}})를 설치할 수 있습니다.",
+        "quitAndInstall": "종료하고 설치",
+        "installLater": "나중에 설치",
+        "noRecentBackupMessage": "업데이트를 설치할 수 있지만 백업 폴더에 충분히 최근에 만든 백업이 없는 것 같습니다. 설치하기 전에 수동으로 백업을 다운로드하세요.",
+        "backupInstructions": "앱 왼쪽 아래의 계정 메뉴에서 백업을 다운로드할 수 있습니다.",
+        "backupFolderEmpty": "백업 폴더가 비어 있습니다.",
+        "lastBackup": "마지막 자동 백업: {{value}}.",
+        "noRecentBackupChecbox": "백업을 다운로드했습니다. 설치를 계속합니다."
+      },
+      "errorDownloading": {
+        "title": "다운로드 오류",
+        "message": "업데이트 파일을 다운로드하는 중 오류가 발생했습니다. 다시 시도하세요."
+      },
+      "updateNotification": {
+        "title": "업데이트 사용 가능",
+        "body": "새 버전({{value}})이 있습니다. 클릭하여 릴리스를 확인하세요."
+      },
+      "unknownVersionName": "알 수 없음",
+      "downloadNotificationBody": "{appName} 버전 {version}의 다운로드가 완료되었습니다. 앱을 종료하면 자동으로 설치됩니다."
+    }
+  },
+  "nl": {
+    "plaintextBackup": {
+      "untitled": "Naamloos",
+      "untagged": "Zonder label"
+    },
+    "selectFolder": "Map selecteren",
+    "extensions": {
+      "missingExtension": "De extensie is niet gevonden op je apparaat. Mogelijk wordt deze nog gedownload. Verwijder en herinstalleer de extensie als deze niet wordt geladen.",
+      "unableToLoadExtension": "De extensie kon niet worden geladen. Start de app opnieuw en probeer het nog eens. Verwijder en herinstalleer de extensie als het probleem aanhoudt."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Automatische updates ingeschakeld",
+        "message": "Automatische updates zijn ingeschakeld. Deze functie is nog in bèta. Controleer regelmatig of je de nieuwste versie gebruikt."
+      },
+      "finishedChecking": {
+        "title": "Controleren op updates voltooid",
+        "acknowledge": "OK",
+        "error": "Er is een fout opgetreden bij het controleren op updates. Probeer het opnieuw. Stuur deze informatie naar ondersteuning als het probleem aanhoudt:\n{{value}}",
+        "updateAvailable": "Er is een update beschikbaar (versie {{value}}). Je kunt wachten op de automatische update of de update handmatig downloaden en installeren.",
+        "noUpdateAvailable": "Jouw versie ({{value}}) is de nieuwste beschikbare versie."
+      },
+      "updateReady": {
+        "title": "Update gereed",
+        "message": "Er staat een nieuwe update (versie {{value}}) klaar om te installeren.",
+        "quitAndInstall": "Afsluiten en installeren",
+        "installLater": "Later installeren",
+        "noRecentBackupMessage": "Er staat een update klaar, maar je back-upmap lijkt geen recente back-up te bevatten. Download handmatig een back-up voordat je doorgaat met installeren.",
+        "backupInstructions": "Je kunt een back-up downloaden via het menu Account linksonder in de app.",
+        "backupFolderEmpty": "Je back-upmap is leeg.",
+        "lastBackup": "Je laatste automatische back-up is van {{value}}.",
+        "noRecentBackupChecbox": "Ik heb een back-up gedownload. Doorgaan met installeren."
+      },
+      "errorDownloading": {
+        "title": "Downloadfout",
+        "message": "Er is een fout opgetreden bij het downloaden van het updatebestand. Probeer het opnieuw."
+      },
+      "updateNotification": {
+        "title": "Update beschikbaar",
+        "body": "Er is een nieuwe versie beschikbaar ({{value}}). Klik om de release te bekijken."
+      },
+      "unknownVersionName": "Onbekend",
+      "downloadNotificationBody": "Versie {version} van {appName} is gedownload en wordt bij het afsluiten automatisch geïnstalleerd."
+    }
+  },
+  "pl": {
+    "plaintextBackup": {
+      "untitled": "Bez tytułu",
+      "untagged": "Bez tagu"
+    },
+    "selectFolder": "Wybierz folder",
+    "extensions": {
+      "missingExtension": "Nie znaleziono rozszerzenia na urządzeniu. Być może nadal trwa pobieranie. Jeśli się nie wczyta, odinstaluj je i zainstaluj ponownie.",
+      "unableToLoadExtension": "Nie można wczytać rozszerzenia. Uruchom aplikację ponownie i spróbuj jeszcze raz. Jeśli problem nie ustąpi, odinstaluj rozszerzenie i zainstaluj je ponownie."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Włączono automatyczne aktualizacje",
+        "message": "Automatyczne aktualizacje są włączone. Ta funkcja jest w wersji beta. Co pewien czas sprawdzaj, czy korzystasz z najnowszej wersji."
+      },
+      "finishedChecking": {
+        "title": "Zakończono sprawdzanie aktualizacji",
+        "acknowledge": "OK",
+        "error": "Wystąpił błąd podczas sprawdzania aktualizacji. Spróbuj ponownie. Jeśli problem nie ustąpi, prześlij pomocy technicznej te informacje:\n{{value}}",
+        "updateAvailable": "Dostępna jest aktualizacja (wersja {{value}}). Możesz zaczekać na automatyczną aktualizację albo pobrać i zainstalować ją ręcznie.",
+        "noUpdateAvailable": "Twoja wersja ({{value}}) jest najnowszą dostępną wersją."
+      },
+      "updateReady": {
+        "title": "Aktualizacja gotowa",
+        "message": "Aktualizacja (wersja {{value}}) jest gotowa do zainstalowania.",
+        "quitAndInstall": "Zakończ i zainstaluj",
+        "installLater": "Zainstaluj później",
+        "noRecentBackupMessage": "Aktualizacja jest gotowa, ale folder kopii zapasowych najwyraźniej nie zawiera wystarczająco aktualnej kopii. Pobierz kopię ręcznie przed rozpoczęciem instalacji.",
+        "backupInstructions": "Kopię zapasową możesz pobrać z menu Konto w lewym dolnym rogu aplikacji.",
+        "backupFolderEmpty": "Folder kopii zapasowych jest pusty.",
+        "lastBackup": "Ostatnia automatyczna kopia zapasowa pochodzi z {{value}}.",
+        "noRecentBackupChecbox": "Pobrano kopię zapasową. Kontynuuj instalację."
+      },
+      "errorDownloading": {
+        "title": "Błąd pobierania",
+        "message": "Wystąpił błąd podczas pobierania pliku aktualizacji. Spróbuj ponownie."
+      },
+      "updateNotification": {
+        "title": "Dostępna aktualizacja",
+        "body": "Dostępna jest nowa wersja ({{value}}). Kliknij, aby zobaczyć wydanie."
+      },
+      "unknownVersionName": "Nieznana",
+      "downloadNotificationBody": "Pobrano wersję {version} aplikacji {appName}. Zostanie zainstalowana automatycznie po zamknięciu aplikacji."
+    }
+  },
+  "pt-BR": {
+    "plaintextBackup": {
+      "untitled": "Sem título",
+      "untagged": "Sem etiqueta"
+    },
+    "selectFolder": "Selecionar pasta",
+    "extensions": {
+      "missingExtension": "A extensão não foi encontrada no seu dispositivo. Ela pode ainda estar sendo baixada. Se não carregar, desinstale e instale novamente.",
+      "unableToLoadExtension": "Não foi possível carregar a extensão. Reinicie o aplicativo e tente novamente. Se o problema persistir, desinstale e instale a extensão novamente."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Atualizações automáticas ativadas",
+        "message": "As atualizações automáticas foram ativadas. Esse recurso ainda está em beta. Verifique periodicamente se você está usando a versão mais recente."
+      },
+      "finishedChecking": {
+        "title": "Verificação de atualizações concluída",
+        "acknowledge": "OK",
+        "error": "Ocorreu um erro ao verificar atualizações. Tente novamente. Se o problema persistir, envie ao suporte as seguintes informações:\n{{value}}",
+        "updateAvailable": "Há uma nova atualização disponível (versão {{value}}). Você pode aguardar a atualização automática ou baixar e instalar a atualização manualmente.",
+        "noUpdateAvailable": "A sua versão ({{value}}) é a mais recente disponível."
+      },
+      "updateReady": {
+        "title": "Atualização pronta",
+        "message": "Uma nova atualização (versão {{value}}) está pronta para instalar.",
+        "quitAndInstall": "Sair e instalar",
+        "installLater": "Instalar mais tarde",
+        "noRecentBackupMessage": "Uma atualização está pronta, mas a pasta de backups parece não ter um backup recente o suficiente. Baixe um backup manualmente antes de instalar.",
+        "backupInstructions": "Você pode baixar um backup no menu Conta, no canto inferior esquerdo do aplicativo.",
+        "backupFolderEmpty": "A pasta de backups está vazia.",
+        "lastBackup": "Seu último backup automático é de {{value}}.",
+        "noRecentBackupChecbox": "Baixei um backup. Continuar com a instalação."
+      },
+      "errorDownloading": {
+        "title": "Erro de download",
+        "message": "Ocorreu um erro ao baixar o arquivo de atualização. Tente novamente."
+      },
+      "updateNotification": {
+        "title": "Atualização disponível",
+        "body": "Há uma nova versão disponível ({{value}}). Clique para ver o lançamento."
+      },
+      "unknownVersionName": "Desconhecida",
+      "downloadNotificationBody": "A versão {version} do {appName} foi baixada e será instalada automaticamente ao sair."
+    }
+  },
+  "pt-PT": {
+    "plaintextBackup": {
+      "untitled": "Sem título",
+      "untagged": "Sem etiqueta"
+    },
+    "selectFolder": "Selecionar pasta",
+    "extensions": {
+      "missingExtension": "A extensão não foi encontrada no dispositivo. Poderá ainda estar a ser transferida. Se não carregar, desinstale-a e volte a instalá-la.",
+      "unableToLoadExtension": "Não foi possível carregar a extensão. Reinicie a aplicação e tente novamente. Se o problema persistir, desinstale a extensão e volte a instalá-la."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Atualizações automáticas ativadas",
+        "message": "As atualizações automáticas foram ativadas. Esta funcionalidade ainda está em beta. Verifique regularmente se está a utilizar a versão mais recente."
+      },
+      "finishedChecking": {
+        "title": "Verificação de atualizações concluída",
+        "acknowledge": "OK",
+        "error": "Ocorreu um erro ao procurar atualizações. Tente novamente. Se o problema persistir, envie as seguintes informações ao apoio técnico:\n{{value}}",
+        "updateAvailable": "Está disponível uma nova atualização (versão {{value}}). Pode aguardar pela atualização automática ou transferir e instalar a atualização manualmente.",
+        "noUpdateAvailable": "A sua versão ({{value}}) é a mais recente disponível."
+      },
+      "updateReady": {
+        "title": "Atualização pronta",
+        "message": "Está pronta para instalar uma nova atualização (versão {{value}}).",
+        "quitAndInstall": "Sair e instalar",
+        "installLater": "Instalar mais tarde",
+        "noRecentBackupMessage": "Está pronta uma atualização, mas a pasta de cópias de segurança parece não conter uma cópia suficientemente recente. Transfira manualmente uma cópia de segurança antes de instalar.",
+        "backupInstructions": "Pode transferir uma cópia de segurança no menu Conta, no canto inferior esquerdo da aplicação.",
+        "backupFolderEmpty": "A pasta de cópias de segurança está vazia.",
+        "lastBackup": "A sua última cópia de segurança automática é de {{value}}.",
+        "noRecentBackupChecbox": "Transferi uma cópia de segurança. Continuar com a instalação."
+      },
+      "errorDownloading": {
+        "title": "Erro na transferência",
+        "message": "Ocorreu um erro ao transferir o ficheiro de atualização. Tente novamente."
+      },
+      "updateNotification": {
+        "title": "Atualização disponível",
+        "body": "Está disponível uma nova versão ({{value}}). Clique para ver a versão publicada."
+      },
+      "unknownVersionName": "Desconhecida",
+      "downloadNotificationBody": "A versão {version} do {appName} foi transferida e será instalada automaticamente ao sair."
+    }
+  },
+  "ru": {
+    "plaintextBackup": {
+      "untitled": "Без названия",
+      "untagged": "Без метки"
+    },
+    "selectFolder": "Выбрать папку",
+    "extensions": {
+      "missingExtension": "Расширение не найдено на устройстве. Возможно, оно ещё загружается. Если оно не запускается, удалите и установите его снова.",
+      "unableToLoadExtension": "Не удалось загрузить расширение. Перезапустите приложение и повторите попытку. Если проблема сохраняется, удалите и установите расширение снова."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Автоматические обновления включены",
+        "message": "Автоматические обновления включены. Эта функция пока в бета-версии. Периодически проверяйте, что используете последнюю версию."
+      },
+      "finishedChecking": {
+        "title": "Проверка обновлений завершена",
+        "acknowledge": "ОК",
+        "error": "При проверке обновлений произошла ошибка. Повторите попытку. Если проблема сохраняется, отправьте в службу поддержки следующие сведения:\n{{value}}",
+        "updateAvailable": "Доступно новое обновление (версия {{value}}). Можно дождаться автоматического обновления или скачать и установить его вручную.",
+        "noUpdateAvailable": "Ваша версия ({{value}}) — последняя из доступных."
+      },
+      "updateReady": {
+        "title": "Обновление готово",
+        "message": "Новое обновление (версия {{value}}) готово к установке.",
+        "quitAndInstall": "Выйти и установить",
+        "installLater": "Установить позже",
+        "noRecentBackupMessage": "Обновление готово к установке, но в папке резервных копий, похоже, нет достаточно свежей копии. Перед установкой скачайте резервную копию вручную.",
+        "backupInstructions": "Резервную копию можно скачать из меню учётной записи в левом нижнем углу приложения.",
+        "backupFolderEmpty": "Папка резервных копий пуста.",
+        "lastBackup": "Последняя автоматическая резервная копия создана {{value}}.",
+        "noRecentBackupChecbox": "Резервная копия скачана. Продолжить установку."
+      },
+      "errorDownloading": {
+        "title": "Ошибка скачивания",
+        "message": "При загрузке файла обновления произошла ошибка. Повторите попытку."
+      },
+      "updateNotification": {
+        "title": "Доступно обновление",
+        "body": "Доступна новая версия ({{value}}). Нажмите, чтобы открыть выпуск."
+      },
+      "unknownVersionName": "Неизвестна",
+      "downloadNotificationBody": "Версия {version} приложения {appName} скачана и будет автоматически установлена при выходе."
+    }
+  },
+  "tr": {
+    "plaintextBackup": {
+      "untitled": "Başlıksız",
+      "untagged": "Etiketsiz"
+    },
+    "selectFolder": "Klasör seç",
+    "extensions": {
+      "missingExtension": "Uzantı cihazınızda bulunamadı. Hâlâ indiriliyor olabilir. Yüklenmezse kaldırıp yeniden kurun.",
+      "unableToLoadExtension": "Uzantı yüklenemedi. Uygulamayı yeniden başlatıp tekrar deneyin. Sorun devam ederse uzantıyı kaldırıp yeniden kurun."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Otomatik güncellemeler etkin",
+        "message": "Otomatik güncellemeler etkinleştirildi. Bu özellik şu anda beta aşamasındadır. En son sürümü kullandığınızdan düzenli olarak emin olun."
+      },
+      "finishedChecking": {
+        "title": "Güncelleme denetimi tamamlandı",
+        "acknowledge": "Tamam",
+        "error": "Güncellemeler denetlenirken hata oluştu. Yeniden deneyin. Sorun devam ederse destek ekibine şu bilgileri iletin:\n{{value}}",
+        "updateAvailable": "Yeni bir güncelleme var (sürüm {{value}}). Uygulamanın otomatik güncellenmesini bekleyebilir veya güncellemeyi elle indirip yükleyebilirsiniz.",
+        "noUpdateAvailable": "Kullandığınız sürüm ({{value}}), mevcut en son sürümdür."
+      },
+      "updateReady": {
+        "title": "Güncelleme hazır",
+        "message": "Yeni bir güncelleme (sürüm {{value}}) yüklenmeye hazır.",
+        "quitAndInstall": "Çık ve yükle",
+        "installLater": "Daha sonra yükle",
+        "noRecentBackupMessage": "Güncelleme yüklenmeye hazır ancak yedekler klasöründe yeterince yeni bir yedek görünmüyor. Yüklemeye başlamadan önce elle bir yedek indirin.",
+        "backupInstructions": "Uygulamanın sol alt köşesindeki Hesap menüsünden yedek indirebilirsiniz.",
+        "backupFolderEmpty": "Yedekler klasörünüz boş.",
+        "lastBackup": "Son otomatik yedeğinizin tarihi: {{value}}.",
+        "noRecentBackupChecbox": "Yedeği indirdim. Yüklemeyi sürdür."
+      },
+      "errorDownloading": {
+        "title": "İndirme hatası",
+        "message": "Güncelleme dosyası indirilirken hata oluştu. Yeniden deneyin."
+      },
+      "updateNotification": {
+        "title": "Güncelleme var",
+        "body": "Yeni bir sürüm ({{value}}) var. Sürümü görüntülemek için tıklayın."
+      },
+      "unknownVersionName": "Bilinmiyor",
+      "downloadNotificationBody": "{appName} uygulamasının {version} sürümü indirildi ve çıkışta otomatik olarak yüklenecek."
+    }
+  },
+  "uk": {
+    "plaintextBackup": {
+      "untitled": "Без назви",
+      "untagged": "Без мітки"
+    },
+    "selectFolder": "Вибрати папку",
+    "extensions": {
+      "missingExtension": "Розширення не знайдено на пристрої. Можливо, воно ще завантажується. Якщо воно не завантажиться, видаліть і встановіть його знову.",
+      "unableToLoadExtension": "Не вдалося завантажити розширення. Перезапустіть застосунок і спробуйте ще раз. Якщо проблема не зникне, видаліть і встановіть розширення знову."
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "Автоматичні оновлення ввімкнено",
+        "message": "Автоматичні оновлення ввімкнено. Ця функція поки що в бета-версії. Періодично перевіряйте, чи використовуєте найновішу версію."
+      },
+      "finishedChecking": {
+        "title": "Перевірку оновлень завершено",
+        "acknowledge": "Гаразд",
+        "error": "Під час перевірки оновлень сталася помилка. Спробуйте ще раз. Якщо проблема не зникне, надішліть службі підтримки такі відомості:\n{{value}}",
+        "updateAvailable": "Доступне нове оновлення (версія {{value}}). Можна дочекатися автоматичного оновлення або завантажити й установити його вручну.",
+        "noUpdateAvailable": "Ваша версія ({{value}}) — найновіша з доступних."
+      },
+      "updateReady": {
+        "title": "Оновлення готове",
+        "message": "Нове оновлення (версія {{value}}) готове до встановлення.",
+        "quitAndInstall": "Вийти й установити",
+        "installLater": "Установити пізніше",
+        "noRecentBackupMessage": "Оновлення готове до встановлення, але в папці резервних копій, схоже, немає достатньо свіжої копії. Перед установленням завантажте резервну копію вручну.",
+        "backupInstructions": "Резервну копію можна завантажити з меню облікового запису в лівому нижньому куті застосунку.",
+        "backupFolderEmpty": "Папка резервних копій порожня.",
+        "lastBackup": "Останню автоматичну резервну копію створено {{value}}.",
+        "noRecentBackupChecbox": "Резервну копію завантажено. Продовжити встановлення."
+      },
+      "errorDownloading": {
+        "title": "Помилка завантаження",
+        "message": "Під час завантаження файла оновлення сталася помилка. Спробуйте ще раз."
+      },
+      "updateNotification": {
+        "title": "Доступне оновлення",
+        "body": "Доступна нова версія ({{value}}). Натисніть, щоб переглянути випуск."
+      },
+      "unknownVersionName": "Невідома",
+      "downloadNotificationBody": "Версію {version} застосунку {appName} завантажено. Її буде автоматично встановлено після виходу."
+    }
+  },
+  "zh-CN": {
+    "plaintextBackup": {
+      "untitled": "无标题",
+      "untagged": "无标签"
+    },
+    "selectFolder": "选择文件夹",
+    "extensions": {
+      "missingExtension": "未在设备上找到扩展程序。它可能仍在下载。如果无法加载，请卸载后重新安装。",
+      "unableToLoadExtension": "无法加载扩展程序。请重启应用并重试。如果问题仍然存在，请卸载后重新安装扩展程序。"
+    },
+    "updates": {
+      "automaticUpdatesEnabled": {
+        "title": "已启用自动更新",
+        "message": "已启用自动更新。此功能仍处于测试阶段。请定期检查是否正在使用最新版本。"
+      },
+      "finishedChecking": {
+        "title": "更新检查完成",
+        "acknowledge": "确定",
+        "error": "检查更新时出错。请重试。如果问题仍然存在，请向支持团队提供以下信息：\n{{value}}",
+        "updateAvailable": "有新更新可用（版本 {{value}}）。您可以等待应用自动更新，也可以手动下载并安装更新。",
+        "noUpdateAvailable": "您使用的版本（{{value}}）是最新的可用版本。"
+      },
+      "updateReady": {
+        "title": "更新已就绪",
+        "message": "新更新（版本 {{value}}）已准备好安装。",
+        "quitAndInstall": "退出并安装",
+        "installLater": "稍后安装",
+        "noRecentBackupMessage": "更新已准备好安装，但备份文件夹似乎没有足够新的备份。请先手动下载一份备份，再继续安装。",
+        "backupInstructions": "您可以从应用左下角的账户菜单下载备份。",
+        "backupFolderEmpty": "备份文件夹为空。",
+        "lastBackup": "最近一次自动备份的时间：{{value}}。",
+        "noRecentBackupChecbox": "我已下载备份，继续安装。"
+      },
+      "errorDownloading": {
+        "title": "下载出错",
+        "message": "下载更新文件时出错。请重试。"
+      },
+      "updateNotification": {
+        "title": "有更新可用",
+        "body": "有新版本可用（{{value}}）。点击查看发行版本。"
+      },
+      "unknownVersionName": "未知",
+      "downloadNotificationBody": "已下载 {appName} 版本 {version}，将在退出时自动安装。"
+    }
+  }
+}

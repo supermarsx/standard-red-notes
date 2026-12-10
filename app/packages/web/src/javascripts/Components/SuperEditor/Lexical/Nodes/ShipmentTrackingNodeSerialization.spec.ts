@@ -2,6 +2,7 @@
 
 import { createHeadlessEditor } from '@lexical/headless'
 import { EditorConfig } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   $createShipmentTrackingNode,
   buildGlobalShipmentTrackingUrl,
@@ -152,6 +153,21 @@ describe('ShipmentTrackingNode serialization', () => {
     expect(text).not.toContain('17track')
     expect(dom.textContent).toBe(text)
     expect(dom.querySelector('a, script, iframe, img')).toBeNull()
+  })
+
+  it('uses the active language for the default label in text and HTML', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    try {
+      inEditor(() => {
+        const node = $createShipmentTrackingNode({ ...sampleData, label: '' })
+        expect(node.getTextContent()).toBe('Seguimento de encomendas: RR123456789CN')
+        expect(node.exportDOM().element?.textContent).toBe(node.getTextContent())
+        expect(node.exportJSON().data.label).toBe('')
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 })
 

@@ -22,6 +22,8 @@ import { BlockWithAlignableContents } from '@lexical/react/LexicalBlockWithAlign
 import { DecoratorBlockNode, SerializedDecoratorBlockNode } from '@lexical/react/LexicalDecoratorBlockNode'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
+import { buildYouTubeEmbed } from './toEmbedUrl'
 
 type YouTubeComponentProps = Readonly<{
   className: Readonly<{
@@ -34,7 +36,8 @@ type YouTubeComponentProps = Readonly<{
 }>
 
 function YouTubeComponent({ className, format, nodeKey, videoID }: YouTubeComponentProps) {
-  const { t } = useTranslation('editor')
+  const { t, i18n: locale } = useTranslation('editor')
+  const language = getLocaleDescriptor(locale.resolvedLanguage ?? locale.language).code
 
   return (
     <BlockWithAlignableContents className={className} format={format} nodeKey={nodeKey}>
@@ -42,7 +45,7 @@ function YouTubeComponent({ className, format, nodeKey, videoID }: YouTubeCompon
         data-super-widget-layout="media"
         width="560"
         height="315"
-        src={`https://www.youtube.com/embed/${videoID}`}
+        src={buildYouTubeEmbed(videoID, { language })}
         frameBorder="0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen={true}
@@ -101,7 +104,8 @@ export class YouTubeNode extends DecoratorBlockNode {
     element.setAttribute('data-super-widget-layout', 'media')
     element.setAttribute('width', '560')
     element.setAttribute('height', '315')
-    element.setAttribute('src', `https://www.youtube.com/embed/${this.__id}`)
+    const language = getLocaleDescriptor(i18n.resolvedLanguage ?? i18n.language).code
+    element.setAttribute('src', buildYouTubeEmbed(this.__id, { language }))
     element.setAttribute('frameborder', '0')
     element.setAttribute(
       'allow',

@@ -1,5 +1,6 @@
 const markdownPreview = {
   markdownPreviewTitle: 'Markdown preview',
+  plainEditorPasteNotice: 'Text pasted · Lines: {{lines, number}} · Characters: {{characters, number}}',
   markdownPreviewPreparing: 'Preparing Markdown…',
   markdownPreviewFailed: 'Could not prepare the Markdown preview.',
   markdownPreviewCopyFailed: 'Could not copy the Markdown to the clipboard.',

@@ -1,4 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
+import { normalizeSearchText } from '@/Utils/normalizeSearchText'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -134,7 +135,7 @@ const ShortcutRow: FunctionComponent<{
 
 const Shortcuts: FunctionComponent<Props> = ({ application }) => {
   const { t, i18n } = useTranslation(shortcutNamespaces)
-  const language = i18n.resolvedLanguage
+  const language = i18n.resolvedLanguage ?? i18n.language
   const keyboardService = application.keyboardService
   const [version, setVersion] = useState(0)
   const [capturingKey, setCapturingKey] = useState<string | null>(null)
@@ -193,7 +194,7 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
     const byKey = new Map(configurable.map((item) => [item.commandKey, item]))
 
     const groups = new Map<KeyboardShortcutCategory, Row[]>()
-    const search = query.trim().toLocaleLowerCase(language)
+    const search = normalizeSearchText(query.trim(), language)
     for (const entry of KEYBOARD_COMMAND_CATALOG) {
       const commandKey = entry.command.description
       if (!commandKey) {
@@ -207,8 +208,8 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
       if (
         (categoryFilter !== 'All' && entry.category !== categoryFilter) ||
         (customizedOnly && !shortcut.isOverridden) ||
-        (!label.toLocaleLowerCase(language).includes(search) &&
-          !entry.label.toLocaleLowerCase(language).includes(search))
+        (!normalizeSearchText(label, language).includes(search) &&
+          !normalizeSearchText(entry.label, language).includes(search))
       ) {
         continue
       }

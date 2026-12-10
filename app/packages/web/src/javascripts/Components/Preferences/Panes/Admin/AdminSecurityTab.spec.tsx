@@ -9,8 +9,10 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
   addToast: jest.fn(),
   ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
 }))
@@ -18,10 +20,6 @@ jest.mock('@standardnotes/toast', () => ({
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
-}))
-
-jest.mock('@standardnotes/ui-services', () => ({
-  confirmDialog: jest.fn().mockResolvedValue(true),
 }))
 
 import AdminSecurityTab from './AdminSecurityTab'
@@ -62,6 +60,7 @@ const makeApplication = () => ({
       },
     }),
     adminGetLockedAccounts: jest.fn().mockResolvedValue({ data: { available: true, accounts: [] } }),
+    adminUnlockAccount: jest.fn().mockResolvedValue({ data: {} }),
     adminSetServerSettings: jest.fn().mockResolvedValue({ data: { settings: { security: { websocketTraffic } } } }),
   },
 })
@@ -130,6 +129,37 @@ const clickButton = async (label: string) => {
   const button = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === label)!
   await act(async () => button.click())
 }
+
+it('updates an open account unlock warning and keeps the originally selected account', async () => {
+  initializeI18n()
+  localizeAlertActions()
+  await changeLanguage('en-US')
+  const application = makeApplication()
+  const identifier = 'ops&alerts@test.invalid'
+  application.legacyApi.adminGetLockedAccounts.mockResolvedValue({
+    data: { available: true, accounts: [{ identifier, counter: 5, captchaCounter: 2, ttlSeconds: 30, locked: true }] },
+  })
+  await renderTab(application)
+  await clickSubtab('Account lockout')
+  try {
+    await clickButton('Unlock')
+    const dialog = document.querySelector('.sk-modal')!
+    const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    expect(dialog.textContent).toContain(identifier)
+    expect(confirm.textContent?.trim()).toBe('Unlock account')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain(identifier)
+    expect(confirm.textContent?.trim()).toBe('Desbloquear conta')
+    expect(application.legacyApi.adminUnlockAccount).not.toHaveBeenCalled()
+    await act(async () => confirm.click())
+    expect(application.legacyApi.adminUnlockAccount).toHaveBeenCalledTimes(1)
+    expect(application.legacyApi.adminUnlockAccount).toHaveBeenCalledWith(identifier)
+  } finally {
+    await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 describe('WebSocket traffic controls and throttle attribution', () => {
   it('loads all reported rate, burst and queue limits and saves only their security patch', async () => {

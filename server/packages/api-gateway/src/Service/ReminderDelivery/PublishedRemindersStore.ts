@@ -8,7 +8,8 @@ import {
   isSafeRecordKey,
   SecureJsonFileStore,
 } from '../../Infra/SecureJsonFileStore'
-import { isDeliveryChannel, PublishedReminder } from './Types'
+import { isReminderLocale } from './ReminderCopy'
+import { isDeliveryChannel, PublishedReminder, ReminderPublication } from './Types'
 
 /**
  * Standard Red Notes: a per-user, server-READABLE "published reminders" store.
@@ -117,6 +118,7 @@ function isPublishedReminder(value: unknown, id: string): value is StoredPublish
       'id',
       'message',
       'dueAtUtc',
+      'locale',
       'deliveryRevision',
       'channel',
       'destination',
@@ -136,6 +138,7 @@ function isPublishedReminder(value: unknown, id: string): value is StoredPublish
     isBoundedString(value.dueAtUtc, 1, 64) &&
     ISO_UTC_DATE_TIME_PATTERN.test(value.dueAtUtc) &&
     !Number.isNaN(Date.parse(value.dueAtUtc)) &&
+    (value.locale === undefined || isReminderLocale(value.locale)) &&
     (value.deliveryRevision === undefined ||
       (typeof value.deliveryRevision === 'string' && UUID_PATTERN.test(value.deliveryRevision))) &&
     (value.channel === undefined || isDeliveryChannel(value.channel)) &&
@@ -402,8 +405,7 @@ export class PublishedRemindersStore {
    */
   async publish(
     userUuid: string,
-    reminder: Pick<PublishedReminder, 'id' | 'message' | 'dueAtUtc'> &
-      Partial<Pick<PublishedReminder, 'channel' | 'destination'>>,
+    reminder: ReminderPublication,
     options: PublishReminderOptions = {},
   ): Promise<PublishedReminder> {
     if (!isSafeRecordKey(userUuid) || !isSafeRecordKey(reminder.id, MAX_REMINDER_ID_LENGTH)) {
@@ -415,12 +417,19 @@ export class PublishedRemindersStore {
     await this.mutate((data) => {
       const forUser = data[userUuid] ?? {}
       const existing = forUser[reminder.id]
+      // Older clients published the English placeholder as the message for a blank reminder.
+      const hadBlankPlaceholder =
+        existing?.sent === true &&
+        existing.locale === undefined &&
+        existing.message === 'Reminder' &&
+        reminder.message === ''
       const payloadChanged =
         existing !== undefined &&
-        (existing.message !== reminder.message ||
+        ((!hadBlankPlaceholder && existing.message !== reminder.message) ||
           existing.dueAtUtc !== reminder.dueAtUtc ||
           existing.channel !== reminder.channel ||
-          existing.destination !== reminder.destination)
+          existing.destination !== reminder.destination ||
+          (!existing.sent && (existing.locale ?? 'en-US') !== (reminder.locale ?? 'en-US')))
       if (
         existing &&
         payloadChanged &&

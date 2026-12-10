@@ -7,7 +7,7 @@ import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import Switch from '@/Components/Switch/Switch'
 import { formatPromptTime, parsePromptTime } from '@/Diary/diary'
-import { getDiarySettings, setDiarySettings } from '@/Diary/diaryService'
+import { DiaryTagTitle, getDiarySettings, setDiarySettings } from '@/Diary/diaryService'
 import { requestNotificationPermission } from '@/Reminders/notificationService'
 
 type Props = {
@@ -26,6 +26,7 @@ type Props = {
 const DiaryMode: FunctionComponent<Props> = ({ application }: Props) => {
   const { t } = useTranslation('settings')
   const [settings, setSettings] = useState(() => getDiarySettings(application))
+  const title = t('prefsDiaryMode')
 
   const persist = useCallback(
     (next: typeof settings) => {
@@ -59,13 +60,15 @@ const DiaryMode: FunctionComponent<Props> = ({ application }: Props) => {
     <PreferencesGroup>
       <PreferencesSegment>
         <div className="flex items-center justify-between">
-          <Title>{t('prefsDiaryMode')}</Title>
-          <Switch onChange={toggleEnabled} checked={settings.enabled} />
+          <Title>{title}</Title>
+          <Switch aria-label={title} onChange={toggleEnabled} checked={settings.enabled} />
         </div>
 
         <Subtitle>{t('prefsDiarySubtitle')}</Subtitle>
 
-        <Text className="mt-2">{t('prefsDiaryHelp')}</Text>
+        <Text className="mt-2">
+          {t('prefsDiaryHelp', { tag: DiaryTagTitle, command: t('commandTitle_global-open-diary-entry') })}
+        </Text>
 
         {settings.enabled && (
           <div className="mt-3 flex items-center gap-2">

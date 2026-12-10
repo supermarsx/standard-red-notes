@@ -8,6 +8,7 @@ import type { WebApplication } from '@/Application/WebApplication'
 import { ToastType } from '@standardnotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { BulkFileFailure, BulkFileProgress, describeBulkFileError } from './bulkFileOperation'
+import { fileDeletionCopy, fileDownloadCopy, sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
 
 type Props = {
   application: WebApplication
@@ -43,6 +44,23 @@ const buttonClass = 'border-border hover:bg-contrast rounded border px-2 py-1 te
 
 const outcomeText = ({ action, succeededCount, failures }: ActionSummary, t: TFunction<'files'>) =>
   t(actionCopy[action].outcome, { completed: succeededCount, total: succeededCount + failures.length })
+
+function bulkFailureCopy(failure: BulkFileFailure, t: TFunction<'files'>) {
+  if (failure.deletionFailure) {
+    const { message, detail } = fileDeletionCopy(failure.deletionFailure, t)
+    return { message, detail: detail ? t('fileDeletionServerDetail', { detail }) : undefined }
+  }
+  if (failure.downloadFailure) {
+    return fileDownloadCopy(failure.downloadFailure.error, t)
+  }
+  if (failure.reason === 'unavailable') {
+    return { message: t('bulkFilesUnavailable') }
+  }
+  if (failure.storageErrorKey) {
+    return { message: t(failure.storageErrorKey) }
+  }
+  return { message: t('bulkFilesUnknownError'), detail: sanitizeFileErrorDetail(failure.message) }
+}
 
 const reportOutcome = (summary: ActionSummary) => {
   addLocalizedToast({ type: summary.failures.length === 0 ? ToastType.Success : ToastType.Error }, () => {
@@ -225,16 +243,20 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
                 {outcomeText(summary, t)} {t('bulkFilesFailedSelection', { count: summary.failures.length })}
               </div>
               <ul className="mt-1 list-disc pl-5">
-                {summary.failures.map((failure) => (
-                  <li key={failure.uuid} data-testid="bulk-failure-item">
-                    <bdi className="font-medium">{failure.name}</bdi> —{' '}
-                    <bdi>
-                      {failure.reason === 'unavailable'
-                        ? t('bulkFilesUnavailable')
-                        : (failure.message ?? t('bulkFilesUnknownError'))}
-                    </bdi>
-                  </li>
-                ))}
+                {summary.failures.map((failure) => {
+                  const { message, detail } = bulkFailureCopy(failure, t)
+                  return (
+                    <li key={failure.uuid} data-testid="bulk-failure-item">
+                      <bdi className="font-medium">{failure.name}</bdi> — <bdi>{message}</bdi>
+                      {detail && (
+                        <details>
+                          <summary className="cursor-pointer">{t('fileTechnicalDetails')}</summary>
+                          <bdi className="break-words">{detail}</bdi>
+                        </details>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           )}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { classNames } from '@standardnotes/snjs'
 import Icon from '../Icon/Icon'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
@@ -9,6 +9,16 @@ import { loadDictationSettings } from '@/Assistant/dictationSettings'
 import { getSpeechRecognitionCtor } from '@/Assistant/transcription'
 import { startDictation, DictationHandle, DictationState } from '@/Assistant/dictation'
 import { insertTextIntoActiveEditor } from '@/Assistant/insertEditorText'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+
+const dictationErrorKey = {
+  recognition: 'editor:ribbonDictationError',
+  permission: 'editor:ribbonDictationPermission',
+  microphone: 'editor:ribbonDictationMicrophoneError',
+  network: 'editor:ribbonDictationNetworkError',
+  language: 'editor:ribbonDictationLanguageError',
+  unsupported: 'settings:assistantVoiceDictationUnsupported',
+} as const
 
 /**
  * Toolbar mic toggle for live "type by speaking" dictation. It renders nothing unless
@@ -66,23 +76,12 @@ const DictationButton = () => {
       onFinalText: (text) => {
         const inserted = insertTextIntoActiveEditor(text, { within: buttonRef.current })
         if (!inserted) {
-          addToast({
-            type: ToastType.Error,
-            message: i18n.t('editor:ribbonDictationFocus'),
-          })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('editor:ribbonDictationFocus') }))
         }
       },
       onState: setState,
       onError: (error) => {
-        const message =
-          error.reason === 'recognition'
-            ? i18n.t('editor:ribbonDictationError', { detail: error.detail, interpolation: { escapeValue: false } })
-            : i18n.t(
-                error.reason === 'permission'
-                  ? 'editor:ribbonDictationPermission'
-                  : 'settings:assistantVoiceDictationUnsupported',
-              )
-        addToast({ type: ToastType.Error, message })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(dictationErrorKey[error.reason]) }))
         handleRef.current = null
       },
     })

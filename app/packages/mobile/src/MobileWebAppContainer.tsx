@@ -33,6 +33,7 @@ import {
 import { IsDev } from './Lib/Utils'
 import { ReceivedSharedItemsHandler } from './ReceivedSharedItemsHandler'
 import { ReviewService } from './ReviewService'
+import { WebViewLoadError } from './WebViewLoadError'
 import notifee, { EventType } from '@notifee/react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -362,7 +363,13 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
       return
     }
     try {
-      const functionData = parseMobileBridgeRequest(JSON.parse(message))
+      const data = JSON.parse(message)
+      if (data?.messageType === 'interfaceLanguage') {
+        device.setInterfaceLanguage(data.locale)
+        return
+      }
+
+      const functionData = parseMobileBridgeRequest(data)
       if (!functionData) {
         return
       }
@@ -431,6 +438,7 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
   }
 
   if (showAndroidWebviewUpdatePrompt) {
+    const copy = device.getAlertCopy()
     return (
       <View
         style={{
@@ -438,6 +446,7 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
           justifyContent: 'center',
           alignItems: 'center',
           backgroundColor: 'black',
+          paddingHorizontal: 24,
         }}
       >
         <Text
@@ -446,9 +455,10 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
             fontSize: 20,
             fontWeight: 'bold',
             marginBottom: 20,
+            textAlign: 'center',
           }}
         >
-          Could not load app
+          {copy.webViewLoadFailed}
         </Text>
         <Text
           style={{
@@ -458,10 +468,10 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
             textAlign: 'center',
           }}
         >
-          Please make sure your Android System Webview is updated to the latest version
+          {copy.webViewUpdateMessage}
         </Text>
         <Button
-          title={'Update'}
+          title={copy.webViewUpdate}
           onPress={() => {
             setShowAndroidWebviewUpdatePrompt(false)
             device.openUrl('https://play.google.com/store/apps/details?id=com.google.android.webview')
@@ -495,6 +505,9 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
         }}
         originWhitelist={['*']}
         onError={() => console.error('A WebView error occurred')}
+        renderError={(domain, code, description) => (
+          <WebViewLoadError copy={device.getAlertCopy()} domain={domain} code={code} description={description} />
+        )}
         onHttpError={() => console.error('An HTTP error occurred')}
         onMessage={onMessage}
         onContentProcessDidTerminate={() => {

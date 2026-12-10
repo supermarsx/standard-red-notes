@@ -80,10 +80,10 @@ describe('Plugins Service', () => {
   })
 
   describe('downloadRemoteThirdPartyFeature', () => {
-    it('uses the caller-provided translation for a failed metadata download', async () => {
+    it('hands a failed metadata download to the caller-provided presenter once', async () => {
       apiService.downloadFeatureUrl = jest.fn().mockResolvedValue({ data: { error: 'failed' } })
       const alert = jest.fn().mockResolvedValue(undefined)
-      const translate = jest.fn().mockReturnValue('Localized download error')
+      const present = jest.fn().mockResolvedValue(undefined)
       pluginsService = new PluginsService(
         itemManager,
         mutator,
@@ -91,12 +91,33 @@ describe('Plugins Service', () => {
         apiService,
         { alert } as unknown as AlertService,
         crypto,
-        translate,
+        present,
       )
 
       await expect(pluginsService.getPluginDetailsFromUrl('https://example.com/plugin')).resolves.toBeUndefined()
-      expect(translate).toHaveBeenCalledWith('pluginsDownloadFailed')
-      expect(alert).toHaveBeenCalledWith('Localized download error')
+      expect(present).toHaveBeenCalledTimes(1)
+      expect(present).toHaveBeenCalledWith('pluginsDownloadFailed')
+      expect(alert).not.toHaveBeenCalled()
+    })
+
+    it('reports an unsupported plugin type before returning without installing', async () => {
+      const present = jest.fn().mockResolvedValue(undefined)
+      mutator.insertItem = jest.fn()
+      const service = new PluginsService(
+        itemManager,
+        mutator,
+        syncService,
+        apiService,
+        {} as AlertService,
+        crypto,
+        present,
+      )
+      const plugin = { identifier: 'com.example.plugin', content_type: 'SN|Note' } as ThirdPartyFeatureDescription
+
+      await expect(service.installPlugin(plugin)).resolves.toBeUndefined()
+      expect(present).toHaveBeenCalledTimes(1)
+      expect(present).toHaveBeenCalledWith('pluginsInstallFailed')
+      expect(mutator.insertItem).not.toHaveBeenCalled()
     })
 
     it('should not allow if identifier matches native identifier', async () => {

@@ -87,7 +87,8 @@ export function WatermarkFields({
   const { color, positionX, positionY } = watermark
   const position = positions.find((preset) => preset.x === positionX && preset.y === positionY)
   const update = (patch: Partial<WatermarkSettings>) => onChange({ watermark: { ...watermark, ...patch } })
-  const number = new Intl.NumberFormat(i18n.resolvedLanguage)
+  const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' })
+  const degrees = new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'degree', unitDisplay: 'narrow' })
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <label className="flex items-center gap-2 text-sm">
@@ -167,7 +168,7 @@ export function WatermarkFields({
           min={WATERMARK_FONT_MIN_PT}
           max={WATERMARK_FONT_MAX_PT}
           value={watermark.fontSizePt}
-          display={t('watermarkPoints', { size: number.format(watermark.fontSizePt) })}
+          display={t('watermarkPoints', { size: watermark.fontSizePt })}
           onChange={(fontSizePt) => update({ fontSizePt })}
         />
         <WatermarkRange
@@ -175,7 +176,7 @@ export function WatermarkFields({
           min={0}
           max={100}
           value={watermark.opacityPercent}
-          display={number.format(watermark.opacityPercent) + '%'}
+          display={percent.format(watermark.opacityPercent / 100)}
           onChange={(opacityPercent) => update({ opacityPercent })}
         />
         <WatermarkRange
@@ -183,7 +184,7 @@ export function WatermarkFields({
           min={-180}
           max={180}
           value={watermark.rotation}
-          display={number.format(watermark.rotation) + '°'}
+          display={degrees.format(watermark.rotation)}
           onChange={(rotation) => update({ rotation })}
         />
         <div className="flex flex-col gap-1 text-xs">
@@ -233,7 +234,7 @@ export function WatermarkFields({
           min={0}
           max={100}
           value={positionX}
-          display={number.format(positionX) + '%'}
+          display={percent.format(positionX / 100)}
           onChange={(positionX) => update({ positionX })}
         />
         <WatermarkRange
@@ -241,7 +242,7 @@ export function WatermarkFields({
           min={0}
           max={100}
           value={positionY}
-          display={number.format(positionY) + '%'}
+          display={percent.format(positionY / 100)}
           onChange={(positionY) => update({ positionY })}
         />
         <label className="flex items-center gap-2 text-xs">

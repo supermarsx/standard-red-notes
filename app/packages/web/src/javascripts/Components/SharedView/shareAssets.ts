@@ -76,7 +76,7 @@
  * Only two node shapes are ever produced, both `shared-image`:
  *   { type:'shared-image', version:1, src:'data:<mime>;base64,…', mimeType,
  *     fileName, width?, caption?, float }                      — an image
- *   { type:'shared-image', version:1, reason, message, fileName, float }
+ *   { type:'shared-image', version:1, reason, message, fileName, sizeBytes, float }
  *                                                              — a placeholder
  * Every `snfile` node is replaced by one of them, so a share's text contains no
  * `snfile` node and no file uuid at all.
@@ -240,12 +240,18 @@ function floatOf(node: LexicalNode): 'none' | 'left' | 'right' {
   return node.float === 'left' || node.float === 'right' ? node.float : 'none'
 }
 
-function placeholderNode(omission: ShareAssetOmission, sizeBytes: number | undefined, node: LexicalNode): LexicalNode {
+function placeholderNode(
+  omission: ShareAssetOmission,
+  sizeBytes: number | undefined,
+  node: LexicalNode,
+  message: string,
+): LexicalNode {
   return {
     type: SHARED_IMAGE_NODE_TYPE,
     version: 1,
     reason: omission.reason,
-    message: shareAssetPlaceholderText(omission, sizeBytes),
+    message,
+    sizeBytes: omission.reason === 'too-large' ? sizeBytes : undefined,
     fileName: omission.name,
     float: floatOf(node),
   }
@@ -346,7 +352,11 @@ async function resolveFile(
  * (a plain or markdown note) or holds no embedded files, so a note with no
  * attachments is byte-for-byte what it was.
  */
-export async function inlineShareAssets(text: string, source: ShareAssetSource): Promise<InlineShareAssetsResult> {
+export async function inlineShareAssets(
+  text: string,
+  source: ShareAssetSource,
+  formatPlaceholder = shareAssetPlaceholderText,
+): Promise<InlineShareAssetsResult> {
   const unchanged: InlineShareAssetsResult = { text, inlined: 0, omitted: [], bytes: 0 }
 
   let document: unknown
@@ -395,7 +405,12 @@ export async function inlineShareAssets(text: string, source: ShareAssetSource):
     slot.parent[slot.index] =
       resolution.kind === 'inline'
         ? imageNode(resolution.source, resolution.file, slot.node)
-        : placeholderNode(resolution.omission, resolution.sizeBytes, slot.node)
+        : placeholderNode(
+            resolution.omission,
+            resolution.sizeBytes,
+            slot.node,
+            formatPlaceholder(resolution.omission, resolution.sizeBytes),
+          )
   }
 
   return { text: JSON.stringify(document), inlined, omitted, bytes: spent }

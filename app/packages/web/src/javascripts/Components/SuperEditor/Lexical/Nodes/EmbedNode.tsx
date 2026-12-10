@@ -12,6 +12,7 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import { toTrustedEmbedUrl } from './toEmbedUrl'
 
 export type EmbedData = { url: string }
@@ -20,7 +21,7 @@ const DEFAULT_EMBED: EmbedData = { url: '' }
 
 function EmbedComponent({ data, nodeKey }: { data: EmbedData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
-  const { t } = useTranslation(['editor', 'common'])
+  const { t, i18n } = useTranslation(['editor', 'common'])
   const [draft, setDraft] = useState(data.url)
   const [editing, setEditing] = useState(!data.url)
 
@@ -40,7 +41,8 @@ function EmbedComponent({ data, nodeKey }: { data: EmbedData; nodeKey: NodeKey }
   // Only a recognized, trusted provider (YouTube / Vimeo) yields a non-null
   // embed URL. Arbitrary http(s) origins return null and are NEVER loaded in an
   // allow-same-origin iframe — see toEmbedUrl's security note.
-  const embedUrl = data.url ? toTrustedEmbedUrl(data.url) : null
+  const locale = getLocaleDescriptor(i18n.resolvedLanguage ?? i18n.language).code
+  const embedUrl = data.url ? toTrustedEmbedUrl(data.url, locale) : null
   const rawUrl = data.url.trim()
   // Only expose an "Open in new tab" link for http(s) URLs so we never render an
   // href for dangerous schemes (javascript:, data:, etc.).

@@ -8,6 +8,7 @@ import { CollaboratorAvatar } from './CollaboratorAvatars'
 import {
   Collaborator,
   CollaboratorPresence,
+  collaboratorDisplayName,
   connectedDeviceLabel,
   presenceLabel,
   roleLabel,
@@ -115,11 +116,7 @@ const CollaboratorsPopover = forwardRef<HTMLDivElement, Props>(
               data-collaborator-list
             >
               {collaborators.map((collaborator) => {
-                const name = collaborator.isSelf
-                  ? t('account:you')
-                  : collaborator.accountId
-                    ? t('collabRosterUnknownMember')
-                    : collaborator.name
+                const name = collaborator.isSelf ? t('account:you') : collaboratorDisplayName(collaborator, t)
                 const devices = connectedDeviceLabel(collaborator, t)
                 const status = collaborator.isSelf
                   ? collaborator.openElsewhere

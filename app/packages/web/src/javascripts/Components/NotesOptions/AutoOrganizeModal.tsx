@@ -52,7 +52,7 @@ type Preview = {
   skippedCount: number
 }
 
-type GenerationError = { kind: 'missing-note' } | { kind: 'request'; detail: string }
+type GenerationError = { kind: 'missing-note' } | { kind: 'request'; cause: unknown }
 
 const lower = (value: string): string => value.trim().toLowerCase()
 
@@ -169,7 +169,7 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
         )
       }
     } catch (err) {
-      setError({ kind: 'request', detail: err instanceof Error ? err.message : String(err) })
+      setError({ kind: 'request', cause: err })
     } finally {
       setGenerating(false)
       abortRef.current = null
@@ -242,18 +242,22 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
       }))
       close()
     } catch (err) {
-      addLocalizedToast({ type: ToastType.Error }, () => ({
-        message:
-          err instanceof Error
-            ? i18n.t('notes:autoOrganizeApplyErrorDetail', { detail: describeAutoOrganizeFailure(err.message) })
+      addLocalizedToast({ type: ToastType.Error }, () => {
+        const detail = describeAutoOrganizeFailure(err)
+        return {
+          message: detail
+            ? i18n.t('notes:autoOrganizeApplyErrorDetail', { detail })
             : i18n.t('notes:autoOrganizeApplyError'),
-      }))
+        }
+      })
     } finally {
       setApplying(false)
     }
   }, [application, preview, close])
 
   const noPlan = ranOnce && !generating && !error && (!preview || preview.assignments.length === 0)
+  const errorDetail =
+    error?.kind === 'missing-note' ? t('autoOrganizeMissingNote') : describeAutoOrganizeFailure(error?.cause)
   const canApply = !!preview && preview.assignments.length > 0 && !applying && !generating
 
   const titleLabel = t(mode === 'current-note' ? 'autoOrganizeTitle' : 'autoOrganizeAllTitle')
@@ -305,12 +309,7 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
         {!aiAvailability.available && <p className="text-passive-0 text-xs">{aiAvailability.reason}</p>}
         {error && (
           <p className="text-danger text-sm" role="alert">
-            {t('autoOrganizeGenerateError', {
-              detail:
-                error.kind === 'missing-note'
-                  ? t('autoOrganizeMissingNote')
-                  : describeAutoOrganizeFailure(error.detail),
-            })}
+            {errorDetail ? t('autoOrganizeGenerateError', { detail: errorDetail }) : t('autoOrganizeGenerateFailed')}
           </p>
         )}
         {noPlan && <p className="text-passive-0 text-sm">{t('autoOrganizeNoPlan')}</p>}

@@ -1,6 +1,14 @@
-import { fuzzyMatch, fuzzyRank, RankableItem } from './fuzzySearch'
+import { createFuzzyMatcher, fuzzyMatch, fuzzyRank, RankableItem } from './fuzzySearch'
 
 describe('fuzzyMatch', () => {
+  it('uses the same ranking for translated titles whether or not highlights are requested', () => {
+    const match = createFuzzyMatcher('réunion', 'fr')
+    for (const title of ['Nouvelle réunion', 'Re\u0301union précédente', '📌 Récit et union', 'Notes']) {
+      const withHighlights = match(title)
+      expect(match(title, false)).toEqual({ ...withHighlights, ranges: [] })
+    }
+  })
+
   it('matches a contiguous substring', () => {
     const result = fuzzyMatch('note', 'New note')
     expect(result.matched).toBe(true)
@@ -15,6 +23,26 @@ describe('fuzzyMatch', () => {
       [0, 1],
       [4, 5],
     ])
+  })
+
+  it('uses the selected locale for both dotted and dotless Turkish I', () => {
+    expect(fuzzyMatch('AYARLARI', 'Ayarları aç', 'tr').ranges).toEqual([[0, 8]])
+    expect(fuzzyMatch('dosya', 'Dosya İÇERİĞİ', 'tr').ranges).toEqual([[0, 5]])
+    expect(fuzzyMatch('içeriği', 'Dosya İÇERİĞİ', 'tr').ranges).toEqual([[6, 13]])
+  })
+
+  it('returns ranges into the original text after Unicode normalization and case expansion', () => {
+    const decomposed = 'Ouvrir les pre\u0301fe\u0301rences'
+    const accentMatch = fuzzyMatch('préférences', decomposed, 'fr')
+    expect(accentMatch.ranges.map(([start, end]) => decomposed.slice(start, end))).toEqual(['pre\u0301fe\u0301rences'])
+    expect(fuzzyMatch('xyz', 'İxyz', 'en').ranges).toEqual([[1, 4]])
+  })
+
+  it('keeps grapheme highlights whole and does not assemble an emoji from separate characters', () => {
+    const title = 'Read 👩‍💻 notes'
+    const match = fuzzyMatch('💻', title, 'en')
+    expect(match.ranges.map(([start, end]) => title.slice(start, end))).toEqual(['👩‍💻'])
+    expect(fuzzyMatch('😀', '🐶 😸', 'en').matched).toBe(false)
   })
 
   it('merges adjacent matched characters into a single range', () => {

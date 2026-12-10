@@ -21,15 +21,35 @@ const nativeFeatureAsUIFeature = <F extends UIFeatureDescriptionTypes>(identifie
 
 describe('RunWithPermissionsUseCase', () => {
   let usecase: RunWithPermissionsUseCase
+  let notifyComponentIssue: jest.Mock
 
   beforeEach(() => {
+    notifyComponentIssue = jest.fn().mockResolvedValue(undefined)
     usecase = new RunWithPermissionsUseCase(
       () => {},
-      {} as jest.Mocked<AlertService>,
+      { notifyComponentIssue } as unknown as AlertService,
       {} as jest.Mocked<MutatorClientInterface>,
       {} as jest.Mocked<SyncServiceInterface>,
-      {} as jest.Mocked<ItemManagerInterface>,
+      { findItem: jest.fn() } as unknown as ItemManagerInterface,
     )
+  })
+
+  it('coalesces repeated missing-extension notices without running the requested operation', async () => {
+    let dismiss!: () => void
+    notifyComponentIssue.mockReturnValueOnce(new Promise<void>((resolve) => (dismiss = resolve)))
+    const operation = jest.fn()
+
+    usecase.execute('missing-extension', [], operation)
+    usecase.execute('missing-extension', [], operation)
+    expect(notifyComponentIssue).toHaveBeenCalledTimes(1)
+    expect(notifyComponentIssue).toHaveBeenCalledWith({ kind: 'missing', identifier: 'missing-extension' })
+    expect(operation).not.toHaveBeenCalled()
+
+    dismiss()
+    await Promise.resolve()
+    usecase.execute('missing-extension', [], operation)
+    expect(notifyComponentIssue).toHaveBeenCalledTimes(2)
+    expect(operation).not.toHaveBeenCalled()
   })
 
   describe('permissions', () => {

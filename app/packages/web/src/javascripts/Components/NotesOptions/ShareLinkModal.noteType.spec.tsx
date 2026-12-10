@@ -86,13 +86,10 @@ jest.mock('@standardnotes/sncrypto-web', () => {
   return { SNWebCrypto }
 })
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Success: 'success', Error: 'error', Regular: 'regular', Info: 'info', Loading: 'loading' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 import sodium from 'libsodium-wrappers-sumo'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import {
   ContentType,
   DecryptedPayload,
@@ -241,6 +238,7 @@ afterEach(async () => {
   })
   producerContainer.remove()
   viewerContainer.remove()
+  toastStore.set([])
   document.body.querySelectorAll('[data-dialog-portal]').forEach((element) => element.remove())
   Element.prototype.animate = originalAnimate
 })
@@ -269,9 +267,9 @@ const shareButton = (label: string) =>
  * only what actually leaves the owner's machine — the envelope the API was
  * handed, and the fragment key as the modal printed it for the author to copy.
  */
-const createShareLink = async (note: SNNote): Promise<CreatedShare> => {
+const createShareLink = async (note: SNNote, createLabel = 'Create link'): Promise<CreatedShare> => {
   await openShareLinkModal(note)
-  const createButton = shareButton('Create link')
+  const createButton = shareButton(createLabel)
   expect(createButton).toBeDefined()
 
   await act(async () => {
@@ -314,7 +312,13 @@ it('preserves access policy during language changes and localizes the created li
   expect(document.body.textContent).toContain('Esta ligação expira 15 minutos após ter sido aberta pela primeira vez.')
   expect(document.body.querySelector('code')?.textContent).toBe('#')
   expect(document.body.querySelector('textarea[aria-label="Ligação de partilha"]')?.getAttribute('dir')).toBe('ltr')
-  expect(addToast).toHaveBeenCalledWith({ type: ToastType.Success, message: 'Copiado para a área de transferência' })
+  expect(toastStore.get()).toEqual([
+    expect.objectContaining({ type: ToastType.Success, message: 'Copiado para a área de transferência' }),
+  ])
+
+  await act(async () => changeLanguage('ar'))
+  const arabicMinutes = new Intl.NumberFormat('ar').format(15)
+  expect(document.body.textContent).toContain(`تنتهي صلاحية هذا الرابط بعد ${arabicMinutes} دقيقة من أول فتح له.`)
 })
 
 it('localizes a server refusal without exposing its raw error message', async () => {
@@ -324,10 +328,12 @@ it('localizes a server refusal without exposing its raw error message', async ()
   await act(async () => shareButton('Criar ligação')?.click())
 
   expect(createShare).toHaveBeenCalledTimes(1)
-  expect(addToast).toHaveBeenCalledWith({
-    type: ToastType.Error,
-    message: 'A tua conta não tem permissão para criar ligações de partilha.',
-  })
+  expect(toastStore.get()).toEqual([
+    expect.objectContaining({
+      type: ToastType.Error,
+      message: 'A tua conta não tem permissão para criar ligações de partilha.',
+    }),
+  ])
   expect(document.body.querySelector('textarea')).toBeNull()
 })
 
@@ -342,6 +348,32 @@ const stubGatewayFetch = (encryptedPayload: string) => {
     }),
   }))
 }
+
+it('updates missing-key recovery instructions when the public viewer language changes', async () => {
+  const originalUrl = window.location.href
+  const originalFetch = globalThis.fetch
+  stubGatewayFetch('')
+  window.history.replaceState(null, '', `/?shared=${SHARE_ID}`)
+
+  try {
+    viewerRoot = createRoot(viewerContainer)
+    await act(async () => viewerRoot?.render(createElement(SharedView, { shareId: SHARE_ID })))
+    const failure = () => viewerContainer.querySelector('[data-failure-reason="missing-key"]')
+    expect(failure()?.textContent).toContain('This link is missing its key')
+
+    await act(async () => changeLanguage('ja'))
+    expect(failure()?.textContent).toContain('リンクに復号鍵がありません')
+    expect(failure()?.textContent).toContain('「#」以降も含めた完全なリンクを送信者に送ってもらってください。')
+
+    await act(async () => changeLanguage('ar'))
+    expect(failure()?.textContent).toContain('مفتاح فك التشفير مفقود من الرابط')
+    expect(failure()?.textContent).toContain('اطلب من المرسِل الرابط الكامل، بما في ذلك كل ما يأتي بعد «#»')
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  } finally {
+    globalThis.fetch = originalFetch
+    window.history.replaceState(null, '', originalUrl)
+  }
+})
 
 /** Mount the REAL public viewer on a REAL envelope and return its DOM. */
 const readShareLink = async ({ encryptedPayload, keyHex }: CreatedShare): Promise<HTMLElement> => {
@@ -362,6 +394,30 @@ const readShareLink = async ({ encryptedPayload, keyHex }: CreatedShare): Promis
 /** The plaintext the reader's browser recovers — the only place `noteType` can be read. */
 const envelopeContents = async ({ encryptedPayload, keyHex }: CreatedShare): Promise<Record<string, unknown>> =>
   (await decryptShare(encryptedPayload, keyHex)) as unknown as Record<string, unknown>
+
+it('stores translated attachment fallback text and uses the reader’s language in the viewer', async () => {
+  const editorState = JSON.parse(buildSharedSuperFixture()) as { root: { children: unknown[] } }
+  editorState.root.children.push({ type: 'snfile', version: 1, fileUuid: 'missing-image' })
+
+  await act(async () => changeLanguage('pt-PT'))
+  const share = await createShareLink(
+    createNote({ text: JSON.stringify(editorState), noteType: NoteType.Super }),
+    'Criar ligação',
+  )
+  const contents = await envelopeContents(share)
+  const { root } = JSON.parse(contents.text as string) as { root: { children: unknown[] } }
+  expect(root.children.at(-1)).toMatchObject({
+    type: 'shared-image',
+    reason: 'not-found',
+    message: 'Anexo · O ficheiro já não está nesta conta.',
+  })
+
+  await act(async () => changeLanguage('fr'))
+  const page = await readShareLink(share)
+  expect(page.querySelector('[data-share-asset="not-found"]')?.textContent).toBe(
+    'Pièce jointe · Le fichier ne se trouve plus dans ce compte.',
+  )
+})
 
 describe('the share envelope declares the note type', () => {
   it.each([

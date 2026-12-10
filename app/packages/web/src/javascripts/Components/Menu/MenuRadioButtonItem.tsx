@@ -46,7 +46,7 @@ const Tooltip = ({ text }: { text: string }) => {
       </div>
       <Popover
         open={visible}
-        title={t('info', { defaultValue: 'Info' })}
+        title={t('info')}
         anchorElement={anchorElement}
         disableMobileFullscreenTakeover
         className="srn-tooltip-surface z-modal"

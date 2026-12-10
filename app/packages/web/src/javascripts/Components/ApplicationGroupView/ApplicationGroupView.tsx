@@ -1,6 +1,7 @@
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
 import { WebApplication } from '@/Application/WebApplication'
 import { Component } from 'react'
+import { useTranslation } from 'react-i18next'
 import ApplicationView from '@/Components/ApplicationView/ApplicationView'
 import { WebOrDesktopDevice } from '@/Application/Device/WebOrDesktopDevice'
 import { ApplicationGroupEvent, ApplicationGroupEventData, DeinitSource } from '@standardnotes/snjs'
@@ -23,7 +24,18 @@ type State = {
   deviceDestroyed?: boolean
 }
 
-const renderDialog = (message: string) => {
+const workspaceTransitionKeys = {
+  [DeinitSource.Lock]: 'workspaceLocking',
+  [DeinitSource.SwitchWorkspace]: 'workspaceSwitching',
+  [DeinitSource.SignOut]: 'workspaceSigningOut',
+  [DeinitSource.SignOutAll]: 'workspaceSigningOutAll',
+} as const satisfies Record<DeinitSource, string>
+
+type WorkspaceStatusKey =
+  (typeof workspaceTransitionKeys)[DeinitSource] | 'workspaceRecoveryDesktop' | 'workspaceRecoveryBrowser'
+
+function WorkspaceStatusDialog({ messageKey }: { messageKey: WorkspaceStatusKey }) {
+  const { t } = useTranslation('errors')
   return (
     <div className="bg-passive-5 flex h-full w-full items-center justify-center" role="alert">
       <div
@@ -31,7 +43,7 @@ const renderDialog = (message: string) => {
           'challenge-modal shadow-overlay-light border-border bg-default relative flex max-w-125 flex-col items-center rounded border border-solid p-6'
         }
       >
-        <div className="text-base lg:text-xs">{message}</div>
+        <div className="text-base lg:text-xs">{t(messageKey)}</div>
       </div>
     </div>
   )
@@ -101,18 +113,16 @@ class ApplicationGroupView extends Component<Props, State> {
 
   override render() {
     if (this.state.deviceDestroyed) {
-      const message = `Secure memory has destroyed this application instance. ${
-        isDesktopApplication()
-          ? 'Restart the app to continue.'
-          : 'Close this browser tab and open a new one to continue.'
-      }`
-
-      return renderDialog(message)
+      return (
+        <WorkspaceStatusDialog
+          messageKey={isDesktopApplication() ? 'workspaceRecoveryDesktop' : 'workspaceRecoveryBrowser'}
+        />
+      )
     }
 
     if (this.state.dealloced) {
-      const message = this.state.deallocSource === DeinitSource.Lock ? 'Locking workspace...' : 'Switching workspace...'
-      return renderDialog(message)
+      const source = this.state.deallocSource ?? DeinitSource.SwitchWorkspace
+      return <WorkspaceStatusDialog messageKey={workspaceTransitionKeys[source]} />
     }
 
     if (!this.group || !this.state.activeApplication || this.state.activeApplication.dealloced) {

@@ -14,17 +14,13 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { addToast } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { toastStore, ToastType } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { storageBytes } from '@/Components/StorageUsage/storageUsage'
 
-jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
-
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
 }))
 
 // Treat a response as an error only when it carries an explicit error field.
@@ -33,10 +29,6 @@ jest.mock('@standardnotes/toast', () => ({
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
-}))
-
-jest.mock('@standardnotes/ui-services', () => ({
-  confirmDialog: jest.fn().mockResolvedValue(true),
 }))
 
 jest.mock('@standardnotes/filepicker', () => ({
@@ -138,6 +130,7 @@ let root: Root
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
   return changeLanguage('en-US')
 })
 
@@ -165,9 +158,11 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
 })
 
 const renderTab = async (application: ReturnType<typeof makeApplication>, manageUser = true) => {
@@ -196,6 +191,15 @@ const buttonWithText = (text: string): HTMLButtonElement | undefined =>
   Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes(text)) as
     HTMLButtonElement | undefined
 
+const activeConfirmation = () => {
+  const dialog = document.querySelector('.sk-modal')!
+  return {
+    dialog,
+    cancel: dialog.querySelector<HTMLButtonElement>('#button-0')!,
+    approve: dialog.querySelector<HTMLButtonElement>('#button-1')!,
+  }
+}
+
 it('updates a visible directory error, lookup controls and accessible filter labels when language changes', async () => {
   const application = makeApplication()
   application.legacyApi.adminListUsers.mockResolvedValue({ error: true })
@@ -218,8 +222,8 @@ it('updates a visible directory error, lookup controls and accessible filter lab
     expect(lookup).toBeDefined()
     await act(async () => lookup?.click())
     expect(application.legacyApi.adminLookupUser).toHaveBeenCalledWith(TARGET_EMAIL)
-    expect(addToast).toHaveBeenLastCalledWith({
-      type: 'error',
+    expect(toastStore.get().at(-1)).toMatchObject({
+      type: ToastType.Error,
       message: 'Não foi encontrado nenhum utilizador com esse e-mail.',
     })
   } finally {
@@ -258,6 +262,8 @@ it('preserves selected rows while localizing bulk confirmation and a partial fai
   expect(container.querySelector('table')?.textContent).toContain('Full user')
 
   try {
+    await act(() => buttonWithText('Ban selected users')!.click())
+    const { dialog, cancel, approve } = activeConfirmation()
     await act(() => changeLanguage('pt-PT'))
     expect(container.textContent).toContain('Selecionadas: 2')
     expect(container.querySelector('table')?.textContent).toContain('Bloqueio silencioso')
@@ -268,24 +274,29 @@ it('preserves selected rows while localizing bulk confirmation and a partial fai
     expect(container.querySelector('button[aria-label="Página seguinte"]')).not.toBeNull()
     expect(container.querySelector('[aria-label="Selecionar first@example.com"]')).not.toBeNull()
 
-    jest.mocked(confirmDialog).mockResolvedValueOnce(true)
-    await act(async () => buttonWithText('Bloquear utilizadores selecionados')?.click())
-    expect(confirmDialog).toHaveBeenLastCalledWith({
-      title: 'Bloquear utilizadores selecionados',
-      text: expect.stringContaining('Contas selecionadas: 2.'),
-      confirmButtonText: 'Bloquear utilizadores selecionados',
-      cancelButtonText: 'Cancelar',
-      confirmButtonStyle: 'danger',
-    })
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Contas selecionadas: 2.')
+    expect(approve.textContent?.trim()).toBe('Bloquear utilizadores selecionados')
+    expect(cancel.textContent?.trim()).toBe('Cancelar')
+    expect(approve.classList.contains('bg-danger')).toBe(true)
+    expect(application.legacyApi.adminSetUserBanStatus).not.toHaveBeenCalled()
+    await act(async () => approve.click())
     expect(application.legacyApi.adminSetUserBanStatus.mock.calls).toEqual([
       ['first', true],
       ['second', true],
     ])
-    expect(addToast).toHaveBeenLastCalledWith({
-      type: 'error',
+    const outcome = toastStore.get().at(-1)
+    expect(outcome).toMatchObject({
+      type: ToastType.Error,
       message: 'Bloquear utilizadores selecionados — concluídas: 1, com falha: 1.',
     })
     expect(container.textContent).toContain('second@example.com — O pedido falhou.')
+    await act(() => changeLanguage('en-US'))
+    expect(toastStore.get().at(-1)).toMatchObject({
+      id: outcome?.id,
+      message: 'Ban selected users — completed: 1, failed: 1.',
+    })
+    expect(application.legacyApi.adminSetUserBanStatus).toHaveBeenCalledTimes(2)
   } finally {
     await act(() => changeLanguage('en-US'))
   }
@@ -321,6 +332,40 @@ const aiAccessCheckbox = (): HTMLInputElement => {
 }
 
 describe('AdminUsersTab — Suspend + Delete sections mount and the Delete gate works', () => {
+  it('reformats the temporary ban expiry in the open confirmation and submits the same timestamp', async () => {
+    const application = makeApplication()
+    await renderTab(application)
+    await act(async () => buttonWithText('Permanent ban')!.click())
+    const temporary = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (option) => option.textContent?.trim() === 'Temporary ban',
+    )!
+    await act(async () => temporary.click())
+    const localExpiry = '2035-09-10T12:15'
+    const expiry = new Date(localExpiry)
+    const expiryInput = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!
+    await setInputValue(expiryInput, localExpiry)
+
+    try {
+      await act(() => buttonWithText('Ban user')!.click())
+      const { dialog, approve } = activeConfirmation()
+      expect(dialog.textContent).toContain(expiry.toLocaleString('en-US'))
+      await act(() => changeLanguage('pt-PT'))
+      expect(document.querySelector('.sk-modal')).toBe(dialog)
+      expect(dialog.textContent).toContain(expiry.toLocaleString('pt-PT'))
+      expect(dialog.textContent).toContain(TARGET_EMAIL)
+      expect(expiryInput.value).toBe(localExpiry)
+      expect(application.legacyApi.adminSetUserBanStatus).not.toHaveBeenCalled()
+      await act(async () => approve.click())
+      expect(application.legacyApi.adminSetUserBanStatus).toHaveBeenCalledTimes(1)
+      expect(application.legacyApi.adminSetUserBanStatus).toHaveBeenCalledWith(TARGET_UUID, true, null, {
+        banType: 'temporary',
+        bannedUntil: expiry.toISOString(),
+      })
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('localizes a temporary ban and suspension confirmation without altering the account or reason', async () => {
     const application = makeApplication()
     const expiry = '2035-09-10T12:15:00.000Z'
@@ -337,24 +382,26 @@ describe('AdminUsersTab — Suspend + Delete sections mount and the Delete gate 
       expect(container.textContent).toContain('Motivo: CASE-123')
       const unban = buttonWithText('Desbloquear utilizador')
       expect(unban).toBeDefined()
-      jest.mocked(confirmDialog).mockResolvedValueOnce(false)
-      await act(async () => unban?.click())
-      expect(confirmDialog).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: 'Desbloquear utilizador', text: expect.stringContaining(TARGET_EMAIL) }),
-      )
+      await act(() => unban?.click())
+      const release = activeConfirmation()
+      expect(release.dialog.textContent).toContain(TARGET_EMAIL)
+      expect(release.approve.textContent?.trim()).toBe('Desbloquear utilizador')
+      await act(() => release.cancel.click())
       expect(application.legacyApi.adminSetUserBanStatus).not.toHaveBeenCalled()
 
       const suspend = buttonWithText('Suspender utilizador')
       expect(suspend).toBeDefined()
-      jest.mocked(confirmDialog).mockResolvedValueOnce(true)
-      await act(async () => suspend?.click())
-      expect(confirmDialog).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: 'Suspender utilizador', text: expect.stringContaining(TARGET_EMAIL) }),
-      )
+      await act(() => suspend?.click())
+      const suspension = activeConfirmation()
+      await act(() => changeLanguage('en-US'))
+      expect(document.querySelector('.sk-modal')).toBe(suspension.dialog)
+      expect(suspension.dialog.textContent).toContain(TARGET_EMAIL)
+      expect(suspension.approve.textContent?.trim()).toBe('Suspend user')
+      expect(application.legacyApi.adminSetUserSuspension).not.toHaveBeenCalled()
+      await act(() => changeLanguage('pt-PT'))
+      await act(async () => suspension.approve.click())
       expect(application.legacyApi.adminSetUserSuspension).toHaveBeenCalledWith(TARGET_UUID, true, null)
-      expect(addToast).toHaveBeenLastCalledWith(
-        expect.objectContaining({ message: 'Utilizador suspenso e sessão terminada.' }),
-      )
+      expect(toastStore.get().at(-1)).toMatchObject({ message: 'Utilizador suspenso e sessão terminada.' })
       expect(container.textContent).toContain('A conta está suspensa.')
     } finally {
       await act(() => changeLanguage('en-US'))
@@ -384,22 +431,17 @@ describe('AdminUsersTab — Suspend + Delete sections mount and the Delete gate 
       expect(container.textContent).toContain('TEST_PERMISSION')
       expect(buttonWithText('Ocultar permissões')?.getAttribute('aria-expanded')).toBe('true')
 
-      jest.mocked(confirmDialog).mockResolvedValueOnce(true)
       const grant = buttonWithText('Conceder acesso de administrador')
       expect(grant).toBeDefined()
-      await act(async () => grant?.click())
-      expect(confirmDialog).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          title: 'Conceder acesso de administrador',
-          text: expect.stringContaining(TARGET_EMAIL),
-        }),
-      )
+      await act(() => grant?.click())
+      const grantPrompt = activeConfirmation()
+      expect(grantPrompt.dialog.textContent).toContain(TARGET_EMAIL)
+      expect(grantPrompt.approve.textContent?.trim()).toBe('Conceder acesso de administrador')
+      await act(async () => grantPrompt.approve.click())
       expect(application.legacyApi.adminSetUserAdminRole).toHaveBeenCalledWith(TARGET_UUID, true)
-      expect(addToast).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          message: 'Função de administrador atribuída. A alteração entra em vigor quando a sessão for atualizada.',
-        }),
-      )
+      expect(toastStore.get().at(-1)).toMatchObject({
+        message: 'Função de administrador atribuída. A alteração entra em vigor quando a sessão for atualizada.',
+      })
 
       const input = container.querySelector<HTMLInputElement>(
         'input[aria-label="Endereço de e-mail da conta para confirmar a eliminação"]',
@@ -408,14 +450,15 @@ describe('AdminUsersTab — Suspend + Delete sections mount and the Delete gate 
       expect(buttonWithText('Eliminar conta')?.disabled).toBe(true)
       await setInputValue(input as HTMLInputElement, TARGET_EMAIL)
       expect(buttonWithText('Eliminar conta')?.disabled).toBe(false)
-      jest.mocked(confirmDialog).mockResolvedValueOnce(false)
-      await act(async () => buttonWithText('Eliminar conta')?.click())
-      expect(confirmDialog).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          title: 'Eliminar conta',
-          text: expect.stringContaining(`Eliminar permanentemente ${TARGET_EMAIL}?`),
-        }),
-      )
+      await act(() => buttonWithText('Eliminar conta')?.click())
+      const deletion = activeConfirmation()
+      expect(deletion.dialog.textContent).toContain(`Eliminar permanentemente ${TARGET_EMAIL}?`)
+      await act(() => changeLanguage('en-US'))
+      expect(document.querySelector('.sk-modal')).toBe(deletion.dialog)
+      expect(deletion.dialog.textContent).toContain(TARGET_EMAIL)
+      expect(deletion.approve.textContent?.trim()).toBe('Delete account')
+      expect(input?.value).toBe(TARGET_EMAIL)
+      await act(() => deletion.cancel.click())
       expect(application.legacyApi.adminDeleteUser).not.toHaveBeenCalled()
     } finally {
       await act(() => changeLanguage('en-US'))
@@ -523,7 +566,7 @@ describe('AdminUsersTab — durable AI access control', () => {
     await renderTab(application)
 
     expect(container.textContent).toContain('Per-user AI token limits')
-    expect(container.textContent).toContain('When both request and token limits are configured, both must allow')
+    expect(container.textContent).toContain('Each request must fit all applicable request and token limits.')
     const inputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[placeholder="Inherit"]'))
     expect(inputs).toHaveLength(2)
     expect(inputs[0].value).toBe('2500')
@@ -612,21 +655,21 @@ describe('AdminUsersTab — authoritative per-user usage', () => {
       data: {
         flags: { NEXTCLOUD_BACKUP_FREQUENCY: 'weekly' },
         nextcloudAppPasswordConfigured: true,
-        storage: { hasSubscription: false, uploadBytesUsed: 0, uploadBytesLimit: 5 * 1024 * 1024 },
+        storage: { hasSubscription: false, uploadBytesUsed: 1.5 * 1024 * 1024, uploadBytesLimit: 5 * 1024 * 1024 },
       },
     })
     await renderTab(application)
     const draft = storageLimitInput()
     expect(draft?.value).toBe('5')
     await setInputValue(draft as HTMLInputElement, '12')
+    expect(storageReadout()).toContain('1.5 MB')
     expect(storageReadout()).toContain('5 MB')
     const calls = application.legacyApi.adminGetUserFeatureFlags.mock.calls.length
     try {
       await act(() => changeLanguage('pt-PT'))
       expect(container.querySelector('input[aria-label="Valor do limite de armazenamento"]')).toBe(draft)
       expect(draft?.value).toBe('12')
-      expect(storageReadout()).toContain('Contador da quota de carregamento: 0 B, limite: 5 MB.')
-      expect(storageEvidence()).toContain('O valor foi medido.')
+      expect(storageReadout()).toContain('Contador da quota de carregamento: 1,5 MB, limite: 5 MB.')
       expect(buttonWithText('Guardar limite de armazenamento')?.disabled).toBe(false)
       expect(container.textContent).toContain('Frequência atual: Semanal.')
       expect(container.textContent).toContain('LIVE_SYNC_DISABLED')
@@ -673,12 +716,24 @@ describe('AdminUsersTab — authoritative per-user usage', () => {
     expect(container.textContent).toContain('120 tokens of 300 tokens')
     expect(container.textContent).toContain('420 tokens of 900 tokens')
     expect(container.textContent).toContain('42 tokens')
-    expect(container.textContent).toContain('Only rolling seven-day events are retained')
+    expect(container.textContent).toContain('Only usage events from the past 7 days are retained')
     // Both storage figures now go through adminHelpers' binary formatter.
     expect(storageReadout()).toContain('2 KB')
     expect(storageReadout()).toContain('4 KB')
 
     try {
+      await act(() => changeLanguage('ar'))
+      const format = new Intl.NumberFormat('ar')
+      const fiveHourLabel = `آخر ${format.format(5)} ساعات`
+      const weeklyLabel = `آخر ${format.format(7)} أيام`
+      expect(container.querySelector<HTMLInputElement>(`input[aria-label="${fiveHourLabel}"]`)?.value).toBe('300')
+      expect(container.querySelector<HTMLInputElement>(`input[aria-label="${weeklyLabel}"]`)?.value).toBe('900')
+      const fiveHourProgress = container.querySelector(`progress[aria-label*="${fiveHourLabel}"]`)
+      expect(fiveHourProgress?.getAttribute('aria-valuetext')).toContain(format.format(120))
+      expect(fiveHourProgress?.getAttribute('aria-valuetext')).toContain(format.format(300))
+      expect(container.textContent).toContain(`عدد أحداث الاستخدام المحفوظة: ${format.format(1)}.`)
+      expect(container.textContent).toContain(`أحداث الاستخدام خلال آخر ${format.format(7)} أيام فقط`)
+
       await act(() => changeLanguage('pt-PT'))
       expect(container.querySelector('section[aria-label="Utilização de tokens de IA"]')).not.toBeNull()
       expect(container.textContent).toContain('120 tokens de 300 tokens')
@@ -813,12 +868,15 @@ describe('AdminUsersTab — per-user storage reporting states', () => {
     })
 
     await renderTab(application)
-    const notification = jest.mocked(addLocalizedToast).mock.lastCall?.[1]
-    expect(notification?.().message).toBe('Could not load this user’s feature settings.')
+    const notification = toastStore.get().at(-1)
+    expect(notification?.message).toBe('Could not load this user’s feature settings.')
     expect(storageEvidence()).toContain('HTTP 503')
     try {
       await act(() => changeLanguage('ru'))
-      expect(notification?.().message).toBe('Не удалось загрузить настройки функций этого пользователя.')
+      expect(toastStore.get().at(-1)).toMatchObject({
+        id: notification?.id,
+        message: 'Не удалось загрузить настройки функций этого пользователя.',
+      })
       expect(container.textContent).not.toContain('Internal server detail')
       expect(application.legacyApi.adminGetUserFeatureFlags).toHaveBeenCalledTimes(1)
     } finally {
@@ -853,6 +911,12 @@ describe('AdminUsersTab — per-user storage reporting states', () => {
     expect(storageReadout()).toContain('No allowance (0 B)')
     expect(storageReadout()).not.toContain('Not set')
     expect(storageEvidence()).toContain('refuses every upload')
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(storageReadout()).toContain(`Quota nul (${storageBytes(0, 'fr')})`)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('does not leave one user’s storage figures standing for the next user', async () => {

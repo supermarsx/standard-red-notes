@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ContentType } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
+import { CalendarEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import DashboardView from './DashboardView'
@@ -37,7 +38,8 @@ it('updates dashboard numbers, dates and accessible labels live without changing
     ...titled,
     uuid: 'blank-note',
     title: '',
-    preview_plain: '',
+    editorIdentifier: CalendarEditorIdentifier,
+    preview_plain: 'Calendar: 2 events',
     text: '',
     userModifiedDate: new Date('2026-03-18T13:45:00Z'),
   }
@@ -66,6 +68,7 @@ it('updates dashboard numbers, dates and accessible labels live without changing
     expect(container.textContent).toContain('1,234')
     expect(container.textContent).toContain('1 year and 3 months')
     expect(container.textContent).toContain('Untitled note')
+    expect(container.textContent).toContain('Calendar events: 2')
     const [library] = Array.from(container.querySelectorAll('section'))
     const firstCard = library.querySelector('.shadow-sm')
     const noteButton = container.querySelector<HTMLButtonElement>('li button')!
@@ -85,6 +88,7 @@ it('updates dashboard numbers, dates and accessible labels live without changing
     expect(container.textContent).toContain(dateFormat.format(editedAt))
     expect(container.textContent).toContain(dateFormat.format(loginAt))
     expect(container.textContent).toContain('ملاحظة بلا عنوان')
+    expect(container.textContent).toContain(`أحداث التقويم: ${new Intl.NumberFormat(locale).format(2)}`)
     expect(document.getElementById(library.getAttribute('aria-labelledby')!)?.textContent).toBe('المكتبة')
     expect(library.querySelector('.shadow-sm')).toBe(firstCard)
     expect(container.querySelector('li button')).toBe(noteButton)

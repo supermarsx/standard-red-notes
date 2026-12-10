@@ -13,6 +13,7 @@ import {
   SocketFileUploadSession,
 } from './FileSocketTransportInterface'
 import { OrderedByteChunker } from '../Chunker/OrderedByteChunker'
+import { FileDownloadError } from '../Types/FileDownloadError'
 
 /**
  * Prefers an already-negotiated realtime socket for file downloads, and is a
@@ -200,7 +201,8 @@ export class SocketPreferredFilesApi implements FilesApiInterface {
       try {
         chunker.finish()
       } catch (error) {
-        return new ClientDisplayableError(
+        return new FileDownloadError(
+          'incomplete',
           error instanceof Error ? error.message : 'File download ended before its declared final chunk.',
         )
       }
@@ -221,7 +223,7 @@ export class SocketPreferredFilesApi implements FilesApiInterface {
       return this.http.downloadFile(params)
     }
 
-    return new ClientDisplayableError(`File download over the realtime transport failed (${result.code}).`)
+    return new FileDownloadError('transport', `File download over the realtime transport failed (${result.code}).`)
   }
 
   /**

@@ -11,5 +11,8 @@ export default {
   ribbonStopDictation: 'Parar ditado',
   ribbonDictationFocus: 'Clique no texto da nota antes de ditar.',
   ribbonDictationPermission: 'Permita o acesso ao microfone para ditar.',
-  ribbonDictationError: 'Falha no reconhecimento de voz ({{detail}}).',
+  ribbonDictationError: 'Falha no reconhecimento de voz.',
+  ribbonDictationMicrophoneError: 'O ditado não conseguiu aceder ao microfone.',
+  ribbonDictationNetworkError: 'O ditado perdeu a ligação. Verifique a rede e tente novamente.',
+  ribbonDictationLanguageError: 'O serviço de reconhecimento de voz não suporta o idioma selecionado para o ditado.',
 }

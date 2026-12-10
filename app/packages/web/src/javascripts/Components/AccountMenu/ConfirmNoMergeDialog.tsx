@@ -16,7 +16,12 @@ const ConfirmNoMergeDialog: FunctionComponent<Props> = ({ onClose, onConfirm }) 
     <AlertDialog closeDialog={onClose}>
       <div className="flex items-center justify-between text-lg font-bold">
         {t('deleteLocalDataTitle')}
-        <button className="hover:bg-contrast rounded p-1 font-bold" onClick={onClose}>
+        <button
+          type="button"
+          className="hover:bg-contrast rounded p-1 font-bold"
+          aria-label={t('close')}
+          onClick={onClose}
+        >
           <Icon type="close" />
         </button>
       </div>

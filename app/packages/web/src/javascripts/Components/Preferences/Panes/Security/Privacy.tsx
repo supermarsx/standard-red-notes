@@ -1,3 +1,4 @@
+import { alertDialog } from '@standardnotes/ui-services'
 import Switch from '@/Components/Switch/Switch'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
@@ -27,7 +28,7 @@ const Privacy: FunctionComponent<Props> = ({ application }: Props) => {
       await application.settings.updateSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
+      alertDialog({ text: () => i18n.t('settings:accountSettingSaveFailed') }).catch(console.error)
       return false
     }
   }

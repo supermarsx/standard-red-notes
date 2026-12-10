@@ -1,7 +1,10 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { SettingName, isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -184,17 +187,16 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       setOptIn(next)
     } catch (error) {
       console.error(error)
-      addToast({
-        type: ToastType.Error,
+      addLocalizedToast({ type: ToastType.Error }, () => ({
         message: i18n.t(next ? 'settings:caldavTokensEnableFailed' : 'settings:caldavTokensDisableFailed'),
-      })
+      }))
     }
   }, [application, optIn])
 
   const handleCreate = useCallback(async () => {
     const trimmed = label.trim()
     if (trimmed.length === 0) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensLabelRequired') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:caldavTokensLabelRequired') }))
       return
     }
     setCreating(true)
@@ -202,13 +204,13 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       const response = await application.legacyApi.createCaldavToken({ label: trimmed })
       if (isErrorResponse(response)) {
         const key = caldavWriteErrorKey(response.data, 'caldavTokensCreateFailed')
-        addToast({ type: ToastType.Error, message: i18n.t(`settings:${key}`) })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`settings:${key}`) }))
         return
       }
       const data = (response as { data?: { token?: { token?: string } } }).data
       const token = data?.token?.token
       if (!token) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensNoSecret') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:caldavTokensNoSecret') }))
         return
       }
       setCreatedToken(token)
@@ -216,7 +218,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       await loadTokens()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:caldavTokensCreateFailed') }))
     } finally {
       setCreating(false)
     }
@@ -224,24 +226,24 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleDeleteToken = useCallback(
     async (tokenUuid: string) => {
-      const confirmed = await application.alerts.confirm(
-        i18n.t('settings:caldavTokensRevokeConfirmation'),
-        i18n.t('settings:caldavTokensRevokeTitle'),
-        i18n.t('settings:caldavTokensRevoke'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => i18n.t('settings:caldavTokensRevokeConfirmation'),
+        title: () => i18n.t('settings:caldavTokensRevokeTitle'),
+        confirmButtonText: () => i18n.t('settings:caldavTokensRevoke'),
+      })
       if (!confirmed) {
         return
       }
       try {
         const response = await application.legacyApi.deleteCaldavToken(tokenUuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensRevokeFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:caldavTokensRevokeFailed') }))
           return
         }
         await loadTokens()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensRevokeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:caldavTokensRevokeFailed') }))
       }
     },
     [application, loadTokens],
@@ -263,7 +265,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const handlePublish = useCallback(async () => {
     const trimmedSummary = summary.trim()
     if (!trimmedSummary) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensSummaryRequired') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:caldavTokensSummaryRequired') }))
       return
     }
     let start: string | undefined
@@ -278,24 +280,25 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
         error instanceof InvalidCalendarInput
           ? temporalFieldLabels[error.field][error.dateOnly ? 'date' : 'dateTime']
           : undefined
-      addToast({
-        type: ToastType.Error,
+      addLocalizedToast({ type: ToastType.Error }, () => ({
         message: field
           ? i18n.t('settings:caldavTokensInvalidTemporal', { field: i18n.t(`settings:${field}`) })
           : i18n.t('settings:caldavTokensPublishFailed'),
-      })
+      }))
       return
     }
     const rangeError = temporalRangeError(start, due, startDateOnly, dueDateOnly)
     if (rangeError) {
-      addToast({ type: ToastType.Error, message: i18n.t(`settings:${rangeError}`) })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`settings:${rangeError}`) }))
       return
     }
     let parsedPriority: number | undefined
     if (priority !== '') {
       parsedPriority = Number(priority)
       if (!Number.isInteger(parsedPriority) || parsedPriority < 0 || parsedPriority > 9) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensInvalidPriority') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: i18n.t('settings:caldavTokensInvalidPriority'),
+        }))
         return
       }
     }
@@ -313,14 +316,14 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       })
       if (isErrorResponse(response)) {
         const key = caldavWriteErrorKey(response.data, 'caldavTokensPublishFailed')
-        addToast({ type: ToastType.Error, message: i18n.t(`settings:${key}`) })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`settings:${key}`) }))
         return
       }
       clearTodoForm()
       await loadTodos()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensPublishFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:caldavTokensPublishFailed') }))
     } finally {
       setPublishing(false)
     }
@@ -357,18 +360,21 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleUnpublish = useCallback(
     async (todo: PublishedCaldavTodo) => {
-      const confirmed = await application.alerts.confirm(
-        i18n.t('settings:caldavTokensUnpublishConfirmation', { name: todo.summary }),
-        i18n.t('settings:caldavTokensUnpublishTitle'),
-        i18n.t('settings:caldavTokensUnpublish'),
-      )
+      const name = escapeHtmlString(todo.summary)
+      const confirmed = await confirmDialog({
+        text: () => i18n.t('settings:caldavTokensUnpublishConfirmation', { name }),
+        title: () => i18n.t('settings:caldavTokensUnpublishTitle'),
+        confirmButtonText: () => i18n.t('settings:caldavTokensUnpublish'),
+      })
       if (!confirmed) {
         return
       }
       try {
         const response = await application.legacyApi.deleteCaldavTodo(todo.uid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensUnpublishFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: i18n.t('settings:caldavTokensUnpublishFailed'),
+          }))
           return
         }
         if (editingUid === todo.uid) {
@@ -377,7 +383,9 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
         await loadTodos()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensUnpublishFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: i18n.t('settings:caldavTokensUnpublishFailed'),
+        }))
       }
     },
     [application, clearTodoForm, editingUid, loadTodos],

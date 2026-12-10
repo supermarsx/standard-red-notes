@@ -17,7 +17,7 @@ import {
   LogExportFormat,
   logEntriesToJSON,
   logEntriesToText,
-  logsExportFilename,
+  adminExportFilename,
   triggerBlobDownload,
 } from './adminExportUtils'
 
@@ -311,13 +311,13 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
     if (visibleEntries.length === 0) {
       return
     }
-    const filename = logsExportFilename(exportFormat)
+    const filename = adminExportFilename(exportFormat, (date) => copy('adminLogExportFilename', { date }))
     if (exportFormat === 'json') {
       triggerBlobDownload(filename, logEntriesToJSON(visibleEntries), 'application/json;charset=utf-8')
     } else {
       triggerBlobDownload(filename, logEntriesToText(visibleEntries), 'text/plain;charset=utf-8')
     }
-  }, [exportFormat, visibleEntries])
+  }, [copy, exportFormat, visibleEntries])
 
   // Skeleton only when there is nothing to keep on screen; an in-place refresh
   // keeps the existing lines visible under a subtle indicator instead.

@@ -1,7 +1,7 @@
 import { FunctionComponent } from 'react'
 
 type Props = {
-  day: number
+  day: string
   isToday: boolean
   onClick: () => void
   type: 'empty' | 'item' | 'template'
@@ -28,7 +28,6 @@ const CalendarDay: FunctionComponent<Props> = ({ day, type, isToday, onClick, is
     <div className="h-7 w-[14.2%] p-0.5">
       <div
         className={`${classNames} flex h-full w-full cursor-pointer items-center justify-center rounded`}
-        key={day}
         onClick={onClick}
       >
         {day}

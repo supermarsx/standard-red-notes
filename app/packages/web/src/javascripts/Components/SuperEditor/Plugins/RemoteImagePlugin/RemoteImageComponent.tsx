@@ -82,7 +82,7 @@ function declaredDataUrlMimeType(source: string): string | undefined {
  * multi-megabyte base64 blob became the FileItem's NAME — synced, rendered into
  * `title=` attributes, and printed wherever the name is logged.
  */
-function fileNameForImageSource(source: string, alt: string | undefined, mimeType: string): string {
+function fileNameForImageSource(source: string, alt: string | undefined, mimeType: string, imageName: string): string {
   const extension = ExtensionsByImageMimeType[mimeType] ?? 'img'
 
   if (!source.trimStart().toLowerCase().startsWith('data:')) {
@@ -97,7 +97,7 @@ function fileNameForImageSource(source: string, alt: string | undefined, mimeTyp
   }
 
   const fromAlt = (alt ?? '').trim().replace(/[\\/:*?"<>|]/g, '')
-  return fromAlt.length > 0 && fromAlt.length <= 64 ? `${fromAlt}.${extension}` : `image.${extension}`
+  return `${fromAlt.length > 0 && fromAlt.length <= 64 ? fromAlt : imageName}.${extension}`
 }
 
 type Props = {
@@ -172,7 +172,9 @@ const RemoteImageComponent = ({
       })
 
       const mimeType = detectImageMimeType(bytes) ?? declaredDataUrlMimeType(src) ?? 'application/octet-stream'
-      const file = new File([bytes as BlobPart], fileNameForImageSource(src, alt, mimeType), { type: mimeType })
+      const file = new File([bytes as BlobPart], fileNameForImageSource(src, alt, mimeType, t('imageInsertName')), {
+        type: mimeType,
+      })
       bytes.fill(0)
 
       const { filesController } = application
@@ -193,7 +195,7 @@ const RemoteImageComponent = ({
     } finally {
       setIsSaving(false)
     }
-  }, [alt, application, editor, node, src])
+  }, [alt, application, editor, node, src, t])
 
   const isBase64OrDataUrl = src.startsWith('data:')
   const canShowSaveButton = application.isNativeMobileWeb() || isDesktopApplication() || isBase64OrDataUrl

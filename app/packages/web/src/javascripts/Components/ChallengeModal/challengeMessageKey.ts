@@ -1,4 +1,8 @@
 import { ChallengeReason, ChallengeStrings, SessionStrings, type Challenge } from '@standardnotes/snjs'
+import { KeyParamsOrigination } from '@standardnotes/common'
+import { KeyRecoveryStrings } from '@standardnotes/encryption'
+import type { KeyRecoveryPrompt } from '@standardnotes/services'
+import type { TFunction } from 'i18next'
 
 // Shared clients provide these default English descriptions. Localize recognized messages
 // at the web boundary so challenge identity, credential handling, and custom labels stay intact.
@@ -39,11 +43,42 @@ const messageKeys = new Map<string, string>([
   [SessionStrings.MfaInputPlaceholder, 'challengeMfaCode'],
   [SessionStrings.EmailInputPlaceholder, 'account:email'],
   [SessionStrings.PasswordInputPlaceholder, 'account:password'],
+  [KeyRecoveryStrings.KeyRecoveryLoginFlowReason, 'keyRecoveryRevalidateSession'],
+  [KeyRecoveryStrings.KeyRecoveryPasswordRequired, 'keyRecoveryPasswordRequired'],
   [
     'Unable to find key for revision. Please enter the account password you may have used at the time of the revision.',
     'challengeLegacyRevision',
   ],
 ])
+
+const keyRecoveryHeadings = {
+  [KeyParamsOrigination.EmailChange]: 'keyRecoveryAfterEmailChange',
+  [KeyParamsOrigination.PasswordChange]: 'keyRecoveryAfterPasswordChange',
+  [KeyParamsOrigination.Registration]: 'keyRecoveryAtRegistration',
+  [KeyParamsOrigination.ProtocolUpgrade]: 'keyRecoveryAtEncryptionUpgrade',
+  [KeyParamsOrigination.PasscodeChange]: 'keyRecoveryAfterPasscodeChange',
+  [KeyParamsOrigination.PasscodeCreate]: 'keyRecoveryAtPasscodeCreation',
+} as const satisfies Record<KeyParamsOrigination, string>
+
+export function keyRecoveryChallengeHeading(
+  prompt: KeyRecoveryPrompt | undefined,
+  t: TFunction<'auth'>,
+  locale: string,
+): string | undefined {
+  if (!prompt) {
+    return undefined
+  }
+  const { origination, createdAt } = prompt
+  if (origination && createdAt && Number.isFinite(createdAt.getTime())) {
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(createdAt)
+    return t(keyRecoveryHeadings[origination], { date })
+  }
+  return t(
+    origination === KeyParamsOrigination.PasscodeCreate || origination === KeyParamsOrigination.PasscodeChange
+      ? 'challengeEnterPasscode'
+      : 'challengeAccountPassword',
+  )
+}
 
 export function challengeMessageKey(message: string | undefined): string | undefined {
   return message === undefined ? undefined : messageKeys.get(message)

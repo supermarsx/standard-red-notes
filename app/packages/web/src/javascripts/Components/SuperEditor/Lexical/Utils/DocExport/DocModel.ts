@@ -1,4 +1,5 @@
 import { $isPageBreakNode, type PageBreakKind } from '../../Nodes/PageBreakNode'
+import i18n from '@/Internationalization/i18n'
 import type { SectionLayout } from '../../../Layout/sectionLayout'
 /**
  * Shared intermediate document model for structured note export.
@@ -54,10 +55,10 @@ import { $createFileExportNode } from '../../Nodes/FileExportNode'
 import { $isFileNode } from '../../../Plugins/EncryptedFilePlugin/Nodes/FileUtils'
 import { parseFileName } from '@standardnotes/utils'
 import { $getChecklistDueAt, $getChecklistRecurrence, $isChecklistItemNode } from '../../Nodes/ChecklistItemNode'
-import { checklistDueExportText } from '../../../Checklist/checklistDueDate'
-import { checklistRecurrenceSummary } from '../../../Checklist/checklistRecurrence'
+import { checklistExportLabels } from '../../../Checklist/checklistSchedulePresentation'
 import { $isMathNode } from '../../Nodes/MathNode'
 import { $isInlineMathNode } from '../../Nodes/InlineMathNode'
+import { getAttachmentExportCopy, type AttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
 
 /* ---------------------------------------------------------------- model types */
 
@@ -179,9 +180,13 @@ export interface DocModelConfig {
   embedBehavior?: PrefValue[PrefKey.SuperNoteExportEmbedBehavior]
   getFileItem?: (id: string) => FileItem | undefined
   getFileBase64?: (id: string) => Promise<string | undefined>
+  attachmentCopy?: AttachmentExportCopy
   /** Stable clock snapshot shared by every due-date projection in this document. */
   now?: number
+  locale?: string
 }
+
+type DocWalkContext = { now: number; attachmentCopy: AttachmentExportCopy; locale?: string }
 
 /* ------------------------------------------------------------- css utilities */
 
@@ -434,12 +439,12 @@ const textInline = (node: LexicalNode): Inline => {
  * plain text inline — bounding both DOCX and ODT at once. Remote (URL-only) images
  * carry no `dataB64`, so they are never decoded here and pass through unbounded.
  */
-const dataUriToImageInline = (src: string, alt?: string): Inline => {
+const dataUriToImageInline = (src: string, alt: string | undefined, imagePlaceholder: string): Inline => {
   const m = src.match(/^data:([^;,]+)?(;base64)?,(.*)$/s)
   if (m && m[2]) {
     const b64 = m[3]
     if (Math.floor((b64.length * 3) / 4) > MAX_EMBEDDED_IMAGE_BYTES) {
-      return { kind: 'text', text: alt ? `[${alt}]` : '[image]' }
+      return { kind: 'text', text: alt ? `[${alt}]` : imagePlaceholder }
     }
     return { kind: 'image', mime: m[1] || 'image/png', dataB64: b64, alt }
   }
@@ -447,7 +452,7 @@ const dataUriToImageInline = (src: string, alt?: string): Inline => {
 }
 
 /** Turn a single (possibly inline) node into zero or more Inline items. */
-const nodeToInlines = (node: LexicalNode, depth = 0): Inline[] => {
+const nodeToInlines = (node: LexicalNode, context: DocWalkContext, depth = 0): Inline[] => {
   if ($isInlineMathNode(node)) {
     return [{ kind: 'text', text: node.getTextContent(), equation: node.getEquation() }]
   }
@@ -459,16 +464,19 @@ const nodeToInlines = (node: LexicalNode, depth = 0): Inline[] => {
     return [{ kind: 'lineBreak' }]
   }
   if ($isLinkNode(node)) {
-    return [{ kind: 'link', url: node.getURL(), children: collectInlines(node, depth) }]
+    return [{ kind: 'link', url: node.getURL(), children: collectInlines(node, context, depth) }]
+  }
+  if ($isFileNode(node)) {
+    return [{ kind: 'text', text: context.attachmentCopy.namedFile(node.getId()) }]
   }
   if ($isInlineFileNode(node)) {
     const src = (node as unknown as { __src: string }).__src
     const mime = (node as unknown as { __mimeType: string }).__mimeType
     const name = (node as unknown as { __fileName?: string }).__fileName
     if (mime.startsWith('image/')) {
-      return [dataUriToImageInline(src, name)]
+      return [dataUriToImageInline(src, name, context.attachmentCopy.image)]
     }
-    return [{ kind: 'text', text: name ? `[${name}]` : '[file]' }]
+    return [{ kind: 'text', text: name ? `[${name}]` : context.attachmentCopy.file }]
   }
   if ($isRemoteImageNode(node)) {
     const src = (node as unknown as { __src: string }).__src
@@ -477,26 +485,26 @@ const nodeToInlines = (node: LexicalNode, depth = 0): Inline[] => {
   }
   if ($isElementNode(node)) {
     // Mark / Hashtag / Overflow and other inline containers: flatten their children.
-    return collectInlines(node, depth)
+    return collectInlines(node, context, depth)
   }
   const text = node.getTextContent()
   return text.length > 0 ? [{ kind: 'text', text }] : []
 }
 
-const collectInlines = (element: ElementNode, depth = 0): Inline[] => {
+const collectInlines = (element: ElementNode, context: DocWalkContext, depth = 0): Inline[] => {
   if (depth >= MAX_WALK_DEPTH) {
     return []
   }
   const inlines: Inline[] = []
   for (const child of element.getChildren()) {
-    inlines.push(...nodeToInlines(child, depth + 1))
+    inlines.push(...nodeToInlines(child, context, depth + 1))
   }
   return inlines
 }
 
 /* ----------------------------------------------------------------- list walk */
 
-const listNodeToModel = (listNode: ListNode, now: number, depth = 0): ListModel => {
+const listNodeToModel = (listNode: ListNode, context: DocWalkContext, depth = 0): ListModel => {
   const listType = listNode.getListType()
   const model: ListModel = {
     ordered: listType === 'number',
@@ -523,9 +531,9 @@ const listNodeToModel = (listNode: ListNode, now: number, depth = 0): ListModel 
     let sublist: ListModel | undefined
     for (const grandChild of grandChildren) {
       if ($isListNode(grandChild)) {
-        sublist = listNodeToModel(grandChild, now, depth + 1)
+        sublist = listNodeToModel(grandChild, context, depth + 1)
       } else {
-        inlines.push(...nodeToInlines(grandChild, depth))
+        inlines.push(...nodeToInlines(grandChild, context, depth))
       }
     }
     if (isNestingWrapper) {
@@ -547,12 +555,18 @@ const listNodeToModel = (listNode: ListNode, now: number, depth = 0): ListModel 
     const checked = item.getChecked()
     const dueAt = $isChecklistItemNode(item) ? $getChecklistDueAt(item) : undefined
     if (dueAt) {
-      const dueText = checklistDueExportText(dueAt, Boolean(checked), now)
-      if (dueText) {
-        const recurrenceText = checklistRecurrenceSummary($getChecklistRecurrence(item), true)
+      const labels = checklistExportLabels(
+        dueAt,
+        Boolean(checked),
+        $getChecklistRecurrence(item),
+        context.now,
+        undefined,
+        context.locale,
+      )
+      if (labels.length) {
         inlines.push({
           kind: 'text',
-          text: ` - ${dueText}${recurrenceText ? ` · ${recurrenceText}` : ''}`,
+          text: ` - ${labels.join(' · ')}`,
           italic: true,
         })
       }
@@ -580,7 +594,7 @@ const headingLevel = (tag: string): 1 | 2 | 3 | 4 | 5 | 6 => {
 }
 
 /** Turn a top-level (block) node into zero or more DocBlocks. Never drops content. */
-const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => {
+const nodeToBlocks = (node: LexicalNode, context: DocWalkContext, depth = 0): DocBlock[] => {
   if ($isHeadingNode(node)) {
     return [
       {
@@ -588,15 +602,15 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
         level: headingLevel(node.getTag()),
         ...readBlockDirection(node),
         style: deriveBlockStyle(node.getStyle()),
-        inlines: collectInlines(node, depth),
+        inlines: collectInlines(node, context, depth),
       },
     ]
   }
   if ($isQuoteNode(node)) {
-    return [{ kind: 'quote', ...readBlockDirection(node), inlines: collectInlines(node, depth) }]
+    return [{ kind: 'quote', ...readBlockDirection(node), inlines: collectInlines(node, context, depth) }]
   }
   if ($isListNode(node)) {
-    return [{ kind: 'list', list: listNodeToModel(node, now, depth) }]
+    return [{ kind: 'list', list: listNodeToModel(node, context, depth) }]
   }
   if ($isCodeNode(node)) {
     return [
@@ -618,7 +632,7 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
         if (!$isTableCellNode(cellNode)) {
           continue
         }
-        row.push(buildBlocksFromChildren((cellNode as ElementNode).getChildren(), now, depth + 1))
+        row.push(buildBlocksFromChildren((cellNode as ElementNode).getChildren(), context, depth + 1))
       }
       rows.push(row)
     }
@@ -631,12 +645,15 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
     const sectionLayout = node.getSectionLayout()
     return [{ kind: 'pageBreak', breakKind: node.getKind(), ...(sectionLayout ? { sectionLayout } : {}) }]
   }
+  if ($isFileNode(node)) {
+    return [{ kind: 'paragraph', inlines: [{ kind: 'text', text: context.attachmentCopy.namedFile(node.getId()) }] }]
+  }
   if ($isInlineFileNode(node)) {
     const src = (node as unknown as { __src: string }).__src
     const mime = (node as unknown as { __mimeType: string }).__mimeType
     const name = (node as unknown as { __fileName?: string }).__fileName
     if (mime.startsWith('image/')) {
-      const img = dataUriToImageInline(src, name)
+      const img = dataUriToImageInline(src, name, context.attachmentCopy.image)
       // Oversized data-URI images are dropped by the choke point above, which returns
       // a text inline instead — emit that as a paragraph rather than an image block.
       if (img.kind === 'image') {
@@ -644,7 +661,7 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
       }
       return [{ kind: 'paragraph', inlines: [img] }]
     }
-    return [{ kind: 'paragraph', inlines: [{ kind: 'text', text: name ? `[${name}]` : '[file]' }] }]
+    return [{ kind: 'paragraph', inlines: [{ kind: 'text', text: name ? `[${name}]` : context.attachmentCopy.file }] }]
   }
   if ($isRemoteImageNode(node)) {
     const src = (node as unknown as { __src: string }).__src
@@ -663,7 +680,7 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
         style: deriveBlockStyle(node.getStyle()),
         ...readBlockDirection(node),
         indent: node.getIndent() || undefined,
-        inlines: collectInlines(node, depth),
+        inlines: collectInlines(node, context, depth),
       },
     ]
   }
@@ -681,7 +698,7 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
   // Unknown CONTAINER node (callout / collapsible / etc.): recurse children so
   // their structured content survives.
   if ($isElementNode(node) && node.getChildrenSize() > 0) {
-    const nested = buildBlocksFromChildren(node.getChildren(), now, depth + 1)
+    const nested = buildBlocksFromChildren(node.getChildren(), context, depth + 1)
     if (nested.length > 0) {
       return nested
     }
@@ -751,13 +768,13 @@ const $tableLayoutForExport = (table: TableNode): DocTableLayout => {
   }
 }
 
-const buildBlocksFromChildren = (children: LexicalNode[], now: number, depth = 0): DocBlock[] => {
+const buildBlocksFromChildren = (children: LexicalNode[], context: DocWalkContext, depth = 0): DocBlock[] => {
   if (depth >= MAX_WALK_DEPTH) {
     return []
   }
   const blocks: DocBlock[] = []
   for (const child of children) {
-    blocks.push(...nodeToBlocks(child, now, depth))
+    blocks.push(...nodeToBlocks(child, context, depth))
   }
   return blocks
 }
@@ -850,7 +867,12 @@ export const superStringToDocModel = async (superString: string, config: DocMode
     return []
   }
   const editor = createExportEditor()
-  const exportNow = config.now ?? Date.now()
+  const locale = config.locale ?? i18n.resolvedLanguage ?? i18n.language
+  const context = {
+    now: config.now ?? Date.now(),
+    attachmentCopy: config.attachmentCopy ?? getAttachmentExportCopy(locale),
+    locale,
+  }
   // Prune pathological nesting BEFORE loading: setEditorState's commit walks the
   // whole tree's text content (Lexical-internal, unbounded), so a deep note would
   // overflow the stack here — before our depth-bounded walk runs. See
@@ -861,9 +883,9 @@ export const superStringToDocModel = async (superString: string, config: DocMode
   await rewriteFileNodes(editor, config)
   if (config.renderDiagrams) {
     const { prepareDiagramExports } = await import('../PDFExport/diagramExport')
-    await prepareDiagramExports(editor)
+    await prepareDiagramExports(editor, undefined, undefined, undefined, locale)
   }
-  return editor.getEditorState().read(() => buildBlocksFromChildren($getRoot().getChildren(), exportNow))
+  return editor.getEditorState().read(() => buildBlocksFromChildren($getRoot().getChildren(), context))
 }
 
 /**

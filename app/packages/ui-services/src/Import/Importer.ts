@@ -31,7 +31,15 @@ import { ZohoNotebookConverter } from './ZohoNotebookConverter/ZohoNotebookConve
 import { SuperConverter } from './SuperConverter/SuperConverter'
 import { CSVMarkdownConverter } from './CSVConverter/CSVMarkdownConverter'
 import { CSVSpreadsheetConverter } from './CSVConverter/CSVSpreadsheetConverter'
-import { CleanupItemsFn, Converter, InsertNoteFn, InsertTagFn, LinkItemsFn, UploadFileFn } from './Converter'
+import {
+  CleanupItemsFn,
+  Converter,
+  ImportGeneratedCopy,
+  InsertNoteFn,
+  InsertTagFn,
+  LinkItemsFn,
+  UploadFileFn,
+} from './Converter'
 import { ConversionResult } from './ConversionResult'
 import { FilesClientInterface, SuperConverterHTMLOptions, SuperConverterServiceInterface } from '@standardnotes/files'
 import { ContentType } from '@standardnotes/domain-core'
@@ -319,7 +327,7 @@ export class Importer {
   }
 
   /** Run the same converters with detached placeholders and no file writes. */
-  async previewFromFile(file: File, type: string): Promise<ConversionPreview> {
+  async previewFromFile(file: File, type: string, generatedCopy?: ImportGeneratedCopy): Promise<ConversionPreview> {
     const links: ConversionPreview['links'] = []
     const result = await this.convertFromFile(file, type, {
       insertNote: async (options) => this.buildNote(options),
@@ -339,6 +347,7 @@ export class Importer {
         links.push({ item, target })
       },
       cleanupItems: async () => {},
+      generatedCopy,
     })
     const successful = new Set(result.successful.map(({ uuid }) => uuid))
     return {
@@ -352,6 +361,7 @@ export class Importer {
     type: string,
     onCreated?: (item: DecryptedItemInterface) => void,
     canWrite = () => true,
+    generatedCopy?: ImportGeneratedCopy,
   ): Promise<ConversionResult> {
     const assertCanWrite = () => {
       if (!canWrite()) {
@@ -397,15 +407,16 @@ export class Importer {
           await this.cleanupItems(items)
         }
       },
+      generatedCopy,
     })
   }
 
   private async convertFromFile(
     file: File,
     type: string,
-    writes: Pick<
+    dependencies: Pick<
       Parameters<Converter['convert']>[1],
-      'insertNote' | 'insertTag' | 'uploadFile' | 'linkItems' | 'cleanupItems'
+      'insertNote' | 'insertTag' | 'uploadFile' | 'linkItems' | 'cleanupItems' | 'generatedCopy'
     >,
   ): Promise<ConversionResult> {
     const canUseSuper = this.canUseSuper()
@@ -438,7 +449,7 @@ export class Importer {
         convertHTMLToSuper: this.convertHTMLToSuper,
         convertMarkdownToSuper: this.convertMarkdownToSuper,
         readFileAsText,
-        ...writes,
+        ...dependencies,
       })
 
       successful.push(...result.successful)

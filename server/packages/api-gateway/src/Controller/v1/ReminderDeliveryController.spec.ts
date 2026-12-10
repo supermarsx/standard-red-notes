@@ -149,12 +149,17 @@ describe('ReminderDeliveryController', () => {
         updatedAt: 1,
       })
       await makeController().publish(
-        { body: { id: 'r1', message: 'Call Bob', dueAtUtc: '2026-06-25T12:00:00.000Z' } } as Request,
+        { body: { id: 'r1', message: 'Call Bob', dueAtUtc: '2026-06-25T12:00:00.000Z', locale: 'pt-PT' } } as Request,
         responseWith(allowed),
       )
       expect(service.publish).toHaveBeenCalledWith(
         'user-1',
-        expect.objectContaining({ id: 'r1', message: 'Call Bob', dueAtUtc: '2026-06-25T12:00:00.000Z' }),
+        expect.objectContaining({
+          id: 'r1',
+          message: 'Call Bob',
+          dueAtUtc: '2026-06-25T12:00:00.000Z',
+          locale: 'pt-PT',
+        }),
       )
       expect(statusMock).toHaveBeenCalledWith(201)
     })

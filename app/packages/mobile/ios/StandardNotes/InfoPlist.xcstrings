@@ -1,0 +1,132 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "comment": "Explains why iOS requests camera access.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"يمكنك استخدام الكاميرا اختياريًا لرفع الصور ومقاطع الفيديو ومسح رموز QR باستخدام إضافة Authenticator."}},
+        "de": {"stringUnit":{"state":"translated","value":"Die Kamera kann optional zum Hochladen von Fotos und Videos sowie zum Scannen von QR-Codes mit der Authenticator-Erweiterung verwendet werden."}},
+        "en": {"stringUnit":{"state":"translated","value":"Camera is optionally used to upload images and videos and scan QR codes using the Authenticator extension."}},
+        "es": {"stringUnit":{"state":"translated","value":"Puedes usar la cámara para subir imágenes y vídeos y escanear códigos QR con la extensión Authenticator."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vous pouvez utiliser l’appareil photo pour téléverser des photos et des vidéos et scanner des codes QR avec l’extension Authenticator."}},
+        "it": {"stringUnit":{"state":"translated","value":"Puoi usare la fotocamera per caricare immagini e video e scansionare codici QR con l’estensione Authenticator."}},
+        "ja": {"stringUnit":{"state":"translated","value":"カメラは、画像や動画をアップロードしたり、Authenticator拡張機能でQRコードを読み取ったりする場合に利用できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"카메라를 사용해 이미지와 동영상을 업로드하거나 Authenticator 확장 프로그램에서 QR 코드를 스캔할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je kunt de camera gebruiken om afbeeldingen en video’s te uploaden of QR-codes te scannen met de Authenticator-extensie."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Możesz użyć aparatu do przesyłania zdjęć i filmów oraz skanowania kodów QR w rozszerzeniu Authenticator."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você pode usar a câmera para enviar imagens e vídeos e ler códigos QR com a extensão Authenticator."}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Pode usar a câmara para carregar imagens e vídeos e ler códigos QR com a extensão Authenticator."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Камеру можно использовать для загрузки изображений и видео и для сканирования QR-кодов в расширении Authenticator."}},
+        "tr": {"stringUnit":{"state":"translated","value":"Görsel ve video yüklemek veya Authenticator uzantısıyla QR kod taramak için kamerayı kullanabilirsiniz."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Камеру можна використовувати для завантаження зображень і відео та сканування QR-кодів у розширенні Authenticator."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"您可以使用摄像头上传图片和视频，或通过 Authenticator 扩展程序扫描二维码。"}}
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "comment": "Explains why iOS requests Face ID access.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"يلزم استخدام Face ID لفتح قفل ملاحظاتك."}},
+        "de": {"stringUnit":{"state":"translated","value":"Face ID wird benötigt, um deine Notizen zu entsperren."}},
+        "en": {"stringUnit":{"state":"translated","value":"Face ID is required to unlock your notes."}},
+        "es": {"stringUnit":{"state":"translated","value":"Se necesita Face ID para desbloquear tus notas."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Face ID est requis pour déverrouiller vos notes."}},
+        "it": {"stringUnit":{"state":"translated","value":"Face ID è necessario per sbloccare le tue note."}},
+        "ja": {"stringUnit":{"state":"translated","value":"ノートのロックを解除するにはFace IDが必要です。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"노트의 잠금을 해제하려면 Face ID가 필요합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Face ID is nodig om je notities te ontgrendelen."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Funkcja Face ID jest potrzebna do odblokowania notatek."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O Face ID é necessário para desbloquear suas notas."}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"O Face ID é necessário para desbloquear as suas notas."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Face ID требуется для разблокировки заметок."}},
+        "tr": {"stringUnit":{"state":"translated","value":"Notlarınızın kilidini açmak için Face ID gereklidir."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Face ID потрібен для розблокування нотаток."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"解锁笔记需要使用 Face ID。"}}
+      }
+    },
+    "NSLocationAlwaysUsageDescription": {
+      "comment": "Location is unused. This property is required by a build dependency.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"لا يستخدم التطبيق الموقع. يلزم هذا الإعداد لأن واجهة برمجة تطبيقات الموقع مضمنة في تبعيات البناء."}},
+        "de": {"stringUnit":{"state":"translated","value":"Die App nutzt den Standort nicht. Diese Einstellung ist erforderlich, weil die Standort-API in den Build-Abhängigkeiten enthalten ist."}},
+        "en": {"stringUnit":{"state":"translated","value":"Not used by application; required in configuration because API exists in build dependencies."}},
+        "es": {"stringUnit":{"state":"translated","value":"La aplicación no usa la ubicación. Esta configuración es necesaria porque la API de ubicación está incluida en las dependencias de compilación."}},
+        "fr": {"stringUnit":{"state":"translated","value":"L’application n’utilise pas votre position. Cette configuration est requise, car l’API de localisation est présente dans les dépendances de compilation."}},
+        "it": {"stringUnit":{"state":"translated","value":"L’app non usa la posizione. Questa impostazione è necessaria perché l’API di localizzazione è inclusa nelle dipendenze di compilazione."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このアプリは位置情報を使用しません。ビルド時の依存関係に位置情報APIが含まれているため、この設定が必要です。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"앱은 위치 정보를 사용하지 않습니다. 빌드 종속성에 위치 API가 포함되어 있어 이 설정이 필요합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De app gebruikt geen locatiegegevens. Deze instelling is nodig omdat de locatie-API onderdeel is van de buildafhankelijkheden."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Aplikacja nie używa lokalizacji. To ustawienie jest wymagane, ponieważ interfejs API lokalizacji znajduje się w zależnościach kompilacji."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O aplicativo não usa a localização. Esta configuração é necessária porque a API de localização está incluída nas dependências de compilação."}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"A aplicação não utiliza a localização. Esta configuração é necessária porque a API de localização está incluída nas dependências de compilação."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Приложение не использует геолокацию. Эта настройка нужна, поскольку API геолокации входит в зависимости сборки."}},
+        "tr": {"stringUnit":{"state":"translated","value":"Uygulama konumunuzu kullanmaz. Konum API’si derleme bağımlılıklarına dâhil olduğu için bu ayar gereklidir."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Застосунок не використовує місцезнаходження. Це налаштування потрібне, оскільки API місцезнаходження входить до залежностей збирання."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此应用不使用位置信息。构建依赖项包含位置 API，因此需要此配置。"}}
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "comment": "Location is unused. This property is required by a build dependency.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"لا يستخدم التطبيق الموقع. يلزم هذا الإعداد لأن واجهة برمجة تطبيقات الموقع مضمنة في تبعيات البناء."}},
+        "de": {"stringUnit":{"state":"translated","value":"Die App nutzt den Standort nicht. Diese Einstellung ist erforderlich, weil die Standort-API in den Build-Abhängigkeiten enthalten ist."}},
+        "en": {"stringUnit":{"state":"translated","value":"Not used by application; required in configuration because API exists in build dependencies."}},
+        "es": {"stringUnit":{"state":"translated","value":"La aplicación no usa la ubicación. Esta configuración es necesaria porque la API de ubicación está incluida en las dependencias de compilación."}},
+        "fr": {"stringUnit":{"state":"translated","value":"L’application n’utilise pas votre position. Cette configuration est requise, car l’API de localisation est présente dans les dépendances de compilation."}},
+        "it": {"stringUnit":{"state":"translated","value":"L’app non usa la posizione. Questa impostazione è necessaria perché l’API di localizzazione è inclusa nelle dipendenze di compilazione."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このアプリは位置情報を使用しません。ビルド時の依存関係に位置情報APIが含まれているため、この設定が必要です。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"앱은 위치 정보를 사용하지 않습니다. 빌드 종속성에 위치 API가 포함되어 있어 이 설정이 필요합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De app gebruikt geen locatiegegevens. Deze instelling is nodig omdat de locatie-API onderdeel is van de buildafhankelijkheden."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Aplikacja nie używa lokalizacji. To ustawienie jest wymagane, ponieważ interfejs API lokalizacji znajduje się w zależnościach kompilacji."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O aplicativo não usa a localização. Esta configuração é necessária porque a API de localização está incluída nas dependências de compilação."}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"A aplicação não utiliza a localização. Esta configuração é necessária porque a API de localização está incluída nas dependências de compilação."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Приложение не использует геолокацию. Эта настройка нужна, поскольку API геолокации входит в зависимости сборки."}},
+        "tr": {"stringUnit":{"state":"translated","value":"Uygulama konumunuzu kullanmaz. Konum API’si derleme bağımlılıklarına dâhil olduğu için bu ayar gereklidir."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Застосунок не використовує місцезнаходження. Це налаштування потрібне, оскільки API місцезнаходження входить до залежностей збирання."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此应用不使用位置信息。构建依赖项包含位置 API，因此需要此配置。"}}
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "comment": "Explains why iOS requests microphone access.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"يمكنك استخدام الميكروفون اختياريًا لتسجيل مقاطع الفيديو."}},
+        "de": {"stringUnit":{"state":"translated","value":"Das Mikrofon kann optional zur Videoaufnahme verwendet werden."}},
+        "en": {"stringUnit":{"state":"translated","value":"Microphone is optionally used to capture videos."}},
+        "es": {"stringUnit":{"state":"translated","value":"Puedes usar el micrófono para grabar vídeos."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vous pouvez utiliser le micro pour enregistrer des vidéos."}},
+        "it": {"stringUnit":{"state":"translated","value":"Puoi usare il microfono per registrare video."}},
+        "ja": {"stringUnit":{"state":"translated","value":"動画を録画する場合にマイクを利用できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동영상을 녹화할 때 마이크를 사용할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je kunt de microfoon gebruiken om video’s op te nemen."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Możesz użyć mikrofonu podczas nagrywania filmów."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você pode usar o microfone para gravar vídeos."}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Pode usar o microfone para gravar vídeos."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Микрофон можно использовать при записи видео."}},
+        "tr": {"stringUnit":{"state":"translated","value":"Video kaydetmek için mikrofonu kullanabilirsiniz."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Мікрофон можна використовувати під час запису відео."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"您可以使用麦克风录制视频。"}}
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "comment": "Explains why iOS requests photo library access.",
+      "localizations": {
+        "ar": {"stringUnit":{"state":"translated","value":"يمكنك الوصول إلى مكتبة الصور اختياريًا لاختيار ملفات لرفعها أو اختيار صور رموز QR منها."}},
+        "de": {"stringUnit":{"state":"translated","value":"Die Fotomediathek kann optional zum Auswählen von Dateien zum Hochladen oder Bildern mit QR-Codes verwendet werden."}},
+        "en": {"stringUnit":{"state":"translated","value":"Photo library is optionally used to select files to upload or QR code images from your photo library."}},
+        "es": {"stringUnit":{"state":"translated","value":"Puedes acceder a la fototeca para elegir archivos que subir o imágenes de códigos QR."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vous pouvez accéder à la photothèque pour sélectionner des fichiers à téléverser ou des images contenant un code QR."}},
+        "it": {"stringUnit":{"state":"translated","value":"Puoi accedere alla libreria foto per scegliere file da caricare o immagini contenenti codici QR."}},
+        "ja": {"stringUnit":{"state":"translated","value":"アップロードするファイルやQRコードの画像を選ぶ場合に、写真ライブラリを利用できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"사진 보관함에서 업로드할 파일이나 QR 코드 이미지를 선택할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je kunt de fotobibliotheek gebruiken om bestanden voor upload of afbeeldingen van QR-codes te selecteren."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Możesz skorzystać z biblioteki zdjęć, aby wybrać pliki do przesłania lub obrazy kodów QR."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você pode acessar a fototeca para selecionar arquivos a enviar ou imagens de códigos QR."}},
+        "pt-PT": {"stringUnit":{"state":"translated","value":"Pode aceder à biblioteca de fotografias para selecionar ficheiros para carregamento ou imagens de códigos QR."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Из медиатеки можно выбрать файлы для загрузки или изображения QR-кодов."}},
+        "tr": {"stringUnit":{"state":"translated","value":"Yüklenecek dosyaları veya QR kod görsellerini seçmek için fotoğraf arşivini kullanabilirsiniz."}},
+        "uk": {"stringUnit":{"state":"translated","value":"З фототеки можна вибрати файли для завантаження або зображення QR-кодів."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"您可以从照片图库中选择要上传的文件或二维码图片。"}}
+      }
+    }
+  },
+  "version": "1.0"
+}

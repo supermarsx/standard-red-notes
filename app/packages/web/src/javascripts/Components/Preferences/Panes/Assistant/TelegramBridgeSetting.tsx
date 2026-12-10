@@ -6,7 +6,7 @@ import { telegramBridgeRequest } from '@/Assistant/telegramBridge'
 import { confirmDialog } from '@standardnotes/ui-services'
 
 export default function TelegramBridgeSetting({ application }: { application: WebApplication }) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const [status, setStatus] = useState<Record<string, unknown>>()
   const [pairing, setPairing] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -35,9 +35,9 @@ export default function TelegramBridgeSetting({ application }: { application: We
     if (
       action === 'ack' &&
       !(await confirmDialog({
-        title: t('assistantTelegramClearTitle'),
-        text: t('assistantTelegramClearHelp'),
-        confirmButtonText: t('assistantTelegramClear'),
+        title: () => i18n.t('settings:assistantTelegramClearTitle'),
+        text: () => i18n.t('settings:assistantTelegramClearHelp'),
+        confirmButtonText: () => i18n.t('settings:assistantTelegramClear'),
       }))
     ) {
       setBusy(false)

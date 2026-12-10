@@ -1,3 +1,4 @@
+import { confirmDialog } from '@standardnotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -70,18 +71,18 @@ const PasskeyLock = ({ application }: Props) => {
   }, [application, refresh, i18n])
 
   const onRemove = useCallback(async () => {
-    const confirmed = await application.alerts.confirm(
-      t('passkeyRemoveConfirm'),
-      t('passkeyRemoveTitle'),
-      t('passkeyRemove'),
-    )
+    const confirmed = await confirmDialog({
+      text: () => i18n.t('settings:passkeyRemoveConfirm'),
+      title: () => i18n.t('settings:passkeyRemoveTitle'),
+      confirmButtonText: () => i18n.t('settings:passkeyRemove'),
+    })
     if (!confirmed) {
       return
     }
     await removeAppLockPasskey(application)
     refresh()
     addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:passkeyRemoved') }))
-  }, [application, refresh, i18n, t])
+  }, [application, refresh, i18n])
 
   const registrationDisabledReason = unavailableReason ?? (!hasPasscodeFallback ? 'passkeyPasscodeRequired' : undefined)
 

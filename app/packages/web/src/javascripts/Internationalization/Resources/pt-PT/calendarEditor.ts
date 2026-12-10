@@ -13,7 +13,7 @@ const calendarEditor = {
   calendarEditorEventDate: 'Data do evento',
   calendarEditorAllDay: 'Todo o dia',
   calendarEditorEventTime: 'Hora do evento',
-  calendarEditorRepeatInterval: 'Intervalo de repetição',
+  calendarEditorRepeatInterval: 'Intervalo de repetição ({{unit}})',
   calendarEditorSetColor: 'Definir cor: {{color}}',
   calendarEditorRepeatsFrom: 'Repete-se desde {{date}}',
   calendarEditorPreview: 'Eventos do calendário: {{count, number}}',

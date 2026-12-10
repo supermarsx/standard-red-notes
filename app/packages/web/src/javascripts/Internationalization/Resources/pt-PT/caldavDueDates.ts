@@ -1,7 +1,8 @@
 export default {
   caldavDatesTitle: 'Mostrar as datas de vencimento das tarefas como eventos',
+  caldavDatesTaskDescription: 'Tarefa da nota «{{title}}» no Standard Red Notes.',
   caldavDatesIntro:
-    'As tarefas publicadas também aparecem como eventos no calendário <calendar>{{calendar}}</calendar>, mesmo em aplicações que não mostram tarefas. O calendário de tarefas continua disponível.',
+    'As tarefas publicadas também aparecem como eventos num calendário separado, mesmo em aplicações que não mostram tarefas. O calendário de tarefas continua disponível.',
   caldavDatesLoadError:
     'Não foi possível carregar as definições dos eventos. Estes valores predefinidos podem diferir dos do servidor. Tente novamente antes de os alterar.',
   caldavDatesEnabled: 'Mostrar os prazos como eventos',

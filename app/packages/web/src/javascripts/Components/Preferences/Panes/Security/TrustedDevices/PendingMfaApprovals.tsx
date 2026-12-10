@@ -1,7 +1,9 @@
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse, WebSocketsServiceEvent } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -167,17 +169,16 @@ const PendingMfaApprovals: FunctionComponent<Props> = ({ application }: Props) =
       try {
         const response = await application.legacyApi.resolvePendingMfaApproval(approval.challengeId, approve)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: i18n.t('settings:signInApprovalFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:signInApprovalFailed') }))
           void loadApprovals()
           return
         }
-        addToast({
-          type: approve ? ToastType.Success : ToastType.Regular,
-          message: i18n.t(approve ? 'settings:signInApprovalApproved' : 'settings:signInApprovalDenied'),
-        })
+        addLocalizedToast({ type: approve ? ToastType.Success : ToastType.Regular }, () => ({
+          message: appI18n.t(approve ? 'settings:signInApprovalApproved' : 'settings:signInApprovalDenied'),
+        }))
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: i18n.t('settings:signInApprovalFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:signInApprovalFailed') }))
         void loadApprovals()
       } finally {
         if (mountedRef.current) {
@@ -185,7 +186,7 @@ const PendingMfaApprovals: FunctionComponent<Props> = ({ application }: Props) =
         }
       }
     },
-    [application, i18n, loadApprovals],
+    [application, loadApprovals],
   )
 
   if (unavailable) {

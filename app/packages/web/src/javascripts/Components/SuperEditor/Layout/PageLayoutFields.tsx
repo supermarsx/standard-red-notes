@@ -1,4 +1,5 @@
 import { useEffect, useState, ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import {
   columnWidthsMm,
@@ -39,6 +40,11 @@ const COLUMN_PRESETS = [
   { id: 'columnsWideCenter', count: 3, weights: [1, 2, 1] },
 ] as const
 
+export function pageNumberFormatSample(format: NoteLayout['pageNumbering']['format'], t: TFunction): string {
+  const key = `layoutPageNumberSample_${format}` as const
+  return t(key, { defaultValue: layoutExtras[key], number: 1, total: 5 })
+}
+
 export function PageColumnFields({
   layout,
   onChange,
@@ -60,7 +66,11 @@ export function PageColumnFields({
   const printable = resolvePageDimensionsMm(layout).widthMm - margins.left - margins.right
   const widths = columnWidthsMm(printable, columns, columnSizing.gapMm, columnSizing.weights)
   const validWidths = widths.every((width) => width > 0)
-  const format = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 2 })
+  const widthFormatter = new Intl.NumberFormat(i18n.language, {
+    style: 'unit',
+    unit: 'millimeter',
+    maximumFractionDigits: 2,
+  })
   const weights = columnSizing.weights.length ? columnSizing.weights : Array.from({ length: columns }, () => 1)
   const updateSizing = (patch: Partial<NoteLayout['columnSizing']>) =>
     onChange({ columnSizing: { ...columnSizing, ...patch } })
@@ -153,7 +163,7 @@ export function PageColumnFields({
                 key={index}
                 label={
                   t('columnWidthWeight', { number: index + 1 }) +
-                  (validWidths ? ` (${format.format(widths[index])} mm)` : '')
+                  (validWidths ? ` (${widthFormatter.format(widths[index])})` : '')
                 }
                 value={weight}
                 min={MIN_COLUMN_WEIGHT}
@@ -301,7 +311,7 @@ export function LayoutNumberField({
       />
       {error && (
         <span role="alert" className="text-danger text-xs">
-          {t('layoutNumberRange', { defaultValue: `Enter a value from ${min} to ${max}.`, min, max })}
+          {t('layoutNumberRange', { defaultValue: layoutExtras.layoutNumberRange, min, max })}
         </span>
       )}
     </Field>
@@ -320,7 +330,7 @@ export function CustomPageSizeFields({
     <div className="flex flex-col gap-2" onMouseDown={(event) => event.stopPropagation()}>
       <p className="text-passive-1 text-xs">
         {t('layoutDimensionsHelp', {
-          defaultValue: `Dimensions in millimetres, before orientation is applied (${MIN_PAGE_DIMENSION_MM}–${MAX_PAGE_DIMENSION_MM} mm).`,
+          defaultValue: layoutExtras.layoutDimensionsHelp,
           min: MIN_PAGE_DIMENSION_MM,
           max: MAX_PAGE_DIMENSION_MM,
         })}
@@ -501,10 +511,7 @@ export function PageBandFields({
             label={t('layoutPageNumberFormat', { defaultValue: 'Number format' })}
             value={layout.pageNumbering.format}
             options={PAGE_NUMBER_FORMATS}
-            labelFor={(value) => {
-              const key = `layoutPageNumberSample_${value as NoteLayout['pageNumbering']['format']}` as const
-              return t(key, { defaultValue: layoutExtras[key] })
-            }}
+            labelFor={(format) => pageNumberFormatSample(format as NoteLayout['pageNumbering']['format'], t)}
             onChange={(format) =>
               onChange({
                 pageNumbering: { ...layout.pageNumbering, format: format as NoteLayout['pageNumbering']['format'] },

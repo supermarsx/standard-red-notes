@@ -1,3 +1,4 @@
+import { alertDialog } from '@standardnotes/ui-services'
 import {
   NativeFeatureIdentifier,
   FeatureStatus,
@@ -10,6 +11,7 @@ import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Switch from '@/Components/Switch/Switch'
+import Dropdown from '@/Components/Dropdown/Dropdown'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
@@ -17,16 +19,22 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import Spinner from '@/Components/Spinner/Spinner'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
 
 type Props = {
   application: WebApplication
 }
+
+const accountEmailLocaleSetting = { value: 'ACCOUNT_EMAIL_LOCALE' } as unknown as SettingName
+const emailLocaleOptions = SUPPORTED_LOCALES.map(({ code: value, nativeName: label }) => ({ value, label }))
 
 const Email: FunctionComponent<Props> = ({ application }: Props) => {
   const { t } = useTranslation('settings')
   const [signInEmailsMutedValue, setSignInEmailsMutedValue] = useState(MuteSignInEmailsOption.NotMuted)
   const [marketingEmailsMutedValue, setMarketingEmailsMutedValue] = useState(MuteMarketingEmailsOption.NotMuted)
   const [isLoading, setIsLoading] = useState(true)
+  const [emailLocale, setEmailLocale] = useState(DEFAULT_LOCALE)
+  const [isSavingEmailLocale, setIsSavingEmailLocale] = useState(false)
 
   const isMuteSignInEmailsFeatureAvailable =
     application.features.getFeatureStatus(
@@ -38,7 +46,7 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
       await application.settings.updateSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
+      alertDialog({ text: () => i18n.t('settings:accountSettingSaveFailed') }).catch(console.error)
       return false
     }
   }
@@ -48,7 +56,7 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
       await application.settings.updateSubscriptionSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
+      alertDialog({ text: () => i18n.t('settings:accountSettingSaveFailed') }).catch(console.error)
       return false
     }
   }
@@ -61,6 +69,11 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
 
     try {
       const userSettings = await application.settings.listSettings()
+      const savedLocale = userSettings.getRawSettingValue<string, string>(
+        accountEmailLocaleSetting.value,
+        DEFAULT_LOCALE,
+      )
+      setEmailLocale(SUPPORTED_LOCALE_CODES.includes(savedLocale) ? savedLocale : DEFAULT_LOCALE)
       setSignInEmailsMutedValue(
         userSettings.getSettingValue<MuteSignInEmailsOption>(
           SettingName.create(SettingName.NAMES.MuteSignInEmails).getValue(),
@@ -98,6 +111,14 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
     if (!updateResult) {
       setSignInEmailsMutedValue(previousValue)
     }
+  }
+
+  const updateEmailLocale = async (value: string) => {
+    setIsSavingEmailLocale(true)
+    if (await updateSetting(accountEmailLocaleSetting, value)) {
+      setEmailLocale(value)
+    }
+    setIsSavingEmailLocale(false)
   }
 
   const toggleMuteMarketingEmails = async () => {
@@ -140,6 +161,18 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
               )
             )}
           </div>
+          {!isLoading && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <Subtitle>{t('accountEmailLanguage')}</Subtitle>
+              <Dropdown
+                label={t('accountEmailLanguage')}
+                items={emailLocaleOptions}
+                value={emailLocale}
+                disabled={isSavingEmailLocale}
+                onChange={(value) => void updateEmailLocale(value)}
+              />
+            </div>
+          )}
           <HorizontalSeparator classes="my-4" />
           <div className="flex items-start justify-between gap-2 md:items-center">
             <div className="flex flex-col">

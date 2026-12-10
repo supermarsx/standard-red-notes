@@ -14,6 +14,8 @@
  */
 import { createElement, act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { AssistantCompletionError, assistantProviderFailure } from '@/Assistant/AssistantCompletionError'
+import { assistantHttpErrorDescription } from '@/Assistant/AssistantHttpError'
 
 // --- Mocks (hoisted) --------------------------------------------------------
 jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: () => '2 KB' }))
@@ -22,6 +24,9 @@ const addToastMock = jest.fn()
 jest.mock('@standardnotes/toast', () => ({
   addToast: (...args: unknown[]) => addToastMock(...args),
   ToastType: { Success: 'success', Error: 'error', Regular: 'regular' },
+}))
+jest.mock('@/Utils/addLocalizedToast', () => ({
+  addLocalizedToast: (options: object, copy: () => { message: string }) => addToastMock({ ...options, ...copy() }),
 }))
 
 const availabilityMock = jest.fn(() => ({ available: true }) as { available: boolean; reason?: string })
@@ -156,6 +161,18 @@ const renderModal = (app = makeApp()) => {
   })
 }
 
+const renderNoteModal = (app = makeApp()) => {
+  const note = { title: 'Draft title', text: 'Draft body' } as never
+  act(() => {
+    root.render(
+      withProviders(
+        app,
+        createElement(SuggestTagsModal, { application: app, note, isOpen: true, close: () => undefined }),
+      ),
+    )
+  })
+}
+
 // Exact (trimmed) text match so "Add" (the custom-topic button) is not shadowed by
 // the "Add N topics" primary action.
 const findButton = (label: string): HTMLButtonElement | undefined =>
@@ -168,6 +185,46 @@ const setInputValue = (input: HTMLInputElement, value: string) => {
   setter?.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
+
+it.each([
+  ['note', renderNoteModal, suggestTagsForNoteMock],
+  ['file', renderModal, suggestTagsForFileMock],
+] as const)('relabels an existing %s topic failure with its provider detail', async (_target, render, suggest) => {
+  extractFileTextForTagsMock.mockResolvedValue({ text: '', onlyMetadataAvailable: true })
+  const providerDetail = 'upstream quota marker'
+  const describe = await assistantHttpErrorDescription(
+    { status: 429, headers: { get: () => 'text/plain' }, text: async () => providerDetail } as unknown as Response,
+    'direct',
+  )
+  suggest.mockRejectedValueOnce(new AssistantCompletionError(assistantProviderFailure(describe)))
+  try {
+    render()
+    await act(async () => findButton('Suggest topics')!.click())
+    const alert = document.body.querySelector('[role=alert]')
+    expect(alert?.textContent).toContain('Assistant endpoint returned HTTP 429.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert?.textContent).toContain('O ponto de acesso do assistente devolveu HTTP 429.')
+    expect(alert?.textContent).toContain(providerDetail)
+    expect(suggest).toHaveBeenCalledTimes(1)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('shows a translated fallback when the file cannot be read', async () => {
+  extractFileTextForTagsMock.mockRejectedValueOnce(new Error('Internal file error'))
+  renderModal()
+  try {
+    await act(async () => findButton('Suggest topics')!.click())
+    const alert = document.body.querySelector('[role=alert]')
+    expect(alert?.textContent).toBe('Could not suggest topics.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert?.textContent).toBe('Não foi possível sugerir tópicos.')
+    expect(suggestTagsForFileMock).not.toHaveBeenCalled()
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 describe('SuggestTagsForFileModal', () => {
   it('renders the file-tailored exposure warning and the Suggest topics button', () => {
@@ -328,16 +385,8 @@ describe('FileViewWithoutProtection trigger', () => {
 describe('SuggestTagsModal', () => {
   it('updates note-specific copy and pluralizes the confirmation without sending another request', async () => {
     const app = makeApp([{ title: 'Work' }])
-    const note = { title: 'Draft title', text: 'Draft body' } as never
     suggestTagsForNoteMock.mockResolvedValue(['Work', 'invoices'])
-    act(() => {
-      root.render(
-        withProviders(
-          app,
-          createElement(SuggestTagsModal, { application: app, note, isOpen: true, close: () => undefined }),
-        ),
-      )
-    })
+    renderNoteModal(app)
     await act(async () => findButton('Suggest topics')!.click())
 
     try {

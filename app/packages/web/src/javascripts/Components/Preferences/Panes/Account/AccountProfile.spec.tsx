@@ -27,7 +27,7 @@ function fixture() {
   const profiles: Record<string, TestProfile> = {}
   const app = {
     accountMenuController: { server: 'Notes' },
-    syncStatusController: { errorMessage: undefined },
+    syncStatusController: { errorMessage: undefined as string | undefined },
     sessions: { getUser: () => account.get() },
     getPreference: (_key: string, fallback?: TestProfile) => profiles[account.get().uuid] ?? fallback,
     addEventObserver: (listener: () => Promise<void>) => {
@@ -127,6 +127,27 @@ it('preserves the edit and translates a failed save without reporting false succ
     'Não foi possível guardar o perfil. Tenta novamente.',
   )
   expect(field('input').value).toBe('An unsaved name')
+})
+
+it('retranslates an account sync warning and preserves the exact diagnostic in Details', async () => {
+  const { app } = fixture()
+  app.syncStatusController.errorMessage = 'Transport error $&'
+  await act(async () => root.render(<User />))
+
+  const notice = container.querySelector('.sk-notification')!
+  const message = notice.querySelector('div.sk-notification-text')!
+  const details = notice.querySelector('details')!
+  expect(message.textContent).toBe('We couldn’t sync your account. Try again shortly.')
+  expect(details.open).toBe(false)
+  expect(details.querySelector('pre')?.textContent).toBe('Transport error $&')
+  details.open = true
+
+  await act(() => changeLanguage('ja'))
+  expect(notice.querySelector('.sk-notification-title')?.textContent).toBe('同期できません')
+  expect(message.textContent).toBe('アカウントを同期できませんでした。しばらくしてからもう一度お試しください。')
+  expect(details.querySelector('summary')?.textContent).toBe('詳細')
+  expect(details.querySelector('pre')?.textContent).toBe('Transport error $&')
+  expect(details.open).toBe(true)
 })
 
 it('does not surface an old save result or draft after switching accounts', async () => {

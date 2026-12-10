@@ -1,6 +1,6 @@
 import { useAssistantCopy } from './useAssistantCopy'
 import { useId, useRef } from 'react'
-import type { AssistantAttachment } from '@/Assistant/attachments'
+import { MAX_ASSISTANT_ATTACHMENTS, type AssistantAttachment } from '@/Assistant/attachments'
 import { AttachmentPreview } from './ComposerAttachments'
 import Button from '@/Components/Button/Button'
 
@@ -132,9 +132,11 @@ export default function AssistantComposer({
             small
             className="px-2! py-1! text-[11px]!"
             label={copy('assistantAttach')}
-            title={imagesAllowed ? copy('assistantAttachFilesImages') : copy('assistantAttachTextFiles')}
+            title={copy(imagesAllowed ? 'assistantAttachFilesImages' : 'assistantAttachTextFiles', {
+              max: MAX_ASSISTANT_ATTACHMENTS,
+            })}
             onClick={() => picker.current?.click()}
-            disabled={attachmentsBusy || attachments.length >= 3}
+            disabled={attachmentsBusy || attachments.length >= MAX_ASSISTANT_ATTACHMENTS}
           />
         )}
         {running ? (

@@ -1,9 +1,20 @@
 import i18n from '@/Internationalization/i18n'
 import assistantProviderIssues from '@/Internationalization/Resources/en/assistantProviderIssues'
+import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
 
 // The provider layer returns diagnostic strings. Match its first-party copy
 // while keeping any provider-supplied diagnostic intact.
-export function describeAutoOrganizeFailure(message: string): string {
+export function describeAutoOrganizeFailure(error: unknown): string | undefined {
+  if (error instanceof AssistantCompletionError) {
+    const description = error.describe()
+    if (description) {
+      return description
+    }
+  }
+  if (!(error instanceof Error)) {
+    return undefined
+  }
+  const { message } = error
   const configurationIssue = Object.entries(assistantProviderIssues).find(([, english]) => english === message)?.[0]
   if (configurationIssue) {
     return i18n.t(`settings:${configurationIssue}`)
@@ -56,5 +67,5 @@ export function describeAutoOrganizeFailure(message: string): string {
     return i18n.t('notes:autoOrganizeInterrupted')
   }
 
-  return message
+  return undefined
 }

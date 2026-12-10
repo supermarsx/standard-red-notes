@@ -21,6 +21,8 @@ const localBackup = {
   localBackupRestoreFailed:
     'Não foi possível decifrar ou guardar o ficheiro. Verifique a cópia e tente guardar novamente.',
   localBackupExpectedMetadata: 'Selecione primeiro o ficheiro de metadados desta cópia.',
+  localBackupMetadataFailed:
+    'Não foi possível ler os metadados da cópia de segurança. Verifique se selecionou o ficheiro de metadados e tente novamente.',
   localBackupSelectMetadataHelp:
     'Para decifrar uma cópia, largue aqui o respetivo ficheiro <metadata/> ou selecione-o abaixo.',
   localBackupSelectMetadata: 'Selecionar ficheiro de metadados',

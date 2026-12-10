@@ -34,7 +34,7 @@ it('loads the browser-selected locale for a public reader with no account or sav
       root.render(<SharedView shareId="public-test" />)
     })
 
-    expect(container.textContent).toContain('هذا الرابط يفتقر إلى مفتاحه')
+    expect(container.textContent).toContain('مفتاح فك التشفير مفقود من الرابط')
     expect(document.documentElement.lang).toBe('ar')
     expect(document.documentElement.dir).toBe('rtl')
     expect(container.querySelector('code[dir="ltr"]')?.textContent).toBe('missing-key')

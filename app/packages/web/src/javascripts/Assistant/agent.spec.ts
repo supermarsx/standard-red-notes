@@ -1,6 +1,9 @@
 import { run, AgentControl } from './agent'
+import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { AssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
 import { ChatMessage, Provider, ProviderEvent, ToolDefinition, ToolSession } from './types'
+import { webSearch } from './webTools'
 
 /**
  * A provider whose output is scripted per step. Each script entry receives the
@@ -400,6 +403,41 @@ describe('run() steering', () => {
     expect(result.finalText).not.toContain('not-user-facing')
   })
 
+  it('localizes a web tool failure in the activity stream and preserves the model result', async () => {
+    initializeI18n()
+    await changeLanguage('fr')
+    try {
+      const provider = new ScriptedProvider([
+        () => [
+          { kind: 'tool-call', id: 'search', name: 'web.search', args: {} },
+          { kind: 'finish', stopReason: 'tool_use' },
+        ],
+        () => [{ kind: 'finish', stopReason: 'end_turn' }],
+      ])
+      const onToolResult = jest.fn()
+      const session: ToolSession = {
+        tools: () => [],
+        call: () => webSearch({} as WebApplication, ''),
+      }
+
+      await run([], { provider, session, systemPrompt: 'sys', onToolResult })
+
+      expect(onToolResult).toHaveBeenCalledWith('search', expect.any(String), 'failed', expect.any(Function))
+      const describeFailure = onToolResult.mock.calls[0][3]
+      expect(describeFailure()).toBe('La chaîne « query » doit être renseignée.')
+      await changeLanguage('en-US')
+      expect(describeFailure()).toBe('A non-empty "query" string is required.')
+      expect(provider.seenMessages[1]).toContainEqual({
+        role: 'tool',
+        content: JSON.stringify({ error: 'A non-empty "query" string is required.' }),
+        toolCallId: 'search',
+        name: 'web.search',
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('reports operational failure results truthfully without treating them as permission refusals', async () => {
     const provider = new ScriptedProvider([
       () => [
@@ -670,6 +708,7 @@ describe('run() terminal provider state', () => {
 
     expect(result).toEqual({
       finalText: 'The assistant provider ended before reporting a completion reason.',
+      errorKey: 'assistantRunNoCompletionReason',
       steps: 1,
       stopReason: 'error',
     })

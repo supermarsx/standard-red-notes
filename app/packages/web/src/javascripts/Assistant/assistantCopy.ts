@@ -4,13 +4,15 @@ import englishRunNotices from '@/Internationalization/Resources/en/assistantRunN
 import i18n from '@/Internationalization/i18n'
 
 const english = { ...englishExtras, ...englishReview, ...englishRunNotices }
+const englishNumber = new Intl.NumberFormat('en-US')
 
 export type AssistantCopy = (key: keyof typeof english, values?: Record<string, string | number>) => string
 
 export const englishAssistantCopy: AssistantCopy = (key, values) => {
-  return values
-    ? english[key].replace(/\{\{(\w+)\}\}/g, (placeholder, name: string) => String(values[name] ?? placeholder))
-    : english[key]
+  return english[key].replace(/\{\{(\w+)(, number)?\}\}/g, (placeholder, name: string, formatter?: string) => {
+    const value = values?.[name]
+    return formatter && typeof value === 'number' ? englishNumber.format(value) : String(value ?? placeholder)
+  })
 }
 
 /** Resolve copy at the time an asynchronous action shows feedback. */

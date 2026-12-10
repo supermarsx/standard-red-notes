@@ -2,11 +2,11 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { clearSharedServerAccessKey, readSharedServerAccessKey } from '@standardnotes/snjs'
-import { addToast } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ServerAccessKey from './ServerAccessKey'
 
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Success: 'success' } }))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -34,7 +34,7 @@ it('relabels the controls without saving or clearing the draft, then saves and c
     expect(input.getAttribute('aria-label')).toBe('Chave para este dispositivo')
     expect(host.querySelector('strong')?.textContent).toBe('chave de acesso ao servidor')
     expect(readSharedServerAccessKey()).toBeUndefined()
-    expect(addToast).not.toHaveBeenCalled()
+    expect(toastStore.get()).toEqual([])
 
     const buttons = () => Array.from(host.querySelectorAll('button'))
     await act(async () =>
@@ -43,8 +43,8 @@ it('relabels the controls without saving or clearing the draft, then saves and c
         ?.click(),
     )
     expect(readSharedServerAccessKey()).toBe('example-device-key')
-    expect(addToast).toHaveBeenLastCalledWith({
-      type: 'success',
+    expect(toastStore.get().at(-1)).toMatchObject({
+      type: ToastType.Success,
       message: 'A chave de acesso ao servidor foi guardada neste dispositivo. Será incluída nos novos pedidos.',
     })
 
@@ -52,13 +52,14 @@ it('relabels the controls without saving or clearing the draft, then saves and c
     await act(async () => buttons()[1].click())
     expect(input.value).toBe('')
     expect(readSharedServerAccessKey()).toBeUndefined()
-    expect(addToast).toHaveBeenLastCalledWith({
-      type: 'success',
+    expect(toastStore.get().at(-1)).toMatchObject({
+      type: ToastType.Success,
       message: 'A chave de acesso ao servidor foi removida deste dispositivo.',
     })
   } finally {
     await act(async () => root.unmount())
     host.remove()
+    toastStore.set([])
     clearSharedServerAccessKey()
     await changeLanguage('en-US')
   }

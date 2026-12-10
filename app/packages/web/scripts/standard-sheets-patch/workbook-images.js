@@ -62,9 +62,11 @@
   function readSnapshot(editor, commit) {
     const result = snapshot(editor)
     if (result instanceof Promise) {
-      result
-        .then(commit)
-        .catch(() => window.alert('The spreadsheet image could not be saved. Please try inserting it again.'))
+      result.then(commit).catch(() => {
+        window.alert(
+          window.srnSheetsImageSaveError || 'The spreadsheet image could not be saved. Please try inserting it again.',
+        )
+      })
     } else {
       commit(result)
     }

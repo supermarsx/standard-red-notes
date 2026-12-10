@@ -1,7 +1,6 @@
 import i18n from '@/Internationalization/i18n'
 
-// Service failures currently carry message strings. Match the first-party
-// messages exactly so that diagnostics from the network remain intact.
+// Match known service failures so the person sending the invite gets localized guidance.
 const outboundFailureKeys = new Map([
   [
     'Your account does not have collaboration keys yet, so this invite cannot be encrypted. Open Preferences → Vaults and enable collaboration for this account, then try again.',
@@ -25,7 +24,7 @@ const outboundFailureKeys = new Map([
 
 export function describeSendVaultInviteFailure(message: string): string {
   const key = outboundFailureKeys.get(message)
-  return key ? i18n.t(key) : message
+  return i18n.t(key ?? 'sharing:vaultInviteUnexpectedError')
 }
 
 export function describeAcceptVaultInviteFailure(message: string): string {
@@ -34,7 +33,15 @@ export function describeAcceptVaultInviteFailure(message: string): string {
   }
 
   const prefix = 'Could not accept vault invitation: '
-  return message.startsWith(prefix)
-    ? i18n.t('sharing:vaultInviteAcceptError', { reason: message.slice(prefix.length) })
-    : message
+  const reason = message.startsWith(prefix) ? message.slice(prefix.length) : message
+  if (reason === 'Invite not found') {
+    return i18n.t('sharing:vaultInviteAcceptError', { reason: i18n.t('sharing:overviewInviteMissing') })
+  }
+  if (reason === 'User is already a member of this shared vault') {
+    return i18n.t('sharing:overviewAlreadyMember')
+  }
+  if (reason === 'Attempting to add a shared vault user to a non-existent shared vault') {
+    return i18n.t('sharing:vaultModalVaultMissing')
+  }
+  return i18n.t('sharing:overviewAcceptFailed')
 }

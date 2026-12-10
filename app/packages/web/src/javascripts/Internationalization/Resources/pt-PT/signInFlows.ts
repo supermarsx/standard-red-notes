@@ -6,8 +6,16 @@ const signInFlows = {
   signInFailed: 'Não foi possível iniciar sessão. Tente novamente.',
   signInInProgress: 'Já existe um pedido de início de sessão em curso.',
   signInRateLimited: 'Demasiados pedidos. Aguarde alguns minutos e tente novamente.',
+  networkAddressBlocked: 'O administrador do servidor bloqueou o seu endereço de rede.',
+  signInClientUpdateRequired: 'Atualize a aplicação antes de iniciar sessão.',
   signInPasscodeRequired: 'Introduza o código de acesso da aplicação para iniciar sessão na sua conta.',
   signInIncorrectMfa: 'O código de autenticação de dois fatores está incorreto. Tente novamente.',
+  signInSessionRestored: 'A sua sessão foi restabelecida.',
+  signInMagicLinkDeliveryFailed:
+    'Não foi possível enviar o código de verificação por e-mail. Tente novamente mais tarde ou contacte o administrador do servidor.',
+  signInMagicLinkUnavailable:
+    'Não é possível iniciar sessão por e-mail porque o envio de e-mails não está configurado.',
+  signInMagicLinkAddressRequired: 'Introduza um endereço de e-mail para pedir um código de verificação.',
   signInCanceled: 'O início de sessão foi cancelado.',
   signInDenied: 'Um dos seus dispositivos de confiança recusou este início de sessão.',
   signInSuspended: 'Esta conta foi suspensa. Contacte um administrador.',

@@ -111,7 +111,8 @@ describe('AssistantMessageActions', () => {
     click(
       Array.from(container.querySelectorAll('[role="menuitem"]')).find((item) => item.textContent === 'Copy message')!,
     )
-    expect(copyTextToClipboard).toHaveBeenCalledWith(message.text, 'Message copied')
+    expect(copyTextToClipboard).toHaveBeenCalledWith(message.text, expect.any(Function))
+    expect(jest.mocked(copyTextToClipboard).mock.lastCall?.[1]?.()).toBe('Message copied')
 
     openOptions()
     const menu = container.querySelector('[role="menu"]')!

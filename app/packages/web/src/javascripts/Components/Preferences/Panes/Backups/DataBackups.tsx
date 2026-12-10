@@ -10,7 +10,7 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Spinner from '@/Components/Spinner/Spinner'
 import { downloadOrShareBlobBasedOnPlatform } from '@/Utils/DownloadOrShareBasedOnPlatform'
-import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
+import { localizedArchiveFileName, localizedBackupEntryNames } from '@/Utils/localizedExportFileNames'
 import { achievements, METRICS } from '@/Achievements'
 import i18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'
@@ -53,16 +53,14 @@ const DataBackups = ({ application }: Props) => {
       }
 
       const data = result.getValue()
+      const locale = i18n.resolvedLanguage ?? i18n.language
 
       const blobData = new Blob([JSON.stringify(data, null, 2)], {
         type: 'text/json',
       })
 
       if (isBackupEncrypted) {
-        const filename = localizedArchiveFileName(
-          'exportEncryptedBackupName',
-          application.archiveService.formattedDateForExports(),
-        )
+        const filename = localizedArchiveFileName('exportEncryptedBackupName', undefined, locale)
         await downloadOrShareBlobBasedOnPlatform({
           archiveService: application.archiveService,
           platform: application.platform,
@@ -74,11 +72,11 @@ const DataBackups = ({ application }: Props) => {
         })
         achievements.markEvent(METRICS.backupEncrypted)
       } else {
-        const zippedDecryptedItemsBlob = await application.archiveService.getZippedDecryptedItemsBlob(data)
-        const filename = localizedArchiveFileName(
-          'exportDecryptedBackupName',
-          application.archiveService.formattedDateForExports(),
+        const zippedDecryptedItemsBlob = await application.archiveService.getZippedDecryptedItemsBlob(
+          data,
+          localizedBackupEntryNames(locale),
         )
+        const filename = localizedArchiveFileName('exportDecryptedBackupName', undefined, locale)
         await downloadOrShareBlobBasedOnPlatform({
           archiveService: application.archiveService,
           platform: application.platform,
@@ -92,7 +90,7 @@ const DataBackups = ({ application }: Props) => {
       }
     } catch (error) {
       console.error(error)
-      void alertDialog({ text: describeBackupCreationFailure(error) })
+      void alertDialog({ text: () => describeBackupCreationFailure(error) })
     }
   }
 
@@ -103,7 +101,7 @@ const DataBackups = ({ application }: Props) => {
       return
     }
     if (file.type === 'application/zip' || /\.zip$/i.test(file.name)) {
-      void alertDialog({ text: i18n.t('settings:importBackupExtractZip') })
+      void alertDialog({ text: () => i18n.t('settings:importBackupExtractZip') })
       return
     }
     setIsImportDataLoading(true)
@@ -112,25 +110,25 @@ const DataBackups = ({ application }: Props) => {
       try {
         data = JSON.parse(await file.text()) as BackupFile
       } catch {
-        void alertDialog({ text: i18n.t('settings:importUiInvalidBackup') })
+        void alertDialog({ text: () => i18n.t('settings:importUiInvalidBackup') })
         return
       }
       if (!Array.isArray(data?.items)) {
-        void alertDialog({ text: i18n.t('settings:importUiInvalidBackup') })
+        void alertDialog({ text: () => i18n.t('settings:importUiInvalidBackup') })
         return
       }
       const version = data.version || data.keyParams?.version || data.auth_params?.version
       if (version && !application.encryption.supportedVersions().includes(version)) {
-        void alertDialog({ text: i18n.t('settings:importBackupUnsupportedVersion') })
+        void alertDialog({ text: () => i18n.t('settings:importBackupUnsupportedVersion') })
         return
       }
 
       const result = await application.importData(data)
       if (result.isFailed()) {
         const detail = result.getError()
-        const fallback = i18n.t('settings:importUiErrorFile')
-        const text = describeImportFailure(detail, (key) => i18n.t(`settings:${key}`), fallback)
-        if (text === fallback) {
+        const fallback = () => i18n.t('settings:importUiErrorFile')
+        const text = () => describeImportFailure(detail, (key) => i18n.t(`settings:${key}`), fallback())
+        if (text() === fallback()) {
           console.error(detail)
         }
         void alertDialog({ text })
@@ -138,19 +136,21 @@ const DataBackups = ({ application }: Props) => {
       }
       const { errorCount, encryptedItemUuids } = result.getValue()
       if (errorCount) {
-        void alertDialog({ text: i18n.t('settings:importBackupPartial', { count: errorCount }) })
+        void alertDialog({ text: () => i18n.t('settings:importBackupPartial', { count: errorCount }) })
       } else {
         achievements.markEvent(METRICS.backupImported)
         const encryptedCount = encryptedItemUuids?.length ?? 0
         void alertDialog({
-          text: encryptedCount
-            ? i18n.t('settings:importBackupStillEncrypted', { count: encryptedCount })
-            : i18n.t('settings:importBackupSuccess'),
+          text: () => {
+            return encryptedCount
+              ? i18n.t('settings:importBackupStillEncrypted', { count: encryptedCount })
+              : i18n.t('settings:importBackupSuccess')
+          },
         })
       }
     } catch (error) {
       console.error(error)
-      void alertDialog({ text: i18n.t('settings:importUiErrorFile') })
+      void alertDialog({ text: () => i18n.t('settings:importUiErrorFile') })
     } finally {
       setIsImportDataLoading(false)
     }

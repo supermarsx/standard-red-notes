@@ -58,10 +58,10 @@ describe('normalizeCustomTheme / list', () => {
     expect(theme?.colors.accent).toBe('#aabbcc')
   })
 
-  it('generates an id and default name when missing', () => {
+  it('generates an id and leaves a missing name available for a translated display label', () => {
     const theme = normalizeCustomTheme({ colors: {} })
     expect(isCustomThemeId(theme?.id)).toBe(true)
-    expect(theme?.name).toBe('Custom Theme')
+    expect(theme?.name).toBe('')
   })
 
   it('drops unusable entries from a list', () => {
@@ -159,9 +159,9 @@ describe('customThemesReducer', () => {
     expect(next.selectedId).toBeNull()
   })
 
-  it('falls back to a default name when blank', () => {
+  it('stores a blank name without persisting an interface label', () => {
     const next = customThemesReducer(empty, { type: 'add', name: '   ', colors: baseColors })
-    expect(next.themes[0].name).toBe('Custom Theme')
+    expect(next.themes[0].name).toBe('')
   })
 
   it('updates name and colors of an existing theme', () => {

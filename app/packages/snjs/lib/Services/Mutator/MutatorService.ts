@@ -587,12 +587,8 @@ export class MutatorService extends AbstractService implements MutatorClientInte
     }
 
     if (blobDeletionError) {
-      const message =
-        isClientDisplayableError(blobDeletionError) && blobDeletionError.text ? blobDeletionError.text : 'unknown error'
-      void this.alerts.alert(
-        `The file "${file.name}" was removed, but its stored data could not be deleted from the server (${message}). ` +
-          'It will be retried on your next sync.',
-      )
+      const detail = isClientDisplayableError(blobDeletionError) ? blobDeletionError.text : undefined
+      void this.alerts.notifyFileCleanupPending(file.name, detail)
 
       /**
        * deleteFile returned/threw before removing the item record. Remove it now so the requested
@@ -824,7 +820,7 @@ export class MutatorService extends AbstractService implements MutatorClientInte
       file.key_system_identifier !== note.key_system_identifier
 
     if (isVaultConflict) {
-      void this.alerts.alert('The items you are trying to link belong to different vaults and cannot be linked')
+      void this.alerts.notifyOperationFailure('crossVaultLink')
       return undefined
     }
 
@@ -841,7 +837,7 @@ export class MutatorService extends AbstractService implements MutatorClientInte
 
   public async addTagToNote(note: SNNote, tag: SNTag, addHierarchy: boolean): Promise<SNTag[] | undefined> {
     if (tag.key_system_identifier !== note.key_system_identifier) {
-      void this.alerts.alert('The items you are trying to link belong to different vaults and cannot be linked')
+      void this.alerts.notifyOperationFailure('crossVaultLink')
       return undefined
     }
 
@@ -863,7 +859,7 @@ export class MutatorService extends AbstractService implements MutatorClientInte
 
   public async addTagToFile(file: FileItem, tag: SNTag, addHierarchy: boolean): Promise<SNTag[] | undefined> {
     if (tag.key_system_identifier !== file.key_system_identifier) {
-      void this.alerts.alert('The items you are trying to link belong to different vaults and cannot be linked')
+      void this.alerts.notifyOperationFailure('crossVaultLink')
       return undefined
     }
 

@@ -1,4 +1,5 @@
 import { SNNote } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
 import type { WebApplication } from '@/Application/WebApplication'
 import { readDisplayNoteComments, DisplayNoteComment } from '@/Comments/CommentAuthorship'
 import { ALL_NOTE_MEMBERS_RECIPIENT } from '@/Comments/CommentPreferences'
@@ -50,7 +51,7 @@ export class CommentNotificationReader {
               return
             }
             void application.itemListController.openNote(current.uuid).catch(() => {
-              void application.alerts.alert(notificationText('notificationCommentOpenFailed'))
+              void alertDialog({ text: () => notificationText('notificationCommentOpenFailed') })
             })
           },
         },

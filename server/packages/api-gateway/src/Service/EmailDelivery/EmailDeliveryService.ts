@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 
+import { TEST_EMAIL_COPY, type TestEmailLocale } from './TestEmailCopy'
 import {
   ClaimedEmail,
   EmailAttemptLog,
@@ -283,11 +284,10 @@ export class EmailDeliveryService {
     )
   }
 
-  async test(recipient: string, relayId?: string): Promise<TestEmailResult> {
+  async test(recipient: string, relayId?: string, locale: TestEmailLocale = 'en-US'): Promise<TestEmailResult> {
     const message = validateEmailMessage({
       to: recipient,
-      subject: 'Standard Red Notes email delivery test',
-      text: 'This message confirms that your Standard Red Notes server can deliver email using its configured relay.',
+      ...TEST_EMAIL_COPY[locale],
     })
     let profiles: EmailRelayProfile[]
     let config: EmailDeliveryConfig

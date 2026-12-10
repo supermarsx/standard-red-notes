@@ -305,6 +305,7 @@ const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
   }, [peers])
 
   const selfDeviceId = useMemo(() => (selfUuid ? collaborationDeviceId() : undefined), [selfUuid])
+  const selfName = t('account:you')
   const collaborators = useMemo(
     () =>
       buildCollaborators({
@@ -312,13 +313,14 @@ const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
         members,
         selfUuid,
         selfEmail,
+        selfName,
         selfDeviceId,
         state,
         now,
         firstSeenAt,
         rememberedNames,
       }),
-    [peers, members, selfUuid, selfEmail, selfDeviceId, state, now, firstSeenAt, rememberedNames],
+    [peers, members, selfUuid, selfEmail, selfName, selfDeviceId, state, now, firstSeenAt, rememberedNames],
   )
   const others = collaborators.filter((collaborator) => !collaborator.isSelf)
   const present = others.filter((collaborator) => collaborator.isPresent)
@@ -509,7 +511,7 @@ const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
               </span>
             )}
           </span>
-          {showAvatars && <CollaboratorAvatarStack present={present} />}
+          {showAvatars && <CollaboratorAvatarStack present={present} locale={locale} />}
         </button>
         <Popover
           title={t('collabRosterTitle')}

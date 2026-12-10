@@ -1,3 +1,4 @@
+import { alertDialog } from '@standardnotes/ui-services'
 import Button from '@/Components/Button/Button'
 import { WebApplication } from '@/Application/WebApplication'
 import { PurchaseFlowPane } from '@/Controllers/PurchaseFlow/PurchaseFlowPane'
@@ -111,7 +112,7 @@ const SignIn: FunctionComponent<Props> = ({ application }) => {
         setInvalidCredentials(true)
         setPassword('')
       } else {
-        application.alerts.alert(renderSignInCopy(i18n.getFixedT(null, 'auth'), copy)).catch(console.error)
+        alertDialog({ text: () => renderSignInCopy(i18n.getFixedT(null, 'auth'), copy) }).catch(console.error)
       }
     } finally {
       setIsSigningIn(false)

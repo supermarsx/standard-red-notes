@@ -56,15 +56,19 @@ const validateSchemaVersion = (version: unknown): string | null => {
 /** A pretty-printed JSON string for a single profile (legacy shape). */
 export const profileToExportJson = (profile: TypographyProfile): string => JSON.stringify(profile, null, 2)
 
-/** A filesystem-safe filename for an exported profile (`<slug>.typography.json`). */
-export const exportFileNameForProfile = (profile: TypographyProfile): string => {
-  const slug = profile.name
-    .trim()
+const extension = '.typography.json'
+const defaultExportNames = { profile: 'profile', bundle: 'typography-profiles' }
+
+const fileNameStem = (name: string): string =>
+  name
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
-  return `${slug || 'profile'}.typography.json`
-}
+
+/** A filesystem-safe filename for an exported profile (`<slug>.typography.json`). */
+export const exportFileNameForProfile = (profile: TypographyProfile, unnamed = defaultExportNames.profile): string =>
+  `${fileNameStem(profile.name) || fileNameStem(unnamed) || defaultExportNames.profile}${extension}`
 
 /** The multi-profile transfer bundle file shape. */
 export type TransferBundle = {
@@ -76,7 +80,7 @@ export type TransferBundle = {
 export const TRANSFER_BUNDLE_SCHEMA_VERSION = TYPOGRAPHY_PROFILE_SCHEMA_VERSION
 
 /** Filename used when exporting a multi-profile bundle. */
-export const BUNDLE_EXPORT_FILE_NAME = 'typography-profiles.typography.json'
+export const BUNDLE_EXPORT_FILE_NAME = `${defaultExportNames.bundle}${extension}`
 
 /** A pretty-printed JSON string for a `{ schemaVersion, profiles: [] }` bundle. */
 export const bundleToExportJson = (profiles: TypographyProfile[]): string =>
@@ -97,15 +101,23 @@ export type SerializedExport = {
  * are written as a `{ schemaVersion, profiles: [] }` bundle. Both shapes re-import
  * through `parseImportedBundle`. An empty list also yields an (empty) bundle.
  */
-export const serializeProfilesForExport = (profiles: TypographyProfile[]): SerializedExport => {
+export const serializeProfilesForExport = (
+  profiles: TypographyProfile[],
+  names = defaultExportNames,
+): SerializedExport => {
   if (profiles.length === 1) {
     return {
       json: profileToExportJson(profiles[0]),
-      fileName: exportFileNameForProfile(profiles[0]),
+      fileName: exportFileNameForProfile(profiles[0], names.profile),
       isBundle: false,
     }
   }
-  return { json: bundleToExportJson(profiles), fileName: BUNDLE_EXPORT_FILE_NAME, isBundle: true }
+  const bundleStem = fileNameStem(names.bundle)
+  return {
+    json: bundleToExportJson(profiles),
+    fileName: bundleStem ? `${bundleStem}${extension}` : BUNDLE_EXPORT_FILE_NAME,
+    isBundle: true,
+  }
 }
 
 /* ----------------------------------------------------------- sanitisation diff */

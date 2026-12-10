@@ -1,7 +1,8 @@
 export default {
   caldavDatesTitle: 'Show task due dates as calendar events',
+  caldavDatesTaskDescription: 'Task from "{{title}}" in Standard Red Notes.',
   caldavDatesIntro:
-    'Published tasks also appear as events in the <calendar>{{calendar}}</calendar> calendar, including in apps that cannot display tasks. The task calendar stays available.',
+    'Published tasks also appear as events in a separate calendar, including in apps that cannot display tasks. The task calendar stays available.',
   caldavDatesLoadError:
     'Could not load calendar event settings. These defaults may differ from the server. Retry before making changes.',
   caldavDatesEnabled: 'Show due dates as events',

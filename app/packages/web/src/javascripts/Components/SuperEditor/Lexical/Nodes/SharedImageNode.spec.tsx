@@ -6,7 +6,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { createHeadlessEditor } from '@lexical/headless'
 import type { LexicalEditor } from 'lexical'
 
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { BlockEditorNodes } from './AllNodes'
 import {
   isRenderableSharedImageSource,
@@ -50,8 +50,9 @@ let container: HTMLDivElement
 let root: Root
 let editor: LexicalEditor
 
-beforeAll(() => {
+beforeAll(async () => {
   initializeI18n()
+  await changeLanguage('en-US')
 })
 
 beforeEach(() => {
@@ -118,8 +119,10 @@ describe('SharedImageNode rendering', () => {
     expect(container.querySelector('img')).toBeNull()
     const placeholder = container.querySelector('[data-share-asset]')
     expect(placeholder?.getAttribute('data-share-asset')).toBe('too-large')
-    expect(placeholder?.textContent).toContain('holiday.png')
-    expect(placeholder?.textContent).toContain('too large')
+    expect(placeholder?.querySelector('p')?.textContent).toBe(
+      'holiday.png · The file is too large to include in a share link.',
+    )
+    expect(placeholder?.querySelector('details bdi')?.textContent).toContain('8.58 MB')
   })
 
   it('refuses a source whose bytes are not the image it claims, at RENDER time', () => {
@@ -153,6 +156,55 @@ describe('SharedImageNode rendering', () => {
     const placeholder = container.querySelector('[data-share-asset]')
     expect(placeholder?.textContent).toContain('mystery.bin')
     expect(placeholder?.textContent).not.toContain('undefined')
+  })
+
+  it('updates the visible, extracted and HTML-exported placeholder with the reader’s language and file size', async () => {
+    const props = {
+      fileName: 'holiday <2026>.png',
+      reason: 'too-large',
+      sizeBytes: 9_000_000,
+      message: '[Legacy fallback for older viewers]',
+    } as const
+    renderNode(props)
+    const placeholder = container.querySelector('[data-share-asset]')
+    expect(placeholder?.textContent).toBe(
+      'holiday <2026>.png (8.58 MB) · The file is too large to include in a share link.',
+    )
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector('[data-share-asset]')).toBe(placeholder)
+      const text = placeholder?.textContent
+      expect(text).toContain('holiday <2026>.png (8,58')
+      expect(text).toContain('Le fichier est trop volumineux')
+      expect(withNode(props, (node) => node.getTextContent())).toBe(text)
+      expect(withNode(props, (node) => node.exportDOM().element)?.textContent).toBe(text)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('localizes a legacy omission without a reason and keeps the original message in details', async () => {
+    const props = { fileName: 'holiday.png', message: '[The sender’s browser could not attach this file.]' }
+    renderNode(props)
+    const summary = container.querySelector('[data-share-asset] p')
+    const details = container.querySelector('details')
+    expect(summary?.textContent).toBe('holiday.png · This attachment is unavailable on the shared page.')
+    expect(details?.open).toBe(false)
+    expect(details?.querySelector('summary')?.textContent).toBe('Technical detail')
+    try {
+      act(() => details?.querySelector('summary')?.click())
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector('[data-share-asset] p')).toBe(summary)
+      expect(summary?.textContent).toBe('holiday.png · Cette pièce jointe est indisponible sur la page partagée.')
+      expect(details?.open).toBe(true)
+      expect(details?.querySelector('summary')?.textContent).toBe('Détails techniques')
+      expect(details?.querySelector('bdi')?.textContent).toBe(props.message)
+      expect(withNode(props, (node) => node.getTextContent())).toBe(summary?.textContent)
+      expect(withNode(props, (node) => node.exportDOM().element)?.textContent).toBe(summary?.textContent)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 
@@ -193,6 +245,17 @@ describe('SharedImageNode serialization', () => {
     expect(SharedImageNode.importDOM()).toBeNull()
   })
 
+  it('round-trips an omitted file’s size and rejects invalid stored values', () => {
+    const serialized = withNode({ reason: 'too-large', sizeBytes: 9_000_000 }, (node) => node.exportJSON())
+    editor.update(
+      () => {
+        expect(SharedImageNode.importJSON(serialized).exportJSON().sizeBytes).toBe(9_000_000)
+        expect(SharedImageNode.importJSON({ ...serialized, sizeBytes: -1 }).exportJSON().sizeBytes).toBeUndefined()
+      },
+      { discrete: true },
+    )
+  })
+
   it('exports an <img> for an image and a sentence for a placeholder', () => {
     const image = withNode({ src: PNG_DATA_URL, mimeType: 'image/png', fileName: 'a.png' }, (node) => node.exportDOM())
       .element as HTMLElement
@@ -202,13 +265,13 @@ describe('SharedImageNode serialization', () => {
       node.exportDOM(),
     ).element as HTMLElement
     expect(placeholder.tagName).toBe('P')
-    expect(placeholder.textContent).toBe('[left out]')
+    expect(placeholder.textContent).toBe('a.pdf · Share links include embedded images only.')
   })
 
   it('gives a placeholder the SAME text a reader sees, so extraction cannot disagree', () => {
     expect(
       withNode({ fileName: 'a.pdf', reason: 'not-an-image', message: '[left out]' }, (node) => node.getTextContent()),
-    ).toBe('[left out]')
+    ).toBe('a.pdf · Share links include embedded images only.')
   })
 
   /**

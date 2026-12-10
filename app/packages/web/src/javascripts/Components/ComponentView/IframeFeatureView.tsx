@@ -16,6 +16,7 @@ import UrlMissing from '@/Components/ComponentView/UrlMissing'
 import IsDeprecated from '@/Components/ComponentView/IsDeprecated'
 import IssueOnLoading from '@/Components/ComponentView/IssueOnLoading'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
+import { getNoteTypePickerMetadata, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { useApplication } from '../ApplicationProvider'
 import { rewriteComponentUrlForSameOrigin, usePluginsSameOriginConfig } from './pluginsSameOrigin'
 
@@ -57,17 +58,33 @@ const IframeFeatureView: FunctionComponent<Props> = ({
 
   const uiFeature = componentViewer.getComponentOrFeatureItem()
   const { i18n, t } = useTranslation('editor')
+  const { copy: pickerCopy } = useNoteTypePickerCopy()
+  const componentName = getNoteTypePickerMetadata(
+    uiFeature.featureIdentifier,
+    { label: uiFeature.displayName },
+    pickerCopy,
+  ).label
+  const loadingLabel = t('noteEditorFeatureLoading', { name: componentName })
   const language = i18n.resolvedLanguage ?? i18n.language
-  const sendSheetDirection = useCallback(() => {
-    if (uiFeature.featureIdentifier === NativeFeatureIdentifier.TYPES.SheetsEditor && language) {
+  const [initialSheetLanguage] = useState(language)
+  const isSheets = uiFeature.featureIdentifier === NativeFeatureIdentifier.TYPES.SheetsEditor
+  const sendSheetLanguage = useCallback(() => {
+    if (isSheets && language) {
       // A sandboxed sheet has an opaque origin. Send display settings only to this iframe.
       iframeRef.current?.contentWindow?.postMessage(
-        { type: 'sn-sheets-direction', language, direction: i18n.dir(language) },
+        {
+          type: 'sn-sheets-direction',
+          language,
+          direction: i18n.dir(language),
+          importOverwrite: t('sheetsImportOverwrite'),
+          importSize: t('sheetsImportSize'),
+          imageSaveError: t('sheetsImageSaveError'),
+        },
         '*',
       )
     }
-  }, [uiFeature.featureIdentifier, language, i18n])
-  useEffect(sendSheetDirection, [sendSheetDirection])
+  }, [isSheets, language, i18n, t])
+  useEffect(sendSheetLanguage, [sendSheetLanguage])
 
   /**
    * Standard Red Notes: when the admin has opted into same-origin plugin rendering
@@ -80,10 +97,15 @@ const IframeFeatureView: FunctionComponent<Props> = ({
    * so same-origin serving grants no access to the parent SN origin.
    */
   const pluginsSameOriginConfig = usePluginsSameOriginConfig(application)
-  const iframeSrc = useMemo(
-    () => rewriteComponentUrlForSameOrigin(componentViewer.url || '', pluginsSameOriginConfig),
-    [componentViewer.url, pluginsSameOriginConfig],
-  )
+  const iframeSrc = useMemo(() => {
+    const url = rewriteComponentUrlForSameOrigin(componentViewer.url || '', pluginsSameOriginConfig)
+    if (url && isSheets && initialSheetLanguage && !url.includes('#')) {
+      // The widget reads its initial messages synchronously. A fragment keeps
+      // the same on-disk and offline-cache path for every locale.
+      return `${url}#srn-sheets-locale=${encodeURIComponent(initialSheetLanguage)}`
+    }
+    return url
+  }, [componentViewer.url, pluginsSameOriginConfig, isSheets, initialSheetLanguage])
 
   const reloadValidityStatus = useCallback(() => {
     setFeatureStatus(componentViewer.getFeatureStatus())
@@ -138,7 +160,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
 
     try {
       componentViewer.setWindow(contentWindow)
-      sendSheetDirection()
+      sendSheetLanguage()
     } catch (error) {
       console.error(error)
     }
@@ -148,7 +170,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
       setHasIssueLoading(false)
       onLoad?.()
     }, MSToWaitAfterIframeLoadToAvoidFlicker)
-  }, [componentViewer, onLoad, sendSheetDirection])
+  }, [componentViewer, onLoad, sendSheetLanguage])
 
   useEffect(() => {
     const removeFeaturesChangedObserver = componentViewer.addEventObserver((event) => {
@@ -230,7 +252,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
     <>
       {hasIssueLoading && (
         <IssueOnLoading
-          componentName={uiFeature.displayName}
+          componentName={componentName}
           reloadIframe={() => {
             reloadValidityStatus()
             requestReload?.(componentViewer)
@@ -244,29 +266,26 @@ const IframeFeatureView: FunctionComponent<Props> = ({
 
       {error === ComponentViewerError.OfflineRestricted && <OfflineRestricted />}
 
-      {error === ComponentViewerError.MissingUrl && <UrlMissing componentName={uiFeature.displayName} />}
+      {error === ComponentViewerError.MissingUrl && <UrlMissing componentName={componentName} />}
 
       {iframeSrc && isComponentValid && (
         <iframe
           className="h-full w-full flex-grow bg-transparent"
           ref={iframeRef}
           onLoad={onIframeLoad}
+          title={componentName}
           data-component-viewer-id={componentViewer.identifier}
           frameBorder={0}
           src={iframeSrc}
           sandbox={sandboxAttributes.join(' ')}
           {...(usedInModal && { 'data-used-in-modal': true })}
         >
-          Loading
+          {loadingLabel}
         </iframe>
       )}
       {isLoading && (
         <div className="loading-overlay">
-          <SkeletonList
-            className="p-4"
-            label={t('noteEditorFeatureLoading', { name: uiFeature.displayName })}
-            rowClassName="even:w-4/5"
-          />
+          <SkeletonList className="p-4" label={loadingLabel} rowClassName="even:w-4/5" />
         </div>
       )}
     </>

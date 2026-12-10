@@ -10,6 +10,10 @@ import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import type { Provider } from '@lexical/yjs'
 import {
+  collabSessionProviderFailures,
+  collabSessionReconnectReasons,
+} from '@/Internationalization/Resources/en/collabSession'
+import {
   COLLABORATION_MAX_TRANSFER_BYTES,
   COLLABORATION_PRESENCE_HEARTBEAT_INTERVAL_MS,
   COLLABORATION_PROTOCOL_VERSION,
@@ -477,7 +481,7 @@ export class EncryptedYjsProvider implements Provider {
       return
     }
     if (!this.initialDocumentWithinBudget) {
-      this.fatal('Live collaboration stopped because this note exceeds the safe realtime transfer limit.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureNoteTransferLimit)
       return
     }
     if (this.options) {
@@ -583,7 +587,7 @@ export class EncryptedYjsProvider implements Provider {
       if (this.currentLease === lease) {
         this.currentLease = undefined
       }
-      this.fatal('Live collaboration stopped because the gateway protocol is incompatible.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureProtocolIncompatible)
       return
     }
 
@@ -1134,27 +1138,27 @@ export class EncryptedYjsProvider implements Provider {
 
   private enqueueLocalYjsUpdate(update: Uint8Array): void {
     if (update.byteLength === 0 || update.byteLength > MAX_YJS_TRANSFER_BYTES) {
-      this.fatal('Live collaboration stopped because a local update exceeds the safe realtime transfer limit.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureLocalUpdateLimit)
       return
     }
     const nextOperations = this.pendingLocalYjsOperations + 1
     const nextInputBytes = this.pendingLocalYjsInputBytes + update.byteLength
     if (nextOperations > MAX_OUTBOUND_YJS_PENDING_OPERATIONS || nextInputBytes > MAX_OUTBOUND_YJS_PENDING_INPUT_BYTES) {
-      this.fatal('Live collaboration stopped because local realtime changes exceeded the bounded encryption queue.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureLocalEncryptionQueueLimit)
       return
     }
     try {
       const copied = new Uint8Array(update)
       const merged = this.pendingLocalYjsUpdate ? Y.mergeUpdates([this.pendingLocalYjsUpdate, copied]) : copied
       if (merged.byteLength > MAX_YJS_TRANSFER_BYTES) {
-        this.fatal('Live collaboration stopped because pending local changes exceed the safe realtime transfer limit.')
+        this.fatal(collabSessionProviderFailures.collabSessionFailurePendingLocalTransferLimit)
         return
       }
       this.pendingLocalYjsUpdate = merged
       this.pendingLocalYjsOperations = nextOperations
       this.pendingLocalYjsInputBytes = nextInputBytes
     } catch {
-      this.fatal('Live collaboration stopped because pending local changes could not be merged safely.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureLocalMergeFailed)
       return
     }
     this.drainLocalOutboundQueue()
@@ -1162,7 +1166,7 @@ export class EncryptedYjsProvider implements Provider {
 
   private enqueueLocalAwarenessUpdate(update: Uint8Array): void {
     if (update.byteLength === 0 || update.byteLength > MAX_AWARENESS_PLAINTEXT_BYTES) {
-      this.fatal('Live collaboration stopped because local presence exceeds the safe realtime limit.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailurePresenceLimit)
       return
     }
     // Presence is transient. Keep only the latest snapshot while another local
@@ -1257,7 +1261,7 @@ export class EncryptedYjsProvider implements Provider {
     const nextOperations = failedOperations + this.pendingLocalYjsOperations
     const nextInputBytes = failedInputBytes + this.pendingLocalYjsInputBytes
     if (nextOperations > MAX_OUTBOUND_YJS_PENDING_OPERATIONS || nextInputBytes > MAX_OUTBOUND_YJS_PENDING_INPUT_BYTES) {
-      this.fatal('Live collaboration stopped because failed local changes exceeded the bounded retry queue.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureLocalRetryQueueLimit)
       return
     }
     try {
@@ -1265,13 +1269,13 @@ export class EncryptedYjsProvider implements Provider {
         ? Y.mergeUpdates([failedUpdate, this.pendingLocalYjsUpdate])
         : new Uint8Array(failedUpdate)
       if (this.pendingLocalYjsUpdate.byteLength > MAX_YJS_TRANSFER_BYTES) {
-        this.fatal('Live collaboration stopped because failed local changes exceed the safe realtime transfer limit.')
+        this.fatal(collabSessionProviderFailures.collabSessionFailureFailedLocalTransferLimit)
         return
       }
       this.pendingLocalYjsOperations = nextOperations
       this.pendingLocalYjsInputBytes = nextInputBytes
     } catch {
-      this.fatal('Live collaboration stopped because failed local changes could not be requeued safely.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureLocalRequeueFailed)
       return
     }
 
@@ -1337,7 +1341,7 @@ export class EncryptedYjsProvider implements Provider {
 
   private accountDocumentUpdate(updateBytes: number): boolean {
     if (!Number.isSafeInteger(updateBytes) || updateBytes <= 0 || updateBytes > MAX_YJS_TRANSFER_BYTES) {
-      this.fatal('Live collaboration stopped because a document update exceeds the safe realtime state budget.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureDocumentUpdateStateLimit)
       return false
     }
     this.unverifiedDocumentUpdateBytes += updateBytes
@@ -1345,7 +1349,7 @@ export class EncryptedYjsProvider implements Provider {
     if (this.lastEncodedDocumentBytes + this.unverifiedDocumentUpdateBytes > MAX_UNVERIFIED_YJS_STATE_BYTES) {
       // Fail before allocating a potentially unbounded full-state buffer. The
       // cumulative updates are a conservative upper bound between exact checks.
-      this.fatal('Live collaboration stopped because this note exceeds the safe realtime state budget.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureNoteStateLimit)
       return false
     }
     if (
@@ -1363,12 +1367,12 @@ export class EncryptedYjsProvider implements Provider {
 
   private encodeFullStateWithinBudget(): Uint8Array {
     if (this.lastEncodedDocumentBytes + this.unverifiedDocumentUpdateBytes > MAX_UNVERIFIED_YJS_STATE_BYTES) {
-      this.fatal('Live collaboration stopped because this note exceeds the safe realtime state budget.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureNoteStateLimit)
       throw new Error('encrypted-yjs-state-budget-preflight-failed')
     }
     const state = Y.encodeStateAsUpdate(this.doc)
     if (state.byteLength > MAX_YJS_TRANSFER_BYTES) {
-      this.fatal('Live collaboration stopped because this note exceeds the safe realtime transfer limit.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureNoteTransferLimit)
       throw new Error('encrypted-yjs-state-budget-exceeded')
     }
     this.lastEncodedDocumentBytes = state.byteLength
@@ -1393,7 +1397,7 @@ export class EncryptedYjsProvider implements Provider {
       update.byteLength <= 0 ||
       update.byteLength > MAX_YJS_TRANSFER_BYTES
     ) {
-      this.fatal('Live collaboration stopped because a remote update exceeds the safe realtime state budget.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureRemoteStateLimit)
       return false
     }
 
@@ -1401,7 +1405,7 @@ export class EncryptedYjsProvider implements Provider {
     const nextUnverifiedUpdates = this.unverifiedDocumentUpdates + 1
     const conservativeBytes = this.lastEncodedDocumentBytes + nextUnverifiedBytes
     if (conservativeBytes > MAX_UNVERIFIED_YJS_STATE_BYTES) {
-      this.fatal('Live collaboration stopped because this note exceeds the safe realtime state budget.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureNoteStateLimit)
       return false
     }
 
@@ -1415,14 +1419,14 @@ export class EncryptedYjsProvider implements Provider {
       try {
         const currentState = Y.encodeStateAsUpdate(this.doc)
         if (currentState.byteLength > MAX_YJS_TRANSFER_BYTES) {
-          this.fatal('Live collaboration stopped because this note exceeds the safe realtime transfer limit.')
+          this.fatal(collabSessionProviderFailures.collabSessionFailureNoteTransferLimit)
           return false
         }
         Y.applyUpdate(candidate, currentState)
         Y.applyUpdate(candidate, update)
         exactCandidateBytes = Y.encodeStateAsUpdate(candidate).byteLength
         if (exactCandidateBytes > MAX_YJS_TRANSFER_BYTES) {
-          this.fatal('Live collaboration stopped because a remote update exceeds the safe realtime transfer limit.')
+          this.fatal(collabSessionProviderFailures.collabSessionFailureRemoteTransferLimit)
           return false
         }
       } finally {
@@ -1472,7 +1476,7 @@ export class EncryptedYjsProvider implements Provider {
       return
     }
     if (update.byteLength > MAX_YJS_TRANSFER_BYTES) {
-      this.fatal('Live collaboration stopped because this note exceeds the safe realtime transfer limit.')
+      this.fatal(collabSessionProviderFailures.collabSessionFailureNoteTransferLimit)
       throw new Error('encrypted-yjs-transfer-too-large')
     }
     if (update.byteLength <= YJS_CHUNK_PLAINTEXT_BYTES) {
@@ -2564,11 +2568,11 @@ export class EncryptedYjsProvider implements Provider {
         return false
       case 'EPOCH_MISMATCH':
         this.reportSyncFailure('encrypted-envelope-epoch-mismatch')
-        this.fatal('Live collaboration stopped because the encrypted room epoch changed. Reconnect to continue.')
+        this.fatal(collabSessionProviderFailures.collabSessionFailureRoomEpochChanged)
         return false
       case 'SENDER_LIMIT':
         this.reportSyncFailure('encrypted-envelope-sender-capacity')
-        this.fatal('Live collaboration stopped because the encrypted room exceeded safe sender capacity.')
+        this.fatal(collabSessionProviderFailures.collabSessionFailureSenderCapacity)
         return false
       case 'INVALID_ENVELOPE':
         this.reportSyncFailure('encrypted-envelope-invalid')
@@ -3302,12 +3306,12 @@ export class EncryptedYjsProvider implements Provider {
 
   private terminalDenialMessage(reason: RoomDenial['reason'] | undefined): string {
     if (reason === 'security-revoked') {
-      return 'Live collaboration stopped because access to this note was revoked or its encryption key changed. Check note access before reconnecting.'
+      return collabSessionReconnectReasons.collabSessionReconnectAccessRevoked
     }
     if (reason === 'capability-invalid') {
-      return 'The server rejected this note’s collaboration authorization. Check note access before reconnecting.'
+      return collabSessionReconnectReasons.collabSessionReconnectAuthorizationRejected
     }
-    return 'The server did not authorize live editing for this note. Check note access before reconnecting.'
+    return collabSessionReconnectReasons.collabSessionReconnectEditingDenied
   }
 
   private scheduleJoinRetry(minimumDelayMs = 0): void {

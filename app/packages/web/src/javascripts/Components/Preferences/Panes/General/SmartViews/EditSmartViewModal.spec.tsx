@@ -1,9 +1,8 @@
 /** @jest-environment jsdom */
 import type { WebApplication } from '@/Application/WebApplication'
 import type { ModalAction } from '@/Components/Modal/Modal'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { Platform, type SmartView } from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import EditSmartViewModal from './EditSmartViewModal'
@@ -24,15 +23,13 @@ jest.mock('@/Components/Modal/Modal', () => ({
     </section>
   ),
 }))
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
-  confirmDialog: jest.fn(),
-}))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 it('relocalizes the open edit modal while retaining draft fields, JSON validation and focus', async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   const save = jest.fn()
   const deleteItem = jest.fn()
@@ -76,15 +73,22 @@ it('relocalizes the open edit modal while retaining draft fields, JSON validatio
     expect(title.value).toBe('New title · チーム')
     expect(save).not.toHaveBeenCalled()
 
-    jest.mocked(confirmDialog).mockResolvedValue(false)
     await act(() => button('Удалить').click())
-    expect(confirmDialog).toHaveBeenCalledWith({
-      text: 'Удалить это умное представление? Ваши заметки сохранятся.',
-      confirmButtonStyle: 'danger',
-    })
+    const dialog = document.querySelector('.sk-modal')!
+    const cancel = dialog.querySelector<HTMLButtonElement>('#button-0')!
+    const confirm = dialog.querySelector<HTMLButtonElement>('#button-1')!
+    expect(dialog.textContent).toContain('Удалить это умное представление? Ваши заметки сохранятся.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('Eliminar esta vista inteligente? As suas notas serão mantidas.')
+    expect(confirm.classList.contains('bg-danger')).toBe(true)
+    expect(cancel.textContent?.trim()).toBe('Cancelar')
+    await act(() => cancel.click())
     expect(deleteItem).not.toHaveBeenCalled()
   } finally {
+    await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
     await act(() => root.unmount())
     host.remove()
+    await changeLanguage('en-US')
   }
 })

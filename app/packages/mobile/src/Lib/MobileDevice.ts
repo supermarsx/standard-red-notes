@@ -58,6 +58,7 @@ import {
   createContainedMobileFilePath,
   createTemporaryMobileFileName,
 } from './MobileFilePathSecurity'
+import { getInterfaceLanguageAlertCopy, getNativeAlertCopy, NativeAlertCopy } from './nativeAlertCopy'
 import notifee, { AuthorizationStatus, Notification, NotificationSettings } from '@notifee/react-native'
 
 export type BiometricsType = 'Fingerprint' | 'Face ID' | 'Biometrics' | 'Touch ID'
@@ -70,6 +71,7 @@ type MobileDeviceEventHandler = (event: MobileDeviceEvent) => void
 type ApplicationEventHandler = (event: ApplicationEvent) => void
 type NativeLogEvent =
   | 'Notification initialization failed'
+  | 'Notification channel update failed'
   | 'Fido2ApiModule is not available'
   | 'Fido2ApiModule authentication failed'
   | 'Sharing a downloaded file failed'
@@ -89,6 +91,7 @@ export class MobileDevice implements MobileDeviceInterface {
   private databases = new Map<string, Database>()
 
   private notificationSettings: NotificationSettings | undefined
+  private interfaceLanguageCopy: NativeAlertCopy | undefined
 
   constructor(
     private stateObserverService?: AppStateObserverService,
@@ -104,10 +107,7 @@ export class MobileDevice implements MobileDeviceInterface {
       return
     }
 
-    await notifee.createChannel({
-      id: 'files',
-      name: 'File Upload/Download',
-    })
+    await this.updateFileTransfersChannel()
 
     const didAskForPermission = await this.keyValueStore.getValue<boolean>('didAskForNotificationPermission')
 
@@ -117,6 +117,27 @@ export class MobileDevice implements MobileDeviceInterface {
     }
 
     this.notificationSettings = await notifee.getNotificationSettings()
+  }
+
+  setInterfaceLanguage(locale: unknown): void {
+    const copy = getInterfaceLanguageAlertCopy(locale)
+    if (!copy || copy === this.interfaceLanguageCopy) {
+      return
+    }
+
+    const previousChannelName = this.getAlertCopy().fileTransfers
+    this.interfaceLanguageCopy = copy
+    if (Platform.OS === 'android' && previousChannelName !== copy.fileTransfers) {
+      this.updateFileTransfersChannel().catch(() => this.logNativeEvent('Notification channel update failed'))
+    }
+  }
+
+  getAlertCopy(): NativeAlertCopy {
+    return this.interfaceLanguageCopy ?? getNativeAlertCopy()
+  }
+
+  private async updateFileTransfersChannel(): Promise<void> {
+    await notifee.createChannel({ id: 'files', name: this.getAlertCopy().fileTransfers })
   }
 
   async canDisplayNotifications(): Promise<boolean> {
@@ -176,7 +197,7 @@ export class MobileDevice implements MobileDeviceInterface {
       return existing
     }
 
-    const newDb = new Database(identifier)
+    const newDb = new Database(identifier, () => this.getAlertCopy())
     this.databases.set(identifier, newDb)
     return newDb
   }
@@ -278,6 +299,13 @@ export class MobileDevice implements MobileDeviceInterface {
   }
 
   async authenticateWithBiometrics() {
+    const copy = this.getAlertCopy()
+    const showFailure = (message?: 'authenticationLocked' | 'authenticationUnlockDevice' | 'authenticationRetry') => {
+      const currentCopy = this.getAlertCopy()
+      Alert.alert(currentCopy.authenticationFailed, message ? currentCopy[message] : undefined, [
+        { text: currentCopy.ok },
+      ])
+    }
     this.stateObserverService?.beginIgnoringStateChanges()
 
     const result = await new Promise<boolean>((resolve) => {
@@ -286,7 +314,8 @@ export class MobileDevice implements MobileDeviceInterface {
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment
           // @ts-ignore ts type does not exist for deviceCredentialAllowed
           deviceCredentialAllowed: true,
-          description: 'Biometrics are required to access your notes.',
+          description: copy.biometricPrompt,
+          cancelButton: copy.cancel,
         })
           .then(() => {
             FingerprintScanner.release()
@@ -295,9 +324,11 @@ export class MobileDevice implements MobileDeviceInterface {
           .catch((error) => {
             FingerprintScanner.release()
             if (error.name === 'DeviceLocked') {
-              Alert.alert('Unsuccessful', 'Authentication failed. Wait 30 seconds to try again.')
+              showFailure('authenticationLocked')
+            } else if (error.name === 'DeviceLockedPermanent') {
+              showFailure('authenticationUnlockDevice')
             } else {
-              Alert.alert('Unsuccessful', 'Authentication failed. Tap to try again.')
+              showFailure('authenticationRetry')
             }
             resolve(false)
           })
@@ -305,7 +336,7 @@ export class MobileDevice implements MobileDeviceInterface {
         // iOS
         FingerprintScanner.authenticate({
           fallbackEnabled: true,
-          description: 'This is required to access your notes.',
+          description: copy.biometricPrompt,
         })
           .then(() => {
             FingerprintScanner.release()
@@ -314,10 +345,12 @@ export class MobileDevice implements MobileDeviceInterface {
           .catch((error_1) => {
             FingerprintScanner.release()
             if (error_1.name !== 'SystemCancel') {
-              if (error_1.name !== 'UserCancel') {
-                Alert.alert('Unsuccessful')
+              if (error_1.name === 'DeviceLockedPermanent') {
+                showFailure('authenticationUnlockDevice')
+              } else if (error_1.name === 'UserCancel') {
+                showFailure('authenticationRetry')
               } else {
-                Alert.alert('Unsuccessful', 'Authentication failed. Tap to try again.')
+                showFailure()
               }
             }
             resolve(false)
@@ -401,7 +434,12 @@ export class MobileDevice implements MobileDeviceInterface {
 
   openUrl(url: string) {
     const showAlert = () => {
-      Alert.alert('Unable to Open', `Unable to open URL ${url}.`)
+      const copy = this.getAlertCopy()
+      Alert.alert(
+        copy.linkUnavailable,
+        copy.linkUnavailableMessage.replace('{{url}}', () => url),
+        [{ text: copy.ok }],
+      )
     }
 
     Linking.canOpenURL(url)
@@ -505,6 +543,7 @@ export class MobileDevice implements MobileDeviceInterface {
       }
       await Share.open({
         url: `file://${downloadedTempFilePath}`,
+        title: this.getAlertCopy().shareFile,
         failOnCancel: false,
       })
     } catch {
@@ -588,17 +627,18 @@ export class MobileDevice implements MobileDeviceInterface {
       return
     }
 
+    const copy = this.getAlertCopy()
     Alert.alert(
-      'Close app',
-      'Do you want to close the app?',
+      copy.closeApp,
+      copy.confirmCloseApp,
       [
         {
-          text: 'Cancel',
+          text: copy.cancel,
           style: 'cancel',
           onPress: async () => {},
         },
         {
-          text: 'Close',
+          text: copy.close,
           style: 'destructive',
           onPress: async () => {
             SNReactNative.exitApp()

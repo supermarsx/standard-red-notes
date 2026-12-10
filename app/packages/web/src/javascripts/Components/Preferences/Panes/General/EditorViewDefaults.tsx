@@ -15,7 +15,7 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { Title, Text } from '../../PreferencesComponents/Content'
 
 export default function EditorViewDefaults() {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'editor'])
   const application = useApplication()
   const [value, setValue] = useState(() => readEditorViewDefaults(application))
   const [error, setError] = useState(false)
@@ -41,7 +41,7 @@ export default function EditorViewDefaults() {
     <PreferencesGroup>
       <PreferencesSegment>
         <Title>{t('prefsEditorViewDefaults')}</Title>
-        <Text>{t('prefsEditorViewDefaultsHelp')}</Text>
+        <Text>{t('prefsEditorViewDefaultsHelp', { view: t('editor:ribbonTab_view') })}</Text>
         <div className="mt-4">
           <EditorViewFields value={value} onChange={update} />
         </div>

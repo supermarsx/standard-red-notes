@@ -31,6 +31,16 @@ describe('ApplyDefaultSettings', () => {
     expect(setSettingValue.execute).toHaveBeenCalledTimes(2)
   })
 
+  it('saves the registration language for account emails', async () => {
+    const userUuid = '00000000-0000-0000-0000-000000000000'
+    await createUseCase().execute({ userUuid, userName: 'test@test.te', emailLocale: 'fr' })
+    expect(setSettingValue.execute).toHaveBeenLastCalledWith({
+      settingName: SettingName.NAMES.AccountEmailLocale,
+      userUuid,
+      value: 'fr',
+    })
+  })
+
   it('should set default settings for a new private username account', async () => {
     settingsAssociationService.getDefaultSettingsAndValuesForNewPrivateUsernameAccount = jest.fn().mockReturnValue(
       new Map([
@@ -42,6 +52,7 @@ describe('ApplyDefaultSettings', () => {
     const result = await createUseCase().execute({
       userUuid: '00000000-0000-0000-0000-000000000000',
       userName: 'a75a31ce95365904ef0e0a8e6cefc1f5e99adfef81bbdb6d4499eeb10ae0ff67',
+      emailLocale: 'fr',
     })
 
     expect(result.isFailed()).toBeFalsy()
@@ -66,3 +77,4 @@ describe('ApplyDefaultSettings', () => {
     expect(result.isFailed()).toBeTruthy()
   })
 })
+import { SettingName } from '@standardnotes/domain-core'

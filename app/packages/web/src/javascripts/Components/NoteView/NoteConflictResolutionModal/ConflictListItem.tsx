@@ -27,8 +27,11 @@ export const ConflictListItem = ({
   originLabel?: ConflictVersionLabel
 }) => {
   const application = useApplication()
-  const { t } = useTranslation(['notes', 'settings'])
+  const { t, i18n } = useTranslation(['notes', 'settings'])
+  const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language)
   const { words, characters, paragraphs, userModifiedDate, dateCreated, format } = useNoteAttributes(application, note)
+  const canShowStats =
+    words !== undefined && characters !== undefined && paragraphs !== undefined && (format === 'txt' || format === 'md')
 
   return (
     <button
@@ -75,24 +78,24 @@ export const ConflictListItem = ({
           <VisuallyHidden>{t('settings:conflictNoteId')}</VisuallyHidden>
           <div className="overflow-hidden text-ellipsis whitespace-nowrap">{note.uuid}</div>
         </div>
-        {typeof words === 'number' && (format === 'txt' || format === 'md') ? (
+        {canShowStats ? (
           <div className="flex items-center gap-2">
             <StyledTooltip gutter={8} label={t('wordCount', { count: words })} className="!z-modal">
               <div className="flex items-center gap-1">
                 <Icon type="line-width" size="medium" />
-                {words}
+                {number.format(words)}
               </div>
             </StyledTooltip>
             <StyledTooltip gutter={8} label={t('characterCount', { count: characters })} className="!z-modal">
               <div className="flex items-center gap-1">
                 <Icon type="bold" size="small" />
-                <span>{characters}</span>
+                <span>{number.format(characters)}</span>
               </div>
             </StyledTooltip>
             <StyledTooltip gutter={8} label={t('paragraphCount', { count: paragraphs })} className="!z-modal">
               <div className="flex items-center gap-1">
                 <Icon type="paragraph" size="medium" />
-                <span>{paragraphs}</span>
+                <span>{number.format(paragraphs)}</span>
               </div>
             </StyledTooltip>
           </div>

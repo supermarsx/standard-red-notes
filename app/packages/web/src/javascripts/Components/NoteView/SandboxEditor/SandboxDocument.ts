@@ -1,3 +1,6 @@
+import { escapeHtmlString } from '@standardnotes/utils'
+import english from '@/Internationalization/Resources/en/sandboxEditor'
+
 /**
  * Sandbox note document model (JS Sandbox / Web App Sandbox).
  *
@@ -80,21 +83,34 @@ export const createEmptySandboxDocument = (): SandboxDocument => ({
   activePane: 'html',
 })
 
+type SandboxStarterKey = Extract<keyof typeof english, `sandboxStarter${string}`>
+type SandboxStarterText = (key: SandboxStarterKey) => string
+const englishStarterText: SandboxStarterText = (key) => english[key]
+
+const jsString = (value: string): string => JSON.stringify(value).replace(/</g, '\\u003c')
+
 /** Tiny starter template for a fresh Web App Sandbox. */
-export const createWebSandboxStarter = (): SandboxDocument => ({
+export const createWebSandboxStarter = (text: SandboxStarterText = englishStarterText): SandboxDocument => ({
   version: SANDBOX_DOCUMENT_VERSION,
-  html: '<h1>Hello, sandbox</h1>\n<p>Edit the HTML, CSS, and JS panes.</p>',
+  html: `<h1>${escapeHtmlString(text('sandboxStarterWebHeading'))}</h1>\n<p>${escapeHtmlString(text('sandboxStarterWebInstructions'))}</p>`,
   css: 'body {\n  font-family: sans-serif;\n  padding: 1rem;\n}',
-  js: "console.log('Web App Sandbox ready')",
+  js: `console.log(${jsString(text('sandboxStarterWebReady'))})`,
   activePane: 'html',
 })
 
 /** Tiny starter template for a fresh JS Sandbox. */
-export const createJsSandboxStarter = (): SandboxDocument => ({
+export const createJsSandboxStarter = (text: SandboxStarterText = englishStarterText): SandboxDocument => ({
   version: SANDBOX_DOCUMENT_VERSION,
   html: '',
   css: '',
-  js: "// Write JavaScript and press Run.\nconsole.log('Hello from the JS Sandbox')\n\nfor (let i = 1; i <= 3; i++) {\n  console.log('count', i)\n}",
+  js: [
+    `// ${text('sandboxStarterJsInstructions').replace(/[\r\n\u2028\u2029]+/g, ' ')}`,
+    `console.log(${jsString(text('sandboxStarterJsGreeting'))})`,
+    '',
+    'for (let i = 1; i <= 3; i++) {',
+    `  console.log(${jsString(text('sandboxStarterJsCount'))}, i)`,
+    '}',
+  ].join('\n'),
   activePane: 'js',
 })
 

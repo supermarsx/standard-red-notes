@@ -38,15 +38,15 @@ const WorkflowsView = forwardRef<HTMLDivElement, Props>(({ application, classNam
       return
     }
     const confirmed = await confirmDialog({
-      title: t('workflowsOpenConfirm'),
-      text: t('workflowsOpenConfirmHelp'),
-      confirmButtonText: t('workflowsOpen'),
+      title: () => i18n.t('settings:workflowsOpenConfirm'),
+      text: () => i18n.t('settings:workflowsOpenConfirmHelp'),
+      confirmButtonText: () => i18n.t('settings:workflowsOpen'),
     })
     if (!confirmed) {
       return
     }
     openExternalWorkflowsUrl(publicUrl)
-  }, [publicUrl, i18n, t])
+  }, [publicUrl, i18n])
 
   const renderBody = () => {
     if (!signedIn) {

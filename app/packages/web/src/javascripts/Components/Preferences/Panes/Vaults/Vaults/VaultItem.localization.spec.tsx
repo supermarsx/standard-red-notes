@@ -1,14 +1,13 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ButtonType,
   KeySystemPasswordType,
   KeySystemRootKeyStorageMode,
   Result,
   type VaultListingInterface,
 } from '@standardnotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { formatBytes } from '@/Utils/StorageQuota'
 import VaultItem from './VaultItem'
 
@@ -21,6 +20,11 @@ jest.mock('./VaultModal/EditVaultModal', () => ({
 }))
 jest.mock('../Invites/ContactInviteModal', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/Components/Modal/ModalOverlay', () => ({ __esModule: true, default: () => null }))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+
+const dialog = () => document.querySelector('.sk-modal')
+const clickDialog = (index: number) =>
+  act(async () => dialog()?.querySelector<HTMLButtonElement>(`#button-${index}`)?.click())
 
 const name = 'Original vault name'
 const description = 'Original vault description'
@@ -48,8 +52,6 @@ function fixture({ shared = false, owner = true } = {}) {
   const lockNonPersistentVault = jest.fn().mockResolvedValue(undefined)
   const deleteVault = jest.fn().mockResolvedValue(false)
   const authorizeVaultDeletion = jest.fn().mockResolvedValue(Result.ok(false))
-  const confirm = jest.fn().mockResolvedValue(false)
-  const alert = jest.fn().mockResolvedValue(undefined)
   const leaveSharedVault = jest.fn().mockResolvedValue(undefined)
   const deleteSharedVault = jest.fn().mockResolvedValue(undefined)
   const application = {
@@ -63,7 +65,6 @@ function fixture({ shared = false, owner = true } = {}) {
     },
     vaultLocks: { isVaultLocked: () => true, addEventObserver: () => () => undefined, lockNonPersistentVault },
     vaultDisplayService: { unlockVault },
-    alerts: { alert, confirm },
     sharedVaults: { deleteSharedVault },
   } as never
   const container = document.body.appendChild(document.createElement('div'))
@@ -78,6 +79,7 @@ function fixture({ shared = false, owner = true } = {}) {
     )
   const button = (label: string) => [...container.querySelectorAll('button')].find((item) => item.textContent === label)
   const dispose = async () => {
+    await clickDialog(0)
     await act(async () => root.unmount())
     container.remove()
   }
@@ -88,8 +90,6 @@ function fixture({ shared = false, owner = true } = {}) {
     container,
     button,
     unlockVault,
-    confirm,
-    alert,
     authorizeVaultDeletion,
     deleteVault,
     deleteSharedVault,
@@ -99,6 +99,7 @@ function fixture({ shared = false, owner = true } = {}) {
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
 })
 
@@ -137,30 +138,32 @@ it('relabels storage, the ID field and actions without restarting a pending unlo
 it('requires confirmation and authorization before deletion and presents a late failure in the active language', async () => {
   const view = fixture()
   const deleting = deferred<boolean>()
-  view.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true).mockResolvedValueOnce(true)
   view.authorizeVaultDeletion.mockResolvedValueOnce(Result.ok(false)).mockResolvedValueOnce(Result.ok(true))
   view.deleteVault.mockReturnValueOnce(deleting.promise)
   try {
     await view.mount()
     await act(async () => view.button('Delete')!.click())
+    await clickDialog(0)
     expect(view.authorizeVaultDeletion).not.toHaveBeenCalled()
+    await act(async () => view.button('Delete')!.click())
+    const confirmation = dialog()
     await act(async () => changeLanguage('pt-PT'))
-    await act(async () => view.button('Eliminar')!.click())
-    expect(view.confirm).toHaveBeenLastCalledWith(
+    expect(dialog()).toBe(confirmation)
+    expect(confirmation?.textContent).toContain(
       'Eliminar um cofre elimina permanentemente todos os seus itens e ficheiros.',
-      'Eliminar este cofre?',
-      undefined,
-      ButtonType.Danger,
     )
+    expect(confirmation?.textContent).toContain('Eliminar este cofre?')
+    await clickDialog(1)
     expect(view.authorizeVaultDeletion).toHaveBeenCalledWith(view.vault)
     expect(view.deleteVault).not.toHaveBeenCalled()
     await act(async () => view.button('Eliminar')!.click())
+    await clickDialog(1)
     await act(async () => changeLanguage('en-US'))
     await act(async () => deleting.resolve(false))
     expect(view.deleteVault).toHaveBeenCalledTimes(1)
     expect(view.deleteVault).toHaveBeenCalledWith(view.vault)
     expect(view.deleteSharedVault).not.toHaveBeenCalled()
-    expect(view.alert).toHaveBeenCalledWith('Unable to delete the vault. Please try again.')
+    expect(dialog()?.textContent).toContain('Unable to delete the vault. Please try again.')
   } finally {
     await view.dispose()
   }
@@ -168,23 +171,22 @@ it('requires confirmation and authorization before deletion and presents a late 
 
 it('localizes a shared member’s leave confirmation and keeps owner actions unavailable', async () => {
   const view = fixture({ shared: true, owner: false })
-  view.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
   try {
     await view.mount()
     expect(view.button('Delete')).toBeUndefined()
     expect(view.button('Invite contacts')).toBeUndefined()
     await act(async () => view.button('Leave vault')!.click())
+    await clickDialog(0)
     expect(view.leaveSharedVault).not.toHaveBeenCalled()
+    await act(async () => view.button('Leave vault')!.click())
+    const confirmation = dialog()
     await act(async () => changeLanguage('pt-PT'))
     expect(view.button('Eliminar')).toBeUndefined()
     expect(view.button('Convidar contactos')).toBeUndefined()
-    await act(async () => view.button('Sair do cofre')!.click())
-    expect(view.confirm).toHaveBeenLastCalledWith(
-      'Todos os itens e ficheiros deste cofre serão removidos da sua conta.',
-      'Sair deste cofre?',
-      undefined,
-      ButtonType.Danger,
-    )
+    expect(dialog()).toBe(confirmation)
+    expect(confirmation?.textContent).toContain('Todos os itens e ficheiros deste cofre serão removidos da sua conta.')
+    expect(confirmation?.textContent).toContain('Sair deste cofre?')
+    await clickDialog(1)
     expect(view.leaveSharedVault).toHaveBeenCalledTimes(1)
     expect(view.leaveSharedVault).toHaveBeenCalledWith(view.vault)
     expect(view.authorizeVaultDeletion).not.toHaveBeenCalled()

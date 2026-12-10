@@ -2,6 +2,7 @@
 import PDFWorker, { type PDFWorkerInterface } from './PDFWorker.worker'
 import { wrap } from 'comlink'
 import { withExportTimeout } from './exportTimeout'
+import { validatePdfPageGeometry } from './pageLayoutRender'
 
 export function createPDFWorkerRenderer(
   createWorker: () => Worker,
@@ -10,16 +11,22 @@ export function createPDFWorkerRenderer(
   let worker: Worker | undefined
   let client: PDFWorkerInterface | undefined
   let tail: Promise<unknown> = Promise.resolve()
-  return (...args) => {
+  return (nodes, pageSize, fonts, useCustomFonts, options) => {
     const result = tail.then(() => {
+      validatePdfPageGeometry(options)
       worker ??= createWorker()
       client ??= connect(worker)
       const active = worker
-      return withExportTimeout(client.renderPDF(...args), 60_000, 'PDF rendering', () => {
-        active.terminate()
-        worker = undefined
-        client = undefined
-      })
+      return withExportTimeout(
+        client.renderPDF(nodes, pageSize, fonts, useCustomFonts, options),
+        60_000,
+        'PDF rendering',
+        () => {
+          active.terminate()
+          worker = undefined
+          client = undefined
+        },
+      )
     })
     tail = result.catch(() => undefined)
     return result

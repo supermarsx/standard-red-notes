@@ -1,7 +1,38 @@
 import { Strings } from './types'
 
-export function createEnglishStrings(): Strings {
+export const englishMenuRoleLabels = {
+  undo: 'Undo',
+  redo: 'Redo',
+  cut: 'Cut',
+  copy: 'Copy',
+  paste: 'Paste',
+  pasteandmatchstyle: 'Paste and Match Style',
+  selectall: 'Select All',
+  reload: 'Reload',
+  toggledevtools: 'Toggle Developer Tools',
+  resetzoom: 'Actual Size',
+  zoomin: 'Zoom In',
+  zoomout: 'Zoom Out',
+  togglefullscreen: 'Toggle Full Screen',
+  window: 'Window',
+  help: 'Help',
+  about: 'About {{appName}}',
+  services: 'Services',
+  hide: 'Hide {{appName}}',
+  hideothers: 'Hide Others',
+  unhide: 'Show All',
+  quit: 'Quit {{appName}}',
+  startspeaking: 'Start Speaking',
+  stopspeaking: 'Stop Speaking',
+} as const
+
+export const englishPlaintextBackupNames = { untitled: 'Untitled', untagged: 'Untagged' }
+
+export function createEnglishStrings(locale = 'en-US'): Strings {
   return {
+    menuRoles: englishMenuRoleLabels,
+    selectFolder: 'Select Folder',
+    plaintextBackup: englishPlaintextBackupNames,
     appMenu: {
       edit: 'Edit',
       view: 'View',
@@ -41,7 +72,7 @@ export function createEnglishStrings(): Strings {
         return `Install Pending Update (${versionNumber})`
       },
       lastUpdateCheck(date: Date) {
-        return `Last checked ${date.toLocaleString()}`
+        return `Last checked ${date.toLocaleString(locale)}`
       },
       version(number: string) {
         return `Version: ${number}`
@@ -100,6 +131,7 @@ export function createEnglishStrings(): Strings {
       },
       finishedChecking: {
         title: 'Finished checking for updates.',
+        acknowledge: 'OK',
         error(description: string) {
           return (
             'An issue occurred while checking for updates. ' +
@@ -135,7 +167,7 @@ export function createEnglishStrings(): Strings {
           const lastAutomaticBackup =
             lastBackupDate === null
               ? 'Your backups folder is empty.'
-              : `Your latest automatic backup is from ${new Date(lastBackupDate).toLocaleString()}.`
+              : `Your latest automatic backup is from ${new Date(lastBackupDate).toLocaleString(locale)}.`
           return `${downloadInstructions}\n${lastAutomaticBackup}`
         },
         noRecentBackupChecbox: 'I have downloaded a backup, proceed with installation',
@@ -149,6 +181,10 @@ export function createEnglishStrings(): Strings {
         body(newVersion: string) {
           return `A new version (${newVersion}) is available. Click to view the release.`
         },
+      },
+      downloadNotification: {
+        title: 'Update Ready',
+        body: '{appName} version {version} has been downloaded and will be automatically installed on exit.',
       },
       unknownVersionName: 'Unknown',
     },

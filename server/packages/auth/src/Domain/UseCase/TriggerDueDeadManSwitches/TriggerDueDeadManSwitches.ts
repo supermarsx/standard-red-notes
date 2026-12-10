@@ -5,11 +5,14 @@ import { DeadManSwitch } from '../../DeadManSwitch/DeadManSwitch'
 import { DeadManSwitchRepositoryInterface } from '../../DeadManSwitch/DeadManSwitchRepositoryInterface'
 import { EmailDeliveryStatus, EmailSenderInterface } from '../../Email/EmailSenderInterface'
 import { createDeadManSwitchEmailDeliveryId } from '../../Email/EmailDeliveryId'
+import { getEmailLocale, getRecipientEmailLocale } from '../../Email/GetEmailLocale'
+import { renderSurvivorSwitchEmail } from '../../Email/SurvivorSwitchEmail'
 import { safeErrorLogMetadata } from '../../Logging/SafeLog'
+import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 import { TriggerDueDeadManSwitchesDTO } from './TriggerDueDeadManSwitchesDTO'
 
-const EMAIL_SUBJECT = 'A Standard Red Notes message is waiting for you'
 const TERMINAL_DELIVERY_STATUSES: ReadonlySet<EmailDeliveryStatus> = new Set([
   'dead',
   'quarantined',
@@ -39,6 +42,8 @@ export class TriggerDueDeadManSwitches implements UseCaseInterface<number> {
     private deadManSwitchRepository: DeadManSwitchRepositoryInterface,
     private emailSender: EmailSenderInterface,
     private logger: Logger,
+    private userRepository: UserRepositoryInterface,
+    private getSetting: GetSetting,
   ) {}
 
   async execute(_dto: TriggerDueDeadManSwitchesDTO): Promise<Result<number>> {
@@ -82,14 +87,25 @@ export class TriggerDueDeadManSwitches implements UseCaseInterface<number> {
           }
         }
 
-        const body = this.composeBody(deadManSwitch)
-
-        const accepted = await this.emailSender.sendEmail(deadManSwitch.props.recipientEmail, EMAIL_SUBJECT, body, {
+        const { recipientEmail, userUuid } = deadManSwitch.props
+        const locale =
+          (await getRecipientEmailLocale(this.userRepository, this.getSetting, recipientEmail)) ??
+          (await getEmailLocale(this.getSetting, userUuid))
+        const { subject, body } = renderSurvivorSwitchEmail(deadManSwitch.props, locale)
+        const accepted = await this.emailSender.sendEmail(recipientEmail, subject, body, {
           deliverySource: 'account',
           deliveryId,
           retryMode: 'indefinite',
         })
         if (!accepted) {
+          if (this.emailSender.acceptanceMode === 'durable-queue') {
+            const status = await this.durableDeliveryStatus(deliveryId)
+            // A concurrent scan may have enqueued the message in a different
+            // language under the same delivery ID.
+            if (status === 'pending' || status === 'provider-accepted') {
+              continue
+            }
+          }
           // Delivery failed (transient SMTP error). Record the failure and
           // schedule the next retry on the escalating backoff. Do not block the
           // rest of the batch.
@@ -192,24 +208,5 @@ export class TriggerDueDeadManSwitches implements UseCaseInterface<number> {
         ...safeErrorLogMetadata(error),
       })
     }
-  }
-
-  private composeBody(deadManSwitch: DeadManSwitch): string {
-    const lines: string[] = []
-
-    lines.push('Someone set up a Standard Red Notes survivor switch and named you as the recipient.')
-    lines.push('')
-
-    if (deadManSwitch.props.message !== null) {
-      lines.push('They left you this message:')
-      lines.push('')
-      lines.push(deadManSwitch.props.message)
-      lines.push('')
-    }
-
-    lines.push('You can open and decrypt the shared note here:')
-    lines.push(deadManSwitch.props.shareUrl)
-
-    return lines.join('\n')
   }
 }

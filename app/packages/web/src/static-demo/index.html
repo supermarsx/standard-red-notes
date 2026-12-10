@@ -9,14 +9,24 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1" />
     <base href="/standard-red-notes/demo/" />
-    <title>Standard Red Notes Demo</title>
-    <meta name="description" content="Try Standard Red Notes in your browser with a local demo notebook." />
+    <title data-localized-title="demoName">Standard Red Notes Demo</title>
+    <meta
+      name="description"
+      data-localized-copy="demoDescription"
+      content="Try Standard Red Notes in your browser with a local demo notebook."
+    />
+    <meta property="og:title" data-localized-copy="demoName" content="Standard Red Notes Demo" />
+    <meta
+      property="og:description"
+      data-localized-copy="demoDescription"
+      content="Try Standard Red Notes in your browser with a local demo notebook."
+    />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#20191e" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="favicon/favicon-32x32.png" sizes="32x32" />
     <link rel="icon" href="favicon/favicon.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="favicon/apple-touch-icon.png" />
-    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="manifest" href="manifest.webmanifest" data-localized-manifest />
     <link rel="stylesheet" href="app.css" />
     <script src="demo-bootstrap.js"></script>
     <script src="app.js"></script>

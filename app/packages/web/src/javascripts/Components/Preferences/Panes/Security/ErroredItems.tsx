@@ -2,7 +2,9 @@ import { observer } from 'mobx-react-lite'
 import { Fragment, FunctionComponent, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Text, Title, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
-import { ButtonType, ClientDisplayableError, ContentType, EncryptedItemInterface } from '@standardnotes/snjs'
+import { ClientDisplayableError, ContentType, EncryptedItemInterface } from '@standardnotes/snjs'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString, sanitizeFileName } from '@standardnotes/utils'
 import Button from '@/Components/Button/Button'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -35,12 +37,12 @@ const ErroredItems: FunctionComponent = () => {
   }
 
   const deleteItems = async (items: EncryptedItemInterface[]): Promise<void> => {
-    const confirmed = await application.alerts.confirm(
-      t('undecryptedItemsDeleteConfirm', { count: items.length }),
-      undefined,
-      t('common:delete'),
-      ButtonType.Danger,
-    )
+    const count = items.length
+    const confirmed = await confirmDialog({
+      text: () => i18n.t('settings:undecryptedItemsDeleteConfirm', { count }),
+      confirmButtonText: () => i18n.t('common:delete'),
+      confirmButtonStyle: 'danger',
+    })
     if (!confirmed) {
       return
     }
@@ -56,7 +58,13 @@ const ErroredItems: FunctionComponent = () => {
     const errorOrTrue = application.canAttemptDecryptionOfItem(item)
 
     if (errorOrTrue instanceof ClientDisplayableError) {
-      void application.alerts.showErrorAlert(errorOrTrue)
+      const keyId = item.payload.items_key_id
+      if (keyId) {
+        const key = escapeHtmlString(keyId)
+        void alertDialog({ text: () => i18n.t('settings:undecryptedItemsMissingKey', { key }) })
+      } else {
+        void alertDialog({ text: () => i18n.t('settings:undecryptedItemsUnrecoverable') })
+      }
 
       return
     }
@@ -81,7 +89,8 @@ const ErroredItems: FunctionComponent = () => {
             className="mt-3 mr-2 min-w-20"
             label={t('undecryptedItemsExportAll')}
             onClick={() => {
-              void application.archiveService.downloadEncryptedItems(erroredItems)
+              const fileName = `${sanitizeFileName(t('undecryptedItemsExportName'))}.txt`
+              void application.archiveService.downloadEncryptedItems(erroredItems, fileName)
             }}
           />
           <Button

@@ -19,6 +19,19 @@ export const HISTORY_DROPDOWN_LIMIT = 25
 export type HistorySnapshot = { undoDepth: number; redoDepth: number }
 
 type StateInfo = { text: string; blocks: number }
+type HistoryPreview = {
+  key:
+    | 'historyPreviewTyped'
+    | 'historyPreviewDeleted'
+    | 'historyPreviewReplaced'
+    | 'historyPreviewInsertOne'
+    | 'historyPreviewInserted'
+    | 'historyPreviewRemoveOne'
+    | 'historyPreviewRemoved'
+    | 'historyPreviewFormatting'
+    | 'historyPreviewEdit'
+  values?: Record<string, string | number>
+}
 
 const infoOfState = (editorState: EditorState): StateInfo => {
   let info: StateInfo = { text: '', blocks: 0 }
@@ -43,7 +56,7 @@ const snippet = (value: string): string => {
  * the undo/redo dropdown shows what actually happened — "Typed …", "Deleted …",
  * "Inserted block" — rather than a snapshot of the note's first line.
  */
-const describeAction = (before: StateInfo, after: StateInfo): string => {
+const describeAction = (before: StateInfo, after: StateInfo): HistoryPreview => {
   if (before.text !== after.text) {
     // Isolate the changed span via common prefix/suffix.
     const a = before.text
@@ -62,20 +75,22 @@ const describeAction = (before: StateInfo, after: StateInfo): string => {
     const removed = a.slice(start, endA)
     const added = b.slice(start, endB)
     if (added && !removed) {
-      return `Typed “${snippet(added)}”`
+      return { key: 'historyPreviewTyped', values: { text: snippet(added) } }
     }
     if (removed && !added) {
-      return `Deleted “${snippet(removed)}”`
+      return { key: 'historyPreviewDeleted', values: { text: snippet(removed) } }
     }
-    return `Replaced “${snippet(removed)}” → “${snippet(added)}”`
+    return { key: 'historyPreviewReplaced', values: { before: snippet(removed), after: snippet(added) } }
   }
   if (after.blocks > before.blocks) {
-    return after.blocks - before.blocks === 1 ? 'Inserted block' : `Inserted ${after.blocks - before.blocks} blocks`
+    const total = after.blocks - before.blocks
+    return total === 1 ? { key: 'historyPreviewInsertOne' } : { key: 'historyPreviewInserted', values: { total } }
   }
   if (after.blocks < before.blocks) {
-    return before.blocks - after.blocks === 1 ? 'Removed block' : `Removed ${before.blocks - after.blocks} blocks`
+    const total = before.blocks - after.blocks
+    return total === 1 ? { key: 'historyPreviewRemoveOne' } : { key: 'historyPreviewRemoved', values: { total } }
   }
-  return 'Formatting change'
+  return { key: 'historyPreviewFormatting' }
 }
 
 export class SuperHistoryStore {
@@ -124,30 +139,40 @@ export class SuperHistoryStore {
     this.listeners.forEach((listener) => listener())
   }
 
-  /** Labels of the actions reverted by undoing 1..limit steps (index 0 == 1 step). */
-  getUndoPreviews(limit: number): string[] {
+  /** Previews of the actions reverted by undoing 1..limit steps (index 0 == 1 step). */
+  getUndoPreviews(limit: number): HistoryPreview[] {
     const stack = this.historyState.undoStack
-    const out: string[] = []
+    const out: HistoryPreview[] = []
     const count = Math.min(limit, stack.length)
     for (let i = 0; i < count; i++) {
-      const target = stack[stack.length - 1 - i] // state landed on after undoing i+1 steps
+      // This is the state reached after undoing i+1 steps.
+      const target = stack[stack.length - 1 - i]
       const newer = i === 0 ? this.historyState.current : stack[stack.length - i]
       // The forward action (target -> newer) is the one this row's undo reverts.
-      out.push(newer ? describeAction(infoOfState(target.editorState), infoOfState(newer.editorState)) : 'Edit')
+      out.push(
+        newer
+          ? describeAction(infoOfState(target.editorState), infoOfState(newer.editorState))
+          : { key: 'historyPreviewEdit' },
+      )
     }
     return out
   }
 
-  /** Labels of the actions re-applied by redoing 1..limit steps (index 0 == 1 step). */
-  getRedoPreviews(limit: number): string[] {
+  /** Previews of the actions re-applied by redoing 1..limit steps (index 0 == 1 step). */
+  getRedoPreviews(limit: number): HistoryPreview[] {
     const stack = this.historyState.redoStack
-    const out: string[] = []
+    const out: HistoryPreview[] = []
     const count = Math.min(limit, stack.length)
     for (let i = 0; i < count; i++) {
-      const target = stack[stack.length - 1 - i] // state redone to after redoing i+1 steps
+      // This is the state reached after redoing i+1 steps.
+      const target = stack[stack.length - 1 - i]
       const older = i === 0 ? this.historyState.current : stack[stack.length - i]
       // The forward action (older -> target) is the one this row's redo re-applies.
-      out.push(older ? describeAction(infoOfState(older.editorState), infoOfState(target.editorState)) : 'Edit')
+      out.push(
+        older
+          ? describeAction(infoOfState(older.editorState), infoOfState(target.editorState))
+          : { key: 'historyPreviewEdit' },
+      )
     }
     return out
   }

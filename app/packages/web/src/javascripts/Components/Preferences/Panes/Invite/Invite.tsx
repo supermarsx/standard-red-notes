@@ -1,6 +1,9 @@
 import { FunctionComponent, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/snjs'
 import { useTranslation } from 'react-i18next'
 
@@ -95,10 +98,9 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const built = buildCreateInviteBody(form)
     if (!built.ok) {
-      addToast({
-        type: ToastType.Error,
-        message: t(built.error, { maxUses: MAX_INVITE_USES, maxHours: MAX_INVITE_EXPIRY_HOURS }),
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: appI18n.t(`settings:${built.error}`, { maxUses: MAX_INVITE_USES, maxHours: MAX_INVITE_EXPIRY_HOURS }),
+      }))
       return
     }
 
@@ -110,10 +112,9 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
         const quotaRejected =
           isErrorResponse(response) &&
           getErrorFromErrorResponse(response).message.startsWith('You have reached your invite limit (')
-        addToast({
-          type: ToastType.Error,
-          message: t(quotaRejected ? 'inviteQuotaReached' : 'adminSignupInviteCreateFailed'),
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t(quotaRejected ? 'settings:inviteQuotaReached' : 'settings:adminSignupInviteCreateFailed'),
+        }))
         if (quotaRejected) {
           await loadLinks()
         }
@@ -123,35 +124,38 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
       const url = inviteLinkAbsoluteUrl(originForInviteLinks(), created.path)
       setJustCreatedUrl(url)
       setForm(emptyCreateInviteForm())
-      addToast({ type: ToastType.Success, message: t('adminSignupInviteCreated') })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: appI18n.t('settings:adminSignupInviteCreated'),
+      }))
       await loadLinks()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('adminSignupInviteCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: appI18n.t('settings:adminSignupInviteCreateFailed'),
+      }))
     } finally {
       setCreating(false)
     }
-  }, [application, form, loadLinks, t])
+  }, [application, form, loadLinks])
 
-  const handleCopy = useCallback(
-    async (url: string) => {
-      try {
-        await navigator.clipboard.writeText(url)
-        addToast({ type: ToastType.Success, message: t('adminSignupInviteCopied') })
-      } catch {
-        addToast({ type: ToastType.Error, message: t('adminSignupInviteCopyFailed') })
-      }
-    },
-    [t],
-  )
+  const handleCopy = useCallback(async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url)
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('settings:adminSignupInviteCopied') }))
+    } catch {
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: appI18n.t('settings:adminSignupInviteCopyFailed'),
+      }))
+    }
+  }, [])
 
   const handleRevoke = useCallback(
     async (link: SelfServeInviteLinkView) => {
-      const confirmed = await application.alerts.confirm(
-        t('adminSignupRevokePrompt'),
-        t('adminSignupRevokeTitle'),
-        t('adminSignupRevoke'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => i18n.t('settings:adminSignupRevokePrompt'),
+        title: () => i18n.t('settings:adminSignupRevokeTitle'),
+        confirmButtonText: () => i18n.t('settings:adminSignupRevoke'),
+      })
       if (!confirmed) {
         return
       }
@@ -160,19 +164,25 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.revokeMyInviteLink(link.uuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('adminSignupInviteRevokeFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: appI18n.t('settings:adminSignupInviteRevokeFailed'),
+          }))
           return
         }
-        addToast({ type: ToastType.Success, message: t('adminSignupInviteRevoked') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: appI18n.t('settings:adminSignupInviteRevoked'),
+        }))
         await loadLinks()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('adminSignupInviteRevokeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t('settings:adminSignupInviteRevokeFailed'),
+        }))
       } finally {
         setRevokingUuid(undefined)
       }
     },
-    [application, loadLinks, t],
+    [application, loadLinks, i18n],
   )
 
   // Defensive: the pane is only registered in the menu when self-serve is enabled,

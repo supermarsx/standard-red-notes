@@ -2,7 +2,7 @@ import type { SyncFallbackReason } from '@/Services/SyncTransport/syncTransportP
 import { buildChecksBlock, witnessFrom, type CheckReading, type WitnessBoard, type WitnessId } from './diagnosticChecks'
 import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import { localizedRemedyCopy, remedyForClientGap, type Remedy, type RemedyEffort } from './diagnosticRemedies'
-import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
+import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import {
   buildSectionModel,
   diagnosticFinding,
@@ -12,7 +12,6 @@ import {
   evidenceNotAvailableHere,
   evidenceNothingToReport,
   evidenceProxy,
-  reportLine,
   safeConstant,
   safeCount,
   safeDuration,
@@ -28,6 +27,7 @@ import {
   type DiagnosticFindingInput,
   type DiagnosticRow,
   type DiagnosticRowInput,
+  type DiagnosticRowMessage,
   type Evidence,
   type SafeValue,
   type SectionModel,
@@ -196,7 +196,7 @@ export type AccountRole = (typeof ACCOUNT_ROLES)[number]
  * Server enums, counts and the shared readings stay `plain` and are rendered by
  * the pane's own value vocabulary.
  */
-type AccountValue = { readonly value: SafeValue; readonly ui?: DiagnosticUiMessage }
+type AccountValue = { readonly value: SafeValue; readonly ui?: DiagnosticRowMessage }
 
 function plain(value: SafeValue): AccountValue {
   return { value }
@@ -2164,80 +2164,6 @@ function buildRequirementsBlock(observed: AccountObservations, reading: AdminRea
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* The section                                                                */
-/* -------------------------------------------------------------------------- */
-
-/**
- * The withholdings, stated in the report itself.
- *
- * A reader of a pasted report cannot otherwise tell "not collected" from "not
- * disclosed", and the difference matters here more than anywhere else in the pane:
- * someone deciding whether this report is safe to paste needs to know that the
- * identifiers were never gathered rather than merely omitted from a line.
- */
-const REPORT_NO_IDENTIFIERS = reportLine(
-  safeConstant('Account identifiers'),
-  safeConstant(
-    'never collected by this section: e-mail address, account id, session id, device id, client IP address and subscription id',
-  ),
-)
-
-const REPORT_BYTES_REDUCED = reportLine(
-  safeConstant('Byte figures'),
-  safeConstant('reduced to closed buckets and whole megabytes before they are reported'),
-)
-
-/**
- * *** THIS LINE WAS STALE, AND IT WAS STALE IN THE DIRECTION THAT MATTERS. ***
- *
- * It read "not reported by any server build; only a refusal observed on the sync
- * lane evidences them" — written when nothing fetched the flags. Something does:
- * the diagnostics tab reads `GET /v1/admin/users/:userUuid/feature-flags` for the
- * REQUESTING session, which is the route the admin Users tab has always used, and
- * the two flag rows above carry the EFFECTIVE values from it. A pasteable report
- * asserting that no server reports a fact the rows beside it just reported is the
- * one kind of error this pane cannot afford, because its only asset is that it can
- * be believed.
- *
- * What survives of the old sentence is the part that is still true and is the
- * reason the rows can read empty: the endpoint is admin-gated, so a non-admin
- * session is refused on authorization and the rows say so rather than claiming the
- * flags are off.
- */
-const REPORT_ACCOUNT_FLAGS = reportLine(
-  safeConstant('Per-account feature flags'),
-  safeConstant(
-    'read for the requesting session from the admin feature-flags endpoint, as EFFECTIVE booleans; the endpoint is admin-gated, so a non-admin session reads them as unavailable rather than as off',
-  ),
-)
-
-/**
- * The file census is a STATE and the report says so, because the obvious next
- * edit is to make it a number. How many files one person keeps is a fact about
- * that person, the diagnosis needs only "any or none", and a withholding that is
- * written down is one a later reader has to argue with rather than overlook.
- */
-const REPORT_FILE_CENSUS = reportLine(
-  safeConstant('Uploaded files'),
-  safeConstant('reported as present, none or not loaded; never counted and never named'),
-)
-
-/**
- * The item total is BYTES and never a population.
- *
- * The obvious next edit to a storage figure is to print how many things make it
- * up, and "this account holds 4,812 notes" is a fact about a person that no
- * diagnosis needs. The server does report the counts — it has to, in order to say
- * whether the sum covers every item — and the caller reduces them to one boolean
- * before they reach this module. Written down so that a later reader has to argue
- * with it rather than overlook it, exactly like the file census above.
- */
-const REPORT_ITEM_COUNTS = reportLine(
-  safeConstant('Stored items'),
-  safeConstant('reported as whole megabytes and a completeness boolean; never counted and never named'),
-)
-
 /**
  * Build the Account, space & requirements section.
  *
@@ -2264,12 +2190,14 @@ export function buildAccountSection(input: AccountSectionInput = {}): SectionMod
   return buildSectionModel({
     id: 'account',
     blocks,
+    // The census uses storage ranges and presence states. Flag readings show the
+    // effective values visible to the requesting admin session.
     extraReportLines: [
-      REPORT_NO_IDENTIFIERS,
-      REPORT_BYTES_REDUCED,
-      REPORT_FILE_CENSUS,
-      REPORT_ITEM_COUNTS,
-      REPORT_ACCOUNT_FLAGS,
+      { key: 'adminDiagExportFootnoteAccountIdentifiers' },
+      { key: 'adminDiagExportFootnoteByteFigures' },
+      { key: 'adminDiagExportFootnoteUploadedFiles' },
+      { key: 'adminDiagExportFootnoteStoredItems' },
+      { key: 'adminDiagExportFootnoteAccountFlags' },
     ],
   })
 }

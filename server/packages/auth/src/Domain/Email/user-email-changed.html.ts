@@ -1,16 +1,22 @@
 import { safeHtml } from '@standardnotes/common'
+import type { EmailLocale } from '@standardnotes/domain-core'
+import { ACCOUNT_EMAIL_COPY } from './AccountEmailCopy'
 
-export const html = (newEmail: string) => safeHtml`
-<p>Hello,</p>
+export function html(newEmail: string, locale: EmailLocale): string {
+  const copy = ACCOUNT_EMAIL_COPY[locale]
+  const direction = locale === 'ar' ? 'rtl' : 'ltr'
+  return safeHtml`
+<div lang="${locale}" dir="${direction}">
+<p>${copy.hello}</p>
 
-<p>We are writing to inform you that your request to update your email address has been successfully processed. The email address associated with your Standard Notes account has now been changed to the following:</p>
-<p>New Email Address: ${newEmail}</p>
+<p>${copy.changeIntro}</p>
+<p>${copy.newEmail}: ${newEmail}</p>
 
-<p>From now on, you can log in to your account using your new email address. Your password and all other account details remain the same. If you did not initiate this change or have any concerns about this update, please contact our support team by visiting our <a href="https://standardnotes.com/help">help page</a>
-or by replying directly to this email.</p>
+<p>${copy.changeAdvice}</p>
+<p>${copy.helpBefore}<a href="https://standardnotes.com/help">${copy.helpLink}</a>${copy.helpAfter}</p>
 
-<p>Best regards,</p>
-<p>
-Standard Notes
-</p>
+<p>${copy.signOff}</p>
+<p>Standard Notes</p>
+</div>
 `
+}

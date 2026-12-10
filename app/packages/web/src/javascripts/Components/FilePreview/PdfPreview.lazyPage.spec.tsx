@@ -3,9 +3,17 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { PdfPage } from './PdfPreview'
+import type { WebApplication } from '@/Application/WebApplication'
+import PdfPreview, { PdfPage } from './PdfPreview'
+import { getPdfjs } from './pdfjs'
+import { ServerOcrResponseError } from './pdfOcr'
+import { runPdfOcr } from './runPdfOcr'
+import { runServerPdfOcr } from './runServerPdfOcr'
 
 jest.mock('@/Components/Spinner/Spinner', () => ({ __esModule: true, default: () => 'spinner' }))
+jest.mock('./pdfjs', () => ({ getPdfjs: jest.fn() }))
+jest.mock('./runPdfOcr', () => ({ runPdfOcr: jest.fn() }))
+jest.mock('./runServerPdfOcr', () => ({ runServerPdfOcr: jest.fn() }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -35,6 +43,7 @@ describe('PdfPage viewport loading', () => {
     renderPage = jest.fn(() => ({ promise: Promise.resolve(), cancel: jest.fn() }))
     page = {
       getViewport: jest.fn(() => ({ width: 100, height: 120 })),
+      getTextContent: jest.fn(async () => ({ items: [] })),
       render: renderPage,
       streamTextContent: jest.fn(() => ({})),
     } as unknown as import('pdfjs-dist').PDFPageProxy
@@ -121,5 +130,195 @@ describe('PdfPage viewport loading', () => {
     await render()
 
     expect(renderPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts localized page digits and keeps an unsubmitted page number through a language change', async () => {
+    const getDocument = jest.fn(() => ({
+      promise: Promise.resolve({ numPages: 3, getPage: async () => page }),
+      destroy: jest.fn(),
+    }))
+    jest.mocked(getPdfjs).mockReturnValue({ ...pdfjs, getDocument } as unknown as ReturnType<typeof getPdfjs>)
+    await act(async () => root.render(createElement(PdfPreview, { bytes: new Uint8Array([1]) })))
+
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Page number"]')!
+    const targetPage = container.querySelector<HTMLElement>('[data-pdf-page="2"]')!
+    const scrollToTarget = jest.fn()
+    targetPage.scrollIntoView = scrollToTarget
+    await act(() => changeLanguage('ar'))
+    const digits = new Intl.NumberFormat('ar')
+    expect(input.value).toBe(digits.format(1))
+    expect(input.parentElement?.textContent).toContain(digits.format(3))
+
+    const setInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    act(() => input.focus())
+    for (const [typed, expected] of [
+      ['３', 3],
+      ['۱', 1],
+      ['٢', 2],
+    ] as const) {
+      act(() => {
+        setInputValue.call(input, typed)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      expect(input.value).toBe(digits.format(expected))
+    }
+    expect(scrollToTarget).not.toHaveBeenCalled()
+
+    await act(() => changeLanguage('en-US'))
+    expect(container.querySelector('input[aria-label="Page number"]')).toBe(input)
+    expect(input.value).toBe('2')
+    expect(document.activeElement).toBe(input)
+    act(() => input.blur())
+    expect(scrollToTarget).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('button[aria-label="Previous page"]')?.matches(':disabled')).toBe(false)
+    expect(getDocument).toHaveBeenCalledTimes(1)
+  })
+
+  it('updates the visible and accessible server OCR disclosures before any upload', async () => {
+    const ocrConfigRequest = jest.fn(async () => ({ clientOcrEnabled: true, available: true, defaultLanguage: 'eng' }))
+    const application = { ocrConfigRequest } as unknown as WebApplication
+    const getDocument = jest.fn(() => ({
+      promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
+      destroy: jest.fn(),
+    }))
+    jest.mocked(getPdfjs).mockReturnValue({ ...pdfjs, getDocument } as unknown as ReturnType<typeof getPdfjs>)
+
+    await act(async () => root.render(createElement(PdfPreview, { application, bytes: new Uint8Array([1]) })))
+    const button = container.querySelector('button[aria-label^="Run OCR on the server"]')!
+    const highlightedDisclosure = [...container.querySelectorAll('strong')].find(
+      (element) => element.textContent === 'leaves end-to-end encryption',
+    )!
+    expect(button).not.toBeNull()
+    expect(highlightedDisclosure).toBeDefined()
+
+    for (const [locale, action, disclosure, readable] of [
+      [
+        'ko',
+        '서버에서 OCR 실행',
+        '전송에는 종단 간 암호화가 적용되지 않습니다.',
+        '서버와 서버를 관리하는 사람이 내용을 읽을 수 있습니다.',
+      ],
+      [
+        'ru',
+        'Распознать на сервере',
+        'без сквозного шифрования',
+        'Сервер и те, кто им управляет, могут прочитать их содержимое.',
+      ],
+      ['zh-CN', '在服务器上运行 OCR', '此传输不受端到端加密保护。', '服务器及其管理者可以读取内容。'],
+    ] as const) {
+      await act(() => changeLanguage(locale))
+      expect(button.textContent).toBe(action)
+      expect(highlightedDisclosure.textContent).toBe(disclosure)
+      expect(highlightedDisclosure.parentElement?.textContent).toContain(readable)
+    }
+
+    expect(button.getAttribute('aria-label')).toBe(
+      '在服务器上运行 OCR（将页面图像发送到服务器，传输不受端到端加密保护）',
+    )
+    expect(ocrConfigRequest).toHaveBeenCalledTimes(1)
+    expect(getDocument).toHaveBeenCalledTimes(1)
+    expect(runServerPdfOcr).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      button: 'Extract text with OCR in your browser',
+      operation: runPdfOcr,
+      error: new Error('Engine failed\nwith status 3'),
+      english: 'OCR failed. The language data may have failed to download.',
+      portuguese: 'O OCR falhou. Os dados de idioma podem não ter sido transferidos.',
+      showDetails: false,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new Error('Engine failed\nwith status 3'),
+      english: 'Server OCR failed.',
+      portuguese: 'O OCR no servidor falhou.',
+      showDetails: true,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new ServerOcrResponseError(
+        403,
+        'ocr-server-not-allowed',
+        'Server-side OCR is not enabled for your account.',
+      ),
+      english: 'Server OCR is unavailable for your account.',
+      portuguese: 'O OCR no servidor não está disponível para a sua conta.',
+      showDetails: false,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new ServerOcrResponseError(502),
+      english: 'The OCR request failed (HTTP 502).',
+      portuguese: 'O pedido de OCR falhou (HTTP 502).',
+      showDetails: false,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new ServerOcrResponseError(403, 'ocr-server-disabled', 'Server-side OCR is disabled on this server.'),
+      english: 'OCR is disabled on this server.',
+      portuguese: 'O OCR está desativado neste servidor.',
+      showDetails: false,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new ServerOcrResponseError(413, undefined, 'Too many pages.'),
+      english: 'The pages exceeded the server’s OCR limits or contained an empty image.',
+      portuguese: 'As páginas ultrapassaram os limites de OCR do servidor ou continham uma imagem vazia.',
+      showDetails: false,
+    },
+  ])('relocalizes this visible OCR error: $english', async (scenario) => {
+    const app = {
+      ocrConfigRequest: jest.fn(async () => ({ clientOcrEnabled: true, available: true, defaultLanguage: 'eng' })),
+    } as unknown as WebApplication
+    const loadingTask = {
+      promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
+      destroy: jest.fn(),
+    }
+    jest.mocked(getPdfjs).mockReturnValue({
+      ...pdfjs,
+      getDocument: () => loadingTask,
+    } as unknown as ReturnType<typeof getPdfjs>)
+    const operation = jest.mocked(scenario.operation)
+    operation.mockRejectedValueOnce(scenario.error)
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      await act(async () => root.render(createElement(PdfPreview, { application: app, bytes: new Uint8Array([1]) })))
+      const trigger = [...container.querySelectorAll('button')].find(
+        (button) => button.getAttribute('aria-label') === scenario.button,
+      )
+      expect(trigger).toBeDefined()
+      await act(async () => trigger?.click())
+      const notice = container.querySelector('[role="alert"]')
+      expect(notice?.textContent).toBe(scenario.english)
+      const details = notice?.parentElement?.querySelector('details')
+      if (scenario.showDetails) {
+        expect(details?.open).toBe(false)
+        expect(details?.querySelector('summary')?.textContent).toBe('Technical details')
+        expect(details?.querySelector('bdi')?.textContent).toBe('Engine failed with status 3')
+        act(() => details?.querySelector('summary')?.click())
+        expect(details?.open).toBe(true)
+      } else {
+        expect(details).toBeNull()
+      }
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('[role="alert"]')).toBe(notice)
+      expect(notice?.textContent).toBe(scenario.portuguese)
+      if (scenario.showDetails) {
+        expect(details?.querySelector('summary')?.textContent).toBe('Detalhes técnicos')
+        expect(details?.querySelector('bdi')?.textContent).toBe('Engine failed with status 3')
+        expect(details?.open).toBe(true)
+      }
+      expect(operation).toHaveBeenCalledTimes(1)
+    } finally {
+      logError.mockRestore()
+    }
   })
 })

@@ -285,6 +285,7 @@ export function rowIsInScope(row: TodoRow, settings: TodoCalendarPublicationSett
 export function todoCalendarPublications(
   rows: readonly TodoRow[],
   settings: TodoCalendarPublicationSettings,
+  describeTask: (noteTitle: string) => string = (noteTitle) => `Task from "${noteTitle}" in Standard Red Notes.`,
 ): PublishableTodo[] {
   const published: PublishableTodo[] = []
   const seen = new Set<string>()
@@ -333,7 +334,7 @@ export function todoCalendarPublications(
       ...(item.checked ? { completed: true } : {}),
       ...(categories.length > 0 ? { categories } : {}),
       ...(item.recurrence !== undefined ? { recurrence: publishableRecurrence(item.recurrence) } : {}),
-      description: `Task from "${row.noteTitle}" in Standard Red Notes.`,
+      description: describeTask(row.noteTitle),
     })
   }
   return published

@@ -35,7 +35,6 @@ import {
   USER_DECLINED_TOOL_MESSAGE,
   USER_DISMISSED_QUESTION_MESSAGE,
 } from './AssistantActionNotAllowedError'
-import { getAssistantCopy } from './assistantCopy'
 import { captureAssistantSessionPrincipal, assistantSessionPrincipalMatches } from './assistantSessionPrincipal'
 import { retrieve } from './retrieval'
 import { HeadlessSuperConverter } from '@/Components/SuperEditor/Tools/HeadlessSuperConverter'
@@ -86,6 +85,7 @@ import {
   privateCommentsReadError,
 } from '@/Comments/PrivateNoteComments'
 import { readDisplayNoteComments } from '@/Comments/CommentAuthorship'
+import { NoteCommentError } from '@/Comments/NoteCommentError'
 import { canPurgeAllNoteComments, noteCommentOwner } from '@/Comments/CommentPermissions'
 import {
   generateCommentId,
@@ -420,7 +420,7 @@ export class AssistantTools implements ToolSession {
       (name.startsWith('web.') || name.startsWith('telegram.')) &&
       !assistantInternetAccessEnabled(this.application)
     ) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyInternetDisabled'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyInternetDisabled')
     }
     const args = (rawArgs ?? {}) as Record<string, unknown>
     // Resolve against the live tool list so a withheld tool (e.g. delegate inside
@@ -428,7 +428,7 @@ export class AssistantTools implements ToolSession {
     const definition = this.tools().find((t) => t.name === name)
     if (!definition) {
       if (TOOL_DEFINITIONS.some((tool) => tool.name === name) || name === DELEGATE_TOOL.name) {
-        throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyActionUnavailable', { action: name }))
+        throw AssistantActionNotAllowedError.fromCopy('assistantDenyActionUnavailable', { action: name })
       }
       throw new Error(`Unknown tool: ${name}`)
     }
@@ -445,7 +445,7 @@ export class AssistantTools implements ToolSession {
     const webValue = String(args.query ?? args.url ?? (isExternalDisclosure ? JSON.stringify(args) : ''))
     const webMode = getAssistantWebAccessMode(this.application)
     if (isExternalDisclosure && this.context.isWebToolDenied?.(webAction)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyWebDeniedForChat'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyWebDeniedForChat')
     }
     if (isExternalDisclosure && this.webAccessPolicy.requiresApproval(webMode, webAction, webValue)) {
       const approved = this.context.requestWebConfirmation
@@ -453,7 +453,7 @@ export class AssistantTools implements ToolSession {
         : await this.context.requestConfirmation(confirmationRequest, this.context.signal)
       this.throwIfAborted()
       if (!approved || this.context.isWebToolDenied?.(webAction)) {
-        throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyWebNotAllowed'))
+        throw AssistantActionNotAllowedError.fromCopy('assistantDenyWebNotAllowed')
       }
     }
     const commentPurge = name === 'comments.manage' && (args.action === 'purge-mine' || args.action === 'purge-all')
@@ -488,7 +488,7 @@ export class AssistantTools implements ToolSession {
       isExternalDisclosure &&
       (!assistantInternetAccessEnabled(this.application) || this.context.isWebToolDenied?.(webAction))
     ) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyInternetUnavailable'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyInternetUnavailable')
     }
     const result = await this.dispatch(name, args, callId)
     if (
@@ -611,7 +611,7 @@ export class AssistantTools implements ToolSession {
       )
     }
     if (!this.context.requestUserAnswer) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyQuestionsUnavailable'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyQuestionsUnavailable')
     }
     const response = await this.context.requestUserAnswer(question, this.context.signal)
     this.throwIfAborted()
@@ -660,7 +660,7 @@ export class AssistantTools implements ToolSession {
    */
   private assertMutationAuthorized(args: Record<string, unknown>, useToolRevision = false): void {
     if (this.application.sessions?.isCurrentSessionReadOnly?.()) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyReadOnlySession'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyReadOnlySession')
     }
 
     const note = this.findTrustedTargetNote(args)
@@ -680,10 +680,10 @@ export class AssistantTools implements ToolSession {
 
   private assertNoteMutationAuthorized(note: SNNote, enforceExpectedSnapshot = true): void {
     if (this.application.sessions?.isCurrentSessionReadOnly?.()) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyReadOnlySession'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyReadOnlySession')
     }
     if (note.locked || isLitePayload(note.payload) || !this.isReadableNote(note)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyNoteLocked'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyNoteLocked')
     }
     const expected = enforceExpectedSnapshot ? this.context.expectedNoteSnapshots?.get(note.uuid) : undefined
     if (expected && !assistantNoteSnapshotMatches(note, expected)) {
@@ -691,20 +691,20 @@ export class AssistantTools implements ToolSession {
     }
     const vault = this.application.vaults?.getItemVault?.(note)
     if (vault?.isSharedVaultListing() && this.application.vaultUsers?.isCurrentUserReadonlyVaultMember?.(vault)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyNoteReadOnlyVault'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyNoteReadOnlyVault')
     }
   }
 
   private assertTagMutationAuthorized(tag: SNTag): void {
     if (this.application.sessions?.isCurrentSessionReadOnly?.()) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyReadOnlySession'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyReadOnlySession')
     }
     if (!this.isReadableTag(tag)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyTagLocked'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyTagLocked')
     }
     const vault = this.application.vaults?.getItemVault?.(tag)
     if (vault?.isSharedVaultListing() && this.application.vaultUsers?.isCurrentUserReadonlyVaultMember?.(vault)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyTagReadOnlyVault'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyTagReadOnlyVault')
     }
   }
 
@@ -895,11 +895,11 @@ export class AssistantTools implements ToolSession {
       !this.context.selectedNoteUuids.has(uuid) &&
       !this.createdNoteUuids.has(uuid)
     ) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyNoteOutsideContext'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyNoteOutsideContext')
     }
     const note = this.requireNote(uuid)
     if (!this.isReadableNote(note)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyNoteUnauthorized'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyNoteUnauthorized')
     }
     return note
   }
@@ -937,7 +937,7 @@ export class AssistantTools implements ToolSession {
   private requireReadableTag(uuid: unknown): SNTag {
     const tag = this.requireTag(uuid)
     if (!this.isReadableTag(tag)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyTagUnauthorized'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyTagUnauthorized')
     }
     return tag
   }
@@ -1634,7 +1634,7 @@ export class AssistantTools implements ToolSession {
       const comments = readPrivateNoteComments(this.application, note.uuid)
       const error = privateCommentsReadError(this.application)
       if (error) {
-        throw new Error(error)
+        throw new NoteCommentError(error)
       }
       return comments.map((comment) => ({ ...comment, verifiedAuthorUuid: comment.authorUuid }))
     }
@@ -1684,7 +1684,7 @@ export class AssistantTools implements ToolSession {
     }
     const user = this.application.sessions.getUser()
     if (!user) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyCommentsSignIn'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyCommentsSignIn')
     }
     const commentTarget = action === 'add' ? (args.target ?? 'note') : 'note'
     if (!['note', 'selection', 'section', 'checklist'].includes(String(commentTarget))) {
@@ -1713,7 +1713,7 @@ export class AssistantTools implements ToolSession {
     }
     const owner = noteCommentOwner(this.application, note) === user.uuid
     if (target && action === 'edit' && target.verifiedAuthorUuid !== user.uuid) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyCommentAuthorOnly'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyCommentAuthorOnly')
     }
     if (
       target &&
@@ -1721,10 +1721,10 @@ export class AssistantTools implements ToolSession {
       target.verifiedAuthorUuid !== user.uuid &&
       !owner
     ) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyCommentManage'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyCommentManage')
     }
     if (action === 'purge-all' && visibility === 'collaborative' && !canPurgeAllNoteComments(this.application, note)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyCommentPurgeAll'))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyCommentPurgeAll')
     }
     if (visibility === 'private' && args.notifyOthers === true) {
       throw new Error('Private comments cannot notify collaborators.')
@@ -2263,7 +2263,7 @@ export class AssistantTools implements ToolSession {
   private async appSetPreference(args: Record<string, unknown>) {
     const key = args.key as PrefKey
     if (!ALLOWED_PREFERENCE_KEYS.includes(key)) {
-      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantDenyPreference', { key: String(key) }))
+      throw AssistantActionNotAllowedError.fromCopy('assistantDenyPreference', { key: String(key) })
     }
     this.validatePreferenceValue(key, args.value)
     await this.application.setPreference(key, args.value as never)

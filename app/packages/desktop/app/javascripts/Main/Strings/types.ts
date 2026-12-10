@@ -1,8 +1,11 @@
 export interface Strings {
   appMenu: AppMenuStrings
+  menuRoles: Readonly<Partial<Record<string, string>>>
   contextMenu: ContextMenuStrings
   tray: TrayStrings
   extensions: ExtensionsStrings
+  selectFolder: string
+  plaintextBackup: { untitled: string; untagged: string }
   updates: UpdateStrings
 }
 
@@ -83,6 +86,7 @@ interface UpdateStrings {
   }
   finishedChecking: {
     title: string
+    acknowledge: string
     error(description: string): string
     updateAvailable(newVersion: string): string
     noUpdateAvailable(currentVersion: string): string
@@ -103,6 +107,10 @@ interface UpdateStrings {
   updateNotification: {
     title: string
     body(newVersion: string): string
+  }
+  downloadNotification: {
+    title: string
+    body: string
   }
   unknownVersionName: string
 }

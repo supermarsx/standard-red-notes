@@ -16,6 +16,7 @@
 import { $createListItemNode, $createListNode, $isListNode, ListItemNode, ListNode } from '@lexical/list'
 import { createHeadlessEditor } from '@lexical/headless'
 import { $createTextNode, $getRoot, LexicalNode } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   $getChecklistDueAt,
   $getChecklistItemText,
@@ -221,6 +222,42 @@ describe('generating the occurrences a recurring checklist task owed', () => {
       },
       { discrete: true },
     )
+  })
+
+  it.each([
+    [THREE_OVERDUE, 2, 1, 'Uma ocorrência anterior não foi gerada'],
+    [DEEP_BACKLOG, 12, 15, 'Ocorrências anteriores não geradas: 15.'],
+  ])('writes localised summary text for a backlog starting at %s', async (dueAt, cap, count, label) => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    try {
+      const editor = createEditor()
+      editor.update(
+        () => {
+          $seedRecurringRow(dueAt, 'Original task')
+          $generateMissedChecklistOccurrences(settings({ cap }), NOW)
+        },
+        { discrete: true },
+      )
+      const saved = () =>
+        editor.read(() => {
+          const record = $rows()[cap + 1]
+          return {
+            title: $rows()[0].getTextContent(),
+            text: record.getTextContent(),
+            metadata: $getChecklistOccurrenceSummary(record),
+          }
+        })
+      const before = saved()
+      expect(before.title).toBe('Original task')
+      expect(before.text).toContain(label)
+      expect(before.metadata).toMatchObject({ missedCount: count, oldestMissedAt: dueAt })
+      await changeLanguage('en-US')
+      editor.update(() => $generateMissedChecklistOccurrences(settings({ cap }), NOW), { discrete: true })
+      expect(saved()).toEqual(before)
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('records what the cap left out, with no deadline and no rule of its own', () => {

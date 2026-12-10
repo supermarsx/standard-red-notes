@@ -5,6 +5,7 @@ import { NoteType } from '@standardnotes/snjs'
 import { MessageBubble, ToolActivity, type ToolEntry } from './ConversationPanel'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { AssistantChangeActionError, assistantChangeActionErrorKey } from '@/Assistant/assistantChangeActionError'
+import { getAssistantCopy } from '@/Assistant/assistantCopy'
 import AssistantChangeDiff from './AssistantChangeDiff'
 import AssistantMessageContent from './AssistantMessageContent'
 
@@ -107,6 +108,31 @@ it('relabels an already refused chat change action when the interface language c
     await act(() => changeLanguage('ru'))
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('Заметка снова изменилась')
     expect(container.textContent).not.toContain('Private implementation detail')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})
+
+it('relabels the failure detail for a web tool in the open activity', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const tool: ToolEntry = {
+    id: 'search',
+    name: 'web.search',
+    args: {},
+    outcome: 'failed',
+    describeFailure: () => getAssistantCopy('assistantWebQueryRequired'),
+  }
+  try {
+    act(() => root.render(<ToolActivity tool={tool} onApplyNoteChange={jest.fn()} />))
+    container.querySelector('details')!.open = true
+    expect(container.textContent).toContain('A non-empty "query" string is required.')
+    await act(() => changeLanguage('fr'))
+    expect(container.textContent).toContain('La chaîne « query » doit être renseignée.')
   } finally {
     act(() => root.unmount())
     container.remove()

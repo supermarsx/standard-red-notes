@@ -4,6 +4,7 @@ import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 import { EmailLevel } from '@standardnotes/domain-core'
 import { TimerInterface } from '@standardnotes/time'
+import { EmailMessageIdentifier, renderBackupEncouragementEmail } from '@standardnotes/common'
 
 import TYPES from '../../Bootstrap/Types'
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'
@@ -15,10 +16,7 @@ import { JobDoneInterpreterInterface } from './JobDoneInterpreterInterface'
 import { JobName } from './JobName'
 import { JobRepositoryInterface } from './JobRepositoryInterface'
 import { getSubject as getExitInterviewSubject, getBody as getExitInterviewBody } from '../Email/ExitInterview'
-import {
-  getSubject as getEncourageEmailBackupsSubject,
-  getBody as getEncourageEmailBackupsBody,
-} from '../Email/EncourageEmailBackups'
+import { emailConfig } from '../Email/emailConfig'
 import {
   getSubject as getEncourageSubscriptionPurchasingSubject,
   getBody as getEncourageSubscriptionPurchasingBody,
@@ -94,9 +92,9 @@ export class JobDoneInterpreter implements JobDoneInterpreterInterface {
     await this.domainEventPublisher.publish(
       this.domainEventFactory.createEmailRequestedEvent({
         userEmail: job.userIdentifier,
-        messageIdentifier: 'ENCOURAGE_EMAIL_BACKUPS',
-        subject: getEncourageEmailBackupsSubject(),
-        body: getEncourageEmailBackupsBody(),
+        messageIdentifier: EmailMessageIdentifier.ENCOURAGE_EMAIL_BACKUPS,
+        ...renderBackupEncouragementEmail('en-US', emailConfig.helpUrl),
+        backupEncouragementHelpUrl: emailConfig.helpUrl,
         level: EmailLevel.LEVELS.Marketing,
       }),
     )

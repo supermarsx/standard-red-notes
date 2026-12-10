@@ -1,12 +1,11 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { Trans, useTranslation } from 'react-i18next'
-import { ButtonType } from '@standardnotes/snjs'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Button from '@/Components/Button/Button'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
-import { useApplication } from '@/Components/ApplicationProvider'
 import { reloadApplicationClearingCaches } from '@/Utils/AppCacheReset'
 
 /**
@@ -26,8 +25,7 @@ import { reloadApplicationClearingCaches } from '@/Utils/AppCacheReset'
  * must not be misled into a destructive one.
  */
 const ReloadApp: FunctionComponent = () => {
-  const { t } = useTranslation('settings')
-  const application = useApplication()
+  const { t, i18n } = useTranslation('settings')
 
   const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false)
   const [isReloading, setIsReloading] = useState(false)
@@ -49,12 +47,13 @@ const ReloadApp: FunctionComponent = () => {
     // app is broken by a bad cache may have no other route back — and refusing
     // outright would make the control useless in exactly the case it exists
     // for. So the offline consequence is stated in the confirmation itself.
-    const confirmed = await application.alerts.confirm(
-      t(isOffline ? 'settingsReloadConfirmOfflineDescription' : 'settingsReloadConfirmDescription'),
-      t('settingsReloadConfirm'),
-      t('settingsReloadTitle'),
-      isOffline ? ButtonType.Danger : ButtonType.Info,
-    )
+    const descriptionKey = isOffline ? 'settingsReloadConfirmOfflineDescription' : 'settingsReloadConfirmDescription'
+    const confirmed = await confirmDialog({
+      text: () => i18n.t(descriptionKey, { ns: 'settings' }),
+      title: () => i18n.t('settings:settingsReloadConfirm'),
+      confirmButtonText: () => i18n.t('settings:settingsReloadTitle'),
+      confirmButtonStyle: isOffline ? 'danger' : 'info',
+    })
 
     if (!confirmed) {
       return
@@ -64,14 +63,14 @@ const ReloadApp: FunctionComponent = () => {
 
     try {
       await reloadApplicationClearingCaches()
-    } catch (error) {
+    } catch {
       setIsReloading(false)
-      void application.alerts.alert(
-        t('settingsReloadError', { error: error instanceof Error ? error.message : String(error) }),
-        t('settingsReloadErrorTitle'),
-      )
+      void alertDialog({
+        text: () => i18n.t('settings:settingsReloadError'),
+        title: () => i18n.t('settings:settingsReloadErrorTitle'),
+      })
     }
-  }, [application, isOffline, t])
+  }, [i18n, isOffline])
 
   return (
     <PreferencesGroup>

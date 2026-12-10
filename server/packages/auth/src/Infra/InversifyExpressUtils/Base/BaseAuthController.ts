@@ -1,4 +1,4 @@
-import { ControllerContainerInterface } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, isEmailLocale } from '@standardnotes/domain-core'
 import { Request, Response } from 'express'
 import { Logger } from 'winston'
 
@@ -192,8 +192,9 @@ export class BaseAuthController extends BaseHttpController {
    */
   async resendEmailConfirmation(request: Request): Promise<results.JsonResult> {
     const email = typeof request.body?.email === 'string' ? request.body.email : ''
+    const locale: unknown = request.body?.locale
 
-    await this.resendEmailConfirmationUseCase.execute({ email })
+    await this.resendEmailConfirmationUseCase.execute({ email, ...(isEmailLocale(locale) ? { locale } : {}) })
 
     return this.json({ success: true })
   }
@@ -800,6 +801,7 @@ export class BaseAuthController extends BaseHttpController {
       return this.proofOfWorkRequiredResponse(registerProofOfWork.challenge, HttpStatusCode.BadRequest)
     }
 
+    const emailLocale: unknown = request.body.email_locale
     const registerResult = await this.registerUser.execute({
       email: request.body.email,
       password: request.body.password,
@@ -824,6 +826,7 @@ export class BaseAuthController extends BaseHttpController {
       // URL). Required in invite-only mode (fail-closed), honored + consumed when
       // present in open mode. Passes through the gateway register proxy untouched.
       inviteToken: request.body.invite_token as string | undefined,
+      ...(isEmailLocale(emailLocale) ? { emailLocale } : {}),
     })
 
     if (!registerResult.success) {

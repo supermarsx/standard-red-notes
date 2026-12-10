@@ -383,10 +383,14 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
     [code, themeMode, onApply],
   )
 
-  const presets = MERMAID_STYLE_PRESETS.map((preset) => ({
-    preset,
-    availability: mermaidStylePresetAvailability(preset.id, code),
-  }))
+  const diagram = locale.startsWith('en') ? mermaidKindPhrase(kind) : mermaidDiagramKind(kind, t)
+  const presets = MERMAID_STYLE_PRESETS.map((preset) => {
+    const availability = mermaidStylePresetAvailability(preset.id, code)
+    const reason = availability.available
+      ? undefined
+      : t('mermaidUiPresetUnavailable', { preset: t(`mermaidUiPreset_${preset.id}`), diagram })
+    return { preset, availability, reason }
+  })
 
   const sizeText = (size: number): string => {
     const described = describeMermaidTextSize(kind, size)
@@ -394,7 +398,8 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
       ? format.number(size)
       : t('mermaidUiTextSizeValue', { percent: format.percent(described.percent / 100), pixels: described.pixels })
   }
-  const offer = (reason: string): string => (locale.startsWith('en') ? reason : t('mermaidUiUnsupportedControl'))
+  const unavailableReason = (control: 'Look' | 'Size' | 'Spacing' | 'Line'): string =>
+    t(`mermaidUiUnavailable${control}`, { diagram })
   const lookOther = describeOther(look, quiet, t, locale)
   const sizeOther = describeOther(textSize, quiet, t, locale)
   const spacingOther = describeOther(spacing, quiet, t, locale)
@@ -415,7 +420,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
         <span>
           <span className="font-semibold">{t('mermaidUiCustomise')}</span>{' '}
           <span className="text-passive-1 text-[0.7rem]" data-mermaid-customise-kind={kind}>
-            {locale.startsWith('en') ? mermaidKindPhrase(kind) : mermaidDiagramKind(kind, t)}
+            {diagram}
           </span>
         </span>
         <button
@@ -480,7 +485,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
       <div className="mt-2" role="group" aria-label={t('mermaidUiPresets')}>
         <div className="text-passive-1">{t('mermaidUiPresets')}</div>
         <div className="mt-1 grid grid-cols-3 gap-1">
-          {presets.map(({ preset, availability }) => (
+          {presets.map(({ preset, availability, reason }) => (
             <button
               key={preset.id}
               type="button"
@@ -491,7 +496,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
               data-mermaid-preset={preset.id}
               aria-pressed={activePreset === preset.id}
               disabled={!availability.available}
-              title={availability.available ? t(`mermaidUiPresetHelp_${preset.id}`) : offer(availability.reason)}
+              title={reason ?? t(`mermaidUiPresetHelp_${preset.id}`)}
               onMouseDown={keepEditorFocus}
               onClick={() => commit(applyMermaidStylePreset(code, preset.id))}
             >
@@ -499,13 +504,13 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
             </button>
           ))}
         </div>
-        {presets.map(({ preset, availability }) => {
-          if (availability.available) {
+        {presets.map(({ preset, reason }) => {
+          if (!reason) {
             return null
           }
           return (
             <div key={preset.id} className={HINT_CLASS} data-mermaid-preset-unavailable={preset.id}>
-              {offer(availability.reason)}
+              {reason}
             </div>
           )
         })}
@@ -532,7 +537,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
       </div>
 
       {look.state === 'unavailable' ? (
-        <Unavailable id="Look" label={t('mermaidUiLook')} reason={offer(look.reason)} />
+        <Unavailable id="Look" label={t('mermaidUiLook')} reason={unavailableReason('Look')} />
       ) : (
         <div className={ROW_CLASS} data-mermaid-customise-row="Look">
           <span className={LABEL_CLASS}>{t('mermaidUiLook')}</span>
@@ -577,7 +582,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
       )}
 
       {textSize.state === 'unavailable' ? (
-        <Unavailable id="Text size" label={t('mermaidUiTextSize')} reason={offer(textSize.reason)} />
+        <Unavailable id="Text size" label={t('mermaidUiTextSize')} reason={unavailableReason('Size')} />
       ) : (
         <div className="mt-2" data-mermaid-customise-row="Text size">
           <div className="flex items-center justify-between gap-2">
@@ -618,7 +623,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
       )}
 
       {spacing.state === 'unavailable' ? (
-        <Unavailable id="Spacing" label={t('mermaidUiSpacing')} reason={offer(spacing.reason)} />
+        <Unavailable id="Spacing" label={t('mermaidUiSpacing')} reason={unavailableReason('Spacing')} />
       ) : (
         <div className="mt-2" data-mermaid-customise-row="Spacing">
           <div className="flex items-center justify-between gap-2">
@@ -665,7 +670,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
       )}
 
       {lineStyle.state === 'unavailable' ? (
-        <Unavailable id="Line style" label={t('mermaidUiLineStyle')} reason={offer(lineStyle.reason)} />
+        <Unavailable id="Line style" label={t('mermaidUiLineStyle')} reason={unavailableReason('Line')} />
       ) : (
         <div className={ROW_CLASS} data-mermaid-customise-row="Line style">
           <span className={LABEL_CLASS}>{t('mermaidUiLineStyle')}</span>

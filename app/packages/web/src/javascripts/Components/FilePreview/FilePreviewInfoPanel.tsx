@@ -9,27 +9,30 @@ type Props = {
 }
 
 const FilePreviewInfoPanel: FunctionComponent<Props> = ({ file }) => {
-  const { t } = useTranslation('files')
+  const { t, i18n } = useTranslation('files')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   return (
     <div className="flex min-w-70 flex-col p-4">
       <div className="mb-4 flex items-center">
-        <Icon type="info" className="mr-2" />
+        <Icon type="info" className="me-2" />
         <div className="font-semibold">{t('fileInformation')}</div>
       </div>
       <div className="mb-3">
-        <span className="font-semibold">{t('type')}</span> {file.mimeType}
+        <span className="font-semibold">{t('type')}</span> <bdi dir="ltr">{file.mimeType}</bdi>
       </div>
       <div className="mb-3">
-        <span className="font-semibold">{t('decryptedSize')}</span> {formatSizeToReadableString(file.decryptedSize)}
+        <span className="font-semibold">{t('decryptedSize')}</span>{' '}
+        {formatSizeToReadableString(file.decryptedSize, locale)}
       </div>
       <div className="mb-3">
-        <span className="font-semibold">{t('encryptedSize')}</span> {formatSizeToReadableString(file.encryptedSize)}
+        <span className="font-semibold">{t('encryptedSize')}</span>{' '}
+        {formatSizeToReadableString(file.encryptedSize, locale)}
       </div>
       <div className="mb-3">
-        <span className="font-semibold">{t('created')}</span> {file.created_at.toLocaleString()}
+        <span className="font-semibold">{t('created')}</span> {file.created_at.toLocaleString(locale)}
       </div>
       <div className="mb-3">
-        <span className="font-semibold">{t('lastModified')}</span> {file.userModifiedDate.toLocaleString()}
+        <span className="font-semibold">{t('lastModified')}</span> {file.userModifiedDate.toLocaleString(locale)}
       </div>
       {file.description && (
         <div className="mb-3">
@@ -40,7 +43,7 @@ const FilePreviewInfoPanel: FunctionComponent<Props> = ({ file }) => {
         </div>
       )}
       <div>
-        <span className="font-semibold">{t('fileId')}</span> {file.uuid}
+        <span className="font-semibold">{t('fileId')}</span> <bdi dir="ltr">{file.uuid}</bdi>
       </div>
     </div>
   )

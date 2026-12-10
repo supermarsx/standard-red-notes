@@ -59,6 +59,7 @@ export interface SessionsClientInterface {
     workspaceIdentifier?: string,
     // Standard Red Notes: optional invite-URL token (INVITE-URL signup control).
     inviteToken?: string,
+    emailLocale?: string,
   ): Promise<UserRegistrationResponseBody>
   signIn(
     email: string,

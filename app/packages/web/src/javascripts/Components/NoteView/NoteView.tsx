@@ -33,6 +33,7 @@ import {
   LocalPrefDefaults,
 } from '@standardnotes/snjs'
 import {
+  alertDialog,
   confirmDialog,
   DELETE_NOTE_KEYBOARD_COMMAND,
   KeyboardKey,
@@ -100,7 +101,8 @@ import { readEditorView } from '@/View/editorViewPreferences'
 import { WritingChromeController, WritingChromeStage } from '@/View/WritingChromeController'
 import { getNoteHeroHeader, HeroHeader } from '../../HeroHeader/heroHeader'
 import { readNoteCoversEnabled, writeNoteCoversEnabled } from '../../HeroHeader/noteCoversPreference'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import i18n from '@/Internationalization/i18n'
 import {
   Bookmark,
@@ -957,43 +959,45 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
   }
 
   async deleteNote(permanently: boolean) {
-    if (this.controller.isTemplateNote) {
-      this.application.alerts.alert(i18n.t('notes:trashActionDraft')).catch(console.error)
+    const { application, controller, note } = this
+    if (controller.isTemplateNote) {
+      alertDialog({ text: () => i18n.t('notes:trashActionDraft') }).catch(console.error)
       return
     }
 
-    if (this.note.locked) {
-      this.application.alerts.alert(i18n.t('notes:trashActionLockedOne')).catch(console.error)
+    if (note.locked) {
+      alertDialog({ text: () => i18n.t('notes:trashActionLockedOne') }).catch(console.error)
       return
     }
 
-    const name = this.note.title
+    const name = escapeHtmlString(note.title)
     const text = name
-      ? i18n.t(permanently ? 'notes:trashActionDeleteNamed' : 'notes:trashActionMoveNamed', {
-          name: escapeHtmlString(name),
+      ? () => i18n.t(permanently ? 'notes:trashActionDeleteNamed' : 'notes:trashActionMoveNamed', { name })
+      : () => i18n.t(permanently ? 'notes:trashActionDeleteOne' : 'notes:trashActionMoveOne')
+    const confirmed = await confirmDialog({ text, confirmButtonStyle: 'danger' })
+    if (!confirmed || this.application !== application || this.controller !== controller) {
+      return
+    }
+
+    // The editor can move to a different note while the confirmation is open.
+    const current = this.note
+    if (current?.uuid !== note.uuid || current.locked) {
+      return
+    }
+    if (permanently) {
+      this.performNoteDeletion(current)
+    } else {
+      controller
+        .saveAndAwaitLocalPropagation({
+          title: this.state.editorTitle,
+          bypassDebouncer: true,
+          dontGeneratePreviews: true,
+          isUserModified: true,
+          customMutate: (mutator) => {
+            mutator.trashed = true
+          },
         })
-      : i18n.t(permanently ? 'notes:trashActionDeleteOne' : 'notes:trashActionMoveOne')
-    if (
-      await confirmDialog({
-        text,
-        confirmButtonStyle: 'danger',
-      })
-    ) {
-      if (permanently) {
-        this.performNoteDeletion(this.note)
-      } else {
-        this.controller
-          .saveAndAwaitLocalPropagation({
-            title: this.state.editorTitle,
-            bypassDebouncer: true,
-            dontGeneratePreviews: true,
-            isUserModified: true,
-            customMutate: (mutator) => {
-              mutator.trashed = true
-            },
-          })
-          .catch(console.error)
-      }
+        .catch(console.error)
     }
   }
 
@@ -1067,8 +1071,8 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     }
   }
 
-  showHeroError = (message: string) => {
-    addToast({ type: ToastType.Error, message })
+  showHeroError = (message: () => string) => {
+    addLocalizedToast({ type: ToastType.Error }, () => ({ message: message() }))
   }
 
   /**
@@ -1316,10 +1320,9 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     }
 
     await this.application.notesController.upsertNoteBookmark(this.note, bookmark)
-    addToast({
-      type: ToastType.Success,
+    addLocalizedToast({ type: ToastType.Success }, () => ({
       message: i18n.t('settings:bookmarkAggregateCaptured'),
-    })
+    }))
   }
 
   ensureNoteIsInsertedBeforeUIAction = async () => {
@@ -1383,6 +1386,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
       )
     }
 
+    const noteUuid = this.note.uuid
     const compactHeader = this.state.headerCompact && readEditorView(this.note, this.application).compactTitle
     const renderHeaderOptions = isMobileScreen() ? !this.state.editorFocused && !compactHeader : true
 
@@ -1523,34 +1527,37 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                    * `titleInputRef` is what reaches it from this instance. Nothing may go
                    * back to resolving this input by its id.
                    */}
-                  <input
-                    ref={this.titleInputRef}
-                    className="input text-lg"
-                    dir="auto"
-                    data-srn-note-uuid={this.note.uuid}
-                    disabled={this.state.noteLocked || this.state.readonly || this.state.collaborationTitleReadonly}
-                    title={
-                      this.state.collaborationTitleReadonly
-                        ? 'Only the device saving changes for this room can change the title'
-                        : this.state.headerCompact
-                          ? this.state.editorTitle
-                          : undefined
-                    }
-                    data-localize-tooltip={this.state.collaborationTitleReadonly ? '' : undefined}
-                    id={ElementIds.NoteTitleEditor}
-                    onChange={this.onTitleChange}
-                    onFocus={this.onTitleFocus}
-                    onBlur={this.onTitleBlur}
-                    onKeyUp={this.onTitleEnter}
-                    spellCheck={false}
-                    value={this.state.editorTitle}
-                    autoComplete="off"
-                    style={
-                      this.state.customTextColor
-                        ? { backgroundColor: 'transparent', color: this.state.customTextColor }
-                        : undefined
-                    }
-                  />
+                  <Translation ns="tooltips">
+                    {(t) => (
+                      <input
+                        ref={this.titleInputRef}
+                        className="input text-lg"
+                        dir="auto"
+                        data-srn-note-uuid={noteUuid}
+                        disabled={this.state.noteLocked || this.state.readonly || this.state.collaborationTitleReadonly}
+                        title={
+                          this.state.collaborationTitleReadonly
+                            ? t('only the device saving changes for this room can change the title')
+                            : this.state.headerCompact
+                              ? this.state.editorTitle
+                              : undefined
+                        }
+                        id={ElementIds.NoteTitleEditor}
+                        onChange={this.onTitleChange}
+                        onFocus={this.onTitleFocus}
+                        onBlur={this.onTitleBlur}
+                        onKeyUp={this.onTitleEnter}
+                        spellCheck={false}
+                        value={this.state.editorTitle}
+                        autoComplete="off"
+                        style={
+                          this.state.customTextColor
+                            ? { backgroundColor: 'transparent', color: this.state.customTextColor }
+                            : undefined
+                        }
+                      />
+                    )}
+                  </Translation>
                 </div>
                 <NoteStatusCluster
                   note={this.note}

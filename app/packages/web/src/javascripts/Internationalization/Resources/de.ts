@@ -33,6 +33,7 @@ const de: LocaleResource = {
     on: 'Ein',
     off: 'Aus',
     learnMore: 'Mehr erfahren',
+    info: 'Information',
     options: 'Optionen',
     settings: 'Einstellungen',
     preferences: 'Einstellungen',
@@ -50,6 +51,8 @@ const de: LocaleResource = {
     unprotect: 'Schutz aufheben',
   },
   navigation: {
+    topicNameExistsAtDestination:
+      'Am Zielort gibt es bereits ein Thema mit dem Namen „{{name}}“. Benennen Sie dieses Thema um und versuchen Sie es erneut.',
     notes: 'Notizen',
     allNotes: 'Alle Notizen',
     files: 'Dateien',
@@ -397,7 +400,7 @@ const de: LocaleResource = {
     details: 'Details',
 
     // MultipleSelectedFiles
-    selectedFilesCount: '{{count}} ausgewählte Dateien',
+    selectedFilesCount: '{{count, number}} ausgewählte Dateien',
     actionsPerformedOnSelected: 'Aktionen werden auf alle ausgewählten Dateien angewendet.',
     cancelMultipleSelection: 'Mehrfachauswahl abbrechen',
 
@@ -497,7 +500,7 @@ const de: LocaleResource = {
     zoomOut: 'Verkleinern',
     zoomIn: 'Vergrößern',
     resetToActualSize: 'Auf tatsächliche Größe zurücksetzen',
-    resetTo100: 'Auf 100 % zurücksetzen',
+    resetTo100: 'Auf {{scale}} zurücksetzen',
     fitToScreen: 'An Bildschirm anpassen',
 
     // PdfPreview
@@ -510,12 +513,12 @@ const de: LocaleResource = {
     fitWidth: 'An Breite anpassen',
     searchInDocumentShortcut: 'Im Dokument suchen (Strg/Cmd+F)',
     searchInDocument: 'Im Dokument suchen',
-    copyLinkToPage: 'Link zu Seite {{page}} kopieren',
+    copyLinkToPage: 'Link zu Seite {{page, number}} kopieren',
     copyLinkToThisPage: 'Link zu dieser Seite kopieren',
     copyLinkToSelectedText: 'Link zum ausgewählten Text kopieren',
     cancelOcr: 'OCR abbrechen',
     preparingOcr: 'OCR wird vorbereitet...',
-    ocrProgress: 'OCR Seite {{current}} / {{total}} ({{percent}}%)',
+    ocrProgress: 'OCR Seite {{current, number}} / {{total, number}} ({{percent, number(style: percent)}})',
     ocrCachedReRunTooltip:
       'Text bereits extrahiert (zwischengespeichert). OCR in Ihrem Browser erneut ausführen (bleibt auf Ihrem Gerät).',
     ocrExtractedReRunTooltip: 'Text extrahiert. OCR in Ihrem Browser erneut ausführen (bleibt auf Ihrem Gerät).',
@@ -534,7 +537,7 @@ const de: LocaleResource = {
     findInDocument: 'Im Dokument suchen',
     matchCase: 'Groß-/Kleinschreibung beachten',
     noResults: 'Keine Ergebnisse',
-    matchOfTotal: '{{current}} von {{total}}',
+    matchOfTotal: '{{current, number}} von {{total, number}}',
     previousMatch: 'Vorheriger Treffer',
     nextMatch: 'Nächster Treffer',
     closeSearch: 'Suche schließen',
@@ -554,12 +557,11 @@ const de: LocaleResource = {
 
     // PdfPreview toasts (call-time)
     copiedExtractedText: 'Extrahierter Text kopiert',
-    copiedLinkToPage: 'Link zu Seite {{page}} kopiert',
+    copiedLinkToPage: 'Link zu Seite {{page, number}} kopiert',
     copiedLinkToSelectedText: 'Link zum ausgewählten Text kopiert',
 
     // PdfPreview OCR errors (call-time)
-    serverOcrFailed: 'Server-OCR fehlgeschlagen: {{message}}',
-    ocrUnknownError: 'unbekannter Fehler',
+    serverOcrFailed: 'Server-OCR fehlgeschlagen.',
     ocrFailed: 'OCR fehlgeschlagen. Die Sprachdaten konnten möglicherweise nicht heruntergeladen werden.',
   },
   notes: {
@@ -720,7 +722,7 @@ const de: LocaleResource = {
     signOutWorkspace: 'Arbeitsbereich abmelden',
 
     // MergeLocalDataCheckbox
-    mergeLocalData: 'Lokale Daten zusammenführen ({{count}} Notizen und Themen)',
+    mergeLocalData: 'Lokale Daten zusammenführen (Notizen und Themen: {{count, number}})',
     mergeLocalDataTooltip:
       'Wenn nicht aktiviert, werden Ihre lokalen Notizen und Themen dauerhaft gelöscht und durch die Daten aus Ihrem Konto ersetzt.',
 
@@ -736,8 +738,8 @@ const de: LocaleResource = {
     signingIn: 'Anmeldung läuft...',
 
     // User
-    syncUnreachable: 'Synchronisierung nicht erreichbar',
-    syncUnreachableMessage: 'Hmm... wir können Ihr Konto anscheinend nicht synchronisieren. Der Grund: {{reason}}',
+    syncUnreachable: 'Synchronisierung nicht verfügbar',
+    syncUnreachableMessage: 'Dein Konto konnte nicht synchronisiert werden. Versuche es in Kürze erneut.',
 
     // WorkspaceSwitcherMenu
     workspaceSwitcherMenuLabel: 'Arbeitsbereich-Wechsler-Menü',
@@ -794,7 +796,7 @@ const de: LocaleResource = {
     filters: 'Filter',
     noteTypeAny: 'Beliebiger Typ',
     noteTypePlainText: 'Einfacher Text',
-    noteTypeRichText: 'Rich Text',
+    noteTypeRichText: 'Formatierter Text',
     noteTypeSuper: 'Super',
     noteTypeMarkdown: 'Markdown',
     noteTypeCode: 'Code',
@@ -851,8 +853,8 @@ const de: LocaleResource = {
       'Sie lesen einen Einmalansicht-Link. Er wurde nun verbraucht und kann nicht erneut geöffnet werden',
     oneTimeViewExpiresClause_one: ' und läuft {{count}} Minute nach dem ersten Öffnen vollständig ab',
     oneTimeViewExpiresClause_other: ' und läuft {{count}} Minuten nach dem ersten Öffnen vollständig ab',
-    linkExpires_one: 'Dieser Link läuft {{count}} Minute nach dem ersten Öffnen ab.',
-    linkExpires_other: 'Dieser Link läuft {{count}} Minuten nach dem ersten Öffnen ab.',
+    linkExpires_one: 'Dieser Link läuft {{count, number}} Minute nach dem ersten Öffnen ab.',
+    linkExpires_other: 'Dieser Link läuft {{count, number}} Minuten nach dem ersten Öffnen ab.',
     untitled: 'Ohne Titel',
     tagHasNoNotes: 'Dieses Thema hat keine Notizen.',
     publicReadOnlyFooter:

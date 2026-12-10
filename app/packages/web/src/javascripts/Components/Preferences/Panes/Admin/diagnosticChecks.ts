@@ -6,8 +6,8 @@ import {
   type FileTransferResult,
   type FileTransferStage,
 } from './diagnosticFileTransfer'
-import type { Remedy, RemedyEffort } from './diagnosticRemedies'
-import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
+import { localizedRemedyCopy, type Remedy, type RemedyEffort } from './diagnosticRemedies'
+import type { DiagnosticUiCopy, DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   diagnosticFinding,
@@ -272,6 +272,13 @@ export const CHECK_STATES = ['pass', 'degraded', 'fail', 'unknown', 'not-applica
 
 export type CheckState = (typeof CHECK_STATES)[number]
 
+type CheckReportMessage = {
+  key: DiagnosticUiKey
+  values?: Readonly<Record<string, SafeValue>>
+}
+
+type CheckReportPart = SafeValue | CheckReportMessage
+
 export type CheckOutcome = {
   readonly id: CheckId
   readonly state: CheckState
@@ -289,6 +296,8 @@ export type CheckOutcome = {
   readonly detailUi?: readonly DiagnosticUiMessage[]
   readonly resultUi?: DiagnosticUiMessage
   readonly resultUiParts?: readonly (SafeValue | DiagnosticUiMessage)[]
+  /** Localized counterpart of result. Every value is admitted by the same report constructors. */
+  readonly reportResult?: readonly CheckReportPart[]
   readonly unavailableReasonKey?: DiagnosticUiKey
   /**
    * The check exceeded its deadline without a result.
@@ -297,6 +306,18 @@ export type CheckOutcome = {
    * them instead of one each.
    */
   readonly timedOut?: true
+}
+
+export function checkResultCopy(
+  key: DiagnosticUiKey,
+  values?: CheckReportMessage['values'],
+  screenValues: DiagnosticUiMessage['values'] = values,
+): Pick<CheckOutcome, 'resultUi' | 'reportResult'> {
+  return { resultUi: { key, values: screenValues }, reportResult: [{ key, values }] }
+}
+
+function checkResultParts(parts: readonly CheckReportPart[]): Pick<CheckOutcome, 'resultUiParts' | 'reportResult'> {
+  return { resultUiParts: parts, reportResult: parts }
 }
 
 /** One check as the pane holds it: what it is, what it found, whether it is running now. */
@@ -392,12 +413,13 @@ export function checkRow(reading: CheckReading): DiagnosticRow {
     verdict: CHECK_STATE_VERDICT[outcome.state],
     evidence: EVIDENCE_DIRECT,
     note: `${outcome.detail} What this check does: ${definition.does}`,
-    ui: outcome.resultUiParts
-      ? { valueParts: outcome.resultUiParts }
-      : outcome.resultUi
-        ? { value: outcome.resultUi }
-        : undefined,
-    check: { id: definition.id, detail: outcome.detail, detailUi: outcome.detailUi },
+    ui: outcome.reportResult ? { valueParts: outcome.reportResult } : undefined,
+    check: {
+      id: definition.id,
+      detail: outcome.detail,
+      detailUi: outcome.detailUi,
+      valueUi: { valueParts: outcome.resultUiParts, value: outcome.resultUi },
+    },
   })
 }
 
@@ -575,12 +597,9 @@ function timeoutFinding(kind: keyof typeof TIMEOUT_FINDINGS): DiagnosticFinding 
     evidence: EVIDENCE_DIRECT,
     remedy: {
       code: String(code),
-      summary: englishDiagnosticText(summary),
-      steps: steps.map((key) => englishDiagnosticText(key)),
+      ...localizedRemedyCopy(summary, steps, because),
       effort,
       basis,
-      because: because.map((key) => englishDiagnosticText(key)),
-      ui: { summary: { key: summary }, steps, because },
     },
   })
 }
@@ -674,24 +693,31 @@ export function readingsFrom(
  * been caught using once. A check with nothing to test here is named as that and
  * leaves the denominator, exactly as before.
  */
-export function summarizeChecks(readings: readonly CheckReading[]): string {
+export function summarizeChecks(
+  readings: readonly CheckReading[],
+  copy: DiagnosticUiCopy = englishDiagnosticText,
+  locale?: string,
+): string {
   const applicable = readings.filter((reading) => reading.outcome?.state !== 'not-applicable')
   const skipped = readings.length - applicable.length
   const passed = applicable.filter((reading) => reading.outcome?.state === 'pass').length
   const notRun = applicable.filter((reading) => reading.outcome === undefined).length
   const other = applicable.length - passed - notRun
 
-  const parts = [`${passed} of ${applicable.length} checks passed`]
+  const parts = [copy('adminDiagExportChecksPassed', { passed, total: applicable.length })]
   if (notRun > 0) {
-    parts.push(`${notRun} not run yet`)
+    parts.push(copy('adminDiagExportChecksNotRun', { count: notRun }))
   }
   if (other > 0) {
-    parts.push(`${other} did not pass`)
+    parts.push(copy('adminDiagExportChecksFailed', { count: other }))
   }
   if (skipped > 0) {
-    parts.push(`${skipped} had nothing to test here`)
+    parts.push(copy('adminDiagExportChecksSkipped', { count: skipped }))
   }
 
+  if (locale && !/^en(?:-|$)/i.test(locale)) {
+    return new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(parts)
+  }
   return `${parts.join(', ')}.`
 }
 
@@ -1001,7 +1027,7 @@ export function describeMarkerCheck(raw: unknown, read: 'answered' | 'failed'): 
       result: safeConstant('the marker could not be read'),
       detail:
         'The server that serves this page did not answer /.well-known/srn-deployment.json, so which build is live cannot be read from here.',
-      resultUi: { key: 'adminDiagIdentityMarkerUnavailable' },
+      ...checkResultCopy('adminDiagIdentityMarkerUnavailable'),
       detailUi: [{ key: 'adminDiagIdentityMarkerUnavailableDetail' }],
     }
   }
@@ -1012,7 +1038,7 @@ export function describeMarkerCheck(raw: unknown, read: 'answered' | 'failed'): 
       state: 'unknown',
       result: safeConstant('no usable build identity in the marker'),
       detail: view.note ?? 'The marker arrived and carries no revision this build recognises.',
-      resultUi: { key: 'adminDiagIdentityMarkerUnknown' },
+      ...checkResultCopy('adminDiagIdentityMarkerUnknown'),
       detailUi: [
         {
           key: view.revision === 'unstamped' ? 'adminDiagIdentityMarkerUnstamped' : 'adminDiagIdentityMarkerInvalid',
@@ -1025,7 +1051,7 @@ export function describeMarkerCheck(raw: unknown, read: 'answered' | 'failed'): 
     state: 'pass',
     result: safeTokens(safeConstant('revision'), safeToken(view.revision, DEPLOY_REVISION)),
     detail: `The server that serves this page is running revision ${view.revision}.`,
-    resultUi: { key: 'adminDiagIdentityRevision', values: { revision: view.revision } },
+    ...checkResultCopy('adminDiagIdentityRevision', { revision: safeToken(view.revision, DEPLOY_REVISION) }),
     detailUi: [{ key: 'adminDiagIdentityMarkerLive' }],
   }
 }
@@ -1071,6 +1097,7 @@ export function describeAppShellCheck(input: {
     return {
       state: 'not-applicable',
       result: safeNotAvailableHere('the server names no build to compare with'),
+      ...checkResultCopy('adminDiagIdentityShellNoMarker'),
       detail:
         'The server that serves this page publishes no usable build identity — the Deployment marker check says why — so there is nothing to compare this tab’s code against.',
       detailUi: [{ key: 'adminDiagIdentityShellNoMarker' }],
@@ -1082,7 +1109,7 @@ export function describeAppShellCheck(input: {
       result: safeConstant('this tab’s code carries no build revision'),
       detail:
         'The code this tab is running was built without a revision, so it cannot be compared with the build the server serves. An image built with SRN_DEPLOY_REVISION compiles it in.',
-      resultUi: { key: 'adminDiagIdentityShellUnstamped' },
+      ...checkResultCopy('adminDiagIdentityShellUnstamped'),
       detailUi: [{ key: 'adminDiagIdentityShellUnstampedDetail' }],
     }
   }
@@ -1091,7 +1118,7 @@ export function describeAppShellCheck(input: {
       state: 'pass',
       result: safeConstant('this tab runs the build the server serves'),
       detail: `This tab’s code and the server’s deployment marker both name revision ${served}.`,
-      resultUi: { key: 'adminDiagIdentityShellMatches' },
+      ...checkResultCopy('adminDiagIdentityShellMatches'),
       detailUi: [{ key: 'adminDiagIdentitySameRevision', values: { revision: served } }],
     }
   }
@@ -1105,7 +1132,10 @@ export function describeAppShellCheck(input: {
       revisionToken(served),
     ),
     detail: `This tab is running code built from ${input.bundleRevision}, and the server that serves this page is now serving ${served}. The tab was opened before the deployment changed, or the browser is handing it an older app shell from its cache. Fixes in the newer build are not running here.`,
-    resultUi: { key: 'adminDiagIdentityShellStale', values: { tab: input.bundleRevision, served } },
+    ...checkResultCopy('adminDiagIdentityShellStale', {
+      tab: revisionToken(input.bundleRevision),
+      served: revisionToken(served),
+    }),
     detailUi: [{ key: 'adminDiagIdentityShellStaleDetail' }],
   }
 }
@@ -1149,6 +1179,7 @@ export function describeSyncWorkerBuildCheck(input: {
     return {
       state: 'not-applicable',
       result: safeNotAvailableHere('this tab has started no sync worker'),
+      ...checkResultCopy('adminDiagIdentityNoWorker'),
       detail:
         'This tab is not running a sync worker — no realtime transport is installed, or it has not been needed yet — so there is no second build to compare with the page’s.',
       detailUi: [{ key: 'adminDiagIdentityNoWorker' }],
@@ -1158,6 +1189,7 @@ export function describeSyncWorkerBuildCheck(input: {
     return {
       state: 'not-applicable',
       result: safeNotAvailableHere('this page carries no build revision'),
+      ...checkResultCopy('adminDiagIdentityNoWorkerComparison'),
       detail:
         'The code of this page was built without a revision, so there is nothing to compare its sync worker’s with. The stale-tab check above says the same of the page itself.',
       detailUi: [{ key: 'adminDiagIdentityNoWorkerComparison' }],
@@ -1169,7 +1201,7 @@ export function describeSyncWorkerBuildCheck(input: {
         state: 'unknown',
         result: safeConstant('the sync worker has only just started'),
         detail: 'The sync worker says which build it is as soon as it starts, and it has not had time to yet.',
-        resultUi: { key: 'adminDiagIdentityWorkerStarting' },
+        ...checkResultCopy('adminDiagIdentityWorkerStarting'),
         detailUi: [{ key: 'adminDiagIdentityWorkerStartingDetail' }],
       }
     }
@@ -1182,11 +1214,11 @@ export function describeSyncWorkerBuildCheck(input: {
         safeConstant('and its sync worker did not say which build it is'),
       ),
       detail: `This page was built from ${input.bundleRevision}. Its sync worker has been running for ${Math.round(worker.silentForMs / 1000)} seconds and has not said which build it is, which a worker of this build does before anything else. It is a worker file from an older build.`,
-      resultUi: { key: 'adminDiagIdentityWorkerSilent', values: { page: input.bundleRevision } },
+      ...checkResultCopy('adminDiagIdentityWorkerSilent', { page: revisionToken(input.bundleRevision) }),
       detailUi: [
         {
           key: 'adminDiagIdentityWorkerSilentDetail',
-          values: { seconds: String(Math.round(worker.silentForMs / 1000)) },
+          values: { seconds: Math.round(worker.silentForMs / 1000) },
         },
       ],
     }
@@ -1196,7 +1228,7 @@ export function describeSyncWorkerBuildCheck(input: {
       state: 'pass',
       result: safeConstant('the sync worker is the same build as this page'),
       detail: `This page and its sync worker both name revision ${worker.revision}.`,
-      resultUi: { key: 'adminDiagIdentityWorkerMatches' },
+      ...checkResultCopy('adminDiagIdentityWorkerMatches'),
       detailUi: [{ key: 'adminDiagIdentitySameRevision', values: { revision: worker.revision } }],
     }
   }
@@ -1209,7 +1241,7 @@ export function describeSyncWorkerBuildCheck(input: {
         safeConstant('and its sync worker carries no build revision'),
       ),
       detail: `This page was built from ${input.bundleRevision} and its sync worker was built without a revision, so the two did not come out of one build.`,
-      resultUi: { key: 'adminDiagIdentityWorkerUnstamped', values: { page: input.bundleRevision } },
+      ...checkResultCopy('adminDiagIdentityWorkerUnstamped', { page: revisionToken(input.bundleRevision) }),
       detailUi: [{ key: 'adminDiagIdentityWorkerUnstampedDetail' }],
     }
   }
@@ -1223,10 +1255,10 @@ export function describeSyncWorkerBuildCheck(input: {
       revisionToken(worker.revision),
     ),
     detail: `This page was built from ${input.bundleRevision} and its sync worker from ${worker.revision}. The worker does the realtime sync and the file transfers, so fixes to either that are in the page’s build are not running in this tab.`,
-    resultUi: {
-      key: 'adminDiagIdentityWorkerMismatch',
-      values: { page: input.bundleRevision, worker: worker.revision },
-    },
+    ...checkResultCopy('adminDiagIdentityWorkerMismatch', {
+      page: revisionToken(input.bundleRevision),
+      worker: revisionToken(worker.revision),
+    }),
     detailUi: [{ key: 'adminDiagIdentityWorkerMismatchDetail' }],
   }
 }
@@ -1268,9 +1300,9 @@ export function describeServerBuildCheck(input: {
       detail: answered
         ? 'The server answered as ready and named no usable build revision, so it cannot be compared with the web app. A server image built with SRN_DEPLOY_REVISION publishes one.'
         : `The server’s readiness route answered ${status} with no usable build revision in it, so which build the server is cannot be read from here. Whether the server is working is the other sections’ question.`,
-      resultUi: answered
-        ? { key: 'adminDiagIdentityServerUnstamped' }
-        : { key: 'adminDiagIdentityServerHttp', values: { status: String(status) } },
+      ...(answered
+        ? checkResultCopy('adminDiagIdentityServerUnstamped')
+        : checkResultCopy('adminDiagIdentityServerHttp', { status: safeCount(status) })),
       detailUi: [{ key: 'adminDiagIdentityServerUnstampedDetail' }],
     }
   }
@@ -1280,6 +1312,7 @@ export function describeServerBuildCheck(input: {
     return {
       state: 'not-applicable',
       result: safeNotAvailableHere('the web app names no build to compare with'),
+      ...checkResultCopy('adminDiagIdentityServerNoWeb'),
       detail:
         'The server names its build, and the web app’s deployment marker names none — the Deployment marker check says why — so the two cannot be compared.',
       detailUi: [{ key: 'adminDiagIdentityServerNoWeb' }],
@@ -1290,7 +1323,7 @@ export function describeServerBuildCheck(input: {
       state: 'pass',
       result: safeConstant('same build'),
       detail: `The web app and the API server both name revision ${server}.`,
-      resultUi: { key: 'adminDiagIdentityServerMatches' },
+      ...checkResultCopy('adminDiagIdentityServerMatches'),
       detailUi: [{ key: 'adminDiagIdentitySameRevision', values: { revision: server } }],
     }
   }
@@ -1304,7 +1337,7 @@ export function describeServerBuildCheck(input: {
       revisionToken(server),
     ),
     detail: `The web app was built from ${web} and the API server from ${server}. They were deployed separately, and one of them is behind.`,
-    resultUi: { key: 'adminDiagIdentityServerMismatch', values: { web, server } },
+    ...checkResultCopy('adminDiagIdentityServerMismatch', { web: revisionToken(web), server: revisionToken(server) }),
     detailUi: [{ key: 'adminDiagIdentityServerMismatchDetail' }],
   }
 }
@@ -1341,6 +1374,7 @@ export function describeSyncRound(input: {
     return {
       state: 'unknown',
       result: safeConstant('the round could not be observed'),
+      ...checkResultCopy('adminDiagCheckResultSyncUnobserved'),
       detail:
         'This tab has no realtime transport to count sync rounds with, so whether the sync completed, and how, cannot be read from here.',
     }
@@ -1354,6 +1388,7 @@ export function describeSyncRound(input: {
     return {
       state: 'pass',
       result: safeConstant('completed over the socket'),
+      ...checkResultCopy('adminDiagCheckResultSyncSocket'),
       detail:
         'A sync round was committed over the socket’s durable lane: the gateway accepted it, the syncing server stored and answered it, and the answer came back on the same socket.',
     }
@@ -1363,12 +1398,14 @@ export function describeSyncRound(input: {
       ? {
           state: 'degraded',
           result: safeConstant('completed over HTTP, although this socket negotiated SYNC_ITEMS'),
+          ...checkResultCopy('adminDiagCheckResultSyncFallback'),
           detail:
             'The sync completed, so nothing is lost but the lane: this tab’s socket agreed to carry sync and the round went over HTTP instead. The ledger in the WebSocket section names the cause.',
         }
       : {
           state: 'pass',
           result: safeConstant('completed over HTTP'),
+          ...checkResultCopy('adminDiagCheckResultSyncHttp'),
           detail:
             'A sync round completed over the HTTP sync endpoint, which is the lane this tab uses: its socket does not carry sync.',
         }
@@ -1377,6 +1414,7 @@ export function describeSyncRound(input: {
     return {
       state: 'fail',
       result: safeConstant('the sync did not complete'),
+      ...checkResultCopy('adminDiagCheckResultSyncFailed'),
       detail:
         'The app ran a sync round and it failed on every lane it tried. Notes changed in this tab are not reaching the server.',
     }
@@ -1397,6 +1435,7 @@ export function describeSyncRound(input: {
     return {
       state: 'fail',
       result: safeConstant('no sync has completed since this page loaded'),
+      ...checkResultCopy('adminDiagCheckResultSyncNever'),
       detail:
         'Every sync this tab has attempted since it loaded has failed, and the one this check asked for did not finish either. Nothing is reaching the server from this tab, and nothing new is arriving.',
     }
@@ -1405,6 +1444,7 @@ export function describeSyncRound(input: {
     return {
       state: 'fail',
       result: safeConstant('the last sync failed, and this one did not finish'),
+      ...checkResultCopy('adminDiagCheckResultSyncLastFailed'),
       detail:
         'The most recent sync this tab settled failed, and the one this check asked for had not finished when the check stopped watching.',
     }
@@ -1413,6 +1453,7 @@ export function describeSyncRound(input: {
   return {
     state: 'unknown',
     result: safeConstant('no sync round settled'),
+    ...checkResultCopy('adminDiagCheckResultSyncUnsettled'),
     detail:
       'The app was asked to sync and no round completed or failed in the time allowed. A locked or offline client does that; so does a sync still in progress.',
   }
@@ -1449,7 +1490,7 @@ export function describeControlPlaneRead(input: {
       detail: cannotLook
         ? `The admin endpoint answered ${input.status}, so this session cannot read it. That is why this pane is empty, and it says nothing about whether the deployment is working.`
         : `The admin endpoint answered ${input.status}.`,
-      resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(input.status) } },
+      ...checkResultCopy('adminDiagProbeHttpResponse', { status: safeCount(input.status) }),
       detailUi: [
         {
           key: cannotLook ? 'adminDiagProbeControlUnreadable' : 'adminDiagProbeControlError',
@@ -1483,15 +1524,18 @@ export function describeControlPlaneRead(input: {
         timed === undefined
           ? 'Succeeded, and the socket’s API_RPC lane carried it — measured on this read, not inferred.'
           : `Succeeded, and the socket’s API_RPC lane carried it — measured on this read, not inferred. The read took ${timed} ms end to end, through whatever sits between this browser and the gateway.`,
-      resultUi:
-        timed === undefined
-          ? { key: 'adminDiagProbeControlSocket' }
-          : { key: 'adminDiagProbeControlSocketTimed', values: { milliseconds: String(timed) } },
+      ...(timed === undefined
+        ? checkResultCopy('adminDiagProbeControlSocket')
+        : checkResultCopy(
+            'adminDiagProbeControlSocketTimed',
+            { milliseconds: safeCount(timed) },
+            { milliseconds: timed },
+          )),
       detailUi: [
         { key: 'adminDiagProbeControlSocketDetail' },
         ...(timed === undefined
           ? []
-          : [{ key: 'adminDiagProbeControlRoundTrip' as const, values: { milliseconds: String(timed) } }]),
+          : [{ key: 'adminDiagProbeControlRoundTrip' as const, values: { milliseconds: timed } }]),
       ],
     }
   }
@@ -1502,14 +1546,14 @@ export function describeControlPlaneRead(input: {
         result: safeConstant('answered over HTTP, although this socket negotiated API_RPC'),
         detail:
           'The read succeeded, over HTTP: the socket’s control-plane lane was offered it first and did not carry it. That is the stranded-lane case — every admin and settings read is quietly taking the slower path. The ledger in this section counts the refusals and says which kind.',
-        resultUi: { key: 'adminDiagProbeControlFallback' },
+        ...checkResultCopy('adminDiagProbeControlFallback'),
         detailUi: [{ key: 'adminDiagProbeControlFallbackDetail' }],
       }
     : {
         state: 'pass',
         result: safeConstant('answered over HTTP'),
         detail: 'Succeeded, over HTTP. This tab’s socket did not negotiate API_RPC, so HTTP is the lane for it.',
-        resultUi: { key: 'adminDiagProbeControlHttp' },
+        ...checkResultCopy('adminDiagProbeControlHttp'),
         detailUi: [{ key: 'adminDiagProbeControlHttpDetail' }],
       }
 }
@@ -1520,6 +1564,7 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
     return {
       state: 'not-applicable',
       result: safeNotAvailableHere('this account has no note to ask about'),
+      ...checkResultCopy('adminDiagProbeRevisionNoNote'),
       detail: 'This account holds no note, so there is no revision history to ask the server for. Nothing was sent.',
       detailUi: [{ key: 'adminDiagProbeRevisionNoNote' }],
     }
@@ -1529,7 +1574,7 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
       state: 'pass',
       result: safeConstant('answered'),
       detail: 'The revisions service listed the history of one note through the gateway.',
-      resultUi: { key: 'adminDiagProbeRevisionAnswered' },
+      ...checkResultCopy('adminDiagProbeRevisionAnswered'),
       detailUi: [{ key: 'adminDiagProbeRevisionAnsweredDetail' }],
     }
   }
@@ -1542,7 +1587,7 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
     detail: refused
       ? `The revisions read answered ${read.status}. This session was refused, or the route is not on this server, which says nothing about whether the service works.`
       : `The revisions read answered ${read.status}: the gateway reached for the revisions service and did not get an answer from it.`,
-    resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(read.status) } },
+    ...checkResultCopy('adminDiagProbeHttpResponse', { status: safeCount(read.status) }),
     detailUi: [
       {
         key: refused ? 'adminDiagProbeRevisionUnavailable' : 'adminDiagProbeRevisionError',
@@ -1556,7 +1601,7 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
 type FileCheckCopy = {
   readonly result: SafeValue
   readonly detail: string
-  readonly resultUi: DiagnosticUiMessage
+  readonly resultUi: CheckReportMessage
   readonly detailUi: DiagnosticUiMessage
 }
 
@@ -1654,7 +1699,7 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       state: 'fail',
       result: safeTokens(stage.result, SEPARATOR, cleanup.result),
       detail: `${stage.detail} ${cleanup.detail}`,
-      resultUiParts: [stage.resultUi, SEPARATOR, cleanup.resultUi],
+      ...checkResultParts([stage.resultUi, SEPARATOR, cleanup.resultUi]),
       detailUi: [stage.detailUi, cleanup.detailUi],
     }
   }
@@ -1664,7 +1709,7 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       ? safeConstant('stored, read back intact over HTTP and over the socket')
       : safeConstant('stored, read back intact over HTTP')
   const base = `A ${FILE_TRANSFER_BYTES / 1024} KiB object was uploaded over HTTP and read back in two ranged requests, byte for byte.`
-  const storedUi: DiagnosticUiMessage = {
+  const storedUi: CheckReportMessage = {
     key: result.socketRead === 'matched' ? 'adminDiagFileCheckStoredBoth' : 'adminDiagFileCheckStoredHttp',
   }
   const baseUi: DiagnosticUiMessage = { key: 'adminDiagFileCheckStoredDetail', values: FILE_CHECK_SIZE }
@@ -1682,7 +1727,13 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       detail: `${base} This tab’s socket negotiated FILES_V1, and reading the same object over that lane ${
         result.socketRead === 'failed' ? 'did not complete' : 'returned different bytes'
       }. File transfers still work, over HTTP; the socket file lane does not. ${cleanup.detail}`,
-      resultUiParts: [storedUi, SEPARATOR, { key: 'adminDiagFileCheckSocketFailed' }, SEPARATOR, cleanup.resultUi],
+      ...checkResultParts([
+        storedUi,
+        SEPARATOR,
+        { key: 'adminDiagFileCheckSocketFailed' },
+        SEPARATOR,
+        cleanup.resultUi,
+      ]),
       detailUi: [
         baseUi,
         {
@@ -1698,7 +1749,7 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       state: 'degraded',
       result: safeTokens(stored, SEPARATOR, cleanup.result),
       detail: `${base} ${cleanup.detail}`,
-      resultUiParts: [storedUi, SEPARATOR, cleanup.resultUi],
+      ...checkResultParts([storedUi, SEPARATOR, cleanup.resultUi]),
       detailUi: [baseUi, cleanup.detailUi],
     }
   }
@@ -1713,7 +1764,13 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
         safeConstant('the usage counter did not come back'),
       ),
       detail: `${base} ${cleanup.detail} The account’s file-usage figure has not returned to what it read before the check, although the object is gone: the server’s accounting did not undo what it counted. The figure in the Account section is off by up to ${FILE_TRANSFER_BYTES / 1024} KiB until it is recomputed.`,
-      resultUiParts: [storedUi, SEPARATOR, cleanup.resultUi, SEPARATOR, { key: 'adminDiagFileCheckUsagePending' }],
+      ...checkResultParts([
+        storedUi,
+        SEPARATOR,
+        cleanup.resultUi,
+        SEPARATOR,
+        { key: 'adminDiagFileCheckUsagePending' },
+      ]),
       detailUi: [baseUi, cleanup.detailUi, { key: 'adminDiagFileCheckUsagePendingDetail', values: FILE_CHECK_SIZE }],
     }
   }
@@ -1729,7 +1786,7 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
     detail: `${base}${socket} ${cleanup.detail}${
       result.usage === 'returned' ? ' The account’s file-usage figure is back where it was.' : ''
     }`,
-    resultUiParts: [storedUi, SEPARATOR, cleanup.resultUi],
+    ...checkResultParts([storedUi, SEPARATOR, cleanup.resultUi]),
     detailUi: [
       baseUi,
       { key: result.socketRead === 'matched' ? 'adminDiagFileCheckSocketMatched' : 'adminDiagFileCheckSocketSkipped' },
@@ -1774,7 +1831,7 @@ export function describeCheckTimeout(deadlineMs: number): Omit<CheckOutcome, 'id
     state: 'fail',
     result: safeTokens(safeConstant('no answer within'), safeCount(seconds), safeConstant('s')),
     detail: `The check did not receive a response within ${seconds} seconds. Request delivery and server acceptance are unconfirmed.`,
-    resultUi: { key: 'adminDiagProbeDeadline', values: { seconds: String(seconds) } },
+    ...checkResultCopy('adminDiagProbeDeadline', { seconds: safeCount(seconds) }, { seconds }),
     detailUi: [{ key: 'adminDiagProbeDeadlineDetail' }],
     timedOut: true,
   }
@@ -1787,7 +1844,7 @@ export function describeSyncTimeout(deadlineMs: number): Omit<CheckOutcome, 'id'
     state: 'fail',
     result: safeTokens(safeConstant('application sync check unfinished after'), safeCount(seconds), safeConstant('s')),
     detail: `The application sync check did not finish within ${seconds} seconds. It may be waiting in the app queue, recovering earlier work, waiting for a server response, or observing transport completion. Network dispatch or acceptance was not established.`,
-    resultUi: { key: 'adminDiagProbeSyncDeadline', values: { seconds: String(seconds) } },
+    ...checkResultCopy('adminDiagProbeSyncDeadline', { seconds: safeCount(seconds) }, { seconds }),
     detailUi: [{ key: 'adminDiagProbeSyncDeadlineDetail' }],
     timedOut: true,
   }

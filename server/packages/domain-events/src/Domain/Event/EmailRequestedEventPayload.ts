@@ -7,6 +7,7 @@ export interface EmailRequestedEventPayload {
   sender?: string
   additionalStyles?: string
   backupBatchId?: string
+  backupEncouragementHelpUrl?: string
   attachments?: Array<{
     filePath: string
     fileName: string

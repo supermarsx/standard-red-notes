@@ -55,6 +55,15 @@ export const assistantProviderResponseDetail = async (response: Response): Promi
 export type AssistantHttpTarget = 'direct' | 'proxy'
 type AssistantCopyKey = Parameters<AssistantCopy>[0]
 
+export class AssistantConfigHttpError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
 /** Build a bounded, plain-text and actionable HTTP error without echoing HTML. */
 export async function assistantHttpError(response: Response, target: AssistantHttpTarget): Promise<string> {
   const describe = await assistantHttpErrorDescription(response, target)

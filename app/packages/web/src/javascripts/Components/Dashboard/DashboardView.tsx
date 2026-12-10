@@ -5,6 +5,7 @@ import { ApplicationEvent, ContentType, IconType, SNNote } from '@standardnotes/
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
+import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { formatDateForContextMenu } from '@/Utils/DateUtils'
@@ -270,7 +271,11 @@ const DashboardView = forwardRef<HTMLDivElement, Props>(({ application, classNam
                         </bdi>
                         <span className="text-passive-1 flex-shrink-0 text-xs">{formatDate(note.modified)}</span>
                       </div>
-                      {note.preview && <bdi className="text-neutral line-clamp-1 text-xs">{note.preview}</bdi>}
+                      {note.preview && (
+                        <bdi className="text-neutral line-clamp-1 text-xs">
+                          <PlainNotePreview preview={note.preview} editorIdentifier={note.editorIdentifier} />
+                        </bdi>
+                      )}
                     </button>
                   </li>
                 ))}

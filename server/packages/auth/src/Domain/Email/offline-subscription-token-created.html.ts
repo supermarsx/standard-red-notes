@@ -1,26 +1,34 @@
 import { safeHtml } from '@standardnotes/common'
+import type { EmailLocale } from '@standardnotes/domain-core'
+import { ACCOUNT_EMAIL_COPY } from './AccountEmailCopy'
+import { SUBSCRIPTION_EMAIL_COPY } from './SubscriptionEmailCopy'
 
-export const html = (userEmail: string, offlineSubscriptionDashboardUrl: string) => safeHtml`<div class="sn-component">
+export function html(userEmail: string, offlineSubscriptionDashboardUrl: string, locale: EmailLocale): string {
+  const copy = SUBSCRIPTION_EMAIL_COPY[locale]
+  const support = ACCOUNT_EMAIL_COPY[locale]
+  const direction = locale === 'ar' ? 'rtl' : 'ltr'
+
+  return safeHtml`<div class="sn-component" lang="${locale}" dir="${direction}">
 <div class="sk-panel static">
   <div class="sk-panel-content">
     <div class="sk-panel-section">
       <h1 class="h1 title sk-panel-row">
         <div class="sk-panel-column">
-          Access your Standard Notes Subscription Dashboard,
+          ${copy.dashboardTitle}
         </div>
       </h1>
-      <div class="faded sk-panel-row small">Registered as ${userEmail}</div>
+      <div class="faded sk-panel-row small">${copy.registeredEmail.replace('{{email}}', () => userEmail)}</div>
     </div>
     <div class="sk-panel-section">
-      <div class="title">Link to your subscription dashboard: <a
+      <div class="title">${copy.dashboardLink}: <a
           href="${offlineSubscriptionDashboardUrl}">${offlineSubscriptionDashboardUrl}</a></div>
     </div>
     <div class="sk-panel-section">
       <p>
-        Get help any time by visiting our <a href="https://standardnotes.com/help">Help page</a>
-        or by replying directly to this email.
+        ${support.helpBefore}<a href="https://standardnotes.com/help">${support.helpLink}</a>${support.helpAfter}
       </p>
     </div>
   </div>
 </div>
 </div>`
+}

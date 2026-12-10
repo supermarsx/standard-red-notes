@@ -211,7 +211,8 @@ type Props = {
 }
 
 const ContentTableView = ({ application, items }: Props) => {
-  const { t } = useTranslation('files')
+  const { t, i18n } = useTranslation('files')
+  const language = i18n.resolvedLanguage ?? i18n.language
   const listHasFiles = items.some((item) => item instanceof FileItem)
 
   const { sortBy: rawSortBy, sortDirection } = application.itemListController.displayOptions
@@ -265,7 +266,7 @@ const ContentTableView = ({ application, items }: Props) => {
         name: t('contentTableColumnUploadDate'),
         sortBy: 'created_at',
         cell: (item) => {
-          return formatDateForContextMenu(item.created_at)
+          return formatDateForContextMenu(item.created_at, language)
         },
         hidden: isSmallBreakpoint || hideDate,
       },
@@ -273,7 +274,7 @@ const ContentTableView = ({ application, items }: Props) => {
         name: t('contentTableColumnSize'),
         sortBy: 'decryptedSize',
         cell: (item) => {
-          return item instanceof FileItem ? formatSizeToReadableString(item.decryptedSize) : null
+          return item instanceof FileItem ? formatSizeToReadableString(item.decryptedSize, language) : null
         },
         hidden: isSmallBreakpoint || !listHasFiles,
       },
@@ -283,7 +284,7 @@ const ContentTableView = ({ application, items }: Props) => {
         cell: (item) => <AttachedToCell item={item} />,
       },
     ],
-    [hideDate, hideIcon, hideTags, isLargeBreakpoint, isMediumBreakpoint, isSmallBreakpoint, listHasFiles, t],
+    [hideDate, hideIcon, hideTags, isLargeBreakpoint, isMediumBreakpoint, isSmallBreakpoint, language, listHasFiles, t],
   )
 
   const getRowId = useCallback((item: DecryptedItemInterface) => item.uuid, [])

@@ -4,4 +4,5 @@ export interface CreateEmailReminderDTO {
   // due time. Validated/normalised in the use case.
   dueAt: number | string
   message: string
+  locale?: unknown
 }

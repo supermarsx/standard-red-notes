@@ -38,7 +38,8 @@ export type TableOfContentsFormat = {
   maxLevel: number
   numbered: boolean
   showTitle: boolean
-  title: string
+  /** Null uses the reader's localized default. Strings are saved document text. */
+  title: string | null
   subtitle: string
   font: 'document' | 'sans' | 'serif' | 'mono'
   alignment: 'start' | 'center' | 'end'
@@ -62,7 +63,7 @@ export const DEFAULT_TABLE_OF_CONTENTS_FORMAT: TableOfContentsFormat = {
   maxLevel: 6,
   numbered: false,
   showTitle: true,
-  title: 'Table of Contents',
+  title: null,
   subtitle: '',
   font: 'document',
   alignment: 'start',
@@ -150,7 +151,9 @@ function TableOfContentsList({
   editor: LexicalEditor
   format: TableOfContentsFormat
 }): React.JSX.Element {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const numberFormat = React.useMemo(() => new Intl.NumberFormat(locale), [locale])
   const visible = new Set(entries.map(([key]) => key))
   const headings = editor
     .getEditorState()
@@ -194,7 +197,7 @@ function TableOfContentsList({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => scrollToHeading(editor, key)}
             >
-              {format.numbered ? `${index + 1}. ` : ''}
+              {format.numbered && <bdi dir="ltr">{`${numberFormat.format(index + 1)}. `}</bdi>}
               {text}
             </button>
           </li>
@@ -213,6 +216,7 @@ function TableOfContentsComponent({
 }): React.JSX.Element {
   const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
+  const title = format.title ?? t('tocDefaultTitle', { defaultValue: 'Table of Contents' })
   const select = () =>
     editor.update(
       () => {
@@ -256,9 +260,9 @@ function TableOfContentsComponent({
       data-table-of-contents-block="true"
       data-super-widget-layout="compact"
     >
-      {((format.showTitle && format.title.trim()) || format.subtitle.trim()) && (
+      {((format.showTitle && title.trim()) || format.subtitle.trim()) && (
         <div className={`px-3 py-2 ${format.appearance === 'card' ? 'border-border border-b' : ''}`}>
-          {format.showTitle && format.title.trim() && (
+          {format.showTitle && title.trim() && (
             <div
               data-toc-title="true"
               className="text-passive-1 break-words"
@@ -271,7 +275,7 @@ function TableOfContentsComponent({
                 color: format.titleColor || undefined,
               }}
             >
-              {format.title}
+              {title}
             </div>
           )}
           {format.subtitle.trim() && (

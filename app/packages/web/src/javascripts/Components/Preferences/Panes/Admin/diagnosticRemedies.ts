@@ -201,6 +201,12 @@ export const EFFORT_LABEL: Record<RemedyEffort, string> = {
   'no-action': 'Nothing to do',
 }
 
+type RemedyCopy = {
+  summary: DiagnosticUiMessage
+  steps?: readonly DiagnosticUiKey[]
+  because?: readonly (DiagnosticUiKey | DiagnosticUiMessage)[]
+}
+
 export type Remedy = {
   /** The finding this answers — a precondition code, a refusal reason, or a panel-local key. */
   code: string
@@ -217,27 +223,26 @@ export type Remedy = {
   basis: 'verified' | 'generic'
   /** The observed facts the remedy rests on, so the operator can check the reasoning. */
   because: string[]
-  /** Display copy. The support report uses the original strings above. */
-  ui?: {
-    summary: DiagnosticUiMessage
-    steps?: readonly DiagnosticUiKey[]
-    because?: readonly (DiagnosticUiKey | DiagnosticUiMessage)[]
-  }
+  ui?: RemedyCopy
+  /** Descriptors used to build the report-safe strings above. Screen-only copy may differ. */
+  reportUi?: RemedyCopy
 }
 
 export function localizedRemedyCopy(
   summary: DiagnosticUiKey | DiagnosticUiMessage,
   steps: readonly DiagnosticUiKey[],
   because: readonly (DiagnosticUiKey | DiagnosticUiMessage)[],
-): Pick<Remedy, 'summary' | 'steps' | 'because' | 'ui'> {
+): Pick<Remedy, 'summary' | 'steps' | 'because' | 'ui' | 'reportUi'> {
   const summaryMessage = typeof summary === 'string' ? { key: summary } : summary
+  const ui = { summary: summaryMessage, steps, because }
   return {
     summary: englishDiagnosticText(summaryMessage.key, summaryMessage.values),
     steps: steps.map((step) => englishDiagnosticText(step)),
     because: because.map((fact) => {
       return typeof fact === 'string' ? englishDiagnosticText(fact) : englishDiagnosticText(fact.key, fact.values)
     }),
-    ui: { summary: summaryMessage, steps, because },
+    ui,
+    reportUi: ui,
   }
 }
 

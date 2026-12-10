@@ -1,5 +1,9 @@
 import * as XLSX from 'xlsx'
-import { buildSpreadsheetXlsx } from './exportSpreadsheet'
+import { installExportTestEnv } from '@/Components/SuperEditor/Lexical/Utils/DocExport/testEnvPolyfill'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { buildSpreadsheetXlsx, exportSpreadsheetNoteToDOCX, exportSpreadsheetNoteToXLSX } from './exportSpreadsheet'
+
+installExportTestEnv()
 
 const spreadsheetNote = (sheets: unknown): string => JSON.stringify({ sheets })
 
@@ -51,4 +55,54 @@ describe('buildSpreadsheetXlsx', () => {
     expect(workbook.SheetNames).toEqual(['Sheet1'])
     expect(XLSX.utils.sheet_to_json(workbook.Sheets.Sheet1, { header: 1, raw: true })).toEqual([])
   })
+
+  it('localizes missing worksheet names and preserves saved names that collide with fallbacks', async () => {
+    initializeI18n()
+    await changeLanguage('fr')
+    try {
+      const note = spreadsheetNote([{}, { name: 'Feuille1' }, { name: '  ' }, { name: 'Sheet1' }])
+      const workbook = XLSX.read(await buildSpreadsheetXlsx(note), { type: 'array' })
+      expect(workbook.SheetNames).toEqual(['Feuille1_1', 'Feuille1', 'Feuille3', 'Sheet1'])
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+})
+
+it('downloads spreadsheet exports with localized filenames and writes localized copy into Word documents', async () => {
+  initializeI18n()
+  await changeLanguage('fr')
+  const createObjectURL = jest.fn<string, [Blob]>(() => 'blob:spreadsheet-export')
+  const revokeObjectURL = jest.fn()
+  const downloads: string[] = []
+  const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    downloads.push(this.download)
+  })
+  const originalURL = window.URL
+  window.URL = Object.assign(class extends originalURL {}, { createObjectURL, revokeObjectURL })
+  try {
+    const note = spreadsheetNote([{}, { name: 'Sheet1' }])
+    await exportSpreadsheetNoteToXLSX(note, '')
+    await exportSpreadsheetNoteToDOCX(note, '')
+    expect(downloads).toEqual(['Feuille de calcul.xlsx', 'Feuille de calcul.docx'])
+
+    const { BlobReader, TextWriter, ZipReader } = await import('@zip.js/zip.js')
+    const zip = new ZipReader(new BlobReader(createObjectURL.mock.calls[1][0]))
+    try {
+      const entry = (await zip.getEntries()).find(({ filename }) => filename === 'word/document.xml')
+      if (!entry || entry.directory) {
+        throw new Error('Expected word/document.xml in the exported document')
+      }
+      const xml = await entry.getData(new TextWriter())
+      expect(xml).toContain('Feuille1')
+      expect(xml).toContain('Sheet1')
+      expect(xml).toContain('(feuille vide)')
+    } finally {
+      await zip.close()
+    }
+  } finally {
+    window.URL = originalURL
+    click.mockRestore()
+    await changeLanguage('en-US')
+  }
 })

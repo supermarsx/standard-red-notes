@@ -90,6 +90,12 @@ const mermaidUi = {
   mermaidUiOptionInSource: 'Some options are set in the diagram’s source. Check the code to see their values.',
   mermaidUiOptionValue: '{{key}} is set to {{value}} in the source.',
   mermaidUiUnsupportedControl: 'Mermaid does not offer this option for the current diagram.',
+  mermaidUiUnavailableLook: 'Mermaid draws {{diagram}} the same in either look.',
+  mermaidUiUnavailableSize: 'Mermaid has no single text size for {{diagram}}.',
+  mermaidUiUnavailableSpacing: 'Mermaid has no spacing option for {{diagram}}.',
+  mermaidUiUnavailableLine: 'Mermaid has no line style for {{diagram}}.',
+  mermaidUiPresetUnavailable:
+    '{{preset}} changes nothing for {{diagram}}: mermaid has none of its options for that kind.',
   mermaidUiRefusalDirective:
     'An init directive sets {{key}} on line {{line, number}}. Edit that line to change the value.',
   mermaidUiRefusalComment: 'A YAML comment prevents the panel from editing these options safely.',

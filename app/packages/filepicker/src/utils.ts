@@ -27,9 +27,11 @@ const BYTES_IN_ONE_KILOBYTE = 1_024
 const BYTES_IN_ONE_MEGABYTE = 1_048_576
 const BYTES_IN_ONE_GIGABYTE = 1_073_741_824
 
-export function formatSizeToReadableString(bytes: number): string {
+const localizedByteUnits = { B: 'byte', KB: 'kilobyte', MB: 'megabyte', GB: 'gigabyte' } as const
+
+export function formatSizeToReadableString(bytes: number, locale?: string): string {
   let size = bytes
-  let unit = 'B'
+  let unit: keyof typeof localizedByteUnits = 'B'
   if (bytes >= BYTES_IN_ONE_GIGABYTE) {
     size = bytes / BYTES_IN_ONE_GIGABYTE
     unit = 'GB'
@@ -40,5 +42,15 @@ export function formatSizeToReadableString(bytes: number): string {
     size = bytes / BYTES_IN_ONE_KILOBYTE
     unit = 'KB'
   }
-  return `${Number.isInteger(size) ? size : size.toFixed(2)} ${unit}`
+  const whole = Number.isInteger(size)
+  if (locale) {
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: localizedByteUnits[unit],
+      unitDisplay: 'short',
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: 2,
+    }).format(size)
+  }
+  return `${whole ? size : size.toFixed(2)} ${unit}`
 }

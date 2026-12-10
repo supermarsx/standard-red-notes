@@ -12,6 +12,7 @@ import {
   EmailDeliveryLogQuery,
   EmailDeliveryLogRecord,
   EmailDeliveryTestRecord,
+  EmailDeliveryTestRequest,
   EmailQueuePage,
   EmailQueueQuery,
   EmailQueueRecord,
@@ -21,6 +22,7 @@ import {
   StoredEmailRelay,
 } from '../../Service/EmailDelivery/AdminEmailDeliveryService'
 import { EmailRelayWrite } from '../../Service/EmailDelivery/RelayConfiguration'
+import { isTestEmailLocale } from '../../Service/EmailDelivery/TestEmailCopy'
 import { EMAIL_RELAY_KINDS, EmailRelayKind } from '../../Service/EmailDelivery/Types'
 
 const MAX_RELAYS = 20
@@ -535,22 +537,27 @@ function parseLogsQuery(value: unknown): ValidationResult<EmailDeliveryLogQuery>
   }
 }
 
-function parseTestBody(value: unknown): ValidationResult<{ recipient: string; relayId?: string }> {
-  if (!isRecord(value) || !hasExactKeys(value, ['recipient', 'relayId'], ['recipient'])) {
-    return { error: 'Body must contain recipient and may contain relayId.' }
+function parseTestBody(value: unknown): ValidationResult<EmailDeliveryTestRequest> {
+  if (!isRecord(value) || !hasExactKeys(value, ['recipient', 'relayId', 'locale'], ['recipient'])) {
+    return { error: 'Body must contain recipient and may contain relayId and locale.' }
   }
   const recipient = validateEmailRecipient(value.recipient)
   if (!recipient) {
     return { error: 'A valid test recipient email address is required.' }
   }
+  const { locale } = value
+  if (locale !== undefined && !isTestEmailLocale(locale)) {
+    return { error: 'Test email locale must be a supported language.' }
+  }
+  const request = { recipient, ...(locale === undefined ? {} : { locale }) }
   if (value.relayId === undefined) {
-    return { value: { recipient } }
+    return { value: request }
   }
   const relayId = cleanId(value.relayId, 'relayId')
   if ('error' in relayId) {
     return relayId
   }
-  return { value: { recipient, relayId: relayId.value } }
+  return { value: { ...request, relayId: relayId.value } }
 }
 
 function parseEmptyBody(value: unknown): ValidationResult<Record<string, never>> {
@@ -634,6 +641,7 @@ function projectRelaySnapshot(snapshot: EmailRelaySnapshot): {
   relays: EmailRelayView[]
   fallbackPolicy: { mode: 'next-enabled' | 'none' }
   configured: boolean
+  supportsTestEmailLocale: true
 } {
   if (snapshot.fallbackPolicy.mode !== 'next-enabled' && snapshot.fallbackPolicy.mode !== 'none') {
     throw new InvalidServiceProjectionError()
@@ -642,6 +650,7 @@ function projectRelaySnapshot(snapshot: EmailRelaySnapshot): {
     relays: snapshot.relays.map(projectRelay),
     fallbackPolicy: { mode: snapshot.fallbackPolicy.mode },
     configured: snapshot.configured === true,
+    supportsTestEmailLocale: true,
   }
 }
 

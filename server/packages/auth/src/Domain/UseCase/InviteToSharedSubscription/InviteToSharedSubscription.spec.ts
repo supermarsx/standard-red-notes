@@ -12,7 +12,7 @@ import { SharedSubscriptionInvitationRepositoryInterface } from '../../SharedSub
 import { InviteToSharedSubscription } from './InviteToSharedSubscription'
 import { UserSubscriptionRepositoryInterface } from '../../Subscription/UserSubscriptionRepositoryInterface'
 import { UserSubscription } from '../../Subscription/UserSubscription'
-import { RoleName } from '@standardnotes/domain-core'
+import { Result, RoleName, SettingName } from '@standardnotes/domain-core'
 import { UserSubscriptionType } from '../../Subscription/UserSubscriptionType'
 import { SharedSubscriptionInvitation } from '../../SharedSubscription/SharedSubscriptionInvitation'
 import { InvitationStatus } from '../../SharedSubscription/InvitationStatus'
@@ -20,6 +20,8 @@ import { InvitationStatus } from '../../SharedSubscription/InvitationStatus'
 import { AuthInviteMutationTransactionRunner } from '../../Invite/AuthInviteMutationTransactionRunner'
 import { AuthInviteRealtimeOutboxProducer } from '../../Invite/AuthInviteRealtimeOutboxProducer'
 import { AuthInviteAffectedUserResolver } from '../../Invite/AuthInviteAffectedUserResolver'
+import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 describe('InviteToSharedSubscription', () => {
   let userSubscriptionRepository: UserSubscriptionRepositoryInterface
@@ -27,6 +29,8 @@ describe('InviteToSharedSubscription', () => {
   let sharedSubscriptionInvitationRepository: SharedSubscriptionInvitationRepositoryInterface
   let domainEventPublisher: DomainEventPublisherInterface
   let domainEventFactory: DomainEventFactoryInterface
+  let userRepository: jest.Mocked<UserRepositoryInterface>
+  let getSetting: jest.Mocked<GetSetting>
 
   const createUseCase = (
     runner?: AuthInviteMutationTransactionRunner,
@@ -42,6 +46,8 @@ describe('InviteToSharedSubscription', () => {
       runner,
       producer,
       resolver,
+      userRepository,
+      getSetting,
     )
 
   // In production the container always supplies these three, so this is the path
@@ -94,6 +100,10 @@ describe('InviteToSharedSubscription', () => {
       .fn()
       .mockReturnValue({} as jest.Mocked<SharedSubscriptionInvitationCreatedEvent>)
     domainEventFactory.createEmailRequestedEvent = jest.fn().mockReturnValue({} as jest.Mocked<EmailRequestedEvent>)
+    userRepository = {
+      findAllByUsernameOrEmail: jest.fn().mockResolvedValue([]),
+    } as unknown as jest.Mocked<UserRepositoryInterface>
+    getSetting = { execute: jest.fn() } as unknown as jest.Mocked<GetSetting>
   })
 
   it('should not create an inivitation for sharing the subscription if inviter has no subscription', async () => {
@@ -297,6 +307,37 @@ describe('InviteToSharedSubscription', () => {
     inviterEmail: 'inviter@test.te',
     inviterRoles: [RoleName.NAMES.ProUser],
   }
+
+  it('uses the recipient preference and keeps the invitation URL in the translated message', async () => {
+    userRepository.findAllByUsernameOrEmail.mockResolvedValue([{ uuid: 'recipient-uuid' } as never])
+    getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'fr' }))
+
+    expect(await createUseCase().execute(inviteDto)).toMatchObject({ success: true })
+
+    expect(getSetting.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ userUuid: 'recipient-uuid', settingName: SettingName.NAMES.AccountEmailLocale }),
+    )
+    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userEmail: inviteDto.inviteeIdentifier,
+        subject: 'Vous avez reçu une invitation à un abonnement Standard Notes',
+        body: expect.stringContaining("?accept-subscription-invite=1-2-3'>Accepter l’invitation"),
+      }),
+    )
+  })
+
+  it('uses the default language if the address matches more than one account', async () => {
+    userRepository.findAllByUsernameOrEmail.mockResolvedValue([{ uuid: 'one' } as never, { uuid: 'two' } as never])
+
+    expect(await createUseCase().execute(inviteDto)).toMatchObject({ success: true })
+
+    expect(getSetting.execute).not.toHaveBeenCalled()
+    expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: 'You have been invited to a Standard Notes subscription',
+      }),
+    )
+  })
 
   it('runs the mutation inside the invite transaction runner and enqueues the realtime event', async () => {
     const wired = wiredInvite()

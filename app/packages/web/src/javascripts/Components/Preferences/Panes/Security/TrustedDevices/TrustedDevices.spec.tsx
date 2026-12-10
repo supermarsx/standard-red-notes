@@ -17,12 +17,9 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 
 // isErrorResponse is the only snjs symbol TrustedDevices relies on directly;
 // treat a response as an error only when it carries an explicit error field.
@@ -93,6 +90,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
 })
 
 const renderWith = async (application: MockApplication) => {
@@ -126,13 +124,40 @@ describe('TrustedDevices — Trust this device requires account-password verific
 
   it('(b) trusts the device only after the account password is verified', async () => {
     const application = makeApplication('correct-account-password')
+    const userAgent = jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux) Chrome/120.0')
+    try {
+      await renderWith(application)
+      await clickTrustButton()
+      expect(application.challenges.promptForAccountPassword).toHaveBeenCalledTimes(1)
+      expect(application.legacyApi.createTrustedDevice).toHaveBeenCalledTimes(1)
+      expect(application.legacyApi.createTrustedDevice).toHaveBeenCalledWith('Chrome on Linux', {
+        client: 'Chrome',
+        os: 'Linux',
+      })
+    } finally {
+      userAgent.mockRestore()
+    }
+  })
+
+  it('updates generated labels in an open list and displays saved labels verbatim', async () => {
+    const application = makeApplication(null)
+    const details = { client: 'Chrome', os: 'Linux' }
+    const device = { createdAt: 0, lastUsedAt: null, expiresAt: 2_000_000_000_000 }
+    application.legacyApi.listTrustedDevices.mockResolvedValue({
+      data: {
+        trustedDevices: [
+          { ...device, uuid: 'generated', label: 'Chrome on Linux', deviceDetails: details },
+          { ...device, uuid: 'legacy', label: 'Firefox on a borrowed laptop' },
+        ],
+      },
+    })
     await renderWith(application)
+    const labels = () => [...container.querySelectorAll('bdi')].map((element) => element.textContent)
+    expect(labels()).toEqual(['Chrome on Linux', 'Firefox on a borrowed laptop'])
 
-    await clickTrustButton()
-
-    expect(application.challenges.promptForAccountPassword).toHaveBeenCalledTimes(1)
-    // Password verified → the trust request proceeds.
-    expect(application.legacyApi.createTrustedDevice).toHaveBeenCalledTimes(1)
+    await act(async () => changeLanguage('fr'))
+    expect(labels()).toEqual(['Chrome sur Linux', 'Firefox on a borrowed laptop'])
+    expect(application.legacyApi.listTrustedDevices).toHaveBeenCalledTimes(1)
   })
 
   it('displays the trust result in the new language if it changes during password verification', async () => {
@@ -153,9 +178,15 @@ describe('TrustedDevices — Trust this device requires account-password verific
     await act(async () => approvePassword('correct-account-password'))
     expect(application.legacyApi.createTrustedDevice).toHaveBeenCalledTimes(1)
     expect(container.textContent).toContain('Este dispositivo é de confiança.')
-    expect(addToast).toHaveBeenLastCalledWith({
-      type: 'success',
+    const [notice] = toastStore.get()
+    expect(notice).toMatchObject({
+      type: ToastType.Success,
       message: 'Este dispositivo é agora de confiança para a autenticação de dois fatores.',
     })
+    await act(() => changeLanguage('en-US'))
+    expect(toastStore.get()).toEqual([
+      expect.objectContaining({ id: notice.id, message: 'This device is now trusted for two-factor sign-in.' }),
+    ])
+    expect(application.legacyApi.createTrustedDevice).toHaveBeenCalledTimes(1)
   })
 })

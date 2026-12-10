@@ -93,7 +93,33 @@ export function effectiveInstanceBranding(settings?: BrandingSettings): Instance
   return { name: defaultName, shortName: defaultShortName, ...parseBrandingSettings(settings) }
 }
 
-export function instanceBrandingManifest(branding: InstanceBranding, dark: boolean) {
+const manifestDescriptions = {
+  'en-US': 'A self-hosted-first encrypted note-taking app for private notes, documents, and files.',
+  'en-GB': 'A self-hosted-first encrypted note-taking app for private notes, documents and files.',
+  'pt-PT':
+    'Uma aplicação de notas cifradas, concebida para alojamento próprio, para notas, documentos e ficheiros privados.',
+  'pt-BR':
+    'Um aplicativo de anotações criptografadas, desenvolvido para hospedagem própria, para notas, documentos e arquivos privados.',
+  es: 'Una aplicación de notas cifradas pensada para el alojamiento propio de notas, documentos y archivos privados.',
+  fr: 'Une application de prise de notes chiffrée, conçue pour l’auto-hébergement de notes, de documents et de fichiers privés.',
+  de: 'Eine verschlüsselte Notiz-App für private Notizen, Dokumente und Dateien, die für den Betrieb auf einem eigenen Server entwickelt wurde.',
+  it: 'Un’app per appunti cifrati pensata per l’hosting autonomo di note, documenti e file privati.',
+  nl: 'Een versleutelde notitie-app voor privénotities, documenten en bestanden, ontworpen voor zelfhosting.',
+  pl: 'Aplikacja z szyfrowaniem do prywatnych notatek, dokumentów i plików, stworzona do samodzielnego hostowania.',
+  ru: 'Приложение с шифрованием для личных заметок, документов и файлов, рассчитанное прежде всего на собственный сервер.',
+  uk: 'Застосунок із шифруванням для приватних нотаток, документів і файлів, розроблений насамперед для власного сервера.',
+  tr: 'Kişisel notlar, belgeler ve dosyalar için öncelikle kendi sunucunuzda barındırılmak üzere tasarlanmış şifreli bir not alma uygulaması.',
+  ja: 'プライベートなメモ、文書、ファイルを扱う、セルフホスティングを重視した暗号化メモアプリ。',
+  ko: '개인 메모, 문서, 파일을 위한 셀프 호스팅 중심의 암호화 메모 앱입니다.',
+  'zh-CN': '一款优先支持自托管的加密笔记应用，用于保存私人笔记、文档和文件。',
+  ar: 'تطبيق ملاحظات مشفّر مصمّم أساسًا للاستضافة الذاتية للملاحظات والمستندات والملفات الخاصة.',
+}
+
+export function instanceBrandingManifest(branding: InstanceBranding, dark: boolean, requestedLocale?: unknown) {
+  const locale =
+    typeof requestedLocale === 'string' && Object.prototype.hasOwnProperty.call(manifestDescriptions, requestedLocale)
+      ? (requestedLocale as keyof typeof manifestDescriptions)
+      : 'en-US'
   const icon = dark ? branding.darkAppIcon : branding.lightAppIcon
   const bundledPath = (size: number) => `/favicon/android-chrome-${size}x${size}${dark ? '-dark' : ''}.png`
   // An override uses a scalable SVG or a square raster image of at least 512 px.
@@ -112,7 +138,9 @@ export function instanceBrandingManifest(branding: InstanceBranding, dark: boole
   return {
     name: branding.name,
     short_name: branding.shortName,
-    description: 'A self-hosted-first encrypted note-taking app for private notes, documents, and files.',
+    description: manifestDescriptions[locale],
+    lang: locale,
+    dir: locale === 'ar' ? 'rtl' : 'ltr',
     id: '/',
     start_url: '/',
     scope: '/',

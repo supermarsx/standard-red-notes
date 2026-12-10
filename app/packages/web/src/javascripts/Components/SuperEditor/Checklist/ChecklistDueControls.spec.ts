@@ -5,6 +5,7 @@ import {
   createChecklistDueShell,
   readChecklistScheduleControl,
   setChecklistSchedulePanelOpen,
+  setChecklistScheduleStatus,
   syncChecklistDueShell,
   syncChecklistRecurrenceCustomVisibility,
 } from './ChecklistDueControls'
@@ -190,7 +191,7 @@ describe('checklist due controls', () => {
 
     expect(readChecklistScheduleControl(shell)).toEqual({
       ok: false,
-      reason: 'Choose a valid due date. Leave the time blank for 00:00.',
+      reason: 'todoInvalidDue',
     })
   })
 
@@ -259,21 +260,44 @@ it('translates an open checklist schedule without replacing or resetting the con
   initializeI18n()
   await changeLanguage('en')
   const item = document.createElement('li')
-  const shell = syncChecklistDueShell(item, undefined, false, true)
+  const dueAt = '2026-12-12T12:00:00.000Z'
+  const recurrence = createChecklistRecurrence('monthly', dueAt, 'UTC')
+  const shell = syncChecklistDueShell(item, dueAt, false, true, recurrence)
   const input = shell.querySelector<HTMLInputElement>('[data-checklist-due-input]')!
   const preset = shell.querySelector<HTMLSelectElement>('[data-checklist-recurrence-preset]')!
   setChecklistSchedulePanelOpen(shell, true)
   input.value = '2026-12-12'
   preset.value = 'weekly'
+  setChecklistScheduleStatus(shell, 'todoInvalidInterval')
   try {
     await changeLanguage('pt-PT')
-    expect(syncChecklistDueShell(item, undefined, false, true)).toBe(shell)
+    expect(syncChecklistDueShell(item, dueAt, false, true, recurrence)).toBe(shell)
     expect(shell.querySelector('[data-checklist-due-input]')).toBe(input)
     expect(input.getAttribute('aria-label')).toBe('Data do prazo do item')
     expect(input.value).toBe('2026-12-12')
     expect(preset.value).toBe('weekly')
     expect(preset.selectedOptions[0].label).toBe('Semanalmente')
+    expect(preset.selectedOptions[0].textContent).toBe('Semanalmente')
+    expect(shell.querySelector('[data-checklist-recurrence-unit] option[value="week"]')?.textContent).toBe('semanas')
+    const newShell = createChecklistDueShell()
+    const edit = newShell.querySelector('[data-checklist-due-action="edit-schedule"]')
+    expect(edit?.getAttribute('aria-label')).toBe('Adicionar prazo e recorrência ao item')
+    expect(edit?.getAttribute('title')).toBe('Adicionar prazo e recorrência ao item')
     expect(shell.querySelector('[data-checklist-due-action="save-schedule"]')?.textContent).toBe('Guardar')
+    expect(shell.querySelector('[data-checklist-due-label]')?.textContent).toContain('Mensalmente · hora local de UTC')
+    expect(shell.querySelector('[data-checklist-schedule-status]')?.textContent).toBe(
+      'Introduza um intervalo entre 1 e 999.',
+    )
+
+    await changeLanguage('es')
+    expect(syncChecklistDueShell(item, dueAt, false, true, recurrence)).toBe(shell)
+    expect(shell.querySelector('[data-checklist-due-input]')).toBe(input)
+    expect(input.getAttribute('aria-label')).toBe('Fecha de vencimiento de la tarea')
+    expect(input.value).toBe('2026-12-12')
+    expect(preset.selectedOptions[0].value).toBe('weekly')
+    const save = shell.querySelector('[data-checklist-due-action="save-schedule"]')
+    expect(save?.getAttribute('aria-label')).toBe('Guardar programación de la tarea')
+    expect(shell.querySelector('[data-checklist-due-label]')?.textContent).toContain('Vence el')
   } finally {
     await changeLanguage('en')
   }

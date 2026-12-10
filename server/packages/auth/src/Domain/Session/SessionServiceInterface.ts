@@ -4,6 +4,8 @@ import { Session } from './Session'
 import { SessionCreationResult } from './SessionCreationResult'
 import { ApiVersion } from '../Api/ApiVersion'
 
+export type SessionDeviceInfo = { description: string; client?: string; os?: string }
+
 export interface SessionServiceInterface {
   createNewSessionForUser(dto: {
     user: User
@@ -32,7 +34,7 @@ export interface SessionServiceInterface {
   }): Promise<SessionCreationResult>
   getRevokedSessionFromToken(token: string): Promise<RevokedSession | null>
   markRevokedSessionAsReceived(revokedSession: RevokedSession): Promise<RevokedSession>
-  getDeviceInfo(session: Session): string
+  getDeviceInfo(session: Session): SessionDeviceInfo
   getOperatingSystemInfoFromUserAgent(userAgent: string): string
   getBrowserInfoFromUserAgent(userAgent: string): string
   createRevokedSession(session: Session): Promise<RevokedSession>

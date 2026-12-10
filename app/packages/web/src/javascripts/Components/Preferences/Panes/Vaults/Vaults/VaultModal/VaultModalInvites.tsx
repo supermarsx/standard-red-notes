@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { SharedVaultInviteServerHash, isClientDisplayableError } from '@standardnotes/snjs'
+import { alertDialog } from '@standardnotes/ui-services'
 import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
 import i18n from '@/Internationalization/i18n'
@@ -23,14 +24,14 @@ export const VaultModalInvites = ({
       try {
         const result = await application.vaultInvites.deleteInvite(invite)
         if (isClientDisplayableError(result)) {
-          void application.alerts.alert(i18n.t('sharing:vaultModalCancelInviteFailed'))
+          void alertDialog({ text: () => i18n.t('sharing:vaultModalCancelInviteFailed') })
         }
       } catch {
-        void application.alerts.alert(i18n.t('sharing:vaultModalCancelInviteFailed'))
+        void alertDialog({ text: () => i18n.t('sharing:vaultModalCancelInviteFailed') })
       }
       onChange()
     },
-    [application.alerts, application.vaultInvites, onChange],
+    [application.vaultInvites, onChange],
   )
 
   return (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { AssistantConfigHttpError } from '@/Assistant/AssistantHttpError'
 
 export type ServerManagedAssistantConfig = {
   /** Retained for compatibility with older clients; the current UI never offers overrides. */
@@ -16,6 +17,8 @@ export type ServerManagedAssistantConfig = {
   } | null
 }
 
+export type ServerManagedAssistantConfigError = { status?: number }
+
 /**
  * Loads the authenticated effective assistant profile and invalidates it on
  * every identity transition. A generation guard prevents an old principal's
@@ -23,7 +26,7 @@ export type ServerManagedAssistantConfig = {
  */
 export function useServerManagedAssistantConfig(application: WebApplication, enabled: boolean) {
   const [config, setConfig] = useState<ServerManagedAssistantConfig | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<ServerManagedAssistantConfigError | null>(null)
 
   useEffect(() => {
     let active = true
@@ -53,7 +56,7 @@ export function useServerManagedAssistantConfig(application: WebApplication, ena
         }
       } catch (error) {
         if (active && requestGeneration === generation) {
-          setLoadError(error instanceof Error ? error.message : String(error))
+          setLoadError(error instanceof AssistantConfigHttpError ? { status: error.status } : {})
         }
       }
     }

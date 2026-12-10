@@ -1,0 +1,104 @@
+{
+  "en-US": {
+    "menu": "Application menu",
+    "minimize": "Minimize window",
+    "toggleMaximize": "Maximize or restore window",
+    "close": "Close window"
+  },
+  "en-GB": {
+    "menu": "Application menu",
+    "minimize": "Minimise window",
+    "toggleMaximize": "Maximise or restore window",
+    "close": "Close window"
+  },
+  "pt-PT": {
+    "menu": "Menu da aplicação",
+    "minimize": "Minimizar janela",
+    "toggleMaximize": "Maximizar ou restaurar janela",
+    "close": "Fechar janela"
+  },
+  "pt-BR": {
+    "menu": "Menu do aplicativo",
+    "minimize": "Minimizar janela",
+    "toggleMaximize": "Maximizar ou restaurar janela",
+    "close": "Fechar janela"
+  },
+  "ar": {
+    "menu": "قائمة التطبيق",
+    "minimize": "تصغير النافذة",
+    "toggleMaximize": "تكبير النافذة أو استعادتها",
+    "close": "إغلاق النافذة"
+  },
+  "de": {
+    "menu": "Anwendungsmenü",
+    "minimize": "Fenster minimieren",
+    "toggleMaximize": "Fenster maximieren oder wiederherstellen",
+    "close": "Fenster schließen"
+  },
+  "es": {
+    "menu": "Menú de la aplicación",
+    "minimize": "Minimizar ventana",
+    "toggleMaximize": "Maximizar o restaurar ventana",
+    "close": "Cerrar ventana"
+  },
+  "fr": {
+    "menu": "Menu de l’application",
+    "minimize": "Réduire la fenêtre",
+    "toggleMaximize": "Agrandir ou restaurer la fenêtre",
+    "close": "Fermer la fenêtre"
+  },
+  "it": {
+    "menu": "Menu dell’applicazione",
+    "minimize": "Riduci a icona la finestra",
+    "toggleMaximize": "Ingrandisci o ripristina la finestra",
+    "close": "Chiudi finestra"
+  },
+  "ja": {
+    "menu": "アプリケーションメニュー",
+    "minimize": "ウィンドウを最小化",
+    "toggleMaximize": "ウィンドウを最大化または元に戻す",
+    "close": "ウィンドウを閉じる"
+  },
+  "ko": {
+    "menu": "앱 메뉴",
+    "minimize": "창 최소화",
+    "toggleMaximize": "창 최대화 또는 이전 크기로 복원",
+    "close": "창 닫기"
+  },
+  "nl": {
+    "menu": "App-menu",
+    "minimize": "Venster minimaliseren",
+    "toggleMaximize": "Venster maximaliseren of herstellen",
+    "close": "Venster sluiten"
+  },
+  "pl": {
+    "menu": "Menu aplikacji",
+    "minimize": "Minimalizuj okno",
+    "toggleMaximize": "Maksymalizuj lub przywróć okno",
+    "close": "Zamknij okno"
+  },
+  "ru": {
+    "menu": "Меню приложения",
+    "minimize": "Свернуть окно",
+    "toggleMaximize": "Развернуть или восстановить окно",
+    "close": "Закрыть окно"
+  },
+  "tr": {
+    "menu": "Uygulama menüsü",
+    "minimize": "Pencereyi simge durumuna küçült",
+    "toggleMaximize": "Pencereyi ekranı kaplayacak şekilde büyüt veya önceki boyutuna döndür",
+    "close": "Pencereyi kapat"
+  },
+  "uk": {
+    "menu": "Меню програми",
+    "minimize": "Згорнути вікно",
+    "toggleMaximize": "Розгорнути або відновити вікно",
+    "close": "Закрити вікно"
+  },
+  "zh-CN": {
+    "menu": "应用菜单",
+    "minimize": "最小化窗口",
+    "toggleMaximize": "最大化或还原窗口",
+    "close": "关闭窗口"
+  }
+}

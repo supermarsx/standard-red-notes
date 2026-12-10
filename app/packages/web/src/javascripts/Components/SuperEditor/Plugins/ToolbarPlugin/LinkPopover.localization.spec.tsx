@@ -10,17 +10,14 @@ import {
   createEditor,
   TextNode,
 } from 'lexical'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { useElementResize } from '@/Hooks/useElementRect'
 import LinkEditor from './LinkEditor'
 import LinkViewer from './LinkViewer'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/enums'),
-  addToast: jest.fn(),
-}))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 jest.mock('@/Hooks/useElementRect', () => ({ useElementResize: jest.fn() }))
 jest.mock('@/Hooks/useMediaQuery', () => ({
   useMediaQuery: () => false,
@@ -66,6 +63,7 @@ afterEach(async () => {
   act(() => root.unmount())
   editor.setRootElement(null)
   tile.remove()
+  toastStore.set([])
   jest.clearAllMocks()
   await changeLanguage('en-US')
 })
@@ -130,10 +128,13 @@ it('keeps copying the same URL and reports completion in the current language', 
     expect(tile.querySelector('[aria-label="Remover ligação"]')).not.toBeNull()
     expect(writeText).toHaveBeenCalledWith(originalUrl)
     await act(() => finishCopy())
-    expect(addToast).toHaveBeenCalledWith({
+    const [toast] = toastStore.get()
+    expect(toast).toMatchObject({
       type: ToastType.Success,
       message: 'Copiado para a área de transferência',
     })
+    await act(() => changeLanguage('en-US'))
+    expect(toastStore.get()).toEqual([expect.objectContaining({ id: toast.id, message: 'Copied to clipboard' })])
   } finally {
     if (clipboardDescriptor) {
       Object.defineProperty(navigator, 'clipboard', clipboardDescriptor)

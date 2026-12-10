@@ -26,7 +26,6 @@ import {
   computeAxisRange,
   computeBarLayouts,
   toAxisValue,
-  DEFAULT_TIMELINE_TITLE,
 } from './TimelineNode'
 
 const editor = createHeadlessEditor({
@@ -88,7 +87,7 @@ describe('TimelineNode serialization round-trip', () => {
     const legacy = { type: 'timeline', version: 1 } as unknown as SerializedTimelineNode
     const json = inEditor(() => TimelineNode.importJSON(legacy).exportJSON())
     expect(json.data.items).toEqual([])
-    expect(json.data.title).toBe(DEFAULT_TIMELINE_TITLE)
+    expect(json.data.title).toBeNull()
   })
 
   it('sanitizes malformed items on import', () => {
@@ -126,7 +125,7 @@ describe('TimelineNode serialization round-trip', () => {
     const garbage = { type: 'timeline', version: 1, data: 42 } as unknown as SerializedTimelineNode
     const json = inEditor(() => TimelineNode.importJSON(garbage).exportJSON())
     expect(json.data.items).toEqual([])
-    expect(json.data.title).toBe(DEFAULT_TIMELINE_TITLE)
+    expect(json.data.title).toBeNull()
   })
 })
 

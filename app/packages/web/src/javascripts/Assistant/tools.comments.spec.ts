@@ -261,7 +261,7 @@ it('withholds comment mutations from read-only agents and prevents nonowners pur
 
 it('surfaces private history failures rather than reporting an empty comment list', async () => {
   const h = harness()
-  jest.mocked(privateCommentsReadError).mockReturnValueOnce('Private history could not be read safely.')
+  jest.mocked(privateCommentsReadError).mockReturnValueOnce('commentErrorRead')
   await expect(h.tools.call('comments.list', { noteUuid: 'note', visibility: 'private' })).rejects.toThrow(
     'could not be read safely',
   )

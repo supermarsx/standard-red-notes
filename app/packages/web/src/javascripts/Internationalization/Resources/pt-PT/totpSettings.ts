@@ -2,6 +2,7 @@ const totpSettings = {
   totpOpenAuthenticator: 'Abra a aplicação de autenticação.',
   totpScanOrEnterKey: 'Leia este código QR ou introduza a chave secreta.',
   totpSecretKey: 'Chave secreta',
+  totpSecretKeyFilename: 'standardnotes_chave_2fa',
   totpSaveSecretKey: 'Guarde a chave secreta num local seguro.',
   totpSecretKeyHelp: 'Use esta chave para gerar códigos se perder acesso à aplicação de autenticação.',
   totpQrCodeLabel: 'Código QR de configuração da aplicação de autenticação',

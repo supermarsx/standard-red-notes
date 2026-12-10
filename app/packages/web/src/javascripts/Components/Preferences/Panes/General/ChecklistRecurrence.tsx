@@ -68,7 +68,7 @@ const CHECKLIST_GENERATE_CAP_PREF = CHECKLIST_GENERATE_CAP_PREF_KEY as unknown a
  * (clamped from "1") and 15 — and each intermediate value would be a synced write.
  */
 const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation(['settings', 'editor'])
   const storedAutoGenerate = usePreference(CHECKLIST_AUTO_GENERATE_PREF)
   const storedCap = usePreference(CHECKLIST_GENERATE_CAP_PREF)
 
@@ -105,6 +105,7 @@ const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
     }
   }, [application, capDraft, settings.cap])
 
+  const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language)
   return (
     <PreferencesGroup>
       <PreferencesSegment>
@@ -115,13 +116,20 @@ const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
               <Subtitle>{t('prefsRecurrenceCatchUp')}</Subtitle>
               <Text>{t('prefsRecurrenceCatchUpHelp')}</Text>
             </div>
-            <Switch onChange={setAutoGenerate} checked={settings.autoGenerate} />
+            <Switch
+              aria-label={t('prefsRecurrenceCatchUp')}
+              onChange={setAutoGenerate}
+              checked={settings.autoGenerate}
+            />
           </div>
           <HorizontalSeparator classes="my-4" />
           <div>
             <Subtitle>{t('prefsRecurrenceCap')}</Subtitle>
             <Text>
-              {t('prefsRecurrenceCapHelp', { min: CHECKLIST_GENERATE_CAP_MIN, max: CHECKLIST_GENERATE_CAP_MAX })}
+              {t('prefsRecurrenceCapHelp', {
+                min: number.format(CHECKLIST_GENERATE_CAP_MIN),
+                max: number.format(CHECKLIST_GENERATE_CAP_MAX),
+              })}
             </Text>
             <div className="mt-2">
               <input
@@ -143,7 +151,12 @@ const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
             </div>
           </div>
           <Text className="text-passive-0 mt-4">{t('prefsRecurrenceSubtasks')}</Text>
-          <Text className="text-passive-0 mt-2">{t('prefsRecurrenceSync')}</Text>
+          <Text className="text-passive-0 mt-2">
+            {t('prefsRecurrenceSync', {
+              panel: t('editor:ribbonGroup_checklist'),
+              action: t('editor:checklistGenerateNow'),
+            })}
+          </Text>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

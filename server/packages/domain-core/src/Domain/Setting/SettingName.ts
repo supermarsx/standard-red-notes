@@ -9,6 +9,8 @@ export class SettingName extends ValueObject<SettingNameProps> {
     MagicLinkEnabled: 'MAGIC_LINK_ENABLED',
     ExtensionKey: 'EXTENSION_KEY',
     EmailBackupFrequency: 'EMAIL_BACKUP_FREQUENCY',
+    EmailBackupLocale: 'EMAIL_BACKUP_LOCALE',
+    AccountEmailLocale: 'ACCOUNT_EMAIL_LOCALE',
     DropboxBackupFrequency: 'DROPBOX_BACKUP_FREQUENCY',
     DropboxBackupToken: 'DROPBOX_BACKUP_TOKEN',
     OneDriveBackupFrequency: 'ONE_DRIVE_BACKUP_FREQUENCY',

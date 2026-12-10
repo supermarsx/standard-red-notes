@@ -27,6 +27,12 @@ const sandboxEditor = {
   sandboxExecutionTimedOut: 'O tempo de execução expirou.',
   sandboxExecutionTimeoutDuration: 'O tempo de execução expirou após {{duration, number}} ms.',
   sandboxNotePreviewJs: '{{name}} · Caracteres de JavaScript: {{count, number}}',
+  sandboxStarterWebHeading: 'Olá, ambiente isolado',
+  sandboxStarterWebInstructions: 'Edita os painéis de HTML, CSS e JavaScript.',
+  sandboxStarterWebReady: 'O ambiente isolado de aplicações Web está pronto',
+  sandboxStarterJsInstructions: 'Escreve JavaScript e carrega em Executar.',
+  sandboxStarterJsGreeting: 'Olá do ambiente isolado de JavaScript',
+  sandboxStarterJsCount: 'contagem',
   sandboxNotePreviewWeb: '{{name}} · Caracteres: {{count, number}}',
 }
 

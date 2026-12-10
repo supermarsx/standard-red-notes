@@ -26,16 +26,21 @@ const User = () => {
   const { t } = useTranslation('auth')
 
   const { server } = application.accountMenuController
+  const { errorMessage } = application.syncStatusController
   const user = application.sessions.getUser() as UserType
 
   return (
     <div className="sk-panel-section">
-      {application.syncStatusController.errorMessage && (
+      {errorMessage && (
         <div className="sk-notification danger">
           <div className="sk-notification-title">{t('syncUnreachable')}</div>
-          <div className="sk-notification-text">
-            {t('syncUnreachableMessage', { reason: application.syncStatusController.errorMessage })}
-          </div>
+          <div className="sk-notification-text">{t('syncUnreachableMessage')}</div>
+          <details className="sk-notification-text mt-1">
+            <summary className="cursor-pointer">{t('errors:recoveryDetails')}</summary>
+            <pre dir="auto" className="mt-1 break-words whitespace-pre-wrap">
+              {errorMessage}
+            </pre>
+          </details>
         </div>
       )}
       <div className="sk-panel-row">

@@ -1,5 +1,6 @@
-import { AssistantActionNotAllowedError, isAssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
-import { AssistantResearchError } from './AssistantResearchError'
+import { isAssistantActionNotAllowedError, MODE_TOOL_DENIAL } from './AssistantActionNotAllowedError'
+import { AssistantCompletionError } from './AssistantCompletionError'
+import { AssistantResearchError, describeResearchFailure, researchActionNotAllowed } from './AssistantResearchError'
 import { getAssistantCopy } from './assistantCopy'
 import type { AssistantImageAttachment } from './attachments'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -64,7 +65,7 @@ function restrictSession(session: ToolSession, mode: 'chat' | 'plan', isCurrent:
     setAbortSignal: (signal) => (session as AbortAwareSession).setAbortSignal?.(signal),
     async call(name, args, callId) {
       if (!isCurrent() || !available().some((tool) => tool.name === name)) {
-        return { cancelled: true, message: `This tool is not available in ${mode} mode.` }
+        return { cancelled: true, message: MODE_TOOL_DENIAL[mode] }
       }
       return session.call(name, args, callId)
     },
@@ -194,7 +195,7 @@ export async function runConversationMode(
             partialFinal = text
           }
         } else if (event.kind === 'error') {
-          throw new Error(event.message)
+          throw new AssistantCompletionError(event)
         } else if (event.kind === 'tool-call') {
           throw new AssistantResearchError('assistantResearchErrorUnexpectedTool')
         } else if (event.kind === 'finish') {
@@ -245,19 +246,17 @@ export async function runConversationMode(
         requestConfirmation: async (action, value) => {
           check()
           if (!hasWebTool(action)) {
-            throw new AssistantActionNotAllowedError(getAssistantCopy('assistantResearchErrorWebUnavailable'))
+            throw researchActionNotAllowed('assistantResearchErrorWebUnavailable')
           }
           const approved = await guarded(() => extras.requestWebConfirmation!(action, value))
           check()
           if (!approved) {
-            throw new AssistantActionNotAllowedError(
-              getAssistantCopy(
-                action === 'search' ? 'assistantResearchErrorSearchDenied' : 'assistantResearchErrorFetchDenied',
-              ),
+            throw researchActionNotAllowed(
+              action === 'search' ? 'assistantResearchErrorSearchDenied' : 'assistantResearchErrorFetchDenied',
             )
           }
           if (!hasWebTool(action)) {
-            throw new AssistantActionNotAllowedError(getAssistantCopy('assistantResearchErrorWebUnavailable'))
+            throw researchActionNotAllowed('assistantResearchErrorWebUnavailable')
           }
           return true
         },
@@ -390,7 +389,8 @@ export async function runConversationMode(
     }
     if (isAssistantActionNotAllowedError(failure)) {
       return {
-        finalText: failure.message.slice(0, 2000),
+        finalText: describeResearchFailure(failure).slice(0, 2000),
+        describeError: () => describeResearchFailure(failure).slice(0, 2000),
         steps: calls,
         stopReason: 'error',
         errorCode: 'ACTION_NOT_ALLOWED',
@@ -400,7 +400,8 @@ export async function runConversationMode(
       options.onTextDelta?.(partialFinal)
     }
     return {
-      finalText: failure instanceof Error ? failure.message : getAssistantCopy('assistantResearchErrorFailed'),
+      finalText: describeResearchFailure(failure),
+      describeError: () => describeResearchFailure(failure),
       steps: calls,
       stopReason: 'error',
     }

@@ -1,3 +1,5 @@
+import i18n from 'i18next'
+
 export const formatDateForContextMenu = (date: Date | undefined, locale?: string) => {
   if (!date) {
     return
@@ -10,33 +12,24 @@ export const formatDateForContextMenu = (date: Date | undefined, locale?: string
   return `${date.toDateString()} ${date.toLocaleTimeString()}`
 }
 
-export const formatDateAndTimeForNote = (date: Date, includeTime = true) => {
-  const dateString = `${date.toLocaleDateString(undefined, {
+export const formatDateAndTimeForNote = (
+  date: Date,
+  includeTime = true,
+  locale = i18n.resolvedLanguage ?? i18n.language,
+) =>
+  date.toLocaleString(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  })}`
+    ...(includeTime ? { hour: 'numeric', minute: '2-digit' } : {}),
+  })
 
-  if (includeTime) {
-    return `${dateString} at ${date.toLocaleTimeString(undefined, {
-      timeStyle: 'short',
-    })}`
-  } else {
-    return dateString
-  }
-}
+export const dateToStringStyle1 = (date: Date, locale = i18n.resolvedLanguage ?? i18n.language) =>
+  date.toLocaleString(locale, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-export const dateToStringStyle1 = (date: Date) => {
-  const dateString = `${date.toLocaleDateString()}`
-
-  return `${dateString} at ${date.toLocaleTimeString(undefined, {
-    timeStyle: 'short',
-  })}`
-}
-
-export const dateToHoursAndMinutesTimeString = (date: Date) => {
-  return date.toLocaleTimeString(undefined, {
+export const dateToHoursAndMinutesTimeString = (date: Date, locale = i18n.resolvedLanguage ?? i18n.language) => {
+  return date.toLocaleTimeString(locale, {
     timeStyle: 'short',
   })
 }
@@ -71,8 +64,12 @@ export function addCalendarMonths(date: Date, months: number) {
   return result
 }
 
-export function getWeekdayName(date: Date, format: 'long' | 'short'): string {
-  return date.toLocaleString('default', { weekday: format })
+export function getWeekdayName(
+  date: Date,
+  format: 'long' | 'short',
+  locale = i18n.resolvedLanguage ?? i18n.language,
+): string {
+  return date.toLocaleString(locale, { weekday: format })
 }
 
 export function areDatesInSameMonth(date1: Date, date2: Date): boolean {

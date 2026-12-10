@@ -3,10 +3,17 @@ import legacyEditorNotices from './legacyEditorNotices'
 export const componentRecovery = {
   ...legacyEditorNotices,
   recoveryRegionDefault: 'this part of the app',
+  workspaceLocking: 'Locking workspace…',
+  workspaceSwitching: 'Switching workspace…',
+  workspaceSigningOut: 'Signing out of this workspace…',
+  workspaceSigningOutAll: 'Signing out of all workspaces…',
+  workspaceRecoveryDesktop: 'Secure memory cleared this app session. Restart the app to continue.',
+  workspaceRecoveryBrowser:
+    'Secure memory cleared this app session. Close this browser tab and open a new one to continue.',
   recoveryRegionEditor: 'the editor',
   recoveryRegionPdf: 'the PDF viewer',
   recoveryRegionDrawing: 'the drawing',
-  recoveryRegionClipper: 'Clipper',
+  recoveryRegionClipper: 'Web clipper',
   recoveryRegionNavigation: 'Navigation',
   recoveryRegionNoteList: 'Note list',
   recoveryLoadTitle: "{{region}} couldn't load",

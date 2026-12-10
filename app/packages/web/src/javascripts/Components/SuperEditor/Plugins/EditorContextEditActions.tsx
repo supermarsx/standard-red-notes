@@ -154,7 +154,7 @@ async function writeSelection(editor: LexicalEditor, data: LexicalClipboardData)
   return false
 }
 
-async function readPasteEvent(): Promise<ClipboardEvent | undefined> {
+async function readPasteEvent(imageName: string): Promise<ClipboardEvent | undefined> {
   if (!navigator.clipboard?.read || typeof DataTransfer === 'undefined' || typeof ClipboardEvent === 'undefined') {
     return undefined
   }
@@ -171,7 +171,7 @@ async function readPasteEvent(): Promise<ClipboardEvent | undefined> {
       const type = item.types.find((type) => type.startsWith('image/'))
       if (type) {
         const blob = await item.getType(type)
-        transfer.items.add(new File([blob], 'image.' + type.slice(6), { type }))
+        transfer.items.add(new File([blob], `${imageName}.${type.slice(6)}`, { type }))
       }
     }
   }
@@ -278,7 +278,7 @@ export default function EditorContextEditActions({
           return
         }
       }
-      let event = mode === 'normal' ? await readPasteEvent().catch(() => undefined) : undefined
+      let event = mode === 'normal' ? await readPasteEvent(t('imageInsertName')).catch(() => undefined) : undefined
       const text = event ? '' : await navigator.clipboard.readText()
       if (
         !event &&

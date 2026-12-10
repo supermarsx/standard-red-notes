@@ -4,6 +4,7 @@
 import { TextDecoder as NodeTextDecoder, TextEncoder as NodeTextEncoder } from 'util'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import TextPreview from './TextPreview'
 import { MAX_HIGHLIGHT_BYTES } from './textPreviewContent'
 import * as offThreadPreparation from './prepareTextPreviewOffThread'
@@ -13,9 +14,6 @@ jest.mock('./textPreview.worker', () => ({
   default: class MockTextPreviewWorker {},
 }))
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}))
 jest.mock('@/Components/Spinner/Spinner', () => ({ __esModule: true, default: () => 'spinner' }))
 
 const codecGlobal = globalThis as unknown as { TextEncoder?: unknown; TextDecoder?: unknown }
@@ -32,7 +30,9 @@ describe('TextPreview', () => {
   let container: HTMLElement
   let root: Root
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -82,10 +82,10 @@ describe('TextPreview', () => {
   it('allows syntax highlighting and line wrapping to be toggled', async () => {
     await renderText('client\nremote vpn.example.test', 'work.ovpn', 'application/x-openvpn-profile')
     const syntaxButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'textPreviewSyntax',
+      (button) => button.textContent === 'Syntax',
     )
     const wrapButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'textPreviewWrap',
+      (button) => button.textContent === 'Wrap lines',
     )
 
     act(() => syntaxButton?.click())
@@ -102,7 +102,7 @@ describe('TextPreview', () => {
     await renderText(`client ${'a'.repeat(MAX_HIGHLIGHT_BYTES)}`, 'large.ovpn', 'application/octet-stream')
 
     const syntaxButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'textPreviewSyntax',
+      (button) => button.textContent === 'Syntax',
     )
     expect(syntaxButton?.hasAttribute('disabled')).toBe(true)
     expect(container.querySelector('textarea')?.readOnly).toBe(true)
@@ -122,7 +122,9 @@ describe('TextPreview', () => {
       await Promise.resolve()
     })
 
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('textPreviewInvalidText')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'This file is binary or is not valid UTF-8',
+    )
     expect(container.querySelector('textarea')).toBeNull()
   })
 
@@ -133,7 +135,28 @@ describe('TextPreview', () => {
     expect(editor?.getAttribute('dir')).toBe('ltr')
     expect(container.textContent).toContain('[U+202E RIGHT-TO-LEFT OVERRIDE]')
     expect(container.textContent).toContain('[U+2067 RIGHT-TO-LEFT ISOLATE]')
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('textPreviewBidiControlsNeutralized')
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('Bidirectional control characters')
+  })
+
+  it('updates preview controls, the format name, and the accessible label in place', async () => {
+    await renderText('<p>Example</p>', 'example.html', 'text/html')
+    const toolbar = container.querySelector('[role="toolbar"]')!
+    const editor = container.querySelector('[role="textbox"]')!
+    const wrap = Array.from(toolbar.querySelectorAll('button')).find((button) => button.textContent === 'Wrap lines')!
+    act(() => wrap.click())
+    expect(editor.getAttribute('aria-label')).toBe('Read-only preview of example.html')
+    expect(container.textContent).toContain('Markup')
+
+    await act(() => changeLanguage('pt-BR'))
+    expect(container.querySelector('[role="textbox"]')).toBe(editor)
+    expect(editor.getAttribute('aria-label')).toBe('Pré-visualização de example.html em modo somente leitura')
+    expect(editor.getAttribute('aria-readonly')).toBe('true')
+    expect(toolbar.getAttribute('aria-label')).toBe('Controles da pré-visualização de texto')
+    expect(toolbar.textContent).toContain('Sintaxe')
+    expect(wrap.textContent).toBe('Quebrar linhas')
+    expect(wrap.getAttribute('aria-pressed')).toBe('false')
+    expect(container.textContent).toContain('Linguagem de marcação')
+    expect(editor.textContent).toBe('<p>Example</p>')
   })
 
   it('ignores a stale off-thread completion after the preview input changes', async () => {

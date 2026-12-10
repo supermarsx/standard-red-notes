@@ -64,6 +64,8 @@ describe('assistant run notices follow the interface language', () => {
       finalText: 'Aktion nicht erlaubt: Du hast die Aktion abgelehnt.',
     })
     expect(onToolResult).toHaveBeenCalledWith('call-1', expect.stringContaining(USER_DECLINED_TOOL_MESSAGE), 'denied')
+    await changeLanguage('pt-PT')
+    expect(result.describeError?.()).toBe('Ação não permitida: Recusou a ação.')
   })
 
   it('localizes a refusal reason and never prefixes an already prefixed sub-agent refusal twice', async () => {
@@ -89,6 +91,31 @@ describe('assistant run notices follow the interface language', () => {
     expect(relayed.finalText).toBe(refused.finalText)
   })
 
+  it('relabels a relayed first-party refusal without adding a second prefix', async () => {
+    await changeLanguage('en-US')
+    const refused = await run([], {
+      provider: scripted(toolTurn),
+      session: session(async () => {
+        throw AssistantActionNotAllowedError.fromCopy('assistantDenyReadOnlySession')
+      }),
+      systemPrompt: '',
+    })
+    expect(refused.finalText).toBe(
+      'Action not allowed: The current session is read-only, so the assistant cannot make changes.',
+    )
+    await changeLanguage('pt-PT')
+    const relayed = await run([], {
+      provider: scripted(toolTurn),
+      session: session(async () => {
+        throw new AssistantActionNotAllowedError(refused.finalText, refused.describeError)
+      }),
+      systemPrompt: '',
+    })
+    expect(relayed.finalText).toBe(
+      'Ação não permitida: A sessão atual é só de leitura, por isso o assistente não pode fazer alterações.',
+    )
+  })
+
   it('keeps the English untitled placeholder for the model and leaves the preview title for the UI', () => {
     const context = buildAssistantContext('current-note', [{ uuid: 'note-1', title: '', text: 'Body' }])
     expect(context.text).toContain('## Untitled note')
@@ -98,8 +125,10 @@ describe('assistant run notices follow the interface language', () => {
   it('names narration audio in the language active when it is saved', async () => {
     const blob = new Blob(['audio'], { type: 'audio/mpeg' })
     const when = new Date(2026, 0, 2, 3, 4)
-    expect(buildNarrationFileName('Plan', blob, when)).toMatch(/^Narration — Plan — .+\.mp3$/)
+    expect(buildNarrationFileName('Plan', blob, when)).toMatch(/^Narration — Plan — Friday.+\.mp3$/)
     await changeLanguage('pt-PT')
-    expect(buildNarrationFileName('', blob, when)).toMatch(/^Narração — Nota sem título — .+\.mp3$/)
+    const fileName = buildNarrationFileName('', blob, when)
+    expect(fileName).toMatch(/^Narração — Nota sem título — sexta-feira.+\.mp3$/)
+    expect(fileName).not.toMatch(/[\\/:*?"<>|]/)
   })
 })

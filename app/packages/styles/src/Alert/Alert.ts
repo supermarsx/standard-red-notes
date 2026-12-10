@@ -45,17 +45,43 @@ type AlertButton = {
   primary?: boolean
 }
 
-export class SKAlert {
-  private title?: string
-  private text: string
-  private buttons: AlertButton[]
-  private element!: HTMLDivElement
-  private onElement!: HTMLElement
+type AlertCopy = {
+  title?: string
+  text: string
+  closeButtonLabel?: string
+}
 
-  constructor({ title, text, buttons }: { title?: string; text: string; buttons?: AlertButton[] }) {
-    this.title = title
-    this.text = text
-    this.buttons = buttons || []
+export class SKAlert {
+  private buttons: AlertButton[]
+  private element?: HTMLDivElement
+
+  constructor(private copy: AlertCopy & { buttons?: AlertButton[]; onDismiss?: () => void }) {
+    this.buttons = copy.buttons ?? []
+  }
+
+  updateCopy({ title, text, closeButtonLabel, buttonLabels }: AlertCopy & { buttonLabels: string[] }) {
+    const alertElement = this.element
+    const titleElement = alertElement?.querySelector('[data-alert-title]')
+    if (titleElement && title !== this.copy.title) {
+      titleElement.innerHTML = title ?? ''
+    }
+    const messageElement = alertElement?.querySelector<HTMLElement>('[data-alert-message]')
+    if (messageElement && text !== this.copy.text) {
+      messageElement.innerHTML = text
+      messageElement.hidden = !text
+    }
+    alertElement?.querySelector('#close-button')?.setAttribute('aria-label', closeButtonLabel ?? 'Close')
+    this.buttons.forEach((button, index) => {
+      const label = buttonLabels[index]
+      if (label !== undefined && label !== button.text) {
+        const element = alertElement?.querySelector(`#button-${index} .sk-label`)
+        if (element) {
+          element.innerHTML = label
+        }
+        button.text = label
+      }
+    })
+    this.copy = { ...this.copy, title, text, closeButtonLabel }
   }
 
   buttonsString() {
@@ -110,18 +136,14 @@ export class SKAlert {
       buttonsTemplate = ''
       panelStyle = 'style="padding-bottom: 8px"'
     }
-    const titleTemplate = this.title
+    const titleTemplate = this.copy.title
       ? `<div class='mb-1 font-bold text-lg flex items-center justify-between'>
-          ${this.title}
+          <span data-alert-title>${this.copy.title}</span>
           <button id="close-button" class="rounded p-1 font-bold hover:bg-contrast">
             <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15.2459 5.92925C15.5704 5.60478 15.5704 5.07872 15.2459 4.75425C14.9214 4.42978 14.3954 4.42978 14.0709 4.75425L10.0001 8.82508L5.92925 4.75425C5.60478 4.42978 5.07872 4.42978 4.75425 4.75425C4.42978 5.07872 4.42978 5.60478 4.75425 5.92925L8.82508 10.0001L4.75425 14.0709C4.42978 14.3954 4.42978 14.9214 4.75425 15.2459C5.07872 15.5704 5.60478 15.5704 5.92925 15.2459L10.0001 11.1751L14.0709 15.2459C14.3954 15.5704 14.9214 15.5704 15.2459 15.2459C15.5704 14.9214 15.5704 14.3954 15.2459 14.0709L11.1751 10.0001L15.2459 5.92925Z" /></svg>
           </button>
          </div>`
       : ''
-    const messageTemplate = this.text
-      ? `<p class='sk-p text-base lg:text-sm' style="max-width: 100%; overflow: hidden; text-overflow: ellipsis;">${this.text}</p>`
-      : ''
-
     const template = `
       <div class="sk-modal">
         <div class="sk-modal-background"></div>
@@ -133,7 +155,7 @@ export class SKAlert {
                   ${titleTemplate}
 
                   <div class="sk-panel-row">
-                    ${messageTemplate}
+                    <p data-alert-message ${this.copy.text ? '' : 'hidden'} class='sk-p text-base lg:text-sm' style="max-width: 100%; overflow: hidden; text-overflow: ellipsis;">${this.copy.text}</p>
                   </div>
 
                   ${buttonsTemplate}
@@ -149,7 +171,10 @@ export class SKAlert {
   }
 
   dismiss() {
-    this.onElement.removeChild(this.element)
+    if (this.element?.parentElement) {
+      this.element.remove()
+      this.copy.onDismiss?.()
+    }
   }
 
   primaryButton() {
@@ -165,17 +190,16 @@ export class SKAlert {
       onElement = document.body
     }
 
-    this.onElement = onElement
+    const element = document.createElement('div')
+    this.element = element
+    element.className = 'sn-component'
+    element.innerHTML = this.templateString().trim()
 
-    this.element = document.createElement('div')
-    this.element.className = 'sn-component'
-    this.element.innerHTML = this.templateString().trim()
-
-    onElement.appendChild(this.element)
+    onElement.appendChild(element)
 
     if (this.buttons && this.buttons.length) {
       this.buttons.forEach((buttonDesc, index) => {
-        const buttonElem = this.element.querySelector(`#button-${index}`) as HTMLButtonElement
+        const buttonElem = element.querySelector(`#button-${index}`) as HTMLButtonElement
         buttonElem.onclick = () => {
           if (buttonDesc.action) {
             buttonDesc.action()
@@ -188,8 +212,9 @@ export class SKAlert {
       })
     }
 
-    const closeButton = this.element.querySelector<HTMLButtonElement>('#close-button')
+    const closeButton = element.querySelector<HTMLButtonElement>('#close-button')
     if (closeButton) {
+      closeButton.setAttribute('aria-label', this.copy.closeButtonLabel ?? 'Close')
       closeButton.onclick = () => {
         this.dismiss()
       }

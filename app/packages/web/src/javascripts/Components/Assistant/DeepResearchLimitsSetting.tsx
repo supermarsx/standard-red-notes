@@ -1,10 +1,13 @@
 import { useAssistantCopy } from './useAssistantCopy'
 import { useState } from 'react'
 import {
+  DEFAULT_DEEP_RESEARCH_SETTINGS,
   loadDeepResearchSettings,
   normalizeDeepResearchWebLimits,
   saveDeepResearchSettings,
 } from '@/Assistant/deepResearchSettings'
+
+const defaultLimits = normalizeDeepResearchWebLimits(DEFAULT_DEEP_RESEARCH_SETTINGS)
 
 export default function DeepResearchLimitsSetting() {
   const copy = useAssistantCopy()
@@ -43,7 +46,12 @@ export default function DeepResearchLimitsSetting() {
           />
         </label>
       </div>
-      <p className="text-passive-1 mt-2 text-xs">{copy('assistantResearchBudgetDefaults')}</p>
+      <p className="text-passive-1 mt-2 text-xs">
+        {copy('assistantResearchBudgetDefaults', {
+          sources: defaultLimits.maxSources,
+          minutes: defaultLimits.timeBudgetMinutes,
+        })}
+      </p>
     </fieldset>
   )
 }

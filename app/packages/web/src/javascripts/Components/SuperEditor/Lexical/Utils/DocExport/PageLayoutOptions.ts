@@ -59,6 +59,8 @@ export type HeaderFooterStyle = {
 export type PageLayoutOptions = {
   /** Localized page label containing PAGE_TOKEN, captured before export. */
   pageNumberLabel?: string
+  /** Interface locale for the digits in PDF page numbers and running bands. */
+  pageNumberLocale?: string
   /** Concrete, orientation-resolved physical page geometry. */
   geometry?: {
     widthMm: number
@@ -134,8 +136,12 @@ export const noteLayoutToPageLayoutOptions = (
   layout: NoteLayout,
   includeGeometry = false,
   pageNumberLabel?: string,
+  pageNumberLocale?: string,
 ): PageLayoutOptions | undefined => {
   const options: PageLayoutOptions = pageNumberLabel ? { pageNumberLabel } : {}
+  if (pageNumberLocale) {
+    options.pageNumberLocale = pageNumberLocale
+  }
   if (includeGeometry) {
     options.geometry = pageGeometryForLayout(layout)
   }
@@ -201,6 +207,27 @@ export const marginLengthToMm = (value: string): number => {
   return Number(match[1]) * (factors[match[2]?.toLowerCase()] ?? 1)
 }
 
+const pageGeometryDiagnostics = {
+  viewInvalidPageGeometry: 'The document page geometry is invalid. Review the Page layout settings.',
+  viewMarginsLeaveNoPage: 'Page margins leave no printable area. Reduce the margins or increase the page dimensions.',
+  viewInvalidColumnSizing: 'The document column sizing is invalid. Review the Page columns settings.',
+  viewColumnsLeaveNoPage:
+    'Page columns leave no printable area. Reduce the columns or margins, or increase the page width.',
+  viewPdfRequiresSingleColumn:
+    'PDF export does not support flowing text columns. Use DOCX, ODT or browser Print for a multi-column layout, or set Page columns to one.',
+  viewPdfHeaderFooterLeaveNoPage:
+    'The page is too short for its margins and header/footer. Increase the page height or reduce the margins.',
+}
+
+export type PageGeometryErrorKey = keyof typeof pageGeometryDiagnostics
+
+export class PageGeometryError extends Error {
+  constructor(readonly key: PageGeometryErrorKey) {
+    super(pageGeometryDiagnostics[key])
+    this.name = 'PageGeometryError'
+  }
+}
+
 export const validatedPageGeometry = (geometry: NonNullable<PageLayoutOptions['geometry']>) => {
   const { widthMm, heightMm, columns } = geometry
   const margins = geometryMargins(geometry)
@@ -216,10 +243,10 @@ export const validatedPageGeometry = (geometry: NonNullable<PageLayoutOptions['g
     columns < 1 ||
     columns > 6
   ) {
-    throw new Error('The document page geometry is invalid. Review the Page layout settings.')
+    throw new PageGeometryError('viewInvalidPageGeometry')
   }
   if (margins.left + margins.right >= widthMm || margins.top + margins.bottom >= heightMm) {
-    throw new Error('Page margins leave no printable area. Reduce the margins or increase the page dimensions.')
+    throw new PageGeometryError('viewMarginsLeaveNoPage')
   }
   if (
     !Number.isFinite(columnGap) ||
@@ -229,11 +256,11 @@ export const validatedPageGeometry = (geometry: NonNullable<PageLayoutOptions['g
       (!Array.isArray(geometry.columnSizing.weights) ||
         (geometry.columnSizing.weights.length > 0 && !validColumnWeights(geometry.columnSizing.weights, columns))))
   ) {
-    throw new Error('The document column sizing is invalid. Review the Page columns settings.')
+    throw new PageGeometryError('viewInvalidColumnSizing')
   }
   const totalTextWidth = widthMm - margins.left - margins.right - (columns - 1) * columnGap
   if (totalTextWidth <= 0 || (geometry.columnSizing?.weights.length && totalTextWidth < columns * 0.1)) {
-    throw new Error('Page columns leave no printable area. Reduce the columns or margins, or increase the page width.')
+    throw new PageGeometryError('viewColumnsLeaveNoPage')
   }
   return geometry
 }

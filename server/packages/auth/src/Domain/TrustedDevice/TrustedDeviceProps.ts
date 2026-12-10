@@ -1,3 +1,7 @@
+import type { SessionDeviceInfo } from '../Session/SessionServiceInterface'
+
+export type TrustedDeviceDetails = Pick<SessionDeviceInfo, 'client' | 'os'>
+
 export interface TrustedDeviceProps {
   userUuid: string
   // bcrypt hash of the high-entropy device token. The plaintext token is held
@@ -8,6 +12,7 @@ export interface TrustedDeviceProps {
   // Human-readable label so the user can recognise the device in the list
   // (derived from the user agent at trust time, e.g. "Chrome on macOS").
   label: string
+  deviceDetails?: TrustedDeviceDetails
   createdAt: Date
   lastUsedAt: Date | null
   // Hard expiry. After this instant the trust no longer bypasses the second

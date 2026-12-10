@@ -14,7 +14,7 @@ import {
 } from '@/Components/SuperEditor/Layout/layoutSettings'
 
 export default function PageLayoutDefaults() {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'editor'])
   const [layout, setLayout] = useState(loadLayoutDefaults)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -35,7 +35,13 @@ export default function PageLayoutDefaults() {
     <PreferencesGroup>
       <PreferencesSegment>
         <Title>{t('prefsPageLayoutDefaults')}</Title>
-        <Text>{t('prefsPageLayoutDefaultsHelp')}</Text>
+        <Text>
+          {t('prefsPageLayoutDefaultsHelp', {
+            layout: t('editor:ribbonTab_layout'),
+            pageSize: t('editor:layoutPageSize'),
+            reset: t('editor:layoutReset'),
+          })}
+        </Text>
         <Text>{t('prefsPageLayoutExportHelp')}</Text>
         <div className="mt-4">
           <PageLayoutFields layout={layout} onChange={update} />

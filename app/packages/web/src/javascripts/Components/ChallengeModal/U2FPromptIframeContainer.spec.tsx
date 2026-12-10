@@ -3,6 +3,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Logging', () => ({
   log: jest.fn(),
@@ -16,7 +17,9 @@ import U2FPromptIframeContainer from './U2FPromptIframeContainer'
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -58,7 +61,7 @@ describe('U2FPromptIframeContainer message authentication', () => {
     expect(onResponse).toHaveBeenCalledWith(assertionResponse)
   })
 
-  it('sends context only to the iframe and uses an origin-only postMessage target', () => {
+  it('sends the locale with initial context and updates the iframe when the locale changes', async () => {
     act(() => {
       root.render(
         createElement(U2FPromptIframeContainer, {
@@ -75,8 +78,11 @@ describe('U2FPromptIframeContainer message authentication', () => {
     sendMessage(iframe.contentWindow, window.location.origin, { mountedAuthView: true })
 
     expect(postMessage).toHaveBeenCalledWith(
-      { username: 'alice@example.com', apiHost: 'https://api.example' },
+      { username: 'alice@example.com', apiHost: 'https://api.example', interfaceLanguage: 'en-US' },
       window.location.origin,
     )
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('iframe')).toBe(iframe)
+    expect(postMessage).toHaveBeenLastCalledWith({ interfaceLanguage: 'pt-PT' }, window.location.origin)
   })
 })

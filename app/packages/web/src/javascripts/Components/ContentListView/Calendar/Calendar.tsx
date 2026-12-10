@@ -1,50 +1,52 @@
-import { useState, useEffect, FunctionComponent, useMemo } from 'react'
+import { FunctionComponent, useMemo } from 'react'
 import { CalendarActivity } from './CalendarActivity'
+import type { createCalendarFormatters } from '@/Components/NoteView/CalendarEditor/calendarPresentation'
+import { calendarLeadingDays } from '@/Components/NoteView/CalendarEditor/CalendarDocument'
 import CalendarDay from './CalendarDay'
-import { CalendarDays, CalendarDaysLeap, CalendarDaysOfTheWeek } from './Constants'
-import { createActivityRecord, dateToDateOnlyString, isLeapYear, getStartDayOfMonth } from './CalendarUtilts'
+import { CalendarDays, CalendarDaysLeap } from './Constants'
+import { createActivityRecord, dateToDateOnlyString, isLeapYear } from './CalendarUtilts'
 import { areDatesInSameDay } from '@/Utils/DateUtils'
 
 type Props = {
   activities: CalendarActivity[]
+  format: ReturnType<typeof createCalendarFormatters>
   onDateSelect: (date: Date) => void
   startDate: Date
   className?: string
   selectedDay?: Date
 }
 
-const Calendar: FunctionComponent<Props> = ({ activities, startDate, onDateSelect, selectedDay, className }) => {
+const Calendar: FunctionComponent<Props> = ({
+  activities,
+  format,
+  startDate,
+  onDateSelect,
+  selectedDay,
+  className,
+}) => {
   const activityMap = useMemo(() => createActivityRecord(activities), [activities])
 
-  const [date, setDate] = useState(startDate || new Date())
-  const [month, setMonth] = useState(date.getMonth())
-  const [year, setYear] = useState(date.getFullYear())
-  const [startDay, setStartDay] = useState(getStartDayOfMonth(date))
-
-  useEffect(() => {
-    setDate(startDate)
-    setMonth(startDate.getMonth())
-    setYear(startDate.getFullYear())
-    setStartDay(getStartDayOfMonth(startDate))
-  }, [startDate])
-
   const today = new Date()
+  const date = startDate || today
+  const month = date.getMonth()
+  const year = date.getFullYear()
+  const leadingDays = calendarLeadingDays(year, month, format.firstWeekday)
   const dayBundle = isLeapYear(year) ? CalendarDaysLeap : CalendarDays
-  const days = Array(dayBundle[month] + (startDay - 1)).fill(null)
+  const days = Array(dayBundle[month] + leadingDays).fill(null)
 
   return (
     <div className={`w-300 ${className} min-h-[210px]`}>
       <div className="mr-auto ml-auto w-70">
         <div className="flex w-full flex-wrap">
-          {CalendarDaysOfTheWeek.map((d) => (
-            <div className={'flex h-8 w-[14.2%] items-center justify-center'} key={d}>
-              {d}
+          {format.weekdays.map(({ day, short, full }) => (
+            <div className={'flex h-8 w-[14.2%] items-center justify-center'} key={day} title={full}>
+              {short}
             </div>
           ))}
         </div>
         <div className="flex w-full flex-wrap">
           {days.map((_, index) => {
-            const dayIndex = index - (startDay - 2)
+            const dayIndex = index - leadingDays + 1
             const date = new Date(year, month, dayIndex)
             const day = date.getDate()
             const activities = activityMap[dateToDateOnlyString(date)] || []
@@ -53,8 +55,8 @@ const Calendar: FunctionComponent<Props> = ({ activities, startDate, onDateSelec
             return (
               <CalendarDay
                 isLastMonth={dayIndex <= 0}
-                key={index}
-                day={day}
+                key={dayIndex}
+                day={format.dayNumber(day)}
                 isToday={areDatesInSameDay(date, today)}
                 onClick={() => onDateSelect(date)}
                 type={type}

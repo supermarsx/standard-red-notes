@@ -21,6 +21,7 @@ import { isStorageUsageScanAvailable, scanStorageUsage } from '@/Utils/Storage/S
 import { StorageLargestItem, StorageUsageSnapshot } from '@/Utils/Storage/storageUsageWorkerProtocol'
 import { PrefKey } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { BYTES_PER_GB, BYTES_PER_MB, resolveStorageCapState, STORAGE_CAP_UNLIMITED } from './storageCap'
 import {
   contentTypeDescription,
@@ -30,6 +31,7 @@ import {
   saveCachedSnapshot,
   storageNamespaces,
   translatedContentTypeLabel,
+  type StorageTranslation,
 } from './storageDisplay'
 import { deleteLargestItem, exportLargestItems, openLargestItem } from './storageItemActions'
 import {
@@ -38,6 +40,7 @@ import {
   isOpenableStorageItem,
   resolveStorageItemLabel,
   storageItemIconType,
+  type StorageItemLabelPresentation,
 } from './storageItemLabel'
 
 type Props = {
@@ -47,6 +50,11 @@ type Props = {
 const sortBucketsBySize = (snapshot: StorageUsageSnapshot) => [...snapshot.buckets].sort((a, b) => b.bytes - a.bytes)
 
 const sortSourcesBySize = (snapshot: StorageUsageSnapshot) => [...snapshot.sources].sort((a, b) => b.bytes - a.bytes)
+
+const storageLabelPresentation = (t: StorageTranslation): StorageItemLabelPresentation => ({
+  untitledNote: t('editor:assistantUntitledNote'),
+  typeLabel: (type) => translatedContentTypeLabel(type, t),
+})
 
 // --- "Maximum usage" (soft cap) select options. The value is the cap in bytes
 // (stringified), plus the 'unlimited' and 'custom' sentinels. ---
@@ -113,13 +121,7 @@ const encodeCustomCap = (amount: string, unit: CapUnit): number | undefined => {
 const Storage: FunctionComponent<Props> = ({ application }: Props) => {
   const { t, i18n } = useTranslation(storageNamespaces)
   const locale = i18n.resolvedLanguage
-  const labelPresentation = useMemo(
-    () => ({
-      untitledNote: t('editor:assistantUntitledNote'),
-      typeLabel: (type: string | undefined) => translatedContentTypeLabel(type, t),
-    }),
-    [t],
-  )
+  const labelPresentation = useMemo(() => storageLabelPresentation(t), [t])
   const displayBytes = (bytes: number) => formatBytes(bytes, locale)
   const percent = useMemo(
     () => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
@@ -317,14 +319,17 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
       // Confirm HERE before deleting user content. System records never reach this
       // handler: both the UI and deleteLargestItem enforce that boundary.
       const found = application.items.findItem(row.uuid)
-      const label = resolveStorageItemLabel(found, row.uuid, row.contentType, labelPresentation)
       const localOnly = Boolean(found && 'localOnly' in found && found.localOnly)
       const confirmed = await confirmDialog({
-        title: t('deviceStorageDeleteItem'),
-        text: t(localOnly ? 'deviceStorageConfirmDeleteLocal' : 'deviceStorageConfirmDeleteSynced', {
-          name: label.primary,
-        }),
-        confirmButtonText: t('common:delete'),
+        title: () => i18n.t('settings:deviceStorageDeleteItem'),
+        text: () => {
+          const translate = i18n.getFixedT(null, storageNamespaces)
+          const label = resolveStorageItemLabel(found, row.uuid, row.contentType, storageLabelPresentation(translate))
+          return translate(localOnly ? 'deviceStorageConfirmDeleteLocal' : 'deviceStorageConfirmDeleteSynced', {
+            name: escapeHtmlString(label.primary),
+          })
+        },
+        confirmButtonText: () => i18n.t('common:delete'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -345,7 +350,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
         setBusy(false)
       }
     },
-    [application, labelPresentation, t],
+    [application, i18n],
   )
 
   const handleExport = useCallback(

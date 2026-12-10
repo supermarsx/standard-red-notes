@@ -1,18 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isString, AlertService, uniqueArray } from '@standardnotes/snjs'
+import { isString, uniqueArray } from '@standardnotes/snjs'
+import englishErrors from '../Internationalization/Resources/en/errors'
 import { reportLocalStorageHealth } from '../Utils/LocalStorageHealthEvents'
 
 export type ItemDatabaseStallOperation =
   'open' | 'getAllPayloads' | 'getAllMetadata' | 'getPayloadsForKeys' | 'getAllKeys'
 export type ItemDatabaseReadRetryCode = 'AbortError' | 'InvalidStateError' | 'UnknownError'
+export type DatabaseAlertFormatter = (
+  key: keyof typeof englishErrors,
+  values: Record<string, string>,
+) => string | undefined
+export type DatabaseAlertPresenter = (message: () => string) => Promise<void>
 
 const STORE_NAME = 'items'
 const READ_WRITE = 'readwrite'
-
-const DB_DELETION_BLOCKED =
-  'Your browser is blocking Standard Red Notes from deleting the local database. ' +
-  'Make sure there are no other open windows of this app and try again. ' +
-  'If the issue persists, please manually delete app data to sign out.'
 
 const QUOTE_EXCEEDED_ERROR = 'QuotaExceededError'
 const ITEM_DATABASE_STALL_MS = 15_000
@@ -54,7 +55,8 @@ export class Database {
 
   constructor(
     public databaseName: string,
-    private alertService?: AlertService,
+    private presentAlert?: DatabaseAlertPresenter,
+    private formatAlert?: DatabaseAlertFormatter,
   ) {}
 
   /**
@@ -71,7 +73,7 @@ export class Database {
   }
 
   public deinit(): void {
-    ;(this.alertService as unknown) = undefined
+    this.presentAlert = undefined
     this.db = undefined
     this.crossTabHooks = undefined
     this.onReadIssue = undefined
@@ -115,7 +117,7 @@ export class Database {
     return name === Database.LEGACY_DATABASE_NAME || Database.WORKSPACE_DATABASE_NAME.test(name)
   }
 
-  static async deleteAll(databaseNames: string[]): Promise<void> {
+  static async deleteAll(databaseNames: string[], formatAlert?: DatabaseAlertFormatter): Promise<void> {
     /**
      * `databaseNames` is the caller's authoritative list (the workspace identifiers from
      * ApplicationGroup), so it is deleted as given. The union with indexedDB.databases() is
@@ -138,7 +140,7 @@ export class Database {
     }
 
     for (const name of databaseNames) {
-      const db = new Database(name)
+      const db = new Database(name, undefined, formatAlert)
 
       await db.clearAllPayloads()
 
@@ -204,9 +206,9 @@ export class Database {
         if ((target.error ?? request.error)?.name === QUOTE_EXCEEDED_ERROR) {
           reportLocalStorageHealth('quota-exceeded', 'items')
         } else if (target.errorCode) {
-          this.showAlert('Offline database issue: ' + target.errorCode)
+          this.showAlert('databaseOpenIssue', { code: String(target.errorCode) })
         } else {
-          this.displayOfflineAlert()
+          this.showAlert('databaseOpenFailed')
         }
         fail(Object.assign(new Error('Unable to open db'), { name: request.error?.name ?? 'Error' }))
       }
@@ -683,36 +685,24 @@ export class Database {
         resolve()
       }
       deleteRequest.onblocked = (_event) => {
-        this.showAlert(DB_DELETION_BLOCKED)
+        this.showAlert('databaseDeletionBlocked')
         reject(Error('Delete request blocked'))
       }
     })
   }
 
-  private showAlert(message: string) {
-    if (this.alertService) {
-      this.alertService.alert(message).catch(console.error)
+  private showAlert(key: keyof typeof englishErrors, values: Record<string, string> = {}) {
+    const message = () =>
+      this.formatAlert?.(key, values) ??
+      englishErrors[key].replace(/{{(\w+)}}/g, (placeholder, name: string) => values[name] ?? placeholder)
+    if (this.presentAlert) {
+      this.presentAlert(message).catch(console.error)
     } else {
-      window.alert(message)
+      window.alert(message())
     }
   }
 
   private showGenericError(error: { code: number; name: string }) {
-    const message =
-      'Unable to save changes locally due to an unknown system issue. ' +
-      `Issue Code: ${error.code} Issue Name: ${error.name}.`
-
-    this.showAlert(message)
-  }
-
-  private displayOfflineAlert() {
-    const message =
-      'There was an issue loading your offline database. This could happen for two reasons:' +
-      "\n\n1. You're in a private window in your browser. We can't save your data without " +
-      'access to the local database. Please use a non-private window.' +
-      '\n\n2. You have two windows of the app open at the same time. ' +
-      'Please close any other app instances and reload the page.'
-
-    this.showAlert(message)
+    this.showAlert('databaseSaveFailed', { code: String(error.code), name: error.name })
   }
 }

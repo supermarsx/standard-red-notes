@@ -12,6 +12,7 @@ import {
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 
 /**
  * Timing-diagram block for true HARDWARE / digital-signal timing (clocks, data
@@ -24,9 +25,8 @@ import { useTranslation } from 'react-i18next'
  * inline SVG.
  *
  * HONEST LIMITATIONS:
- *  - WaveDrom renders into the DOM (`renderWaveForm` builds an <svg> from a
- *    container element); it is not a pure string->SVG function, so we render into
- *    an offscreen container, then move the produced SVG into the block.
+ *  - WaveDrom renders into a detached container. We replace the visible diagram
+ *    only once the renderer succeeds.
  *  - The source is WaveJSON (a JSON object), NOT WaveDrom's "tutorial" JS form
  *    (which allows JS expressions). We `JSON.parse` it ourselves and only pass a
  *    plain object to wavedrom, so no `eval` of user input occurs.
@@ -42,17 +42,16 @@ export type TimingDiagramData = {
   source: string
 }
 
-const DEFAULT_SOURCE = `{
+function defaultTimingDiagramSource(): string {
+  const label = (key: string, fallback: string) =>
+    JSON.stringify(i18n.isInitialized ? i18n.t(`editor:${key}`, { defaultValue: fallback }) : fallback)
+  return `{
   "signal": [
-    { "name": "clk",  "wave": "p......" },
-    { "name": "data", "wave": "x.34.5x", "data": ["A", "B", "C"] },
-    { "name": "req",  "wave": "0.1..0." }
+    { "name": ${label('timingDiagramStarterClock', 'clk')},  "wave": "p......" },
+    { "name": ${label('timingDiagramStarterData', 'data')}, "wave": "x.34.5x", "data": ["A", "B", "C"] },
+    { "name": ${label('timingDiagramStarterRequest', 'req')},  "wave": "0.1..0." }
   ]
 }`
-
-const DEFAULT_TIMING: TimingDiagramData = {
-  version: TIMING_VERSION,
-  source: DEFAULT_SOURCE,
 }
 
 /**
@@ -60,12 +59,9 @@ const DEFAULT_TIMING: TimingDiagramData = {
  * malformed data yields an editable block rather than throwing. Never throws.
  */
 export function normalize(data: Partial<TimingDiagramData> | undefined | null): TimingDiagramData {
-  if (data == null || typeof data !== 'object') {
-    return { ...DEFAULT_TIMING }
-  }
   return {
     version: TIMING_VERSION,
-    source: typeof data.source === 'string' ? data.source : DEFAULT_SOURCE,
+    source: typeof data?.source === 'string' ? data.source : defaultTimingDiagramSource(),
   }
 }
 
@@ -76,7 +72,8 @@ function clone(data: TimingDiagramData): TimingDiagramData {
 // Lazily-loaded wavedrom singleton so the library is code-split and only fetched
 // when a timing diagram is actually rendered.
 type WaveDromModule = {
-  renderWaveForm: (index: number, source: object, outputName: string) => void
+  renderWaveElement: (index: number, source: object, output: HTMLElement, skin: unknown) => void
+  waveSkin: unknown
 }
 let wavedromPromise: Promise<WaveDromModule> | undefined
 function loadWaveDrom(): Promise<WaveDromModule> {
@@ -131,13 +128,9 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
     }
     try {
       const wavedrom = await loadWaveDrom()
-      // wavedrom renders into an element whose id matches `WaveDrom_Display_<n>`.
-      const seq = renderSeq++
       const host = document.createElement('div')
-      host.id = `WaveDrom_Display_${seq}`
-      output.innerHTML = ''
-      output.appendChild(host)
-      wavedrom.renderWaveForm(seq, parsed, 'WaveDrom_Display_')
+      wavedrom.renderWaveElement(renderSeq++, parsed, host, wavedrom.waveSkin)
+      output.replaceChildren(host)
       setError(null)
     } catch (e) {
       setError({ key: 'timingDiagramRenderFailed', detail: e instanceof Error ? e.message : String(e) })
@@ -270,7 +263,7 @@ export class TimingDiagramNode extends DecoratorNode<React.JSX.Element> {
   }
 }
 
-export function $createTimingDiagramNode(data: TimingDiagramData = DEFAULT_TIMING): TimingDiagramNode {
+export function $createTimingDiagramNode(data: TimingDiagramData = normalize(undefined)): TimingDiagramNode {
   return new TimingDiagramNode(clone(data))
 }
 

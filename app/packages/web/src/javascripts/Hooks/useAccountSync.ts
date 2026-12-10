@@ -1,3 +1,4 @@
+import { alertDialog } from '@standardnotes/ui-services'
 import type { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
 import { SyncQueueStrategy } from '@standardnotes/snjs'
@@ -15,13 +16,13 @@ export function useAccountSync(application: WebApplication) {
         checkIntegrity: true,
       })
       if (response && (response as { error?: unknown }).error) {
-        void application.alerts.alert(i18n.t('settings:syncNowFailed')).catch(console.error)
+        void alertDialog({ text: () => i18n.t('settings:syncNowFailed') }).catch(console.error)
       } else {
         setLastSyncDate(application.sync.getLastSyncDate())
       }
     } catch (error) {
       console.error(error)
-      void application.alerts.alert(i18n.t('settings:syncNowFailed')).catch(console.error)
+      void alertDialog({ text: () => i18n.t('settings:syncNowFailed') }).catch(console.error)
     } finally {
       setSyncing(false)
     }

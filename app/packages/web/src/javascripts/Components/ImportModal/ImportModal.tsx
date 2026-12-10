@@ -14,11 +14,12 @@ import { ContentType, SNTag } from '@standardnotes/snjs'
 import Button from '../Button/Button'
 import { ClassicFileReader } from '@standardnotes/filepicker'
 import { useTranslation } from 'react-i18next'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { ImportPreview } from './ImportPreview'
 
 const ImportModal = ({ importModalController }: { importModalController: ImportModalController }) => {
   const application = useApplication()
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
 
   const {
     files,
@@ -144,8 +145,12 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
                 disabled={busy}
                 small
                 onClick={async () => {
-                  if (await application.alerts.confirm(t('importPlanUndoConfirm'), t('importPlanUndoButton'))) {
-                    await undoLastImport()
+                  const confirmed = await confirmDialog({
+                    text: () => i18n.t('settings:importPlanUndoConfirm'),
+                    title: () => i18n.t('settings:importPlanUndoButton'),
+                  })
+                  if (confirmed) {
+                    await undoLastImport(receipt.id)
                   }
                 }}
               >

@@ -37,7 +37,7 @@ import { MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
 import AddToVaultMenuOption from '../Vaults/AddToVaultMenuOption'
 import MenuSection from '../Menu/MenuSection'
 import { shareBlobOnMobile } from '@/NativeMobileWeb/ShareBlobOnMobile'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { noteHasReminder } from '@/Reminders/reminders'
@@ -537,7 +537,9 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
               // Templates view, from which fresh notes can be spun up.
               const save = !noteIsTemplate(notes[0])
               void notesController.setNoteIsTemplate(notes[0], save).catch(() => {
-                addToast({ type: ToastType.Error, message: t(save ? 'templatesSaveError' : 'templatesRemoveError') })
+                addLocalizedToast({ type: ToastType.Error }, () => ({
+                  message: i18n.t(save ? 'notes:templatesSaveError' : 'notes:templatesRemoveError'),
+                }))
               })
               closeMenu()
             }}

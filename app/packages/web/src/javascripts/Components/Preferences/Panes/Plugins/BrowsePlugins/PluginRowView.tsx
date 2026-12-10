@@ -2,7 +2,7 @@ import { useApplication } from '@/Components/ApplicationProvider'
 import Button from '@/Components/Button/Button'
 import { SmallText, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import { ContentType } from '@standardnotes/snjs'
-import { PluginListing } from '@standardnotes/ui-services'
+import { alertDialog, PluginListing } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { escapeHtmlString } from '@standardnotes/utils'
@@ -18,17 +18,16 @@ const PluginRowView: FunctionComponent<Props> = ({ plugin }) => {
   const application = useApplication()
 
   const install = useCallback(async () => {
-    const result = await application.pluginsService.installPlugin(plugin).catch((error: unknown) => {
+    try {
+      const result = await application.pluginsService.installPlugin(plugin)
+      if (result) {
+        achievements.markEvent(METRICS.pluginInstalled)
+        const name = escapeHtmlString(result.name)
+        void alertDialog({ text: () => i18n.t('settings:pluginsInstalled', { name }) })
+      }
+    } catch (error) {
       console.error(error)
-      return undefined
-    })
-    if (!result) {
-      void application.alerts.alertV2({ text: i18n.t('settings:pluginsInstallFailed') })
-    } else {
-      achievements.markEvent(METRICS.pluginInstalled)
-      void application.alerts.alertV2({
-        text: i18n.t('settings:pluginsInstalled', { name: escapeHtmlString(result.name) }),
-      })
+      void alertDialog({ text: () => i18n.t('settings:pluginsInstallFailed') })
     }
   }, [application, plugin, i18n])
 

@@ -16,7 +16,7 @@ import {
   namespacedKey,
   RawStorageKey,
 } from '@standardnotes/snjs'
-import { Database, DatabaseCrossTabHooks } from '../Database'
+import { Database, DatabaseCrossTabHooks, type DatabaseAlertFormatter, type DatabaseAlertPresenter } from '../Database'
 import { ownStorageKeysIn } from './OwnedStorageKeys'
 
 const KEYCHAIN_MUTATION_LOCK = 'standard-red-notes-keychain-mutation'
@@ -29,11 +29,19 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
   constructor(public appVersion: string) {}
 
   private databases: Database[] = []
+  private formatDatabaseAlert?: DatabaseAlertFormatter
+  private presentDatabaseAlert?: DatabaseAlertPresenter
 
   abstract environment: Environment
 
+  setDatabaseAlertPresentation(format: DatabaseAlertFormatter, present: DatabaseAlertPresenter): void {
+    this.formatDatabaseAlert = format
+    this.presentDatabaseAlert = present
+  }
+
   setApplication(application: SNApplication): void {
-    const database = new Database(application.identifier, application.alerts)
+    const present = this.presentDatabaseAlert ?? ((message) => application.alerts.alert(message()))
+    const database = new Database(application.identifier, present, this.formatDatabaseAlert)
 
     this.databases.push(database)
   }
@@ -95,7 +103,7 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
       await this.removeAllRawStorageValues(workspaceIdentifiers)
     })
 
-    await Database.deleteAll(workspaceIdentifiers)
+    await Database.deleteAll(workspaceIdentifiers, this.formatDatabaseAlert)
 
     return { killsApplication: false }
   }

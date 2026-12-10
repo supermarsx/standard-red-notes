@@ -8,7 +8,8 @@ import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Spinner from '@/Components/Spinner/Spinner'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { confirmDialog } from '@standardnotes/ui-services'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
@@ -43,7 +44,7 @@ type ServerSettingsPartial = Parameters<WebApplication['legacyApi']['adminSetSer
 type AiMessageKey = keyof typeof adminAiConfiguration
 
 const notifyAiSettingError = (key: AiMessageKey) =>
-  addToast({ type: ToastType.Error, message: i18n.t(`settings:${key}`) })
+  addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`settings:${key}`) }))
 
 /** Green/neutral "Configured" badge for a provider whose secret is write-only. */
 const ConfiguredBadge: FunctionComponent<{ configured: boolean | undefined }> = ({ configured }) => {
@@ -155,7 +156,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
           return false
         }
         applyView((response as { data?: AdminServerSettingsResponse }).data)
-        addToast({ type: ToastType.Success, message: i18n.t(`settings:${successMessage}`) })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t(`settings:${successMessage}`) }))
         return true
       } catch (error) {
         console.error(error)
@@ -209,9 +210,9 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   const clearAnthropicKey = useCallback(async () => {
     if (
       await confirmDialog({
-        title: i18n.t('settings:adminAiConfigClearKeyFor', { provider: 'Anthropic' }),
-        text: i18n.t('settings:adminAiConfigClearKeyHelp'),
-        confirmButtonText: i18n.t('settings:adminAiConfigClearKey'),
+        title: () => i18n.t('settings:adminAiConfigClearKeyFor', { provider: 'Anthropic' }),
+        text: () => i18n.t('settings:adminAiConfigClearKeyHelp'),
+        confirmButtonText: () => i18n.t('settings:adminAiConfigClearKey'),
         confirmButtonStyle: 'danger',
       })
     ) {
@@ -233,11 +234,12 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   const clearOpenaiKey = useCallback(async () => {
     if (
       await confirmDialog({
-        title: i18n.t('settings:adminAiConfigClearKeyFor', {
-          provider: i18n.t('settings:adminAiConfigOpenaiCompatible'),
-        }),
-        text: i18n.t('settings:adminAiConfigClearKeyHelp'),
-        confirmButtonText: i18n.t('settings:adminAiConfigClearKey'),
+        title: () =>
+          i18n.t('settings:adminAiConfigClearKeyFor', {
+            provider: i18n.t('settings:adminAiConfigOpenaiCompatible'),
+          }),
+        text: () => i18n.t('settings:adminAiConfigClearKeyHelp'),
+        confirmButtonText: () => i18n.t('settings:adminAiConfigClearKey'),
         confirmButtonStyle: 'danger',
       })
     ) {

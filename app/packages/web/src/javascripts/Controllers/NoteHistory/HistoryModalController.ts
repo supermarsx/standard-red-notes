@@ -29,10 +29,17 @@ export class HistoryModalController extends AbstractViewController {
     })
 
     this.disposers.push(
-      commandService.addWithShortcut(OPEN_NOTE_HISTORY_COMMAND, 'Current note', 'Open note history', () => {
-        this.openModal(notesController.firstSelectedNote)
-        return true
-      }),
+      commandService.addWithShortcut(
+        OPEN_NOTE_HISTORY_COMMAND,
+        'Current note',
+        'Open note history',
+        () => {
+          this.openModal(notesController.firstSelectedNote)
+          return true
+        },
+        undefined,
+        'settings:shortcutSettingsOpenHistory',
+      ),
     )
   }
 

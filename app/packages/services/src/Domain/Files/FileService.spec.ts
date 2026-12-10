@@ -88,7 +88,7 @@ describe('fileService', () => {
 
     encryptor = {} as jest.Mocked<EncryptionProviderInterface>
 
-    alertService = {} as jest.Mocked<AlertService>
+    alertService = Object.create(AlertService.prototype) as AlertService
     alertService.confirm = jest.fn().mockReturnValue(true)
     alertService.alert = jest.fn()
 
@@ -228,6 +228,7 @@ describe('fileService', () => {
     const onBytes = jest.fn().mockResolvedValue(undefined)
     const error = await fileService.downloadFile(file, onBytes)
 
+    expect(error).toMatchObject({ reason: 'cache-integrity' })
     expect(error?.text).toContain('integrity check')
     expect(onBytes).not.toHaveBeenCalled()
   })

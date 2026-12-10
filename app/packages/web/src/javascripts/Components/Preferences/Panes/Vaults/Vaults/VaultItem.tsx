@@ -1,4 +1,5 @@
-import { ButtonType, VaultListingInterface, isClientDisplayableError } from '@standardnotes/snjs'
+import { VaultListingInterface, isClientDisplayableError } from '@standardnotes/snjs'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
 import { useCallback, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -32,12 +33,11 @@ const VaultItem = ({ vault }: Props) => {
     useVault(vault)
 
   const deleteVault = useCallback(async () => {
-    const confirm = await application.alerts.confirm(
-      i18n.t('sharing:vaultCardDeleteWarning'),
-      i18n.t('sharing:vaultCardDeleteConfirm'),
-      undefined,
-      ButtonType.Danger,
-    )
+    const confirm = await confirmDialog({
+      text: () => i18n.t('sharing:vaultCardDeleteWarning'),
+      title: () => i18n.t('sharing:vaultCardDeleteConfirm'),
+      confirmButtonStyle: 'danger',
+    })
 
     if (!confirm) {
       return
@@ -51,43 +51,32 @@ const VaultItem = ({ vault }: Props) => {
 
     if (vault.isSharedVaultListing()) {
       const result = await application.sharedVaults.deleteSharedVault(vault)
-      if (isClientDisplayableError(result)) {
-        const servicePrefix = 'Failed to delete vault '
-        if (result.text.startsWith(servicePrefix)) {
-          void application.alerts.alert(
-            i18n.t('sharing:vaultCardDeleteFailedDetail', { detail: result.text.slice(servicePrefix.length) }),
-            result.title,
-          )
-        } else {
-          void application.alerts.showErrorAlert(result)
-        }
+      if (!isClientDisplayableError(result)) {
+        return
       }
-    } else {
-      const success = await application.vaults.deleteVault(vault)
-      if (!success) {
-        void application.alerts.alert(i18n.t('sharing:vaultCardDeleteFailed'))
-      }
+    } else if (await application.vaults.deleteVault(vault)) {
+      return
     }
-  }, [application.alerts, application.sharedVaults, application.vaults, vault])
+    void alertDialog({ text: () => i18n.t('sharing:vaultCardDeleteFailed') })
+  }, [application.sharedVaults, application.vaults, vault])
 
   const leaveVault = useCallback(async () => {
     if (!vault.isSharedVaultListing()) {
       return
     }
 
-    const confirm = await application.alerts.confirm(
-      i18n.t('sharing:vaultCardLeaveWarning'),
-      i18n.t('sharing:vaultCardLeaveConfirm'),
-      undefined,
-      ButtonType.Danger,
-    )
+    const confirm = await confirmDialog({
+      text: () => i18n.t('sharing:vaultCardLeaveWarning'),
+      title: () => i18n.t('sharing:vaultCardLeaveConfirm'),
+      confirmButtonStyle: 'danger',
+    })
     if (!confirm) {
       return
     }
 
     const response = await application.vaultUsers.leaveSharedVault(vault)
     if (isClientDisplayableError(response)) {
-      void application.alerts.alert(i18n.t('sharing:vaultCardLeaveFailed'))
+      void alertDialog({ text: () => i18n.t('sharing:vaultCardLeaveFailed') })
       console.error(response)
     }
   }, [application, vault])

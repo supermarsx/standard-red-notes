@@ -15,7 +15,6 @@ import type { TFunction } from 'i18next'
 
 export type SignInCopy = {
   key: string
-  detail?: string
   minimum?: number
   reportedVersion?: string
   latestVersion?: string
@@ -27,6 +26,9 @@ const knownMessages: Readonly<Record<string, string>> = {
   [API_MESSAGE_GENERIC_INVALID_LOGIN]: 'signInFailed',
   [API_MESSAGE_LOGIN_IN_PROGRESS]: 'signInInProgress',
   [API_MESSAGE_RATE_LIMITED]: 'signInRateLimited',
+  'Too many requests. Please wait a moment and try again.': 'signInRateLimited',
+  'Your network address has been blocked by the server administrator.': 'networkAddressBlocked',
+  'Please update your client application.': 'signInClientUpdateRequired',
   [SignInStrings.PasscodeRequired]: 'signInPasscodeRequired',
   [SignInStrings.IncorrectMfa]: 'signInIncorrectMfa',
   [SignInStrings.SignInCanceledMissingMfa]: 'signInCanceled',
@@ -69,7 +71,7 @@ export function signInErrorCopy(error: unknown, fallback: string): SignInCopy {
       : typeof error === 'string'
         ? error
         : undefined
-  if (!message || message === 'Unknown error' || message === 'Unknown error.') {
+  if (!message) {
     return { key: fallback }
   }
   if (Object.hasOwn(knownMessages, message)) {
@@ -88,11 +90,10 @@ export function signInErrorCopy(error: unknown, fallback: string): SignInCopy {
   if (version) {
     return { key: 'signInStrictVersion', latestVersion: version[1], reportedVersion: version[2] }
   }
-  return { key: fallback, detail: message }
+  return { key: fallback }
 }
 
 export function renderSignInCopy(t: TFunction<'auth'>, copy: SignInCopy): string {
-  const { key, detail, minimum, reportedVersion, latestVersion } = copy
-  const message = t(key, { minimum, reportedVersion, latestVersion })
-  return detail ? `${message} ${detail}` : message
+  const { key, minimum, reportedVersion, latestVersion } = copy
+  return t(key, { minimum, reportedVersion, latestVersion })
 }

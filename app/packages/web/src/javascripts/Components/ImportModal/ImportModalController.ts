@@ -23,6 +23,7 @@ import {
   BackupImportPreview,
   ConversionResult,
   Importer,
+  type ImportGeneratedCopy,
   StandardNotesBackupImportType,
   parseCsv,
   readFileAsText,
@@ -95,8 +96,8 @@ export class ImportModalController extends AbstractViewController {
   receipt: ImportReceipt | undefined = undefined
   undoStatus: 'unchanged' | 'undone' | 'failed' | undefined = undefined
   previewUnavailable = false
-  private previewOwner: string | undefined
-  private previewDestination: ImportDestination | undefined
+  private previewContext:
+    { owner: string | undefined; destination: ImportDestination; generatedCopy: ImportGeneratedCopy } | undefined
 
   constructor(
     private importer: Importer,
@@ -158,8 +159,7 @@ export class ImportModalController extends AbstractViewController {
       application.addEventObserver(async () => {
         runInAction(() => {
           this.preview = undefined
-          this.previewOwner = undefined
-          this.previewDestination = undefined
+          this.previewContext = undefined
           this.receipt = undefined
           this.undoStatus = undefined
           this.files = []
@@ -234,8 +234,7 @@ export class ImportModalController extends AbstractViewController {
 
   resetPreview = () => {
     this.preview = undefined
-    this.previewOwner = undefined
-    this.previewDestination = undefined
+    this.previewContext = undefined
     this.previewUnavailable = false
   }
 
@@ -282,6 +281,19 @@ export class ImportModalController extends AbstractViewController {
       return
     }
 
+    const previewCopy = i18n.getFixedT(i18n.resolvedLanguage ?? i18n.language, 'settings')
+    const generatedCopy: ImportGeneratedCopy = {
+      untitledNoteTitle: importCopy('importPlanUntitled'),
+      googleKeep: {
+        linksHeading: importCopy('importUiKeepLinksHeading'),
+        attachmentsHeading: importCopy('importUiKeepAttachmentsHeading'),
+        attachmentsNotice: importCopy('importUiKeepAttachmentsNotice'),
+      },
+      evernote: {
+        noteTitle: (position) => previewCopy('importUiEvernoteNoteTitle', { position }),
+        tagTitle: (position) => previewCopy('importUiEvernoteTagTitle', { position }),
+      },
+    }
     runInAction(() => {
       this.operation = 'preview'
       this.previewUnavailable = false
@@ -306,7 +318,7 @@ export class ImportModalController extends AbstractViewController {
           if (file.service === StandardNotesBackupImportType) {
             results.push({ ...base, entries: [], skipped: [], backup: await this.importer.previewBackup(file.file) })
           } else {
-            const result = await this.importer.previewFromFile(file.file, file.service)
+            const result = await this.importer.previewFromFile(file.file, file.service, generatedCopy)
             const entries = result.successful.map((item) => {
               const key = importNameKey(item)
               const sameName = Boolean(key && known.has(key))
@@ -333,8 +345,7 @@ export class ImportModalController extends AbstractViewController {
       }
       if (this.canWrite(owner)) {
         runInAction(() => {
-          this.previewOwner = owner
-          this.previewDestination = destination
+          this.previewContext = { owner, destination, generatedCopy }
           this.preview = results
         })
       }
@@ -345,9 +356,14 @@ export class ImportModalController extends AbstractViewController {
     }
   }
 
-  undoLastImport = async () => {
+  undoLastImport = async (expectedReceiptId?: string) => {
     const receipt = this.receipt
-    if (this.operation !== 'idle' || !receipt || !this.canWrite(receipt.owner)) {
+    if (
+      this.operation !== 'idle' ||
+      !receipt ||
+      (expectedReceiptId !== undefined && receipt.id !== expectedReceiptId) ||
+      !this.canWrite(receipt.owner)
+    ) {
       return
     }
     runInAction(() => {
@@ -535,16 +551,13 @@ export class ImportModalController extends AbstractViewController {
 
   parseAndImport = async () => {
     const preview = this.preview
-    const owner = this.previewOwner
-    if (this.operation !== 'idle' || !preview) {
+    const context = this.previewContext
+    if (this.operation !== 'idle' || !preview || !context) {
       return
     }
+    const { owner, destination: previewDestination, generatedCopy } = context
     const destination = this.destination()
-    if (
-      !this.canWrite(owner) ||
-      !destination ||
-      JSON.stringify(destination) !== JSON.stringify(this.previewDestination)
-    ) {
+    if (!this.canWrite(owner) || !destination || JSON.stringify(destination) !== JSON.stringify(previewDestination)) {
       this.resetPreview()
       runInAction(() => {
         this.previewUnavailable = true
@@ -559,7 +572,7 @@ export class ImportModalController extends AbstractViewController {
     const created = new Map<string, string>()
     const topics = new Set<string>()
     try {
-      await this.applyImport(preview, owner, destination, created, topics)
+      await this.applyImport(preview, owner, destination, created, topics, generatedCopy)
     } catch (error) {
       console.error(error)
       runInAction(() => {
@@ -586,6 +599,7 @@ export class ImportModalController extends AbstractViewController {
       }
       runInAction(() => {
         this.preview = undefined
+        this.previewContext = undefined
         this.operation = 'idle'
       })
     }
@@ -597,6 +611,7 @@ export class ImportModalController extends AbstractViewController {
     destination: ImportDestination,
     created: Map<string, string>,
     topics: Set<string>,
+    generatedCopy: ImportGeneratedCopy,
   ) {
     const remember = (item: DecryptedItemInterface) => {
       if (isReversibleImportItem(item)) {
@@ -627,8 +642,12 @@ export class ImportModalController extends AbstractViewController {
       })
 
       try {
-        const { successful, errored } = await this.importer.importFromFile(file.file, file.service, remember, () =>
-          this.canWrite(owner),
+        const { successful, errored } = await this.importer.importFromFile(
+          file.file,
+          file.service,
+          remember,
+          () => this.canWrite(owner),
+          generatedCopy,
         )
         importedItems.push(...successful)
         const finishedFile: ImportModalFile = {

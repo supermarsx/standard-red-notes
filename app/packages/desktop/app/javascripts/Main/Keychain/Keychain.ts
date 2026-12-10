@@ -4,7 +4,7 @@ import { MessageToMainProcess } from '../../Shared/IpcMessages'
 import { Store } from '../Store/Store'
 import { StoreKeys } from '../Store/StoreKeys'
 import { desktopIconPath, watchDesktopIcon } from '../DesktopIcon'
-import { LegacyAppName } from '../Strings'
+import { getDesktopInterfaceLanguage, LegacyAppName } from '../Strings'
 import { keychainAccessIsUserConfigurable } from '../Types/Constants'
 import { Paths, Urls } from '../Types/Paths'
 import { isLinux } from '../Types/Platforms'
@@ -72,7 +72,9 @@ function askForKeychainAccess(store: Store): Promise<BrowserWindow> {
 
   window.on('ready-to-show', window.show)
 
-  void window.loadURL(Urls.grantLinuxPasswordsAccessHtml)
+  const promptUrl = new URL(Urls.grantLinuxPasswordsAccessHtml)
+  promptUrl.searchParams.set('locale', getDesktopInterfaceLanguage())
+  void window.loadURL(promptUrl.href)
 
   const quit = () => {
     app.quit()

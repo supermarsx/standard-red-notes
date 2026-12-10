@@ -8,6 +8,7 @@ import * as path from 'path'
 import { Request, Response } from 'express'
 import { Container } from 'inversify'
 import { controller, httpGet, InversifyExpressServer } from 'inversify-express-utils'
+import { EMAIL_LOCALES } from '@standardnotes/domain-core'
 
 import { TYPES } from './Bootstrap/Types'
 import { registerCaldavRoutes } from './Caldav/registerCaldavRoutes'
@@ -15,7 +16,7 @@ import { CaldavService } from './Service/Caldav/CaldavService'
 import { CaldavTokenStore } from './Service/Caldav/CaldavTokenStore'
 import { CalendarProjectionStore } from './Service/Caldav/CalendarProjectionStore'
 import { PublishedCalendarStore } from './Service/Caldav/PublishedCalendarStore'
-import { createFallbackHandler, API_GATEWAY_WELCOME_HTML } from './Controller/FallbackController'
+import { createFallbackHandler } from './Controller/FallbackController'
 
 // Boot-mounted dual gate for the post-build welcome/404 fallback (t57).
 //
@@ -103,9 +104,14 @@ function urlWhenListening(server: http.Server): Promise<string> {
   })
 }
 
-function requestOf(baseUrl: string, method: string, routePath: string): Promise<HttpResult> {
+function requestOf(
+  baseUrl: string,
+  method: string,
+  routePath: string,
+  headers?: http.OutgoingHttpHeaders,
+): Promise<HttpResult> {
   return new Promise((resolve, reject) => {
-    const req = http.request(`${baseUrl}${routePath}`, { method }, (res) => {
+    const req = http.request(`${baseUrl}${routePath}`, { method, headers }, (res) => {
       let body = ''
       res.setEncoding('utf8')
       res.on('data', (chunk) => (body += chunk))
@@ -116,7 +122,18 @@ function requestOf(baseUrl: string, method: string, routePath: string): Promise<
   })
 }
 
-describe('post-build welcome/404 fallback (boot-mounted)', () => {
+describe.each([
+  {
+    welcomePage: 'gateway',
+    english: 'Welcome to the Standard Notes server infrastructure',
+    arabic: 'مرحبًا بك في البنية التحتية لخوادم Standard Notes',
+  },
+  {
+    welcomePage: 'homeServer',
+    english: 'Your home server is up and running!',
+    arabic: 'خادمك المنزلي يعمل الآن!',
+  },
+] as const)('post-build $welcomePage welcome/404 fallback (boot-mounted)', ({ welcomePage, english, arabic }) => {
   let dir: string
   let server: http.Server
   let baseUrl: string
@@ -136,7 +153,7 @@ describe('post-build welcome/404 fallback (boot-mounted)', () => {
 
     // The fix: post-build fallback, AFTER the controller router (exactly as the
     // production entrypoint wires it).
-    app.use(createFallbackHandler({ welcomeHtml: API_GATEWAY_WELCOME_HTML }))
+    app.use(createFallbackHandler({ welcomePage }))
 
     server = app.listen(0)
     baseUrl = await urlWhenListening(server)
@@ -152,12 +169,37 @@ describe('post-build welcome/404 fallback (boot-mounted)', () => {
   it('serves the welcome HTML at GET / (not Express default, not 404)', async () => {
     const result = await requestOf(baseUrl, 'GET', '/')
     expect(result.status).toBe(200)
-    expect(result.body).toContain('Welcome to the Standard Notes server infrastructure')
+    expect(result.body).toContain(english)
+    expect(result.headers['content-language']).toBe('en-US')
     expect(result.body).not.toContain('Cannot GET')
   })
 
+  it('serves HTML in every supported language and varies the response by Accept-Language', async () => {
+    const defaultPage = await requestOf(baseUrl, 'GET', '/')
+    for (const locale of EMAIL_LOCALES) {
+      const { status, headers, body } = await requestOf(baseUrl, 'GET', '/', { 'Accept-Language': locale })
+      expect(status).toBe(200)
+      expect(headers['content-language']).toBe(locale)
+      expect(headers.vary).toContain('Accept-Language')
+      expect(body).toContain(`<html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}">`)
+      if (locale !== 'en-GB' && locale !== 'en-US') {
+        expect(body.split('<body>')[1]).not.toBe(defaultPage.body.split('<body>')[1])
+      }
+    }
+  })
+
+  it('honors language priorities and uses English when none of the requested languages are supported', async () => {
+    const localized = await requestOf(baseUrl, 'GET', '/', { 'Accept-Language': 'es;q=0.3, ar;q=0.9' })
+    expect(localized.headers['content-language']).toBe('ar')
+    expect(localized.body).toContain(arabic)
+
+    const unsupported = await requestOf(baseUrl, 'GET', '/', { 'Accept-Language': 'zz-ZZ' })
+    expect(unsupported.headers['content-language']).toBe('en-US')
+    expect(unsupported.body).toContain(english)
+  })
+
   it('serves a JSON 404 for an unmatched path (not Express default `Cannot GET`)', async () => {
-    const result = await requestOf(baseUrl, 'GET', '/definitely/not/a/route')
+    const result = await requestOf(baseUrl, 'GET', '/definitely/not/a/route', { 'Accept-Language': 'ar' })
     expect(result.status).toBe(404)
     expect(result.headers['content-type']).toMatch(/application\/json/)
     expect(JSON.parse(result.body)).toEqual({ error: { message: 'Not Found' } })

@@ -394,15 +394,17 @@ class Footer extends AbstractComponent<Props, State> {
   }
 
   securityUpdateClickHandler = async () => {
+    const application = this.application
     if (
-      await confirmDialog({
-        title: i18n.t('settings:footerEncryptionUpgrade'),
-        text: i18n.t('settings:footerEncryptionUpgradeDescription'),
-        confirmButtonText: i18n.t('settings:footerEncryptionUpgradeAction'),
-      })
+      (await confirmDialog({
+        title: () => i18n.t('settings:footerEncryptionUpgrade'),
+        text: () => i18n.t('settings:footerEncryptionUpgradeDescription'),
+        confirmButtonText: () => i18n.t('settings:footerEncryptionUpgradeAction'),
+      })) &&
+      this.application === application
     ) {
       preventRefreshing(i18n.t('settings:footerEncryptionUpgradeInProgress'), async () => {
-        await this.application.upgradeProtocolVersion()
+        await application.upgradeProtocolVersion()
       }).catch(console.error)
     }
   }
@@ -454,13 +456,13 @@ class Footer extends AbstractComponent<Props, State> {
     this.setState({
       newUpdateAvailable: false,
     })
-    this.application.alerts.alert(i18n.t('settings:footerUpdateReady')).catch(console.error)
+    alertDialog({ text: () => i18n.t('settings:footerUpdateReady') }).catch(console.error)
   }
 
   betaMessageClickHandler = () => {
     alertDialog({
-      title: i18n.t('settings:footerBetaVersion'),
-      text: i18n.t('settings:footerBetaWarning'),
+      title: () => i18n.t('settings:footerBetaVersion'),
+      text: () => i18n.t('settings:footerBetaWarning'),
     }).catch(console.error)
   }
 
@@ -481,9 +483,10 @@ class Footer extends AbstractComponent<Props, State> {
 
   private renderLocalized = (t: TFunction<'settings'>) => {
     const syncError = this.state.failedSyncError
-    const syncErrorMessage = syncError?.detail
-      ? t('footerSyncErrorDetails', { detail: syncError.detail })
-      : t('footerSyncErrorTryAgain')
+    const syncErrorMessage = t('footerSyncErrorTryAgain')
+    const syncErrorTooltip = syncError?.detail
+      ? t('footerSyncErrorDetails', { detail: `\u2068${syncError.detail}\u2069` })
+      : syncErrorMessage
     return (
       <div className="sn-component">
         <footer
@@ -604,8 +607,11 @@ class Footer extends AbstractComponent<Props, State> {
               <ConnectionStatusIndicator application={this.application} />
             </div>
             {syncError && (
-              <StyledTooltip label={syncErrorMessage} side="top" localizeLabel={false}>
-                <div className="z-footer-bar-item text-neutral relative flex max-w-[40vw] items-center overflow-hidden text-xs font-bold text-ellipsis whitespace-nowrap select-none">
+              <StyledTooltip label={syncErrorTooltip} side="top" type="description" localizeLabel={false}>
+                <div
+                  tabIndex={syncError.detail ? 0 : undefined}
+                  className="z-footer-bar-item text-neutral relative flex max-w-[40vw] items-center overflow-hidden text-xs font-bold text-ellipsis whitespace-nowrap select-none"
+                >
                   {syncErrorMessage}
                 </div>
               </StyledTooltip>

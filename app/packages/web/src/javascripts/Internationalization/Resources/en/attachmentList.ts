@@ -14,7 +14,22 @@ const attachmentList = {
   attachmentListDownloaded: 'Successfully downloaded file',
   attachmentListDownloadedBackup: 'Successfully downloaded file from local backup',
   attachmentListDownloadFailure: 'There was an error while downloading the file.',
+  fileDownloadInvalidMetadata: 'The file’s encrypted download information is missing or invalid.',
+  fileDownloadServerConfiguration: 'The file server address is missing or invalid. Check the server configuration.',
+  fileDownloadUnexpectedResponse: 'The file server returned data that did not match the encrypted file information.',
+  fileDownloadAuthenticationFailed: 'The app could not verify or decrypt the downloaded file.',
+  fileDownloadTransferFailed: 'The transfer failed before the app could verify the file.',
+  fileDownloadIncomplete: 'The download ended before the complete file arrived.',
   attachmentListDownloadFailureDetail: 'Unable to download the file: {{detail}}',
+  fileStorageUnavailable: 'Local file storage is unavailable on this device.',
+  attachmentListDownloadCancelled: 'The download was cancelled.',
+  archiveDownloadEntryFailed: 'Could not add “{{name}}” to the ZIP archive.',
+  fileStorageOtherDevice: 'This file is stored on another device and is unavailable here.',
+  fileStorageQuota: 'There is not enough space on this device to save the file.',
+  fileStorageSaveFailed: 'The file could not be saved to local storage.',
+  fileStorageLocalIntegrity: 'The app could not verify the integrity of the local file.',
+  fileStorageCacheIntegrity: 'The app could not verify the integrity of the cached file.',
+  fileStorageBackupIntegrity: 'The app could not verify the integrity of the backup copy.',
   attachmentListDownloadStall:
     'The file server sent no data for {{seconds, number}} seconds, so the download was stopped.',
   attachmentListRetry: 'Retry',
@@ -27,6 +42,21 @@ const attachmentList = {
   attachmentListDeleting: 'Deleting file "{{name}}"…',
   attachmentListDeleted: 'Deleted file "{{name}}"',
   attachmentListDeleteFailed: 'Could not delete file "{{name}}"',
+  fileDeletionTitle: 'Could not delete the file',
+  fileDeletionNetwork:
+    'The server could not be reached. The file is still in your account. Check your connection and try again.',
+  fileDeletionUnauthorized:
+    'The server rejected the credentials for this request. The file was not deleted. Try again.',
+  fileDeletionForbidden: 'The server rejected the request to delete this file. The file was not deleted.',
+  fileDeletionMissing: 'The server has no stored copy of this file.',
+  fileDeletionServerError:
+    'The server encountered an error. The file may still be stored there and remains in your account. Try again.',
+  fileDeletionRefused: 'The server refused to delete this file. The file is still in your account.',
+  fileDeletionRemoveMissing: 'Remove the file entry from your account?',
+  fileDeletionRemoveRefused:
+    'You can remove the file entry from your account. If the file is still stored on the server, you will lose access to it. Try again first if you are unsure.',
+  fileDeletionRemoveAction: 'Remove from account',
+  fileDeletionServerDetail: 'Server response “{{detail}}”',
 }
 
 export default attachmentList

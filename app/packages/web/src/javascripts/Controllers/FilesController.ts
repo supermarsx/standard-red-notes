@@ -4,16 +4,18 @@ import { FileItemAction, FileItemActionType } from '@/Components/AttachedFilesPo
 import { parsePdfDeepLink } from '@/Components/FilePreview/PdfDeepLink'
 import { BYTES_IN_ONE_MEGABYTE, LARGE_FILE_THRESHOLD, MAX_LOCAL_FILE_SIZE } from '@/Constants/Constants'
 import {
+  alertDialog,
   ArchiveManager,
   confirmDialog,
   IsNativeMobileWeb,
   VaultDisplayServiceInterface,
+  type WebAlertService,
 } from '@standardnotes/ui-services'
 import { concatenateUint8Arrays } from '@/Utils/ConcatenateUint8Arrays'
 import { ClassicFileReader, StreamingFileReader, StreamingFileSaver, ClassicFileSaver } from '@standardnotes/filepicker'
 import { parseAndCreateZippableFileName, parseFileName } from '@standardnotes/utils'
+import { isClientDisplayableError } from '@standardnotes/responses'
 import {
-  AlertService,
   ChallengeReason,
   ClientDisplayableError,
   ContentType,
@@ -41,9 +43,18 @@ import { RecentActionsState } from '../Application/Recents'
 import { stripImageMetadata } from '@/Utils/StripImageMetadata'
 import { getStripImageMetadataEnabled } from '@/Utils/StripImageMetadataSetting'
 import { achievements, METRICS } from '@/Achievements'
-import { FileArchiveDownloadError, formatFileDownloadError, sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
+import {
+  FileArchiveDownloadError,
+  FileArchiveEntryError,
+  FileDownloadStalledError,
+  fileDownloadCopy,
+  fileUploadCopy,
+  isFileDownloadCancelled,
+  sanitizeFileErrorDetail,
+} from '@/Utils/FileErrorMessage'
 import {
   BulkFileProgress,
+  BulkFileDownloadError,
   BulkFileResult,
   BulkFileUnavailableError,
   runBulkFileOperation,
@@ -77,8 +88,32 @@ function uploadProgressCopy(name: string, progress: number, localOnly = false) {
 
 function uploadFailureCopy(name: string, localOnly: boolean, error: unknown) {
   const message = i18n.t(localOnly ? 'files:attachmentUploadLocalFailed' : 'files:attachmentUploadFailed', { name })
-  const detail = error instanceof ClientDisplayableError ? sanitizeFileErrorDetail(error.text) : undefined
-  return { message: detail ? i18n.t('files:attachmentUploadFailureDetail', { message, detail }) : message }
+  const reason = fileUploadCopy(error)
+  const detail =
+    isUploadDisplayableError(error) && !reason.message ? sanitizeFileErrorDetail(error.text) : reason.detail
+  return {
+    message: reason.message
+      ? i18n.t('files:attachmentUploadFailureDetail', { message, detail: reason.message })
+      : message,
+    actions: detail ? [fileTechnicalDetailsAction(detail)] : undefined,
+  }
+}
+
+function fileTechnicalDetailsAction(detail: string) {
+  return {
+    label: i18n.t('files:fileTechnicalDetails'),
+    handler: () => {
+      void alertDialog({
+        title: () => i18n.t('files:fileTechnicalDetails'),
+        text: escapeHtmlString(detail),
+      })
+    },
+  }
+}
+
+function isUploadDisplayableError(error: unknown): error is ClientDisplayableError {
+  // SNJS bundles its own copy of the responses package.
+  return error instanceof ClientDisplayableError || isClientDisplayableError(error)
 }
 
 /**
@@ -101,9 +136,7 @@ function uploadFailureCopy(name: string, localOnly: boolean, error: unknown) {
  * cannot fix whatever makes the request stall.
  */
 export const FILE_DOWNLOAD_IDLE_TIMEOUT_MS = 45_000
-export const FILE_DOWNLOAD_STALLED_MESSAGE = `The file server sent no data for ${Math.round(
-  FILE_DOWNLOAD_IDLE_TIMEOUT_MS / 1000,
-)} seconds, so the download was stopped.`
+const FILE_DOWNLOAD_IDLE_TIMEOUT_SECONDS = Math.round(FILE_DOWNLOAD_IDLE_TIMEOUT_MS / 1000)
 
 type FileContextMenuLocation = { x: number; y: number }
 
@@ -162,7 +195,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     private mutator: MutatorClientInterface,
     private sync: SyncServiceInterface,
     private protections: ProtectionsClientInterface,
-    private alerts: AlertService,
+    private alerts: Pick<WebAlertService, 'alert'>,
     private platform: Platform,
     private mobileDevice: MobileDeviceInterface | undefined,
     private _isNativeMobileWeb: IsNativeMobileWeb,
@@ -230,8 +263,9 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
   }
 
   deleteFile = async (file: FileItem) => {
+    const name = escapeHtmlString(file.name)
     const shouldDelete = await confirmDialog({
-      text: i18n.t('files:attachmentListDeleteConfirmNamed', { name: escapeHtmlString(file.name) }),
+      text: () => i18n.t('files:attachmentListDeleteConfirmNamed', { name }),
       confirmButtonStyle: 'danger',
     })
     if (shouldDelete) {
@@ -324,6 +358,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     action: FileItemAction,
   ): Promise<{
     didHandleAction: boolean
+    downloadFailure?: BulkFileDownloadError
   }> => {
     let file = this.items.findItem<FileItem>(action.payload.file.uuid)
     if (!file || !isFile(file)) {
@@ -364,9 +399,10 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       case FileItemActionType.DeleteFile:
         await this.deleteFile(file)
         break
-      case FileItemActionType.DownloadFile:
-        await this.downloadFile(file, action.payload.directoryHandle)
-        break
+      case FileItemActionType.DownloadFile: {
+        const downloadFailure = await this.downloadFile(file, action.payload.directoryHandle)
+        return downloadFailure ? { didHandleAction: true, downloadFailure } : { didHandleAction: true }
+      }
       case FileItemActionType.ToggleFileProtection: {
         const isProtected = await this.toggleFileProtection(file)
         action.callback(isProtected)
@@ -449,7 +485,10 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     })
   }
 
-  private async downloadFile(file: FileItem, directoryHandle?: FileSystemDirectoryHandle): Promise<void> {
+  private async downloadFile(
+    file: FileItem,
+    directoryHandle?: FileSystemDirectoryHandle,
+  ): Promise<BulkFileDownloadError | undefined> {
     let downloadingToastId = ''
     let canShowProgressNotification = false
     let lastProgress: FileDownloadProgress | undefined
@@ -566,11 +605,11 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       // would otherwise fall through to "Successfully downloaded file" having
       // written a truncated file. Name the stall instead.
       if (stalledWithoutBytes) {
-        throw new Error(FILE_DOWNLOAD_STALLED_MESSAGE)
+        throw new FileDownloadStalledError(FILE_DOWNLOAD_IDLE_TIMEOUT_SECONDS)
       }
 
-      if (result instanceof ClientDisplayableError) {
-        throw new Error(result.text)
+      if (result) {
+        throw result
       }
 
       if (isUsingStreamingSaver(saver)) {
@@ -609,49 +648,49 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       // (the request handler rethrows the caller's cancellation), and that branch
       // below is reserved for a cancellation the USER asked for. Resolve the stall
       // to its stated failure first so it can never be silently swallowed.
-      const failure = stalledWithoutBytes ? new Error(FILE_DOWNLOAD_STALLED_MESSAGE) : error
+      const failure = stalledWithoutBytes ? new FileDownloadStalledError(FILE_DOWNLOAD_IDLE_TIMEOUT_SECONDS) : error
 
-      if (!(failure instanceof DOMException && failure.name === 'AbortError')) {
+      if (!isFileDownloadCancelled(failure)) {
         console.error(failure)
 
-        addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: formatFileDownloadError(
-            stalledWithoutBytes
-              ? i18n.t('files:attachmentListDownloadStall', {
-                  seconds: Math.round(FILE_DOWNLOAD_IDLE_TIMEOUT_MS / 1000),
-                })
-              : failure,
-          ),
-          actions: [
-            {
-              label: i18n.t('files:attachmentListRetry'),
-              handler: (retryToastId: string) => {
-                dismissToast(retryToastId)
-                void this.downloadFile(file, directoryHandle)
+        addLocalizedToast({ type: ToastType.Error }, () => {
+          const { message, detail } = fileDownloadCopy(failure)
+          return {
+            message,
+            actions: [
+              {
+                label: i18n.t('files:attachmentListRetry'),
+                handler: (retryToastId: string) => {
+                  dismissToast(retryToastId)
+                  void this.downloadFile(file, directoryHandle)
+                },
               },
-            },
-          ],
-        }))
+              ...(detail ? [fileTechnicalDetailsAction(detail)] : []),
+            ],
+          }
+        })
       }
+      return new BulkFileDownloadError(failure)
     } finally {
       clearIdleTimeout()
-    }
-
-    if (downloadingToastId) {
-      if (this.mobileDevice && canShowProgressNotification) {
-        this.mobileDevice.cancelNotification(downloadingToastId).catch(console.error)
-      } else {
-        dismissToast(downloadingToastId)
+      if (downloadingToastId) {
+        if (this.mobileDevice && canShowProgressNotification) {
+          this.mobileDevice.cancelNotification(downloadingToastId).catch(console.error)
+        } else {
+          dismissToast(downloadingToastId)
+        }
       }
     }
+    return undefined
   }
 
   alertIfFileExceedsSizeLimit = (file: File): boolean => {
-    if (!this.shouldUseStreamingAPI && this.maxFileSize && file.size >= this.maxFileSize) {
+    const limit = this.maxFileSize
+    if (!this.shouldUseStreamingAPI && limit && file.size >= limit) {
       this.alerts
         .alert(
-          i18n.t('files:attachmentUploadBrowserLimit', { limit: formatUploadSize(this.maxFileSize) }),
-          i18n.t('files:attachmentUploadCannotUpload', { name: escapeHtmlString(file.name) }),
+          () => i18n.t('files:attachmentUploadBrowserLimit', { limit: formatUploadSize(limit) }),
+          () => i18n.t('files:attachmentUploadCannotUpload', { name: escapeHtmlString(file.name) }),
         )
         .catch(console.error)
       return true
@@ -684,13 +723,14 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
    */
   private async confirmLargeLocalOnlyFile(file: File): Promise<boolean> {
     return confirmDialog({
-      title: i18n.t('files:attachmentUploadLocalConfirmTitle'),
-      text: i18n.t('files:attachmentUploadLocalConfirmBody', {
-        name: escapeHtmlString(file.name),
-        size: formatUploadSize(file.size),
-        limit: formatUploadSize(LARGE_FILE_THRESHOLD),
-      }),
-      confirmButtonText: i18n.t('files:attachmentUploadKeepOnDevice'),
+      title: () => i18n.t('files:attachmentUploadLocalConfirmTitle'),
+      text: () =>
+        i18n.t('files:attachmentUploadLocalConfirmBody', {
+          name: escapeHtmlString(file.name),
+          size: formatUploadSize(file.size),
+          limit: formatUploadSize(LARGE_FILE_THRESHOLD),
+        }),
+      confirmButtonText: () => i18n.t('files:attachmentUploadKeepOnDevice'),
       confirmButtonStyle: 'info',
     })
   }
@@ -747,7 +787,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       }
     }
 
-    if (savedFile instanceof ClientDisplayableError) {
+    if (!('content_type' in savedFile)) {
       addLocalizedToast({ type: ToastType.Error }, () => uploadFailureCopy(fileToUpload.name, true, savedFile))
       return undefined
     }
@@ -955,7 +995,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         vaultForNote || this.vaultDisplayService.exclusivelyShownVault,
       )
 
-      if (operation instanceof ClientDisplayableError) {
+      if (isUploadDisplayableError(operation)) {
         addLocalizedToast({ type: ToastType.Error }, () => uploadFailureCopy(fileToUpload.name, false, operation))
         return undefined
       }
@@ -992,7 +1032,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         // streaming read aborts, the user is alerted (outer catch), and no partial
         // FileItem is ever inserted.
         const pushResult = await this.files.pushBytesForUpload(operation, data, index, isLast)
-        if (pushResult instanceof ClientDisplayableError) {
+        if (isUploadDisplayableError(pushResult)) {
           throw pushResult
         }
 
@@ -1026,7 +1066,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
 
       const uploadedFile = await this.files.finishUpload(operation, fileResult, uuid)
 
-      if (uploadedFile instanceof ClientDisplayableError) {
+      if (isUploadDisplayableError(uploadedFile)) {
         if (toastId) {
           if (this.mobileDevice && canShowProgressNotification) {
             this.mobileDevice.cancelNotification(toastId).catch(console.error)
@@ -1143,19 +1183,18 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       return { succeeded: [], failed: [] }
     }
 
-    const title = i18n.t('common:deletePermanently')
-    const text =
-      files.length === 1
-        ? i18n.t('files:attachmentListDeleteConfirmNamed', { name: escapeHtmlString(files[0].name) })
-        : i18n.t('files:attachmentListDeleteConfirmBatch', { count: files.length })
+    const targets = [...files]
+    const count = targets.length
+    const name = count === 1 ? escapeHtmlString(targets[0].name) : undefined
 
     const confirmed = await confirmDialog({
-      title,
-      text,
+      title: () => i18n.t('common:deletePermanently'),
+      text:
+        name !== undefined
+          ? () => i18n.t('files:attachmentListDeleteConfirmNamed', { name })
+          : () => i18n.t('files:attachmentListDeleteConfirmBatch', { count }),
       confirmButtonText:
-        files.length === 1
-          ? i18n.t('common:delete')
-          : i18n.t('files:attachmentListDeleteBatch', { count: files.length }),
+        count === 1 ? () => i18n.t('common:delete') : () => i18n.t('files:attachmentListDeleteBatch', { count }),
       confirmButtonStyle: 'danger',
     })
 
@@ -1164,7 +1203,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     }
 
     const result = await runBulkFileOperation(
-      files,
+      targets,
       async (file) => {
         // deleteFile reports failure by returning an error rather than throwing,
         // so it has to be promoted or the file counts as deleted when it is not.
@@ -1239,7 +1278,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     return runBulkFileOperation(
       files,
       async (file) => {
-        const { didHandleAction } = await this.handleFileAction({
+        const { didHandleAction, downloadFailure } = await this.handleFileAction({
           type: FileItemActionType.DownloadFile,
           payload: { file, directoryHandle },
         })
@@ -1248,6 +1287,9 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         // lie, so it is attributed as a failure like any other.
         if (!didHandleAction) {
           throw new BulkFileUnavailableError()
+        }
+        if (downloadFailure) {
+          throw downloadFailure
         }
       },
       { onProgress: options.onProgress, concurrency: isMac ? 1 : undefined },
@@ -1266,7 +1308,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         protectedFiles,
         ChallengeReason.AccessProtectedFile,
       )
-      if (authorized.length === 0) {
+      if (authorized.length < protectedFiles.length) {
         throw new FileArchiveDownloadError('protected')
       }
     }
@@ -1290,10 +1332,11 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
     })
     const toast = addLocalizedToast({ type: ToastType.Progress }, progressCopy)
 
+    let zipStream: FileSystemWritableFileStream | undefined
     try {
       const zip = await import('@zip.js/zip.js')
 
-      const zipStream = await zipFileHandle.createWritable()
+      zipStream = await zipFileHandle.createWritable()
 
       const zipWriter = new zip.ZipWriter(zipStream, {
         level: 0,
@@ -1310,27 +1353,46 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
           name = `${Date.now()} ${name}`
         }
 
-        zipWriter.add(name, fileStream.readable).catch(console.error)
-
         addedFilenames.push(name)
 
         const writer = fileStream.writable.getWriter()
-
-        await this.files
-          .downloadFile(file, async (bytesChunk, progress) => {
-            await writer.write(bytesChunk)
-            activeFileName = truncateString(file.name, 25)
-            updateToast(toast, {
-              ...progressCopy(),
-              progress: Math.floor(progress.percentComplete),
-            })
-          })
-          .catch(console.error)
-
-        await writer.close()
+        const abortController = new AbortController()
+        const entry = zipWriter.add(name, fileStream.readable, { signal: abortController.signal })
+        const download = (async () => {
+          const error = await this.files.downloadFile(
+            file,
+            async (bytesChunk, progress) => {
+              await writer.write(bytesChunk)
+              activeFileName = truncateString(file.name, 25)
+              updateToast(toast, {
+                ...progressCopy(),
+                progress: Math.floor(progress.percentComplete),
+              })
+            },
+            { signal: abortController.signal },
+          )
+          if (error) {
+            throw error
+          }
+          await writer.close()
+        })()
+        try {
+          await Promise.all([download, entry])
+        } catch (error) {
+          abortController.abort()
+          // A failed ZIP entry can stop consuming before a pending write has finished.
+          await fileStream.readable.cancel(error).catch(() => undefined)
+          await writer.abort(error).catch(() => undefined)
+          await Promise.allSettled([download, entry])
+          throw new FileArchiveEntryError(file.name, error)
+        }
       }
 
       await zipWriter.close()
+    } catch (error) {
+      // Discard the pending write instead of saving a ZIP with incomplete entries.
+      await zipStream?.abort(error).catch(console.error)
+      throw error
     } finally {
       dismissToast(toast)
     }

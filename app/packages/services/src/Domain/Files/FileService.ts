@@ -60,14 +60,15 @@ import {
   EncryptedStreamDigest,
   FileEncryptor,
   FileUploadOperation,
+  FileUploadError,
+  FILE_UPLOAD_START_FALLBACK,
   planUploadSize,
   SocketFileUploadPosition,
   SocketFileUploadSession,
   SocketUploadDriver,
-  socketUploadFailureText,
   UploadSizePlan,
 } from '@standardnotes/files'
-import { AlertService, ButtonType } from '../Alert/AlertService'
+import { AlertService } from '../Alert/AlertService'
 import { ChallengeServiceInterface } from '../Challenge'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { AbstractService } from '../Service/AbstractService'
@@ -76,7 +77,8 @@ import { DecryptItemsKeyWithUserFallback } from '../Encryption/Functions'
 import { SharedVaultServer, SharedVaultServerInterface, HttpServiceInterface } from '@standardnotes/api'
 import { ContentType } from '@standardnotes/domain-core'
 import { EncryptionProviderInterface } from '../Encryption/EncryptionProviderInterface'
-import { diagnoseDeleteFileFailure } from './DeleteFileFailure'
+import { diagnoseDeleteFileFailure, FileDeletionError } from './DeleteFileFailure'
+import { FileStorageError } from './FileStorageError'
 
 const OneHundredMb = 100 * 1_000_000
 
@@ -298,7 +300,7 @@ export class FileService extends AbstractService implements FilesClientInterface
     uuid: string,
   ): Promise<FileItem | ClientDisplayableError> {
     if (!this.localFileBackend) {
-      return new ClientDisplayableError('Local file storage is not available on this device')
+      return new FileStorageError('unavailable')
     }
 
     const result = operation.getResult()
@@ -307,10 +309,8 @@ export class FileService extends AbstractService implements FilesClientInterface
     try {
       await this.localFileBackend.persistEncryptedBytes(uuid, encryptedBytes)
     } catch (error) {
-      return new ClientDisplayableError(
-        error instanceof Error && error.name === 'QuotaExceededError'
-          ? 'Not enough local storage space to keep this file on your device.'
-          : 'Could not save the file to local storage.',
+      return new FileStorageError(
+        error instanceof Error && error.name === 'QuotaExceededError' ? 'quota' : 'save-failed',
       )
     }
 
@@ -361,17 +361,17 @@ export class FileService extends AbstractService implements FilesClientInterface
     onDecryptedBytes: (decryptedBytes: Uint8Array, progress: FileDownloadProgress) => Promise<void>,
   ): Promise<ClientDisplayableError | undefined> {
     if (!this.localFileBackend) {
-      return new ClientDisplayableError('Local file storage is not available on this device')
+      return new FileStorageError('unavailable')
     }
 
     const stored = await this.localFileBackend.readEncryptedBytes(file.uuid)
     if (!stored) {
-      return new ClientDisplayableError('This file is kept on another device and is not available here.')
+      return new FileStorageError('not-on-device')
     }
 
     const decrypted = await this.decryptCachedEntry(file, stored)
     if (!decrypted) {
-      return new ClientDisplayableError('Local file data failed its integrity check.')
+      return new FileStorageError('local-integrity')
     }
 
     await onDecryptedBytes(decrypted.decryptedBytes, {
@@ -419,6 +419,13 @@ export class FileService extends AbstractService implements FilesClientInterface
     })
 
     if (isErrorResponse(valetTokenResponse)) {
+      if (params.operation === ValetTokenOperation.Write) {
+        return new FileUploadError(
+          'authorization',
+          'Could not create valet token',
+          valetTokenResponse.data?.error?.message,
+        )
+      }
       return new ClientDisplayableError('Could not create valet token')
     }
 
@@ -620,11 +627,16 @@ export class FileService extends AbstractService implements FilesClientInterface
     const uploadSessionStarted = await this.api.startUploadSession(valetTokenResult, ownershipType)
 
     if (isErrorResponse(uploadSessionStarted)) {
-      return ClientDisplayableError.FromNetworkError(uploadSessionStarted)
+      const detail = uploadSessionStarted.data?.error?.message
+      return new FileUploadError(
+        'start',
+        detail ?? FILE_UPLOAD_START_FALLBACK,
+        detail === FILE_UPLOAD_START_FALLBACK ? undefined : detail,
+      )
     }
 
     if (!uploadSessionStarted.data.uploadId) {
-      return new ClientDisplayableError('Could not start upload session')
+      return new FileUploadError('start', 'Could not start upload session')
     }
 
     return uploadOperation
@@ -640,7 +652,7 @@ export class FileService extends AbstractService implements FilesClientInterface
       const pushed = await operation.pushBytes(bytes, chunkId, isFinalChunk)
 
       if (pushed.outcome === 'failed') {
-        return new ClientDisplayableError(socketUploadFailureText(pushed.code, pushed.safeToFallback))
+        return FileUploadError.fromRealtimeFailure(pushed.code, pushed.safeToFallback)
       }
 
       return undefined
@@ -649,7 +661,7 @@ export class FileService extends AbstractService implements FilesClientInterface
     const success = await operation.pushBytes(bytes, chunkId, isFinalChunk)
 
     if (!success) {
-      return new ClientDisplayableError('Failed to push file bytes to server')
+      return new FileUploadError('transfer', 'Failed to push file bytes to server')
     }
 
     return undefined
@@ -670,10 +682,10 @@ export class FileService extends AbstractService implements FilesClientInterface
 
     if (operation instanceof SocketUploadDriver && operation.transport === 'socket') {
       if (operation.completedSha256 === undefined) {
-        return new ClientDisplayableError('File upload ended before the server published it')
+        return new FileUploadError('finish', 'File upload ended before the server published it')
       }
     } else if (closable === undefined) {
-      return new ClientDisplayableError('Could not close upload session')
+      return new FileUploadError('finish', 'Could not close upload session')
     } else {
       const uploadSessionClosed = await this.api.closeUploadSession(
         closable,
@@ -685,7 +697,7 @@ export class FileService extends AbstractService implements FilesClientInterface
       }
 
       if (!uploadSessionClosed) {
-        return new ClientDisplayableError('Could not close upload session')
+        return new FileUploadError('finish', 'Could not close upload session')
       }
     }
 
@@ -787,7 +799,7 @@ export class FileService extends AbstractService implements FilesClientInterface
     if (cachedBytes) {
       const decryptedBytes = await this.decryptCachedEntry(file, cachedBytes)
       if (!decryptedBytes) {
-        return new ClientDisplayableError('Cached file data failed its integrity check.')
+        return new FileStorageError('cache-integrity')
       }
 
       await onDecryptedBytes(decryptedBytes.decryptedBytes, {
@@ -821,7 +833,7 @@ export class FileService extends AbstractService implements FilesClientInterface
         return undefined
       }
       if (backupResult === 'failed') {
-        return new ClientDisplayableError('Backup file data failed its integrity check.')
+        return new FileStorageError('backup-integrity')
       }
 
       this.logger.info('Finished downloading file from backup')
@@ -927,27 +939,15 @@ export class FileService extends AbstractService implements FilesClientInterface
 
       this.logger.error(
         `Server delete failed for file ${file.uuid} (remote identifier ${file.remoteIdentifier}): ` +
-          `${failure.kind}, status ${result.status}, server said "${failure.serverMessage}"`,
+          `${failure.kind}, status ${result.status}, server said "${failure.serverMessage || 'no reason given'}"`,
       )
 
       // A transport failure or an expired credential is no evidence that the
       // file is gone, so removing the item locally would silently orphan it.
       // Report what actually happened and stop.
-      if (!failure.offerLocalRemoval) {
-        await this.alertService.alert(failure.text, failure.title)
-
-        return new ClientDisplayableError(failure.text, failure.title, failure.kind)
-      }
-
-      const deleteAnyway = await this.alertService.confirm(
-        failure.text,
-        failure.title,
-        'Remove From Account',
-        ButtonType.Danger,
-      )
-
-      if (!deleteAnyway) {
-        return new ClientDisplayableError(failure.text, failure.title, failure.kind)
+      const deleteAnyway = await this.alertService.presentFileDeletionFailure(failure)
+      if (!failure.offerLocalRemoval || !deleteAnyway) {
+        return new FileDeletionError(failure)
       }
     }
 

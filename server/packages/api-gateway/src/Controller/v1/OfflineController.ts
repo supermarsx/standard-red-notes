@@ -5,6 +5,7 @@ import { BaseHttpController, controller, httpGet, httpPost } from 'inversify-exp
 import { TYPES } from '../../Bootstrap/Types'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'
+import { requestEmailLocale } from './requestEmailLocale'
 
 @controller('/v1/offline')
 export class OfflineController extends BaseHttpController {
@@ -27,11 +28,13 @@ export class OfflineController extends BaseHttpController {
 
   @httpPost('/subscription-tokens')
   async createOfflineSubscriptionToken(request: Request, response: Response): Promise<void> {
+    const body = request.body as { email?: unknown; locale?: unknown } | undefined
+    const locale = requestEmailLocale(request, body?.locale)
     await this.httpService.callAuthServer(
       request,
       response,
       this.endpointResolver.resolveEndpointOrMethodIdentifier('POST', 'offline/subscription-tokens'),
-      request.body,
+      typeof body?.email === 'string' && locale ? { ...body, locale } : request.body,
     )
   }
 

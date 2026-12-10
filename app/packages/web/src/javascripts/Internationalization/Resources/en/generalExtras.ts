@@ -1,11 +1,11 @@
 export default {
   prefsEditorViewDefaults: 'Editor view defaults',
   prefsEditorViewDefaultsHelp:
-    'Choose the outline, comments and compact writing view. A note can save its own view from the View ribbon; those settings are encrypted and sync with the note. Turning off the floating contents button here hides it in every note.',
+    'Choose the outline, comments and compact writing view. Save a view for an individual note from the “{{view}}” tab. Those settings are encrypted and sync with the note. Turn off the floating contents button here to hide it in every note.',
   prefsEditorViewSaveFailed: 'View defaults could not be saved.',
   prefsPageLayoutDefaults: 'Page layout defaults',
   prefsPageLayoutDefaultsHelp:
-    'Defaults for notes without a saved Layout override in this browser. Changing these does not replace existing per-note layouts. Use Layout → Page size → Reset note to defaults to apply them to a configured note.',
+    'These settings apply to notes without their own layout saved in this browser. Existing note layouts are preserved. To apply the defaults to a configured note, open “{{layout}}”, select “{{pageSize}}” and choose “{{reset}}”.',
   prefsPageLayoutExportHelp:
     'Print, DOCX and ODT support multiple columns. PDF exports currently require one column. Use physical margin units (mm, cm, in, pt, pc or px) for paginated exports.',
   prefsPageLayoutSaveFailed: 'Layout defaults could not be saved in this browser.',
@@ -17,7 +17,7 @@ export default {
   prefsDiaryMode: 'Diary mode',
   prefsDiarySubtitle: 'A once-a-day nudge to write your diary entry',
   prefsDiaryHelp:
-    "When enabled, you'll be reminded once each day to write that day's diary entry. Clicking the reminder creates or opens today's entry (filed under a \"Diary\" tag). You can also open today's entry anytime from the command palette via \"Open today's diary entry\".",
+    "When enabled, you'll get a daily reminder to write in your diary. Select the reminder to create or open today's entry with the “{{tag}}” tag. You can also open it anytime from the command palette with “{{command}}”.",
   prefsDiaryTime: 'Remind me at',
   prefsTodoHeadings: 'Todos from headings',
   prefsTodoHeadingLevels: 'Headings create todo sublevels',
@@ -37,7 +37,7 @@ export default {
   prefsRecurrenceCapHelp:
     'An upper bound on one pass, between {{min}} and {{max}}. Older occurrences beyond it are not dropped silently — they are recorded as one summary task saying how many were missed and when.',
   prefsRecurrenceSubtasks:
-    'Generated occurrences include a copy of the task’s nested subtasks when subtask propagation is enabled. Copies are open and due on the generated occurrence’s date.',
+    'Generated occurrences include copies of nested subtasks when that option is enabled both in your account settings and on the recurring task. The copies are unchecked and due on the generated occurrence’s date.',
   prefsRecurrenceSync:
-    'Both settings are synced to your account, and the same two sit in the editor\'s Checklists panel, which also has a "Generate now" button for the note you are in.',
+    'Both settings sync to your account. You can also find them in the editor’s “{{panel}}” panel, where “{{action}}” generates occurrences for the current note.',
 }

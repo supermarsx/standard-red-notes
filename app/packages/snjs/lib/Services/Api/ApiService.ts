@@ -28,7 +28,13 @@ import {
   AccountSyncCommandMetadata,
   AccountSyncTransportRequest,
 } from '@standardnotes/services'
-import { DownloadFileParams, FileOwnershipType, FilesApiInterface } from '@standardnotes/files'
+import {
+  DownloadFileParams,
+  FileDownloadError,
+  FileOwnershipType,
+  FileUploadError,
+  FilesApiInterface,
+} from '@standardnotes/files'
 import { ServerSyncPushContextualPayload, SNFeatureRepo } from '@standardnotes/models'
 import {
   User,
@@ -69,6 +75,7 @@ import {
   MoveFileResponse,
   ValetTokenOperation,
   MetaEndpointResponse,
+  SessionDeviceDetails,
 } from '@standardnotes/responses'
 import { LegacySession, MapperInterface, Session, SessionToken } from '@standardnotes/domain-core'
 import { HttpServiceInterface } from '@standardnotes/api'
@@ -2159,13 +2166,13 @@ export class LegacyApiService
     })
   }
 
-  async createTrustedDevice(label: string): Promise<HttpResponse> {
+  async createTrustedDevice(label: string, deviceDetails?: SessionDeviceDetails): Promise<HttpResponse> {
     return this.tokenRefreshableRequest({
       verb: HttpVerb.Post,
       url: joinPaths(this.host, Paths.v1.trustedDevices),
       authentication: this.getSessionAccessToken(),
       fallbackErrorMessage: 'Failed to trust this device.',
-      params: { label },
+      params: { label, deviceDetails },
     })
   }
 
@@ -2389,7 +2396,7 @@ export class LegacyApiService
    * the user explicitly opted that reminder into email delivery. Only ever called
    * for reminders the user has opted in.
    */
-  async createEmailReminder(body: { dueAt: string; message: string }): Promise<HttpResponse> {
+  async createEmailReminder(body: { dueAt: string; message: string; locale?: string }): Promise<HttpResponse> {
     return this.tokenRefreshableRequest({
       verb: HttpVerb.Post,
       url: joinPaths(this.host, Paths.v1.emailReminders),
@@ -2483,6 +2490,7 @@ export class LegacyApiService
     id: string
     message: string
     dueAtUtc: string
+    locale?: string
     channel?: string
     destination?: string
   }): Promise<HttpResponse> {
@@ -2860,10 +2868,22 @@ export class LegacyApiService
     })
 
     if (isErrorResponse(response)) {
+      if (operation === ValetTokenOperation.Write) {
+        const detail = response.data?.error?.message
+        return new FileUploadError(
+          'authorization',
+          detail ?? API_MESSAGE_FAILED_CREATE_FILE_TOKEN,
+          detail === API_MESSAGE_FAILED_CREATE_FILE_TOKEN ? undefined : detail,
+        )
+      }
       return new ClientDisplayableError(response.data?.error?.message as string)
     }
 
     if (!response.data?.success) {
+      if (operation === ValetTokenOperation.Write) {
+        const reason = response.data?.reason
+        return new FileUploadError('authorization', reason ?? API_MESSAGE_FAILED_CREATE_FILE_TOKEN, reason)
+      }
       return new ClientDisplayableError(response.data?.reason as string, undefined, response.data?.reason as string)
     }
 
@@ -2971,7 +2991,12 @@ export class LegacyApiService
     )
 
     if (isErrorResponse(response)) {
-      return ClientDisplayableError.FromNetworkError(response)
+      const detail = response.data?.error?.message
+      return new FileUploadError(
+        'finish',
+        detail ?? Strings.Network.Files.FailedCloseUploadSession,
+        detail === Strings.Network.Files.FailedCloseUploadSession ? undefined : detail,
+      )
     }
 
     return response.data.success
@@ -3019,36 +3044,43 @@ export class LegacyApiService
     abortSignal,
   }: DownloadFileParams): Promise<ClientDisplayableError | undefined> {
     if (file.encryptedChunkSizes.length === 0) {
-      return new ClientDisplayableError('File download metadata does not contain an authenticated encrypted chunk.')
+      return new FileDownloadError(
+        'metadata',
+        'File download metadata does not contain an authenticated encrypted chunk.',
+      )
     }
 
     let declaredTotalSize = 0
     for (const size of file.encryptedChunkSizes) {
       if (!Number.isSafeInteger(size) || size <= 0) {
-        return new ClientDisplayableError('File download metadata contains an invalid encrypted chunk size.')
+        return new FileDownloadError('metadata', 'File download metadata contains an invalid encrypted chunk size.')
       }
       declaredTotalSize += size
       if (!Number.isSafeInteger(declaredTotalSize)) {
-        return new ClientDisplayableError('File download metadata exceeds the supported encrypted size.')
+        return new FileDownloadError('metadata', 'File download metadata exceeds the supported encrypted size.')
       }
     }
 
     if (!Number.isSafeInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= file.encryptedChunkSizes.length) {
-      return new ClientDisplayableError('File download requested an encrypted chunk outside its metadata.')
+      return new FileDownloadError('metadata', 'File download requested an encrypted chunk outside its metadata.')
     }
 
     const declaredStart = file.encryptedChunkSizes
       .slice(0, chunkIndex)
       .reduce((total, encryptedChunkSize) => total + encryptedChunkSize, 0)
     if (!Number.isSafeInteger(contentRangeStart) || contentRangeStart !== declaredStart) {
-      return new ClientDisplayableError('File download requested a range that does not match its encrypted metadata.')
+      return new FileDownloadError(
+        'metadata',
+        'File download requested a range that does not match its encrypted metadata.',
+      )
     }
 
     let url: string
     try {
       url = this.getFilesDownloadUrl(ownershipType)
     } catch (error) {
-      return new ClientDisplayableError(
+      return new FileDownloadError(
+        'configuration',
         error instanceof Error
           ? error.message
           : 'The file server URL is missing or unsafe. Check PUBLIC_FILES_SERVER_URL on the server.',
@@ -3242,7 +3274,8 @@ export class LegacyApiService
       contentRange: describedContentRange,
     })
 
-    return new ClientDisplayableError(
+    return new FileDownloadError(
+      'response',
       `${detail.reason} (chunk ${detail.chunkIndex}, HTTP ${detail.status}, requested ${detail.requestedRange}, Content-Range ${describedContentRange})`,
     )
   }

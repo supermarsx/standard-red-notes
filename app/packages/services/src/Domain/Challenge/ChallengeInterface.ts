@@ -1,3 +1,4 @@
+import type { KeyParamsOrigination } from '@standardnotes/common'
 import { ChallengePromptInterface } from './Prompt/ChallengePromptInterface'
 import { ChallengeReason } from './Types/ChallengeReason'
 import { ChallengeValidation } from './Types/ChallengeValidation'
@@ -8,6 +9,7 @@ export interface ChallengeInterface {
   readonly prompts: ChallengePromptInterface[]
   readonly reason: ChallengeReason
   readonly cancelable: boolean
+  readonly keyRecoveryPrompt?: KeyRecoveryPrompt
 
   customHandler?: (challenge: ChallengeInterface, values: ChallengeValue[]) => Promise<void>
 
@@ -21,4 +23,8 @@ export interface ChallengeInterface {
   get subheading(): string | undefined
 
   hasPromptForValidationType(type: ChallengeValidation): boolean
+}
+export type KeyRecoveryPrompt = {
+  origination?: KeyParamsOrigination
+  createdAt?: Date
 }

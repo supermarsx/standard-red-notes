@@ -3,6 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { AssistantConfigHttpError } from '@/Assistant/AssistantHttpError'
 import { ServerManagedAssistantConfig, useServerManagedAssistantConfig } from './useServerManagedAssistantConfig'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -56,7 +57,8 @@ describe('useServerManagedAssistantConfig identity transitions', () => {
 
   const Harness = () => {
     const { config, loadError } = useServerManagedAssistantConfig(application, true)
-    return createElement('div', null, `${config?.effectiveProfile?.name ?? 'no-profile'}|${loadError ?? 'no-error'}`)
+    const errorText = loadError ? JSON.stringify(loadError) : 'no-error'
+    return createElement('div', null, `${config?.effectiveProfile?.name ?? 'no-profile'}|${errorText}`)
   }
 
   const render = async () => {
@@ -112,10 +114,13 @@ describe('useServerManagedAssistantConfig identity transitions', () => {
     expect(container.textContent).toBe('no-profile|no-error')
   })
 
-  it('clears an authenticated config error on sign-out', async () => {
-    assistantConfigRequest.mockRejectedValueOnce(new Error('Principal A config failed'))
+  it.each([
+    [new Error('Failed to fetch'), '{}'],
+    [new AssistantConfigHttpError(401, 'Principal A config failed'), '{"status":401}'],
+  ])('clears the structured config error on sign-out after %s', async (error, expected) => {
+    assistantConfigRequest.mockRejectedValueOnce(error)
     await render()
-    expect(container.textContent).toBe('no-profile|Principal A config failed')
+    expect(container.textContent).toBe(`no-profile|${expected}`)
 
     signedIn = false
     await emit(ApplicationEvent.SignedOut)

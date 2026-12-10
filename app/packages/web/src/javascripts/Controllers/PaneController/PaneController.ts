@@ -223,18 +223,39 @@ export class PaneController extends AbstractViewController implements InternalEv
     eventBus.addEventHandler(this, ApplicationEvent.LocalPreferencesChanged)
 
     this.disposers.push(
-      commands.addWithShortcut(TOGGLE_FOCUS_MODE_COMMAND, 'General', 'Toggle focus mode', (event) => {
-        event?.preventDefault()
-        this.toggleFocusMode()
-      }),
-      commands.addWithShortcut(TOGGLE_LIST_PANE_KEYBOARD_COMMAND, 'General', 'Toggle notes panel', (event) => {
-        event?.preventDefault()
-        this.toggleListPane()
-      }),
-      commands.addWithShortcut(TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND, 'General', 'Toggle tags panel', (event) => {
-        event?.preventDefault()
-        this.toggleNavigationPane()
-      }),
+      commands.addWithShortcut(
+        TOGGLE_FOCUS_MODE_COMMAND,
+        'General',
+        'Toggle focus mode',
+        (event) => {
+          event?.preventDefault()
+          this.toggleFocusMode()
+        },
+        undefined,
+        'settings:shortcutSettingsToggleFocus',
+      ),
+      commands.addWithShortcut(
+        TOGGLE_LIST_PANE_KEYBOARD_COMMAND,
+        'General',
+        'Toggle notes panel',
+        (event) => {
+          event?.preventDefault()
+          this.toggleListPane()
+        },
+        undefined,
+        'settings:shortcutSettingsToggleNotesList',
+      ),
+      commands.addWithShortcut(
+        TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND,
+        'General',
+        'Toggle tags panel',
+        (event) => {
+          event?.preventDefault()
+          this.toggleNavigationPane()
+        },
+        undefined,
+        'settings:shortcutSettingsToggleNavigation',
+      ),
     )
   }
 

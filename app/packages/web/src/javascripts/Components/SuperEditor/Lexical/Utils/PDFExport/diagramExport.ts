@@ -1,5 +1,7 @@
 import { $dfs } from '@lexical/utils'
 import { $getNodeByKey, type LexicalEditor } from 'lexical'
+import i18n from '@/Internationalization/i18n'
+import english from '@/Internationalization/Resources/en/mermaidUi'
 import { $isMermaidNode } from '../../Nodes/MermaidNode'
 import { renderMermaidDiagram } from '../../Nodes/MermaidRuntime'
 import { $createInlineFileNode } from '../../../Plugins/InlineFilePlugin/InlineFileNode'
@@ -70,7 +72,11 @@ export async function prepareDiagramExports(
   render = renderMermaidDiagram,
   rasterize = rasterizeDiagram,
   signal?: AbortSignal,
+  locale = i18n.resolvedLanguage ?? i18n.language,
 ): Promise<void> {
+  const diagramName = i18n.isInitialized
+    ? i18n.t('editor:mermaidUiKind_unknown', { lng: locale })
+    : english.mermaidUiKind_unknown
   const diagrams = editor.getEditorState().read(() =>
     $dfs().flatMap(({ node }) => {
       return $isMermaidNode(node)
@@ -107,7 +113,7 @@ export async function prepareDiagramExports(
       () => {
         const node = $getNodeByKey(diagram.key)
         if ($isMermaidNode(node)) {
-          node.replace($createInlineFileNode(png, 'image/png', 'Diagram'))
+          node.replace($createInlineFileNode(png, 'image/png', diagramName))
         }
       },
       { discrete: true },

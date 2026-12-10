@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { ContentType } from '@standardnotes/snjs'
 import { ClassicFileReader } from '@standardnotes/filepicker'
 import type { ConversionResult } from '@standardnotes/ui-services'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { runInAction } from 'mobx'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import type { ModalAction } from '../Modal/Modal'
 import ImportModal from './ImportModal'
@@ -38,6 +39,7 @@ jest.mock('@standardnotes/filepicker', () => ({
 jest.mock('@/Assistant/assistantNoteChanges', () => ({
   flushAssistantNoteEditors: jest.fn(),
 }))
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 function deferred<Value>() {
   let resolve!: (value: Value) => void
@@ -47,6 +49,7 @@ function deferred<Value>() {
 
 it('keeps the selected file and format through translation and runs each pending import step only once', async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
@@ -84,6 +87,25 @@ it('keeps the selected file and format through translation and runs each pending
     content: { title: importedTitle },
   } as unknown as ConversionResult['successful'][number]
   const skipped = { name: 'Author-supplied entry name', error: new Error('Could not parse notes') }
+  const converterFailures: ConversionResult['errored'] = [
+    { name: 'OneNote entry', error: new Error('Could not import OneNote page') },
+    { name: 'Zoho Notebook entry', error: new Error('Could not import Zoho Notebook card') },
+    {
+      name: 'Google Keep note 5',
+      error: new Error('Could not import Google Keep note'),
+      source: { kind: 'google-keep', position: 5 },
+    },
+  ]
+  const backupFailure: ConversionResult['errored'][number] = {
+    name: 'item',
+    error: new Error('Failed to decrypt or import item'),
+    source: { kind: 'backup' },
+  }
+  const evernoteFailure: ConversionResult['errored'][number] = {
+    name: 'Export.enex - Note #3',
+    error: new Error('Invalid Evernote note content'),
+    source: { kind: 'evernote', fileName: 'Export.enex', position: 3 },
+  }
   const externalFailure = { name: 'External entry', error: new Error('Upstream detail 123') }
   const documentFailure = {
     name: 'Unreadable document',
@@ -123,37 +145,100 @@ it('keeps the selected file and format through translation and runs each pending
     expect(controller.files[0]).toMatchObject({ file: source, id: fileId, service: 'plaintext' })
 
     await act(async () => button('Preview import').click())
-    expect(previewFromFile).toHaveBeenCalledWith(source, 'plaintext')
+    const generatedCopy = previewFromFile.mock.calls[0][2]
+    expect(generatedCopy).toMatchObject({
+      untitledNoteTitle: 'Untitled',
+      googleKeep: { linksHeading: 'Links', attachmentsHeading: 'Attachments', attachmentsNotice: expect.any(String) },
+    })
+    expect(previewFromFile).toHaveBeenCalledWith(source, 'plaintext', generatedCopy)
     expect(importFromFile).not.toHaveBeenCalled()
     await act(async () => changeLanguage('pt-PT'))
     expect(controller.operation).toBe('preview')
     expect(previewFromFile).toHaveBeenCalledTimes(1)
-    await act(async () => preview.resolve({ successful: [importedNote], links: [], errored: [skipped] }))
+    await act(async () =>
+      preview.resolve({
+        successful: [importedNote],
+        links: [],
+        errored: [skipped, ...converterFailures, evernoteFailure],
+      }),
+    )
     expect(container.textContent).toContain(importedTitle)
     expect(container.textContent).toContain('Não foi possível ler o ficheiro no formato de importação selecionado.')
+    await act(async () => changeLanguage('zh-CN'))
+    expect(container.querySelector('section[aria-label="检查导入内容"]')?.textContent).toContain(importedTitle)
+    expect(container.textContent).toContain('已跳过 Author-supplied entry name。')
+    expect(container.textContent).toContain('Google Keep 笔记 5')
+    expect(container.textContent).toContain('Export.enex · 第 3 条笔记')
+    expect(container.textContent?.match(/无法导入此条目。/g)).toHaveLength(converterFailures.length)
+    expect(previewFromFile).toHaveBeenCalledTimes(1)
+    await act(async () => changeLanguage('pt-PT'))
+    expect(generatedCopy.evernote.noteTitle(3)).toBe('Imported note 3 from Evernote')
     await act(async () =>
       [...container.querySelectorAll('button')].find((item) => item.textContent === 'Importar')!.click(),
     )
-    expect(importFromFile).toHaveBeenCalledWith(source, 'plaintext', expect.any(Function), expect.any(Function))
+    expect(importFromFile).toHaveBeenCalledWith(
+      source,
+      'plaintext',
+      expect.any(Function),
+      expect.any(Function),
+      generatedCopy,
+    )
 
     await act(async () => changeLanguage('en-US'))
     expect(controller.operation).toBe('import')
     expect(container.querySelector('[role="status"]')?.textContent).toBe('Importing files…')
     expect(importFromFile).toHaveBeenCalledTimes(1)
     await act(async () =>
-      importing.resolve({ successful: [importedNote], errored: [skipped, externalFailure, documentFailure] }),
+      importing.resolve({
+        successful: [importedNote],
+        errored: [skipped, externalFailure, documentFailure, ...converterFailures, backupFailure, evernoteFailure],
+      }),
     )
     expect(controller.files[0]).toMatchObject({ file: source, id: fileId, status: 'finished' })
     expect(container.textContent).toContain('Imported items: 1')
-    const details = button('Items that failed to import: 3')
+    const details = button('Items that failed to import: 8')
     await act(async () => details.click())
     expect(container.textContent).toContain('The OpenDocument (.odt) file is missing its main document content.')
     await act(async () => changeLanguage('pt-PT'))
-    expect(button('Itens que não foi possível importar: 3')).toBe(details)
+    expect(button('Itens que não foi possível importar: 8')).toBe(details)
     expect(details.getAttribute('aria-expanded')).toBe('true')
     expect(container.textContent).toContain('Upstream detail 123')
     expect(container.textContent).toContain('Falta o conteúdo principal do documento no ficheiro OpenDocument (.odt).')
+    expect(container.textContent).toContain('Nota 5 do Google Keep')
+    expect(container.textContent).toContain('Item da cópia de segurança')
+    expect(container.textContent).toContain('Não foi possível desencriptar ou importar este item.')
+    expect(container.textContent).toContain('Export.enex · Nota 3')
+    expect(container.textContent?.match(/Não foi possível importar esta entrada\./g)).toHaveLength(
+      converterFailures.length,
+    )
+
+    await act(async () => {
+      runInAction(() => {
+        controller.receipt = { id: 'first-batch', owner: 'account', items: [], topics: [] }
+      })
+    })
+    await act(async () => button('Desfazer última importação').click())
+    const confirmation = document.querySelector('.sk-modal')
+    expect(confirmation?.textContent).toContain('Desfazer última importação')
+    await act(() => changeLanguage('fr'))
+    expect(document.querySelector('.sk-modal')).toBe(confirmation)
+    expect(confirmation?.textContent).toContain('Annuler la dernière importation')
+    expect(confirmation?.textContent).toContain(
+      'Déplacer les notes et pièces jointes importées dans la corbeille et supprimer les sujets créés lors de cette importation ?',
+    )
+    await act(() => changeLanguage('en-US'))
+    expect(document.querySelector('.sk-modal')).toBe(confirmation)
+    expect(confirmation?.textContent).toContain('Undo last import')
+    await act(async () => {
+      runInAction(() => {
+        controller.receipt = { id: 'next-batch', owner: 'account', items: [], topics: [] }
+      })
+      confirmation?.querySelector<HTMLButtonElement>('#button-1')?.click()
+    })
+    expect(controller.receipt?.id).toBe('next-batch')
+    expect(controller.undoStatus).toBeUndefined()
   } finally {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     await act(async () => root.unmount())
     container.remove()
     await changeLanguage('en-US')

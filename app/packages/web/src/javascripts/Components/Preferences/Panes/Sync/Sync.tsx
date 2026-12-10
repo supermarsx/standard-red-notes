@@ -11,7 +11,9 @@ import {
   SNTag,
   VectorIconNameOrEmoji,
 } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { achievements, METRICS } from '@/Achievements'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -173,16 +175,16 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
     try {
       await application.sync.sync({ isUserInitiated: true })
       if (application.sync.getSyncStatus().error) {
-        addToast({ type: ToastType.Error, message: t('syncNowFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:syncNowFailed') }))
       } else {
-        addToast({ type: ToastType.Success, message: t('syncNowComplete') })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: appI18n.t('settings:syncNowComplete') }))
       }
     } catch {
-      addToast({ type: ToastType.Error, message: t('syncNowFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:syncNowFailed') }))
     } finally {
       setSyncingNow(false)
     }
-  }, [application, t])
+  }, [application])
 
   // --- throttled recompute from local item state (mirror Dashboard) ----------
   useEffect(() => {
@@ -245,18 +247,17 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
           mutator.localOnly = localOnly
         })
         await application.sync.sync()
-        addToast({
-          type: ToastType.Success,
-          message: localOnly ? t('syncItemKeptLocal') : t('syncItemWillSync'),
-        })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: localOnly ? appI18n.t('settings:syncItemKeptLocal') : appI18n.t('settings:syncItemWillSync'),
+        }))
       } catch (error) {
         console.error('Failed to change local-only state', error)
-        addToast({ type: ToastType.Error, message: t('syncItemChangeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:syncItemChangeFailed') }))
       } finally {
         setBusyUuid(undefined)
       }
     },
-    [application, t],
+    [application],
   )
 
   /**
@@ -272,18 +273,17 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
         if (!changed) {
           return
         }
-        addToast({
-          type: ToastType.Success,
-          message: localOnly ? t('syncTagKeptLocal') : t('syncTagWillSync'),
-        })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: localOnly ? appI18n.t('settings:syncTagKeptLocal') : appI18n.t('settings:syncTagWillSync'),
+        }))
       } catch (error) {
         console.error('Failed to change tag/folder local-only state', error)
-        addToast({ type: ToastType.Error, message: t('syncTagChangeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:syncTagChangeFailed') }))
       } finally {
         setBusyUuid(undefined)
       }
     },
-    [application, t],
+    [application],
   )
 
   const tagsAndFolders = useMemo(() => {

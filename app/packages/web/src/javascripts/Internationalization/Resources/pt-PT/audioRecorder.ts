@@ -29,7 +29,11 @@ const audioRecorder = {
   audioRecorderTranscript: 'Transcrição',
   audioRecorderInsert: 'Inserir na nota',
   audioRecorderEmpty: 'O serviço devolveu uma transcrição vazia.',
-  audioRecorderFailed: 'Não foi possível transcrever: {{detail}}',
+  audioRecorderMicMissing: 'Não foi encontrado nenhum microfone.',
+  audioRecorderMicFailed:
+    'Não foi possível iniciar a gravação. Verifique se o microfone está disponível e tente novamente.',
+  audioRecorderFailed: 'Não foi possível transcrever a gravação. Verifique o serviço de transcrição e tente novamente.',
+  audioRecorderHttpError: 'O serviço de transcrição devolveu o código HTTP {{status}}.',
 }
 
 export default audioRecorder

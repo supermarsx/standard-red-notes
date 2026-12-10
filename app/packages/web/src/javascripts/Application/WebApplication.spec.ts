@@ -4,6 +4,7 @@ import { WebOrDesktopDevice } from './Device/WebOrDesktopDevice'
 import { WebSocketSyncTransport } from '@/Services/SyncTransport/WebSocketSyncTransport'
 import type { CollaborationRoomAuthorizationTransport } from '@standardnotes/services'
 import { TextEncoder as NodeTextEncoder } from 'node:util'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 if (!globalThis.TextEncoder) {
   Object.defineProperty(globalThis, 'TextEncoder', { configurable: true, value: NodeTextEncoder })
@@ -55,6 +56,24 @@ describe('web application', () => {
 
   it('should create application', () => {
     expect(application).toBeTruthy()
+  })
+
+  it('uses the selected language when a shared file has no filename', async () => {
+    initializeI18n()
+    await changeLanguage('fr')
+    const upload = jest.spyOn(application.filesController, 'uploadNewFile').mockResolvedValue(undefined)
+    const shared = { mimeType: 'application/pdf', data: 'QQ==' }
+    try {
+      application.handleReceivedFileEvent({ ...shared, extension: '.pdf' })
+      expect(upload).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name: 'Fichier partagé.pdf', type: 'application/pdf', size: 1 }),
+      )
+      application.handleReceivedFileEvent({ ...shared, name: 'Original.pdf' })
+      expect(upload).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Original.pdf' }))
+    } finally {
+      upload.mockRestore()
+      await changeLanguage('en-US')
+    }
   })
 
   it('installs the modern collaboration authorization and session-revocation hooks', async () => {

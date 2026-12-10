@@ -13,6 +13,7 @@ const otherSessionsSignOut = {
   otherSessionsFailed: 'Other sessions could not be ended. Please try again.',
   otherSessionsFailedDetail: 'Other sessions could not be ended: {{detail}}',
   otherSessionsUnreachable: 'Could not contact the server. Please try again.',
+  otherSessionsSignInRequired: 'Sign in again before ending your other sessions.',
   otherSessionsDevices: 'Other devices',
   otherSessionsLaunchHelp: 'Sign out of all sessions except this one.',
   otherSessionsLaunch: 'Sign out other sessions',

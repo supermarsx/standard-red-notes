@@ -57,6 +57,7 @@ export default {
   assistantPairTimeout:
     'O tempo de associação expirou. Se terminou o início de sessão no ChatGPT, atualize o estado. Caso contrário, tente novamente.',
   assistantPairRejected: 'O servidor rejeitou o pedido para desassociar a subscrição.',
+  assistantPairRequestFailed: 'Não foi possível concluir o pedido relativo à subscrição. Tente novamente.',
   assistantPairUnavailable: 'Não foi possível obter do servidor o estado da associação.',
   assistantPairWrongSlot: 'O servidor devolveu o estado de outro identificador de subscrição.',
   assistantPairStorage:
@@ -64,7 +65,7 @@ export default {
   assistantPairIntegrity:
     'Não foi possível verificar ou ler o armazenamento cifrado de associações. Verifique a chave de cifra e a integridade dos dados.',
   assistantManagedTitle: 'Configuração gerida pelo servidor',
-  assistantManagedError: 'Não foi possível carregar o assistente atribuído pelo servidor: {{error}}',
+  assistantManagedError: 'Não foi possível carregar o assistente atribuído pelo servidor.',
   assistantManagedRetry:
     'Volte a iniciar sessão ou peça a um administrador que verifique a atribuição do seu perfil de IA.',
   assistantManagedLoading: 'A carregar o assistente atribuído pelo servidor…',
@@ -99,7 +100,8 @@ export default {
   assistantModelPlayfulText:
     'És uma companhia divertida e espirituosa. Mantém um tom leve e faz uma piada oportuna de vez em quando. Sê prestável e rigoroso.',
   assistantModelPersonaDescription: 'Descrição da personalidade',
-  assistantModelCharacters: 'Descreva o tom em até {{limit}} caracteres.',
+  assistantModelCharacters: 'Descreva o tom em até {{limit, number}} caracteres.',
+  assistantModelCharacterCount: '{{used, number}}/{{limit, number}}',
   assistantModelProfiles: 'Perfis',
   assistantModelProfilesHelp:
     'Um perfil combina a personalidade com definições opcionais de modelo, URL base e amostragem no modo direto. Os campos vazios herdam as definições globais. O proxy usa a personalidade e mantém as definições do modelo geridas pelo administrador.',

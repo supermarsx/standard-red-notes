@@ -4,6 +4,7 @@ import { BaseHttpController, controller, httpDelete, httpGet, httpPost, httpPut 
 import { SettingName } from '@standardnotes/domain-core'
 
 import { TYPES } from '../../Bootstrap/Types'
+import { isReminderLocale } from '../../Service/ReminderDelivery/ReminderCopy'
 import { ReminderDeliveryService } from '../../Service/ReminderDelivery/ReminderDeliveryService'
 import { DeliveryChannel, isDeliveryChannel } from '../../Service/ReminderDelivery/Types'
 
@@ -134,6 +135,7 @@ export class ReminderDeliveryController extends BaseHttpController {
       id?: unknown
       message?: unknown
       dueAtUtc?: unknown
+      locale?: unknown
       channel?: unknown
       destination?: unknown
     }
@@ -155,6 +157,7 @@ export class ReminderDeliveryController extends BaseHttpController {
         id,
         message,
         dueAtUtc,
+        ...(isReminderLocale(body.locale) ? { locale: body.locale } : {}),
         ...(channel ? { channel } : {}),
         ...(destination ? { destination } : {}),
       })

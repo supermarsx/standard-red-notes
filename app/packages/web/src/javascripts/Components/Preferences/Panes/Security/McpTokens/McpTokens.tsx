@@ -1,8 +1,11 @@
+import { confirmDialog } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { SNWebCrypto } from '@standardnotes/sncrypto-web'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import appI18n from '@/Internationalization/i18n'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -92,11 +95,13 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const trimmed = label.trim()
     if (trimmed.length === 0) {
-      addToast({ type: ToastType.Error, message: t('mcpTokenMissingLabel') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenMissingLabel') }))
       return
     }
     if (trimmed.length > 255) {
-      addToast({ type: ToastType.Error, message: t('mcpTokenLabelTooLong', { limit: 255 }) })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: appI18n.t('settings:mcpTokenLabelTooLong', { limit: 255 }),
+      }))
       return
     }
 
@@ -109,10 +114,9 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       }))
 
       if (itemsKeys.length === 0) {
-        addToast({
-          type: ToastType.Error,
-          message: t('mcpTokenKeysUnavailable'),
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t('settings:mcpTokenKeysUnavailable'),
+        }))
         return
       }
 
@@ -135,14 +139,14 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       })
 
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: t('mcpTokenCreateFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenCreateFailed') }))
         return
       }
 
       const data = (response as { data?: { token?: string } }).data
       const serverToken = data?.token
       if (!serverToken) {
-        addToast({ type: ToastType.Error, message: t('mcpTokenMissingSecret') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenMissingSecret') }))
         return
       }
 
@@ -157,19 +161,19 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       await loadMcpTokens()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('mcpTokenCreateFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenCreateFailed') }))
     } finally {
       setCreating(false)
     }
-  }, [application, label, scope, scopeTagUuids, loadMcpTokens, t])
+  }, [application, label, scope, scopeTagUuids, loadMcpTokens])
 
   const handleDelete = useCallback(
     async (mcpTokenId: string) => {
-      const confirmed = await application.alerts.confirm(
-        t('mcpTokenRevokePrompt'),
-        t('mcpTokenRevokeTitle'),
-        t('sessionRevoke'),
-      )
+      const confirmed = await confirmDialog({
+        text: () => appI18n.t('settings:mcpTokenRevokePrompt'),
+        title: () => appI18n.t('settings:mcpTokenRevokeTitle'),
+        confirmButtonText: () => appI18n.t('settings:sessionRevoke'),
+      })
       if (!confirmed) {
         return
       }
@@ -177,16 +181,16 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteMcpToken(mcpTokenId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: t('mcpTokenRevokeFailed') })
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenRevokeFailed') }))
           return
         }
         await loadMcpTokens()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: t('mcpTokenRevokeFailed') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenRevokeFailed') }))
       }
     },
-    [application, loadMcpTokens, t],
+    [application, loadMcpTokens],
   )
 
   return (

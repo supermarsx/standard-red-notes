@@ -1,8 +1,10 @@
 <!doctype html>
-<html>
+<html lang="en-US" data-error-code="422">
   <head>
+    <meta charset="utf-8" />
     <title>The change you wanted was rejected (422)</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script defer src="/error-page.js"></script>
     <style>
       body {
         background-color: #efefef;
@@ -55,13 +57,12 @@
   </head>
 
   <body>
-    <!-- This file lives in public/422.html -->
     <div class="dialog">
       <div>
         <h1>The change you wanted was rejected.</h1>
-        <p>Maybe you tried to change something you didn't have access to.</p>
+        <p data-error-detail>Maybe you tried to change something you didn't have access to.</p>
       </div>
-      <p>If you are the application owner check the logs for more information.</p>
+      <p data-error-owner-help>If you are the application owner check the logs for more information.</p>
     </div>
   </body>
 </html>

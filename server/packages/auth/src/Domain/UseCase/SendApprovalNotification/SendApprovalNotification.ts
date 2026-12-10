@@ -2,6 +2,9 @@ import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 import { Logger } from 'winston'
 
 import { EmailSenderInterface } from '../../Email/EmailSenderInterface'
+import { approvalEmail } from '../../Email/AccessEmailCopy'
+import { getEmailLocale } from '../../Email/GetEmailLocale'
+import { GetSetting } from '../GetSetting/GetSetting'
 import { createEmailDeliveryId } from '../../Email/EmailDeliveryId'
 import { safeErrorLogMetadata } from '../../Logging/SafeLog'
 
@@ -17,11 +20,10 @@ import { safeErrorLogMetadata } from '../../Logging/SafeLog'
  * unexpected error (which the caller ignores).
  */
 export class SendApprovalNotification implements UseCaseInterface<boolean> {
-  static readonly DEFAULT_SUBJECT = 'Your account has been approved'
-
   constructor(
     private emailSender: EmailSenderInterface,
     private logger: Logger,
+    private getSetting: GetSetting,
   ) {}
 
   async execute(dto: { userUuid: string; email: string; signInUrl?: string }): Promise<Result<boolean>> {
@@ -42,11 +44,9 @@ export class SendApprovalNotification implements UseCaseInterface<boolean> {
       }
 
       const base = (dto.signInUrl ?? '').trim().replace(/\/+$/, '')
-      const link = base.length > 0 ? `\n\nSign in here: ${base}` : ''
-      const body =
-        'Good news — an administrator has approved your account. You can now sign in and start using it.' + link
-
-      const emailed = await this.emailSender.sendEmail(dto.email, SendApprovalNotification.DEFAULT_SUBJECT, body, {
+      const locale = await getEmailLocale(this.getSetting, dto.userUuid)
+      const { subject, body } = approvalEmail(base, locale)
+      const emailed = await this.emailSender.sendEmail(dto.email, subject, body, {
         deliverySource: 'account',
         deliveryId: createEmailDeliveryId('account-approval', dto.userUuid),
       })

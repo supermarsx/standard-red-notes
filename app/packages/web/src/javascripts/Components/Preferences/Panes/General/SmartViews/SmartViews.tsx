@@ -24,7 +24,7 @@ type NewType = {
 type Props = NewType
 
 const SmartViews = ({ application, featuresController }: Props) => {
-  const { t } = useTranslation('navigation')
+  const { t, i18n } = useTranslation('navigation')
   const addSmartViewModalController = useMemo(() => new AddSmartViewModalController(application), [application])
   const editSmartViewModalController = useMemo(() => new EditSmartViewModalController(application), [application])
 
@@ -43,7 +43,7 @@ const SmartViews = ({ application, featuresController }: Props) => {
   const deleteItem = useCallback(
     async (view: SmartView) => {
       const shouldDelete = await confirmDialog({
-        text: t('notes:smartViewDeleteConfirmation'),
+        text: () => i18n.t('notes:smartViewDeleteConfirmation'),
         confirmButtonStyle: 'danger',
       })
       if (shouldDelete) {
@@ -53,7 +53,7 @@ const SmartViews = ({ application, featuresController }: Props) => {
           .catch(console.error)
       }
     },
-    [application.mutator, application.sync, t],
+    [application.mutator, application.sync, i18n],
   )
 
   return (

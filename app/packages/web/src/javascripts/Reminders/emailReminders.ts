@@ -1,5 +1,7 @@
 import { SettingName, isErrorResponse } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
+import { detectInterfaceLanguage } from '@/Internationalization/Locales'
 
 /**
  * The per-user opt-in setting name. NOTE: the web app consumes the PUBLISHED
@@ -79,7 +81,11 @@ export async function createEmailReminder(
   message: string,
 ): Promise<string | null> {
   try {
-    const response = await application.legacyApi.createEmailReminder({ dueAt: dueAtIso, message })
+    const response = await application.legacyApi.createEmailReminder({
+      dueAt: dueAtIso,
+      message,
+      ...(i18n.language ? { locale: detectInterfaceLanguage([i18n.language]) } : {}),
+    })
     if (isErrorResponse(response)) {
       return null
     }

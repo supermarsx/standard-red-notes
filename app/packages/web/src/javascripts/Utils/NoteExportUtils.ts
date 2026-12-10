@@ -21,7 +21,10 @@ import { DEFAULT_NOTE_LAYOUT, loadNoteLayout } from '@/Components/SuperEditor/La
 import { parseFileName, parseAndCreateZippableFileName } from '@standardnotes/utils'
 import { getFullNoteText } from './Items/rehydrateLazyDecryptedNote'
 import { exportNoteBaseName, localizedArchiveFileName } from './localizedExportFileNames'
+import { getAttachmentExportCopy } from './localizedAttachmentExport'
 import i18n from '@/Internationalization/i18n'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
+import englishExportNotes from '@/Internationalization/Resources/en/exportNotes'
 
 export const getNoteFormat = (application: WebApplicationInterface, note: SNNote) => {
   if (note.noteType === NoteType.Super) {
@@ -37,9 +40,9 @@ export const getNoteFormat = (application: WebApplicationInterface, note: SNNote
   return editor.fileType
 }
 
-export const getNoteFileName = (application: WebApplicationInterface, note: SNNote): string => {
+export const getNoteFileName = (application: WebApplicationInterface, note: SNNote, locale?: string): string => {
   const format = getNoteFormat(application, note)
-  const filename = exportNoteBaseName(note)
+  const filename = exportNoteBaseName(note, locale)
   return `${filename}.${format}`
 }
 
@@ -59,11 +62,16 @@ const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g,
 const escapeYamlDoubleQuoted = (value: string) =>
   '"' + value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '\\n') + '"'
 
-export const superHTML = (note: SNNote, content: string) => `<!DOCTYPE html>
-<html>
+export const superHTML = (note: SNNote, content: string, locale = i18n.resolvedLanguage ?? i18n.language) => {
+  const { code, dir } = getLocaleDescriptor(locale)
+  const t = i18n.isInitialized ? i18n.getFixedT(locale, 'editor') : undefined
+  const title = note.title.trim() ? note.title : (t?.('exportUntitledNote') ?? englishExportNotes.exportUntitledNote)
+
+  return `<!DOCTYPE html>
+<html lang="${code}" dir="${dir}">
   <head>
     <meta charset="utf-8" />
-    <title>${escapeHtml(note.title)}</title>
+    <title>${escapeHtml(title)}</title>
     <style>
 ${snColorsCSS.toString()}
 ${superEditorCSS.toString()}
@@ -75,6 +83,7 @@ ${exportOverridesCSS.toString()}
   </body>
 </html>
 `
+}
 
 export const superMarkdown = (note: SNNote, content: string) => `---
 title: ${escapeYamlDoubleQuoted(note.title)}
@@ -126,6 +135,7 @@ export const getNoteBlob = async (
   /** Stable clock snapshot shared by every due-date projection in this export. */
   exportNow: number = Date.now(),
   pdf = false,
+  locale = i18n.resolvedLanguage ?? i18n.language,
 ) => {
   const format = pdf ? 'pdf' : getNoteFormat(application, note)
 
@@ -156,10 +166,12 @@ export const getNoteBlob = async (
       'columns',
     ] as const
   ).some((key) => layout[key] !== DEFAULT_NOTE_LAYOUT[key])
+  const t = i18n.isInitialized ? i18n.getFixedT(locale, 'editor') : undefined
   const pageLayoutOptions = noteLayoutToPageLayoutOptions(
     layout,
     ['docx', 'odt', 'pdf'].includes(format) && (!pdf || customGeometry),
-    i18n.t('editor:viewPageNumber', { number: PAGE_TOKEN, defaultValue: `Page ${PAGE_TOKEN}` }),
+    t?.('viewPageNumber', { number: PAGE_TOKEN, defaultValue: `Page ${PAGE_TOKEN}` }) ?? `Page ${PAGE_TOKEN}`,
+    format === 'pdf' ? locale : undefined,
   )
 
   if (pdf && note.noteType === NoteType.Plain) {
@@ -176,6 +188,7 @@ export const getNoteBlob = async (
   // and emit genuine OOXML / ODF — replacing the old Word-only altChunk hack, so
   // the files open faithfully in Word, LibreOffice, Google Docs and Pages.
   if (format === 'docx' || format === 'odt') {
+    const attachmentCopy = getAttachmentExportCopy(locale)
     const blocks =
       note.noteType === NoteType.Super
         ? await superStringToDocModel(noteText, {
@@ -183,10 +196,14 @@ export const getNoteBlob = async (
             embedBehavior: superEmbedBehavior,
             getFileItem,
             getFileBase64,
+            attachmentCopy,
             now: exportNow,
+            locale,
           })
         : buildPlainTextDocModel(noteText)
-    return format === 'docx' ? buildDocxBlob(blocks, pageLayoutOptions) : buildOdtBlob(blocks, pageLayoutOptions)
+    return format === 'docx'
+      ? buildDocxBlob(blocks, pageLayoutOptions, attachmentCopy.image)
+      : buildOdtBlob(blocks, pageLayoutOptions, attachmentCopy.image, locale)
   }
 
   let type: string
@@ -221,6 +238,7 @@ export const getNoteBlob = async (
           pageLayout: pageLayoutOptions,
         },
         now: exportNow,
+        locale,
       })
       return validatePDFBlob(pdf)
     }
@@ -240,6 +258,7 @@ export const getNoteBlob = async (
           pageLayout: pageLayoutOptions,
         },
         now: exportNow,
+        locale,
       },
     )
     const useMDFrontmatter =
@@ -249,7 +268,7 @@ export const getNoteBlob = async (
         PrefDefaults[PrefKey.SuperNoteExportUseMDFrontmatter],
       )
     const result =
-      format === 'html' ? superHTML(note, content) : useMDFrontmatter ? superMarkdown(note, content) : content
+      format === 'html' ? superHTML(note, content, locale) : useMDFrontmatter ? superMarkdown(note, content) : content
     const blob = new Blob([result], {
       type,
     })
@@ -333,14 +352,16 @@ export const createQuickPdfExport = async (application: WebApplication, note: SN
   if (!canExport()) {
     return undefined
   }
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const noteText = editorSnapshot ?? (await getFullNoteText(application.sync, note))
-  const blob = await getNoteBlob(application, note, 'inline', noteText, Date.now(), true)
-  return canExport() ? { blob, fileName: `${exportNoteBaseName(note)}.pdf` } : undefined
+  const blob = await getNoteBlob(application, note, 'inline', noteText, Date.now(), true, locale)
+  return canExport() ? { blob, fileName: `${exportNoteBaseName(note, locale)}.pdf` } : undefined
 }
 
 export const createNoteExport = async (
   application: WebApplication,
   notes: SNNote[],
+  locale = i18n.resolvedLanguage ?? i18n.language,
 ): Promise<
   | {
       blob: Blob
@@ -382,8 +403,16 @@ export const createNoteExport = async (
     const singleNoteText = await getFullNoteText(application.sync, singleNote)
 
     if (!noteRequiresFolder(singleNote, superExportFormatPref, superEmbedBehaviorPref, singleNoteText)) {
-      const blob = await getNoteBlob(application, singleNote, superEmbedBehaviorPref, singleNoteText, exportNow)
-      const fileName = getNoteFileName(application, singleNote)
+      const blob = await getNoteBlob(
+        application,
+        singleNote,
+        superEmbedBehaviorPref,
+        singleNoteText,
+        exportNow,
+        false,
+        locale,
+      )
+      const fileName = getNoteFileName(application, singleNote, locale)
       if (!canExport()) {
         return
       }
@@ -397,8 +426,16 @@ export const createNoteExport = async (
     const zipFS = new zip.fs.FS()
     const { root } = zipFS
 
-    const blob = await getNoteBlob(application, singleNote, superEmbedBehaviorPref, singleNoteText, exportNow)
-    const fileName = parseAndCreateZippableFileName(getNoteFileName(application, singleNote))
+    const blob = await getNoteBlob(
+      application,
+      singleNote,
+      superEmbedBehaviorPref,
+      singleNoteText,
+      exportNow,
+      false,
+      locale,
+    )
+    const fileName = parseAndCreateZippableFileName(getNoteFileName(application, singleNote, locale))
     root.addBlob(fileName, blob)
 
     await addEmbeddedFilesToFolder(application, singleNote, root, singleNoteText)
@@ -422,8 +459,8 @@ export const createNoteExport = async (
   for (const note of notes) {
     // LAZY-DECRYPT: re-hydrate each note's body before it is read (see above).
     const noteText = await getFullNoteText(application.sync, note)
-    const blob = await getNoteBlob(application, note, superEmbedBehaviorPref, noteText, exportNow)
-    const _name = parseAndCreateZippableFileName(getNoteFileName(application, note))
+    const blob = await getNoteBlob(application, note, superEmbedBehaviorPref, noteText, exportNow, false, locale)
+    const _name = parseAndCreateZippableFileName(getNoteFileName(application, note, locale))
 
     filenameCounts[_name] = filenameCounts[_name] == undefined ? 0 : filenameCounts[_name] + 1
 
@@ -449,6 +486,6 @@ export const createNoteExport = async (
 
   return {
     blob: zippedBlob,
-    fileName: localizedArchiveFileName('exportArchiveName', application.archiveService.formattedDateForExports()),
+    fileName: localizedArchiveFileName('exportArchiveName', undefined, locale),
   }
 }

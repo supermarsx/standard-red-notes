@@ -327,6 +327,25 @@ describe('who is listed', () => {
     expect(rex?.accountId).toBeUndefined()
   })
 
+  it('lets the roster localise an unnamed live member and prefers a remembered broadcast when available', () => {
+    const options = {
+      peers: [peer(1, { userUuid: 'rex', name: '' })],
+      members: roster,
+      selfUuid: 'self',
+      state: ACTIVE,
+      now: NOW,
+    }
+    const unknown = buildCollaborators(options).find((collaborator) => collaborator.key === 'rex')
+    expect(unknown).toMatchObject({ name: UNKNOWN_MEMBER_NAME, accountId: 'rex', initials: '?', isPresent: true })
+
+    const known = buildCollaborators({
+      ...options,
+      rememberedNames: new Map([['rex', 'Rex']]),
+    }).find((collaborator) => collaborator.key === 'rex')
+    expect(known).toMatchObject({ name: 'Rex', isPresent: true })
+    expect(known?.accountId).toBeUndefined()
+  })
+
   it('prefers the trusted-contact name to a remembered broadcast', () => {
     const rememberedNames = rememberBroadcastNames(new Map(), [peer(1, { userUuid: 'ada', name: 'ada@example.com' })])
     const ada = buildCollaborators({

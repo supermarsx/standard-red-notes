@@ -23,9 +23,10 @@
 import { createElement, act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { observable, runInAction } from 'mobx'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 jest.mock('@/Components/Popover/Popover', () => () => null)
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
@@ -114,6 +115,7 @@ let originalAnimate: typeof Element.prototype.animate
 
 beforeEach(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
@@ -336,4 +338,35 @@ it('preserves the filter, selection, and focused rename draft across language ch
   expect(app.navigationController.bulkSetFoldersHidden).not.toHaveBeenCalled()
   expect(app.navigationController.bulkMoveFolders).not.toHaveBeenCalled()
   expect(app.navigationController.bulkDeleteFolders).not.toHaveBeenCalled()
+})
+
+it('retranslates the open deletion confirmation and applies it to the selected folders', async () => {
+  const app = makeApp()
+  render(app)
+  await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  const organizer = document.body.querySelector('[role="dialog"]')!
+  const [first, second] = bodyRows()
+  act(() => {
+    first.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    second.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+  })
+  const remove = [...organizer.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === 'Delete selected',
+  )!
+  act(() => remove.click())
+  const confirmation = document.querySelector('.sk-modal')!
+  const confirm = confirmation.querySelector<HTMLButtonElement>('#button-1')!
+  try {
+    expect(confirmation.textContent).toContain('Delete your selection (2)?')
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(confirmation)
+    expect(confirmation.textContent).toContain('Eliminar a seleção (2)?')
+    expect(confirm.textContent?.trim()).toBe('Confirmar')
+    expect(app.navigationController.bulkDeleteFolders).not.toHaveBeenCalled()
+    await act(async () => confirm.click())
+    expect(app.navigationController.bulkDeleteFolders).toHaveBeenCalledWith(folders.slice(0, 2))
+    expect(app.navigationController.bulkDeleteTags).not.toHaveBeenCalled()
+  } finally {
+    act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
+  }
 })

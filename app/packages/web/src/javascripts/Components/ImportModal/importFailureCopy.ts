@@ -1,7 +1,13 @@
+import type { ConversionResult } from '@standardnotes/ui-services'
+import type { TFunction } from 'i18next'
 import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 
 const failureKeys = new Map([
   ['Could not import file', 'importUiErrorFile'],
+  ['Could not import OneNote page', 'importUiErrorEntry'],
+  ['Could not import Zoho Notebook card', 'importUiErrorEntry'],
+  ['Could not import Google Keep note', 'importUiErrorEntry'],
+  ['Failed to decrypt or import item', 'importUiBackupEntryFailed'],
   ['Note is too large to import', 'importUiTooLarge'],
   ['Import file is too large', 'importUiTooLarge'],
   ['Content is not a Standard Red Notes backup', 'importUiInvalidBackup'],
@@ -24,6 +30,7 @@ const failureKeys = new Map([
   ['Content is not valid', 'importUiInvalidFormat'],
   ['Content is not valid Super JSON', 'importUiInvalidFormat'],
   ['Not a valid Google Keep note', 'importUiInvalidFormat'],
+  ['Invalid Evernote note content', 'importUiInvalidFormat'],
   ['File does not appear to be valid CSV', 'importUiInvalidCsv'],
   ['Could not parse notes', 'importUiReadFailed'],
   ['Could not parse Google Keep backup file', 'importUiReadFailed'],
@@ -31,6 +38,22 @@ const failureKeys = new Map([
   ['Could not parse content', 'importUiReadFailed'],
   ['Could not parse entries', 'importUiReadFailed'],
 ])
+
+export function describeImportFailureName(
+  entry: ConversionResult['errored'][number],
+  t: TFunction<'settings'>,
+): string {
+  switch (entry.source?.kind) {
+    case 'google-keep':
+      return t('importUiKeepErrorName', { position: entry.source.position })
+    case 'backup':
+      return t('importUiBackupErrorName')
+    case 'evernote':
+      return t('importUiEvernoteErrorName', { fileName: entry.source.fileName, position: entry.source.position })
+    default:
+      return entry.name
+  }
+}
 
 /** Present first-party importer messages in the active language, preserving external details. */
 export function describeImportFailure(

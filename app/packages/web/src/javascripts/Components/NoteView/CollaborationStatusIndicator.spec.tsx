@@ -21,6 +21,17 @@
 import { act, createElement, ReactNode, useEffect, useState } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import {
+  collabSessionProviderFailures,
+  collabSessionReconnectReasons,
+  collabSessionSetupReasons,
+} from '@/Internationalization/Resources/en/collabSession'
+import {
+  COLLABORATION_AUTHORIZATION_UNAVAILABLE,
+  COLLABORATION_AUTO_RETRY_SUFFIX,
+  COLLABORATION_UNSTABLE_REVISION,
+  COLLABORATION_WAITING_FOR_SAVER,
+} from '../SuperEditor/Collaboration/CollaborationAvailability'
 
 /**
  * Like the real Popover, this keeps its content mounted for an exit animation
@@ -396,6 +407,14 @@ describe('the session states, in the chip and at the top of the popup', () => {
     expect(session?.getAttribute('data-collaboration-session')).toBe('warning')
     expect(session?.querySelector('.font-bold')?.textContent).toBe('Encrypted collaboration unavailable')
     expect(session?.textContent).toContain('Edit permission is required.')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(label()).toContain('O servidor não autorizou a edição em direto desta nota.')
+      expect(session?.textContent).toContain('É necessária permissão de edição.')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('shows a room whose automatic retries stood down even if it was never live, and says how it resumes', async () => {
@@ -417,6 +436,16 @@ describe('the session states, in the chip and at the top of the popup', () => {
     expect(session?.textContent).toContain('relay is unavailable right now')
     expect(session?.textContent).not.toContain('Check your access')
     expect(session?.textContent).not.toContain('return to this tab or edit the note')
+
+    try {
+      await act(() => changeLanguage('fr'))
+      const translatedReason = 'Le relais de la passerelle de collaboration est actuellement indisponible.'
+      expect(popup()?.firstElementChild).toBe(session)
+      expect(label()).toContain(translatedReason)
+      expect(session?.textContent).toContain(translatedReason)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it("names the wait for a collaborator's copy and never stands that wait down", async () => {
@@ -539,6 +568,13 @@ describe('the collaborators beside the status', () => {
     expect(overflow()?.textContent).toBe('+5')
     expect(overflow()?.parentElement).toBe(chip()?.querySelector('[data-collaborator-avatars]'))
     expect(label()).toContain('8 collaborators here now: Person 1, Person 2, Person 3 and 5 more.')
+
+    try {
+      await act(() => changeLanguage('ar'))
+      expect(overflow()?.textContent).toBe(new Intl.NumberFormat('ar', { signDisplay: 'always' }).format(5))
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('is one avatar for a person with the note open in two tabs', async () => {
@@ -809,12 +845,15 @@ describe('the popup', () => {
   })
 
   it('updates the same open roster and focused control when the language changes', async () => {
+    mockApplication.sessions.getUser.mockReturnValue({ uuid: 'self-uuid' })
     await render()
     await setPeers([{ clientId: 1, userUuid: 'peer-2', name: 'grace@example.com', color: '#16a34a' }])
     await click(chip())
     const dialog = popup()
     const toggle = dialog?.querySelector<HTMLButtonElement>('[data-collaborators-collapse]')
     act(() => toggle?.focus())
+    const selfAvatar = row('self-uuid')?.querySelector('[data-collaborator-avatar]')
+    expect(selfAvatar?.textContent).toBe('YO')
     const requestCount = mockApplication.vaultUsers.getSharedVaultUsersFromServer.mock.calls.length
     try {
       await act(async () => {
@@ -827,8 +866,13 @@ describe('the popup', () => {
       expect(nameOf('peer-2')).toBe('grace@example.com')
       expect(statusOf('peer-2')).toBe('Nesta nota')
       expect(roleOf('peer-2')).toBe('Pode editar')
+      expect(selfAvatar?.textContent).toBe('VO')
       expect(label()).toContain('Colaboração encriptada ativa. 1 colaborador nesta nota: grace@example.com.')
       expect(mockApplication.vaultUsers.getSharedVaultUsersFromServer).toHaveBeenCalledTimes(requestCount)
+      await setPeers([{ clientId: 2, name: '', color: '#16a34a' }])
+      expect(nameOf('client:2')).toBe('Membro desconhecido')
+      expect(label()).toContain('Membro desconhecido')
+      expect(label()).not.toContain('Unknown member')
       await act(async () => {
         CollaborationStatusRegistry.setStatus(ROOM, {
           kind: 'unavailable',
@@ -1234,7 +1278,7 @@ describe('bounded presentation grace for established rooms', () => {
         ROOM,
         kind === 'preparing'
           ? { kind: 'preparing', readonly: true }
-          : { kind: 'unavailable', readonly: true, recovery: 'transient', reason: 'Waiting for a socket saver.' },
+          : { kind: 'unavailable', readonly: true, recovery: 'transient', reason: COLLABORATION_WAITING_FOR_SAVER },
       ),
     )
   }
@@ -1273,6 +1317,78 @@ describe('bounded presentation grace for established rooms', () => {
     expect(popup()?.textContent).not.toContain('saved as usual')
   })
 
+  it('updates the recovery reason and automatic retry message in an open popup', async () => {
+    await recover('saver')
+    await act(async () =>
+      CollaborationStatusRegistry.setStatus(ROOM, {
+        kind: 'unavailable',
+        readonly: true,
+        recovery: 'transient',
+        reason: `${COLLABORATION_UNSTABLE_REVISION}${COLLABORATION_AUTO_RETRY_SUFFIX}`,
+      }),
+    )
+    await advance(RECOVERY_PAUSED_PERIOD_MS)
+    await click(chip())
+    const dialog = popup()
+    expect(dialog?.textContent).toContain(`${COLLABORATION_UNSTABLE_REVISION}${COLLABORATION_AUTO_RETRY_SUFFIX}`)
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(popup()).toBe(dialog)
+      expect(dialog?.textContent).toContain('La collaboration en direct n’a pas pu obtenir une version actuelle stable')
+      expect(dialog?.textContent).toContain('La collaboration en direct réessaiera automatiquement.')
+
+      await act(async () =>
+        CollaborationStatusRegistry.setStatus(ROOM, {
+          kind: 'unavailable',
+          readonly: true,
+          recovery: 'transient',
+          reason: `${COLLABORATION_AUTHORIZATION_UNAVAILABLE}${COLLABORATION_AUTO_RETRY_SUFFIX}`,
+        }),
+      )
+      expect(dialog?.textContent).toContain('Une nouvelle tentative sera effectuée automatiquement.')
+      expect(dialog?.textContent).not.toContain('La collaboration en direct réessaiera automatiquement.')
+
+      await act(async () =>
+        CollaborationStatusRegistry.setStatus(ROOM, {
+          kind: 'unavailable',
+          readonly: true,
+          recovery: 'transient',
+          reason: COLLABORATION_WAITING_FOR_SAVER,
+        }),
+      )
+      expect(dialog?.textContent).toContain('La collaboration en direct est en lecture seule')
+
+      await act(async () =>
+        CollaborationStatusRegistry.setStatus(ROOM, {
+          kind: 'unavailable',
+          readonly: true,
+          recovery: 'transient',
+          reason: `${collabSessionSetupReasons.collabSessionSetupKeyChangedDuringSync}${COLLABORATION_AUTO_RETRY_SUFFIX}`,
+        }),
+      )
+      expect(dialog?.textContent).toContain('La clé de chiffrement de la note a changé pendant la synchronisation')
+      expect(dialog?.textContent).toContain('La collaboration en direct réessaiera automatiquement.')
+
+      await act(async () =>
+        CollaborationStatusRegistry.setStatus(ROOM, {
+          kind: 'unavailable',
+          readonly: true,
+          recovery: 'transient',
+          reason: collabSessionSetupReasons.collabSessionSetupReservationTimeout,
+        }),
+      )
+      expect(dialog?.textContent).toContain('La salle de collaboration chiffrée n’a pas confirmé la réservation')
+      await act(() => changeLanguage('ja'))
+      expect(popup()).toBe(dialog)
+      expect(dialog?.textContent).toContain(
+        '暗号化された共同編集ルームから編集セッションの予約確認がありませんでした。',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('shows terminal permission denial immediately during a quiet recovery', async () => {
     await recover()
     await act(async () =>
@@ -1280,14 +1396,36 @@ describe('bounded presentation grace for established rooms', () => {
         kind: 'unavailable',
         readonly: true,
         recovery: 'terminal',
-        reason: 'Edit permission was revoked. Check note access before reconnecting.',
+        reason: collabSessionReconnectReasons.collabSessionReconnectAccessRevoked,
       }),
     )
-    expect(label()).toContain('permission was revoked')
+    expect(label()).toContain('access to this note was revoked')
     expect(dot()?.dataset.collaborationStatusDot).toBe('warning')
     await click(chip())
     expect(popup()?.textContent?.match(/Check note access/g)).toHaveLength(1)
     expect(popup()?.textContent).not.toContain('saved as usual')
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(label()).toContain('l’accès à cette note a été révoqué')
+      expect(popup()?.textContent).toContain('Vérifiez l’accès à la note avant de vous reconnecter.')
+
+      const dialog = popup()
+      await act(async () =>
+        CollaborationStatusRegistry.setStatus(ROOM, {
+          kind: 'unavailable',
+          readonly: true,
+          recovery: 'terminal',
+          reason: collabSessionProviderFailures.collabSessionFailureNoteTransferLimit,
+        }),
+      )
+      expect(popup()).toBe(dialog)
+      const reason = 'Cette note dépasse la limite de transfert en temps réel.'
+      expect(label()).toContain(reason)
+      expect(dialog?.textContent).toContain(reason)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('does not apply established-room grace or false editability text to a first read-only join', async () => {

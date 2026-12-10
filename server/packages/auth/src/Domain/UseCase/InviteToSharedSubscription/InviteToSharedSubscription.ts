@@ -5,6 +5,7 @@ import { inject, injectable } from 'inversify'
 
 import TYPES from '../../../Bootstrap/Types'
 import { getBody, getSubject } from '../../Email/SharedSubscriptionInvitationCreated'
+import { getRecipientEmailLocale } from '../../Email/GetEmailLocale'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { InvitationStatus } from '../../SharedSubscription/InvitationStatus'
 import { InviteeIdentifierType } from '../../SharedSubscription/InviteeIdentifierType'
@@ -20,6 +21,8 @@ import { InviteToSharedSubscriptionResult } from './InviteToSharedSubscriptionRe
 import { AuthInviteMutationTransactionRunner } from '../../Invite/AuthInviteMutationTransactionRunner'
 import { AuthInviteRealtimeOutboxProducer } from '../../Invite/AuthInviteRealtimeOutboxProducer'
 import { AuthInviteAffectedUserResolver } from '../../Invite/AuthInviteAffectedUserResolver'
+import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
+import { GetSetting } from '../GetSetting/GetSetting'
 
 @injectable()
 export class InviteToSharedSubscription implements UseCaseInterface {
@@ -35,6 +38,8 @@ export class InviteToSharedSubscription implements UseCaseInterface {
     private inviteMutationTransactionRunner?: AuthInviteMutationTransactionRunner,
     private inviteRealtimeOutboxProducer?: AuthInviteRealtimeOutboxProducer,
     private inviteAffectedUserResolver?: AuthInviteAffectedUserResolver,
+    private userRepository?: UserRepositoryInterface,
+    private getSetting?: GetSetting,
   ) {}
 
   async execute(dto: InviteToSharedSubscriptionDTO): Promise<InviteToSharedSubscriptionResult> {
@@ -124,13 +129,17 @@ export class InviteToSharedSubscription implements UseCaseInterface {
       }),
     )
 
+    const locale =
+      this.userRepository && this.getSetting
+        ? await getRecipientEmailLocale(this.userRepository, this.getSetting, dto.inviteeIdentifier)
+        : undefined
     await this.domainEventPublisher.publish(
       this.domainEventFactory.createEmailRequestedEvent({
         userEmail: dto.inviteeIdentifier,
         level: EmailLevel.LEVELS.System,
-        body: getBody(dto.inviterEmail, savedInvitation.uuid),
+        body: getBody(dto.inviterEmail, savedInvitation.uuid, locale),
         messageIdentifier: 'SHARED_SUBSCRIPTION_INVITATION',
-        subject: getSubject(),
+        subject: getSubject(locale),
       }),
     )
 

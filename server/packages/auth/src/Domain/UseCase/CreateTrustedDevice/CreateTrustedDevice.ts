@@ -64,6 +64,7 @@ export class CreateTrustedDevice implements UseCaseInterface<CreateTrustedDevice
       userUuid: userUuid.value,
       hashedToken,
       label: label.slice(0, 255),
+      deviceDetails: dto.deviceDetails,
       createdAt,
       lastUsedAt: null,
       expiresAt,

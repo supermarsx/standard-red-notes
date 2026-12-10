@@ -360,6 +360,24 @@ describe('1. selecting a diagram activates its ribbon tab', () => {
   })
 })
 
+it('keeps the Table tab selected while translating its row and column actions', async () => {
+  await mount()
+  await insertAndEnterTable()
+  await clickTab('Table')
+  const actionLabels = () =>
+    [...container.querySelectorAll('button[aria-labelledby]')].map(
+      (button) => document.getElementById(button.getAttribute('aria-labelledby')!)?.textContent,
+    )
+  try {
+    expect(actionLabels()).toEqual(expect.arrayContaining(['Insert row below', 'Insert column left']))
+    await act(() => changeLanguage('zh-CN'))
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('表格')
+    expect(actionLabels()).toEqual(expect.arrayContaining(['在下方插入行', '在左侧插入列', '删除表格']))
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 describe('2. deselecting hands back the tab the diagram displaced', () => {
   it('restores a tab the user had deliberately chosen beforehand', async () => {
     await mount()

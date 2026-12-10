@@ -6,3 +6,5 @@ export const PDF_BLOCK_GAP = 4
 export const PDF_LIST_ITEM_GAP = 0
 export const PDF_QUOTE_INNER_GAP = 4
 export const PDF_PAGE_PADDING = 35
+/** Extra top or bottom padding in points for each running header or footer. */
+export const PDF_HEADER_FOOTER_RESERVE = 22

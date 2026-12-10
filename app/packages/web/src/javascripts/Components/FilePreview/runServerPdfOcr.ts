@@ -21,7 +21,7 @@
  * can merge + cache the whole-document text via the SAME helpers as browser OCR.
  */
 
-import { OcrPageText, pageNeedsOcr } from './pdfOcr'
+import { OcrPageText, pageNeedsOcr, ServerOcrResponseError } from './pdfOcr'
 import { joinTextItems } from './pdfSearch'
 import type { PDFPageProxy } from './pdfjs'
 import type { OcrProgress } from './runPdfOcr'
@@ -30,7 +30,11 @@ import type { OcrProgress } from './runPdfOcr'
 export type ServerOcrPoster = (
   body: { language: string; pages: Array<{ pageNumber: number; imageBase64: string }> },
   signal?: AbortSignal,
-) => Promise<{ status: number; ok: boolean; data: { pages?: OcrPageText[]; error?: { message?: string } } }>
+) => Promise<{
+  status: number
+  ok: boolean
+  data: { pages?: OcrPageText[]; error?: { tag?: string; message?: string } }
+}>
 
 export type RunServerPdfOcrParams = {
   pages: PDFPageProxy[]
@@ -129,8 +133,8 @@ export async function runServerPdfOcr({
   // 3. One round-trip to the server with all image-only pages. (E2E DOWNGRADE.)
   const response = await post({ language, pages: imagePages }, signal)
   if (!response.ok) {
-    const message = response.data?.error?.message || `Server OCR failed (${response.status}).`
-    throw new Error(message)
+    const error = response.data?.error
+    throw new ServerOcrResponseError(response.status, error?.tag, error?.message)
   }
 
   const ocr = (response.data.pages ?? []).map((page) => ({

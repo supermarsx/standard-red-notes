@@ -1,25 +1,32 @@
 /** @jest-environment jsdom */
 import { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import CalDavTokens from './CalDavTokens'
 
 jest.mock('./CalDavDueDateEvents', () => ({ __esModule: true, default: () => null }))
+jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 it('preserves the token, calendar URL and date-only edit when switching languages', async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
   const secret = 'fixture-token'
   const due = '2027-01-21'
+  const taskName = 'Follow up <draft>'
   const getCaldavConfig = jest.fn().mockResolvedValue({
     status: 200,
     data: { caldavEnabled: true, allowed: true, basePath: '/private-dav/' },
   })
   const createCaldavToken = jest.fn().mockResolvedValue({ status: 201, data: { token: { token: secret } } })
   const publishCaldavTodo = jest.fn().mockResolvedValue({ status: 200, data: {} })
+  const deleteCaldavTodo = jest.fn().mockResolvedValue({ status: 200, data: {} })
   const application = {
     sessions: { getUser: () => ({ uuid: 'fixture/user' }) },
     legacyApi: {
@@ -27,10 +34,11 @@ it('preserves the token, calendar URL and date-only edit when switching language
       getCaldavConfig,
       createCaldavToken,
       publishCaldavTodo,
+      deleteCaldavTodo,
       listCaldavTokens: async () => ({ status: 200, data: { tokens: [] } }),
       listCaldavTodos: async () => ({
         status: 200,
-        data: { todos: [{ uid: 'todo-id', summary: 'Follow up', due, updatedAt: Date.parse('2027-01-20T23:00:00Z') }] },
+        data: { todos: [{ uid: 'todo-id', summary: taskName, due, updatedAt: Date.parse('2027-01-20T23:00:00Z') }] },
       }),
     },
   } as unknown as WebApplication
@@ -74,7 +82,21 @@ it('preserves the token, calendar URL and date-only edit when switching language
 
     await click('Guardar')
     expect(publishCaldavTodo).toHaveBeenCalledWith({ uid: 'todo-id', summary: 'A new draft', due, completed: false })
+    await act(() => changeLanguage('en-US'))
+    await click('Unpublish')
+    const confirmation = document.querySelector('.sk-modal')
+    expect(confirmation?.textContent).toContain(taskName)
+    expect(confirmation?.querySelector('draft')).toBeNull()
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(confirmation)
+    expect(confirmation?.textContent).toContain(taskName)
+    const confirm = confirmation?.querySelector<HTMLButtonElement>('#button-1')
+    expect(confirm?.textContent?.trim()).toBe('Retirar publicação')
+    expect(deleteCaldavTodo).not.toHaveBeenCalled()
+    await act(async () => confirm?.click())
+    expect(deleteCaldavTodo).toHaveBeenCalledWith('todo-id')
   } finally {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     await act(async () => root.unmount())
     container.remove()
   }

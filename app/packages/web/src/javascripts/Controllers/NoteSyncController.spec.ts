@@ -1,5 +1,4 @@
 import {
-  AlertService,
   ContentType,
   ItemManagerInterface,
   MutatorClientInterface,
@@ -8,7 +7,7 @@ import {
   SNNote,
   SyncServiceInterface,
 } from '@standardnotes/snjs'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb, type WebAlertService } from '@standardnotes/ui-services'
 import { NoteType } from '@standardnotes/features'
 import { NoteSyncController } from './NoteSyncController'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
@@ -24,7 +23,7 @@ describe('NoteSyncController save cancellation', () => {
   let mutator: jest.Mocked<MutatorClientInterface>
   let sessions: jest.Mocked<SessionsClientInterface>
   let sync: jest.Mocked<SyncServiceInterface>
-  let alerts: jest.Mocked<AlertService>
+  let alerts: jest.Mocked<Pick<WebAlertService, 'alert' | 'confirm'>>
   let isNativeMobileWeb: jest.Mocked<IsNativeMobileWeb>
   let controller: NoteSyncController
 
@@ -52,7 +51,7 @@ describe('NoteSyncController save cancellation', () => {
     alerts = {
       alert: jest.fn().mockResolvedValue(undefined),
       confirm: jest.fn().mockResolvedValue(false),
-    } as unknown as jest.Mocked<AlertService>
+    }
     isNativeMobileWeb = {
       execute: jest.fn().mockReturnValue(Result.ok(false)),
     } as unknown as jest.Mocked<IsNativeMobileWeb>
@@ -381,7 +380,8 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
   let mutator: jest.Mocked<MutatorClientInterface>
   let sessions: jest.Mocked<SessionsClientInterface>
   let sync: jest.Mocked<SyncServiceInterface>
-  let alerts: jest.Mocked<AlertService>
+  let alerts: jest.Mocked<Pick<WebAlertService, 'alert' | 'confirm'>>
+  const alertCopy = () => alerts.alert.mock.calls[0].map((copy) => (typeof copy === 'function' ? copy() : copy))
   let isNativeMobileWeb: jest.Mocked<IsNativeMobileWeb>
   let controller: NoteSyncController
 
@@ -410,7 +410,8 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     } as unknown as jest.Mocked<SyncServiceInterface>
     alerts = {
       alert: jest.fn().mockResolvedValue(undefined),
-    } as unknown as jest.Mocked<AlertService>
+      confirm: jest.fn().mockResolvedValue(false),
+    }
     isNativeMobileWeb = {
       execute: jest.fn().mockReturnValue(Result.ok(false)),
     } as unknown as jest.Mocked<IsNativeMobileWeb>
@@ -430,7 +431,7 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
 
     expect(items.getItems).toHaveBeenCalledWith(ContentType.TYPES.Note)
     expect(alerts.alert).toHaveBeenCalledTimes(1)
-    const [message, title] = alerts.alert.mock.calls[0]
+    const [message, title] = alertCopy()
     expect(title).toBe('Note deleted')
     expect(message).toContain('This note was deleted')
     expect(message).not.toContain('kept as a new note')
@@ -451,23 +452,22 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     await save
 
     expect(alerts.alert).toHaveBeenCalledTimes(1)
-    const [message] = alerts.alert.mock.calls[0]
+    const [message] = alertCopy()
     expect(message).toContain('kept as a new note titled "My Note (recovered)"')
   })
 
   it('uses the active language and treats the recovered title as text in the alert', async () => {
     const title = '<Orçamento> & revisão'
     items.getItems.mockReturnValue([{ uuid: 'rescue-uuid', title, conflictOf: item.uuid } as SNNote])
-    await changeLanguage('pt-PT')
     try {
       const save = controller.saveAndAwaitLocalPropagation({ text: 'stale edit', bypassDebouncer: true })
       jest.runOnlyPendingTimers()
       await save
 
-      expect(alerts.alert).toHaveBeenCalledWith(
-        expect.stringContaining('«&lt;Orçamento&gt; &amp; revisão»'),
-        'Nota eliminada',
-      )
+      expect(alertCopy()).toEqual([expect.stringContaining('&lt;Orçamento&gt; &amp; revisão'), 'Note deleted'])
+      await changeLanguage('pt-PT')
+      expect(alertCopy()).toEqual([expect.stringContaining('«&lt;Orçamento&gt; &amp; revisão»'), 'Nota eliminada'])
+      expect(alerts.alert).toHaveBeenCalledTimes(1)
       expect(controller.status?.translation?.noteTitle).toBe(title)
     } finally {
       await changeLanguage('en-US')
@@ -490,7 +490,7 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     await save
 
     expect(alerts.alert).toHaveBeenCalledTimes(1)
-    const [message, title] = alerts.alert.mock.calls[0]
+    const [message, title] = alertCopy()
     expect(title).toBe('Note re-identified')
     expect(message).toContain('This note was not deleted')
     expect(message).toContain('now titled "My Note"')
@@ -515,7 +515,7 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     jest.runOnlyPendingTimers()
     await save
 
-    const [message, title] = alerts.alert.mock.calls[0]
+    const [message, title] = alertCopy()
     expect(title).toBe('Note deleted')
     expect(message).toContain('kept as a new note titled "My Note (recovered)"')
     expect(message).not.toContain('re-identified')
@@ -540,7 +540,7 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     jest.runOnlyPendingTimers()
     await save
 
-    const [message] = alerts.alert.mock.calls[0]
+    const [message] = alertCopy()
     expect(message).toContain('Newer copy')
     expect(message).not.toContain('Older copy')
   })

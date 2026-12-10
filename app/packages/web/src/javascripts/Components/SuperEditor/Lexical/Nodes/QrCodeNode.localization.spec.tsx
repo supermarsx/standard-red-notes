@@ -12,7 +12,7 @@ import { $createQrCodeNode, $isQrCodeNode, QrCodeNode, type QrCodeData } from '.
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-it('updates QR controls in place while preserving the rendered code, stored payload, and unsaved draft', async () => {
+it('updates QR controls and the PNG filename while preserving the rendered code, stored payload, and unsaved draft', async () => {
   initializeI18n()
   await changeLanguage('en-US')
   const data: QrCodeData = { version: 1, text: 'https://example.test/receipt', size: 256, errorCorrection: 'Q' }
@@ -87,6 +87,39 @@ it('updates QR controls in place while preserving the rendered code, stored payl
         return $isQrCodeNode(node) ? node.getData() : undefined
       }),
     ).toEqual(data)
+
+    const downloads: string[] = []
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download)
+    })
+    const image = document.createElement('img')
+    const imageConstructor = jest.spyOn(window, 'Image').mockImplementation(() => image)
+    const context = { fillRect: jest.fn(), drawImage: jest.fn() } as unknown as CanvasRenderingContext2D
+    const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context)
+    const toDataURL = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,')
+    const originalURL = window.URL
+    window.URL = Object.assign(class extends originalURL {}, {
+      createObjectURL: jest.fn(() => 'blob:qr-export'),
+      revokeObjectURL: jest.fn(),
+    })
+    try {
+      const download = [...block.querySelectorAll('button')].find((button) => button.textContent?.includes('PNG'))
+      expect(download).toBeDefined()
+      act(() => {
+        download?.click()
+        image.dispatchEvent(new Event('load'))
+      })
+      expect(downloads).toEqual(['código-qr.png'])
+      expect(toDataURL).toHaveBeenCalledWith('image/png')
+    } finally {
+      window.URL = originalURL
+      click.mockRestore()
+      imageConstructor.mockRestore()
+      getContext.mockRestore()
+      toDataURL.mockRestore()
+    }
   } finally {
     await act(async () => root.unmount())
     container.remove()

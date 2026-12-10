@@ -3,10 +3,17 @@ import legacyEditorNotices from './legacyEditorNotices'
 const componentRecovery = {
   ...legacyEditorNotices,
   recoveryRegionDefault: 'esta parte da aplicação',
+  workspaceLocking: 'A bloquear o espaço de trabalho…',
+  workspaceSwitching: 'A mudar de espaço de trabalho…',
+  workspaceSigningOut: 'A terminar sessão neste espaço de trabalho…',
+  workspaceSigningOutAll: 'A terminar sessão em todos os espaços de trabalho…',
+  workspaceRecoveryDesktop: 'A memória segura limpou esta sessão da aplicação. Reinicie a aplicação para continuar.',
+  workspaceRecoveryBrowser:
+    'A memória segura limpou esta sessão da aplicação. Feche este separador do navegador e abra um novo para continuar.',
   recoveryRegionEditor: 'o editor',
   recoveryRegionPdf: 'o visualizador de PDF',
   recoveryRegionDrawing: 'o desenho',
-  recoveryRegionClipper: 'Clipper',
+  recoveryRegionClipper: 'Recortador Web',
   recoveryRegionNavigation: 'Navegação',
   recoveryRegionNoteList: 'Lista de notas',
   recoveryLoadTitle: 'Não foi possível carregar {{region}}',

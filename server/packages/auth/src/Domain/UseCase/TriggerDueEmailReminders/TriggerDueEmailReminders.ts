@@ -1,6 +1,7 @@
 import { Result, SettingName, UniqueEntityId, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
 import { Logger } from 'winston'
 
+import { formatAccountReminderEmail } from '../../EmailReminder/AccountReminderCopy'
 import { EmailReminder } from '../../EmailReminder/EmailReminder'
 import { EmailReminderRepositoryInterface } from '../../EmailReminder/EmailReminderRepositoryInterface'
 import { cancelDurableEmailDelivery } from '../../Email/DurableEmailCancellation'
@@ -12,7 +13,6 @@ import { GetSetting } from '../GetSetting/GetSetting'
 import { TriggerDueEmailRemindersDTO } from './TriggerDueEmailRemindersDTO'
 import { safeErrorLogMetadata } from '../../Logging/SafeLog'
 
-const EMAIL_SUBJECT_PREFIX = 'Reminder: '
 const TERMINAL_DELIVERY_STATUSES: ReadonlySet<EmailDeliveryStatus> = new Set([
   'dead',
   'quarantined',
@@ -133,12 +133,8 @@ export class TriggerDueEmailReminders implements UseCaseInterface<number> {
       return false
     }
 
-    // Defense-in-depth: strip CR/LF from the user-controlled message before using
-    // it in the email subject (a header) so it can never inject extra headers or
-    // split the message, even if a malformed message slipped past creation.
-    const sanitizedSubjectMessage = reminder.props.message.replace(/[\r\n]+/g, ' ')
-    const subject = EMAIL_SUBJECT_PREFIX + sanitizedSubjectMessage
-    const body = this.composeBody(reminder)
+    const { message, dueAt, locale } = reminder.props
+    const { subject, body } = formatAccountReminderEmail(message, dueAt, locale)
 
     const accepted = await this.emailSender.sendEmail(email, subject, body, {
       deliverySource: 'reminder',
@@ -234,20 +230,5 @@ export class TriggerDueEmailReminders implements UseCaseInterface<number> {
     }
 
     return email
-  }
-
-  private composeBody(reminder: EmailReminder): string {
-    const lines: string[] = []
-
-    lines.push(reminder.props.message)
-    lines.push('')
-    lines.push(`This reminder was due ${new Date(reminder.props.dueAt).toUTCString()}.`)
-    lines.push('')
-    lines.push(
-      'You are receiving this because you opted this reminder into email delivery in Standard Red Notes. ' +
-        'You can manage or cancel email reminders in Preferences.',
-    )
-
-    return lines.join('\n')
   }
 }

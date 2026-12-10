@@ -1,5 +1,6 @@
-import { Result } from '@standardnotes/domain-core'
-import { EmailRequestedEvent } from '@standardnotes/domain-events'
+import { EMAIL_LOCALES, Result, SettingName } from '@standardnotes/domain-core'
+import { DomainEventService, EmailRequestedEvent } from '@standardnotes/domain-events'
+import { EmailMessageIdentifier, renderBackupEncouragementEmail } from '@standardnotes/common'
 import { TimerInterface } from '@standardnotes/time'
 import { Logger } from 'winston'
 
@@ -17,6 +18,7 @@ import { EmailBackupStateRepositoryInterface } from '../Email/EmailBackupStateRe
 import { EmailBackupDeliveryState, emptyEmailBackupDeliveryState } from '../Email/EmailBackupDeliveryState'
 import { GetSetting } from '../UseCase/GetSetting/GetSetting'
 import { SetSettingValue } from '../UseCase/SetSettingValue/SetSettingValue'
+import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { EmailRequestedEventHandler } from './EmailRequestedEventHandler'
 
 describe('EmailRequestedEventHandler', () => {
@@ -63,6 +65,7 @@ describe('EmailRequestedEventHandler', () => {
   const createHandler = (
     emailBackupsEnabled = true,
     emailBackupStateRepository?: EmailBackupStateRepositoryInterface,
+    userRepository?: UserRepositoryInterface,
   ) =>
     new EmailRequestedEventHandler(
       emailSender,
@@ -73,6 +76,7 @@ describe('EmailRequestedEventHandler', () => {
       emailBackupsEnabled,
       logger,
       emailBackupStateRepository,
+      userRepository,
     )
 
   const queueDurableBackup = async (): Promise<EmailBackupDeliveryState> => {
@@ -121,6 +125,80 @@ describe('EmailRequestedEventHandler', () => {
     logger.info = jest.fn()
     logger.warn = jest.fn()
     logger.error = jest.fn()
+  })
+
+  it('uses the recipient preference and the scheduler’s help URL when sending a backup reminder', async () => {
+    const helpUrl = 'https://help.example.com/backups?platform=web&topic=mail'
+    const reminder = event({
+      messageIdentifier: EmailMessageIdentifier.ENCOURAGE_EMAIL_BACKUPS,
+      subject: 'English backup reminder',
+      body: '<p>English reminder.</p>',
+      backupBatchId: undefined,
+      attachments: undefined,
+      backupEncouragementHelpUrl: helpUrl,
+    })
+    reminder.meta.origin = DomainEventService.Scheduler
+    const findAllByUsernameOrEmail = jest.fn().mockResolvedValue([{ uuid: userUuid }])
+    const userRepository = { findAllByUsernameOrEmail } as unknown as UserRepositoryInterface
+    getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'fr' }))
+    const handler = createHandler(true, undefined, userRepository)
+    await handler.handle(reminder)
+
+    expect(getSetting.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ userUuid, settingName: SettingName.NAMES.AccountEmailLocale }),
+    )
+    expect(emailSender.sendEmail).toHaveBeenLastCalledWith(
+      'person@example.com',
+      'Activez les sauvegardes par courriel pour votre compte',
+      expect.stringContaining('href="https://help.example.com/backups?platform=web&amp;topic=mail"'),
+      expect.any(Object),
+    )
+
+    findAllByUsernameOrEmail.mockResolvedValueOnce([{ uuid: userUuid }, { uuid: 'other' }])
+    await handler.handle(reminder)
+    await handler.handle({ ...reminder, payload: { ...reminder.payload, backupEncouragementHelpUrl: undefined } })
+    expect(getSetting.execute).toHaveBeenCalledTimes(1)
+    expect(findAllByUsernameOrEmail).toHaveBeenCalledTimes(2)
+    expect(emailSender.sendEmail).toHaveBeenLastCalledWith(
+      'person@example.com',
+      'English backup reminder',
+      '<p>English reminder.</p>',
+      expect.any(Object),
+    )
+  })
+
+  it('renders the backup reminder in every supported email locale', () => {
+    for (const locale of EMAIL_LOCALES) {
+      const { subject, body } = renderBackupEncouragementEmail(locale)
+      expect(subject).not.toBe('')
+      expect(body).toContain(`lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"`)
+    }
+  })
+
+  it('keeps the first accepted backup reminder if the preference changes before an event replay', async () => {
+    const reminder = event({
+      messageIdentifier: EmailMessageIdentifier.ENCOURAGE_EMAIL_BACKUPS,
+      backupBatchId: undefined,
+      attachments: undefined,
+      backupEncouragementHelpUrl: '',
+    })
+    reminder.meta.origin = DomainEventService.Scheduler
+    const findAllByUsernameOrEmail = jest.fn().mockResolvedValue([{ uuid: userUuid }])
+    const userRepository = { findAllByUsernameOrEmail } as unknown as UserRepositoryInterface
+    getSetting.execute
+      .mockResolvedValueOnce(Result.ok({ setting: {} as never, decryptedValue: 'fr' }))
+      .mockResolvedValueOnce(Result.ok({ setting: {} as never, decryptedValue: 'de' }))
+    const getDeliveryStatus = jest.fn().mockResolvedValue('pending')
+    emailSender = { ...emailSender, acceptanceMode: 'durable-queue', getDeliveryStatus }
+    emailSender.sendEmail.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    const handler = createHandler(true, undefined, userRepository)
+    await handler.handle(reminder)
+    await expect(handler.handle(reminder)).resolves.toBeUndefined()
+    const [first, second] = emailSender.sendEmail.mock.calls
+    expect(first[1]).toBe('Activez les sauvegardes par courriel pour votre compte')
+    expect(second[1]).toBe('E-Mail-Sicherungen für Ihr Konto aktivieren')
+    expect(second[3]?.deliveryId).toBe(first[3]?.deliveryId)
+    expect(getDeliveryStatus).toHaveBeenCalledWith(first[3]?.deliveryId)
   })
 
   it('receipts the exact bytes before recording the completed batch, then advances cadence and cleans up', async () => {

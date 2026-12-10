@@ -35,7 +35,9 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { createHeadlessEditor } from '@lexical/headless'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { sanitizePrintBody } from '@/Components/NoteView/Print/PrintNote'
 import { KanbanBlock } from '../../Plugins/Blocks/Kanban'
+import { $generatePlainTextFromRoot } from '../Utils/PlainTextExport'
 import { CalendarComponent, CalendarData } from './CalendarNode'
 import { KanbanComponent, KanbanData, KanbanNode } from './KanbanNode'
 import { TimelineComponent, TimelineData } from './TimelineNode'
@@ -233,12 +235,22 @@ describe('Calendar block renders icons, not characters', () => {
 
   it('updates locale labels without losing the selected day or the event draft', async () => {
     await mountCalendar()
-    await act(async () => dayButton(DAY).click())
+    const selected = dayButton(DAY)
+    await act(async () => selected.click())
+    const grid = selected.parentElement!
+    const initialDay = new Date(`${DAY_KEY}T00:00:00Z`).getUTCDay()
+    expect(grid.firstElementChild?.getAttribute('title')).toBe('Sunday')
+    expect(Array.from(grid.children).indexOf(selected) % 7).toBe(initialDay)
     const input = one('input[data-srn-calendar-event-date]') as HTMLInputElement
     input.value = 'Draft'
     input.focus()
 
     try {
+      await act(async () => changeLanguage('en-GB'))
+      expect(grid.firstElementChild?.getAttribute('title')).toBe('Monday')
+      expect(Array.from(grid.children).indexOf(selected) % 7).toBe((initialDay + 6) % 7)
+      expect(selected.getAttribute('aria-pressed')).toBe('true')
+
       await act(async () => changeLanguage('pt-PT'))
       expect(one('input[data-srn-calendar-event-date]')).toBe(input)
       expect(input.dataset.srnCalendarEventDate).toBe(DAY_KEY)
@@ -342,7 +354,42 @@ describe('Kanban block renders icons, not characters', () => {
     }
   })
 
-  it('uses the active language when inserting a board through the shared block command', async () => {
+  it('updates an automatic board title in place and preserves a draft during a language change', async () => {
+    initializeI18n()
+    await act(() => changeLanguage('en-US'))
+    await act(async () =>
+      root.render(createElement(KanbanComponent, { data: { ...KANBAN_DATA, title: null }, nodeKey: 'kanban-node' })),
+    )
+    const update = jest.spyOn(mockEditor, 'update')
+    const input = one('input[aria-label="Board title"]') as HTMLInputElement
+    try {
+      expect(input.value).toBe('Kanban Board')
+      await act(() => changeLanguage('pt-PT'))
+      expect(one('input[aria-label="Título do quadro"]')).toBe(input)
+      expect(input.value).toBe('Quadro Kanban')
+      const printed = sanitizePrintBody(container.cloneNode(true) as HTMLElement)
+      expect(printed.textContent).toContain('Quadro Kanban')
+      await act(async () => {
+        input.focus()
+        input.blur()
+      })
+      expect(update).not.toHaveBeenCalled()
+      await act(async () => {
+        input.focus()
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Custom title')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      await act(() => changeLanguage('en-US'))
+      expect(input.value).toBe('Custom title')
+      expect(document.activeElement).toBe(input)
+      expect(update).not.toHaveBeenCalled()
+    } finally {
+      update.mockRestore()
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('localizes a new board without saving a generated title through the shared block command', async () => {
     initializeI18n()
     await changeLanguage('pt-PT')
     const editor = createHeadlessEditor({
@@ -357,10 +404,11 @@ describe('Kanban block renders icons, not characters', () => {
       expect(editor.getEditorState().toJSON().root.children[0]).toMatchObject({
         type: 'kanban',
         data: {
-          title: 'Quadro Kanban',
+          title: null,
           columns: ['Por fazer', 'Em curso', 'Concluído'].map((title) => ({ title, cards: [] })),
         },
       })
+      expect(editor.getEditorState().read($generatePlainTextFromRoot)).toContain('# Quadro Kanban')
     } finally {
       await changeLanguage('en-US')
     }

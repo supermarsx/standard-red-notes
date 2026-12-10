@@ -1,5 +1,5 @@
 import { clearSensitiveDirectories } from '@standardnotes/electron-clear-data'
-import { BrowserWindow, Menu, Rectangle, screen, Shell } from 'electron'
+import { BrowserWindow, type IpcMainInvokeEvent, Menu, Rectangle, screen, Shell } from 'electron'
 import fs from 'fs'
 import { debounce } from 'lodash'
 import path from 'path'
@@ -7,6 +7,7 @@ import { pathToFileURL } from 'url'
 import { AppMessageType, MessageType, TestMenuItemSnapshot } from '../../../test/TestIpcMessage'
 import { AppState } from '../../AppState'
 import { MessageToWebApp } from '../Shared/IpcMessages'
+import { RemoteBridgeInvokeChannel } from '../Shared/RemoteBridgeChannels'
 import { desktopIconPath, watchDesktopIcon } from './DesktopIcon'
 import { FilesBackupManager } from './FileBackups/FileBackupsManager'
 import { Keychain } from './Keychain/Keychain'
@@ -30,6 +31,8 @@ import { HomeServerManager } from './HomeServer/HomeServerManager'
 import { FilesManager } from './File/FilesManager'
 import { DirectoryManager } from './Directory/DirectoryManager'
 import { configureFileSystemAccessPermissions } from '../../enableExperimentalWebFeatures'
+import { SUPPORTED_LOCALE_CODES } from '@web/Internationalization/Locales'
+import { setDesktopInterfaceLanguage } from './Strings'
 
 const WINDOW_DEFAULT_WIDTH = 1100
 const WINDOW_DEFAULT_HEIGHT = 800
@@ -40,6 +43,7 @@ export interface WindowState {
   window: Electron.BrowserWindow
   menuManager: MenuManagerInterface
   trayManager: TrayManager
+  applyInterfaceLanguage(): void
 }
 
 function hideWindowsTaskbarPreviewThumbnail(window: BrowserWindow) {
@@ -114,6 +118,20 @@ export async function createWindowState({
   const window = await createWindow(appState.store)
 
   const services = await createWindowServices(window, appState, appLocale, onNewWindow)
+  let interfaceLanguage: string | undefined
+  const windowState: WindowState = {
+    window,
+    ...services,
+    applyInterfaceLanguage() {
+      const changed = interfaceLanguage && setDesktopInterfaceLanguage(interfaceLanguage)
+      services.menuManager.reload()
+      if (changed) {
+        for (const state of appState.windows) {
+          state.trayManager.reload()
+        }
+      }
+    },
+  }
 
   /**
    * The RemoteBridge exposes an allowlisted set of main-process operations to
@@ -146,8 +164,29 @@ export async function createWindowState({
     services.homeServerManager,
     services.directoryManager,
     services.spellcheckerManager,
+    (locale) => {
+      if (locale !== interfaceLanguage) {
+        interfaceLanguage = locale
+        if (appState.windowState === windowState) {
+          windowState.applyInterfaceLanguage()
+        }
+      }
+    },
   )
   RemoteBridge.setActiveBridge(remoteBridge)
+
+  const isAppFrame = ({ senderFrame }: IpcMainInvokeEvent) =>
+    senderFrame === window.webContents.mainFrame && fileUrlsAreEqual(senderFrame.url, appState.startUrl)
+  window.webContents.ipc.handle(RemoteBridgeInvokeChannel.SetInterfaceLanguage, (event, locale: unknown) => {
+    if (isAppFrame(event) && typeof locale === 'string' && SUPPORTED_LOCALE_CODES.includes(locale)) {
+      return remoteBridge.setInterfaceLanguage(locale)
+    }
+  })
+  window.webContents.ipc.handle(RemoteBridgeInvokeChannel.DisplayAppMenu, (event) => {
+    if (isAppFrame(event) && appState.windowState === windowState) {
+      remoteBridge.displayAppMenu()
+    }
+  })
 
   /**
    * Only http(s) and mailto links may be handed to the OS via
@@ -164,19 +203,16 @@ export async function createWindowState({
     }
   }
 
-  const windowState: WindowState = {
-    window,
-    ...services,
-  }
-
   appState.windows.add(windowState)
   appState.windowState = windowState
+  windowState.applyInterfaceLanguage()
 
   window.on('closed', () => {
     appState.windows.delete(windowState)
     if (appState.windowState === windowState) {
       /** Hand "active window" off to any remaining window. */
       appState.windowState = appState.windows.values().next().value
+      appState.windowState?.applyInterfaceLanguage()
     }
     teardown()
   })
@@ -189,6 +225,7 @@ export async function createWindowState({
   window.on('focus', () => {
     /** Track the most-recently-focused window as the "active" one. */
     appState.windowState = windowState
+    windowState.applyInterfaceLanguage()
     window.webContents.send(MessageToWebApp.WindowFocused, null)
     /**
      * Cross-window live sync (sync-mediated, not shared memory): notify every
@@ -359,6 +396,15 @@ async function createWindow(store: Store): Promise<Electron.BrowserWindow> {
       })
       handleTestMessage(MessageType.GetRendererStorageValue, (key) =>
         window.webContents.executeJavaScript(`localStorage.getItem(${JSON.stringify(key)})`),
+      )
+      handleTestMessage(MessageType.SetDocumentLanguage, (locale: string) =>
+        window.webContents.executeJavaScript(
+          `(() => {
+            const previous = document.documentElement.lang;
+            document.documentElement.lang = ${JSON.stringify(locale)};
+            return previous;
+          })()`,
+        ),
       )
       handleTestMessage(MessageType.ClearRendererStorage, () =>
         window.webContents.executeJavaScript('window.device.removeAllRawStorageValues()'),

@@ -13,18 +13,16 @@
  *   (e) list is fetched on mount.
  *
  * The repo has no @testing-library, so we drive React directly with
- * react-dom/client's createRoot + act (mirroring TrustedDevices.spec). Only
- * @standardnotes/toast is mocked; the real snjs (isErrorResponse, classNames) is
- * used so the response gating matches production.
+ * react-dom/client's createRoot + act (mirroring TrustedDevices.spec).
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
 }))
 
 import Invite from './Invite'
@@ -79,7 +77,6 @@ type MockApplication = {
     createMyInviteLink: jest.Mock
     revokeMyInviteLink: jest.Mock
   }
-  alerts: { confirm: jest.Mock }
 }
 
 const makeApplication = (overrides: Partial<MockApplication['legacyApi']> = {}): MockApplication => ({
@@ -89,7 +86,6 @@ const makeApplication = (overrides: Partial<MockApplication['legacyApi']> = {}):
     revokeMyInviteLink: jest.fn().mockResolvedValue({ status: 200, data: { success: true } }),
     ...overrides,
   },
-  alerts: { confirm: jest.fn().mockResolvedValue(true) },
 })
 
 let container: HTMLElement
@@ -111,6 +107,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
 })
 
 const renderWith = async (application: MockApplication) => {
@@ -189,7 +186,10 @@ describe('Invite pane renders + wires the self-serve flow', () => {
 
     await clickButton('Revoke')
 
-    expect(application.alerts.confirm).toHaveBeenCalledTimes(1)
+    expect(application.legacyApi.revokeMyInviteLink).not.toHaveBeenCalled()
+    const confirmButton = document.querySelector<HTMLButtonElement>('.sk-modal #button-1')
+    expect(confirmButton?.textContent?.trim()).toBe('Revoke')
+    await act(async () => confirmButton!.click())
     expect(application.legacyApi.revokeMyInviteLink).toHaveBeenCalledWith('link-1')
   })
 
@@ -219,8 +219,9 @@ describe('Invite pane renders + wires the self-serve flow', () => {
 
     await act(async () => updateValue(maxUses, '0'))
     await clickButton('Criar ligação de convite')
-    expect(addToast).toHaveBeenLastCalledWith({
-      type: 'error',
+    const [validationToast] = toastStore.get()
+    expect(validationToast).toMatchObject({
+      type: ToastType.Error,
       message: `Introduza um número inteiro entre 1 e ${(100_000).toLocaleString('pt-PT')} para o máximo de utilizações.`,
     })
     expect(application.legacyApi.createMyInviteLink).not.toHaveBeenCalled()
@@ -237,6 +238,13 @@ describe('Invite pane renders + wires the self-serve flow', () => {
 
     await act(async () => changeLanguage('en-GB'))
     expect(container.querySelector('code')?.textContent).toBe(url)
+    expect(toastStore.get()).toEqual([
+      expect.objectContaining({
+        id: validationToast.id,
+        message: `Enter a whole number from 1 to ${(100_000).toLocaleString('en-GB')} for max uses.`,
+      }),
+      expect.objectContaining({ message: 'Invite link created. Copy the URL now — it is shown only once.' }),
+    ])
     expect(application.legacyApi.listMyInviteLinks).toHaveBeenCalledTimes(2)
   })
 })

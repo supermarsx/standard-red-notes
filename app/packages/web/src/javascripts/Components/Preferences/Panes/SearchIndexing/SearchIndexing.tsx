@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { IconType, PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesPane from '@/Components/Preferences/PreferencesComponents/PreferencesPane'
@@ -112,16 +113,18 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
   const handleStart = useCallback(() => runner.start(), [runner])
   const handleStop = useCallback(() => runner.stop(), [runner])
   const handleRebuild = useCallback(() => void runner.rebuildNow(), [runner])
-  const handlePurge = useCallback(() => {
-    if (window.confirm(t('indexingPurgeConfirm'))) {
+  const handlePurge = useCallback(async () => {
+    if (await confirmDialog({ text: () => i18n.t('settings:indexingPurgeConfirm'), confirmButtonStyle: 'danger' })) {
       runner.purgeIndex()
     }
-  }, [runner, t])
-  const handleKillWorker = useCallback(() => {
-    if (window.confirm(t('indexingStopWorkerConfirm'))) {
+  }, [runner, i18n])
+  const handleKillWorker = useCallback(async () => {
+    if (
+      await confirmDialog({ text: () => i18n.t('settings:indexingStopWorkerConfirm'), confirmButtonStyle: 'danger' })
+    ) {
       runner.killWorker()
     }
-  }, [runner, t])
+  }, [runner, i18n])
   const handleRestartWorker = useCallback(() => runner.restartWorker(), [runner])
 
   const handleSchedulerModeChange = useCallback(

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { FileItem, SNTag } from '@standardnotes/snjs'
 import { formatSizeToReadableString } from '@standardnotes/filepicker'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
 import { WebApplication } from '@/Application/WebApplication'
@@ -12,6 +12,8 @@ import Icon from '../Icon/Icon'
 import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import { suggestTagsForFile } from '@/Assistant/tagSuggestions'
 import { extractFileTextForTags } from '@/Components/FilePreview/fileTextExtraction'
+import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 type Props = {
   application: WebApplication
@@ -43,7 +45,7 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
   const [reading, setReading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [applying, setApplying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ providerError?: AssistantCompletionError } | null>(null)
   const [ranOnce, setRanOnce] = useState(false)
   // null until a run has determined what was extractable for this file.
   const [onlyMetadata, setOnlyMetadata] = useState<boolean | null>(null)
@@ -100,7 +102,7 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
       })
       setSuggestions(mapped)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError({ providerError: err instanceof AssistantCompletionError ? err : undefined })
     } finally {
       setReading(false)
       setGenerating(false)
@@ -150,19 +152,12 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
         await application.linkingController.addTagToItem(tag, file, false)
       }
       await application.sync.sync()
-      addToast({
-        type: ToastType.Success,
+      addLocalizedToast({ type: ToastType.Success }, () => ({
         message: i18n.t('files:fileTopicsAdded', { count: chosen.length }),
-      })
+      }))
       close()
-    } catch (err) {
-      addToast({
-        type: ToastType.Error,
-        message:
-          err instanceof Error
-            ? i18n.t('files:fileTopicsApplyErrorDetail', { detail: err.message })
-            : i18n.t('files:fileTopicsApplyError'),
-      })
+    } catch {
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('files:fileTopicsApplyError') }))
     } finally {
       applyingRef.current = false
       setApplying(false)
@@ -171,6 +166,7 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
 
   const busy = reading || generating
   const noSuggestions = ranOnce && !busy && !error && suggestions.length === 0
+  const errorDetail = error?.providerError?.describe()
 
   return (
     <Modal
@@ -229,7 +225,11 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
             {aiAvailability.reason ?? t('settings:assistantSelectionUnavailable')}
           </p>
         )}
-        {error && <p className="text-danger text-sm">{t('fileTopicsSuggestError', { detail: error })}</p>}
+        {error && (
+          <p className="text-danger text-sm" role="alert">
+            {errorDetail ? t('fileTopicsSuggestError', { detail: errorDetail }) : t('fileTopicsSuggestFailed')}
+          </p>
+        )}
         {noSuggestions && <p className="text-passive-0 text-sm">{t('fileTopicsEmpty')}</p>}
 
         {suggestions.length > 0 && (

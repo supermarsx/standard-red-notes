@@ -126,6 +126,97 @@ it('translates names in the open text and highlight palettes', async () => {
   }
 })
 
+it('translates the action to remove a text outline while its menu is open', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  await mount()
+  const outline = container.querySelector<HTMLButtonElement>('button[aria-label="Outline (text stroke)"]')!
+  const hasAction = (label: string) =>
+    Array.from(container.querySelectorAll('button')).some((button) => button.textContent?.trim() === label)
+  try {
+    act(() => outline.click())
+    expect(hasAction('Remove')).toBe(true)
+    await act(() => changeLanguage('pt-PT'))
+    expect(hasAction('Remover')).toBe(true)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('updates the clipboard options and toolbar button labels while the paste menu is open', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  await mount()
+  const pasteOptions = container.querySelector<HTMLButtonElement>('button[aria-label="More paste options"]')!
+  try {
+    act(() => pasteOptions.click())
+    const menu = container.querySelector('[aria-label="Paste options"]')
+    expect(menu?.textContent).toContain('Paste as image')
+    await act(() => changeLanguage('ko'))
+    expect(pasteOptions.getAttribute('aria-label')).toBe('붙여넣기 옵션 더 보기')
+    expect(container.querySelector('[aria-label="붙여넣기 옵션"]')).toBe(menu)
+    expect(menu?.textContent).toContain('이미지로 붙여넣기')
+    expect(menu?.textContent).toContain('숨겨진 문자를 제거하고 붙여넣기')
+    expect(container.querySelector('button[aria-label="잘라내기 옵션 더 보기"]')).not.toBeNull()
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('localizes paragraph indentation and shading colors while the layout menu is open', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  await mount()
+  const layout = Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-labelledby]')).find((button) =>
+    document.getElementById(button.getAttribute('aria-labelledby')!)?.textContent?.startsWith('Paragraph layout'),
+  )
+  try {
+    expect(layout).toBeDefined()
+    act(() => layout!.click())
+    const yellow = container.querySelector('button[aria-label="Text shading Yellow"]')
+    expect(yellow).not.toBeNull()
+    await act(() => changeLanguage('zh-CN'))
+    expect(container.querySelector('button[aria-label="文本底纹：黄色"]')).toBe(yellow)
+    expect(container.textContent).toContain('增大左侧缩进')
+    expect(container.textContent).toContain('减小右侧缩进')
+    expect(container.textContent).toContain('取消首行缩进')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('translates the open sort dialog title without resetting its selected separator', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  await mount()
+  const sortButton = Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-labelledby]')).find(
+    (button) => document.getElementById(button.getAttribute('aria-labelledby')!)?.textContent === 'Sort & dedupe lines',
+  )
+  try {
+    expect(sortButton).toBeDefined()
+    act(() => sortButton!.click())
+    const sortAction = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) =>
+      item.textContent?.startsWith('Multi-key sort'),
+    )
+    expect(sortAction).toBeDefined()
+    await act(async () => sortAction!.click())
+    const dialog = document.querySelector('[role="dialog"][aria-labelledby]')!
+    const title = document.getElementById(dialog.getAttribute('aria-labelledby')!)
+    const separator = dialog.querySelector('select')!
+    expect(title?.textContent).toBe('Sort lines')
+    act(() => {
+      separator.value = 'tab'
+      separator.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await act(() => changeLanguage('ko'))
+    expect(title?.textContent).toBe('줄 정렬')
+    expect(dialog.querySelector('select')).toBe(separator)
+    expect(separator.value).toBe('tab')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 describe('the Paragraph group renders Change case', () => {
   it('renders the Paragraph group at all', async () => {
     await mount()

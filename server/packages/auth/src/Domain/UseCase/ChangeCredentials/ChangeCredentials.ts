@@ -12,6 +12,8 @@ import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInter
 import { DeleteOtherSessionsForUser } from '../DeleteOtherSessionsForUser'
 import { Session } from '../../Session/Session'
 import { getBody, getSubject } from '../../Email/UserEmailChanged'
+import { getEmailLocale } from '../../Email/GetEmailLocale'
+import { GetSetting } from '../GetSetting/GetSetting'
 import { Logger } from 'winston'
 import { AuthResponseCreationResult } from '../../Auth/AuthResponseCreationResult'
 import { ApiVersion } from '../../Api/ApiVersion'
@@ -26,6 +28,7 @@ export class ChangeCredentials implements UseCaseInterface<AuthResponseCreationR
     private timer: TimerInterface,
     private deleteOtherSessionsForUserUseCase: DeleteOtherSessionsForUser,
     private logger: Logger,
+    private getSetting: GetSetting,
   ) {}
 
   async execute(dto: ChangeCredentialsDTO): Promise<Result<AuthResponseCreationResult>> {
@@ -117,7 +120,7 @@ export class ChangeCredentials implements UseCaseInterface<AuthResponseCreationR
     if (userEmailChangedEvent !== undefined) {
       await this.domainEventPublisher.publish(userEmailChangedEvent)
 
-      await this.sendEmailChangedNotification(existingEmailAddress, updatedUser.email)
+      await this.sendEmailChangedNotification(updatedUser.uuid, existingEmailAddress, updatedUser.email)
     }
 
     const authResponseFactory = this.authResponseFactoryResolver.resolveAuthResponseFactoryVersion(apiVersion)
@@ -156,15 +159,16 @@ export class ChangeCredentials implements UseCaseInterface<AuthResponseCreationR
     }
   }
 
-  private async sendEmailChangedNotification(oldEmail: string, newEmail: string): Promise<void> {
+  private async sendEmailChangedNotification(userUuid: string, oldEmail: string, newEmail: string): Promise<void> {
     try {
+      const locale = await getEmailLocale(this.getSetting, userUuid)
       await this.domainEventPublisher.publish(
         this.domainEventFactory.createEmailRequestedEvent({
           userEmail: oldEmail,
           level: EmailLevel.LEVELS.System,
-          body: getBody(newEmail),
+          body: getBody(newEmail, locale),
           messageIdentifier: 'EMAIL_CHANGED',
-          subject: getSubject(),
+          subject: getSubject(locale),
         }),
       )
     } catch (error) {

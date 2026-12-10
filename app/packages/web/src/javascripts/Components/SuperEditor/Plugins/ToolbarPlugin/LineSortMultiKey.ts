@@ -39,13 +39,6 @@ export function splitFields(line: string, separator: MultiKeySortOptions['separa
 }
 
 /**
- * Locale-aware, case-insensitive text comparison — mirrors the single-key
- * sorter's "case-insensitive" intent while using Intl collation so accented and
- * non-Latin scripts order sensibly.
- */
-const compareText = (a: string, b: string): number => a.localeCompare(b, undefined, { sensitivity: 'accent' })
-
-/**
  * Parse the leading numeric portion of a field (e.g. "12abc" → 12, "$3.50" → 3.5
  * only if it starts with a digit/sign). Blank or non-numeric fields yield NaN so
  * they can be ordered last regardless of direction.
@@ -64,7 +57,13 @@ const parseLeadingNumber = (value: string): number => {
  * last; this is applied before the direction flip so blanks stay last in both
  * ascending and descending order, matching Word's behaviour.
  */
-const compareForKey = (a: string, b: string, type: SortKeyType, direction: 'asc' | 'desc'): number => {
+const compareForKey = (
+  a: string,
+  b: string,
+  type: SortKeyType,
+  direction: 'asc' | 'desc',
+  collator: Intl.Collator,
+): number => {
   if (type === 'number') {
     const na = parseLeadingNumber(a)
     const nb = parseLeadingNumber(b)
@@ -82,7 +81,7 @@ const compareForKey = (a: string, b: string, type: SortKeyType, direction: 'asc'
     const diff = na - nb
     return direction === 'desc' ? -diff : diff
   }
-  const diff = compareText(a, b)
+  const diff = collator.compare(a, b)
   return direction === 'desc' ? -diff : diff
 }
 
@@ -96,7 +95,7 @@ const fieldAt = (fields: string[], index: number): string => fields[index] ?? ''
  * comparison wins. Stable, non-mutating; arrays shorter than 2 (or with no
  * active keys) return an unchanged copy.
  */
-export function multiKeySort(lines: string[], options: MultiKeySortOptions): string[] {
+export function multiKeySort(lines: string[], options: MultiKeySortOptions, locale?: string): string[] {
   const copy = [...lines]
   if (copy.length < 2) {
     return copy
@@ -115,6 +114,7 @@ export function multiKeySort(lines: string[], options: MultiKeySortOptions): str
     index,
     fields: splitFields(line, options.separator),
   }))
+  const collator = new Intl.Collator(locale, { sensitivity: 'accent' })
 
   decorated.sort((left, right) => {
     for (const key of activeKeys) {
@@ -123,6 +123,7 @@ export function multiKeySort(lines: string[], options: MultiKeySortOptions): str
         fieldAt(right.fields, key.field),
         key.type,
         key.direction,
+        collator,
       )
       if (result !== 0) {
         return result

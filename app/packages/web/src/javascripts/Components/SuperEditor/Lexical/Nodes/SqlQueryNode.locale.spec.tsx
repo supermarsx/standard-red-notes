@@ -33,7 +33,7 @@ it('relocalizes SQL controls, results, and diagnostics in place', async () => {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  const query = 'SELECT name FROM people'
+  const query = 'SELECT name, payload, comment FROM people'
 
   try {
     await act(async () => {
@@ -59,16 +59,34 @@ it('relocalizes SQL controls, results, and diagnostics in place', async () => {
     const block = container.querySelector('[data-sql-query-block]')!
     const run = block.querySelector('button')!
     expect(run.textContent).toBe('Run query')
-    executeSql.mockReturnValueOnce([{ columns: ['name'], values: [['Ada'], ['Grace']] }])
+    executeSql.mockReturnValueOnce([
+      {
+        columns: ['name', 'payload', 'comment'],
+        values: [
+          ['Ada', new Uint8Array([7]), null],
+          ['Grace', new Uint8Array(1234), '[blob 1 byte]'],
+        ],
+      },
+    ])
     await act(async () => run.click())
     expect(block.textContent).toContain('Rows returned: 2')
     const table = block.querySelector('table')
-    expect(table?.textContent).toContain('Ada')
+    const cells = () => [...block.querySelectorAll('td')].map((cell) => cell.textContent)
+    expect(cells()).toEqual(['Ada', '[blob 1 byte]', 'NULL', 'Grace', '[blob 1,234 bytes]', '[blob 1 byte]'])
 
     await act(() => changeLanguage('pt-PT'))
     expect(run.textContent).toBe('Executar consulta')
     expect(block.textContent).toContain('Linhas devolvidas: 2')
     expect(block.querySelector('table')).toBe(table)
+    const byteFormat = new Intl.NumberFormat('pt-PT', { style: 'unit', unit: 'byte', unitDisplay: 'long' })
+    expect(cells()).toEqual([
+      'Ada',
+      `[dados binários: ${byteFormat.format(1)}]`,
+      'NULL',
+      'Grace',
+      `[dados binários: ${byteFormat.format(1234)}]`,
+      '[blob 1 byte]',
+    ])
     expect(block.querySelectorAll('textarea')[1].value).toBe(query)
     expect(executeSql).toHaveBeenCalledTimes(1)
 

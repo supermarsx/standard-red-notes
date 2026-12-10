@@ -16,17 +16,13 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
 }))
 
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
-}))
-
-jest.mock('@standardnotes/ui-services', () => ({
-  confirmDialog: jest.fn().mockResolvedValue(true),
 }))
 
 // Drive the log-level Dropdown as a native <select> so its onChange is testable
@@ -62,12 +58,9 @@ jest.mock('@/Components/Dropdown/Dropdown', () => {
 })
 
 import AdminServerTab from './AdminServerTab'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { addToast } from '@standardnotes/toast'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { toastStore, ToastType } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-const mockedConfirmDialog = confirmDialog as jest.MockedFunction<typeof confirmDialog>
 
 const SETTINGS = {
   updateCheck: { url: null },
@@ -174,6 +167,7 @@ let root: Root
 
 beforeAll(async () => {
   initializeI18n()
+  localizeAlertActions()
   await changeLanguage('en-US')
 })
 
@@ -186,18 +180,19 @@ const flushPromises = async (times = 4) => {
 }
 
 beforeEach(() => {
-  mockedConfirmDialog.mockClear()
-  mockedConfirmDialog.mockResolvedValue(true)
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
 })
 
-afterEach(() => {
+afterEach(async () => {
   act(() => {
+    document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
     root.unmount()
   })
   container.remove()
+  toastStore.set([])
+  await changeLanguage('en-US')
 })
 
 const renderTab = async (application: ReturnType<typeof makeApplication>) => {
@@ -217,6 +212,15 @@ const renderTab = async (application: ReturnType<typeof makeApplication>) => {
 const buttonWithExactText = (text: string): HTMLButtonElement | undefined =>
   Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').trim() === text) as
     HTMLButtonElement | undefined
+
+const activeConfirmation = () => {
+  const dialog = document.querySelector('.sk-modal')!
+  return {
+    dialog,
+    cancel: dialog.querySelector<HTMLButtonElement>('#button-0')!,
+    approve: dialog.querySelector<HTMLButtonElement>('#button-1')!,
+  }
+}
 
 const tabWithText = (text: string): HTMLButtonElement | undefined =>
   Array.from(container.querySelectorAll('button[role="tab"]')).find((b) => (b.textContent ?? '').includes(text)) as
@@ -312,15 +316,33 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
 
       await setInputValue(maxPages, '1.5')
       await clickButtonNearInput(maxPages, 'Guardar')
-      expect(addToast).toHaveBeenLastCalledWith({
-        type: 'error',
+      expect(toastStore.get().at(-1)).toMatchObject({
+        type: ToastType.Error,
         message: 'O máximo de páginas tem de ser um número inteiro.',
       })
       expect(application.legacyApi.adminSetServerSettings).not.toHaveBeenCalled()
 
+      let finishSave!: (value: { data: { settings: typeof SETTINGS; sources: object } }) => void
+      application.legacyApi.adminSetServerSettings.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishSave = resolve
+        }),
+      )
       await setInputValue(maxPages, '12')
       await clickButtonNearInput(maxPages, 'Guardar')
       expect(application.legacyApi.adminSetServerSettings).toHaveBeenCalledWith({ ocr: { maxPages: 12 } })
+      await act(() => changeLanguage('fr'))
+      await act(async () => finishSave({ data: { settings: SETTINGS, sources: {} } }))
+      const notice = toastStore.get().at(-1)
+      expect(notice).toMatchObject({
+        type: ToastType.Success,
+        message: 'Enregistré : Nombre maximal de pages par demande.',
+      })
+      await act(() => changeLanguage('pt-PT'))
+      expect(toastStore.get().at(-1)).toMatchObject({
+        id: notice?.id,
+        message: expect.stringContaining('Máximo de páginas por pedido'),
+      })
     } finally {
       await act(() => changeLanguage('en-US'))
     }
@@ -342,13 +364,53 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
     }
   })
 
+  it('copies the health report in the active language and withholds private server values', async () => {
+    const application = makeApplication()
+    const privateAddress = 'https://private.internal.example:8443/health'
+    application.legacyApi.adminGetServerStatus.mockResolvedValue({
+      data: {
+        services: [{ name: 'auth', status: 'ok', reachable: true, detail: privateAddress, responseTimeMs: 42 }],
+        health: { auth: { reachable: true, status: privateAddress } },
+      },
+    })
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const writeText = jest.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    try {
+      await renderTab(application)
+      await clickSubtab('Health & services')
+      expect(buttonWithExactText('Copy report')).toBeDefined()
+      await act(() => changeLanguage('fr'))
+      await act(async () => buttonWithExactText('Copie du rapport')!.click())
+
+      expect(writeText).toHaveBeenCalledTimes(1)
+      const report = writeText.mock.calls[0][0]
+      const duration = new Intl.NumberFormat('fr', {
+        style: 'unit',
+        unit: 'millisecond',
+        unitDisplay: 'short',
+      }).format(42)
+      expect(report).toContain('# Standard Red Notes — état et services')
+      expect(report).toContain('## Signalé par le serveur')
+      expect(report).toContain('Détails sur l’état de l’authentification: configuré (valeur masquée)')
+      expect(report).toContain(`auth — état ok, joignable oui, latence ${duration}`)
+      expect(report).not.toContain(privateAddress)
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+
   it('updates service status, lifecycle controls and confirmation while keeping the health tab open', async () => {
     const application = makeApplication()
     application.legacyApi.adminGetServerStatus.mockResolvedValue({
       data: {
         services: [
           { name: 'auth', status: 'down', detail: 'Health check returned 503' },
-          { name: 'websocket-gateway', status: 'ok' },
+          { name: 'websocket-gateway', status: 'ok', responseTimeMs: 1500 },
         ],
         health: {},
       },
@@ -363,28 +425,40 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
     await renderTab(application)
     await clickSubtab('Health & services')
     expect(container.textContent).toContain('Infrastructure containers')
+    expect(container.textContent).toContain('1.5 s')
     expect(buttonWithExactText('Start')).toBeDefined()
 
     try {
+      await act(() => buttonWithExactText('Start')!.click())
+      const start = activeConfirmation()
       await act(() => changeLanguage('pt-PT'))
       expect(container.textContent).toContain('Contentores de infraestrutura')
       expect(container.textContent).toContain('Base de dados (MariaDB)')
       expect(container.textContent).toContain('Todos os serviços')
       expect(container.textContent).toContain('Indisponível')
+      expect(container.textContent).toContain('1,5 s')
       expect(container.textContent).toContain('Health check returned 503')
       expect(buttonWithExactText('Start')).toBeUndefined()
-      const start = buttonWithExactText('Iniciar')
-      expect(start).toBeDefined()
-
-      mockedConfirmDialog.mockResolvedValueOnce(false)
-      await act(async () => start?.click())
-      expect(mockedConfirmDialog).toHaveBeenLastCalledWith({
-        title: 'Iniciar auth?',
-        text: 'Iniciar o serviço «auth» para que volte a responder a pedidos?',
-        confirmButtonText: 'Iniciar',
-        confirmButtonStyle: 'danger',
-      })
+      expect(buttonWithExactText('Iniciar')).toBeDefined()
+      expect(document.querySelector('.sk-modal')).toBe(start.dialog)
+      expect(start.dialog.textContent).toContain('Iniciar auth?')
+      expect(start.dialog.textContent).toContain('Iniciar o serviço «auth» para que volte a responder a pedidos?')
+      expect(start.approve.textContent?.trim()).toBe('Iniciar')
+      expect(start.approve.classList.contains('bg-danger')).toBe(true)
+      await act(() => start.cancel.click())
       expect(application.legacyApi.adminControlService).not.toHaveBeenCalled()
+
+      await act(() => buttonWithExactText('Reiniciar')!.click())
+      const restart = activeConfirmation()
+      expect(restart.dialog.textContent).toContain('Reiniciar o contentor «Base de dados (MariaDB)»')
+      await act(() => changeLanguage('en-US'))
+      expect(document.querySelector('.sk-modal')).toBe(restart.dialog)
+      expect(restart.dialog.textContent).toContain('Database (MariaDB)')
+      expect(restart.approve.textContent?.trim()).toBe('Restart')
+      expect(application.legacyApi.adminRestartContainer).not.toHaveBeenCalled()
+      await act(async () => restart.approve.click())
+      expect(application.legacyApi.adminRestartContainer).toHaveBeenCalledTimes(1)
+      expect(application.legacyApi.adminRestartContainer).toHaveBeenCalledWith('db')
       expect(application.legacyApi.adminListServices).toHaveBeenCalledTimes(1)
     } finally {
       await act(() => changeLanguage('en-US'))
@@ -611,14 +685,21 @@ describe('AdminServerTab — invite links create/list/revoke round-trip legacyAp
     expect(container.textContent).toContain('/?invite=')
   })
 
-  it('revokes an invite link by uuid', async () => {
-    const application = makeApplication({ inviteLinks: [SAMPLE_INVITE_LINK] })
+  it('updates the open revoke prompt and revokes the same invite link by uuid', async () => {
+    const label = 'Design <team> & guests'
+    const application = makeApplication({ inviteLinks: [{ ...SAMPLE_INVITE_LINK, label }] })
     await renderTab(application)
     await clickSubtab('Registration & signups')
 
-    await clickButtonInRow('Design team', 'Revoke')
-
-    expect(mockedConfirmDialog).toHaveBeenCalled()
+    await clickButtonInRow(label, 'Revoke')
+    const { dialog, approve } = activeConfirmation()
+    expect(dialog.textContent).toContain(label)
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain(label)
+    expect(approve.textContent?.trim()).toBe('Revogar ligação')
+    expect(application.legacyApi.adminRevokeInviteLink).not.toHaveBeenCalled()
+    await act(async () => approve.click())
     expect(application.legacyApi.adminRevokeInviteLink).toHaveBeenCalledWith('link-uuid-1')
   })
 })
@@ -633,7 +714,13 @@ describe('AdminServerTab — approval queue round-trips legacyApi', () => {
     expect(application.legacyApi.approveUser).toHaveBeenCalledWith('user-uuid-1')
 
     await clickButtonInRow('pending@example.com', 'Reject')
-    expect(mockedConfirmDialog).toHaveBeenCalled()
+    const { dialog, approve } = activeConfirmation()
+    await act(() => changeLanguage('pt-PT'))
+    expect(document.querySelector('.sk-modal')).toBe(dialog)
+    expect(dialog.textContent).toContain('pending@example.com')
+    expect(approve.textContent?.trim()).toBe('Rejeitar registo')
+    expect(application.legacyApi.rejectUser).not.toHaveBeenCalled()
+    await act(async () => approve.click())
     expect(application.legacyApi.rejectUser).toHaveBeenCalledWith('user-uuid-1')
   })
 })

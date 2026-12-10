@@ -242,7 +242,7 @@ export default {
   'text written under a heading is shown as that section’s description.':
     'text written under a heading is shown as that section’s description.',
   'only the device saving changes for this room can change the title':
-    'only the device saving changes for this room can change the title',
+    'Only the device saving changes for this room can change the title',
   'this note is no longer available': 'this note is no longer available',
   'turn heading sublevels on first — a description belongs to a heading section.':
     'turn heading sublevels on first — a description belongs to a heading section.',

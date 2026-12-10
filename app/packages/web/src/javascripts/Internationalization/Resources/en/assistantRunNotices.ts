@@ -1,5 +1,28 @@
 /** Assistant run outcomes and refusal reasons shown to the user (tool results sent to the model stay in English). */
 const assistantRunNotices = {
+  assistantResearchInvalidResponse: 'Research returned an invalid response.',
+  assistantResearchServiceUnreachable: 'The research service could not be reached.',
+  assistantWebNotConfigured: 'Web tools are not configured on this server.',
+  assistantWebUnauthorized: 'Not authorized to use web tools (sign in may be required).',
+  assistantWebHttpFailure: 'Web request failed (HTTP {{status}}).',
+  assistantWebQueryRequired: 'A non-empty "query" string is required.',
+  assistantWebQueryTooLong: 'The search query must be {{limit, number}} characters or fewer.',
+  assistantWebSearchSiteUnsupported: 'Unsupported search site. Use one of: {{sites}}.',
+  assistantWebSearchKindUnsupported: 'Unsupported search kind.',
+  assistantWebFilteredQueryTooLong:
+    'The query plus search filters exceeds {{limit, number}} characters. Shorten the query.',
+  assistantWebSearchUnavailable: 'Web search is unavailable: {{detail}}',
+  assistantWebSearchInvalidResponse: 'Web search returned an invalid response. Please try again later.',
+  assistantWebSearchNoUsableUrls:
+    'Web search returned no usable result URLs. Please refine the query or try again later.',
+  assistantWebSearchFailed: 'Web search failed: {{detail}}',
+  assistantWebFindLength: 'The find text must contain between 1 and 200 characters.',
+  assistantWebUrlRequired: 'A non-empty "url" string is required.',
+  assistantWebAbsoluteUrlRequired: 'The "url" must be an absolute http(s) URL.',
+  assistantWebUrlWithoutCredentials: 'The "url" must be an absolute http(s) URL without credentials.',
+  assistantWebFetchUnavailable: 'Web fetch is unavailable: {{detail}}',
+  assistantWebPageHttpError: 'Web page returned HTTP {{status}}.',
+  assistantWebFetchFailed: 'Web fetch failed: {{detail}}',
   assistantSourcesSummary: 'Sources · {{number}}',
   assistantContextScopeTitle: 'Context: {{scope}}',
   assistantRunRawToolMarkup:
@@ -19,6 +42,7 @@ const assistantRunNotices = {
   assistantQuestionDismissed: 'You dismissed the question.',
   assistantDenyInternetDisabled: 'Internet access is disabled in Assistant settings.',
   assistantDenyActionUnavailable: 'The action {{action}} is not allowed in this mode or context.',
+  assistantDenyModeTool: 'This tool is unavailable in the current mode.',
   assistantDenyWebDeniedForChat: 'This web action is denied for this chat.',
   assistantDenyWebNotAllowed: 'This web action was not allowed.',
   assistantDenyInternetUnavailable: 'Internet access became unavailable.',

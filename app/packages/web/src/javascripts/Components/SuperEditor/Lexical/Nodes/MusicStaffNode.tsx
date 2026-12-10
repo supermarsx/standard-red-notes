@@ -12,6 +12,7 @@ import {
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 
 /**
  * Music-staff block. The user writes **ABC notation** and we render it to a
@@ -35,16 +36,14 @@ export type MusicStaffData = {
   source: string
 }
 
-const DEFAULT_SOURCE = `X:1
-T:Scale
+function defaultMusicStaffSource(): string {
+  const title = i18n.isInitialized ? i18n.t('editor:musicStaffStarterScale', { defaultValue: 'Scale' }) : 'Scale'
+  return `X:1
+T:${title.replace(/[\r\n]+/g, ' ')}
 M:4/4
 L:1/4
 K:C
 C D E F | G A B c |`
-
-const DEFAULT_MUSIC_STAFF: MusicStaffData = {
-  version: MUSIC_STAFF_VERSION,
-  source: DEFAULT_SOURCE,
 }
 
 /**
@@ -52,12 +51,9 @@ const DEFAULT_MUSIC_STAFF: MusicStaffData = {
  * malformed data yields an editable block rather than throwing. Never throws.
  */
 export function normalize(data: Partial<MusicStaffData> | undefined | null): MusicStaffData {
-  if (data == null || typeof data !== 'object') {
-    return { ...DEFAULT_MUSIC_STAFF }
-  }
   return {
     version: MUSIC_STAFF_VERSION,
-    source: typeof data.source === 'string' ? data.source : DEFAULT_SOURCE,
+    source: typeof data?.source === 'string' ? data.source : defaultMusicStaffSource(),
   }
 }
 
@@ -237,7 +233,7 @@ export class MusicStaffNode extends DecoratorNode<React.JSX.Element> {
   }
 }
 
-export function $createMusicStaffNode(data: MusicStaffData = DEFAULT_MUSIC_STAFF): MusicStaffNode {
+export function $createMusicStaffNode(data: MusicStaffData = normalize(undefined)): MusicStaffNode {
   return new MusicStaffNode(clone(data))
 }
 

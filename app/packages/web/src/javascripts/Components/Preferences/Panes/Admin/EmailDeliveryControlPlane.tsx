@@ -1,5 +1,6 @@
 import { FunctionComponent, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { detectInterfaceLanguage } from '@/Internationalization/Locales'
 import emailDeliveryDetails from '@/Internationalization/Resources/en/adminEmailDeliveryDetails'
 import profileCopy from '@/Internationalization/Resources/en/adminProfilesExtras'
 import english from '@/Internationalization/Resources/en'
@@ -579,12 +580,13 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
   noteIfForbidden,
   onAvailabilityChange,
 }) => {
-  const { mail, number, duration } = useEmailDeliveryCopy()
+  const { locale, mail, number, duration } = useEmailDeliveryCopy()
   const [activeTab, setActiveTab] = useState<ControlTab>('relays')
   const [relayState, setRelayState] = useState<PanelState>('loading')
   const [relayError, setRelayError] = useState<DeliveryMessage | null>(null)
   const [relays, setRelays] = useState<RelayDraft[]>([])
   const [configured, setConfigured] = useState(false)
+  const [supportsTestEmailLocale, setSupportsTestEmailLocale] = useState(false)
   const [fallbackPolicy, setFallbackPolicy] = useState<RelayFallbackPolicy>({ mode: 'next-enabled' })
   const [saving, setSaving] = useState(false)
   const [relaysDirty, setRelaysDirty] = useState(false)
@@ -644,6 +646,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
           ),
         )
         setConfigured(decoded.configured)
+        setSupportsTestEmailLocale(decoded.supportsTestEmailLocale === true)
         setFallbackPolicy(decoded.fallbackPolicy)
         setRelaysDirty(false)
         setRelayState('ready')
@@ -717,6 +720,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       }
       setRelays(normalizeRelayPriorities(decoded.relays.sort((a, b) => a.priority - b.priority).map(relayViewToDraft)))
       setConfigured(decoded.configured)
+      setSupportsTestEmailLocale(decoded.supportsTestEmailLocale === true)
       setFallbackPolicy(decoded.fallbackPolicy)
       setRelaysDirty(false)
       setSaveStatus({ key: 'adminMailSaved' })
@@ -739,6 +743,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       const response = await application.serverJsonRequest<EmailTestResult>('/v1/admin/email-delivery/test', {
         recipient: testRecipient.trim(),
         relayId,
+        ...(supportsTestEmailLocale ? { locale: detectInterfaceLanguage([locale]) } : {}),
       })
       if (!response.ok) {
         noteIfForbidden(response)

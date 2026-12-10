@@ -43,6 +43,8 @@ export * from './DI/ControllerContainerInterface'
 
 export * from './Email/EmailLevel'
 export * from './Email/EmailLevelProps'
+export * from './Email/EmailLocale'
+export * from './Email/formatUtcReminderTimestamp'
 
 export * from './Env/AbstractEnv'
 

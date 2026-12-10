@@ -76,7 +76,8 @@ const resolveButtonOrder = (config: SuperToolbarConfig, groupId: ToolbarGroupId)
 }
 
 const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props) => {
-  const { t } = useTranslation(['editor', 'common'])
+  const { t, i18n } = useTranslation(['editor', 'common'])
+  const formatRowCount = new Intl.NumberFormat(i18n.language).format
   const config = normalizeToolbarConfig(rawConfig)
   const groupOrder = resolveGroupOrder(config)
   const hidden = new Set<string>(config.hiddenButtonIds)
@@ -207,7 +208,7 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
                       )}
                       onClick={() => setGroupRows(groupId, r)}
                     >
-                      {r}
+                      {formatRowCount(r)}
                     </button>
                   ))}
                 </div>

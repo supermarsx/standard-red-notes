@@ -26,9 +26,9 @@ describe('ReminderDelivery Types', () => {
   })
 
   describe('formatReminderMessage', () => {
-    it('includes the message and a normalized due time', () => {
+    it('includes the message and a locale-formatted due time in UTC', () => {
       const text = formatReminderMessage({ message: 'Call Bob', dueAtUtc: '2026-06-25T09:30:00.000Z' })
-      expect(text).toBe('Reminder (due 2026-06-25T09:30:00Z): Call Bob')
+      expect(text).toBe('Reminder (due Jun 25, 2026, 9:30:00 AM UTC): Call Bob')
     })
 
     it('trims the message', () => {
@@ -38,7 +38,7 @@ describe('ReminderDelivery Types', () => {
 
     it('omits the body when the message is empty', () => {
       const text = formatReminderMessage({ message: '', dueAtUtc: '2026-06-25T09:30:00.000Z' })
-      expect(text).toBe('Reminder (due 2026-06-25T09:30:00Z)')
+      expect(text).toBe('Reminder (due Jun 25, 2026, 9:30:00 AM UTC)')
     })
 
     it('degrades gracefully on an unparseable due time', () => {

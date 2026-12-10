@@ -1,6 +1,8 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { MAX_ASSISTANT_ATTACHMENTS } from '@/Assistant/attachments'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AssistantComposer from './AssistantComposer'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -94,5 +96,48 @@ it('shows compact attachment previews, removes files and queues attachment-only 
   } finally {
     act(() => root.unmount())
     container.remove()
+  }
+})
+
+it('relocalizes the attachment limit and queue tooltip while preserving the draft', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const props = {
+    input: 'follow up',
+    configured: true,
+    running: true,
+    onInput: jest.fn(),
+    onSend: jest.fn(),
+    onSteer: jest.fn(),
+    onQueue: jest.fn(),
+    onStop: jest.fn(),
+    onFiles: jest.fn(),
+  }
+
+  try {
+    act(() => root.render(<AssistantComposer {...props} imagesAllowed />))
+    const input = container.querySelector('textarea')!
+    const attach = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Attach')!
+    expect(attach.title).toContain(`Attach up to ${MAX_ASSISTANT_ATTACHMENTS} UTF-8 text files or images`)
+
+    await act(() => changeLanguage('ar'))
+    const max = new Intl.NumberFormat('ar').format(MAX_ASSISTANT_ATTACHMENTS)
+    expect(attach.title).toContain(`الحد الأقصى: ${max}.`)
+    expect(attach.title).toContain('تُرسل الملفات إلى مزوّد الذكاء الاصطناعي المحدد.')
+    expect(container.querySelector('textarea')).toBe(input)
+    expect(input.value).toBe('follow up')
+    expect(container.querySelector('[aria-label="اختيار مرفقات للمساعد"]')).not.toBeNull()
+    const queue = container.querySelector<HTMLButtonElement>('[title="إرسال هذه الرسالة بعد انتهاء الرد الحالي"]')!
+    act(() => queue.click())
+    expect(props.onQueue).toHaveBeenCalledTimes(1)
+
+    act(() => root.render(<AssistantComposer {...props} />))
+    expect(attach.title).toContain('إدخال الصور غير مفعّل لهذا النموذج.')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
   }
 })

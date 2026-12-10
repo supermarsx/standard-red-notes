@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ContactDiscovery from './ContactDiscovery'
 
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: jest.fn() }))
@@ -78,10 +78,19 @@ it('updates the open contact form and its existing error on language change with
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       'Atingiu o limite diário de pedidos de contacto.',
     )
+    await act(async () => {
+      await changeLanguage('de')
+    })
+    expect(container.textContent).toContain('Anfragen aktualisieren')
+    expect(select?.querySelector('option[value="approval"]')?.textContent).toBe('Personen, deren Anfrage ich annehme')
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      'Du hast das Tageslimit für Kontaktanfragen erreicht.',
+    )
     expect(container.querySelector('select')).toBe(select)
     expect(select?.value).toBe('mutual')
     expect(request).toHaveBeenCalledTimes(2)
   } finally {
     await act(async () => root.unmount())
+    await changeLanguage('en-US')
   }
 })

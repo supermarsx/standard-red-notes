@@ -11,6 +11,7 @@ import { $createTextNode, $getNodeByKey, $getRoot, LexicalEditor, NodeKey } from
 import { STYLED_BLOCK_NODE_OVERRIDES } from './StyledBlockNodes'
 import { $createTableOfContentsNode, TableOfContentsNode } from './TableOfContentsNode'
 import { sanitizePrintBody } from '@/Components/NoteView/Print/PrintNote'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -26,6 +27,11 @@ function CaptureEditor() {
   }, [current])
   return null
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -80,6 +86,33 @@ it('omits blank heading blocks from the rendered index and keeps numbering conti
       return last instanceof HeadingNode && last.getTextContent() === ''
     }),
   ).toBe(true)
+})
+
+it('formats the default title and entry numbers in the reader language and carries them into print', async () => {
+  await mount()
+  const button = entries()[0]
+  const savedDocument = editor.getEditorState().toJSON()
+  expect(button.textContent).toBe('1. Actual section')
+  expect(container.querySelector('[data-toc-title]')?.textContent).toBe('Table of Contents')
+
+  const NumberFormat = Intl.NumberFormat
+  const formatter = jest
+    .spyOn(Intl, 'NumberFormat')
+    .mockImplementation((locale, options) => new NumberFormat(locale === 'ar' ? 'ar-EG' : locale, options))
+  try {
+    await act(() => changeLanguage('ar'))
+    expect(entries()[0]).toBe(button)
+    expect(button.textContent).toBe('١. Actual section')
+    expect(container.querySelector('[data-toc-title]')?.textContent).toBe('جدول المحتويات')
+    expect(button.querySelector('bdi')?.dir).toBe('ltr')
+    expect(editor.getEditorState().toJSON()).toEqual(savedDocument)
+    const printed = sanitizePrintBody(container.cloneNode(true) as HTMLElement)
+    expect(printed.querySelector('[data-table-of-contents-block] li')?.textContent).toBe('١. Actual section')
+    expect(printed.querySelector('[data-toc-title]')?.textContent).toBe('جدول المحتويات')
+  } finally {
+    formatter.mockRestore()
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 it('shows the empty state when every heading is blank', async () => {
@@ -139,6 +172,13 @@ it('renders custom titles, an optional subtitle and entry formatting without cre
   expect(printed.querySelector('[data-toc-subtitle]')?.textContent).toBe('Your route through the findings')
   expect(printed.querySelector<HTMLElement>('[data-table-of-contents-block] ul')?.style.fontSize).toBe('18px')
   expect(printed.querySelector('[data-table-of-contents-block] button')).toBeNull()
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[data-toc-title]')?.textContent).toBe('Research guide')
+    expect(container.querySelector('[data-toc-subtitle]')?.textContent).toBe('Your route through the findings')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 it('adds a heading when it gains text and removes it when the text is cleared', async () => {

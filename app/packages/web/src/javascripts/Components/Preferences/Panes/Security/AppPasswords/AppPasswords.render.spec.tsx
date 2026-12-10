@@ -1,14 +1,14 @@
 /** @jest-environment jsdom */
 import type { WebApplication } from '@/Application/WebApplication'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import AppPasswords from './AppPasswords'
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success' },
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -32,10 +32,10 @@ let legacyApi: {
   createAppPassword: jest.Mock
   revokeAppPassword: jest.Mock
 }
-let confirm: jest.Mock
 
 beforeAll(() => {
   initializeI18n()
+  localizeAlertActions()
 })
 
 beforeEach(async () => {
@@ -49,13 +49,14 @@ beforeEach(async () => {
     createAppPassword: jest.fn().mockResolvedValue({ status: 200, data: { password: 'srn_ap_test_secret' } }),
     revokeAppPassword: jest.fn(),
   }
-  confirm = jest.fn().mockResolvedValue(false)
-  const application = { legacyApi, alerts: { confirm } } as unknown as WebApplication
+  const application = { legacyApi } as unknown as WebApplication
   await act(async () => root.render(<AppPasswords application={application} />))
 })
 
 afterEach(async () => {
+  document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click()
   await act(async () => root.unmount())
+  toastStore.set([])
   container.remove()
   Reflect.deleteProperty(navigator, 'clipboard')
 })
@@ -84,11 +85,11 @@ it('localizes a live form and record without changing the draft, expiry value or
   expect(legacyApi.listAppPasswords).toHaveBeenCalledTimes(1)
 
   await act(async () => button('Отозвать').click())
-  expect(confirm).toHaveBeenCalledWith(
-    expect.stringContaining('потеряют доступ'),
-    'Отзыв пароля приложения',
-    'Отозвать',
-  )
+  const dialog = document.querySelector('.sk-modal')
+  expect(dialog?.textContent).toContain('потеряют доступ')
+  expect(dialog?.textContent).toContain('Отзыв пароля приложения')
+  expect(dialog?.querySelector('#button-1')?.textContent?.trim()).toBe('Отозвать')
+  await act(async () => dialog?.querySelector<HTMLButtonElement>('#button-0')?.click())
   expect(legacyApi.revokeAppPassword).not.toHaveBeenCalled()
 
   await act(async () => button('Создать').click())
@@ -99,10 +100,29 @@ it('localizes a live form and record without changing the draft, expiry value or
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
   await act(async () => container.querySelector<HTMLButtonElement>('[title="Копировать в буфер обмена"]')!.click())
   expect(writeText).toHaveBeenCalledWith('srn_ap_test_secret')
-  expect(addToast).toHaveBeenCalledWith({
-    type: 'success',
+  const toast = toastStore.get().at(-1)
+  expect(toast).toMatchObject({
+    type: ToastType.Success,
     message: 'Пароль приложения скопирован в буфер обмена.',
   })
+  await act(() => changeLanguage('pt-PT'))
+  expect(toastStore.get()).toHaveLength(1)
+  expect(toastStore.get()[0]).toMatchObject({
+    id: toast?.id,
+    message: 'Palavra-passe de aplicação copiada para a área de transferência.',
+  })
+})
+
+it('relabels an active validation message without creating an app password', async () => {
+  await act(async () => button('Create').click())
+  const [notice] = toastStore.get()
+  expect(notice).toMatchObject({ type: ToastType.Error, message: 'Enter a label for the app password.' })
+
+  await act(() => changeLanguage('fr'))
+  expect(toastStore.get()).toEqual([
+    expect.objectContaining({ id: notice.id, message: 'Saisissez un libellé pour le mot de passe d’application.' }),
+  ])
+  expect(legacyApi.createAppPassword).not.toHaveBeenCalled()
 })
 
 it('reports a localized loading failure and offers a retry', async () => {

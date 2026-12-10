@@ -9,12 +9,15 @@ import { type AgentResult } from '@/Assistant/agent'
 import ConversationPanel from './ConversationPanel'
 import { flushAssistantNoteEditors } from '@/Assistant/assistantNoteChanges'
 import { acquireAssistantChatRun } from '@/Assistant/assistantChatRunLease'
+import { AssistantChatSendError } from '@/Assistant/assistantChatFailureCopy'
+import { persistAssistantChatHistory } from '@/Assistant/assistantChatHistory'
 import { AssistantAttachmentError, prepareAssistantAttachment } from '@/Assistant/attachments'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { TextEncoder } from 'util'
 import { AssistantTools } from '@/Assistant/tools'
 import { resolveContextNoteUuids } from '@/Assistant/assistantContextSource'
 import type { AssistantChatDirective } from '@/Assistant/assistantDirectives'
+import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 
 jest.mock('@/Assistant/attachments', () => ({
   ...jest.requireActual('@/Assistant/attachments'),
@@ -36,7 +39,7 @@ jest.mock('@/Assistant/tools', () => ({
   }),
 }))
 jest.mock('@/Assistant/selectionActions', () => ({
-  getSelectionAIAvailability: () => ({ available: true }),
+  getSelectionAIAvailability: jest.fn(() => ({ available: true })),
   resolveActiveProfileOverrides: () => ({ model: 'test', baseURL: 'https://provider.test' }),
   buildAssistantProvider: () => ({ send: jest.fn() }),
 }))
@@ -134,12 +137,13 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     id: string | false = 'first',
     sharedChat?: AssistantSharedChatBinding,
     directiveOverrides?: Partial<AssistantChatDirective>,
+    accountScope = 'anonymous:preflight-test:dock:window',
   ) =>
     root.render(
       <ConversationPanel
         application={application as never}
         tabId="preflight-chat"
-        accountScope="anonymous:preflight-test:dock:window"
+        accountScope={accountScope}
         persistenceAllowed
         runPersistence={async (operation) => {
           await operation()
@@ -175,6 +179,7 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     jest.mocked(AssistantPresence.start).mockImplementation(() => ({ update: jest.fn(), dispose: jest.fn() }))
     signedIn = false
     jest.mocked(resolveContextNoteUuids).mockReturnValue(['context-note'])
+    jest.mocked(getSelectionAIAvailability).mockReturnValue({ available: true })
     values.clear()
     localStorage.clear()
     container = document.createElement('div')
@@ -328,6 +333,10 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       expect(container.textContent).toContain('O envio de mensagens para o Telegram requer sempre a sua aprovação.')
       expect(container.textContent).toContain('A sua conversa privada associada no Telegram')
       expect(container.textContent).toContain('Exact approved message')
+      expect(container.textContent).toContain('«Recusar tudo» bloqueia este tipo de ação nesta conversa.')
+      expect([...container.querySelectorAll('button')].some((button) => button.textContent === 'Permitir tudo')).toBe(
+        false,
+      )
       expect(settled).toBe(false)
       const localizedStop = container.querySelector<HTMLButtonElement>(
         '[aria-label="Parar o pedido atual do assistente"]',
@@ -372,6 +381,36 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       await act(async () => stop()!.click())
     }
     expect(await pending).toBe(false)
+  })
+
+  it('uses the localized button names in the pending approval and keeps the denial scoped to the chat', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    await act(async () => {
+      render('approval')
+      await flush()
+    })
+    const context = jest.mocked(AssistantTools).mock.calls.at(-1)![1]
+    const request = { name: 'notes.update', args: { uuid: 'note', text: 'Change' } } as never
+    let pending!: Promise<boolean>
+    try {
+      await act(async () => {
+        pending = context.requestConfirmation(request)
+        await flush()
+      })
+      const approval = container.querySelector('[aria-label="Assistant action approval"]')!
+      await act(() => changeLanguage('es'))
+      expect(container.querySelector('[aria-label="Aprobar la acción del asistente"]')).toBe(approval)
+      expect(approval.textContent).toContain('«Permitir todo» activa el modo sincronizado con revisión de seguridad.')
+      expect(approval.textContent).toContain('«Denegar todo» bloquea este tipo de acción en este chat.')
+      const buttons = [...approval.querySelectorAll('button')]
+      expect(buttons.some((button) => button.textContent === 'Permitir todo')).toBe(true)
+      await act(async () => buttons.find((button) => button.textContent === 'Denegar todo')!.click())
+      expect(await pending).toBe(false)
+      expect(await context.requestConfirmation(request)).toBe(false)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('reports an unapplied permission write and restores the persisted policy', async () => {
@@ -657,7 +696,9 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       typeDraft('Please summarize')
       await sendDraft()
       expect(container.querySelector('textarea')!.value).toBe('Please summarize')
-      expect(container.textContent).toContain('Provider unavailable')
+      expect(container.textContent).toContain(
+        failure === 'throw' ? 'The assistant encountered an error.' : 'Provider unavailable',
+      )
       await sendDraft()
       const history = jest.mocked(runConversationMode).mock.calls[1][1]
       expect(history.filter((message) => message.role === 'user')).toEqual([
@@ -665,6 +706,112 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       ])
     },
   )
+
+  it.each([
+    [
+      'busy',
+      'This chat is already generating on another device.',
+      'Esta conversa já está a gerar uma resposta noutro dispositivo.',
+    ],
+    ['unexpected', 'Could not reserve this chat.', 'Não foi possível reservar esta conversa.'],
+  ] as const)('relabels a %s reservation failure without sending the draft', async (failure, english, portuguese) => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    jest
+      .mocked(acquireAssistantChatRun)
+      .mockRejectedValueOnce(
+        failure === 'busy'
+          ? new AssistantChatSendError('assistantSendChatBusy')
+          : new Error('Socket implementation error'),
+      )
+    const shared = { ready: true, refresh: jest.fn(async () => undefined), checkpoint: jest.fn(async () => undefined) }
+    try {
+      await act(async () => {
+        render(false, shared)
+        await flush()
+      })
+      typeDraft('Keep this draft')
+      await sendDraft()
+      expect(container.textContent).toContain(english)
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain(portuguese)
+      expect(container.querySelector('textarea')?.value).toBe('Keep this draft')
+      expect(runConversationMode).not.toHaveBeenCalled()
+      expect(acquireAssistantChatRun).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('renders a saved chat failure in the current locale while preserving older text-only messages', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    const savedScope = 'anonymous:preflight-test:dock:restored'
+    persist.mockImplementationOnce(async (key, value) => {
+      values.set(key, value)
+    })
+    await persistAssistantChatHistory(application.storage, savedScope, 'preflight-chat', [
+      { kind: 'error', id: 'known', text: 'Could not reserve this chat.', errorKey: 'assistantSendReserveFailed' },
+      {
+        kind: 'error',
+        id: 'provider',
+        text: 'Configure the AI endpoint and model in Preferences → Assistant.',
+        errorKey: 'settings:assistantProviderConfigure',
+      },
+      {
+        kind: 'error',
+        id: 'attachment',
+        text: 'The attachment could not be read.',
+        errorKey: 'assistantAttachmentErrorUnreadable',
+      },
+      { kind: 'error', id: 'legacy', text: 'Saved legacy diagnostic' },
+      {
+        kind: 'error',
+        id: 'storage',
+        text: 'Message not sent because the encrypted chat history could not be saved.',
+        errorKey: 'assistantSendHistoryWriteFailed',
+        storageFailure: { code: 'SYNC_FAILED', stage: 'checkpoint', cause: 'TypeError' },
+      },
+    ])
+    try {
+      await act(async () => {
+        render(false, undefined, undefined, savedScope)
+        await flush()
+      })
+      expect(container.textContent).toContain('Não foi possível reservar esta conversa.')
+      expect(container.textContent).toContain(
+        'Configure o endereço do serviço de IA e o modelo em Preferências → Assistente.',
+      )
+      expect(container.textContent).toContain('Não foi possível ler o anexo.')
+      expect(container.textContent).toContain('Saved legacy diagnostic')
+      expect(container.textContent).toContain('A mensagem não foi enviada porque não foi possível guardar')
+      expect(container.textContent).toContain('Diagnóstico: SYNC_FAILED (checkpoint / TypeError).')
+      expect(runConversationMode).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('updates the visible configuration failure without resending the request', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const selectionActions =
+      jest.requireActual<typeof import('@/Assistant/selectionActions')>('@/Assistant/selectionActions')
+    jest.mocked(getSelectionAIAvailability).mockImplementation(selectionActions.getSelectionAIAvailability)
+    try {
+      await act(async () => {
+        render('missing-provider')
+        await flush()
+      })
+      const error = container.querySelector('div.border-danger.bg-default.text-danger')
+      expect(error?.textContent).toBe('Configure the AI endpoint and model in Preferences → Assistant.')
+      await act(() => changeLanguage('pt-PT'))
+      expect(error?.textContent).toBe('Configure o endereço do serviço de IA e o modelo em Preferências → Assistente.')
+      expect(runConversationMode).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
 
   it('restores a refused submission and reports the failure in the language selected while it was pending', async () => {
     initializeI18n()
@@ -693,6 +840,8 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       expect(container.textContent).toContain('Не удалось синхронизировать зашифрованную точку сохранения.')
       expect(container.textContent).toContain('Диагностика: SYNC_FAILED (checkpoint / TypeError).')
       await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('A mensagem não foi enviada porque não foi possível guardar')
+      expect(container.textContent).not.toContain('Сообщение не отправлено, поскольку не удалось сохранить')
       expect(container.textContent).toContain('Não foi possível guardar o histórico da conversa.')
       expect(container.textContent).toContain(
         'Não foi possível concluir a sincronização do ponto de gravação encriptado.',

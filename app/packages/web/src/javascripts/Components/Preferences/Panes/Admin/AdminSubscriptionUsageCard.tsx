@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { escapeHtmlString } from '@standardnotes/utils'
 
 import {
   WebApplication,
@@ -10,7 +11,9 @@ import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/C
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import Button from '@/Components/Button/Button'
 import { formatResetDuration } from '@/Assistant/usageMeter'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import adminI18n from '@/Internationalization/i18n'
 import { confirmDialog } from '@standardnotes/ui-services'
 
 type Props = {
@@ -50,7 +53,7 @@ const WindowRow: FunctionComponent<WindowRowProps> = ({ label, window }) => {
     )
   }
   const locale = i18n.resolvedLanguage ?? i18n.language
-  const resetIn = formatResetDuration(window.resetsAt, Date.now(), locale)
+  const rollOffIn = window.usedTokens > 0 ? formatResetDuration(window.resetsAt, Date.now(), locale) : ''
   const tokens = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
     Math.max(0, Math.round(window.usedTokens)),
   )
@@ -59,8 +62,8 @@ const WindowRow: FunctionComponent<WindowRowProps> = ({ label, window }) => {
       <span className="text-foreground text-sm font-medium">{label}</span>
       <span className="text-foreground text-sm tabular-nums">
         {t('adminSubscriptionUsageTokenCount', { tokens })}
-        {resetIn && resetIn !== 'now' && (
-          <span className="text-passive-1 ms-2">· {t('adminSubscriptionUsageResetIn', { duration: resetIn })}</span>
+        {rollOffIn && rollOffIn !== 'now' && (
+          <span className="text-passive-1 ms-2">· {t('adminSubscriptionUsageResetIn', { duration: rollOffIn })}</span>
         )}
       </span>
     </div>
@@ -136,37 +139,45 @@ const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onC
   const removeOne = useCallback(
     async (id: string) => {
       const entry = subscriptions.find((candidate) => candidate.id === id)
-      const references = entry?.referencedByProfiles ?? []
-      const confirmText =
-        entry?.profileReferencesKnown === false
-          ? t('adminSubscriptionUsageUnknownReferencesConfirm')
-          : references.length > 0
-            ? t('adminSubscriptionUsageReferencesConfirm', { count: references.length })
-            : t(entry?.legacyInvalidId ? 'adminSubscriptionUsageLegacyConfirm' : 'adminSubscriptionUsageUnpairConfirm')
+      const count = entry?.referencedByProfiles?.length ?? 0
+      const isLegacy = entry?.legacyInvalidId === true
+      const confirmText = () => {
+        if (entry?.profileReferencesKnown === false) {
+          return adminI18n.t('settings:adminSubscriptionUsageUnknownReferencesConfirm')
+        }
+        if (count > 0) {
+          return adminI18n.t('settings:adminSubscriptionUsageReferencesConfirm', { count })
+        }
+        return adminI18n.t(
+          isLegacy ? 'settings:adminSubscriptionUsageLegacyConfirm' : 'settings:adminSubscriptionUsageUnpairConfirm',
+        )
+      }
       if (
         !(await confirmDialog({
-          title: t(entry?.legacyInvalidId ? 'adminSubscriptionUsageLegacyTitle' : 'codexPairConfirm', { id }),
+          title: () =>
+            adminI18n.t(isLegacy ? 'settings:adminSubscriptionUsageLegacyTitle' : 'settings:codexPairConfirm', {
+              id: escapeHtmlString(id),
+            }),
           text: confirmText,
-          confirmButtonText: t(entry?.legacyInvalidId ? 'adminSubscriptionUsageLegacyRemove' : 'assistantPairRemove'),
+          confirmButtonText: () =>
+            adminI18n.t(isLegacy ? 'settings:adminSubscriptionUsageLegacyRemove' : 'settings:assistantPairRemove'),
           confirmButtonStyle: 'danger',
         }))
       ) {
         return
       }
-      const { ok } = await application.assistantSubscriptionUnpair(
-        id,
-        references.length > 0,
-        entry?.legacyInvalidId ? id : undefined,
-      )
+      const { ok } = await application.assistantSubscriptionUnpair(id, count > 0, isLegacy ? id : undefined)
       if (ok) {
-        addToast({ type: ToastType.Success, message: t('adminSubscriptionUsageUnpaired', { id }) })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: adminI18n.t('settings:adminSubscriptionUsageUnpaired', { id }),
+        }))
         onChange?.()
         await load()
       } else {
-        addToast({ type: ToastType.Error, message: t('assistantPairRejected') })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: adminI18n.t('settings:assistantPairRejected') }))
       }
     },
-    [application, onChange, load, subscriptions, t],
+    [application, onChange, load, subscriptions],
   )
 
   if (!available) {
@@ -174,8 +185,8 @@ const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onC
   }
 
   const list = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language)
-  const fiveHours = t('adminSubscriptionUsageFiveHours')
-  const sevenDays = t('adminSubscriptionUsageSevenDays')
+  const fiveHours = t('adminSubscriptionUsageFiveHours', { hours: 5 })
+  const sevenDays = t('adminSubscriptionUsageSevenDays', { days: 7 })
 
   return (
     <PreferencesSegment>
