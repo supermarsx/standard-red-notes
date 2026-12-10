@@ -5,17 +5,7 @@ import PreferencesMenuItem from './PreferencesComponents/MenuItem'
 import { PreferencesSessionController } from './Controller/PreferencesSessionController'
 import PreferencesSearchBar from './Search/PreferencesSearchBar'
 import { searchPreferences, SearchablePane } from './Search/searchPreferences'
-import type { PreferencePaneId } from '@standardnotes/services'
-import type settings from '@/Internationalization/Resources/en/settings'
-
-const localizedSearchKeys: Partial<Record<PreferencePaneId, readonly (keyof typeof settings)[]>> = {
-  appearance: ['noteCoversTitle', 'noteCoversAllow'],
-  backups: ['emailBackupsTitle', 'emailBackupsFrequency'],
-  general: ['autoEmptyTrashTitle'],
-  plugins: ['pluginsBrowse', 'pluginsManage', 'pluginsInstallCustom'],
-  security: ['sessionPrivacyTitle', 'sessionPrivacyUserAgents', 'noteProtectionsTitle'],
-  'whats-new': ['whatsNewFeatures', 'whatsNewFixes'],
-}
+import { PREFERENCES_SEARCH_LABEL_KEYS } from './Search/PreferencesSearchIndex'
 
 type Props = {
   menu: PreferencesSessionController
@@ -27,7 +17,8 @@ type Props = {
 }
 
 const PreferencesMenuView: FunctionComponent<Props> = ({ menu, onSelectPane }) => {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation(['settings', 'account', 'auth', 'navigation', 'notes', 'preferences', 'sharing'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const { selectPane, menuItems: sourceItems } = menu
   const menuItems = useMemo(() => sourceItems.map((item) => ({ ...item, label: t(item.labelKey) })), [sourceItems, t])
 
@@ -42,10 +33,10 @@ const PreferencesMenuView: FunctionComponent<Props> = ({ menu, onSelectPane }) =
     const panes: SearchablePane[] = menuItems.map((item) => ({
       id: item.id,
       label: item.label,
-      localizedKeywords: localizedSearchKeys[item.id]?.map((key) => t(key)),
+      localizedKeywords: PREFERENCES_SEARCH_LABEL_KEYS[item.id]?.map((key) => t(key)),
     }))
-    return searchPreferences(query, panes)
-  }, [query, menuItems, t])
+    return searchPreferences(query, panes, locale)
+  }, [query, menuItems, t, locale])
 
   const isSearching = query.trim().length > 0
 

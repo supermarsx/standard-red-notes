@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "Захищена пам’ять очистила цей сеанс. Щоб продовжити, закрийте цю вкладку браузера й відкрийте нову."
   },
   "editor": {
+    "assistantWebHostBlocked": "Сервер заблокував доступ до цього вузла.",
+    "assistantWebRequestRejected": "Сервер відхилив вебзапит.",
+    "assistantWebResponseTooLarge": "Відповідь перевищила допустимий розмір.",
+    "assistantWebRequestTimedOut": "Час очікування вебзапиту вичерпано.",
+    "assistantWebRateLimited": "Досягнуто ліміту запитів до вебслужби. Спробуйте пізніше.",
+    "assistantWebHostUnreachable": "Не вдалося зв’язатися з вузлом.",
+    "assistantWebRedirectFailed": "Не вдалося прочитати вебсторінку через переспрямування.",
+    "assistantWebInternetDisabledOnServer": "На цьому сервері вимкнено доступ до інтернету.",
+    "assistantWebSearchServiceUnavailable": "Пошук в інтернеті недоступний. Спробуйте пізніше.",
+    "assistantWebPageUnavailable": "Не вдалося прочитати вебсторінку. Спробуйте пізніше.",
+    "assistantWebPdfInvalid": "Не вдалося прочитати документ як дійсний PDF-файл.",
+    "assistantWebPdfUnavailable": "Видобування даних із PDF на сервері недоступне.",
     "assistantResearchInvalidResponse": "Дослідницька служба повернула недійсну відповідь.",
     "assistantResearchServiceUnreachable": "Не вдалося зв’язатися з дослідницькою службою.",
     "assistantWebNotConfigured": "Вебінструменти на цьому сервері не налаштовано.",

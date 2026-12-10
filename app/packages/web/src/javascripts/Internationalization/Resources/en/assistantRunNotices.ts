@@ -1,5 +1,17 @@
 /** Assistant run outcomes and refusal reasons shown to the user (tool results sent to the model stay in English). */
 const assistantRunNotices = {
+  assistantWebHostBlocked: 'The server blocked access to this host.',
+  assistantWebRequestRejected: 'The server rejected the web request.',
+  assistantWebResponseTooLarge: 'The response exceeded the size limit.',
+  assistantWebRequestTimedOut: 'The web request timed out.',
+  assistantWebRateLimited: 'The web service rate limit was reached. Try again later.',
+  assistantWebHostUnreachable: 'The web host could not be reached.',
+  assistantWebRedirectFailed: 'The web page could not be read because of a redirect.',
+  assistantWebInternetDisabledOnServer: 'This server has disabled internet access.',
+  assistantWebSearchServiceUnavailable: 'Web search is unavailable. Try again later.',
+  assistantWebPageUnavailable: 'The web page could not be read. Try again later.',
+  assistantWebPdfInvalid: 'The document could not be read as a valid PDF.',
+  assistantWebPdfUnavailable: 'PDF extraction is unavailable on the server.',
   assistantResearchInvalidResponse: 'Research returned an invalid response.',
   assistantResearchServiceUnreachable: 'The research service could not be reached.',
   assistantWebNotConfigured: 'Web tools are not configured on this server.',

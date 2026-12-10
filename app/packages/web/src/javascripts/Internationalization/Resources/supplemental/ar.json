@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "مسحت الذاكرة الآمنة جلسة التطبيق هذه. أغلق علامة التبويب هذه وافتح علامة تبويب جديدة للمتابعة."
   },
   "editor": {
+    "assistantWebHostBlocked": "حظر الخادم الوصول إلى هذا المضيف.",
+    "assistantWebRequestRejected": "رفض الخادم طلب الويب.",
+    "assistantWebResponseTooLarge": "تجاوز حجم الاستجابة الحد المسموح به.",
+    "assistantWebRequestTimedOut": "انتهت مهلة طلب الويب.",
+    "assistantWebRateLimited": "بلغت خدمة الويب الحد الأقصى لمعدل الطلبات. حاول مجددًا لاحقًا.",
+    "assistantWebHostUnreachable": "تعذّر الوصول إلى مضيف الويب.",
+    "assistantWebRedirectFailed": "تعذّرت قراءة صفحة الويب بسبب إعادة توجيه.",
+    "assistantWebInternetDisabledOnServer": "عطّل هذا الخادم الوصول إلى الإنترنت.",
+    "assistantWebSearchServiceUnavailable": "البحث على الويب غير متاح. حاول مجددًا لاحقًا.",
+    "assistantWebPageUnavailable": "تعذّرت قراءة صفحة الويب. حاول مجددًا لاحقًا.",
+    "assistantWebPdfInvalid": "تعذّرت قراءة المستند كملف PDF صالح.",
+    "assistantWebPdfUnavailable": "استخراج محتوى PDF غير متاح على الخادم.",
     "assistantResearchInvalidResponse": "أعاد البحث استجابة غير صالحة.",
     "assistantResearchServiceUnreachable": "تعذّر الوصول إلى خدمة البحث.",
     "assistantWebNotConfigured": "أدوات الويب غير مُهيّأة على هذا الخادم.",

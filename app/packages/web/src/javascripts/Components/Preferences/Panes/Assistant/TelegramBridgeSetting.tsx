@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getAssistantAccountScope } from '@/Assistant/personaSettings'
-import { telegramBridgeRequest } from '@/Assistant/telegramBridge'
+import { getTelegramBridgeFailureKey, telegramBridgeRequest } from '@/Assistant/telegramBridge'
 import { confirmDialog } from '@standardnotes/ui-services'
 
 export default function TelegramBridgeSetting({ application }: { application: WebApplication }) {
@@ -72,6 +72,7 @@ export default function TelegramBridgeSetting({ application }: { application: We
       }
     }
   }
+  const failureKey = getTelegramBridgeFailureKey(status)
   return (
     <div className="mt-3 text-sm">
       <p className="font-medium">{t('assistantTelegramTitle')}</p>
@@ -107,9 +108,9 @@ export default function TelegramBridgeSetting({ application }: { application: We
           />
         </div>
       )}
-      {typeof status?.error === 'string' ? (
+      {failureKey ? (
         <p role="alert" className="text-danger mt-1 text-xs">
-          {typeof status.issueKey === 'string' ? t(status.issueKey, { defaultValue: status.error }) : status.error}
+          {t(failureKey)}
         </p>
       ) : (
         status && (

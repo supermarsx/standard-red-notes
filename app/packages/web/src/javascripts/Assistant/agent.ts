@@ -6,6 +6,7 @@ import {
 } from './AssistantActionNotAllowedError'
 import { getAssistantCopy } from './assistantCopy'
 import { getWebToolFailureDescription } from './webTools'
+import { getTelegramBridgeFailureDescription } from './telegramBridge'
 import type { AssistantChatErrorKey } from './assistantChatFailureCopy'
 import { DEFAULT_SAMPLING_SETTINGS, getMaxRunTimeMs } from './samplingSettings'
 import {
@@ -461,11 +462,14 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           const serialized = typeof result === 'string' ? result : JSON.stringify(result)
           history.push({ role: 'tool', content: serialized, toolCallId: toolCall.id, name: toolCall.name })
           const denied = isDeniedToolResult(result)
-          const describeFailure = getWebToolFailureDescription(result)
+          const describeFailure = toolCall.name.startsWith('telegram.')
+            ? getTelegramBridgeFailureDescription(result)
+            : getWebToolFailureDescription(result)
+          const failed = describeFailure !== undefined || isFailedToolResult(result)
           opts.onToolResult?.(
             toolCall.id,
             serialized,
-            denied ? 'denied' : isFailedToolResult(result) ? 'failed' : 'succeeded',
+            denied ? 'denied' : failed ? 'failed' : 'succeeded',
             ...(describeFailure ? ([describeFailure] as const) : []),
           )
           if (denied) {
@@ -480,7 +484,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
               stopReason: 'error',
             }
           }
-          if (isFailedToolResult(result) && mutationFailureLimitReached(toolCall.name, mutating)) {
+          if (failed && mutationFailureLimitReached(toolCall.name, mutating)) {
             checkBoundary()
             return repeatedFailure()
           }

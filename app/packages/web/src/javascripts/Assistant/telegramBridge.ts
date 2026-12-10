@@ -1,8 +1,40 @@
 import type { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
 import { assistantInternetAccessEnabled } from './assistantInternetAccess'
 import copy from '@/Internationalization/Resources/en/assistantVoiceSearchActions'
 
 export const TELEGRAM_BRIDGE_ROUTE = '/v1/assistant/telegram'
+
+const serverIssues = {
+  TELEGRAM_NOT_CONFIGURED: 'assistantTelegramConfigure',
+  TELEGRAM_REPLY_UNCERTAIN: 'assistantTelegramUncertain',
+  TELEGRAM_INBOX_FULL: 'assistantTelegramFull',
+  INTERNET_ACCESS_DISABLED: 'assistantTelegramServerDisabled',
+  TELEGRAM_MESSAGE_NOT_FOUND: 'assistantTelegramGone',
+} as const satisfies Record<string, keyof typeof copy>
+
+const issueKeys = [
+  ...Object.values(serverIssues),
+  'assistantTelegramDisabled',
+  'assistantTelegramUnavailable',
+  'assistantTelegramNetwork',
+] as const
+
+export function getTelegramBridgeFailureKey(result: unknown): (typeof issueKeys)[number] | undefined {
+  if (!result || typeof result !== 'object' || !('error' in result) || !result.error) {
+    return undefined
+  }
+  const issueKey = 'issueKey' in result ? result.issueKey : undefined
+  return issueKeys.find((key) => key === issueKey) ?? 'assistantTelegramUnavailable'
+}
+
+export function getTelegramBridgeFailureDescription(result: unknown): (() => string) | undefined {
+  const key = getTelegramBridgeFailureKey(result)
+  return key
+    ? () => (i18n.isInitialized ? i18n.t(key, { ns: 'settings', defaultValue: copy[key] }) : copy[key])
+    : undefined
+}
+
 export async function telegramBridgeRequest(
   application: WebApplication,
   action: 'inbox' | 'pair' | 'revoke' | 'reply' | 'ack',
@@ -23,14 +55,10 @@ export async function telegramBridgeRequest(
           )
     if (!result.ok) {
       const code = (result.data?.error as { code?: string } | undefined)?.code
-      const issues: Partial<Record<string, keyof typeof copy>> = {
-        TELEGRAM_NOT_CONFIGURED: 'assistantTelegramConfigure',
-        TELEGRAM_REPLY_UNCERTAIN: 'assistantTelegramUncertain',
-        TELEGRAM_INBOX_FULL: 'assistantTelegramFull',
-        INTERNET_ACCESS_DISABLED: 'assistantTelegramServerDisabled',
-        TELEGRAM_MESSAGE_NOT_FOUND: 'assistantTelegramGone',
-      }
-      const issueKey = code && Object.hasOwn(issues, code) ? issues[code]! : 'assistantTelegramUnavailable'
+      const issueKey =
+        code && Object.hasOwn(serverIssues, code)
+          ? serverIssues[code as keyof typeof serverIssues]
+          : 'assistantTelegramUnavailable'
       return {
         error: copy[issueKey],
         issueKey,

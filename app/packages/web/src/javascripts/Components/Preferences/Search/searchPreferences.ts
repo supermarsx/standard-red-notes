@@ -1,4 +1,5 @@
 import { PreferencePaneId } from '@standardnotes/services'
+import { createSearchNormalizer, normalizeSearchText } from '@/Utils/normalizeSearchText'
 import { PREFERENCES_SEARCH_KEYWORDS } from './PreferencesSearchIndex'
 
 /**
@@ -29,8 +30,6 @@ export interface PreferencesSearchResult {
   /** Higher is a better match. Used purely for ranking. */
   score: number
 }
-
-const normalize = (value: string): string => value.trim().toLowerCase()
 
 /**
  * Lightweight fuzzy check: returns true when every character of `query` appears
@@ -65,8 +64,7 @@ const SUBSEQUENCE_BONUS = 1
  * Shorter candidates that match win ties (a precise hit on a short label beats a
  * loose hit on a long one).
  */
-const scoreCandidate = (query: string, candidate: string): number => {
-  const target = normalize(candidate)
+const scoreCandidate = (query: string, target: string): number => {
   if (target.length === 0) {
     return 0
   }
@@ -107,25 +105,38 @@ const scoreCandidate = (query: string, candidate: string): number => {
  * An empty/whitespace query returns an empty array — callers should treat that
  * as "show the full, unfiltered menu".
  */
-export const searchPreferences = (rawQuery: string, panes: SearchablePane[]): PreferencesSearchResult[] => {
-  const query = normalize(rawQuery)
+export const searchPreferences = (
+  rawQuery: string,
+  panes: SearchablePane[],
+  locale?: string,
+): PreferencesSearchResult[] => {
+  const normalizeLabel = createSearchNormalizer(locale)
+  const query = normalizeLabel(rawQuery.trim())
   if (query.length === 0) {
     return []
   }
 
+  const aliasQuery = normalizeSearchText(rawQuery.trim())
+  const showEnglishHints = !locale || /^en(?:-|$)/i.test(locale)
   const results: PreferencesSearchResult[] = []
 
   for (const pane of panes) {
-    const titleScore = scoreCandidate(query, pane.label)
+    const titleScore = scoreCandidate(query, normalizeLabel(pane.label.trim()))
 
     let bestKeyword: string | undefined
     let bestKeywordScore = 0
-    const keywords = [...(pane.localizedKeywords ?? []), ...(PREFERENCES_SEARCH_KEYWORDS[pane.id] ?? [])]
-    for (const keyword of keywords) {
-      const keywordScore = scoreCandidate(query, keyword)
+    for (const keyword of pane.localizedKeywords ?? []) {
+      const keywordScore = scoreCandidate(query, normalizeLabel(keyword.trim()))
       if (keywordScore > bestKeywordScore) {
         bestKeywordScore = keywordScore
         bestKeyword = keyword
+      }
+    }
+    for (const alias of PREFERENCES_SEARCH_KEYWORDS[pane.id] ?? []) {
+      const aliasScore = scoreCandidate(aliasQuery, normalizeSearchText(alias))
+      if (aliasScore > bestKeywordScore) {
+        bestKeywordScore = aliasScore
+        bestKeyword = showEnglishHints ? alias : undefined
       }
     }
 
@@ -147,6 +158,6 @@ export const searchPreferences = (rawQuery: string, panes: SearchablePane[]): Pr
     if (b.score !== a.score) {
       return b.score - a.score
     }
-    return a.label.localeCompare(b.label)
+    return a.label.localeCompare(b.label, locale)
   })
 }

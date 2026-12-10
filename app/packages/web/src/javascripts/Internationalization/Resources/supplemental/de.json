@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "Der geschützte Speicher hat diese Sitzung gelöscht. Schließe diesen Browser-Tab und öffne einen neuen, um fortzufahren."
   },
   "editor": {
+    "assistantWebHostBlocked": "Der Server hat den Zugriff auf diesen Host blockiert.",
+    "assistantWebRequestRejected": "Der Server hat die Webanfrage abgelehnt.",
+    "assistantWebResponseTooLarge": "Die Antwort hat die zulässige Größe überschritten.",
+    "assistantWebRequestTimedOut": "Die Webanfrage hat das Zeitlimit überschritten.",
+    "assistantWebRateLimited": "Das Anfragelimit des Webdienstes wurde erreicht. Versuche es später erneut.",
+    "assistantWebHostUnreachable": "Der Webhost war nicht erreichbar.",
+    "assistantWebRedirectFailed": "Die Webseite konnte wegen einer Weiterleitung nicht gelesen werden.",
+    "assistantWebInternetDisabledOnServer": "Dieser Server hat den Internetzugriff deaktiviert.",
+    "assistantWebSearchServiceUnavailable": "Die Websuche ist nicht verfügbar. Versuche es später erneut.",
+    "assistantWebPageUnavailable": "Die Webseite konnte nicht gelesen werden. Versuche es später erneut.",
+    "assistantWebPdfInvalid": "Das Dokument konnte nicht als gültige PDF-Datei gelesen werden.",
+    "assistantWebPdfUnavailable": "Die PDF-Extraktion ist auf dem Server nicht verfügbar.",
     "assistantResearchInvalidResponse": "Die Recherche hat eine ungültige Antwort zurückgegeben.",
     "assistantResearchServiceUnreachable": "Der Recherchedienst war nicht erreichbar.",
     "assistantWebNotConfigured": "Die Webwerkzeuge sind auf diesem Server nicht konfiguriert.",

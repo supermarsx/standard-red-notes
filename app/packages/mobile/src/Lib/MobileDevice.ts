@@ -38,6 +38,7 @@ import {
   DownloadDirectoryPath,
   exists,
   MainBundlePath,
+  mkdir,
   readFile,
   readFileAssets,
   TemporaryDirectoryPath,
@@ -75,6 +76,7 @@ type NativeLogEvent =
   | 'Fido2ApiModule is not available'
   | 'Fido2ApiModule authentication failed'
   | 'Sharing a downloaded file failed'
+  | 'Removing a temporary share directory failed'
   | 'Writing a downloaded file failed'
   | 'Could not download file to preview'
   | 'Opening a downloaded file failed'
@@ -535,24 +537,35 @@ export class MobileDevice implements MobileDeviceInterface {
   }
 
   async shareBase64AsFile(base64: string, filename: string) {
-    let downloadedTempFilePath: string | undefined
+    let shareDirectory: string | undefined
     try {
-      downloadedTempFilePath = await this.downloadBase64AsFile(base64, filename, true)
-      if (!downloadedTempFilePath) {
-        return
-      }
+      const safeFilename = assertSafeMobileFileName(filename)
+      const directory = createContainedMobileFilePath(
+        TemporaryDirectoryPath,
+        createTemporaryMobileFileName('share', this.temporaryFileToken()),
+      )
+      const path = createContainedMobileFilePath(directory, safeFilename)
+      await mkdir(directory)
+      shareDirectory = directory
+      await writeFile(path, base64.replace(/data.*base64,/, ''), 'base64')
       await Share.open({
-        url: `file://${downloadedTempFilePath}`,
+        url: `file://${path.split('/').map(encodeURIComponent).join('/')}`,
         title: this.getAlertCopy().shareFile,
         failOnCancel: false,
       })
     } catch {
       this.logNativeEvent('Sharing a downloaded file failed')
     } finally {
-      if (downloadedTempFilePath) {
-        void this.deleteFileAtPathIfExists(downloadedTempFilePath)
+      if (shareDirectory) {
+        await this.deleteFileAtPathIfExists(shareDirectory).catch(() => {
+          this.logNativeEvent('Removing a temporary share directory failed')
+        })
       }
     }
+  }
+
+  private temporaryFileToken(): string {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   }
 
   private getFileDestinationPath(filename: string, saveInTempLocation: boolean): string {
@@ -563,7 +576,7 @@ export class MobileDevice implements MobileDeviceInterface {
         ? DownloadDirectoryPath
         : DocumentDirectoryPath
     const destinationFilename = saveInTempLocation
-      ? createTemporaryMobileFileName(safeFilename, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`)
+      ? createTemporaryMobileFileName(safeFilename, this.temporaryFileToken())
       : safeFilename
 
     return createContainedMobileFilePath(directory, destinationFilename)

@@ -1,5 +1,13 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { WEB_FETCH_ROUTE, WEB_SEARCH_ROUTE, webFetch, webSearch } from './webTools'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import {
+  getWebToolFailureDescription,
+  WEB_FETCH_ROUTE,
+  WEB_SEARCH_ROUTE,
+  webFetch,
+  webResearchRequest,
+  webSearch,
+} from './webTools'
 
 const makeApplication = (response: unknown) => {
   const serverJsonRequest = jest.fn().mockResolvedValue(response)
@@ -7,6 +15,46 @@ const makeApplication = (response: unknown) => {
 }
 
 describe('assistant web tools', () => {
+  it('localizes typed and legacy server failures for display and keeps diagnostic payloads for the model', async () => {
+    initializeI18n()
+    await changeLanguage('fr')
+    try {
+      const { application, serverJsonRequest } = makeApplication({
+        ok: false,
+        status: 400,
+        data: { error: { tag: 'blocked-host', message: 'The requested host is not allowed.' } },
+      })
+      const denied = await webFetch(application, 'https://example.test')
+      expect(denied).toEqual({
+        error: 'The requested host is not allowed.',
+        cancelled: true,
+        message: 'The requested host is not allowed.',
+      })
+      expect(getWebToolFailureDescription(denied)?.()).toBe('Le serveur a bloqué l’accès à cet hôte.')
+
+      serverJsonRequest.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        data: { results: [], error: 'web search not configured' },
+      })
+      const search = await webSearch(application, 'research')
+      expect(search).toEqual({ error: 'Web search is unavailable: web search not configured' })
+      expect(getWebToolFailureDescription(search)?.()).toBe('Les outils web ne sont pas configurés sur ce serveur.')
+
+      serverJsonRequest.mockResolvedValueOnce({ ok: false, status: 400, data: { error: 'INVALID_PDF_DOCUMENT' } })
+      const pdf = await webResearchRequest(application, 'pdf', { url: 'https://example.test/document.pdf' })
+      expect(pdf).toEqual({ error: 'INVALID_PDF_DOCUMENT' })
+      expect(getWebToolFailureDescription(pdf)?.()).toBe('Impossible de lire le document comme un PDF valide.')
+
+      serverJsonRequest.mockResolvedValueOnce({ ok: false, status: 502, data: { error: 'Custom upstream diagnostic' } })
+      const failed = await webFetch(application, 'https://example.test')
+      expect(failed).toEqual({ error: 'Custom upstream diagnostic' })
+      expect(getWebToolFailureDescription(failed)?.()).toBe('La requête web a échoué (HTTP 502).')
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it.each([
     ['github', 'github.com'],
     ['gitlab', 'gitlab.com'],

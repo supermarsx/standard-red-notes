@@ -1,3 +1,5 @@
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { PREFERENCES_SEARCH_LABEL_KEYS } from './PreferencesSearchIndex'
 import { searchPreferences, SearchablePane } from './searchPreferences'
 
 const PANES: SearchablePane[] = [
@@ -54,6 +56,30 @@ describe('searchPreferences', () => {
       matchedKeyword: 'Capas das notas',
     })
     expect(searchPreferences('cover image', panes)[0]?.id).toBe('appearance')
+  })
+
+  it('finds settings by their translated section headings with the selected language’s case rules', async () => {
+    initializeI18n()
+    await changeLanguage('tr')
+    try {
+      const t = i18n.getFixedT('tr', 'settings')
+      const general: SearchablePane = {
+        id: 'general',
+        label: t('preferences:general'),
+        localizedKeywords: PREFERENCES_SEARCH_LABEL_KEYS.general?.map((key) => t(key)),
+      }
+      const title = 'Kontrol listesindeki yinelenen görevler'
+      expect(searchPreferences(title.toLocaleUpperCase('tr'), [general], 'tr')[0]).toMatchObject({
+        id: 'general',
+        matchedKeyword: title,
+      })
+      expect(searchPreferences('BACKFILL', [general], 'tr')[0]).toMatchObject({
+        id: 'general',
+        matchedKeyword: undefined,
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 
   it('routes "passcode" and "encryption" to the security pane', () => {

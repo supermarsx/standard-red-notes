@@ -166,7 +166,7 @@ const tabStrip = () => bar().querySelector('[role="tablist"][aria-label="Formatt
 const spacer = () => bar().querySelector('[data-super-toolbar-tabs-spacer]') as HTMLElement
 
 describe('ribbon tab strip is centred on the utility bar', () => {
-  it('keeps an open font search focused and matches canonical and translated family names', async () => {
+  it('keeps an open font search focused and matches canonical and translated names and groups', async () => {
     initializeI18n()
     await changeLanguage('en-US')
     try {
@@ -187,6 +187,7 @@ describe('ribbon tab strip is centred on the utility bar', () => {
         setSearch('Serif')
       })
       expect(hasOption('IBM Plex Serif')).toBe(true)
+      expect(hasOption('EB Garamond')).toBe(true)
       expect(hasOption('Inter')).toBe(false)
 
       await act(() => changeLanguage('pt-PT'))
@@ -198,6 +199,7 @@ describe('ribbon tab strip is centred on the utility bar', () => {
       act(() => setSearch('monoespaçado'))
       expect(hasOption('IBM Plex Serif')).toBe(false)
       expect(hasOption('Monoespaçado')).toBe(true)
+      expect(hasOption('JetBrains Mono')).toBe(true)
     } finally {
       await act(() => changeLanguage('en-US'))
     }

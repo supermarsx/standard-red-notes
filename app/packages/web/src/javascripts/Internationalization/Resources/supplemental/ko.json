@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "보안 메모리가 이 세션을 지웠습니다. 계속하려면 이 브라우저 탭을 닫고 새 탭을 여세요."
   },
   "editor": {
+    "assistantWebHostBlocked": "서버가 이 호스트에 대한 액세스를 차단했습니다.",
+    "assistantWebRequestRejected": "서버가 웹 요청을 거부했습니다.",
+    "assistantWebResponseTooLarge": "응답이 크기 한도를 초과했습니다.",
+    "assistantWebRequestTimedOut": "웹 요청 시간이 초과되었습니다.",
+    "assistantWebRateLimited": "웹 서비스의 요청 한도에 도달했습니다. 나중에 다시 시도하세요.",
+    "assistantWebHostUnreachable": "웹 호스트에 연결할 수 없습니다.",
+    "assistantWebRedirectFailed": "리디렉션으로 인해 웹페이지를 읽을 수 없습니다.",
+    "assistantWebInternetDisabledOnServer": "이 서버에서 인터넷 액세스를 비활성화했습니다.",
+    "assistantWebSearchServiceUnavailable": "웹 검색을 사용할 수 없습니다. 나중에 다시 시도하세요.",
+    "assistantWebPageUnavailable": "웹페이지를 읽을 수 없습니다. 나중에 다시 시도하세요.",
+    "assistantWebPdfInvalid": "문서를 유효한 PDF로 읽을 수 없습니다.",
+    "assistantWebPdfUnavailable": "서버에서 PDF 추출을 사용할 수 없습니다.",
     "assistantResearchInvalidResponse": "조사 서비스에서 잘못된 응답을 반환했습니다.",
     "assistantResearchServiceUnreachable": "조사 서비스에 연결할 수 없습니다.",
     "assistantWebNotConfigured": "이 서버에 웹 도구가 구성되어 있지 않습니다.",

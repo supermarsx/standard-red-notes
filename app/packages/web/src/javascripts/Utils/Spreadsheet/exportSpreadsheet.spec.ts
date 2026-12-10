@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx'
 import { installExportTestEnv } from '@/Components/SuperEditor/Lexical/Utils/DocExport/testEnvPolyfill'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { buildSpreadsheetXlsx, exportSpreadsheetNoteToDOCX, exportSpreadsheetNoteToXLSX } from './exportSpreadsheet'
 
 installExportTestEnv()
@@ -69,7 +69,7 @@ describe('buildSpreadsheetXlsx', () => {
   })
 })
 
-it('downloads spreadsheet exports with localized filenames and writes localized copy into Word documents', async () => {
+it('uses the captured export locale for filenames, Excel sheet names, and generated Word text', async () => {
   initializeI18n()
   await changeLanguage('fr')
   const createObjectURL = jest.fn<string, [Blob]>(() => 'blob:spreadsheet-export')
@@ -81,10 +81,16 @@ it('downloads spreadsheet exports with localized filenames and writes localized 
   const originalURL = window.URL
   window.URL = Object.assign(class extends originalURL {}, { createObjectURL, revokeObjectURL })
   try {
+    const locale = i18n.resolvedLanguage ?? i18n.language
+    await changeLanguage('ar')
     const note = spreadsheetNote([{}, { name: 'Sheet1' }])
-    await exportSpreadsheetNoteToXLSX(note, '')
-    await exportSpreadsheetNoteToDOCX(note, '')
+    await exportSpreadsheetNoteToXLSX(note, '', false, locale)
+    await exportSpreadsheetNoteToDOCX(note, '', false, locale)
     expect(downloads).toEqual(['Feuille de calcul.xlsx', 'Feuille de calcul.docx'])
+
+    const workbookBytes = new Uint8Array(await createObjectURL.mock.calls[0][0].arrayBuffer())
+    const workbook = XLSX.read(workbookBytes, { type: 'array' })
+    expect(workbook.SheetNames).toEqual(['Feuille1', 'Sheet1'])
 
     const { BlobReader, TextWriter, ZipReader } = await import('@zip.js/zip.js')
     const zip = new ZipReader(new BlobReader(createObjectURL.mock.calls[1][0]))

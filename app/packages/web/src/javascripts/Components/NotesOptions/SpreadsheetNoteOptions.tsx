@@ -22,26 +22,29 @@ type Props = {
  */
 const SpreadsheetNoteOptions = ({ note, closeMenu }: Props) => {
   const { t, i18n } = useTranslation('notes')
-  const rtl = i18n.dir() === 'rtl'
   const exportToExcel = useCallback(() => {
+    const locale = i18n.resolvedLanguage ?? i18n.language
+    const rtl = i18n.dir(locale) === 'rtl'
     import('@/Utils/Spreadsheet/exportSpreadsheet')
-      .then(({ exportSpreadsheetNoteToXLSX }) => exportSpreadsheetNoteToXLSX(note.text, note.title, rtl))
+      .then(({ exportSpreadsheetNoteToXLSX }) => exportSpreadsheetNoteToXLSX(note.text, note.title, rtl, locale))
       .catch((error) => {
         console.error(error)
         addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('notes:excelFailed') }))
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu, rtl])
+  }, [note.text, note.title, closeMenu, i18n])
 
   const exportToWord = useCallback(() => {
+    const locale = i18n.resolvedLanguage ?? i18n.language
+    const rtl = i18n.dir(locale) === 'rtl'
     import('@/Utils/Spreadsheet/exportSpreadsheet')
-      .then(({ exportSpreadsheetNoteToDOCX }) => exportSpreadsheetNoteToDOCX(note.text, note.title, rtl))
+      .then(({ exportSpreadsheetNoteToDOCX }) => exportSpreadsheetNoteToDOCX(note.text, note.title, rtl, locale))
       .catch((error) => {
         console.error(error)
         addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('notes:wordFailed') }))
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu, rtl])
+  }, [note.text, note.title, closeMenu, i18n])
 
   return (
     <MenuSection>

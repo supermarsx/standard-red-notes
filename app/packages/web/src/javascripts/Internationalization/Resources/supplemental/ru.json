@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "Защищённая память очистила этот сеанс. Чтобы продолжить, закройте эту вкладку браузера и откройте новую."
   },
   "editor": {
+    "assistantWebHostBlocked": "Сервер заблокировал доступ к этому узлу.",
+    "assistantWebRequestRejected": "Сервер отклонил веб-запрос.",
+    "assistantWebResponseTooLarge": "Размер ответа превысил допустимый предел.",
+    "assistantWebRequestTimedOut": "Истекло время ожидания веб-запроса.",
+    "assistantWebRateLimited": "Достигнут лимит запросов к веб-службе. Повторите попытку позже.",
+    "assistantWebHostUnreachable": "Не удалось связаться с узлом.",
+    "assistantWebRedirectFailed": "Не удалось прочитать веб-страницу из-за перенаправления.",
+    "assistantWebInternetDisabledOnServer": "На этом сервере отключён доступ к интернету.",
+    "assistantWebSearchServiceUnavailable": "Поиск в интернете недоступен. Повторите попытку позже.",
+    "assistantWebPageUnavailable": "Не удалось прочитать веб-страницу. Повторите попытку позже.",
+    "assistantWebPdfInvalid": "Не удалось прочитать документ как корректный PDF-файл.",
+    "assistantWebPdfUnavailable": "Извлечение данных из PDF на сервере недоступно.",
     "assistantResearchInvalidResponse": "Исследовательская служба вернула некорректный ответ.",
     "assistantResearchServiceUnreachable": "Не удалось связаться с исследовательской службой.",
     "assistantWebNotConfigured": "Веб-инструменты не настроены на этом сервере.",

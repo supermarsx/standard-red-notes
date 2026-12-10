@@ -40,7 +40,13 @@ jest.mock('react-native-fingerprint-scanner', () => ({
   default: { authenticate: jest.fn(), release: jest.fn() },
 }))
 jest.mock('react-native-flag-secure-android', () => ({ __esModule: true, default: {} }))
-jest.mock('react-native-fs', () => ({ exists: jest.fn(), unlink: jest.fn() }))
+jest.mock('react-native-fs', () => ({
+  exists: jest.fn(),
+  mkdir: jest.fn(),
+  TemporaryDirectoryPath: '/tmp',
+  unlink: jest.fn(),
+  writeFile: jest.fn(),
+}))
 jest.mock('react-native-privacy-snapshot', () => ({}))
 jest.mock('react-native-share', () => ({ __esModule: true, default: { open: jest.fn() } }))
 jest.mock('@notifee/react-native', () => ({
@@ -273,9 +279,9 @@ describe('MobileDevice runtime reset', () => {
     }
   })
 
-  it('passes the current interface language to the native file share chooser', async () => {
+  it('keeps the localized filename and current interface language in the native file share chooser', async () => {
     const { I18nManager, Platform } = jest.requireMock('react-native')
-    const { exists } = jest.requireMock('react-native-fs')
+    const { exists, mkdir, unlink, writeFile } = jest.requireMock('react-native-fs')
     const { createChannel } = jest.requireMock('@notifee/react-native').default
     const { open } = jest.requireMock('react-native-share').default
     const previousPlatform = Platform.OS
@@ -283,25 +289,32 @@ describe('MobileDevice runtime reset', () => {
       Platform.OS = 'android'
       I18nManager.getConstants.mockReturnValue({ localeIdentifier: 'pt_BR_#Latn' })
       createChannel.mockResolvedValue('files')
-      exists.mockResolvedValue(false)
+      exists.mockResolvedValue(true)
       const { device } = createDevice()
-      const path = '/tmp/Untouched report.pdf'
-      jest.spyOn(device, 'downloadBase64AsFile').mockResolvedValue(path)
+      const name = 'Cópia de segurança #1.pdf'
 
-      await device.shareBase64AsFile('YQ==', 'Untouched report.pdf')
+      await device.shareBase64AsFile('YQ==', name)
+      const [directory] = mkdir.mock.lastCall
+      expect(directory).toMatch(/^\/tmp\/standard-red-notes-/)
+      expect(writeFile).toHaveBeenLastCalledWith(`${directory}/${name}`, 'YQ==', 'base64')
       expect(open).toHaveBeenLastCalledWith({
-        url: `file://${path}`,
+        url: `file://${directory}/${encodeURIComponent(name)}`,
         title: 'Compartilhar arquivo',
         failOnCancel: false,
       })
+      expect(unlink).toHaveBeenLastCalledWith(directory)
 
       device.setInterfaceLanguage('zh-CN')
-      await device.shareBase64AsFile('YQ==', 'Untouched report.pdf')
+      open.mockRejectedValueOnce(new Error('Share unavailable'))
+      await device.shareBase64AsFile('YQ==', name)
+      const [nextDirectory] = mkdir.mock.lastCall
+      expect(nextDirectory).not.toBe(directory)
       expect(open).toHaveBeenLastCalledWith({
-        url: `file://${path}`,
+        url: `file://${nextDirectory}/${encodeURIComponent(name)}`,
         title: '分享文件',
         failOnCancel: false,
       })
+      expect(unlink).toHaveBeenLastCalledWith(nextDirectory)
     } finally {
       Platform.OS = previousPlatform
     }

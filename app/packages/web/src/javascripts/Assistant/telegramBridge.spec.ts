@@ -1,5 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import { telegramBridgeRequest } from './telegramBridge'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { getTelegramBridgeFailureDescription, telegramBridgeRequest } from './telegramBridge'
 
 it('uses authenticated reads and sends only explicitly supplied reply data', async () => {
   const app = {
@@ -23,6 +24,14 @@ it('does not retry uncertain delivery and reports actionable error', async () =>
   const result = await telegramBridgeRequest({ serverJsonRequest: send } as unknown as WebApplication, 'reply', {})
   expect(result.error).toMatch(/may already have been sent/)
   expect(send).toHaveBeenCalledTimes(1)
+
+  initializeI18n()
+  await changeLanguage('pt-PT')
+  try {
+    expect(getTelegramBridgeFailureDescription(result)?.()).toContain('pode já ter sido enviada')
+  } finally {
+    await changeLanguage('en-US')
+  }
 })
 
 it('honors internet lockdown but permits disconnect and cleanup', async () => {

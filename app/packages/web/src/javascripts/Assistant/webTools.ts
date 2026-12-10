@@ -82,6 +82,14 @@ export async function webResearchRequest(
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return webToolFailure('assistantResearchInvalidResponse')
     }
+    if (asSafeErrorMessage(data.error)) {
+      return withWebServerFailureDescription(
+        data,
+        data.error,
+        'assistantResearchErrorWebRequest',
+        data.rateLimited === true,
+      )
+    }
     return data
   } catch {
     return webToolFailure('assistantResearchServiceUnreachable')
@@ -127,7 +135,39 @@ export interface WebToolError {
 }
 
 type WebToolFailureFlags = Pick<WebToolError, 'cancelled' | 'rateLimited'>
+type WebToolFailureKey = Parameters<AssistantCopy>[0]
 const webToolFailureLabels = new WeakMap<object, () => string>()
+
+const serverFailureKeys: Readonly<Partial<Record<string, WebToolFailureKey>>> = {
+  'internet-access-disabled': 'assistantWebInternetDisabledOnServer',
+  'internet-access-policy-unavailable': 'assistantDenyInternetUnavailable',
+  'blocked-host': 'assistantWebHostBlocked',
+  'invalid-input': 'assistantWebRequestRejected',
+  'invalid-url': 'assistantWebAbsoluteUrlRequired',
+  'invalid-scheme': 'assistantWebAbsoluteUrlRequired',
+  'missing-url': 'assistantWebUrlRequired',
+  'unresolvable-host': 'assistantWebHostUnreachable',
+  'invalid-redirect': 'assistantWebRedirectFailed',
+  'too-many-redirects': 'assistantWebRedirectFailed',
+  'response-too-large': 'assistantWebResponseTooLarge',
+  'fetch-timeout': 'assistantWebRequestTimedOut',
+  'fetch-failed': 'assistantWebPageUnavailable',
+  'search response too large': 'assistantWebResponseTooLarge',
+  'web search not configured': 'assistantWebNotConfigured',
+  'empty query': 'assistantWebQueryRequired',
+  'search query too long': 'assistantWebQueryTooLong',
+  'search upstream returned an invalid response': 'assistantWebSearchInvalidResponse',
+  'search upstream returned no usable results': 'assistantWebSearchNoUsableUrls',
+  'Research service is unavailable.': 'assistantResearchServiceUnreachable',
+  'A public PDF URL is required.': 'assistantWebUrlRequired',
+  'PDF extraction is unavailable.': 'assistantWebPdfUnavailable',
+  'PDF extraction failed.': 'assistantWebPdfUnavailable',
+  INVALID_PDF_REQUEST: 'assistantWebRequestRejected',
+  INVALID_PDF_DOCUMENT: 'assistantWebPdfInvalid',
+  PDF_RATE_LIMITED: 'assistantWebRateLimited',
+  PDF_EXTRACTOR_BUSY: 'assistantWebPdfUnavailable',
+  PDF_EXTRACTION_NOT_CONFIGURED: 'assistantWebPdfUnavailable',
+}
 
 /** Model history keeps the tool result protocol, while the activity UI reads localized copy. */
 export function getWebToolFailureDescription(result: unknown): (() => string) | undefined {
@@ -135,13 +175,45 @@ export function getWebToolFailureDescription(result: unknown): (() => string) | 
 }
 
 function webToolFailure(
-  key: Parameters<AssistantCopy>[0],
+  key: WebToolFailureKey,
   values?: Parameters<AssistantCopy>[1],
   flags?: WebToolFailureFlags,
   includeReason = false,
 ): WebToolError {
   const error = englishAssistantCopy(key, values)
   const result = { error, ...flags, ...(includeReason ? { message: error } : {}) }
+  webToolFailureLabels.set(result, () => getAssistantCopy(key, values))
+  return result
+}
+
+function withWebServerFailureDescription<Result extends object>(
+  result: Result,
+  failure: unknown,
+  fallback: WebToolFailureKey,
+  rateLimited = false,
+  status?: number,
+): Result {
+  const tag = failure && typeof failure === 'object' && 'tag' in failure ? failure.tag : undefined
+  const identifier = typeof tag === 'string' ? tag : asSafeErrorMessage(failure)
+  const knownKey = Object.hasOwn(serverFailureKeys, identifier) ? serverFailureKeys[identifier] : undefined
+  const upstreamStatus = /^(?:search upstream error \(status (\d{3})\)|Public API returned HTTP (\d{3})\.)$/.exec(
+    identifier,
+  )
+  const httpStatus = upstreamStatus ? Number(upstreamStatus[1] ?? upstreamStatus[2]) : status
+  let key: WebToolFailureKey = upstreamStatus ? 'assistantWebHttpFailure' : fallback
+  if (knownKey) {
+    key = knownKey
+  } else if (rateLimited || httpStatus === 429) {
+    key = 'assistantWebRateLimited'
+  } else if (httpStatus === 504) {
+    key = 'assistantWebRequestTimedOut'
+  }
+  const values: Parameters<AssistantCopy>[1] =
+    key === 'assistantWebQueryTooLong'
+      ? { limit: MAX_SEARCH_QUERY_CHARS }
+      : httpStatus === undefined
+        ? undefined
+        : { status: httpStatus }
   webToolFailureLabels.set(result, () => getAssistantCopy(key, values))
   return result
 }
@@ -239,16 +311,15 @@ function httpFailure(
   includeReason = false,
 ): WebToolError {
   const serverMessage = asSafeErrorMessage(data.error) || asSafeErrorMessage(data.message)
-  if (serverMessage) {
-    return { error: serverMessage, ...flags, ...(includeReason ? { message: serverMessage } : {}) }
-  }
-  if (status === 404 || status === 501) {
-    return webToolFailure('assistantWebNotConfigured', undefined, flags, includeReason)
-  }
-  if (status === 401 || status === 403) {
-    return webToolFailure('assistantWebUnauthorized', undefined, flags, includeReason)
-  }
-  return webToolFailure('assistantWebHttpFailure', { status }, flags, includeReason)
+  const fallback =
+    status === 404 || status === 501
+      ? 'assistantWebNotConfigured'
+      : status === 401 || status === 403
+        ? 'assistantWebUnauthorized'
+        : 'assistantWebHttpFailure'
+  const error = serverMessage || englishAssistantCopy(fallback, { status })
+  const result = { error, ...flags, ...(includeReason ? { message: error } : {}) }
+  return withWebServerFailureDescription(result, data.error ?? data.message, fallback, flags?.rateLimited, status)
 }
 
 function isPermissionRefusal(status: number, data: { error?: unknown }): boolean {
@@ -317,10 +388,16 @@ export async function webSearch(
 
     const serverError = asSafeErrorMessage(data.error) || asSafeErrorMessage(data.message)
     if (serverError) {
-      return webToolFailure(
-        'assistantWebSearchUnavailable',
-        { detail: serverError },
-        data.rateLimited === true ? { rateLimited: true } : undefined,
+      const rateLimited = data.rateLimited === true
+      const result = {
+        error: englishAssistantCopy('assistantWebSearchUnavailable', { detail: serverError }),
+        ...(rateLimited ? { rateLimited: true as const } : {}),
+      }
+      return withWebServerFailureDescription(
+        result,
+        data.error ?? data.message,
+        'assistantWebSearchServiceUnavailable',
+        rateLimited,
       )
     }
     if (!Array.isArray(data.results)) {
@@ -357,9 +434,9 @@ export async function webSearch(
 
     return { results }
   } catch (error) {
-    return webToolFailure('assistantWebSearchFailed', {
-      detail: error instanceof Error ? error.message : String(error),
-    })
+    const detail = error instanceof Error ? error.message : String(error)
+    const result = { error: englishAssistantCopy('assistantWebSearchFailed', { detail }) }
+    return withWebServerFailureDescription(result, undefined, 'assistantWebSearchServiceUnavailable')
   }
 }
 
@@ -408,18 +485,30 @@ export async function webFetch(
 
     const serverError = asSafeErrorMessage(data.error) || asSafeErrorMessage(data.message)
     if (serverError) {
-      return webToolFailure(
-        'assistantWebFetchUnavailable',
-        { detail: serverError },
-        data.rateLimited === true ? { rateLimited: true } : undefined,
+      const rateLimited = data.rateLimited === true
+      const result = {
+        error: englishAssistantCopy('assistantWebFetchUnavailable', { detail: serverError }),
+        ...(rateLimited ? { rateLimited: true as const } : {}),
+      }
+      return withWebServerFailureDescription(
+        result,
+        data.error ?? data.message,
+        'assistantWebPageUnavailable',
+        rateLimited,
       )
     }
 
     if (typeof data.status === 'number' && data.status >= 400) {
-      return webToolFailure(
+      const result = {
+        error: englishAssistantCopy('assistantWebPageHttpError', { status: data.status }),
+        ...(data.status === 429 ? { rateLimited: true as const } : {}),
+      }
+      return withWebServerFailureDescription(
+        result,
+        undefined,
         'assistantWebPageHttpError',
-        { status: data.status },
-        data.status === 429 ? { rateLimited: true } : undefined,
+        result.rateLimited,
+        data.status,
       )
     }
     if (options.find !== undefined) {
@@ -453,6 +542,8 @@ export async function webFetch(
       text: asString(data.text),
     }
   } catch (error) {
-    return webToolFailure('assistantWebFetchFailed', { detail: error instanceof Error ? error.message : String(error) })
+    const detail = error instanceof Error ? error.message : String(error)
+    const result = { error: englishAssistantCopy('assistantWebFetchFailed', { detail }) }
+    return withWebServerFailureDescription(result, undefined, 'assistantWebPageUnavailable')
   }
 }

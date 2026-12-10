@@ -1,4 +1,5 @@
 import { escapeHtmlString } from '@standardnotes/utils'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import english from '@/Internationalization/Resources/en/sandboxEditor'
 
 /**
@@ -84,19 +85,27 @@ export const createEmptySandboxDocument = (): SandboxDocument => ({
 })
 
 type SandboxStarterKey = Extract<keyof typeof english, `sandboxStarter${string}`>
-type SandboxStarterText = (key: SandboxStarterKey) => string
+export type SandboxStarterText = (key: SandboxStarterKey) => string
 const englishStarterText: SandboxStarterText = (key) => english[key]
 
 const jsString = (value: string): string => JSON.stringify(value).replace(/</g, '\\u003c')
 
 /** Tiny starter template for a fresh Web App Sandbox. */
-export const createWebSandboxStarter = (text: SandboxStarterText = englishStarterText): SandboxDocument => ({
-  version: SANDBOX_DOCUMENT_VERSION,
-  html: `<h1>${escapeHtmlString(text('sandboxStarterWebHeading'))}</h1>\n<p>${escapeHtmlString(text('sandboxStarterWebInstructions'))}</p>`,
-  css: 'body {\n  font-family: sans-serif;\n  padding: 1rem;\n}',
-  js: `console.log(${jsString(text('sandboxStarterWebReady'))})`,
-  activePane: 'html',
-})
+export const createWebSandboxStarter = (
+  text: SandboxStarterText = englishStarterText,
+  language?: string,
+): SandboxDocument => {
+  const { code, dir } = getLocaleDescriptor(language)
+  const heading = escapeHtmlString(text('sandboxStarterWebHeading'))
+  const instructions = escapeHtmlString(text('sandboxStarterWebInstructions'))
+  return {
+    version: SANDBOX_DOCUMENT_VERSION,
+    html: `<section lang="${code}" dir="${dir}">\n  <h1>${heading}</h1>\n  <p>${instructions}</p>\n</section>`,
+    css: 'body {\n  font-family: sans-serif;\n  padding: 1rem;\n}',
+    js: `console.log(${jsString(text('sandboxStarterWebReady'))})`,
+    activePane: 'html',
+  }
+}
 
 /** Tiny starter template for a fresh JS Sandbox. */
 export const createJsSandboxStarter = (text: SandboxStarterText = englishStarterText): SandboxDocument => ({

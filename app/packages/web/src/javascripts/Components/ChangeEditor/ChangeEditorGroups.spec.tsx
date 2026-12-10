@@ -152,6 +152,14 @@ it.each([
     instructions: '<p>Edita os painéis de HTML, CSS e JavaScript.</p>',
     consoleMessage: 'O ambiente isolado de aplicações Web está pronto',
   },
+  {
+    language: 'ar',
+    label: 'بيئة معزولة لتطبيقات الويب',
+    identifier: WebSandboxEditorIdentifier,
+    html: '<h1>مرحبًا، يا بيئة الاختبار</h1>',
+    instructions: '<p>عدّل لوحات HTML وCSS وJavaScript.</p>',
+    consoleMessage: 'بيئة اختبار تطبيقات الويب جاهزة',
+  },
 ])('saves starter content in $language when selecting a sandbox editor', async (scenario) => {
   const application = makeApplication()
   const note = { noteType: NoteType.Plain, editorIdentifier: plain, text: '', locked: false } as SNNote
@@ -177,6 +185,12 @@ it.each([
   const starter = parseSandboxDocument(saved.text)
   expect(starter.recovered).toBe(true)
   expect(starter.document.html).toContain(scenario.html)
+  if (scenario.identifier === WebSandboxEditorIdentifier) {
+    const markup = new DOMParser().parseFromString(starter.document.html, 'text/html')
+    const section = markup.querySelector('section')
+    expect(section?.lang).toBe(scenario.language)
+    expect(section?.dir).toBe(scenario.language === 'ar' ? 'rtl' : 'ltr')
+  }
   expect(starter.document.js).toContain(`console.log(${JSON.stringify(scenario.consoleMessage)})`)
   expect(starter.document.html || starter.document.js).toContain(scenario.instructions)
 })

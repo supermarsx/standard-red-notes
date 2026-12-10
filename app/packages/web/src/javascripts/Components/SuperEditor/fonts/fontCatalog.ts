@@ -260,11 +260,12 @@ export function findFontByCss(css: string): FontDefinition {
   return FONT_CATALOG.find((font) => font.css === css) ?? DEFAULT_FONT
 }
 
-/** Match both the canonical font name and the current interface label. */
+/** Match font names or a complete category name in either catalog or interface copy. */
 export function filterFonts(
   query: string,
   localizedName?: (font: FontDefinition) => string,
   locale?: string,
+  localizedCategory?: (category: FontCategory) => string,
 ): FontDefinition[] {
   const trimmed = query.trim().normalize()
   if (!trimmed) {
@@ -275,7 +276,9 @@ export function filterFonts(
   return FONT_CATALOG.filter(
     (font) =>
       font.name.toLowerCase().includes(q) ||
-      localizedName?.(font).normalize().toLocaleLowerCase(locale).includes(localizedQuery),
+      localizedName?.(font).normalize().toLocaleLowerCase(locale).includes(localizedQuery) ||
+      font.category.toLowerCase() === q ||
+      localizedCategory?.(font.category).normalize().toLocaleLowerCase(locale) === localizedQuery,
   )
 }
 

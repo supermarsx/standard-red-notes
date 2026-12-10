@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "セキュアメモリがこのセッションを消去しました。続行するには、このブラウザーのタブを閉じて新しいタブを開いてください。"
   },
   "editor": {
+    "assistantWebHostBlocked": "サーバーがこのホストへのアクセスをブロックしました。",
+    "assistantWebRequestRejected": "サーバーがウェブリクエストを拒否しました。",
+    "assistantWebResponseTooLarge": "応答がサイズ上限を超えました。",
+    "assistantWebRequestTimedOut": "ウェブリクエストがタイムアウトしました。",
+    "assistantWebRateLimited": "ウェブサービスのリクエスト上限に達しました。後でもう一度お試しください。",
+    "assistantWebHostUnreachable": "ウェブホストに接続できませんでした。",
+    "assistantWebRedirectFailed": "リダイレクトが原因でウェブページを読み取れませんでした。",
+    "assistantWebInternetDisabledOnServer": "このサーバーではインターネットアクセスが無効になっています。",
+    "assistantWebSearchServiceUnavailable": "ウェブ検索を利用できません。後でもう一度お試しください。",
+    "assistantWebPageUnavailable": "ウェブページを読み取れませんでした。後でもう一度お試しください。",
+    "assistantWebPdfInvalid": "ドキュメントを有効な PDF として読み取れませんでした。",
+    "assistantWebPdfUnavailable": "サーバーで PDF 抽出を利用できません。",
     "assistantResearchInvalidResponse": "調査サービスから無効な応答が返されました。",
     "assistantResearchServiceUnreachable": "調査サービスに接続できませんでした。",
     "assistantWebNotConfigured": "このサーバーではウェブツールが設定されていません。",

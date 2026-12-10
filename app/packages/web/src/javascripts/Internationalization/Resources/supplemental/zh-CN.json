@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "安全内存已清除本次会话。请关闭此浏览器标签页并打开新标签页以继续。"
   },
   "editor": {
+    "assistantWebHostBlocked": "服务器已阻止访问此主机。",
+    "assistantWebRequestRejected": "服务器拒绝了网页请求。",
+    "assistantWebResponseTooLarge": "响应超出了大小限制。",
+    "assistantWebRequestTimedOut": "网页请求超时。",
+    "assistantWebRateLimited": "已达到网页服务的请求频率限制。请稍后重试。",
+    "assistantWebHostUnreachable": "无法访问目标网页主机。",
+    "assistantWebRedirectFailed": "由于重定向，无法读取网页。",
+    "assistantWebInternetDisabledOnServer": "此服务器已禁用互联网访问。",
+    "assistantWebSearchServiceUnavailable": "网页搜索不可用。请稍后重试。",
+    "assistantWebPageUnavailable": "无法读取网页。请稍后重试。",
+    "assistantWebPdfInvalid": "无法将文档作为有效的 PDF 读取。",
+    "assistantWebPdfUnavailable": "服务器无法提供 PDF 提取。",
     "assistantResearchInvalidResponse": "调研服务返回了无效响应。",
     "assistantResearchServiceUnreachable": "无法连接调研服务。",
     "assistantWebNotConfigured": "此服务器尚未配置网页工具。",

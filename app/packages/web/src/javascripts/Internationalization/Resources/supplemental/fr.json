@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "La mémoire sécurisée a effacé cette session. Fermez cet onglet du navigateur et ouvrez-en un nouveau pour continuer."
   },
   "editor": {
+    "assistantWebHostBlocked": "Le serveur a bloqué l’accès à cet hôte.",
+    "assistantWebRequestRejected": "Le serveur a rejeté la requête web.",
+    "assistantWebResponseTooLarge": "La réponse dépasse la taille maximale autorisée.",
+    "assistantWebRequestTimedOut": "Le délai de la requête web a expiré.",
+    "assistantWebRateLimited": "La limite de requêtes du service web a été atteinte. Réessayez plus tard.",
+    "assistantWebHostUnreachable": "Impossible de joindre l’hôte web.",
+    "assistantWebRedirectFailed": "Une redirection a empêché la lecture de la page web.",
+    "assistantWebInternetDisabledOnServer": "Ce serveur a désactivé l’accès à Internet.",
+    "assistantWebSearchServiceUnavailable": "La recherche sur le web est indisponible. Réessayez plus tard.",
+    "assistantWebPageUnavailable": "Impossible de lire la page web. Réessayez plus tard.",
+    "assistantWebPdfInvalid": "Impossible de lire le document comme un PDF valide.",
+    "assistantWebPdfUnavailable": "L’extraction de PDF est indisponible sur le serveur.",
     "assistantResearchInvalidResponse": "La recherche documentaire a renvoyé une réponse non valide.",
     "assistantResearchServiceUnreachable": "Impossible de joindre le service de recherche documentaire.",
     "assistantWebNotConfigured": "Les outils web ne sont pas configurés sur ce serveur.",

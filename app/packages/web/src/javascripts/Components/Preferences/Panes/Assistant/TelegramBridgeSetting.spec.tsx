@@ -6,7 +6,10 @@ import type { WebApplication } from '@/Application/WebApplication'
 import { telegramBridgeRequest } from '@/Assistant/telegramBridge'
 import TelegramBridgeSetting from './TelegramBridgeSetting'
 
-jest.mock('@/Assistant/telegramBridge', () => ({ telegramBridgeRequest: jest.fn() }))
+jest.mock('@/Assistant/telegramBridge', () => ({
+  ...jest.requireActual('@/Assistant/telegramBridge'),
+  telegramBridgeRequest: jest.fn(),
+}))
 jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 beforeEach(async () => {
@@ -46,6 +49,29 @@ it('retranslates the open clear-inbox prompt and preserves configuration when cl
   } finally {
     await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
     await act(async () => root.unmount())
+  }
+})
+
+it('relocalizes a Telegram error without displaying an unrecognized server message', async () => {
+  const application = {
+    sessions: { isSignedIn: () => true, getUser: () => ({ uuid: 'alice' }) },
+  } as unknown as WebApplication
+  jest.mocked(telegramBridgeRequest).mockResolvedValue({
+    error: 'Unexpected gateway response',
+    issueKey: 'assistantTelegramPair',
+  })
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  try {
+    await act(async () => root.render(<TelegramBridgeSetting application={application} />))
+    const alert = container.querySelector('[role="alert"]')
+    expect(alert?.textContent).toBe('The Telegram bridge is unavailable.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="alert"]')).toBe(alert)
+    expect(alert?.textContent).toBe('A ligação ao Telegram está indisponível.')
+  } finally {
+    await act(async () => root.unmount())
+    await changeLanguage('en-US')
   }
 })
 

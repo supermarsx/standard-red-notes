@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "Pamięć chroniona wyczyściła tę sesję. Zamknij tę kartę przeglądarki i otwórz nową, aby kontynuować."
   },
   "editor": {
+    "assistantWebHostBlocked": "Serwer zablokował dostęp do tego hosta.",
+    "assistantWebRequestRejected": "Serwer odrzucił żądanie internetowe.",
+    "assistantWebResponseTooLarge": "Odpowiedź przekroczyła dopuszczalny rozmiar.",
+    "assistantWebRequestTimedOut": "Upłynął limit czasu żądania internetowego.",
+    "assistantWebRateLimited": "Osiągnięto limit żądań usługi internetowej. Spróbuj ponownie później.",
+    "assistantWebHostUnreachable": "Nie można połączyć się z hostem.",
+    "assistantWebRedirectFailed": "Przekierowanie uniemożliwiło odczyt strony internetowej.",
+    "assistantWebInternetDisabledOnServer": "Ten serwer wyłączył dostęp do internetu.",
+    "assistantWebSearchServiceUnavailable": "Wyszukiwanie w internecie jest niedostępne. Spróbuj ponownie później.",
+    "assistantWebPageUnavailable": "Nie można odczytać strony internetowej. Spróbuj ponownie później.",
+    "assistantWebPdfInvalid": "Nie można odczytać dokumentu jako prawidłowego pliku PDF.",
+    "assistantWebPdfUnavailable": "Wyodrębnianie treści PDF jest niedostępne na serwerze.",
     "assistantResearchInvalidResponse": "Usługa badań zwróciła nieprawidłową odpowiedź.",
     "assistantResearchServiceUnreachable": "Nie można połączyć się z usługą badań.",
     "assistantWebNotConfigured": "Narzędzia internetowe nie są skonfigurowane na tym serwerze.",

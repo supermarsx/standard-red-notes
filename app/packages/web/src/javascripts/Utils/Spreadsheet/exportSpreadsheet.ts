@@ -22,8 +22,8 @@ const downloadBlob = (blob: Blob, filename: string): void => {
   window.URL.revokeObjectURL(url)
 }
 
-const spreadsheetExportCopy = () => {
-  const t = i18n.getFixedT(i18n.resolvedLanguage ?? i18n.language ?? 'en-US', 'notes')
+const spreadsheetExportCopy = (locale = i18n.resolvedLanguage ?? i18n.language ?? 'en-US') => {
+  const t = i18n.getFixedT(locale, 'notes')
   return {
     untitled: t('noteTypePickerSpreadsheet', { defaultValue: 'Spreadsheet' }),
     emptySheet: t('spreadsheetEmptySheet', { defaultValue: '(empty sheet)' }),
@@ -46,8 +46,8 @@ const gridsOrEmpty = (noteText: string): SpreadsheetGrid[] => {
  * sheet becomes a worksheet; numeric/boolean cell values keep their type.
  * Empty sheets export as a valid workbook with empty worksheets.
  */
-export const buildSpreadsheetXlsx = async (noteText: string, rtl = false): Promise<ArrayBuffer> => {
-  const { sheetName } = spreadsheetExportCopy()
+export const buildSpreadsheetXlsx = async (noteText: string, rtl = false, locale?: string): Promise<ArrayBuffer> => {
+  const { sheetName } = spreadsheetExportCopy(locale)
   const XLSX = await import('xlsx')
   const grids = gridsOrEmpty(noteText)
 
@@ -83,9 +83,14 @@ export const buildSpreadsheetXlsx = async (noteText: string, rtl = false): Promi
   return XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
 }
 
-export const exportSpreadsheetNoteToXLSX = async (noteText: string, noteTitle: string, rtl = false): Promise<void> => {
-  const filename = filenameFromTitle(noteTitle, 'xlsx', spreadsheetExportCopy().untitled)
-  const arrayBuffer = await buildSpreadsheetXlsx(noteText, rtl)
+export const exportSpreadsheetNoteToXLSX = async (
+  noteText: string,
+  noteTitle: string,
+  rtl = false,
+  locale = i18n.resolvedLanguage ?? i18n.language ?? 'en-US',
+): Promise<void> => {
+  const filename = filenameFromTitle(noteTitle, 'xlsx', spreadsheetExportCopy(locale).untitled)
+  const arrayBuffer = await buildSpreadsheetXlsx(noteText, rtl, locale)
   const blob = new Blob([arrayBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   })
@@ -98,8 +103,13 @@ export const exportSpreadsheetNoteToXLSX = async (noteText: string, noteTitle: s
  * sheet is rendered as a bordered Word table. Empty sheets export a document
  * with a "(empty sheet)" note so the file is always valid.
  */
-export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: string, rtl = false): Promise<void> => {
-  const copy = spreadsheetExportCopy()
+export const exportSpreadsheetNoteToDOCX = async (
+  noteText: string,
+  noteTitle: string,
+  rtl = false,
+  locale?: string,
+): Promise<void> => {
+  const copy = spreadsheetExportCopy(locale)
   const docx = await import('docx')
   const { Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun, HeadingLevel, WidthType, BorderStyle } =
     docx

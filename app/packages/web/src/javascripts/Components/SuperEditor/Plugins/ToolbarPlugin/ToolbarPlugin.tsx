@@ -616,6 +616,7 @@ const ToolbarPlugin = ({
     },
     [t],
   )
+  const fontCategoryDisplayName = useCallback((category: FontCategory) => t(fontCategoryKeys[category]), [t])
   const application = useApplication()
   const isMobile = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
 
@@ -753,8 +754,8 @@ const ToolbarPlugin = ({
   // Free-text search box at the top of the (categorized) font-family picker.
   const [fontQuery, setFontQuery] = useState('')
   const fontGroups = useMemo(
-    () => groupFontsByCategory(filterFonts(fontQuery, fontDisplayName, locale)),
-    [fontDisplayName, fontQuery, locale],
+    () => groupFontsByCategory(filterFonts(fontQuery, fontDisplayName, locale, fontCategoryDisplayName)),
+    [fontDisplayName, fontQuery, locale, fontCategoryDisplayName],
   )
 
   // Per-font weight dropdown — the available weights depend on the selected font.
@@ -4894,7 +4895,7 @@ const ToolbarPlugin = ({
                 aria-hidden
                 className="text-passive-1 px-3 pt-1.5 pb-0.5 text-[11px] font-semibold tracking-wide uppercase select-none"
               >
-                {t(fontCategoryKeys[group.category])}
+                {fontCategoryDisplayName(group.category)}
               </div>
               {group.fonts.map((font) => {
                 const isActive = font.css === null ? currentFontFamily === '' : currentFontFamily === font.css

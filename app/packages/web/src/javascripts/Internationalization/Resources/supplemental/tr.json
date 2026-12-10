@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "Güvenli bellek bu oturumu temizledi. Devam etmek için bu tarayıcı sekmesini kapatıp yeni bir sekme açın."
   },
   "editor": {
+    "assistantWebHostBlocked": "Sunucu bu ana makineye erişimi engelledi.",
+    "assistantWebRequestRejected": "Sunucu web isteğini reddetti.",
+    "assistantWebResponseTooLarge": "Yanıt boyut sınırını aştı.",
+    "assistantWebRequestTimedOut": "Web isteği zaman aşımına uğradı.",
+    "assistantWebRateLimited": "Web hizmetinin istek sınırına ulaşıldı. Daha sonra tekrar deneyin.",
+    "assistantWebHostUnreachable": "Web ana makinesine ulaşılamadı.",
+    "assistantWebRedirectFailed": "Web sayfası yönlendirme nedeniyle okunamadı.",
+    "assistantWebInternetDisabledOnServer": "Bu sunucu internet erişimini devre dışı bıraktı.",
+    "assistantWebSearchServiceUnavailable": "Web araması kullanılamıyor. Daha sonra tekrar deneyin.",
+    "assistantWebPageUnavailable": "Web sayfası okunamadı. Daha sonra tekrar deneyin.",
+    "assistantWebPdfInvalid": "Belge geçerli bir PDF olarak okunamadı.",
+    "assistantWebPdfUnavailable": "Sunucuda PDF içeriği çıkarma özelliği kullanılamıyor.",
     "assistantResearchInvalidResponse": "Araştırma geçersiz bir yanıt döndürdü.",
     "assistantResearchServiceUnreachable": "Araştırma hizmetine ulaşılamadı.",
     "assistantWebNotConfigured": "Web araçları bu sunucuda yapılandırılmamış.",

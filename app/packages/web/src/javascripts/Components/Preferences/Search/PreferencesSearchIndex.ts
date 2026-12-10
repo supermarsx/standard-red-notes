@@ -1,4 +1,115 @@
 import { PreferencePaneId } from '@standardnotes/services'
+import type english from '@/Internationalization/Resources/en'
+
+type SearchLabelKey =
+  | keyof typeof english.settings
+  | `account:${keyof typeof english.account}`
+  | `auth:${keyof typeof english.auth}`
+  | `navigation:${keyof typeof english.navigation}`
+  | `notes:${keyof typeof english.notes}`
+  | `preferences:${keyof typeof english.preferences}`
+  | `sharing:${keyof typeof english.sharing}`
+
+/** Search the same headings and controls that each pane presents in the current locale. */
+export const PREFERENCES_SEARCH_LABEL_KEYS: Partial<Record<PreferencePaneId, readonly SearchLabelKey[]>> = {
+  'whats-new': ['whatsNewFeatures', 'whatsNewFixes'],
+  account: [
+    'account:email',
+    'account:signOut',
+    'accountProfileTitle',
+    'avatarTitle',
+    'credentialsTitle',
+    'deleteAccountSettingsTitle',
+    'sessionTitle',
+    'storageUsageTitle',
+    'notes:files',
+  ],
+  general: [
+    'autoEmptyTrashTitle',
+    'editingBehavior',
+    'preferences:languageTitle',
+    'momentsTitle',
+    'notes:newNoteDefaults',
+    'preferences:labs',
+    'prefsEditorViewDefaults',
+    'prefsPageLayoutDefaults',
+    'prefsRecurrenceTitle',
+    'prefsTodoHeadings',
+    'prefsToolsTitle',
+    'settingsCommentsTitle',
+    'settingsFileUploadPrivacy',
+    'navigation:smartViews',
+    'spellcheckSettingsTitle',
+    'startupBehavior',
+    'timezone',
+  ],
+  security: [
+    'accountRecoveryTitle',
+    'appPasswordTitle',
+    'biometricsLockTitle',
+    'caldavTokensTitle',
+    'encryption',
+    'magicLinkTitle',
+    'mcpTokenTitle',
+    'noteProtectionsTitle',
+    'passcodeLockTitle',
+    'passkeyAccountTitle',
+    'passkeyUnlock',
+    'serverAccessKeyTitle',
+    'sessionPrivacyTitle',
+    'sessionPrivacyUserAgents',
+    'totpTitle',
+    'trustedDevicesTitle',
+    'webhookTitle',
+  ],
+  appearance: [
+    'appearanceBaseTheme',
+    'appearanceInterfaceScale',
+    'appearanceThemes',
+    'editorAppearanceEditor',
+    'editorAppearanceFont',
+    'noteCoversAllow',
+    'noteCoversTitle',
+    'panelSettingsTags',
+  ],
+  backups: [
+    'adminServerNextcloudBackups',
+    'backupSettingsDownload',
+    'emailBackupsFrequency',
+    'emailBackupsTitle',
+    'emailRemindersTitle',
+    'localBackupEncryptedTextTitle',
+    'localBackupFilesTitle',
+    'localBackupPlaintextTitle',
+    'reminderDeliveryTitle',
+  ],
+  assistant: [
+    'assistantInternetTitle',
+    'assistantModelOutput',
+    'assistantModelPersona',
+    'assistantPairTitle',
+    'assistantTelegramTitle',
+    'assistantVoiceRecording',
+  ],
+  shortcuts: ['auth:keyboardShortcuts'],
+  plugins: ['pluginsBrowse', 'pluginsManage', 'pluginsInstallCustom'],
+  achievements: ['achievementTrack', 'achievementRecordTime', 'achievementNotifications'],
+  vaults: [
+    'notes:autoVaultRulesTitle',
+    'sharing:contacts',
+    'sharing:incomingInvites',
+    'sharing:yourCollaborationIdHeading',
+  ],
+  admin: ['adminAiConfigTitle', 'adminAuditTitle', 'adminGroupCatalog', 'adminGroups', 'adminLogs', 'adminUsers'],
+  'home-server': ['homeServerBackup', 'homeServerDataLocation', 'homeServerRemoteAccess'],
+  'recent-notes': ['recentNotesClear', 'recentNotesHistory', 'recentNotesLimit', 'recentNotesRecord'],
+  sharing: ['sharing:incomingInvites', 'sharing:overviewCollaborators', 'sharing:overviewTitle', 'sharing:shareLinks'],
+  searchIndexing: ['indexingBackground', 'indexingPurge', 'indexingRebuild', 'indexingWorker'],
+  invite: ['adminSignupCreateInviteHeading', 'adminSignupInviteExpiry', 'inviteList'],
+  storage: ['deviceStorageBreakdown', 'deviceStorageExportAll', 'deviceStorageLargest', 'deviceStorageMaximum'],
+  'survivor-switch': ['survivorSwitchCreateTitle', 'survivorSwitchIntervalInput', 'survivorSwitchRecipient'],
+  sync: ['conflictTitle', 'syncConfigureSelective', 'syncLocalOnlyTitle', 'syncManualTitle', 'syncTroubleshooting'],
+}
 
 /**
  * Static, easily-extendable keyword index for the Preferences search box.

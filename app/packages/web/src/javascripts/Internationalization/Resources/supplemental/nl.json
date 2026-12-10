@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "Het beveiligde geheugen heeft deze sessie gewist. Sluit dit browsertabblad en open een nieuw tabblad om door te gaan."
   },
   "editor": {
+    "assistantWebHostBlocked": "De server heeft de toegang tot deze host geblokkeerd.",
+    "assistantWebRequestRejected": "De server heeft het webverzoek geweigerd.",
+    "assistantWebResponseTooLarge": "Het antwoord was groter dan toegestaan.",
+    "assistantWebRequestTimedOut": "Het webverzoek heeft de tijdslimiet overschreden.",
+    "assistantWebRateLimited": "De limiet voor verzoeken aan de webservice is bereikt. Probeer het later opnieuw.",
+    "assistantWebHostUnreachable": "De webhost was niet bereikbaar.",
+    "assistantWebRedirectFailed": "De webpagina kon door een omleiding niet worden gelezen.",
+    "assistantWebInternetDisabledOnServer": "Deze server heeft internettoegang uitgeschakeld.",
+    "assistantWebSearchServiceUnavailable": "Zoeken op het web is niet beschikbaar. Probeer het later opnieuw.",
+    "assistantWebPageUnavailable": "De webpagina kon niet worden gelezen. Probeer het later opnieuw.",
+    "assistantWebPdfInvalid": "Het document kon niet als geldige pdf worden gelezen.",
+    "assistantWebPdfUnavailable": "Pdf-extractie is niet beschikbaar op de server.",
     "assistantResearchInvalidResponse": "Het onderzoek leverde een ongeldig antwoord op.",
     "assistantResearchServiceUnreachable": "De onderzoeksdienst was niet bereikbaar.",
     "assistantWebNotConfigured": "De webhulpmiddelen zijn op deze server niet geconfigureerd.",

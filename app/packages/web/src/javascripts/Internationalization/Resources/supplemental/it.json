@@ -40,6 +40,18 @@
     "workspaceRecoveryBrowser": "La memoria protetta ha cancellato questa sessione. Chiudi questa scheda del browser e aprine una nuova per continuare."
   },
   "editor": {
+    "assistantWebHostBlocked": "Il server ha bloccato l’accesso a questo host.",
+    "assistantWebRequestRejected": "Il server ha rifiutato la richiesta web.",
+    "assistantWebResponseTooLarge": "La risposta ha superato il limite di dimensione.",
+    "assistantWebRequestTimedOut": "La richiesta web è scaduta.",
+    "assistantWebRateLimited": "È stato raggiunto il limite di richieste del servizio web. Riprova più tardi.",
+    "assistantWebHostUnreachable": "Impossibile raggiungere l’host web.",
+    "assistantWebRedirectFailed": "Impossibile leggere la pagina web a causa di un reindirizzamento.",
+    "assistantWebInternetDisabledOnServer": "Questo server ha disattivato l’accesso a Internet.",
+    "assistantWebSearchServiceUnavailable": "La ricerca web non è disponibile. Riprova più tardi.",
+    "assistantWebPageUnavailable": "Impossibile leggere la pagina web. Riprova più tardi.",
+    "assistantWebPdfInvalid": "Impossibile leggere il documento come PDF valido.",
+    "assistantWebPdfUnavailable": "L’estrazione di PDF non è disponibile sul server.",
     "assistantResearchInvalidResponse": "La ricerca ha restituito una risposta non valida.",
     "assistantResearchServiceUnreachable": "Impossibile raggiungere il servizio di ricerca.",
     "assistantWebNotConfigured": "Gli strumenti web non sono configurati su questo server.",
