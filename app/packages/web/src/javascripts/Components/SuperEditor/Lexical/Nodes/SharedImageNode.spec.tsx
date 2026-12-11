@@ -109,20 +109,42 @@ describe('SharedImageNode rendering', () => {
     expect(container.querySelector('figcaption')?.textContent).toBe('A caption')
   })
 
-  it('shows the named placeholder, and no <img>, when the attachment was left out', () => {
-    renderNode({
-      fileName: 'holiday.png',
+  it('localizes a generated legacy attachment size in the preview and text export', async () => {
+    const props = {
+      fileName: 'holiday (copy).png',
       reason: 'too-large',
-      message: '[“holiday.png” (8.58 MB) is too large to embed in a share link, so it is not included here.]',
-    })
+      message: '[“holiday (copy).png” (8.58 MB) is too large to embed in a share link, so it is not included here.]',
+    } as const
+    renderNode(props)
 
     expect(container.querySelector('img')).toBeNull()
     const placeholder = container.querySelector('[data-share-asset]')
     expect(placeholder?.getAttribute('data-share-asset')).toBe('too-large')
     expect(placeholder?.querySelector('p')?.textContent).toBe(
+      'holiday (copy).png (8.58 MB) · The file is too large to include in a share link.',
+    )
+    expect(placeholder?.querySelector('details')).toBeNull()
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(container.querySelector('[data-share-asset]')).toBe(placeholder)
+      const text = placeholder?.querySelector('p')?.textContent
+      expect(text).toContain('holiday (copy).png (8,58')
+      expect(text).toContain('Le fichier est trop volumineux')
+      expect(withNode(props, (node) => node.getTextContent())).toBe(text)
+      expect(withNode(props, (node) => node.exportDOM().element)?.textContent).toBe(text)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('keeps unrecognized oversized attachment details as stored', () => {
+    const message = 'Unrecognized omission detail (8.58 MB)'
+    renderNode({ fileName: 'holiday.png', reason: 'too-large', message })
+    expect(container.querySelector('[data-share-asset] p')?.textContent).toBe(
       'holiday.png · The file is too large to include in a share link.',
     )
-    expect(placeholder?.querySelector('details bdi')?.textContent).toContain('8.58 MB')
+    expect(container.querySelector('details bdi')?.textContent).toBe(message)
   })
 
   it('refuses a source whose bytes are not the image it claims, at RENDER time', () => {

@@ -87,7 +87,7 @@ const IMAGE: TextMatchTransformer = {
       return null
     }
 
-    return `![${node.__alt ? node.__alt : 'image'}](${node.__src})`
+    return node.getTextContent()
   },
   importRegExp: /!(?:\[([^[]*)\])(?:\(([^(]+)\))/,
   regExp: /!(?:\[([^[]*)\])(?:\(([^(]+)\))$/,

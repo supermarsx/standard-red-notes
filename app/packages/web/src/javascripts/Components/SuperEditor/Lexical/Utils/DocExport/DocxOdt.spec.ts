@@ -30,12 +30,16 @@ import { SuperExportNodes } from '../../Nodes/AllNodes'
 import { $createInlineFileNode } from '../../../Plugins/InlineFilePlugin/InlineFileNode'
 import { $createFileNode } from '../../../Plugins/EncryptedFilePlugin/Nodes/FileUtils'
 import { $createMermaidNode } from '../../Nodes/MermaidNode'
+import { $createCalloutNode } from '../../Nodes/CalloutNode'
+import { $createChecklistTotalNode } from '../../Nodes/ChecklistTotalNode'
+import { DEFAULT_CHECKLIST_TOTAL } from '../../../Checklist/checklistTotals'
 import { superStringToDocModel, DocBlock, ListModel, buildPlainTextDocModel } from './DocModel'
 import { buildDocxBlob } from './DocxGenerator'
 import { buildOdtBlob } from './OdtGenerator'
 import { $setChecklistDueAt, $setChecklistRecurrence } from '../../Nodes/ChecklistItemNode'
 import { createChecklistRecurrence } from '../../../Checklist/checklistRecurrence'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { getAttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
 
 const PNG_1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const PNG_DATA_URI = `data:image/png;base64,${PNG_1x1}`
@@ -185,9 +189,9 @@ const assertWellFormedXml = (xml: string): Document => {
   return doc
 }
 
-it('writes localized attachment placeholders to both document formats and preserves provided names', async () => {
+it('writes attachment and widget labels in the selected export locale in both document formats', async () => {
   initializeI18n()
-  await changeLanguage('pt-PT')
+  await changeLanguage('en-US')
   try {
     const name = 'Research $& <draft>.txt'
     const editor = createHeadlessEditor({ namespace: 'AttachmentExportTest', nodes: SuperExportNodes })
@@ -198,13 +202,17 @@ it('writes localized attachment placeholders to both document formats and preser
           $createInlineFileNode('', 'text/plain', name),
           $createInlineFileNode('', 'image/png', undefined),
           $createFileNode('file-uuid'),
+          $createCalloutNode({ variant: 'warning', text: 'Original warning' }),
+          $createParagraphNode().append($createChecklistTotalNode(DEFAULT_CHECKLIST_TOTAL)),
         )
       },
       { discrete: true },
     )
-    const blocks = await superStringToDocModel(JSON.stringify(editor.getEditorState()))
-    const docx = await unzip(await buildDocxBlob(blocks))
-    const odt = await unzip(await buildOdtBlob(blocks))
+    const locale = 'pt-PT'
+    const attachmentCopy = getAttachmentExportCopy(locale)
+    const blocks = await superStringToDocModel(JSON.stringify(editor.getEditorState()), { locale, attachmentCopy })
+    const docx = await unzip(await buildDocxBlob(blocks, undefined, attachmentCopy.image))
+    const odt = await unzip(await buildOdtBlob(blocks, undefined, attachmentCopy.image, locale))
 
     for (const entry of [docx['word/document.xml'], odt['content.xml']]) {
       const text = assertWellFormedXml(await entry.text()).documentElement.textContent
@@ -212,6 +220,9 @@ it('writes localized attachment placeholders to both document formats and preser
       expect(text).toContain('[imagem]')
       expect(text).toContain(`[${name}]`)
       expect(text).toContain('[Ficheiro: file-uuid]')
+      expect(text).toContain('[Aviso] Original warning')
+      expect(text).toContain('Total: Nenhum montante correspondente')
+      expect(text).not.toContain('{{total:')
     }
   } finally {
     await changeLanguage('en-US')

@@ -14,7 +14,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import englishTimelineCopy from '@/Internationalization/Resources/en/timelineEditor'
-import i18n from '@/Internationalization/i18n'
+import { getExportTranslator } from '../Utils/ExportLocale'
 import { useWidgetTitleInput } from './useWidgetTitleInput'
 
 /**
@@ -517,15 +517,10 @@ export class TimelineNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    const title =
-      this.__data.title ??
-      (i18n.isInitialized
-        ? i18n.t('editor:blockTimeline', { defaultValue: DEFAULT_TIMELINE_TITLE })
-        : DEFAULT_TIMELINE_TITLE)
+    const t = getExportTranslator('editor')
+    const title = this.__data.title ?? t?.('blockTimeline') ?? DEFAULT_TIMELINE_TITLE
     const heading = `# ${title}`
-    const untitled = i18n.isInitialized
-      ? i18n.t('editor:timelineNoteUntitled')
-      : englishTimelineCopy.timelineNoteUntitled
+    const untitled = t?.('timelineNoteUntitled') ?? englishTimelineCopy.timelineNoteUntitled
     const items = this.__data.items
       .map((item) => {
         // Keep the original bounds readable as data when copied to another document.
@@ -533,7 +528,7 @@ export class TimelineNode extends DecoratorNode<React.JSX.Element> {
         const end = String(item.end).trim()
         let range = start || end
         if (start && end) {
-          range = i18n.isInitialized ? i18n.t('editor:timelineBlockRange', { start, end }) : `${start} – ${end}`
+          range = t?.('timelineBlockRange', { start, end }) ?? `${start} – ${end}`
         }
         const label = item.label || untitled
         return range ? `- ${label} (${range})` : `- ${label}`

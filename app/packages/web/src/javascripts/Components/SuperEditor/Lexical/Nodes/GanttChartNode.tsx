@@ -14,6 +14,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import i18n from '@/Internationalization/i18n'
+import { getExportTranslator } from '../Utils/ExportLocale'
 import englishGanttCopy from '@/Internationalization/Resources/en/ganttChart'
 import MermaidSvgViewport from './MermaidSvgViewport'
 import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
@@ -473,10 +474,11 @@ export class GanttChartNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    const labels = i18n.isInitialized
+    const t = getExportTranslator('editor')
+    const labels = t
       ? {
-          defaultTitle: i18n.t('editor:ganttStarterTitle', { defaultValue: englishGanttCopy.ganttStarterTitle }),
-          untitledTaskName: (number: number) => i18n.t('editor:ganttTaskRow', { number }),
+          defaultTitle: t('ganttStarterTitle', { defaultValue: englishGanttCopy.ganttStarterTitle }),
+          untitledTaskName: (number: number) => t('ganttTaskRow', { number }),
         }
       : undefined
     return '```mermaid\n' + buildGanttSource(this.getData(), labels) + '\n```'

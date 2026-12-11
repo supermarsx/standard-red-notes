@@ -21,7 +21,7 @@ import type {
 import { BlockWithAlignableContents } from '@lexical/react/LexicalBlockWithAlignableContents'
 import { DecoratorBlockNode, SerializedDecoratorBlockNode } from '@lexical/react/LexicalDecoratorBlockNode'
 import { useTranslation } from 'react-i18next'
-import i18n from '@/Internationalization/i18n'
+import { getExportLocale, getExportTranslator } from '../Utils/ExportLocale'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import { buildYouTubeEmbed } from './toEmbedUrl'
 
@@ -104,7 +104,7 @@ export class YouTubeNode extends DecoratorBlockNode {
     element.setAttribute('data-super-widget-layout', 'media')
     element.setAttribute('width', '560')
     element.setAttribute('height', '315')
-    const language = getLocaleDescriptor(i18n.resolvedLanguage ?? i18n.language).code
+    const language = getLocaleDescriptor(getExportLocale()).code
     element.setAttribute('src', buildYouTubeEmbed(this.__id, { language }))
     element.setAttribute('frameborder', '0')
     element.setAttribute(
@@ -112,7 +112,7 @@ export class YouTubeNode extends DecoratorBlockNode {
       'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
     )
     element.setAttribute('allowfullscreen', 'true')
-    element.setAttribute('title', i18n.t('editor:videoEmbedFrameTitle', { defaultValue: 'Embedded video' }))
+    element.setAttribute('title', getExportTranslator('editor')?.('videoEmbedFrameTitle') ?? 'Embedded video')
     return { element }
   }
 

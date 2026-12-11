@@ -1,7 +1,6 @@
 import * as React from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import globalI18n from 'i18next'
 import {
   DecoratorNode,
   DOMExportOutput,
@@ -14,6 +13,7 @@ import {
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getOrderedFootnoteReferences, footnoteEntryDomId, footnoteReferenceDomId } from './FootnoteShared'
+import { getExportTranslator } from '../Utils/ExportLocale'
 
 /**
  * Inline superscript marker (e.g. `[1]`) that links to a footnote entry. The
@@ -130,7 +130,8 @@ export class FootnoteReferenceNode extends DecoratorNode<React.JSX.Element> {
     const element = document.createElement('sup')
     element.setAttribute('data-footnote-reference', 'true')
     element.setAttribute('data-footnote-id', this.__footnoteId)
-    const label = globalI18n.isInitialized ? globalI18n.t('editor:blockFootnote') : 'Footnote'
+    const t = getExportTranslator('editor')
+    const label = t?.('blockFootnote') ?? 'Footnote'
     element.textContent = `[${label}]`
     return { element }
   }

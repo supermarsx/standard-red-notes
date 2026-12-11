@@ -2,7 +2,7 @@ import * as React from 'react'
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
-import i18n from '@/Internationalization/i18n'
+import { getExportTranslator } from '../Utils/ExportLocale'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -413,7 +413,7 @@ export class ShipmentTrackingNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    const fallbackLabel = i18n.isInitialized ? i18n.t('editor:shipmentTrackingTitle') : undefined
+    const fallbackLabel = getExportTranslator('editor')?.('shipmentTrackingTitle')
     return shipmentTrackingTextContent(this.getLatest().__data, fallbackLabel)
   }
 

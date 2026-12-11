@@ -18,8 +18,12 @@ import { $dfs } from '@lexical/utils'
 import { $isFileNode } from '../Plugins/EncryptedFilePlugin/Nodes/FileUtils'
 import { $generateNodesFromSerializedNodes, $insertGeneratedNodes, BaseSerializedNode } from '@lexical/clipboard'
 import type { PageLayoutOptions } from '../Lexical/Utils/DocExport/PageLayoutOptions'
-import { $projectChecklistDueDatesForPortableExport } from '../Checklist/ChecklistPortableExport'
+import {
+  $projectChecklistDueDatesForPortableExport,
+  $projectChecklistTotalsForPortableExport,
+} from '../Checklist/ChecklistPortableExport'
 import { $generatePlainTextFromRoot } from '../Lexical/Utils/PlainTextExport'
+import { loadExportTranslations, withExportLocale } from '../Lexical/Utils/ExportLocale'
 import { normalizeMarkdownListIndentation } from '../Lexical/Utils/MarkdownListIndent'
 import { withExportTimeout } from '../Lexical/Utils/PDFExport/exportTimeout'
 import type { PDFWorkerInterface } from '../Lexical/Utils/PDFExport/PDFWorker.worker'
@@ -104,6 +108,10 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
     // editor for the full async lifetime so a second note cannot replace the
     // first note's mutable Lexical state while file embedding is awaiting I/O.
     const exportEditor = this.createExportEditor()
+    if (toFormat !== 'json') {
+      await loadExportTranslations(locale)
+    }
+    signal?.throwIfAborted()
     const { embedBehavior, getFileItem, getFileBase64 } = config ?? { embedBehavior: 'reference' }
 
     if (embedBehavior === 'separate' && !getFileItem) {
@@ -193,6 +201,7 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
       const attachmentCopy = getAttachmentExportCopy(locale)
       exportEditor.update(
         () => {
+          $projectChecklistTotalsForPortableExport(locale)
           for (const { node } of $dfs()) {
             if ($isFileNode(node) || (toFormat === 'html' && $isInlineFileNode(node))) {
               node.setExportLabel(attachmentCopy)
@@ -299,7 +308,7 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
             break
         }
       }
-      exportEditor.update(convertToFormat, { discrete: true })
+      exportEditor.update(() => withExportLocale(locale, convertToFormat), { discrete: true })
     })
 
     if (typeof content !== 'string') {

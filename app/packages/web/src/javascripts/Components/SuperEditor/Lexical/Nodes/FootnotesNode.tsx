@@ -1,7 +1,6 @@
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import globalI18n from 'i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -14,6 +13,7 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { getExportLocale, getExportTranslator } from '../Utils/ExportLocale'
 import {
   $getOrderedFootnoteReferences,
   FootnoteEntry,
@@ -222,11 +222,10 @@ export class FootnotesNode extends DecoratorNode<React.JSX.Element> {
   exportDOM(): DOMExportOutput {
     const section = document.createElement('section')
     section.setAttribute('data-footnotes-section', 'true')
-    section.setAttribute(
-      'aria-label',
-      globalI18n.isInitialized ? globalI18n.t('editor:contextWidgetFootnotes') : 'Footnotes',
-    )
-    const numberFormat = new Intl.NumberFormat(globalI18n.resolvedLanguage ?? globalI18n.language)
+    const locale = getExportLocale()
+    const t = getExportTranslator('editor')
+    section.setAttribute('aria-label', t?.('contextWidgetFootnotes') ?? 'Footnotes')
+    const numberFormat = new Intl.NumberFormat(locale)
     this.__entries.forEach((entry, index) => {
       const p = document.createElement('p')
       p.setAttribute('data-footnote-id', entry.footnoteId)

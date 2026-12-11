@@ -12,7 +12,7 @@ import {
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
-import i18n from '@/Internationalization/i18n'
+import { getExportTranslator } from '../Utils/ExportLocale'
 
 export type CalloutVariant = 'info' | 'success' | 'warning' | 'danger'
 export type CalloutData = { variant: CalloutVariant; text: string }
@@ -60,7 +60,6 @@ function CalloutComponent({ data, nodeKey }: { data: CalloutData; nodeKey: NodeK
             title={t(VARIANT_STYLES[variant].label)}
             aria-label={t(VARIANT_STYLES[variant].label)}
             aria-pressed={data.variant === variant}
-            data-localize-tooltip=""
             onClick={() => mutate({ variant })}
             className={`h-3 w-3 rounded-full ${VARIANT_STYLES[variant].bar} ${
               data.variant === variant ? 'ring-2 ring-offset-1 ring-offset-transparent' : 'opacity-50'
@@ -128,7 +127,7 @@ export class CalloutNode extends DecoratorNode<React.JSX.Element> {
   getTextContent(): string {
     const { variant, text } = this.__data
     const labelKey = VARIANT_STYLES[variant]?.label
-    const label = labelKey && i18n.isInitialized ? i18n.t(labelKey, { ns: 'editor' }) : variant
+    const label = labelKey ? (getExportTranslator('editor')?.(labelKey) ?? variant) : variant
     return `> [${label}] ${text}`
   }
 

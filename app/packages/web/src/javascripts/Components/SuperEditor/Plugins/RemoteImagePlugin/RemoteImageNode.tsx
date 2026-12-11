@@ -14,6 +14,7 @@ import {
 import RemoteImageComponent from './RemoteImageComponent'
 import { ImageFloat } from '../ImageTools/ImageToolsTypes'
 import { isRenderableAttachmentSource } from '@/Components/FilePreview/fetchBoundedSourceBytes'
+import { getExportTranslator } from '../../Lexical/Utils/ExportLocale'
 
 type SerializedRemoteImageNode = Spread<
   {
@@ -151,7 +152,8 @@ export class RemoteImageNode extends DecoratorBlockNode {
   }
 
   override getTextContent(): string {
-    return `![${this.__alt || 'image'}](${this.__src})`
+    const alt = this.__alt || getExportTranslator('editor')?.('contextWidgetImage') || 'image'
+    return `![${alt}](${this.__src})`
   }
 
   decorate(_editor: LexicalEditor, config: EditorConfig): React.JSX.Element {

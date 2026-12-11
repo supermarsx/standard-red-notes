@@ -31,6 +31,10 @@ const { $setChecklistDueAt, $setChecklistFlags, $setChecklistRecurrence } =
 const { createChecklistRecurrence } =
   require('../../../Checklist/checklistRecurrence') as typeof import('../../../Checklist/checklistRecurrence')
 const { $generatePDFFromNodes, getPDFDataNodeFromLexicalNode } = require('./PDFExport') as typeof import('./PDFExport')
+const { $createCalloutNode, CalloutNode } =
+  require('../../Nodes/CalloutNode') as typeof import('../../Nodes/CalloutNode')
+const { changeLanguage, initializeI18n } =
+  require('@/Internationalization/i18n') as typeof import('@/Internationalization/i18n')
 
 const EXPORT_NOW = Date.parse('2099-08-12T11:00:00.000Z')
 const DUE_AT = '2099-08-12T12:00:00.000Z'
@@ -231,6 +235,19 @@ const loadArtifactRenderer = (): Promise<ArtifactRenderer> => {
 }
 
 describe('checklist due date PDF projection', () => {
+  it('sends generated widget labels in the selected export locale to the PDF renderer', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const editor = createEditor({ nodes: [CalloutNode] })
+    editor.update(() => $getRoot().append($createCalloutNode({ variant: 'warning', text: 'Original warning' })), {
+      discrete: true,
+    })
+    const pdf = new Blob()
+    const render = jest.fn<Promise<Blob>, Parameters<PDFWorkerInterface['renderPDF']>>().mockResolvedValue(pdf)
+
+    await expect($generatePDFFromNodes(editor, 'A4', undefined, EXPORT_NOW, render, 'pt-PT')).resolves.toBe(pdf)
+    expect(render.mock.calls[0][0].map(projectedText).join('')).toContain('[Aviso] Original warning')
+  })
   it('preserves pin and priority labels without requiring a deadline', () => {
     const editor = createSingleChecklistEditor('Important task', false)
     editor.update(

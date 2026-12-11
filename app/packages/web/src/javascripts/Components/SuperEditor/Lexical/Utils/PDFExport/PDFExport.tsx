@@ -34,6 +34,7 @@ import { $isCollapsibleTitleNode } from '../../../Plugins/CollapsiblePlugin/Coll
 import type { PDFDataNode, PDFWorkerInterface } from './PDFWorker.worker'
 import { renderPDFInWorker } from './PDFWorkerClient'
 import { withExportTimeout } from './exportTimeout'
+import { withExportLocale } from '../ExportLocale'
 import { PrefKey, PrefValue } from '@standardnotes/snjs'
 import {
   FALLBACK_FONT_FAMILY,
@@ -666,7 +667,9 @@ const getPDFDataNodesFromLexicalNodes = (
   now: number,
   locale?: string,
 ): PDFDataNode[] => {
-  return nodes.map((node) => getPDFDataNodeFromLexicalNode(node, fontFamilies, useCustomFonts, now, locale))
+  return withExportLocale(locale, () =>
+    nodes.map((node) => getPDFDataNodeFromLexicalNode(node, fontFamilies, useCustomFonts, now, locale)),
+  )
 }
 
 /**

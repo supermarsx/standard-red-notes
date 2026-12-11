@@ -1,12 +1,29 @@
 import { $isListNode } from '@lexical/list'
-import { $createTextNode, $getRoot, $isElementNode, LexicalNode } from 'lexical'
+import { $dfs } from '@lexical/utils'
+import { $createParagraphNode, $createTextNode, $getRoot, $isElementNode, $isRootNode, LexicalNode } from 'lexical'
 import {
   $getChecklistDueAt,
   $getChecklistFlags,
   $getChecklistRecurrence,
   $isChecklistItemNode,
 } from '../Lexical/Nodes/ChecklistItemNode'
+import { ChecklistTotalNode } from '../Lexical/Nodes/ChecklistTotalNode'
+import { withExportLocale } from '../Lexical/Utils/ExportLocale'
 import { checklistExportLabels } from './checklistSchedulePresentation'
+
+/** Replace total fields only in the disposable export editor. */
+export function $projectChecklistTotalsForPortableExport(locale?: string): void {
+  withExportLocale(locale, () => {
+    // Read every field from the same tree before adding any formatted amounts.
+    const totals = $dfs().flatMap(({ node }) => {
+      return node instanceof ChecklistTotalNode ? [{ node, text: node.getExportText() }] : []
+    })
+    for (const { node, text } of totals) {
+      const replacement = $createTextNode(text)
+      node.replace($isRootNode(node.getParent()) ? $createParagraphNode().append(replacement) : replacement)
+    }
+  })
+}
 
 /**
  * Add a static deadline label to the disposable headless tree used by portable

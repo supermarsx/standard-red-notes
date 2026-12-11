@@ -2,11 +2,11 @@
  * @jest-environment jsdom
  *
  * UI-render guard for the SuperExportModal export-format additions (task t46):
- * the new "OpenDocument (.odt)" option and its hint must actually render. This
+ * the OpenDocument text option and its hint must actually render. This
  * repo has twice shipped toolbar/menu options that were silently filtered out of
  * the DOM (MEMORY: "verify UI render paths"), so we render the real modal and
  * assert the odt path is present end-to-end:
- *  - the export-format Select button shows the selected "OpenDocument (.odt)"
+ *  - the export-format Select button shows the selected "OpenDocument text (.odt)"
  *    label (proves `odt` is a real item in the dropdown list), and
  *  - the odt-specific hint renders when the format is odt (proves the
  *    `=== 'odt'` branch is reachable).
@@ -177,10 +177,10 @@ it('explains in the active language when page numbering leaves no room for PDF c
 })
 
 describe('SuperExportModal odt export option', () => {
-  it('renders the OpenDocument (.odt) option as the selected format label', async () => {
+  it('renders the OpenDocument text option as the selected format label', async () => {
     await render('odt')
     // The dialog portal is appended to document.body.
-    expect(document.body.textContent).toContain('OpenDocument (.odt)')
+    expect(document.body.textContent).toContain('OpenDocument text (.odt)')
   })
 
   it('renders the odt-specific hint when odt is selected', async () => {
@@ -204,6 +204,7 @@ describe('SuperExportModal odt export option', () => {
       await act(() => changeLanguage('pt-PT'))
       expect(dialog?.getAttribute('aria-label')).toBe('Exportar notas')
       expect(dialog?.textContent).toContain('Escolher o formato de exportação')
+      expect(dialog?.textContent).toContain('Texto OpenDocument (.odt)')
       expect(dialog?.textContent).toContain('ficheiro de texto OpenDocument (.odt)')
       expect(dialog?.textContent).toContain('Cancelar')
     } finally {

@@ -7,15 +7,30 @@ jest.mock('../Lexical/Utils/PDFExport/PDFExport', () => ({
 }))
 
 import { HeadlessSuperConverter } from './HeadlessSuperConverter'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@lexical/list'
-import { $createParagraphNode, $createTextNode, $getRoot, createEditor } from 'lexical'
+import { $createParagraphNode, $createTextNode, $getRoot, createEditor, type LexicalEditor } from 'lexical'
 import { $setChecklistDueAt, $setChecklistFlags, $setChecklistRecurrence } from '../Lexical/Nodes/ChecklistItemNode'
+import { DEFAULT_CHECKLIST_TOTAL } from '../Checklist/checklistTotals'
 import { createChecklistRecurrence } from '../Checklist/checklistRecurrence'
 import { createHeadlessEditor } from '@lexical/headless'
 import { SuperExportNodes } from '../Lexical/Nodes/AllNodes'
+import { $createCalloutNode } from '../Lexical/Nodes/CalloutNode'
+import { $createChecklistTotalNode } from '../Lexical/Nodes/ChecklistTotalNode'
+import { $createCommentNode } from '../Lexical/Nodes/CommentNode'
+import { $createExcalidrawNode } from '../Lexical/Nodes/ExcalidrawNode'
+import { $createFootnoteReferenceNode } from '../Lexical/Nodes/FootnoteReferenceNode'
+import { $createFootnotesNode } from '../Lexical/Nodes/FootnotesNode'
+import { $createGanttChartNode, GANTT_VERSION } from '../Lexical/Nodes/GanttChartNode'
+import { $createKanbanNode } from '../Lexical/Nodes/KanbanNode'
+import { SharedImageNode } from '../Lexical/Nodes/SharedImageNode'
+import { $createShipmentTrackingNode, DEFAULT_SHIPMENT_TRACKING_DATA } from '../Lexical/Nodes/ShipmentTrackingNode'
+import { $createTimelineNode, TIMELINE_VERSION } from '../Lexical/Nodes/TimelineNode'
+import { $createYouTubeNode } from '../Lexical/Nodes/YouTubeNode'
 import BlocksEditorTheme from '../Lexical/Theme/Theme'
 import { $createFileNode } from '../Plugins/EncryptedFilePlugin/Nodes/FileUtils'
+import { $createBubbleNode } from '../Plugins/ItemBubblePlugin/Nodes/BubbleUtils'
+import { $createRemoteImageNode } from '../Plugins/RemoteImagePlugin/RemoteImageNode'
 import type { FileItem } from '@standardnotes/snjs'
 
 function checklistDocument(): string {
@@ -55,6 +70,138 @@ function embeddedDocument(secret: string, ...fileIds: string[]): string {
   )
   return JSON.stringify(editor.getEditorState().toJSON())
 }
+
+it('keeps footnote and attachment copy local to each concurrent HTML export', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const editor = createEditor({ nodes: SuperExportNodes })
+  editor.update(
+    () => {
+      $getRoot().append(
+        $createParagraphNode().append(
+          $createFootnoteReferenceNode('example'),
+          $createChecklistTotalNode(DEFAULT_CHECKLIST_TOTAL),
+        ),
+        $createFootnotesNode([{ footnoteId: 'example', content: 'Original note text' }]),
+        new SharedImageNode({ fileName: 'example.png' }),
+        $createYouTubeNode('ABCDEFGHIJK'),
+      )
+    },
+    { discrete: true },
+  )
+
+  const input = JSON.stringify(editor.getEditorState().toJSON())
+  const converter = new HeadlessSuperConverter()
+  const [arabic, portuguese] = await Promise.all([
+    converter.convertSuperStringToOtherFormat(input, 'html', { locale: 'ar-EG' }),
+    converter.convertSuperStringToOtherFormat(input, 'html', { locale: 'pt-PT' }),
+  ])
+  expect(arabic).toContain('[حاشية سفلية]')
+  expect(arabic).toContain('aria-label="الحواشي السفلية"')
+  expect(arabic).toContain('١. Original note text')
+  expect(arabic).toContain('example.png · هذا المرفق غير متاح في الصفحة المشتركة.')
+  expect(portuguese).toContain('[Nota de rodapé]')
+  expect(portuguese).toContain('aria-label="Notas de rodapé"')
+  expect(portuguese).toContain('1. Original note text')
+  expect(portuguese).toContain('example.png · Este anexo não está disponível na página partilhada.')
+  expect(portuguese).toContain('title="Vídeo incorporado"')
+  expect(portuguese).toContain('hl=pt-PT')
+  expect(portuguese).toContain('Total: Nenhum montante correspondente')
+  expect(i18n.language).toBe('en-US')
+})
+
+it.each(['txt', 'md'] as const)('uses the selected locale for generated labels in %s exports', async (format) => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const editor = createEditor({ nodes: SuperExportNodes })
+  editor.update(
+    () => {
+      $getRoot().append(
+        $createCalloutNode({ variant: 'warning', text: 'Original warning' }),
+        $createCommentNode({ text: 'Original comment' }),
+        $createExcalidrawNode(),
+        $createGanttChartNode({
+          version: GANTT_VERSION,
+          title: null,
+          tasks: [{ name: '', section: '', start: '2026-01-01', duration: '5d' }],
+        }),
+        $createKanbanNode({ title: null, columns: [] }),
+        $createShipmentTrackingNode({ ...DEFAULT_SHIPMENT_TRACKING_DATA, trackingNumber: '1234567890' }),
+        $createTimelineNode({
+          version: TIMELINE_VERSION,
+          title: null,
+          items: [{ id: 'item', label: '', start: '2026-01-01', end: '2026-01-02' }],
+        }),
+        $createParagraphNode().append($createBubbleNode('note-id')),
+        $createRemoteImageNode('https://example.test/a.png'),
+        $createRemoteImageNode('https://example.test/b.png', 'Authored alt'),
+        new SharedImageNode({ fileName: 'example.png' }),
+      )
+    },
+    { discrete: true },
+  )
+
+  const converter = new HeadlessSuperConverter()
+  const input = JSON.stringify(editor.getEditorState().toJSON())
+  const output = await converter.convertSuperStringToOtherFormat(input, format, { locale: 'pt-PT' })
+
+  expect(output).toContain('[Aviso] Original warning')
+  expect(output).toContain('[Comentário] Original comment')
+  expect(output).toContain('[Desenho]')
+  expect(output).toContain('title Plano do projeto')
+  expect(output).toContain('Tarefa 1')
+  expect(output).toContain('# Quadro Kanban')
+  expect(output).toContain('Seguimento de encomendas: 1234567890')
+  expect(output).toContain('# Cronologia')
+  expect(output).toContain('Item sem título (2026-01-01 – 2026-01-02)')
+  expect(output).toContain(i18n.getFixedT('pt-PT', 'editor')('exportItemReference', { id: 'note-id' }))
+  expect(output).toContain('![Imagem](https://example.test/a.png)')
+  expect(output).toContain('![Authored alt](https://example.test/b.png)')
+  expect(output).toContain('example.png · Este anexo não está disponível na página partilhada.')
+  expect(editor.getEditorState().read(() => $getRoot().getTextContent())).toContain('[Warning] Original warning')
+  expect(i18n.language).toBe('en-US')
+})
+
+it('projects localized checklist totals from one snapshot into text, HTML, and the PDF input', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const editor = createEditor({ nodes: SuperExportNodes })
+  const config = { ...DEFAULT_CHECKLIST_TOTAL, scope: 'document' as const, display: 'all' as const }
+  editor.update(
+    () => {
+      const item = $createListItemNode(false).append(
+        $createTextNode('Tickets (12.50) '),
+        $createChecklistTotalNode(config),
+      )
+      $getRoot().append(
+        $createListNode('check').append(item),
+        $createParagraphNode().append($createChecklistTotalNode({ ...config, title: 'Trip costs' })),
+      )
+    },
+    { discrete: true },
+  )
+
+  const input = JSON.stringify(editor.getEditorState())
+  const converter = new HeadlessSuperConverter()
+  const options = { locale: 'pt-PT' }
+  const outputs = await Promise.all(
+    (['txt', 'md', 'html'] as const).map((format) => converter.convertSuperStringToOtherFormat(input, format, options)),
+  )
+  mockGeneratePDF.mockImplementationOnce(async (exportEditor) => {
+    outputs.push((exportEditor as LexicalEditor).getEditorState().read(() => $getRoot().getTextContent()))
+    return new Blob(['%PDF-1.7'], { type: 'application/pdf' })
+  })
+  await converter.convertSuperStringToPDFBlob(input, options)
+
+  for (const output of outputs) {
+    expect(output).toContain('Total: Todos 12,50')
+    expect(output).toContain('Trip costs: Todos 12,50')
+    expect(output).not.toContain('{{total:')
+  }
+  expect(outputs).toHaveLength(4)
+  expect(await converter.convertSuperStringToOtherFormat(input, 'json', options)).toBe(input)
+  expect(editor.getEditorState().read(() => $getRoot().getTextContent())).toContain('{{total:document}}')
+})
 
 describe('HeadlessSuperConverter PDF Blob path', () => {
   beforeEach(() => {

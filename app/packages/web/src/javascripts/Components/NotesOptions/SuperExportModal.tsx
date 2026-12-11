@@ -17,7 +17,7 @@ const ModalContent = observer(() => {
   const application = useApplication()
   const notesController = application.notesController
   const notes = notesController.selectedNotes
-  const { t } = useTranslation(['editor', 'common'])
+  const { t } = useTranslation(['editor', 'common', 'settings'])
 
   const superNoteExportFormat = usePreference(PrefKey.SuperNoteExportFormat)
   const superNoteExportEmbedBehavior = usePreference(PrefKey.SuperNoteExportEmbedBehavior)
@@ -132,8 +132,8 @@ const ModalContent = observer(() => {
               { label: t('exportNativeNoteFormat'), value: 'json' },
               { label: 'Markdown (.md)', value: 'md' },
               { label: 'HTML', value: 'html' },
-              { label: 'Word (.docx)', value: 'docx' },
-              { label: 'OpenDocument (.odt)', value: 'odt' },
+              { label: t('settings:documentFormatWord'), value: 'docx' },
+              { label: t('settings:documentFormatOpenDocument'), value: 'odt' },
               { label: t('exportPlainTextFormat'), value: 'txt' },
               { label: 'PDF', value: 'pdf' },
             ]}

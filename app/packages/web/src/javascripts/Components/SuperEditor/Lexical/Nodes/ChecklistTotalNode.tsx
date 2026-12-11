@@ -12,7 +12,7 @@ import { useApplicationOrNull } from '@/Components/ApplicationProvider'
 import Popover from '@/Components/Popover/Popover'
 import { ChecklistTotalSettings } from '../../Checklist/ChecklistTotalSettings'
 import { useChecklistTotalTranslation } from '../../Checklist/useChecklistTotalTranslation'
-import i18n from 'i18next'
+import { getExportLocale, getExportTranslator } from '../Utils/ExportLocale'
 import english from '@/Internationalization/Resources/en/checklistTotals'
 import {
   $calculateChecklistTotals,
@@ -126,14 +126,19 @@ export class ChecklistTotalNode extends DecoratorNode<JSX.Element> {
   getTextContent() {
     return `{{total:${this.getLatest().__config.scope}}}`
   }
+  getExportText(): string {
+    const t = getExportTranslator('editor')
+    const config = this.getLatest().__config
+    return checklistTotalsText(
+      $calculateChecklistTotals(this.getKey(), config),
+      config,
+      t ? (key) => t(key, { defaultValue: english[key] }) : undefined,
+      getExportLocale(),
+    )
+  }
   exportDOM() {
     const element = document.createElement('span')
-    element.textContent = checklistTotalsText(
-      $calculateChecklistTotals(this.getKey(), this.getLatest().__config),
-      this.getLatest().__config,
-      i18n.isInitialized ? (key) => i18n.t(key, { ns: 'editor', defaultValue: english[key] }) : undefined,
-      i18n.language,
-    )
+    element.textContent = this.getExportText()
     return { element }
   }
   decorate() {

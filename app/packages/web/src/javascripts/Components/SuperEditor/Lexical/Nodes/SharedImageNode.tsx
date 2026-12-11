@@ -1,6 +1,5 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import i18next from 'i18next'
 import {
   DecoratorNode,
   DOMExportOutput,
@@ -15,6 +14,7 @@ import {
 import { hasCompatibleInlineImageSource } from '@/Components/FilePreview/isFilePreviewable'
 import { sharedAttachmentPlaceholder } from '@/Components/SharedView/sharedAttachmentCopy'
 import { ImageFloat } from '../../Plugins/ImageTools/ImageToolsTypes'
+import { getExportLocale, getExportTranslator } from '../Utils/ExportLocale'
 
 /**
  * Standard Red Notes: the ONE node a public share link uses for an image the
@@ -339,7 +339,8 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
    * translated summary shown to the reader.
    */
   getTextContent(): string {
-    const t = i18next.isInitialized ? i18next.getFixedT(null, 'sharing') : undefined
+    const locale = getExportLocale()
+    const t = getExportTranslator('sharing')
     if (isRenderableSharedImageSource(this.__src, this.__mimeType, this.__fileName)) {
       return this.__caption || this.__fileName || (t ? t('sharedAttachmentImage') : '[image]')
     }
@@ -351,7 +352,7 @@ export class SharedImageNode extends DecoratorNode<React.JSX.Element> {
         message: this.__message,
         sizeBytes: this.__sizeBytes,
       },
-      i18next.language,
+      locale,
       t,
     ).text
   }

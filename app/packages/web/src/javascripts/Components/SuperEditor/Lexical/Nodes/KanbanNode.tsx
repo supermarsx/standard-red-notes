@@ -14,6 +14,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import i18n from '@/Internationalization/i18n'
+import { getExportTranslator } from '../Utils/ExportLocale'
 import { useWidgetTitleInput } from './useWidgetTitleInput'
 
 type KanbanCard = { id: string; text: string }
@@ -377,11 +378,7 @@ export class KanbanNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    const title =
-      this.__data.title ??
-      (i18n.isInitialized
-        ? i18n.t('editor:blockKanbanBoard', { defaultValue: DEFAULT_BOARD_TITLE })
-        : DEFAULT_BOARD_TITLE)
+    const title = this.__data.title ?? getExportTranslator('editor')?.('blockKanbanBoard') ?? DEFAULT_BOARD_TITLE
     const board = `# ${title}`
     const columns = this.__data.columns
       .map((c) => `## ${c.title}\n${c.cards.map((card) => `- ${card.text}`).join('\n')}`)

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import i18n from '@/Internationalization/i18n'
+import { getExportTranslator } from '../Utils/ExportLocale'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import {
@@ -97,7 +97,7 @@ export class ExcalidrawNode extends DecoratorNode<React.JSX.Element> {
   }
 
   getTextContent(): string {
-    const label = i18n.isInitialized ? i18n.t('editor:blockDrawing') : 'drawing'
+    const label = getExportTranslator('editor')?.('blockDrawing') ?? 'drawing'
     return `[${label}]`
   }
 

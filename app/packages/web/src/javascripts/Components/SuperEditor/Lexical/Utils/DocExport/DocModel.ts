@@ -1,5 +1,6 @@
 import { $isPageBreakNode, type PageBreakKind } from '../../Nodes/PageBreakNode'
 import i18n from '@/Internationalization/i18n'
+import { loadExportTranslations, withExportLocale } from '../ExportLocale'
 import type { SectionLayout } from '../../../Layout/sectionLayout'
 /**
  * Shared intermediate document model for structured note export.
@@ -56,6 +57,7 @@ import { $isFileNode } from '../../../Plugins/EncryptedFilePlugin/Nodes/FileUtil
 import { parseFileName } from '@standardnotes/utils'
 import { $getChecklistDueAt, $getChecklistRecurrence, $isChecklistItemNode } from '../../Nodes/ChecklistItemNode'
 import { checklistExportLabels } from '../../../Checklist/checklistSchedulePresentation'
+import { $projectChecklistTotalsForPortableExport } from '../../../Checklist/ChecklistPortableExport'
 import { $isMathNode } from '../../Nodes/MathNode'
 import { $isInlineMathNode } from '../../Nodes/InlineMathNode'
 import { getAttachmentExportCopy, type AttachmentExportCopy } from '@/Utils/localizedAttachmentExport'
@@ -868,6 +870,7 @@ export const superStringToDocModel = async (superString: string, config: DocMode
   }
   const editor = createExportEditor()
   const locale = config.locale ?? i18n.resolvedLanguage ?? i18n.language
+  await loadExportTranslations(locale)
   const context = {
     now: config.now ?? Date.now(),
     attachmentCopy: config.attachmentCopy ?? getAttachmentExportCopy(locale),
@@ -885,7 +888,10 @@ export const superStringToDocModel = async (superString: string, config: DocMode
     const { prepareDiagramExports } = await import('../PDFExport/diagramExport')
     await prepareDiagramExports(editor, undefined, undefined, undefined, locale)
   }
-  return editor.getEditorState().read(() => buildBlocksFromChildren($getRoot().getChildren(), context))
+  editor.update(() => $projectChecklistTotalsForPortableExport(locale), { discrete: true })
+  return editor
+    .getEditorState()
+    .read(() => withExportLocale(locale, () => buildBlocksFromChildren($getRoot().getChildren(), context)))
 }
 
 /**

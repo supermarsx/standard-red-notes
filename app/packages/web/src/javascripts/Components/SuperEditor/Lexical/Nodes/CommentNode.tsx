@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import i18n from '@/Internationalization/i18n'
+import { getExportTranslator } from '../Utils/ExportLocale'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -195,7 +195,7 @@ export class CommentNode extends DecoratorNode<React.JSX.Element> {
 
   getTextContent(): string {
     const author = this.__data.author.trim()
-    const label = i18n.isInitialized ? i18n.t('editor:blockComment') : 'Comment'
+    const label = getExportTranslator('editor')?.('blockComment') ?? 'Comment'
     return `[${label}${author ? ` — ${author}` : ''}] ${this.__data.text}`
   }
 
