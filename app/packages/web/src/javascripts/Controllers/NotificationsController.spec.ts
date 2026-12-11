@@ -7,6 +7,7 @@ import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
 import { listAchievementNotifications, recordAchievementNotification } from '@/Notifications/achievementNotifications'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addToast, dismissToast, toastStore, updateToast } from '@standardnotes/toast/src/toastStore'
 jest.mock('@/Comments/CommentAuthorship', () => ({ readDisplayNoteComments: jest.fn() }))
 
 jest.mock('@standardnotes/toast', () => ({
@@ -19,12 +20,17 @@ jest.mock('@standardnotes/toast', () => ({
   },
   addToast: jest.fn(),
   dismissToast: jest.fn(),
+  updateToast: jest.fn(),
+  get toastStore() {
+    return jest.requireActual('@standardnotes/toast/src/toastStore').toastStore
+  },
 }))
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const toastMock = jest.requireMock('@standardnotes/toast') as {
   addToast: jest.Mock
   dismissToast: jest.Mock
+  updateToast: jest.Mock
 }
 
 type EventObserver = (event: ApplicationEvent) => Promise<void> | void
@@ -63,8 +69,10 @@ describe('NotificationsController', () => {
     localStorage.clear()
     controller = undefined
     // resetMocks is on globally, so (re)install implementations per test.
-    let nextToastId = 0
-    toastMock.addToast.mockImplementation(() => `toast-${++nextToastId}`)
+    toastStore.set([])
+    toastMock.addToast.mockImplementation(addToast)
+    toastMock.dismissToast.mockImplementation(dismissToast)
+    toastMock.updateToast.mockImplementation(updateToast)
   })
 
   afterEach(() => {
@@ -405,7 +413,7 @@ describe('NotificationsController', () => {
       expect(toastMock.addToast).not.toHaveBeenCalled()
     })
 
-    it('raises a reminder while items are unread and replaces it on a language change', async () => {
+    it('relabels an active reminder in place and leaves an expired reminder dismissed', async () => {
       initializeI18n()
       await changeLanguage('en-US')
       const { application } = createApplication({ signedOut: true })
@@ -417,12 +425,21 @@ describe('NotificationsController', () => {
       const firstId = toastMock.addToast.mock.results[0].value
       try {
         await changeLanguage('pt-PT')
-        expect(toastMock.addToast).toHaveBeenCalledTimes(2)
-        expect(toastMock.dismissToast).toHaveBeenCalledWith(firstId)
-        expect(toastMock.addToast.mock.calls[1][0]).toMatchObject({
-          message: 'Tem 1 notificação por ler. Abra as Notificações para a consultar.',
-          actions: [{ label: 'Ver', handler: expect.any(Function) }],
-        })
+        expect(toastMock.addToast).toHaveBeenCalledTimes(1)
+        expect(toastMock.dismissToast).not.toHaveBeenCalled()
+        expect(toastStore.get()).toEqual([
+          expect.objectContaining({
+            id: firstId,
+            message: 'Tem 1 notificação por ler. Abra as Notificações para a consultar.',
+            actions: [{ label: 'Ver', handler: expect.any(Function) }],
+          }),
+        ])
+
+        dismissToast(firstId)
+        await changeLanguage('fr')
+        expect(toastMock.addToast).toHaveBeenCalledTimes(1)
+        expect(toastMock.updateToast).toHaveBeenCalledTimes(1)
+        expect(toastStore.get().filter(({ dismissed }) => !dismissed)).toHaveLength(0)
       } finally {
         await changeLanguage('en-US')
       }

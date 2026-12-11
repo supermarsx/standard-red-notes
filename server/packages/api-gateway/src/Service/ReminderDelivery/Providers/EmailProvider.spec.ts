@@ -114,6 +114,21 @@ describe('EmailProvider', () => {
     return server
   }
 
+  it('sends the localized test subject and body through the configured SMTP relay', async () => {
+    const smtp = await start(defaultScript)
+    const provider = new EmailProvider({
+      host: '127.0.0.1',
+      port: smtp.port,
+      from: 'Reminders <reminders@example.com>',
+      allowInsecure: true,
+    })
+
+    await expect(provider.sendTest('operator@example.com', 'nl')).resolves.toMatchObject({ ok: true })
+    const wireMessage = smtp.received.join('\n').replace(/=\n/g, '')
+    expect(wireMessage).toContain('Subject: Test van e-mailbezorging voor Standard Red Notes')
+    expect(wireMessage).toContain('Dit bericht bevestigt dat je Standard Red Notes-server e-mail kan bezorgen')
+  })
+
   it('handles a multiline SMTP reply and relays through an explicitly trusted plaintext server', async () => {
     const smtp = await start(defaultScript)
     const provider = new EmailProvider({

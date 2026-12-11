@@ -41,6 +41,20 @@ it('relocalizes live backup controls, reminder statuses, and validation while pr
       data: {
         reminders: [
           { id: 'authored', message: 'Author’s reminder', dueAtUtc: dueAt, sent: false, error: 'Provider response' },
+          {
+            id: 'queued',
+            message: 'Queued message',
+            dueAtUtc: dueAt,
+            sent: false,
+            error: 'The reminder is awaiting provider acceptance.',
+          },
+          {
+            id: 'provider',
+            message: 'Provider limit',
+            dueAtUtc: dueAt,
+            sent: false,
+            error: 'Telegram API returned 429: Original provider response',
+          },
           { id: 'done', message: 'Sent already', dueAtUtc: dueAt, sent: true },
         ],
       },
@@ -77,6 +91,15 @@ it('relocalizes live backup controls, reminder statuses, and validation while pr
     expect(container.textContent).toContain('Nextcloud backups require HTTPS.')
     expect(container.textContent).toContain('Enter a valid email address.')
     expect(container.querySelector('[aria-selected="true"]')?.textContent).toBe('Daily')
+    expect(container.textContent).toContain('Pending — The delivery attempt failed.')
+    expect(container.textContent).toContain('Pending — Waiting for the delivery provider to accept the reminder.')
+    expect(container.textContent).toContain('Pending — The delivery provider returned an error (HTTP 429).')
+    const details = [...container.querySelectorAll('details')].find(
+      (item) => item.querySelector('bdi')?.textContent === 'Provider response',
+    )!
+    expect(details.querySelector('summary')?.textContent).toBe('Technical details')
+    expect(details.open).toBe(false)
+    act(() => details.querySelector('summary')?.click())
 
     await act(() => changeLanguage('pt-PT'))
 
@@ -90,7 +113,14 @@ it('relocalizes live backup controls, reminder statuses, and validation while pr
     expect(container.textContent).toContain('As cópias no Nextcloud exigem HTTPS.')
     expect(container.textContent).toContain('Introduz um endereço de correio eletrónico válido.')
     expect(container.textContent).toContain('Author’s reminder')
-    expect(container.textContent).toContain('Pendente — Provider response')
+    expect(container.textContent).toContain('Pendente — A tentativa de entrega falhou.')
+    expect(container.textContent).toContain('Pendente — A aguardar que o fornecedor de entrega aceite o lembrete.')
+    expect(container.textContent).toContain('Pendente — O fornecedor de entrega devolveu um erro (HTTP 429).')
+    expect(details.querySelector('summary')?.textContent).toBe('Detalhes técnicos')
+    expect(details.querySelector('bdi')?.textContent).toBe('Provider response')
+    expect(details.open).toBe(true)
+    expect(container.textContent).toContain('Original provider response')
+    expect(container.textContent).not.toContain('Telegram API returned 429:')
     expect(container.textContent).toContain('Entregue')
     expect(container.textContent).toContain(new Date(dueAt).toLocaleString('pt-PT'))
     expect(settings.listSettings).toHaveBeenCalledTimes(2)

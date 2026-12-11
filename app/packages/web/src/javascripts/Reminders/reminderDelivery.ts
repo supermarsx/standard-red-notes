@@ -67,6 +67,55 @@ export type PublishedReminder = {
   updatedAt: number
 }
 
+const deliveryFailureKeys = {
+  'Reminder delivery is not configured for this user.': 'reminderDeliveryNeedsConfiguration',
+  'Reminder delivery is disabled for this user.': 'reminderDeliveryAccountDisabled',
+  'Reminder delivery requires a channel and destination.': 'reminderDeliveryNeedsConfiguration',
+  'A recipient email address (destination) is required.': 'reminderDeliveryDestinationRequired',
+  'The recipient email address contains invalid line breaks.': 'reminderDeliveryInvalidEmail',
+  'A Telegram chat id (destination) is required.': 'reminderDeliveryDestinationRequired',
+  'A WhatsApp destination (phone number) is required.': 'reminderDeliveryDestinationRequired',
+  'The reminder is awaiting provider acceptance.': 'reminderDeliveryAwaitingProvider',
+  'SMTP did not accept the reminder recipient.': 'reminderDeliveryRecipientRejected',
+  'The reminder delivery provider reported a failure.': 'reminderDeliveryAttemptFailed',
+  'Reminder delivery failed without an error message.': 'reminderDeliveryAttemptFailed',
+  'Reminder delivery failed with an unreadable error.': 'reminderDeliveryAttemptFailed',
+  'Telegram delivery timed out.': 'reminderDeliveryProviderTimedOut',
+  'WhatsApp (Meta) delivery timed out.': 'reminderDeliveryProviderTimedOut',
+  'WhatsApp (Twilio) delivery timed out.': 'reminderDeliveryProviderTimedOut',
+} as const
+
+const unavailableProviderReasons = new Set([
+  ...DELIVERY_CHANNELS.map((channel) => `No reminder delivery provider is registered for ${channel}.`),
+  'No fetch implementation available for Telegram delivery.',
+  'No fetch implementation available for WhatsApp delivery.',
+  'SMTP is not configured correctly (check host, from, port, and paired credentials).',
+  'TELEGRAM_BOT_TOKEN is not set.',
+  'WhatsApp is not configured (set WHATSAPP_TOKEN+WHATSAPP_PHONE_ID or TWILIO_*).',
+  'Email delivery has no ready relay worker.',
+])
+
+/** Localize the persisted errors sent by current and older reminder delivery servers. */
+export function reminderDeliveryFailure(error: string) {
+  if (Object.hasOwn(deliveryFailureKeys, error)) {
+    return { key: deliveryFailureKeys[error as keyof typeof deliveryFailureKeys], values: undefined, detail: undefined }
+  }
+  if (unavailableProviderReasons.has(error)) {
+    return { key: 'reminderDeliveryProviderUnavailable', values: undefined, detail: error } as const
+  }
+  const providerResponse = /^(?:Telegram|WhatsApp \((?:Meta|Twilio)\)) API returned ([1-5]\d\d)(?:: ([\s\S]+))?$/.exec(
+    error,
+  )
+  if (providerResponse) {
+    return {
+      key: 'reminderDeliveryProviderHttpError',
+      values: { status: Number(providerResponse[1]) },
+      detail: providerResponse[2],
+    } as const
+  }
+  return { key: 'reminderDeliveryAttemptFailed', values: undefined, detail: error } as const
+}
+
 // ---- pure helpers (unit-tested) ----
 
 /**

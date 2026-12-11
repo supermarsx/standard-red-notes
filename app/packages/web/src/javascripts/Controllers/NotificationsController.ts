@@ -1,5 +1,6 @@
 import { ApplicationEvent, ContentType, SNNote, VaultLockServiceEvent } from '@standardnotes/snjs'
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { dismissToast, ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { action, computed, makeObservable, observable, observableShallow, reaction, runInAction } from 'mobx'
 import type { ReactNode } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
@@ -226,9 +227,6 @@ export class NotificationsController extends AbstractViewController {
       // Rebuild labels without re-verifying the signed comments or resetting their read state.
       this.commentNotifications = undefined
       this.recompute()
-      if (this.reminderToastId) {
-        this.maybeRemind()
-      }
     }
     i18n.on('initialized', localize)
     i18n.on('languageChanged', localize)
@@ -578,11 +576,10 @@ export class NotificationsController extends AbstractViewController {
     }
     // Never stack reminders: retract any outstanding one before raising anew.
     this.retractReminderToast()
-    this.reminderToastId = addToast({
-      type: ToastType.Regular,
+    this.reminderToastId = addLocalizedToast({ type: ToastType.Regular }, () => ({
       message: notificationText('notificationReminderMessage', {
         count: unread,
-        total: new Intl.NumberFormat(i18n.resolvedLanguage).format(unread),
+        total: new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language).format(unread),
       }),
       actions: [
         {
@@ -596,7 +593,7 @@ export class NotificationsController extends AbstractViewController {
           },
         },
       ],
-    })
+    }))
   }
 
   /** Dismiss the outstanding unread-reminder toast, if any. */

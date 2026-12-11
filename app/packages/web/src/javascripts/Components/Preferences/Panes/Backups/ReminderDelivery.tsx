@@ -21,6 +21,7 @@ import {
   getReminderDeliveryConfig,
   getReminderDeliveryOptIn,
   listPublishedReminders,
+  reminderDeliveryFailure,
   setDeliveryConfig,
   setReminderDeliveryOptIn,
   validateDestination,
@@ -49,7 +50,7 @@ const destinationFields = {
 } as const satisfies Record<DeliveryChannel, { label: string; hint: string; placeholder: string }>
 
 const ReminderDelivery = ({ application }: Props) => {
-  const { t } = useTranslation(['settings', 'account', 'common'])
+  const { t } = useTranslation(['settings', 'account', 'common', 'files'])
   const hasAccount = application.hasAccount()
 
   const [isLoading, setIsLoading] = useState(false)
@@ -249,6 +250,10 @@ const ReminderDelivery = ({ application }: Props) => {
                     <Text className="mt-1">{t('reminderDeliveryEmpty')}</Text>
                   ) : (
                     published.map((reminder) => {
+                      const failure =
+                        !reminder.sent && typeof reminder.error === 'string' && reminder.error
+                          ? reminderDeliveryFailure(reminder.error)
+                          : undefined
                       const date = new Date(reminder.dueAtUtc)
                       const formattedDate = Number.isNaN(date.getTime())
                         ? t('reminderDeliveryUnknownDate')
@@ -267,13 +272,14 @@ const ReminderDelivery = ({ application }: Props) => {
                             </span>
                             <span className="text-passive-0 text-sm break-words lg:text-xs">
                               {t(reminder.sent ? 'reminderDeliveryDelivered' : 'reminderDeliveryPending')}
-                              {!reminder.sent && reminder.error && (
-                                <>
-                                  {' '}
-                                  — <bdi>{reminder.error}</bdi>
-                                </>
-                              )}
+                              {failure && <> — {t(failure.key, { ...failure.values })}</>}
                             </span>
+                            {failure?.detail && (
+                              <details className="text-passive-0 text-sm lg:text-xs">
+                                <summary className="cursor-pointer">{t('files:fileTechnicalDetails')}</summary>
+                                <bdi className="break-words">{failure.detail}</bdi>
+                              </details>
+                            )}
                           </div>
                         </div>
                       )

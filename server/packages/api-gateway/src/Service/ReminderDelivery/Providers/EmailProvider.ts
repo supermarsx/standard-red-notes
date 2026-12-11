@@ -10,6 +10,7 @@ import {
 
 import { reminderSubject } from '../ReminderCopy'
 import { DeliveryChannel, DeliveryResult, ReminderDeliveryContext, ReminderDeliveryProvider } from '../Types'
+import { TEST_EMAIL_COPY, type TestEmailLocale } from '../../EmailDelivery/TestEmailCopy'
 
 const DEFAULT_CONNECTION_TIMEOUT_MS = 10_000
 const DEFAULT_GREETING_TIMEOUT_MS = 10_000
@@ -56,12 +57,9 @@ export class EmailProvider implements ReminderDeliveryProvider {
     return this.sendMessage(destination, reminderSubject(context?.locale), message)
   }
 
-  async sendTest(destination: string): Promise<DeliveryResult> {
-    return this.sendMessage(
-      destination,
-      'Standard Red Notes email delivery test',
-      'This message confirms that your Standard Red Notes server can deliver email using the active SMTP settings.',
-    )
+  async sendTest(destination: string, locale: TestEmailLocale = 'en-US'): Promise<DeliveryResult> {
+    const copy = TEST_EMAIL_COPY[locale]
+    return this.sendMessage(destination, copy.subject, copy.text)
   }
 
   private async sendMessage(destination: string, subject: string, message: string): Promise<DeliveryResult> {
