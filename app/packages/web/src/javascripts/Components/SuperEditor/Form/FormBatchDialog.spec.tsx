@@ -13,6 +13,7 @@ import type { PDFWorkerInterface } from '../Lexical/Utils/PDFExport/PDFWorker.wo
 import type { HeadlessSuperConverter } from '../Tools/HeadlessSuperConverter'
 import { FormBatchDialog } from './FormBatchDialog'
 import { normalizeFormField } from './formField'
+import { MAX_FORM_BATCH_RECORDS } from './formBatch'
 
 installExportTestEnv()
 
@@ -107,6 +108,40 @@ it('explains duplicate worksheet headings and updates the existing error when th
     expect(source.value).toBe('note:source')
     expect(worksheets.value).toBe('0')
     expect([...worksheets.options].map((option) => option.textContent)).toEqual(['Folha1', 'Data'])
+  } finally {
+    await act(() => root.unmount())
+    host.remove()
+    await changeLanguage('en-US')
+  }
+})
+
+it('localizes both row limits in an existing form export error', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  jest
+    .mocked(getFullNoteText)
+    .mockResolvedValue(JSON.stringify({ sheets: [{ rows: [{ cells: [{ value: 'Group' }] }] }] }))
+
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  try {
+    await act(() =>
+      root.render(<FormBatchDialog note={mockForm as SNNote} editor={createEditor()} close={jest.fn()} />),
+    )
+    const source = host.querySelector('select')!
+    await act(() => {
+      source.value = 'note:source'
+      source.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const download = [...host.querySelectorAll('button')].find((button) => button.textContent === 'Download PDFs')!
+    await act(() => download.click())
+    const error = host.querySelector('[role="alert"]')!
+    expect(error.textContent).toContain(`between 1 and ${MAX_FORM_BATCH_RECORDS}`)
+
+    await act(() => changeLanguage('ar'))
+    const numbers = new Intl.NumberFormat('ar')
+    expect(host.querySelector('[role="alert"]')).toBe(error)
+    expect(error.textContent).toContain(`بين ${numbers.format(1)} و${numbers.format(MAX_FORM_BATCH_RECORDS)}`)
   } finally {
     await act(() => root.unmount())
     host.remove()

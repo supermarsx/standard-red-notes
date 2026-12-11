@@ -22,7 +22,7 @@ type FormBatchErrorKey =
 export class FormBatchError extends Error {
   constructor(
     readonly key: FormBatchErrorKey,
-    readonly values?: { field?: string; max?: number },
+    readonly values?: { field?: string; min?: number; max?: number },
   ) {
     super(key)
   }
@@ -55,7 +55,7 @@ export function buildFormBatchRecords(rows: readonly (readonly Cell[])[]) {
     .filter((row) => row.some((cell) => cell != null && String(cell).trim()))
     .map((row): FormBatchRecord => new Map([...indexes].map(([name, index]) => [name, row[index] ?? null])))
   if (!records.length || records.length > MAX_FORM_BATCH_RECORDS) {
-    throw new FormBatchError('formBatchErrorRowCount', { max: MAX_FORM_BATCH_RECORDS })
+    throw new FormBatchError('formBatchErrorRowCount', { min: 1, max: MAX_FORM_BATCH_RECORDS })
   }
   return records
 }
