@@ -59,7 +59,13 @@ import {
   createContainedMobileFilePath,
   createTemporaryMobileFileName,
 } from './MobileFilePathSecurity'
-import { getInterfaceLanguageAlertCopy, getNativeAlertCopy, NativeAlertCopy } from './nativeAlertCopy'
+import {
+  getInterfaceLanguageAlertCopy,
+  getNativeAlertCopy,
+  getNativeAlertLanguage,
+  isolateNativeAlertValue,
+  NativeAlertCopy,
+} from './nativeAlertCopy'
 import notifee, { AuthorizationStatus, Notification, NotificationSettings } from '@notifee/react-native'
 
 export type BiometricsType = 'Fingerprint' | 'Face ID' | 'Biometrics' | 'Touch ID'
@@ -70,9 +76,13 @@ export enum MobileDeviceEvent {
 
 type MobileDeviceEventHandler = (event: MobileDeviceEvent) => void
 type ApplicationEventHandler = (event: ApplicationEvent) => void
+const lastInterfaceLanguageKey = 'last-native-interface-language'
+
 type NativeLogEvent =
   | 'Notification initialization failed'
   | 'Notification channel update failed'
+  | 'Native interface language could not be restored'
+  | 'Native interface language could not be saved'
   | 'Fido2ApiModule is not available'
   | 'Fido2ApiModule authentication failed'
   | 'Sharing a downloaded file failed'
@@ -94,12 +104,15 @@ export class MobileDevice implements MobileDeviceInterface {
 
   private notificationSettings: NotificationSettings | undefined
   private interfaceLanguageCopy: NativeAlertCopy | undefined
+  private pendingInterfaceLanguageWrite?: Promise<void>
+  readonly interfaceLanguageReady: Promise<void>
 
   constructor(
     private stateObserverService?: AppStateObserverService,
     private androidBackHandlerService?: AndroidBackHandlerService,
     private colorSchemeService?: ColorSchemeObserverService,
   ) {
+    this.interfaceLanguageReady = this.restoreInterfaceLanguage()
     this.initializeNotifications().catch(() => this.logNativeEvent('Notification initialization failed'))
     this.reloadStatusBarStyle(false)
   }
@@ -109,6 +122,7 @@ export class MobileDevice implements MobileDeviceInterface {
       return
     }
 
+    await this.interfaceLanguageReady
     await this.updateFileTransfersChannel()
 
     const didAskForPermission = await this.keyValueStore.getValue<boolean>('didAskForNotificationPermission')
@@ -121,14 +135,27 @@ export class MobileDevice implements MobileDeviceInterface {
     this.notificationSettings = await notifee.getNotificationSettings()
   }
 
+  private async restoreInterfaceLanguage(): Promise<void> {
+    try {
+      const locale = await this.keyValueStore.getValue<unknown>(lastInterfaceLanguageKey)
+      // The WebView may have reported its current language during the read.
+      this.interfaceLanguageCopy ??= getInterfaceLanguageAlertCopy(locale)
+    } catch {
+      this.logNativeEvent('Native interface language could not be restored')
+    }
+  }
+
   setInterfaceLanguage(locale: unknown): void {
     const copy = getInterfaceLanguageAlertCopy(locale)
-    if (!copy || copy === this.interfaceLanguageCopy) {
+    if (typeof locale !== 'string' || !copy || copy === this.interfaceLanguageCopy) {
       return
     }
 
     const previousChannelName = this.getAlertCopy().fileTransfers
     this.interfaceLanguageCopy = copy
+    this.pendingInterfaceLanguageWrite = (this.pendingInterfaceLanguageWrite ?? Promise.resolve())
+      .then(() => this.keyValueStore.set(lastInterfaceLanguageKey, locale))
+      .catch(() => this.logNativeEvent('Native interface language could not be saved'))
     if (Platform.OS === 'android' && previousChannelName !== copy.fileTransfers) {
       this.updateFileTransfersChannel().catch(() => this.logNativeEvent('Notification channel update failed'))
     }
@@ -250,7 +277,8 @@ export class MobileDevice implements MobileDeviceInterface {
     return this.keyValueStore.delete(key)
   }
 
-  removeAllRawStorageValues(): Promise<void> {
+  async removeAllRawStorageValues(): Promise<void> {
+    await this.pendingInterfaceLanguageWrite
     return this.keyValueStore.deleteAll()
   }
 
@@ -437,9 +465,10 @@ export class MobileDevice implements MobileDeviceInterface {
   openUrl(url: string) {
     const showAlert = () => {
       const copy = this.getAlertCopy()
+      const { writingDirection } = getNativeAlertLanguage(copy)
       Alert.alert(
         copy.linkUnavailable,
-        copy.linkUnavailableMessage.replace('{{url}}', () => url),
+        copy.linkUnavailableMessage.replace('{{url}}', () => isolateNativeAlertValue(url, writingDirection)),
         [{ text: copy.ok }],
       )
     }

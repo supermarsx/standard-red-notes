@@ -9,6 +9,18 @@ export function getInterfaceLanguageAlertCopy(locale: unknown): NativeAlertCopy 
   return catalogs.find(([code]) => code === locale)?.[1]
 }
 
+export function getNativeAlertLanguage(copy: NativeAlertCopy) {
+  const locale = catalogs.find(([, catalog]) => catalog === copy)?.[0] ?? 'en-US'
+  return {
+    accessibilityLanguage: locale,
+    writingDirection: locale === 'ar' ? 'rtl' : 'ltr',
+  } as const
+}
+
+export function isolateNativeAlertValue(value: string, direction: 'rtl' | 'ltr'): string {
+  return direction === 'rtl' ? `\u2068${value}\u2069` : value
+}
+
 /** Match regional locale identifiers first, then the closest supported language. */
 export function resolveNativeAlertCopy(languages: readonly unknown[]): NativeAlertCopy {
   for (const language of languages) {

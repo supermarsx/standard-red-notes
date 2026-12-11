@@ -1,5 +1,13 @@
 import { detectInterfaceLanguage, getLocaleDescriptor, normalizeInterfaceLanguageChoice } from './Locales'
 
+declare global {
+  interface Window {
+    ReactNativeWebView?: {
+      postMessage: (message: string) => void
+    }
+  }
+}
+
 /** Explicit device language for guests and clients upgrading from the previous language picker. */
 export const LANGUAGE_STORAGE_KEY = 'sn-language'
 

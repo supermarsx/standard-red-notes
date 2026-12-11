@@ -36,7 +36,12 @@
       "reminders": "التذكيرات",
       "calendar": "تقويم",
       "todos": "المهام",
-      "assistant": "مساعد"
+      "assistant": "مساعد",
+      "storageHealthQuotaExceeded": "تعذّر حفظ البيانات محليًا بسبب تجاوز حصة المتصفح أو نقص مساحة القرص. حرّر بعض المساحة على هذا الجهاز ثم أعد محاولة الحفظ. لا تمسح بيانات الموقع، فقد تحتوي على ملاحظات غير متزامنة.",
+      "storageHealthDatabaseUnavailable": "قاعدة بيانات المزامنة المحلية غير متاحة على هذا الجهاز. تحقّق من مساحة القرص المتاحة وأذونات تخزين المتصفح ثم حاول مجددًا. لا تمسح بيانات الموقع، فقد تحتوي على ملاحظات غير متزامنة.",
+      "storageHealthNearQuota": "يقترب الموقع من حصة التخزين التي يتيحها المتصفح. حرّر مساحة على القرص قبل تعذّر الحفظ المحلي. يقدّر هذا القياس حصة الموقع فقط. لا تمسح بيانات الموقع التي تحتوي على ملاحظات غير متزامنة.",
+      "storageHealthSettings": "إعدادات التخزين",
+      "storageHealthCapExceeded": "يتجاوز استخدام التخزين المحلي ({{usage}}) الحد الذي ضبطته ({{limit}}). يمكنك مواصلة الحفظ والمزامنة. حرّر بعض المساحة أو ارفع الحد من الإعدادات ← التخزين."
     }
   },
   "de": {
@@ -76,7 +81,12 @@
       "reminders": "Erinnerungen",
       "calendar": "Kalender",
       "todos": "Aufgaben",
-      "assistant": "Assistenz"
+      "assistant": "Assistenz",
+      "storageHealthQuotaExceeded": "Daten konnten nicht lokal gespeichert werden, weil das Browserkontingent überschritten wurde oder zu wenig Speicherplatz frei ist. Gib auf diesem Computer Speicherplatz frei und speichere erneut. Lösche die Websitedaten nicht, da sie nicht synchronisierte Notizen enthalten können.",
+      "storageHealthDatabaseUnavailable": "Die lokale Synchronisierungsdatenbank ist auf diesem Gerät nicht verfügbar. Prüfe freien Speicherplatz und die Speicherberechtigungen im Browser und versuche es erneut. Lösche die Websitedaten nicht, da sie nicht synchronisierte Notizen enthalten können.",
+      "storageHealthNearQuota": "Diese Website nähert sich dem Speicherlimit des Browsers. Gib Speicherplatz frei, bevor lokale Speichervorgänge fehlschlagen. Die Schätzung betrifft das Website-Kontingent und sagt nichts über den freien Speicherplatz des Computers aus. Lösche keine Websitedaten mit nicht synchronisierten Notizen.",
+      "storageHealthSettings": "Speichereinstellungen",
+      "storageHealthCapExceeded": "Der lokale Speicherverbrauch ({{usage}}) übersteigt dein festgelegtes Limit von {{limit}}. Speichern und Synchronisieren sind weiterhin möglich. Gib Platz frei oder erhöhe das Limit unter Einstellungen → Speicher."
     }
   },
   "es": {
@@ -116,7 +126,12 @@
       "reminders": "Recordatorios",
       "calendar": "Calendario",
       "todos": "Tareas",
-      "assistant": "Asistente"
+      "assistant": "Asistente",
+      "storageHealthQuotaExceeded": "No se pudieron guardar los datos localmente porque se superó la cuota del navegador o queda poco espacio en el disco. Libera espacio en este equipo y vuelve a intentar guardar. No borres los datos del sitio, ya que pueden contener notas sin sincronizar.",
+      "storageHealthDatabaseUnavailable": "La base de datos local de sincronización no está disponible en este dispositivo. Comprueba el espacio libre y los permisos de almacenamiento del navegador y vuelve a intentarlo. No borres los datos del sitio, ya que pueden contener notas sin sincronizar.",
+      "storageHealthNearQuota": "Este sitio se acerca a su cuota de almacenamiento del navegador. Libera espacio antes de que fallen los guardados locales. Esta estimación se refiere a la cuota del sitio, no al espacio libre del equipo. No borres datos del sitio que contengan notas sin sincronizar.",
+      "storageHealthSettings": "Ajustes de almacenamiento",
+      "storageHealthCapExceeded": "El almacenamiento local utilizado ({{usage}}) supera el límite configurado de {{limit}}. Puedes seguir guardando y sincronizando. Libera espacio o aumenta el límite en Ajustes → Almacenamiento."
     }
   },
   "fr": {
@@ -156,7 +171,12 @@
       "reminders": "Rappels",
       "calendar": "Calendrier",
       "todos": "Tâches",
-      "assistant": "Assistant"
+      "assistant": "Assistant",
+      "storageHealthQuotaExceeded": "Les données n’ont pas pu être enregistrées localement, car le quota du navigateur a été dépassé ou l’espace disque est insuffisant. Libérez de l’espace sur cet ordinateur, puis réessayez. N’effacez pas les données du site, car elles peuvent contenir des notes non synchronisées.",
+      "storageHealthDatabaseUnavailable": "La base de données de synchronisation locale est indisponible sur cet appareil. Vérifiez l’espace disque et les autorisations de stockage du navigateur, puis réessayez. N’effacez pas les données du site, car elles peuvent contenir des notes non synchronisées.",
+      "storageHealthNearQuota": "Ce site approche de son quota de stockage dans le navigateur. Libérez de l’espace avant que les enregistrements locaux échouent. Cette estimation porte sur le quota du site, pas sur l’espace disque disponible. N’effacez pas les données du site contenant des notes non synchronisées.",
+      "storageHealthSettings": "Paramètres de stockage",
+      "storageHealthCapExceeded": "L’espace de stockage local utilisé ({{usage}}) dépasse la limite définie de {{limit}}. Vous pouvez continuer à enregistrer et à synchroniser. Libérez de l’espace ou augmentez la limite dans Paramètres → Stockage."
     }
   },
   "it": {
@@ -196,7 +216,12 @@
       "reminders": "Promemoria",
       "calendar": "Calendario",
       "todos": "Attività",
-      "assistant": "Assistente"
+      "assistant": "Assistente",
+      "storageHealthQuotaExceeded": "Impossibile salvare i dati in locale perché la quota del browser è stata superata o lo spazio su disco è insufficiente. Libera spazio su questo computer e riprova a salvare. Non cancellare i dati del sito, perché potrebbero contenere note non sincronizzate.",
+      "storageHealthDatabaseUnavailable": "Il database di sincronizzazione locale non è disponibile su questo dispositivo. Controlla lo spazio libero e le autorizzazioni di archiviazione del browser, poi riprova. Non cancellare i dati del sito, perché potrebbero contenere note non sincronizzate.",
+      "storageHealthNearQuota": "Questo sito si avvicina alla quota di archiviazione del browser. Libera spazio prima che i salvataggi locali non riescano. La stima riguarda la quota del sito, non lo spazio libero del computer. Non cancellare i dati del sito contenenti note non sincronizzate.",
+      "storageHealthSettings": "Impostazioni di archiviazione",
+      "storageHealthCapExceeded": "Lo spazio di archiviazione locale usato ({{usage}}) supera il limite impostato di {{limit}}. Puoi continuare a salvare e a sincronizzare. Libera spazio o aumenta il limite in Impostazioni → Archiviazione."
     }
   },
   "ja": {
@@ -236,7 +261,12 @@
       "reminders": "リマインダー",
       "calendar": "カレンダー",
       "todos": "タスク",
-      "assistant": "アシスタント"
+      "assistant": "アシスタント",
+      "storageHealthQuotaExceeded": "ブラウザーの保存容量の上限を超えたか、ディスクの空き容量が不足しているため、ローカルに保存できませんでした。この端末の空き容量を増やしてから、もう一度保存してください。未同期のノートが含まれる可能性があるため、サイトデータを消去しないでください。",
+      "storageHealthDatabaseUnavailable": "この端末ではローカル同期データベースを利用できません。ディスクの空き容量とブラウザーのストレージ権限を確認し、もう一度お試しください。未同期のノートが含まれる可能性があるため、サイトデータを消去しないでください。",
+      "storageHealthNearQuota": "このサイトはブラウザーの保存容量の上限に近づいています。ローカル保存が失敗する前にディスクの空き容量を増やしてください。この推定値はサイトの上限に関するもので、端末のディスクの空き容量とは異なります。未同期のノートを含むサイトデータは消去しないでください。",
+      "storageHealthSettings": "ストレージ設定",
+      "storageHealthCapExceeded": "ローカルストレージの使用量（{{usage}}）が設定上限（{{limit}}）を超えています。保存と同期は続けられます。空き容量を増やすか、設定 → ストレージで上限を引き上げてください。"
     }
   },
   "ko": {
@@ -276,7 +306,12 @@
       "reminders": "알림",
       "calendar": "일정",
       "todos": "할 일",
-      "assistant": "보조원"
+      "assistant": "보조원",
+      "storageHealthQuotaExceeded": "브라우저 할당량을 초과했거나 디스크 공간이 부족해 데이터를 로컬에 저장하지 못했습니다. 이 컴퓨터의 공간을 확보한 뒤 다시 저장하세요. 동기화되지 않은 노트가 있을 수 있으므로 사이트 데이터를 지우지 마세요.",
+      "storageHealthDatabaseUnavailable": "이 기기에서 로컬 동기화 데이터베이스를 사용할 수 없습니다. 디스크 여유 공간과 브라우저 저장소 권한을 확인한 후 다시 시도하세요. 동기화되지 않은 노트가 있을 수 있으므로 사이트 데이터를 지우지 마세요.",
+      "storageHealthNearQuota": "이 사이트의 브라우저 저장소 사용량이 할당량에 가까워지고 있습니다. 로컬 저장이 실패하기 전에 디스크 공간을 확보하세요. 이 추정치는 사이트 할당량을 기준으로 하며 컴퓨터의 디스크 여유 공간과는 다릅니다. 동기화되지 않은 노트가 포함된 사이트 데이터를 지우지 마세요.",
+      "storageHealthSettings": "저장소 설정",
+      "storageHealthCapExceeded": "로컬 저장소 사용량({{usage}})이 설정된 한도({{limit}})를 초과했습니다. 저장과 동기화는 계속할 수 있습니다. 공간을 확보하거나 설정 → 저장소에서 한도를 높이세요."
     }
   },
   "nl": {
@@ -316,7 +351,12 @@
       "reminders": "Herinneringen",
       "calendar": "Kalender",
       "todos": "Taken",
-      "assistant": "Assistent"
+      "assistant": "Assistent",
+      "storageHealthQuotaExceeded": "Gegevens konden niet lokaal worden opgeslagen omdat het browserquotum is overschreden of er weinig schijfruimte is. Maak ruimte vrij op deze computer en probeer opnieuw op te slaan. Wis de sitegegevens niet, want die kunnen niet-gesynchroniseerde notities bevatten.",
+      "storageHealthDatabaseUnavailable": "De lokale synchronisatiedatabase is op dit apparaat niet beschikbaar. Controleer de vrije schijfruimte en de opslagrechten van de browser en probeer het opnieuw. Wis de sitegegevens niet, want die kunnen niet-gesynchroniseerde notities bevatten.",
+      "storageHealthNearQuota": "Deze site nadert het opslagquotum van de browser. Maak schijfruimte vrij voordat lokaal opslaan mislukt. Deze schatting betreft het quotum van de site en zegt niets over de vrije ruimte op de computer. Wis geen sitegegevens met niet-gesynchroniseerde notities.",
+      "storageHealthSettings": "Opslaginstellingen",
+      "storageHealthCapExceeded": "Het lokale opslaggebruik ({{usage}}) overschrijdt de ingestelde limiet van {{limit}}. Je kunt blijven opslaan en synchroniseren. Maak ruimte vrij of verhoog de limiet bij Instellingen → Opslag."
     }
   },
   "pl": {
@@ -356,7 +396,12 @@
       "reminders": "Przypomnienia",
       "calendar": "Kalendarz",
       "todos": "Zadania",
-      "assistant": "asystent"
+      "assistant": "asystent",
+      "storageHealthQuotaExceeded": "Nie udało się zapisać danych lokalnie, ponieważ przekroczono limit przeglądarki lub brakuje miejsca na dysku. Zwolnij miejsce na tym komputerze i ponów zapis. Nie usuwaj danych witryny, ponieważ mogą zawierać niezsynchronizowane notatki.",
+      "storageHealthDatabaseUnavailable": "Lokalna baza danych synchronizacji jest niedostępna na tym urządzeniu. Sprawdź wolne miejsce na dysku i uprawnienia przeglądarki do zapisywania danych, a następnie spróbuj ponownie. Nie usuwaj danych witryny, ponieważ mogą zawierać niezsynchronizowane notatki.",
+      "storageHealthNearQuota": "Ta witryna zbliża się do limitu pamięci w przeglądarce. Zwolnij miejsce na dysku, zanim lokalny zapis przestanie działać. Szacunek dotyczy limitu witryny, a nie wolnego miejsca na komputerze. Nie usuwaj danych witryny zawierających niezsynchronizowane notatki.",
+      "storageHealthSettings": "Ustawienia pamięci",
+      "storageHealthCapExceeded": "Użycie pamięci lokalnej ({{usage}}) przekracza ustawiony limit {{limit}}. Zapisywanie i synchronizacja nadal działają. Zwolnij miejsce lub zwiększ limit w sekcji Ustawienia → Pamięć."
     }
   },
   "pt-BR": {
@@ -396,7 +441,12 @@
       "reminders": "Lembretes",
       "calendar": "Calendário",
       "todos": "Tarefas",
-      "assistant": "Assistente"
+      "assistant": "Assistente",
+      "storageHealthQuotaExceeded": "Não foi possível salvar os dados localmente porque a cota do navegador foi excedida ou há pouco espaço em disco. Libere espaço neste computador e tente salvar novamente. Não limpe os dados do site, pois podem conter notas não sincronizadas.",
+      "storageHealthDatabaseUnavailable": "O banco de dados local de sincronização está indisponível neste dispositivo. Verifique o espaço livre em disco e as permissões de armazenamento do navegador e tente novamente. Não limpe os dados do site, pois podem conter notas não sincronizadas.",
+      "storageHealthNearQuota": "Este site está se aproximando da cota de armazenamento do navegador. Libere espaço em disco antes que as gravações locais falhem. A estimativa se refere à cota do site, não ao espaço livre do computador. Não limpe dados do site que contenham notas não sincronizadas.",
+      "storageHealthSettings": "Configurações de armazenamento",
+      "storageHealthCapExceeded": "O uso do armazenamento local ({{usage}}) excede o limite definido de {{limit}}. Você pode continuar salvando e sincronizando. Libere espaço ou aumente o limite em Configurações → Armazenamento."
     }
   },
   "ru": {
@@ -436,7 +486,12 @@
       "reminders": "Напоминания",
       "calendar": "Календарь",
       "todos": "Задачи",
-      "assistant": "Помощник"
+      "assistant": "Помощник",
+      "storageHealthQuotaExceeded": "Не удалось сохранить данные локально, поскольку превышена квота браузера или на диске мало места. Освободите место на этом компьютере и повторите сохранение. Не очищайте данные сайта, в них могут быть несинхронизированные заметки.",
+      "storageHealthDatabaseUnavailable": "Локальная база синхронизации недоступна на этом устройстве. Проверьте свободное место и разрешения браузера на хранение данных, затем попробуйте снова. Не очищайте данные сайта, в них могут быть несинхронизированные заметки.",
+      "storageHealthNearQuota": "Этот сайт приближается к лимиту хранилища в браузере. Освободите место на диске, пока локальное сохранение ещё работает. Оценка относится к квоте сайта, а не к свободному месту на диске компьютера. Не удаляйте данные сайта с несинхронизированными заметками.",
+      "storageHealthSettings": "Настройки хранилища",
+      "storageHealthCapExceeded": "Использование локального хранилища ({{usage}}) превышает заданный лимит {{limit}}. Сохранение и синхронизация по-прежнему доступны. Освободите место или увеличьте лимит в разделе «Настройки → Хранилище»."
     }
   },
   "tr": {
@@ -476,7 +531,12 @@
       "reminders": "Hatırlatıcılar",
       "calendar": "Takvim",
       "todos": "Görevler",
-      "assistant": "Asistan"
+      "assistant": "Asistan",
+      "storageHealthQuotaExceeded": "Tarayıcının kotası aşıldığı veya disk alanı az olduğu için veriler yerel olarak kaydedilemedi. Bu bilgisayarda yer açıp kaydetmeyi yeniden deneyin. Eşitlenmemiş notlar içerebileceğinden site verilerini temizlemeyin.",
+      "storageHealthDatabaseUnavailable": "Bu cihazda yerel eşitleme veritabanı kullanılamıyor. Boş disk alanını ve tarayıcının depolama izinlerini kontrol edip tekrar deneyin. Eşitlenmemiş notlar içerebileceğinden site verilerini temizlemeyin.",
+      "storageHealthNearQuota": "Bu site tarayıcının depolama kotasına yaklaşıyor. Yerel kayıtlar başarısız olmadan önce disk alanı açın. Bu tahmin sitenin kotasını gösterir ve bilgisayardaki boş disk alanını ölçmez. Eşitlenmemiş notları içeren site verilerini temizlemeyin.",
+      "storageHealthSettings": "Depolama ayarları",
+      "storageHealthCapExceeded": "Yerel depolama kullanımı ({{usage}}), belirlediğiniz {{limit}} sınırını aşıyor. Kaydetmeye ve eşitlemeye devam edebilirsiniz. Yer açın veya Ayarlar → Depolama bölümünden sınırı yükseltin."
     }
   },
   "uk": {
@@ -516,7 +576,12 @@
       "reminders": "Нагадування",
       "calendar": "Календар",
       "todos": "Завдання",
-      "assistant": "Асистент"
+      "assistant": "Асистент",
+      "storageHealthQuotaExceeded": "Не вдалося зберегти дані локально, бо перевищено квоту браузера або на диску бракує місця. Звільніть місце на цьому комп’ютері й повторіть збереження. Не очищайте дані сайту, бо там можуть бути несинхронізовані нотатки.",
+      "storageHealthDatabaseUnavailable": "Локальна база синхронізації недоступна на цьому пристрої. Перевірте вільне місце й дозволи браузера на зберігання даних, а потім спробуйте ще раз. Не очищайте дані сайту, бо там можуть бути несинхронізовані нотатки.",
+      "storageHealthNearQuota": "Цей сайт наближається до квоти сховища у браузері. Звільніть місце на диску, перш ніж локальне збереження почне давати збої. Оцінка стосується квоти сайту, а не вільного місця на диску. Не очищайте дані сайту з несинхронізованими нотатками.",
+      "storageHealthSettings": "Налаштування сховища",
+      "storageHealthCapExceeded": "Використання локального сховища ({{usage}}) перевищує заданий ліміт {{limit}}. Збереження й синхронізація залишаються доступними. Звільніть місце або підвищте ліміт у розділі «Налаштування → Сховище»."
     }
   },
   "zh-CN": {
@@ -556,7 +621,12 @@
       "reminders": "提醒",
       "calendar": "日历",
       "todos": "待办事项",
-      "assistant": "助理"
+      "assistant": "助理",
+      "storageHealthQuotaExceeded": "由于超出浏览器存储配额或磁盘空间不足，无法在本地保存数据。请释放此电脑上的空间，然后重新保存。请勿清除站点数据，其中可能包含未同步的笔记。",
+      "storageHealthDatabaseUnavailable": "此设备上的本地同步数据库不可用。请检查可用磁盘空间和浏览器存储权限，然后重试。请勿清除站点数据，其中可能包含未同步的笔记。",
+      "storageHealthNearQuota": "此站点的存储用量接近浏览器配额。请在本地保存失败前释放磁盘空间。此估算针对站点配额，与电脑的剩余磁盘空间无关。请勿清除含有未同步笔记的站点数据。",
+      "storageHealthSettings": "存储设置",
+      "storageHealthCapExceeded": "本地存储用量（{{usage}}）已超过您设置的上限（{{limit}}）。您仍可保存和同步。请释放空间，或在设置 → 存储中提高上限。"
     }
   }
 }

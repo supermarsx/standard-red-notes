@@ -31,6 +31,7 @@ import {
   trustedMobileAppDocumentGuardSource,
 } from './Lib/MobileWebViewSecurity'
 import { IsDev } from './Lib/Utils'
+import { getNativeAlertLanguage } from './Lib/nativeAlertCopy'
 import { ReceivedSharedItemsHandler } from './ReceivedSharedItemsHandler'
 import { ReviewService } from './ReviewService'
 import { WebViewLoadError } from './WebViewLoadError'
@@ -62,6 +63,19 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
     [androidBackHandlerService, colorSchemeService, stateService],
   )
   const _reviewService = useRef(new ReviewService(device))
+  const [nativeAlertCopy, setNativeAlertCopy] = useState(() => device.getAlertCopy())
+
+  useEffect(() => {
+    let active = true
+    void device.interfaceLanguageReady.then(() => {
+      if (active) {
+        setNativeAlertCopy(device.getAlertCopy())
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [device])
 
   const [showAndroidWebviewUpdatePrompt, setShowAndroidWebviewUpdatePrompt] = useState(false)
   const [didLoadEnd, setDidLoadEnd] = useState(false)
@@ -366,6 +380,7 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
       const data = JSON.parse(message)
       if (data?.messageType === 'interfaceLanguage') {
         device.setInterfaceLanguage(data.locale)
+        setNativeAlertCopy(device.getAlertCopy())
         return
       }
 
@@ -438,7 +453,8 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
   }
 
   if (showAndroidWebviewUpdatePrompt) {
-    const copy = device.getAlertCopy()
+    const copy = nativeAlertCopy
+    const { accessibilityLanguage, writingDirection } = getNativeAlertLanguage(copy)
     return (
       <View
         style={{
@@ -450,27 +466,33 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
         }}
       >
         <Text
+          accessibilityRole="header"
+          accessibilityLanguage={accessibilityLanguage}
           style={{
             color: 'white',
             fontSize: 20,
             fontWeight: 'bold',
             marginBottom: 20,
             textAlign: 'center',
+            writingDirection,
           }}
         >
           {copy.webViewLoadFailed}
         </Text>
         <Text
+          accessibilityLanguage={accessibilityLanguage}
           style={{
             color: 'white',
             fontSize: 16,
             marginBottom: 20,
             textAlign: 'center',
+            writingDirection,
           }}
         >
           {copy.webViewUpdateMessage}
         </Text>
         <Button
+          accessibilityLanguage={accessibilityLanguage}
           title={copy.webViewUpdate}
           onPress={() => {
             setShowAndroidWebviewUpdatePrompt(false)
@@ -506,7 +528,7 @@ const MobileWebAppContents = ({ destroyAndReload }: { destroyAndReload: () => vo
         originWhitelist={['*']}
         onError={() => console.error('A WebView error occurred')}
         renderError={(domain, code, description) => (
-          <WebViewLoadError copy={device.getAlertCopy()} domain={domain} code={code} description={description} />
+          <WebViewLoadError copy={nativeAlertCopy} domain={domain} code={code} description={description} />
         )}
         onHttpError={() => console.error('An HTTP error occurred')}
         onMessage={onMessage}

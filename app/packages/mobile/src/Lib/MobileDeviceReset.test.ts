@@ -1,4 +1,6 @@
 const mockDatabaseDeleteAll = jest.fn()
+const mockGetStorageValue = jest.fn()
+const mockSetStorageValue = jest.fn()
 
 jest.mock('@standardnotes/react-native-utils', () => ({
   __esModule: true,
@@ -66,7 +68,12 @@ jest.mock('./Database/Database', () => ({
     }
   },
 }))
-jest.mock('./Database/LegacyKeyValueStore', () => ({ LegacyKeyValueStore: class {} }))
+jest.mock('./Database/LegacyKeyValueStore', () => ({
+  LegacyKeyValueStore: class {
+    getValue = mockGetStorageValue
+    set = mockSetStorageValue
+  },
+}))
 jest.mock('./Keychain', () => ({ __esModule: true, default: {} }))
 
 import { SUPPORTED_LOCALE_CODES } from '../../../web/src/javascripts/Internationalization/Locales'
@@ -80,6 +87,9 @@ import nativeAlertMessages from './nativeAlertMessages.json'
 describe('MobileDevice runtime reset', () => {
   function createDevice(rawValues = new Map<string, string>(), events: string[] = []) {
     const keyValueStore = {
+      set: jest.fn(async (key: string, value: string) => {
+        rawValues.set(key, value)
+      }),
       deleteAll: jest.fn(async () => {
         events.push('raw-storage')
         rawValues.clear()
@@ -99,6 +109,51 @@ describe('MobileDevice runtime reset', () => {
 
     return { clearRawKeychainValue, databases, device, keyValueStore }
   }
+
+  it('restores the saved language before handling a WebView startup failure', async () => {
+    mockGetStorageValue.mockResolvedValue('ar')
+    const device = new MobileDevice()
+    await device.interfaceLanguageReady
+    expect(device.getAlertCopy()).toBe(nativeAlertMessages.ar)
+    expect(mockSetStorageValue).not.toHaveBeenCalled()
+  })
+
+  it('uses the system language when the saved native language is invalid', async () => {
+    const { Settings } = jest.requireMock('react-native')
+    Settings.get.mockImplementation((key: string) => (key === 'AppleLanguages' ? ['ja-JP'] : undefined))
+    mockGetStorageValue.mockResolvedValue('unsupported')
+    const device = new MobileDevice()
+    await device.interfaceLanguageReady
+    expect(device.getAlertCopy()).toBe(nativeAlertMessages.ja)
+  })
+
+  it('keeps new WebView languages when a saved language resolves late and persists them in order', async () => {
+    let resolveSavedLanguage!: (locale: string) => void
+    mockGetStorageValue.mockReturnValue(
+      new Promise<string>((resolve) => {
+        resolveSavedLanguage = resolve
+      }),
+    )
+    let finishFirstWrite!: () => void
+    mockSetStorageValue.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishFirstWrite = resolve
+      }),
+    )
+    mockSetStorageValue.mockResolvedValue(undefined)
+
+    const device = new MobileDevice()
+    device.setInterfaceLanguage('fr')
+    device.setInterfaceLanguage('pt-PT')
+    resolveSavedLanguage('ar')
+    await device.interfaceLanguageReady
+
+    expect(device.getAlertCopy()).toBe(nativeAlertMessages['pt-PT'])
+    expect(mockSetStorageValue).toHaveBeenCalledTimes(1)
+    finishFirstWrite()
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    expect(mockSetStorageValue.mock.calls.map(([, locale]) => locale)).toEqual(['fr', 'pt-PT'])
+  })
 
   it('uses the Android locale for the native authentication prompt, failure notice and dismissal', async () => {
     const { Alert, I18nManager, Platform } = jest.requireMock('react-native')
@@ -219,9 +274,9 @@ describe('MobileDevice runtime reset', () => {
     const domain = 'NSURLErrorDomain'
     const description = 'Source file $& was unavailable'
     const displayedText = (errorView: ReturnType<typeof WebViewLoadError>) =>
-      Children.toArray(errorView.props.children).map((child) =>
-        isValidElement<{ children: string }>(child) ? child.props.children : child,
-      )
+      Children.toArray(errorView.props.children).map((child) => {
+        return isValidElement<{ children: string }>(child) ? child.props.children : child
+      })
 
     expect(displayedText(WebViewLoadError({ copy: device.getAlertCopy(), domain, code: -1100, description }))).toEqual([
       nativeAlertMessages.ja.webViewLoadFailed,
@@ -257,6 +312,54 @@ describe('MobileDevice runtime reset', () => {
       expect.any(String),
       expect.any(Array),
       { cancelable: true },
+    )
+  })
+
+  it('uses the selected Arabic reading language and isolates diagnostics in the native error screen', () => {
+    const { Settings } = jest.requireMock('react-native')
+    Settings.get.mockImplementation((key: string) => (key === 'AppleLanguages' ? ['en-US'] : undefined))
+    const { device } = createDevice()
+    device.setInterfaceLanguage('ar')
+
+    const view = WebViewLoadError({
+      copy: device.getAlertCopy(),
+      domain: 'NSURLErrorDomain',
+      code: -1100,
+      description: 'Source file $& was unavailable',
+    })
+    const text = Children.toArray(view.props.children).filter(
+      isValidElement<{ accessibilityLanguage: string; style: unknown; children: string }>,
+    )
+    expect(text.map(({ props }) => props.accessibilityLanguage)).toEqual(['ar', 'ar', 'ar', 'ar'])
+    expect(text.map(({ props }) => props.style)).toEqual(
+      Array(4).fill(expect.arrayContaining([{ writingDirection: 'rtl' }])),
+    )
+    expect(text.map(({ props }) => props.children)).toEqual([
+      nativeAlertMessages.ar.webViewLoadFailed,
+      'نطاق الخطأ: \u2068NSURLErrorDomain\u2069',
+      'رمز الخطأ: \u2068-1100\u2069',
+      'الوصف: \u2068Source file $& was unavailable\u2069',
+    ])
+  })
+
+  it('keeps links and individual item IDs together in Arabic native alerts', async () => {
+    const { Alert, Linking } = jest.requireMock('react-native')
+    Linking.canOpenURL.mockResolvedValue(false)
+    const { device } = createDevice()
+    device.setInterfaceLanguage('ar')
+    const url = 'https://example.test/a?b=$&'
+
+    device.openUrl(url)
+    await Promise.resolve()
+    expect(Alert.alert).toHaveBeenLastCalledWith('تعذّر فتح الرابط', `تعذّر فتح الرابط التالي:\n\u2068${url}\u2069`, [
+      { text: 'حسنًا' },
+    ])
+
+    showLoadFailForItemIds(['first-id', 'second-id'], device.getAlertCopy())
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'تعذّر تحميل العناصر',
+      expect.stringContaining('العناصر:\n\u2068first-id\u2069\n\u2068second-id\u2069'),
+      [{ text: 'حسنًا' }],
     )
   })
 

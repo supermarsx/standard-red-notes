@@ -11,12 +11,12 @@ beforeEach(async () => {
   jest.resetModules()
   toast = await import('@standardnotes/toast')
   jest.mocked(toast.addToast).mockReturnValue('storage-warning')
-  const { changeLanguage, initializeI18n } = await import('@/Internationalization/i18n')
-  initializeI18n()
-  await changeLanguage('en-US')
   health = await import('./LocalStorageHealth')
 })
-afterEach(() => jest.useRealTimers())
+afterEach(() => {
+  localStorage.removeItem('sn-language')
+  jest.useRealTimers()
+})
 const estimate = (usedFraction: number) => ({ usage: usedFraction * 100, quota: 100, usedFraction })
 
 it('receives shared database health events without importing web UI into the database', async () => {
@@ -56,7 +56,8 @@ it('requires healthy writes from the failing store, then rearms a later failure'
 })
 
 it('updates an active warning and its action when the interface language changes', async () => {
-  const { changeLanguage } = await import('@/Internationalization/i18n')
+  const { changeLanguage, waitForInitialInterfaceLanguage } = await import('@/Internationalization/i18n')
+  await waitForInitialInterfaceLanguage()
   health.reportLocalStorageHealth('quota-exceeded', 'items')
 
   await changeLanguage('pt-PT')
@@ -78,6 +79,28 @@ it('updates an active warning and its action when the interface language changes
   )
   expect(toast.addToast).toHaveBeenCalledTimes(1)
   expect(toast.dismissToast).not.toHaveBeenCalled()
+})
+
+it('localizes a warning before i18n starts and keeps it translated without the supplemental bundle', async () => {
+  const { default: i18n, setDeviceLanguageChoice } = await import('@/Internationalization/i18n')
+  const { buildI18nResources } = await import('@/Internationalization/Resources')
+  setDeviceLanguageChoice('fr')
+  const frenchNotice = expect.objectContaining({
+    message: expect.stringContaining('La base de données de synchronisation locale est indisponible'),
+    actions: [expect.objectContaining({ label: 'Paramètres de stockage' })],
+  })
+
+  health.reportLocalStorageHealth('database-unavailable')
+  expect(toast.addToast).toHaveBeenLastCalledWith(frenchNotice)
+
+  await i18n.init({ lng: 'fr', fallbackLng: 'en-US', resources: buildI18nResources() })
+  expect(toast.updateToast).toHaveBeenLastCalledWith('storage-warning', frenchNotice)
+  expect(i18n.t('settings:storageHealthCapExceeded', { usage: '2 Go', limit: '1 Go' })).toMatch(/2 Go.*1 Go/)
+  await i18n.changeLanguage('ru')
+  expect(toast.updateToast).toHaveBeenLastCalledWith(
+    'storage-warning',
+    expect.objectContaining({ actions: [expect.objectContaining({ label: 'Настройки хранилища' })] }),
+  )
 })
 
 it('keeps failures in both stores independent and prioritizes authoritative quota failures', () => {

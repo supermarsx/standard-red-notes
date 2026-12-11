@@ -1,6 +1,9 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { LOCAL_STORAGE_HEALTH_EVENT, type LocalStorageHealthEventDetail } from './LocalStorageHealthEvents'
 import { addToast, dismissToast, ToastType, updateToast } from '@standardnotes/toast'
+import { getStartupRecoveryText } from '@/Internationalization/Resources'
+import englishSettings from '@/Internationalization/Resources/en/settings'
+import { resolveStartupInterfaceLanguage } from '@/Internationalization/deviceLanguage'
 import i18n from '@/Internationalization/i18n'
 import { HIGH_USAGE_THRESHOLD, type StorageEstimateResult } from './StorageQuotaTypes'
 
@@ -12,17 +15,24 @@ let shown: keyof typeof messageKeys | undefined
 let toastId: string | undefined
 
 const messageKeys = {
-  'quota-exceeded': 'settings:storageHealthQuotaExceeded',
-  'database-unavailable': 'settings:storageHealthDatabaseUnavailable',
-  'near-quota': 'settings:storageHealthNearQuota',
+  'quota-exceeded': 'storageHealthQuotaExceeded',
+  'database-unavailable': 'storageHealthDatabaseUnavailable',
+  'near-quota': 'storageHealthNearQuota',
 } as const
+
+function storageWarningText(key: (typeof messageKeys)[keyof typeof messageKeys] | 'storageHealthSettings'): string {
+  const defaultValue = englishSettings[key]
+  return i18n.isInitialized
+    ? i18n.t(`settings:${key}`, { defaultValue })
+    : (getStartupRecoveryText(resolveStartupInterfaceLanguage(), 'settings', key) ?? defaultValue)
+}
 
 function warningContent(code: keyof typeof messageKeys) {
   return {
-    message: i18n.t(messageKeys[code]),
+    message: storageWarningText(messageKeys[code]),
     actions: [
       {
-        label: i18n.t('settings:storageHealthSettings'),
+        label: storageWarningText('storageHealthSettings'),
         handler: () => {
           const application = window.mainApplicationGroup?.primaryApplication as WebApplication | undefined
           application?.openPreferences('storage')

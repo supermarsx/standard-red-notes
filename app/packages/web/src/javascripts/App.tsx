@@ -30,9 +30,6 @@ declare global {
     webClient?: DesktopManagerInterface
     electronRemoteBridge?: unknown
     reactNativeDevice?: WebDevice
-    ReactNativeWebView?: {
-      postMessage: (message: string) => void
-    }
     platform?: Platform
     isClipper?: boolean
 

@@ -1,6 +1,6 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import type { NativeAlertCopy } from './Lib/nativeAlertCopy'
+import { getNativeAlertLanguage, isolateNativeAlertValue, type NativeAlertCopy } from './Lib/nativeAlertCopy'
 
 const styles = StyleSheet.create({
   container: {
@@ -31,15 +31,28 @@ type Props = {
 }
 
 export function WebViewLoadError({ copy, domain, code, description }: Props) {
+  const { accessibilityLanguage, writingDirection } = getNativeAlertLanguage(copy)
+  const textStyle = { writingDirection }
+  const formatDetail = (template: string, key: string, value: string) =>
+    template.replace(key, () => isolateNativeAlertValue(value, writingDirection))
+
   return (
     <View style={styles.container} accessibilityLiveRegion="polite">
-      <Text accessibilityRole="header" style={styles.title}>
+      <Text accessibilityRole="header" accessibilityLanguage={accessibilityLanguage} style={[styles.title, textStyle]}>
         {copy.webViewLoadFailed}
       </Text>
-      {domain ? <Text style={styles.detail}>{copy.webViewErrorDomain.replace('{{domain}}', () => domain)}</Text> : null}
-      <Text style={styles.detail}>{copy.webViewErrorCode.replace('{{code}}', String(code))}</Text>
+      {domain ? (
+        <Text accessibilityLanguage={accessibilityLanguage} style={[styles.detail, textStyle]}>
+          {formatDetail(copy.webViewErrorDomain, '{{domain}}', domain)}
+        </Text>
+      ) : null}
+      <Text accessibilityLanguage={accessibilityLanguage} style={[styles.detail, textStyle]}>
+        {formatDetail(copy.webViewErrorCode, '{{code}}', String(code))}
+      </Text>
       {description ? (
-        <Text style={styles.detail}>{copy.webViewErrorDescription.replace('{{description}}', () => description)}</Text>
+        <Text accessibilityLanguage={accessibilityLanguage} style={[styles.detail, textStyle]}>
+          {formatDetail(copy.webViewErrorDescription, '{{description}}', description)}
+        </Text>
       ) : null}
     </View>
   )
