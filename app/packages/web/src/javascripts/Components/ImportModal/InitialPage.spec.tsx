@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  *
  * UI-render guard for the ImportModal InitialPage import-source additions (t46):
- * the new "Word (.docx)" and "OpenDocument (.odt)" buttons must actually render.
+ * the Word and OpenDocument import buttons must actually render.
  * This repo has twice shipped menu/toolbar entries that were silently filtered
  * out of the DOM (MEMORY: "verify UI render paths"), so we render the real
  * component and assert both buttons are present.
@@ -43,14 +43,14 @@ afterEach(() => {
   container.remove()
 })
 
-const render = () => {
+const render = (selectFiles: (service?: string) => Promise<void> = () => Promise.resolve()) => {
   act(() => {
     root.render(
       createElement(ApplicationProvider, {
         application: makeFakeApp(),
         children: createElement(InitialPage, {
           setFiles: () => undefined,
-          selectFiles: () => Promise.resolve(),
+          selectFiles,
         }),
       }),
     )
@@ -58,19 +58,38 @@ const render = () => {
 }
 
 describe('ImportModal InitialPage docx/odt sources', () => {
-  it('renders the Word (.docx) import button', () => {
+  it('renders the Word document import button', () => {
     render()
-    expect(container.textContent).toContain('Word (.docx)')
+    expect(container.textContent).toContain('Word document (.docx)')
   })
 
-  it('renders the OpenDocument (.odt) import button', () => {
+  it('renders the OpenDocument text import button', () => {
     render()
-    expect(container.textContent).toContain('OpenDocument (.odt)')
+    expect(container.textContent).toContain('OpenDocument text (.odt)')
   })
 
-  it('still renders the existing Super (JSON) and HTML sources (no regression)', () => {
+  it('renders the Super note and HTML sources', () => {
     render()
-    expect(container.textContent).toContain('Super (JSON)')
+    expect(container.textContent).toContain('Super note (JSON)')
     expect(container.textContent).toContain('HTML')
+  })
+
+  it('updates format labels while retaining the import actions', async () => {
+    const selectFiles = jest.fn(async (_service?: string) => undefined)
+    render(selectFiles)
+    const wordButton = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Word document (.docx)',
+    )
+    expect(wordButton).toBeDefined()
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(wordButton?.textContent).toBe('Document Word (.docx)')
+      expect(container.textContent).toContain('Texte OpenDocument (.odt)')
+      expect(container.textContent).toContain('Note Super (JSON)')
+      await act(async () => wordButton?.click())
+      expect(selectFiles).toHaveBeenCalledWith('docx')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

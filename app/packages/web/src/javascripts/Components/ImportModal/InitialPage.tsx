@@ -93,7 +93,7 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
           }}
         >
           <Icon type="file-doc" className="text-accessory-tint-1 mr-2" />
-          Super (JSON)
+          {t('importUiSuperNote')}
         </Button>
         <Button
           className="flex items-center !py-2"
@@ -110,7 +110,7 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
           }}
         >
           <Icon type="rich-text" className="mr-2 text-[#2b579a]" />
-          Word (.docx)
+          {t('documentFormatWord')}
         </Button>
         <Button
           className="flex items-center !py-2"
@@ -127,7 +127,7 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
           }}
         >
           <Icon type="file-doc" className="mr-2 text-[#0b7cb8]" />
-          OpenDocument (.odt)
+          {t('documentFormatOpenDocument')}
         </Button>
         <Button className="flex items-center !py-2" onClick={() => selectFiles('csv-markdown')}>
           <Icon type="toc" className="text-info mr-2" />

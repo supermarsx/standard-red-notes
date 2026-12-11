@@ -1,6 +1,6 @@
 import { ImportModalController, ImportModalFile } from '@/Components/ImportModal/ImportModalController'
 import { classNames, ContentType } from '@standardnotes/snjs'
-import { ConversionResult, Importer } from '@standardnotes/ui-services'
+import { ConversionResult, Importer, ImportFileReadError } from '@standardnotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useState } from 'react'
 import Icon from '../Icon/Icon'
@@ -89,7 +89,7 @@ const ImportErroredAccordion = ({ errored }: { errored: ConversionResult['errore
 }
 
 const ImportFinishedStatus = ({ file }: { file: ImportModalFile }) => {
-  const { t, i18n } = useTranslation('settings')
+  const { t, i18n } = useTranslation(['settings', 'navigation', 'files'])
   if (file.status !== 'finished') {
     return null
   }
@@ -97,9 +97,9 @@ const ImportFinishedStatus = ({ file }: { file: ImportModalFile }) => {
   const { notes, tags, files } = countSuccessfulItemsByGroup(file.successful)
 
   const groupedCounts = [
-    { count: notes, type: t('importPlanNote') },
-    { count: tags, type: t('importPlanTopic') },
-    { count: files, type: t('importPlanFile') },
+    { count: notes, type: t('navigation:notes') },
+    { count: tags, type: t('navigation:tags') },
+    { count: files, type: t('files:attachmentListTitle') },
   ]
     .filter(({ count }) => count > 0)
     .map(({ count, type }) => t('importUiCountDetails', { count, type }))
@@ -135,11 +135,14 @@ const ImportModalFileItem = ({
   const { t } = useTranslation('settings')
   const [isDetectingService, setIsDetectingService] = useState(false)
   const [changingService, setChangingService] = useState(false)
+  const [detectionError, setDetectionError] = useState<ImportFileReadError>()
 
   const setFileService = useCallback(
     async (service: string | null) => {
       if (!service) {
         setChangingService(true)
+      } else {
+        setDetectionError(undefined)
       }
       updateFile({
         ...file,
@@ -156,7 +159,10 @@ const ImportModalFileItem = ({
       try {
         const detectedService = await importer.detectService(file.file)
         void setFileService(detectedService)
-      } catch {
+      } catch (error) {
+        if (error instanceof ImportFileReadError) {
+          setDetectionError(error)
+        }
         void setFileService(null)
       } finally {
         setIsDetectingService(false)
@@ -190,7 +196,12 @@ const ImportModalFileItem = ({
             </div>
           ) : (
             <div className={classNames(file.status !== 'finished' && 'line-clamp-3', 'w-full text-xs opacity-75')}>
-              {file.status === 'pending' && t(file.service ? 'importUiReady' : 'importUiDetectFailed')}
+              {file.status === 'pending' &&
+                (detectionError ? (
+                  <span role="alert">{describeImportFailure(detectionError, t)}</span>
+                ) : (
+                  t(file.service ? 'importUiReady' : 'importUiDetectFailed')
+                ))}
               {file.status === 'parsing' && t('importUiParsing')}
               {file.status === 'importing' && t('importPlanApplying')}
               {file.status === 'uploading-files' && t('importUiUploading')}
@@ -227,7 +238,7 @@ const ImportModalFileItem = ({
                   <option value="aegis">Aegis</option>
                   <option value="plaintext">{t('importUiPlain')}</option>
                   <option value="html">HTML</option>
-                  <option value="super">Super</option>
+                  <option value="super">{t('importUiSuperNote')}</option>
                   <option value="csv-markdown">{t('importUiMarkdownCsv')}</option>
                   <option value="csv-spreadsheet">{t('importUiSpreadsheetCsv')}</option>
                   <option value="standard-notes-backup">{t('importUiSourceBackup')}</option>

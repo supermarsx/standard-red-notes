@@ -27,6 +27,9 @@ const importUi = {
   importUiZoho: 'Zoho Notebook (HTML / .zhtml)',
   importUiZohoHelp: 'Extract the .zip file exported by Zoho Notebook, then import the HTML or .zhtml cards.',
   importUiPlain: 'Plain text / Markdown',
+  documentFormatWord: 'Word document (.docx)',
+  documentFormatOpenDocument: 'OpenDocument text (.odt)',
+  importUiSuperNote: 'Super note (JSON)',
   importUiMarkdownCsv: 'CSV (Markdown table)',
   importUiSpreadsheetCsv: 'CSV (spreadsheet)',
   importUiAddFiles: 'Add files',
@@ -70,6 +73,8 @@ const importUi = {
   importUiBackupUnavailable: 'Backup import is unavailable.',
   importUiRequiresEditor: 'This import format requires the rich text editor.',
   importUiReadFailed: 'Could not read the file in the selected import format.',
+  importUiFileUnreadable: 'Could not read this file. Check that it is available and try again.',
+  importUiFileEmpty: 'This file is empty.',
   importUiDocxUnreadable:
     'Could not read the Word (.docx) document. Open it in Word or another editor and save a new copy before trying again.',
   importUiOdtUnreadable:

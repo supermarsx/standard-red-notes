@@ -1,14 +1,15 @@
-import { act, type ReactNode } from 'react'
+import { act, type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ContentType } from '@standardnotes/snjs'
 import { ClassicFileReader } from '@standardnotes/filepicker'
-import type { ConversionResult } from '@standardnotes/ui-services'
+import { readFileAsText, type ConversionResult, type Importer } from '@standardnotes/ui-services'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { runInAction } from 'mobx'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import type { ModalAction } from '../Modal/Modal'
 import ImportModal from './ImportModal'
-import { ImportModalController } from './ImportModalController'
+import { ImportModalController, type ImportModalFile } from './ImportModalController'
+import ImportModalFileItem from './ImportModalFileItem'
 import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -46,6 +47,69 @@ function deferred<Value>() {
   const promise = new Promise<Value>((done) => (resolve = done))
   return { promise, resolve }
 }
+
+it('ends format detection with a localized alert when a file becomes unreadable', async () => {
+  initializeI18n()
+  await changeLanguage('fr')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  let reader: FileReader | undefined
+  const read = jest.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (this: FileReader) {
+    reader = this
+  })
+  const source = new File(['Local data'], 'Unavailable file.txt')
+  const detectService = jest.fn(async (file: File) => {
+    await readFileAsText(file)
+    return 'plaintext'
+  })
+  const importer = { detectService } as unknown as Importer
+  const FileRow = () => {
+    const [file, setFile] = useState<ImportModalFile>({
+      id: 'unreadable',
+      file: source,
+      service: undefined,
+      status: 'pending',
+    })
+    return <ImportModalFileItem file={file} updateFile={setFile} removeFile={() => undefined} importer={importer} />
+  }
+  try {
+    await act(async () => root.render(<FileRow />))
+    expect(container.querySelector('[role="status"]')).not.toBeNull()
+    const cause = new DOMException('Native file system error', 'NotReadableError')
+    await act(async () => {
+      Object.defineProperty(reader!, 'error', { value: cause })
+      reader!.dispatchEvent(new ProgressEvent('error'))
+    })
+    expect(container.querySelector('[role="status"]')).toBeNull()
+    const alert = container.querySelector('[role="alert"]')
+    expect(alert?.textContent).toBe('Impossible de lire ce fichier. Vérifiez qu’il est disponible, puis réessayez.')
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="alert"]')).toBe(alert)
+    expect(alert?.textContent).toBe(
+      'Não foi possível ler este ficheiro. Verifique se está disponível e tente novamente.',
+    )
+    expect(container.textContent).toContain(source.name)
+    expect(container.querySelector('select')).not.toBeNull()
+    expect(detectService).toHaveBeenCalledTimes(1)
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+    read.mockRestore()
+    await changeLanguage('en-US')
+  }
+})
+
+it('distinguishes an empty file from an interrupted read', async () => {
+  await expect(readFileAsText(new File([], 'empty.txt'))).rejects.toMatchObject({ reason: 'empty' })
+  const read = jest.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (this: FileReader) {
+    this.dispatchEvent(new ProgressEvent('abort'))
+  })
+  try {
+    await expect(readFileAsText(new File(['Text'], 'interrupted.txt'))).rejects.toMatchObject({ reason: 'unreadable' })
+  } finally {
+    read.mockRestore()
+  }
+})
 
 it('keeps the selected file and format through translation and runs each pending import step only once', async () => {
   initializeI18n()
@@ -86,6 +150,10 @@ it('keeps the selected file and format through translation and runs each pending
     content_type: ContentType.TYPES.Note,
     content: { title: importedTitle },
   } as unknown as ConversionResult['successful'][number]
+  const importedAttachment = {
+    uuid: 'imported-attachment',
+    content_type: ContentType.TYPES.File,
+  } as ConversionResult['successful'][number]
   const skipped = { name: 'Author-supplied entry name', error: new Error('Could not parse notes') }
   const converterFailures: ConversionResult['errored'] = [
     { name: 'OneNote entry', error: new Error('Could not import OneNote page') },
@@ -135,6 +203,7 @@ it('keeps the selected file and format through translation and runs each pending
 
     await act(async () => detection.resolve(null))
     const format = container.querySelector('select')!
+    expect(format.querySelector('[value="super"]')?.textContent).toBe('Nota Super (JSON)')
     format.value = 'plaintext'
     format.focus()
     await act(async () => changeLanguage('en-US'))
@@ -190,16 +259,20 @@ it('keeps the selected file and format through translation and runs each pending
     expect(importFromFile).toHaveBeenCalledTimes(1)
     await act(async () =>
       importing.resolve({
-        successful: [importedNote],
+        successful: [importedNote, importedAttachment],
         errored: [skipped, externalFailure, documentFailure, ...converterFailures, backupFailure, evernoteFailure],
       }),
     )
     expect(controller.files[0]).toMatchObject({ file: source, id: fileId, status: 'finished' })
-    expect(container.textContent).toContain('Imported items: 1')
+    expect(container.textContent).toContain('Imported items: 2')
+    expect(container.textContent).toContain('Notes: 1')
+    expect(container.textContent).toContain('Attachments: 1')
     const details = button('Items that failed to import: 8')
     await act(async () => details.click())
     expect(container.textContent).toContain('The OpenDocument (.odt) file is missing its main document content.')
     await act(async () => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Notas: 1')
+    expect(container.textContent).toContain('Anexos: 1')
     expect(button('Itens que não foi possível importar: 8')).toBe(details)
     expect(details.getAttribute('aria-expanded')).toBe('true')
     expect(container.textContent).toContain('Upstream detail 123')

@@ -1,4 +1,4 @@
-import type { ConversionResult } from '@standardnotes/ui-services'
+import { ImportFileReadError, type ConversionResult } from '@standardnotes/ui-services'
 import type { TFunction } from 'i18next'
 import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 
@@ -63,6 +63,9 @@ export function describeImportFailure(
 ): string {
   if (error instanceof DocumentImportError) {
     return translate(error.translationKey)
+  }
+  if (error instanceof ImportFileReadError) {
+    return translate(error.reason === 'empty' ? 'importUiFileEmpty' : 'importUiFileUnreadable')
   }
   const message = typeof error === 'string' ? error : error.message
   const key = failureKeys.get(message)

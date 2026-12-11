@@ -28,6 +28,9 @@ const importUi = {
   importUiZoho: 'Zoho Notebook (HTML / .zhtml)',
   importUiZohoHelp: 'Extraia o ficheiro .zip exportado pelo Zoho Notebook e importe os cartões HTML ou .zhtml.',
   importUiPlain: 'Texto simples / Markdown',
+  documentFormatWord: 'Documento do Word (.docx)',
+  documentFormatOpenDocument: 'Texto OpenDocument (.odt)',
+  importUiSuperNote: 'Nota Super (JSON)',
   importUiMarkdownCsv: 'CSV (tabela Markdown)',
   importUiSpreadsheetCsv: 'CSV (folha de cálculo)',
   importUiAddFiles: 'Adicionar ficheiros',
@@ -71,6 +74,8 @@ const importUi = {
   importUiBackupUnavailable: 'A importação de cópias de segurança não está disponível.',
   importUiRequiresEditor: 'Este formato de importação requer o editor de texto formatado.',
   importUiReadFailed: 'Não foi possível ler o ficheiro no formato de importação selecionado.',
+  importUiFileUnreadable: 'Não foi possível ler este ficheiro. Verifique se está disponível e tente novamente.',
+  importUiFileEmpty: 'Este ficheiro está vazio.',
   importUiDocxUnreadable:
     'Não foi possível ler o documento Word (.docx). Abra-o no Word ou noutro editor e guarde uma nova cópia antes de tentar novamente.',
   importUiOdtUnreadable:

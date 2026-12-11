@@ -1,14 +1,30 @@
+export class ImportFileReadError extends Error {
+  constructor(
+    readonly reason: 'unreadable' | 'empty',
+    readonly cause?: unknown,
+  ) {
+    super(reason === 'empty' ? 'Import file is empty' : 'Could not read import file')
+  }
+}
+
 export const readFileAsText = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      if (e.target?.result) {
-        resolve(e.target.result as string)
-      } else {
-        reject()
+    try {
+      const reader = new FileReader()
+      reader.onload = () => {
+        if (typeof reader.result === 'string' && reader.result.length > 0) {
+          resolve(reader.result)
+        } else {
+          reject(new ImportFileReadError('empty'))
+        }
       }
+      const onReadFailure = () => reject(new ImportFileReadError('unreadable', reader.error))
+      reader.onerror = onReadFailure
+      reader.onabort = onReadFailure
+      reader.readAsText(file)
+    } catch (error) {
+      reject(new ImportFileReadError('unreadable', error))
     }
-    reader.readAsText(file)
   })
 }
 
