@@ -4,7 +4,7 @@ import { BaseHttpController, controller, httpGet, httpPost } from 'inversify-exp
 import { SettingName } from '@standardnotes/domain-core'
 
 import { TYPES } from '../../Bootstrap/Types'
-import { OcrPageImage, OcrService } from '../../Service/Ocr/OcrService'
+import { OcrLimitError, OcrPageImage, OcrService } from '../../Service/Ocr/OcrService'
 import { ResolvedOcrConfig, ServerSettingsResolver } from '../../Service/ServerSettings/ServerSettingsResolver'
 
 interface RecognizeRequestBody {
@@ -136,22 +136,26 @@ export class OcrController extends BaseHttpController {
     const rawPages = Array.isArray(body.pages) ? body.pages : []
 
     if (rawPages.length === 0) {
-      response.status(400).json({ error: { message: 'No pages provided for OCR.' } })
+      response.status(400).json({ error: { tag: 'ocr-no-pages', message: 'No pages provided for OCR.' } })
       return
     }
 
-    let pages: OcrPageImage[]
+    const pages: OcrPageImage[] = []
     try {
-      pages = rawPages.map((page, index) => {
-        const imageBase64 = typeof page.imageBase64 === 'string' ? page.imageBase64 : ''
-        if (imageBase64.length === 0) {
-          throw new Error(`Missing image for page at index ${index}.`)
+      for (const [index, page] of rawPages.entries()) {
+        const pageNumber = typeof page?.pageNumber === 'number' ? page.pageNumber : index + 1
+        if (typeof page?.imageBase64 !== 'string' || page.imageBase64.length === 0) {
+          response.status(400).json({
+            error: {
+              tag: 'ocr-empty-image',
+              params: { page: pageNumber },
+              message: `Missing image for page at index ${index}.`,
+            },
+          })
+          return
         }
-        return {
-          pageNumber: typeof page.pageNumber === 'number' ? page.pageNumber : index + 1,
-          image: Buffer.from(imageBase64, 'base64'),
-        }
-      })
+        pages.push({ pageNumber, image: Buffer.from(page.imageBase64, 'base64') })
+      }
     } catch (error) {
       response.status(400).json({ error: { message: (error as Error).message } })
       return
@@ -168,6 +172,10 @@ export class OcrController extends BaseHttpController {
       })
       response.json({ pages: results })
     } catch (error) {
+      if (error instanceof OcrLimitError) {
+        response.status(413).json({ error: { ...error.issue, message: error.message } })
+        return
+      }
       // Bounds violations (too many pages / oversized image) and recognition
       // failures both surface here; treat bounds as 413, everything else as 500.
       const message = (error as Error).message

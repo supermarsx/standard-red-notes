@@ -128,6 +128,23 @@ describe('TextPreview', () => {
     expect(container.querySelector('textarea')).toBeNull()
   })
 
+  it('localizes a processing failure without treating the file as invalid text', async () => {
+    const prepare = jest
+      .spyOn(offThreadPreparation, 'prepareTextPreviewOffThread')
+      .mockRejectedValueOnce(new Error('Text preview worker unavailable'))
+    try {
+      await renderText('Valid text', 'notes.txt', 'text/plain')
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain('There was an error loading the file.')
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        'Ocorreu um erro ao carregar o ficheiro.',
+      )
+      expect(prepare).toHaveBeenCalledTimes(1)
+    } finally {
+      prepare.mockRestore()
+    }
+  })
+
   it('forces left-to-right display and exposes bidi controls as visible markers', async () => {
     await renderText('safe\u202eevil', 'profile\u2067.ovpn', 'application/octet-stream')
 

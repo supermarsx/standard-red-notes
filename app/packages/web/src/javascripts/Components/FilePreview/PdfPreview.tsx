@@ -4,6 +4,7 @@ import Icon from '@/Components/Icon/Icon'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
 import { copyTextToClipboard } from '@/Utils/copyTextToClipboard'
 import { sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
+import { normalizeDecimalDigits } from '@/Utils/normalizeDecimalDigits'
 import { setMobileTextSizeAdjust } from '@/Utils/setMobileTextSizeAdjust'
 import { formatPdfDeepLink, PdfDeepLinkTarget } from './PdfDeepLink'
 import { getPdfjs, PDFDocumentProxy, PDFPageProxy } from './pdfjs'
@@ -20,9 +21,11 @@ import {
   resolveBrowserOcrConfig,
   ServerOcrConfig,
   ServerOcrConfigResponse,
+  serverOcrIssue,
   ServerOcrResponseError,
   writeOcrCache,
 } from './pdfOcr'
+import { PdfOcrPageRenderError } from './renderPdfOcrPage'
 import type { OcrProgress } from './runPdfOcr'
 import type { WebApplication } from '@/Application/WebApplication'
 import { useTranslation } from 'react-i18next'
@@ -45,29 +48,14 @@ type OcrStatus = 'idle' | 'running' | 'done' | 'error'
 /** Where OCR ran: in the browser (E2E-safe) or on the server (E2E downgrade). */
 type OcrMode = 'browser' | 'server'
 
-function serverOcrIssueKey(error: ServerOcrResponseError) {
-  if (error.tag === 'ocr-server-disabled') {
-    return 'serverOcrDisabled'
-  }
-  if (error.tag === 'ocr-server-not-allowed') {
-    return 'serverOcrNotAllowed'
-  }
-  return error.status === 413 ? 'serverOcrTooLarge' : 'serverOcrHttpError'
-}
-
 const MIN_SCALE = 0.25
 const MAX_SCALE = 4
 const SCALE_STEP = 0.2
 /** Debounce (ms) before a typed query is committed and matches recomputed. */
 const SEARCH_DEBOUNCE_MS = 250
 
-// Accept Arabic-Indic, Persian, and full-width digits from keyboards and pasted text.
-const alternatePageDigits = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹０１２３４５６７８９'
-
 function normalizePageInput(value: string): string {
-  return value
-    .replace(/[٠-٩۰-۹０-９]/g, (digit) => String(alternatePageDigits.indexOf(digit) % 10))
-    .replace(/[^0-9]/g, '')
+  return normalizeDecimalDigits(value).replace(/[^0-9]/g, '')
 }
 
 /**
@@ -277,7 +265,9 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
   const [pdfjs, setPdfjs] = useState<any>()
   const [pdf, setPdf] = useState<PDFDocumentProxy>()
   const [pages, setPages] = useState<PDFPageProxy[]>([])
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState<
+    'pdfPasswordProtected' | 'pdfInvalidDocument' | 'pdfCorruptedOrProtected'
+  >()
   const [scale, setScale] = useState(1)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
@@ -303,7 +293,8 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
   const [ocrStatus, setOcrStatus] = useState<OcrStatus>('idle')
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | undefined>()
   const [ocrErrorDetail, setOcrErrorDetail] = useState<string>()
-  const [ocrResponseError, setOcrResponseError] = useState<ServerOcrResponseError>()
+  const [ocrFailure, setOcrFailure] = useState<PdfOcrPageRenderError | ServerOcrResponseError>()
+  const serverIssue = ocrFailure instanceof ServerOcrResponseError ? serverOcrIssue(ocrFailure) : undefined
   /** Per-page extracted text (embedded + OCR merged) once OCR has run. */
   const [extractedPages, setExtractedPages] = useState<OcrPageText[] | undefined>()
   /** True when `extractedPages` came straight from cache (no OCR run needed). */
@@ -342,6 +333,7 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
   useEffect(() => {
     let cancelled = false
     let loadingTask: { destroy: () => void } | undefined
+    setLoadError(undefined)
 
     const load = async () => {
       try {
@@ -372,7 +364,14 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
       } catch (error) {
         if (!cancelled) {
           console.error('Failed to load PDF', error)
-          setLoadError(true)
+          const errorName = error instanceof Error ? error.name : undefined
+          const key =
+            errorName === 'PasswordException'
+              ? 'pdfPasswordProtected'
+              : errorName === 'InvalidPDFException'
+                ? 'pdfInvalidDocument'
+                : 'pdfCorruptedOrProtected'
+          setLoadError(key)
         }
       }
     }
@@ -570,7 +569,7 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
       setOcrStatus('running')
       setOcrMode(mode)
       setOcrErrorDetail(undefined)
-      setOcrResponseError(undefined)
+      setOcrFailure(undefined)
       setOcrProgress({ totalPages: 0, completedPages: 0, pageProgress: 0 })
 
       const controller = new AbortController()
@@ -617,11 +616,13 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
         }
 
         console.error('PDF OCR failed', error)
-        if (mode === 'server') {
+        if (error instanceof PdfOcrPageRenderError) {
+          setOcrFailure(error)
+        } else if (mode === 'server') {
           if (error instanceof ServerOcrResponseError) {
-            setOcrResponseError(error)
+            setOcrFailure(error)
           }
-          if (!(error instanceof ServerOcrResponseError) || serverOcrIssueKey(error) === 'serverOcrHttpError') {
+          if (!(error instanceof ServerOcrResponseError) || serverOcrIssue(error).key === 'serverOcrHttpError') {
             setOcrErrorDetail(sanitizeFileErrorDetail(error))
           }
         }
@@ -755,10 +756,10 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
 
   if (loadError) {
     return (
-      <div className="flex flex-grow flex-col items-center justify-center p-4 text-center">
+      <div className="flex flex-grow flex-col items-center justify-center p-4 text-center" role="alert">
         <Icon type="file-pdf" size="large" className="text-passive-1 mb-3" />
         <div className="text-base font-bold">{t('unableToRenderPdf')}</div>
-        <p className="text-passive-0 mt-1 max-w-[40ch] text-sm">{t('pdfCorruptedOrProtected')}</p>
+        <p className="text-passive-0 mt-1 max-w-[40ch] text-sm">{t(loadError)}</p>
       </div>
     )
   }
@@ -969,9 +970,11 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
               {ocrStatus === 'error' && (
                 <div className="text-danger min-w-0 text-xs">
                   <span role="alert">
-                    {ocrResponseError
-                      ? t(serverOcrIssueKey(ocrResponseError), { status: ocrResponseError.status })
-                      : t(ocrMode === 'server' ? 'serverOcrFailed' : 'ocrFailed')}
+                    {ocrFailure instanceof PdfOcrPageRenderError
+                      ? t('ocrPageRenderFailed', { page: ocrFailure.pageNumber })
+                      : serverIssue
+                        ? t(serverIssue.key, { ...serverIssue.values })
+                        : t(ocrMode === 'server' ? 'serverOcrFailed' : 'ocrFailed')}
                   </span>
                   {ocrErrorDetail && (
                     <details>

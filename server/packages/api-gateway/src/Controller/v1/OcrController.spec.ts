@@ -114,6 +114,22 @@ describe('OcrController', () => {
       response = responseWith({ [SettingName.NAMES.OcrServerAllowed]: 'true' })
       await makeController(true).recognize({ body: { pages: [] } } as unknown as Request, response)
       expect(statusMock).toHaveBeenCalledWith(400)
+      expect(jsonMock).toHaveBeenCalledWith({ error: { tag: 'ocr-no-pages', message: 'No pages provided for OCR.' } })
+    })
+
+    it('identifies the PDF page that has no image before calling the recognizer', async () => {
+      response = responseWith({ [SettingName.NAMES.OcrServerAllowed]: 'true' })
+      const request = { body: { pages: [{ pageNumber: 7 }] } } as unknown as Request
+      await makeController(true).recognize(request, response)
+      expect(statusMock).toHaveBeenCalledWith(400)
+      expect(jsonMock).toHaveBeenCalledWith({
+        error: {
+          tag: 'ocr-empty-image',
+          params: { page: 7 },
+          message: 'Missing image for page at index 0.',
+        },
+      })
+      expect(ocrService.recognizePages).not.toHaveBeenCalled()
     })
 
     it('decodes images and returns extracted text when enabled and allowed', async () => {
@@ -139,6 +155,22 @@ describe('OcrController', () => {
 
       await makeController(true).recognize(recognizeRequest(), response)
       expect(statusMock).toHaveBeenCalledWith(413)
+    })
+
+    it('passes the OCR service’s structured limit data in the HTTP response', async () => {
+      response = responseWith({ [SettingName.NAMES.OcrServerAllowed]: 'true' })
+      const recognizer = jest.fn()
+      const service = new OcrService(recognizer, { defaultLanguage: 'eng', maxPages: 3, maxImageBytes: 2 })
+      await new OcrController(true, 'eng', service).recognize(recognizeRequest(), response)
+      expect(statusMock).toHaveBeenCalledWith(413)
+      expect(jsonMock).toHaveBeenCalledWith({
+        error: {
+          tag: 'ocr-image-too-large',
+          params: { page: 1, bytes: 3, limit: 2 },
+          message: 'Image for page 1 is too large: 3 bytes (max 2).',
+        },
+      })
+      expect(recognizer).not.toHaveBeenCalled()
     })
   })
 })

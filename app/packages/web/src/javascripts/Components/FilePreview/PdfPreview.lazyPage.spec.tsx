@@ -9,6 +9,7 @@ import { getPdfjs } from './pdfjs'
 import { ServerOcrResponseError } from './pdfOcr'
 import { runPdfOcr } from './runPdfOcr'
 import { runServerPdfOcr } from './runServerPdfOcr'
+import { PdfOcrPageRenderError, renderPdfOcrPage } from './renderPdfOcrPage'
 
 jest.mock('@/Components/Spinner/Spinner', () => ({ __esModule: true, default: () => 'spinner' }))
 jest.mock('./pdfjs', () => ({ getPdfjs: jest.fn() }))
@@ -42,6 +43,7 @@ describe('PdfPage viewport loading', () => {
     ) as unknown as typeof HTMLCanvasElement.prototype.getContext
     renderPage = jest.fn(() => ({ promise: Promise.resolve(), cancel: jest.fn() }))
     page = {
+      pageNumber: 1,
       getViewport: jest.fn(() => ({ width: 100, height: 120 })),
       getTextContent: jest.fn(async () => ({ items: [] })),
       render: renderPage,
@@ -132,6 +134,27 @@ describe('PdfPage viewport loading', () => {
     expect(renderPage).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['PasswordException', 'This PDF requires a password.', 'Este PDF requer uma palavra-passe.'],
+    ['InvalidPDFException', 'This file could not be read as a PDF.', 'Não foi possível ler este ficheiro como PDF.'],
+  ])('localizes a %s without retrying PDF parsing on a language change', async (name, english, portuguese) => {
+    const getDocument = jest.fn(() => ({
+      promise: Promise.reject(Object.assign(new Error('PDF.js internal detail'), { name })),
+      destroy: jest.fn(),
+    }))
+    jest.mocked(getPdfjs).mockReturnValue({ ...pdfjs, getDocument } as unknown as ReturnType<typeof getPdfjs>)
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      await act(async () => root.render(createElement(PdfPreview, { bytes: new Uint8Array([1]) })))
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(english)
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(portuguese)
+      expect(getDocument).toHaveBeenCalledTimes(1)
+    } finally {
+      logError.mockRestore()
+    }
+  })
+
   it('accepts localized page digits and keeps an unsubmitted page number through a language change', async () => {
     const getDocument = jest.fn(() => ({
       promise: Promise.resolve({ numPages: 3, getPage: async () => page }),
@@ -220,7 +243,50 @@ describe('PdfPage viewport loading', () => {
     expect(runServerPdfOcr).not.toHaveBeenCalled()
   })
 
+  it('identifies the affected page when OCR cannot render it', async () => {
+    const cause = new Error('Canvas failed')
+    renderPage.mockReturnValueOnce({ promise: Promise.reject(cause) })
+
+    await expect(renderPdfOcrPage(page, 2)).rejects.toMatchObject({
+      pageNumber: 1,
+      cause,
+    })
+  })
+
+  it('carries the recognized issue data from the OCR response to the preview', async () => {
+    const runner = jest.requireActual<typeof import('./runServerPdfOcr')>('./runServerPdfOcr')
+    const canvasData = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,abc')
+    const error = { tag: 'ocr-image-too-large', params: { page: 1, bytes: 99, limit: 10 } }
+    try {
+      await expect(
+        runner.runServerPdfOcr({
+          pages: [page],
+          language: 'eng',
+          post: async () => ({ status: 413, ok: false, data: { error } }),
+        }),
+      ).rejects.toMatchObject({ status: 413, ...error })
+    } finally {
+      canvasData.mockRestore()
+    }
+  })
+
   it.each([
+    {
+      button: 'Extract text with OCR in your browser',
+      operation: runPdfOcr,
+      error: new PdfOcrPageRenderError(7, new Error('Canvas failed')),
+      english: 'Could not prepare PDF page 7 for text recognition.',
+      portuguese: 'Não foi possível preparar a página 7 do PDF para o reconhecimento de texto.',
+      showDetails: false,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new PdfOcrPageRenderError(7, new Error('Canvas failed')),
+      english: 'Could not prepare PDF page 7 for text recognition.',
+      portuguese: 'Não foi possível preparar a página 7 do PDF para o reconhecimento de texto.',
+      showDetails: false,
+    },
     {
       button: 'Extract text with OCR in your browser',
       operation: runPdfOcr,
@@ -271,6 +337,22 @@ describe('PdfPage viewport loading', () => {
       error: new ServerOcrResponseError(413, undefined, 'Too many pages.'),
       english: 'The pages exceeded the server’s OCR limits or contained an empty image.',
       portuguese: 'As páginas ultrapassaram os limites de OCR do servidor ou continham uma imagem vazia.',
+      showDetails: false,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new ServerOcrResponseError(400, undefined, 'Missing image for page at index 6.'),
+      english: 'Page 7 has no image for OCR.',
+      portuguese: 'A página 7 não tem uma imagem para reconhecer.',
+      showDetails: false,
+    },
+    {
+      button: 'Run OCR on the server (sends page images to the server; leaves end-to-end encryption)',
+      operation: runServerPdfOcr,
+      error: new ServerOcrResponseError(413, 'ocr-too-many-pages', undefined, { count: 15, limit: 10 }),
+      english: 'The request included 15 pages. The server allows up to 10 per request.',
+      portuguese: 'O pedido incluiu 15 páginas. O servidor permite até 10 por pedido.',
       showDetails: false,
     },
   ])('relocalizes this visible OCR error: $english', async (scenario) => {

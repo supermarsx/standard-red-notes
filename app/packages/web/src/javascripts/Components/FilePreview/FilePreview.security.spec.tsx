@@ -614,7 +614,7 @@ describe('FilePreview vault authorization', () => {
 
       expect(signals[1]?.aborted).toBe(true)
       expect([...retainedChunk]).toEqual([0, 0])
-      expect(container.textContent).toContain('errorLoadingFile')
+      expect(container.textContent).toContain('filePreviewDownloadStalled')
       expect(container.textContent).toContain('retry-preview')
       expect(container.textContent).not.toContain('loading')
     } finally {

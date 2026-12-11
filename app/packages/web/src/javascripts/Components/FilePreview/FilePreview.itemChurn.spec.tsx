@@ -8,7 +8,7 @@ import { FileDownloadError } from '@standardnotes/files'
 import { FileStorageError } from '@standardnotes/services'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import FilePreview, { PREVIEW_TOTAL_DEADLINE_MS } from './FilePreview'
+import FilePreview, { PREVIEW_DOWNLOAD_IDLE_TIMEOUT_MS, PREVIEW_TOTAL_DEADLINE_MS } from './FilePreview'
 
 jest.mock('./PreviewComponent', () => ({
   __esModule: true,
@@ -263,6 +263,26 @@ describe('FilePreview under local item churn', () => {
 
     expect(downloadFile).toHaveBeenCalledTimes(2)
     expect(downloads[0].signal.aborted).toBe(true)
+  })
+
+  it('localizes a stalled preview without restarting it on a language change', async () => {
+    jest.useFakeTimers({ doNotFake: ['performance'] })
+    try {
+      const { application, downloadFile, downloads } = mountPreview()
+      await act(async () => root.render(createElement(FilePreview, { application, file: baseFile })))
+      await act(() => jest.advanceTimersByTimeAsync(PREVIEW_DOWNLOAD_IDLE_TIMEOUT_MS))
+      expect(downloadFile).toHaveBeenCalledTimes(2)
+      expect(downloads[0].signal.aborted).toBe(true)
+      await act(() => jest.advanceTimersByTimeAsync(PREVIEW_DOWNLOAD_IDLE_TIMEOUT_MS))
+      expect(downloads[1].signal.aborted).toBe(true)
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain('received no data for 45 seconds')
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain('não recebeu dados durante 45 segundos')
+      expect(downloadFile).toHaveBeenCalledTimes(2)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('names the failure instead of spinning when re-keying outlives the deadline', async () => {

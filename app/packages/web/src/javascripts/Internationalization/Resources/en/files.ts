@@ -50,7 +50,7 @@ const files = {
   fileDescriptionSaving: 'Saving…',
   fileDescriptionSaved: 'Saved',
   fileDescriptionSaveFailed: 'Could not save',
-  fileDescriptionCharacterCount: '{{count}} / {{max}}',
+  fileDescriptionCharacterCount: '{{count, number}} / {{max, number}}',
 
   // MultipleSelectedFiles
   selectedFilesCount: '{{count, number}} selected files',
@@ -178,6 +178,9 @@ const files = {
   // PdfPreview
   unableToRenderPdf: 'Unable to render this PDF.',
   pdfCorruptedOrProtected: 'The file may be corrupted or password-protected.',
+  pdfPasswordProtected: 'This PDF requires a password. Download it and open it in a PDF reader to enter the password.',
+  pdfInvalidDocument: 'This file could not be read as a PDF. Try downloading it and opening it in a PDF reader.',
+  filePreviewDownloadStalled: 'The preview received no data for {{seconds, number}} seconds and was stopped.',
   sharedLinkImageFetching: 'Fetching the image from the shared link…',
   sharedIncomingFileName: 'Shared file',
   downloadFileFailedNamed: 'Could not download “{{name}}”.',
@@ -262,8 +265,15 @@ const files = {
   serverOcrDisabled: 'OCR is disabled on this server.',
   serverOcrNotAllowed: 'Server OCR is unavailable for your account.',
   serverOcrTooLarge: 'The pages exceeded the server’s OCR limits or contained an empty image.',
+  serverOcrNoPages: 'No pages were sent for OCR.',
+  serverOcrEmptyImage: 'Page {{page, number}} has no image for OCR.',
+  serverOcrTooManyPages:
+    'The request included {{pages, number}} pages. The server allows up to {{limit, number}} per request.',
+  serverOcrImageTooLarge:
+    'The image for page {{page, number}} is {{bytes, number}} bytes. The server limit is {{limit, number}} bytes per image.',
   serverOcrHttpError: 'The OCR request failed (HTTP {{status}}).',
   ocrFailed: 'OCR failed. The language data may have failed to download.',
+  ocrPageRenderFailed: 'Could not prepare PDF page {{page, number}} for text recognition.',
 }
 
 export default files

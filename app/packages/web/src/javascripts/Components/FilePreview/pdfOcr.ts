@@ -34,9 +34,51 @@ export class ServerOcrResponseError extends Error {
     readonly status: number,
     readonly tag?: string,
     message?: string,
+    readonly params?: Readonly<Record<string, unknown>>,
   ) {
     super(message)
   }
+}
+
+export function serverOcrIssue(error: ServerOcrResponseError) {
+  if (error.tag === 'ocr-server-disabled') {
+    return { key: 'serverOcrDisabled', values: undefined } as const
+  }
+  if (error.tag === 'ocr-server-not-allowed') {
+    return { key: 'serverOcrNotAllowed', values: undefined } as const
+  }
+  if (error.tag === 'ocr-no-pages' || (error.status === 400 && error.message === 'No pages provided for OCR.')) {
+    return { key: 'serverOcrNoPages', values: undefined } as const
+  }
+
+  const { page, count, limit, bytes } = error.params ?? {}
+  const isPositiveInteger = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+
+  if (error.tag === 'ocr-empty-image' && isPositiveInteger(page)) {
+    return { key: 'serverOcrEmptyImage', values: { page } } as const
+  }
+  if (error.tag === 'ocr-too-many-pages' && isPositiveInteger(count) && isPositiveInteger(limit)) {
+    return { key: 'serverOcrTooManyPages', values: { pages: count, limit } } as const
+  }
+  if (
+    error.tag === 'ocr-image-too-large' &&
+    isPositiveInteger(page) &&
+    isPositiveInteger(bytes) &&
+    isPositiveInteger(limit)
+  ) {
+    return { key: 'serverOcrImageTooLarge', values: { page, bytes, limit } } as const
+  }
+
+  // Older servers sent this detail without a tag. Their index is zero-based.
+  const missingImage = error.status === 400 ? /^Missing image for page at index (\d+)\.$/.exec(error.message) : null
+  if (missingImage && isPositiveInteger(Number(missingImage[1]) + 1)) {
+    return { key: 'serverOcrEmptyImage', values: { page: Number(missingImage[1]) + 1 } } as const
+  }
+  if (error.status === 413) {
+    return { key: 'serverOcrTooLarge', values: undefined } as const
+  }
+  return { key: 'serverOcrHttpError', values: { status: error.status } } as const
 }
 
 /**

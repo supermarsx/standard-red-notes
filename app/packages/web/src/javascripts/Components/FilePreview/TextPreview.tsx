@@ -100,13 +100,17 @@ const TextPreview = ({ bytes, fileName, mimeType }: Props) => {
   const showHighlighted = decoded.status === 'ready' && highlightSyntax && highlightingAvailable
 
   if (decoded.status !== 'ready') {
+    const reason =
+      currentPreparation.status === 'error'
+        ? 'errorLoadingFile'
+        : decoded.status === 'too-large'
+          ? 'textPreviewTooLarge'
+          : 'textPreviewInvalidText'
     return (
       <div className="flex h-full w-full flex-grow items-center justify-center p-6" role="alert">
         <div className="max-w-[42ch] text-center">
           <div className="text-base font-bold">{t('textPreviewUnavailable')}</div>
-          <p className="text-passive-0 mt-2 text-sm">
-            {decoded.status === 'too-large' ? t('textPreviewTooLarge') : t('textPreviewInvalidText')}
-          </p>
+          <p className="text-passive-0 mt-2 text-sm">{t(reason)}</p>
         </div>
       </div>
     )

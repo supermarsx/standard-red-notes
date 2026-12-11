@@ -15,6 +15,7 @@
 import { OcrPageText, pageNeedsOcr } from './pdfOcr'
 import { joinTextItems } from './pdfSearch'
 import type { PDFPageProxy } from './pdfjs'
+import { renderPdfOcrPage } from './renderPdfOcrPage'
 
 export type OcrProgress = {
   /** Pages that needed OCR (image-only pages). */
@@ -43,22 +44,6 @@ export type RunPdfOcrResult = {
   embedded: OcrPageText[]
   /** OCR text for the image-only pages only. */
   ocr: OcrPageText[]
-}
-
-/** Render a single PDF page to an offscreen canvas at the given scale. */
-async function renderPageToCanvas(page: PDFPageProxy, scale: number): Promise<HTMLCanvasElement> {
-  const viewport = page.getViewport({ scale })
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.floor(viewport.width)
-  canvas.height = Math.floor(viewport.height)
-  const context = canvas.getContext('2d')
-  if (!context) {
-    throw new Error('Could not get 2D canvas context for OCR rendering')
-  }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const renderTask = page.render({ canvasContext: context, viewport } as any)
-  await (renderTask as unknown as { promise: Promise<void> }).promise
-  return canvas
 }
 
 /**
@@ -126,7 +111,7 @@ export async function runPdfOcr({
         currentPageNumber: page.pageNumber,
         pageProgress: 0,
       })
-      const canvas = await renderPageToCanvas(page, renderScale)
+      const canvas = await renderPdfOcrPage(page, renderScale)
       const {
         data: { text },
       } = await worker.recognize(canvas)

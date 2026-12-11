@@ -53,21 +53,28 @@ describe('OcrService', () => {
 
   it('rejects more pages than the configured maximum', async () => {
     const recognizer: OcrRecognizer = jest.fn(async () => 'x')
-    await expect(makeService(recognizer).recognizePages([page(1), page(2), page(3), page(4)])).rejects.toThrow(
-      /too many pages/i,
-    )
+    await expect(makeService(recognizer).recognizePages([page(1), page(2), page(3), page(4)])).rejects.toMatchObject({
+      message: 'Too many pages: 4 (max 3).',
+      issue: { tag: 'ocr-too-many-pages', params: { count: 4, limit: 3 } },
+    })
     expect(recognizer).not.toHaveBeenCalled()
   })
 
   it('rejects an oversized page image before recognizing anything', async () => {
     const recognizer: OcrRecognizer = jest.fn(async () => 'x')
-    await expect(makeService(recognizer).recognizePages([page(1, 2000)])).rejects.toThrow(/too large/i)
+    await expect(makeService(recognizer).recognizePages([page(1, 2000)])).rejects.toMatchObject({
+      message: 'Image for page 1 is too large: 2000 bytes (max 1000).',
+      issue: { tag: 'ocr-image-too-large', params: { page: 1, bytes: 2000, limit: 1000 } },
+    })
     expect(recognizer).not.toHaveBeenCalled()
   })
 
   it('rejects an empty page image', async () => {
     const recognizer: OcrRecognizer = jest.fn(async () => 'x')
-    await expect(makeService(recognizer).recognizePages([page(1, 0)])).rejects.toThrow(/empty image/i)
+    await expect(makeService(recognizer).recognizePages([page(1, 0)])).rejects.toMatchObject({
+      message: 'Empty image for page 1.',
+      issue: { tag: 'ocr-empty-image', params: { page: 1 } },
+    })
     expect(recognizer).not.toHaveBeenCalled()
   })
 

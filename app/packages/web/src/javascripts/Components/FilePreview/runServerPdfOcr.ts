@@ -24,6 +24,7 @@
 import { OcrPageText, pageNeedsOcr, ServerOcrResponseError } from './pdfOcr'
 import { joinTextItems } from './pdfSearch'
 import type { PDFPageProxy } from './pdfjs'
+import { renderPdfOcrPage } from './renderPdfOcrPage'
 import type { OcrProgress } from './runPdfOcr'
 
 /** Posts the page images to the server and returns the recognized text. */
@@ -33,7 +34,7 @@ export type ServerOcrPoster = (
 ) => Promise<{
   status: number
   ok: boolean
-  data: { pages?: OcrPageText[]; error?: { tag?: string; message?: string } }
+  data: { pages?: OcrPageText[]; error?: { tag?: string; message?: string; params?: Record<string, unknown> } }
 }>
 
 export type RunServerPdfOcrParams = {
@@ -53,22 +54,6 @@ export type RunServerPdfOcrResult = {
   embedded: OcrPageText[]
   /** OCR text for the image-only pages only. */
   ocr: OcrPageText[]
-}
-
-/** Render a single PDF page to an offscreen canvas at the given scale. */
-async function renderPageToCanvas(page: PDFPageProxy, scale: number): Promise<HTMLCanvasElement> {
-  const viewport = page.getViewport({ scale })
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.floor(viewport.width)
-  canvas.height = Math.floor(viewport.height)
-  const context = canvas.getContext('2d')
-  if (!context) {
-    throw new Error('Could not get 2D canvas context for OCR rendering')
-  }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const renderTask = page.render({ canvasContext: context, viewport } as any)
-  await (renderTask as unknown as { promise: Promise<void> }).promise
-  return canvas
 }
 
 /** Convert a canvas to a base64 PNG payload (no data-URL prefix). */
@@ -122,7 +107,7 @@ export async function runServerPdfOcr({
       throw new DOMException('Aborted', 'AbortError')
     }
     onProgress?.({ totalPages, completedPages: prepared, currentPageNumber: page.pageNumber, pageProgress: 0 })
-    const canvas = await renderPageToCanvas(page, renderScale)
+    const canvas = await renderPdfOcrPage(page, renderScale)
     imagePages.push({ pageNumber: page.pageNumber, imageBase64: canvasToBase64Png(canvas) })
     canvas.width = 0
     canvas.height = 0
@@ -134,7 +119,7 @@ export async function runServerPdfOcr({
   const response = await post({ language, pages: imagePages }, signal)
   if (!response.ok) {
     const error = response.data?.error
-    throw new ServerOcrResponseError(response.status, error?.tag, error?.message)
+    throw new ServerOcrResponseError(response.status, error?.tag, error?.message, error?.params)
   }
 
   const ocr = (response.data.pages ?? []).map((page) => ({

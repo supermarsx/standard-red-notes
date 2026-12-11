@@ -66,6 +66,20 @@ export interface OcrServiceOptions {
   maxPages: number
 }
 
+type OcrLimitIssue =
+  | { tag: 'ocr-too-many-pages'; params: { count: number; limit: number } }
+  | { tag: 'ocr-empty-image'; params: { page: number } }
+  | { tag: 'ocr-image-too-large'; params: { page: number; bytes: number; limit: number } }
+
+export class OcrLimitError extends Error {
+  constructor(
+    message: string,
+    readonly issue: OcrLimitIssue,
+  ) {
+    super(message)
+  }
+}
+
 /** A bounded, language-validated wrapper around an {@link OcrRecognizer}. */
 export class OcrService {
   constructor(
@@ -94,18 +108,28 @@ export class OcrService {
     const maxPages = overrides?.maxPages ?? this.options.maxPages
     const maxImageBytes = overrides?.maxImageBytes ?? this.options.maxImageBytes
     if (pages.length > maxPages) {
-      throw new Error(`Too many pages: ${pages.length} (max ${maxPages}).`)
+      throw new OcrLimitError(`Too many pages: ${pages.length} (max ${maxPages}).`, {
+        tag: 'ocr-too-many-pages',
+        params: { count: pages.length, limit: maxPages },
+      })
     }
 
     const lang = this.resolveLanguage(language, overrides?.defaultLanguage)
 
     for (const page of pages) {
       if (page.image.length === 0) {
-        throw new Error(`Empty image for page ${page.pageNumber}.`)
+        throw new OcrLimitError(`Empty image for page ${page.pageNumber}.`, {
+          tag: 'ocr-empty-image',
+          params: { page: page.pageNumber },
+        })
       }
       if (page.image.length > maxImageBytes) {
-        throw new Error(
+        throw new OcrLimitError(
           `Image for page ${page.pageNumber} is too large: ${page.image.length} bytes (max ${maxImageBytes}).`,
+          {
+            tag: 'ocr-image-too-large',
+            params: { page: page.pageNumber, bytes: page.image.length, limit: maxImageBytes },
+          },
         )
       }
     }

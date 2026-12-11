@@ -39,10 +39,12 @@ type DownloadedPreview = {
   bytes: Uint8Array
 }
 
-type PreviewDownloadError = {
-  key: 'filePreviewKeptRestarting' | 'filePreviewTooLarge' | 'errorLoadingFile' | FileDownloadErrorKey
-  detail?: string
-}
+type PreviewDownloadError =
+  | { key: 'filePreviewDownloadStalled'; seconds: number; detail?: never }
+  | {
+      key: 'filePreviewKeptRestarting' | 'filePreviewTooLarge' | 'errorLoadingFile' | FileDownloadErrorKey
+      detail?: string
+    }
 
 const previewDownloadProgressCopy = {
   network: 'inlineAttachmentDownloading',
@@ -373,7 +375,11 @@ const FilePreview = ({
             if (outcome.kind === 'thrown' && !isAbortLikeError(failure)) {
               console.error(failure)
             }
-            setDownloadError(previewDownloadError(failure))
+            if (outcome.kind === 'timeout') {
+              setDownloadError({ key: 'filePreviewDownloadStalled', seconds: PREVIEW_DOWNLOAD_IDLE_TIMEOUT_MS / 1000 })
+            } else {
+              setDownloadError(endedWithoutBytes ? { key: 'fileDownloadIncomplete' } : previewDownloadError(failure))
+            }
             return
           }
 
@@ -468,7 +474,9 @@ const FilePreview = ({
   }
 
   const errorMessage = downloadError
-    ? t(downloadError.key)
+    ? downloadError.key === 'filePreviewDownloadStalled'
+      ? t(downloadError.key, { seconds: downloadError.seconds })
+      : t(downloadError.key)
     : authoritativeFile && isFilePreviewable(authoritativeFile) && !canPreviewFile
       ? t('filePreviewTooLarge')
       : undefined
