@@ -51,7 +51,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera is optionally used to upload images and videos and scan QR codes using the Authenticator extension.</string>
+	<string>You can use the camera to take photos for your notes or Moments, record videos, and scan QR codes with the Authenticator extension.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID is required to unlock your notes.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
@@ -61,7 +61,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo library is optionally used to select files to upload or QR code images from your photo library.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Microphone is optionally used to capture videos.</string>
+	<string>You can use the microphone to record audio, dictate text, or record videos.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
