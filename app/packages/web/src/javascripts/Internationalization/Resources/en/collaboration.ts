@@ -117,6 +117,8 @@ const collaboration = {
   noSurvivorHelp:
     'Vaults that have no designated survivor will be deleted when the owner account is deleted. In order to ensure that no data is lost, please designate a survivor who will be transferred ownership of the vault.',
   designateSurvivor: 'Designate survivor',
+  designateSurvivorFailed: 'Could not designate the selected vault member as survivor. Try again.',
+  designateSurvivorSyncFailed: 'The survivor was designated, but the vault could not sync. Try syncing again.',
   designatedSurvivor: 'Designated survivor',
   removeFromVault: 'Remove From Vault',
   pendingInvites: 'Pending Invites',

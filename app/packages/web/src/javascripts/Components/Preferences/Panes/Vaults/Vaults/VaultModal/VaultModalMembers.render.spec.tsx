@@ -111,9 +111,12 @@ const makeApplication = (
 
 let container: HTMLElement
 let root: Root
+const originalAnimate = HTMLElement.prototype.animate
 const dialog = () => document.querySelector('.sk-modal')
 
 beforeEach(() => {
+  HTMLElement.prototype.animate = () =>
+    ({ finished: Promise.resolve(), cancel: () => undefined }) as unknown as Animation
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -125,6 +128,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  HTMLElement.prototype.animate = originalAnimate
 })
 
 const render = async (
@@ -163,6 +167,53 @@ describe('VaultModalMembers survivor warning', () => {
     expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toContain(
       'Designate survivor',
     )
+  })
+
+  it('localizes a failed designation and retries only sync after the designation succeeds', async () => {
+    const designateSurvivor = jest
+      .fn()
+      .mockResolvedValueOnce({ isFailed: () => true })
+      .mockResolvedValueOnce(okResult)
+    const sync = jest.fn().mockRejectedValueOnce(new Error('Network failed')).mockResolvedValueOnce(undefined)
+    const application = makeApplication({ [OTHER_UUID]: { uuid: 'other-contact', name: 'Chico' } })
+    application.vaultUsers.designateSurvivor = designateSurvivor
+    Object.assign(application, { sync: { sync } })
+    await render(application, members, { vault: missingSurvivorVault })
+
+    const button = (parent: ParentNode, label: string) =>
+      [...parent.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)!
+    await act(async () => button(container, 'Designate survivor').click())
+    const modal = document.querySelector('[role="dialog"]')!
+    const memberInput = modal.querySelector<HTMLInputElement>('input[type="radio"]')!
+    await act(async () => memberInput.click())
+    await act(async () => button(modal, 'Designate survivor').click())
+    const error = modal.querySelector('[role="alert"]')
+    expect(error?.textContent).toBe('Could not designate the selected vault member as survivor. Try again.')
+    expect(sync).not.toHaveBeenCalled()
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(error?.textContent).toBe(
+        'Não foi possível designar o membro selecionado como sucessor do cofre. Tente novamente.',
+      )
+      expect(memberInput.checked).toBe(true)
+      await act(async () => button(modal, 'Designar sucessor').click())
+      expect(modal.querySelector('[role="alert"]')?.textContent).toBe(
+        'O sucessor foi designado, mas não foi possível sincronizar o cofre. Tente sincronizar novamente.',
+      )
+      expect(memberInput.disabled).toBe(true)
+
+      await act(() => changeLanguage('en-US'))
+      await act(async () => button(modal, 'Try sync again').click())
+      expect(sync).toHaveBeenCalledTimes(2)
+      expect(designateSurvivor.mock.calls).toEqual([
+        [missingSurvivorVault, OTHER_UUID],
+        [missingSurvivorVault, OTHER_UUID],
+      ])
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('shows the warning after opting in and hides it if the server enforces off', async () => {

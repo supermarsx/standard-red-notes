@@ -50,12 +50,13 @@ describe('session/device management', () => {
   const render = async (
     revokeSession: jest.Mock,
     entries: SessionListEntry[] = [session('current', true), session('other')],
+    getSessions = jest.fn().mockResolvedValue({ status: 200, data: entries }),
   ) => {
     await act(async () => {
       root.render(
         createElement(SessionsModal, {
           application: {
-            getSessions: jest.fn().mockResolvedValue({ status: 200, data: entries }),
+            getSessions,
             revokeSession,
             closeSessionsModal: () => {},
             isSessionsModalVisible: true,
@@ -92,6 +93,59 @@ describe('session/device management', () => {
     expect(container.textContent).toContain('Other browser')
     const button = Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === 'Revoke')!
     expect(button.disabled).toBe(false)
+  })
+
+  it('updates the load failure and sign-in guidance while leaving server details intact', async () => {
+    const detail = 'Gateway rejected request: session expired'
+    const getSessions = jest.fn().mockResolvedValue({ status: 401, data: { error: { message: detail } } })
+    await render(jest.fn(), [], getSessions)
+    const alert = container.querySelector('[role=alert]')
+    const disclosure = container.querySelector('details')!
+    expect(alert?.textContent).toContain('Could not load sessions and devices.')
+    expect(alert?.textContent).toContain('Sign in again to restore your server session.')
+    expect(alert?.textContent).not.toContain(detail)
+    expect(disclosure.open).toBe(false)
+    disclosure.open = true
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(alert?.textContent).toContain('Impossible de charger les sessions et les appareils.')
+      expect(alert?.textContent).toContain('Reconnectez-vous pour rétablir votre session sur le serveur.')
+      expect(disclosure.open).toBe(true)
+      expect(disclosure.querySelector('summary')?.textContent).toBe('Détails techniques')
+      expect(disclosure.querySelector('bdi')?.textContent).toBe(detail)
+      expect(getSessions).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('keeps revocation retryable when the server returns a diagnostic or an empty error response', async () => {
+    const detail = 'Temporary service failure'
+    const revokeSession = jest
+      .fn()
+      .mockResolvedValueOnce({ status: 503, data: { error: { message: detail } } })
+      .mockResolvedValueOnce({ status: 503 })
+      .mockResolvedValueOnce({ status: 200, data: [session('current', true)] })
+    await render(revokeSession)
+    await revoke()
+    const alert = container.querySelector('[role=alert]')
+    expect(alert?.textContent).toContain('Could not revoke the session.')
+    expect(alert?.textContent).not.toContain(detail)
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(alert?.textContent).toBe('Impossible de révoquer la session. Réessayez.')
+      expect(container.querySelector('details bdi')?.textContent).toBe(detail)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+    await revoke()
+    expect(container.querySelector('details')).toBeNull()
+    expect(container.querySelector('[role=alert]')?.textContent).toContain('Could not revoke the session.')
+    expect(container.textContent).toContain('Other browser')
+    await revoke()
+    expect(container.querySelector('[role=alert]')).toBeNull()
+    expect(container.textContent).not.toContain('Other browser')
+    expect(revokeSession).toHaveBeenCalledTimes(3)
   })
 
   it('updates an open revocation confirmation when the interface language changes', async () => {

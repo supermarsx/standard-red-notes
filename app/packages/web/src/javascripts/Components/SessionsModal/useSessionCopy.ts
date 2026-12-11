@@ -4,7 +4,7 @@ import type { SessionListEntry } from '@standardnotes/responses'
 import { presentActivity } from './sessionPresentation'
 
 export function useSessionCopy() {
-  const { t, i18n } = useTranslation(['settings', 'common'])
+  const { t, i18n } = useTranslation(['settings', 'common', 'auth', 'files'])
   const language = i18n.resolvedLanguage
   const { dateFormat, relativeFormat } = useMemo(
     () => ({

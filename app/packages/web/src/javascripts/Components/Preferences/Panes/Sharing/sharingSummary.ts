@@ -92,7 +92,7 @@ export function labelForContentType(contentType: string, t: (key: string) => str
  * Items are sorted by title within each group; groups are returned in a fixed
  * priority order (Notes, Folders & Tags, Files, then the rest alphabetically).
  */
-export function groupSharedItemsByType(items: SharedItemLike[]): SharedItemGroup[] {
+export function groupSharedItemsByType(items: SharedItemLike[], locale?: string): SharedItemGroup[] {
   const byType = new Map<string, SharedItemLike[]>()
   for (const item of items) {
     const list = byType.get(item.content_type)
@@ -113,7 +113,7 @@ export function groupSharedItemsByType(items: SharedItemLike[]): SharedItemGroup
     .map(([contentType, groupItems]) => ({
       contentType,
       count: groupItems.length,
-      items: [...groupItems].sort((a, b) => (a.title || '').localeCompare(b.title || '')),
+      items: [...groupItems].sort((a, b) => (a.title || '').localeCompare(b.title || '', locale)),
     }))
     .sort((a, b) => {
       const delta = orderOf(a.contentType) - orderOf(b.contentType)

@@ -14,10 +14,11 @@ const DesignateSurvivorModal = ({
   members: SharedVaultUserServerHash[]
   closeModal: () => void
 }) => {
-  const { t } = useTranslation('sharing')
+  const { t } = useTranslation(['sharing', 'settings'])
   const application = useApplication()
   const [selectedSurvivor, setSelectedSurvivor] = useState<SharedVaultUserServerHash | null>(null)
   const [isDesignating, setIsDesignating] = useState(false)
+  const [failedStep, setFailedStep] = useState<'designate' | 'sync'>()
 
   const designateSelectedSurvivor = useCallback(async () => {
     if (!selectedSurvivor) {
@@ -28,20 +29,27 @@ const DesignateSurvivorModal = ({
       return
     }
 
+    let syncing = failedStep === 'sync'
     try {
       setIsDesignating(true)
-      const result = await application.vaultUsers.designateSurvivor(vault, selectedSurvivor.user_uuid)
-      if (result.isFailed()) {
-        throw new Error(result.getError())
+      setFailedStep(undefined)
+      if (!syncing) {
+        const result = await application.vaultUsers.designateSurvivor(vault, selectedSurvivor.user_uuid)
+        if (result.isFailed()) {
+          setFailedStep('designate')
+          return
+        }
       }
+      syncing = true
       await application.sync.sync()
       closeModal()
     } catch (error) {
       console.error(error)
+      setFailedStep(syncing ? 'sync' : 'designate')
     } finally {
       setIsDesignating(false)
     }
-  }, [application.sync, application.vaultUsers, closeModal, selectedSurvivor, vault])
+  }, [application.sync, application.vaultUsers, closeModal, failedStep, selectedSurvivor, vault])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
@@ -51,7 +59,7 @@ const DesignateSurvivorModal = ({
             <Spinner contrast className="h-5 w-5" />
           </span>
         ) : (
-          t('designateSurvivor')
+          t(failedStep === 'sync' ? 'settings:syncDiagRetry' : 'designateSurvivor')
         ),
         onClick: designateSelectedSurvivor,
         type: 'primary',
@@ -66,7 +74,7 @@ const DesignateSurvivorModal = ({
         mobileSlot: 'left',
       },
     ],
-    [closeModal, designateSelectedSurvivor, isDesignating, members.length, selectedSurvivor, t],
+    [closeModal, designateSelectedSurvivor, failedStep, isDesignating, members.length, selectedSurvivor, t],
   )
 
   return (
@@ -89,13 +97,22 @@ const DesignateSurvivorModal = ({
                 type="radio"
                 name="survivor"
                 checked={isSelected}
-                onClick={() => setSelectedSurvivor(member)}
+                disabled={isDesignating || failedStep === 'sync'}
+                onChange={() => {
+                  setSelectedSurvivor(member)
+                  setFailedStep(undefined)
+                }}
               />
               <bdi className="col-start-2 text-sm font-semibold">{contact.name}</bdi>
               <bdi className="col-start-2 opacity-90">{contact.contactUuid}</bdi>
             </label>
           )
         })}
+        {failedStep && (
+          <p role="alert" className="text-danger text-sm">
+            {t(failedStep === 'sync' ? 'designateSurvivorSyncFailed' : 'designateSurvivorFailed')}
+          </p>
+        )}
       </div>
     </Modal>
   )

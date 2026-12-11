@@ -1,10 +1,5 @@
-import {
-  SNApplication,
-  UuidString,
-  SessionListEntry,
-  isErrorResponse,
-  getErrorFromErrorResponse,
-} from '@standardnotes/snjs'
+import { SNApplication, UuidString, SessionListEntry, isErrorResponse } from '@standardnotes/snjs'
+import { HttpStatusCode, type HttpErrorResponse } from '@standardnotes/responses'
 import { FunctionComponent, useState, useEffect, useRef, useMemo } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
@@ -21,7 +16,26 @@ type Session = SessionListEntry & {
   revoking?: true
 }
 
-type SessionError = { detail: string } | { key: 'sessionLoadError' | 'sessionRevokeError' }
+type SessionError = {
+  key: 'sessionLoadError' | 'sessionRevokeError'
+  guidance?: 'auth:challengeSessionResume' | 'auth:signInRateLimited'
+  detail?: string
+}
+
+const sessionErrorGuidance: Readonly<Partial<Record<number, SessionError['guidance']>>> = {
+  [HttpStatusCode.Unauthorized]: 'auth:challengeSessionResume',
+  [HttpStatusCode.ExpiredAccessToken]: 'auth:challengeSessionResume',
+  429: 'auth:signInRateLimited',
+}
+
+function sessionResponseError(key: SessionError['key'], response: HttpErrorResponse): SessionError {
+  const message = response.data?.error?.message
+  return {
+    key,
+    guidance: sessionErrorGuidance[response.status],
+    detail: typeof message === 'string' && message.trim() ? message : undefined,
+  }
+}
 
 function useSessions(
   application: SNApplication,
@@ -38,8 +52,7 @@ function useSessions(
 
       const response = await application.getSessions()
       if (isErrorResponse(response)) {
-        const detail = response.data?.error?.message
-        setError(detail ? { detail } : { key: 'sessionLoadError' })
+        setError(sessionResponseError('sessionLoadError', response))
       } else {
         const sessions = response.data as SessionListEntry[]
         setSessions(sessions)
@@ -60,6 +73,7 @@ function useSessions(
 
   async function revokeSession(uuid: UuidString) {
     const sessionsBeforeRevoke = sessions
+    setError(undefined)
 
     const responsePromise = Promise.resolve()
       .then(() => application.revokeSession(uuid))
@@ -80,8 +94,7 @@ function useSessions(
     if (!response) {
       setSessions(sessionsBeforeRevoke)
     } else if (isErrorResponse(response)) {
-      const detail = getErrorFromErrorResponse(response).message
-      setError(detail ? { detail } : { key: 'sessionRevokeError' })
+      setError(sessionResponseError('sessionRevokeError', response))
 
       setSessions(sessionsBeforeRevoke)
     } else {
@@ -143,9 +156,20 @@ const SessionsModalContent: FunctionComponent<{
           ) : (
             <>
               {error && (
-                <div role="alert" className="sk-p bold">
-                  {'detail' in error ? error.detail : t(error.key)}
-                </div>
+                <>
+                  <div role="alert" className="sk-p bold">
+                    <div>{t(error.key)}</div>
+                    {error.guidance && <div>{t(error.guidance)}</div>}
+                  </div>
+                  {error.detail && (
+                    <details className="mb-3 text-sm">
+                      <summary className="cursor-pointer">{t('files:fileTechnicalDetails')}</summary>
+                      <div className="break-all">
+                        <bdi>{error.detail}</bdi>
+                      </div>
+                    </details>
+                  )}
+                </>
               )}
               {sessions.length > 0 && (
                 <>

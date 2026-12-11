@@ -99,6 +99,7 @@ const selectClasses =
 
 const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, onPublished }: Props) => {
   const { t, i18n } = useTranslation('settings')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const [projection, setProjection] = useState<ProjectionSettings>(DEFAULT_PROJECTION)
   const [publication, setPublication] = useState<TodoCalendarPublicationSettings>(() =>
     normalizeTodoCalendarPublication(undefined),
@@ -155,11 +156,11 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
     [application],
   )
 
-  const tagOptions = useMemo<TodoTag[]>(() => {
-    const groups = collectAllTodos(notes as SNNote[])
-    const rows = todoRowsFromGroups(groups, tagsForNote)
-    return collectTodoTagOptions(rows)
-  }, [notes, tagsForNote])
+  const noteOptions = useMemo(() => collectAllTodos(notes as SNNote[], undefined, locale), [notes, locale])
+  const tagOptions = useMemo<TodoTag[]>(
+    () => collectTodoTagOptions(todoRowsFromGroups(noteOptions, tagsForNote), locale),
+    [noteOptions, tagsForNote, locale],
+  )
 
   const reportWriteError = useCallback(
     (data: { error?: { tag?: string; message?: string } } | undefined, fallbackKey: string, summary?: string) => {
@@ -496,10 +497,10 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
 
         {publication.scope === 'notes' && (
           <div className="mt-3 flex flex-col gap-1">
-            {collectAllTodos(notes as SNNote[]).length === 0 ? (
+            {noteOptions.length === 0 ? (
               <Text>{t('caldavDatesNoNotes')}</Text>
             ) : (
-              collectAllTodos(notes as SNNote[]).map((group) => (
+              noteOptions.map((group) => (
                 <label key={group.note.uuid} className="flex items-center justify-between gap-3">
                   <Text>{group.note.title?.trim() || t('sharing:untitled')}</Text>
                   <Switch
@@ -546,7 +547,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           />
         </div>
         <label className="mt-2 flex items-center justify-between gap-3">
-          <Text>{t('caldavDatesMaximum', { maximum: TODO_CALENDAR_MAX_ITEMS })}</Text>
+          <Text>{t('caldavDatesMaximum', { minimum: 1, maximum: TODO_CALENDAR_MAX_ITEMS })}</Text>
           <DecoratedInput
             type="number"
             disabled={!canWrite}

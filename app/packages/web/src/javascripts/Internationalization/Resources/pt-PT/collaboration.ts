@@ -124,6 +124,9 @@ const collaboration = {
   noSurvivorHelp:
     'Os cofres sem sucessor designado são eliminados quando a conta do proprietário é eliminada. Para evitar a perda de dados, designe um sucessor que passe a ser o proprietário do cofre.',
   designateSurvivor: 'Designar sucessor',
+  designateSurvivorFailed: 'Não foi possível designar o membro selecionado como sucessor do cofre. Tente novamente.',
+  designateSurvivorSyncFailed:
+    'O sucessor foi designado, mas não foi possível sincronizar o cofre. Tente sincronizar novamente.',
   designatedSurvivor: 'Sucessor designado',
   removeFromVault: 'Remover do cofre',
   pendingInvites: 'Convites pendentes',

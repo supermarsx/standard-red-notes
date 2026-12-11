@@ -66,6 +66,7 @@ it('translates calendar guidance and preserves unsaved input, scope and wire val
       root.render(<CalDavDueDateEvents application={application} canWrite onPublished={onPublished} />),
     )
     expect(container.textContent).toContain('events in a separate calendar')
+    expect(container.textContent).toContain('Maximum tasks per run (1–1,000)')
     const zone = container.querySelector<HTMLInputElement>('input[placeholder="e.g. Europe/Berlin"]')!
     const mode = select('auto')
     const scope = select('notes')
@@ -116,6 +117,9 @@ it('translates calendar guidance and preserves unsaved input, scope and wire val
     const [notice] = toastStore.get()
     expect(notice).toMatchObject({ type: ToastType.Success, message: 'Due dates published: 2. Removed: 0.' })
     await act(() => changeLanguage('fr'))
+    expect(container.textContent).toContain(
+      `Nombre maximal de tâches par publication (1–${new Intl.NumberFormat('fr').format(1000)})`,
+    )
     expect(toastStore.get()).toEqual([
       expect.objectContaining({ id: notice.id, message: 'Échéances publiées : 2. Échéances retirées : 0.' }),
     ])

@@ -39,15 +39,15 @@ import {
   formatVaultRole,
   groupSharedItemsByType,
   labelForContentType,
-  SharedItemGroup,
+  SharedItemLike,
   VaultRole,
 } from './sharingSummary'
 
-type SharedVaultOverview = {
+type SharedVaultSnapshot = {
   vault: SharedVaultListingInterface
   role: VaultRole
   members: SharedVaultUserServerHash[]
-  itemGroups: SharedItemGroup[]
+  items: SharedItemLike[]
   outboundInvites: SharedVaultInviteServerHash[]
 }
 
@@ -61,7 +61,8 @@ type SharingPaneProps = Pick<PreferencesProps, 'application'>
 
 const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
   const { t, i18n } = useTranslation('sharing')
-  const numbers = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage), [i18n.resolvedLanguage])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const hasAccount = application.hasAccount()
   const isSharedVaultsEnabled = application.featuresController.isEntitledToSharedVaults()
 
@@ -71,7 +72,12 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
   const isAccountProtocolNotSupported =
     accountProtocolVersion && compareVersions(accountProtocolVersion, ProtocolVersion.V004) < 0
 
-  const [overviews, setOverviews] = useState<SharedVaultOverview[]>([])
+  const [vaultSnapshots, setVaultSnapshots] = useState<SharedVaultSnapshot[]>([])
+  const overviews = useMemo(
+    () =>
+      vaultSnapshots.map((snapshot) => ({ ...snapshot, itemGroups: groupSharedItemsByType(snapshot.items, locale) })),
+    [vaultSnapshots, locale],
+  )
   const [incomingInvites, setIncomingInvites] = useState<InviteRecord[]>([])
   const [contactsByUuid, setContactsByUuid] = useState<Map<string, TrustedContactInterface>>(new Map())
 
@@ -128,13 +134,13 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
           vault,
           role,
           members,
-          itemGroups: groupSharedItemsByType(vaultItems),
+          items: vaultItems,
           outboundInvites,
         }
       }),
     )
 
-    setOverviews(built)
+    setVaultSnapshots(built)
   }, [application.contacts, application.items, application.vaultInvites, application.vaultUsers, application.vaults])
 
   useEffect(() => {

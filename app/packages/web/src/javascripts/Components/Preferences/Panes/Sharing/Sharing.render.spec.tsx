@@ -136,12 +136,22 @@ describe('Sharing pane renders its two subtabs', () => {
         items: [
           { uuid: 'note1', title: 'Untitled', content_type: 'Note', key_system_identifier: 'vault-system' },
           { uuid: 'note2', title: '', content_type: 'Note', key_system_identifier: 'vault-system' },
+          { uuid: 'note3', title: 'Ład', content_type: 'Note', key_system_identifier: 'vault-system' },
+          { uuid: 'note4', title: 'Luz', content_type: 'Note', key_system_identifier: 'vault-system' },
         ],
       },
     })
     await act(async () => root.render(createElement(Sharing, { application: app })))
     expect(container.textContent).toContain('Sharing and collaboration')
     const fetches = getMembers.mock.calls.length
+    const noteTitles = () =>
+      [...container.querySelectorAll('li')]
+        .map((item) => item.textContent)
+        .filter((title) => title === 'Ład' || title === 'Luz')
+    expect(noteTitles()).toEqual(['Ład', 'Luz'])
+    await act(() => changeLanguage('pl'))
+    expect(noteTitles()).toEqual(['Luz', 'Ład'])
+    expect(getMembers).toHaveBeenCalledTimes(fetches)
     await act(() => changeLanguage('pt-PT'))
     expect(tabButtons()[0].textContent).toBe('Cofres partilhados')
     expect(container.textContent).toContain('Proprietário')
@@ -151,7 +161,7 @@ describe('Sharing pane renders its two subtabs', () => {
     expect(container.textContent).toContain('Team Atlas')
     expect(container.textContent).toContain('Untitled')
     expect(container.textContent).toContain('Sem título')
-    expect(container.textContent).toContain('Itens partilhados: 2')
+    expect(container.textContent).toContain('Itens partilhados: 4')
     const button = (label: string) =>
       Array.from(container.querySelectorAll('button')).find((b) => b.textContent === label)!
     const dialog = () => document.querySelector('.sk-modal')!
