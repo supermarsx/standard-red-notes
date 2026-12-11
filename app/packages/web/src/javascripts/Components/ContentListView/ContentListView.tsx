@@ -1,7 +1,6 @@
 import {
   CANCEL_SEARCH_COMMAND,
   CREATE_NEW_NOTE_KEYBOARD_COMMAND,
-  keyboardStringForShortcut,
   NEXT_LIST_ITEM_KEYBOARD_COMMAND,
   PREVIOUS_LIST_ITEM_KEYBOARD_COMMAND,
   SEARCH_KEYBOARD_COMMAND,
@@ -13,6 +12,7 @@ import { FileItem, Platform, PrefKey, WebAppEvent, SystemViewId } from '@standar
 import { observer } from 'mobx-react-lite'
 import { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import ContentList from '@/Components/ContentListView/ContentList'
 import Spinner from '@/Components/Spinner/Spinner'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
@@ -50,6 +50,7 @@ type Props = {
 const ContentListView = forwardRef<HTMLDivElement, Props>(
   ({ application, className, id, children, onPanelWidthLoad }, ref) => {
     const { t } = useTranslation('notes')
+    const shortcutLabel = useShortcutLabel()
     const {
       paneController,
       itemListController,
@@ -245,12 +246,12 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
     )
 
     const addButtonLabel = useMemo(() => {
-      let shortcut = keyboardStringForShortcut(shortcutForCreate)
+      let shortcut = shortcutLabel(shortcutForCreate)
       if (shortcut) {
         shortcut = '(' + shortcut + ')'
       }
       return t('createNoteInTopicWithShortcut', { shortcut })
-    }, [shortcutForCreate, t])
+    }, [shortcutForCreate, shortcutLabel, t])
 
     // Stand down while a view tab binds the create shortcut to its own action (the
     // Files tab makes it "upload file"), so only one handler is ever installed.

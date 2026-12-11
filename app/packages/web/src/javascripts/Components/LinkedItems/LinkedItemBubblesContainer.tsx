@@ -11,7 +11,8 @@ import { ContentType, DecryptedItemInterface, isNote } from '@standardnotes/snjs
 import Icon from '../Icon/Icon'
 import { LinkableItem } from '@/Utils/Items/Search/LinkableItem'
 import { ItemLink } from '@/Utils/Items/Search/ItemLink'
-import { FOCUS_TAGS_INPUT_COMMAND, keyboardStringForShortcut } from '@standardnotes/ui-services'
+import { FOCUS_TAGS_INPUT_COMMAND } from '@standardnotes/ui-services'
+import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { useItemLinks } from '@/Hooks/useItemLinks'
 import VaultNameBadge from '../Vaults/VaultNameBadge'
 import NoteVaultPicker from '../Vaults/NoteVaultPicker'
@@ -36,6 +37,7 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
 
   const application = useApplication()
   const { t, i18n } = useTranslation('notes')
+  const shortcutLabel = useShortcutLabel()
   const numberFormat = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage), [i18n.resolvedLanguage])
   const keyboardService = application.keyboardService
 
@@ -137,8 +139,8 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
   }, [application.commands, application.itemControllerGroup, item.uuid, keyboardService, t])
 
   const shortcut = useMemo(
-    () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(FOCUS_TAGS_INPUT_COMMAND)),
-    [keyboardService],
+    () => shortcutLabel(keyboardService.keyboardShortcutForCommand(FOCUS_TAGS_INPUT_COMMAND)),
+    [keyboardService, shortcutLabel],
   )
 
   const [focusedId, setFocusedId] = useState<string>()

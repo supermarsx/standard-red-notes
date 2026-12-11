@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { compareSemVersions, PrefKey, StatusServiceEvent } from '@standardnotes/snjs'
-import { keyboardStringForShortcut, OPEN_PREFERENCES_COMMAND } from '@standardnotes/ui-services'
+import { OPEN_PREFERENCES_COMMAND } from '@standardnotes/ui-services'
+import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApplication } from '../ApplicationProvider'
 import { useKeyboardService } from '../KeyboardServiceProvider'
@@ -18,11 +19,12 @@ type Props = {
 const PreferencesButton = ({ openPreferences }: Props) => {
   const application = useApplication()
   const { t } = useTranslation('navigation')
+  const shortcutLabel = useShortcutLabel()
 
   const keyboardService = useKeyboardService()
   const shortcut = useMemo(
-    () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(OPEN_PREFERENCES_COMMAND)),
-    [keyboardService],
+    () => shortcutLabel(keyboardService.keyboardShortcutForCommand(OPEN_PREFERENCES_COMMAND)),
+    [keyboardService, shortcutLabel],
   )
 
   // Standard Red Notes: the What's New section is opt-in (hidden by default).

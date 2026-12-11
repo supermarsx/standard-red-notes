@@ -1,5 +1,6 @@
 import IconButton from '@/Components/Button/IconButton'
-import { CREATE_NEW_TAG_COMMAND, keyboardStringForShortcut } from '@standardnotes/ui-services'
+import { CREATE_NEW_TAG_COMMAND } from '@standardnotes/ui-services'
+import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +15,7 @@ function TagsSectionAddButton({ isFolder = false }: Props) {
   const application = useApplication()
   const keyboardService = useKeyboardService()
   const { t } = useTranslation('navigation')
+  const shortcutLabel = useShortcutLabel()
 
   const addNewTag = useCallback(() => {
     if (isFolder) {
@@ -24,8 +26,8 @@ function TagsSectionAddButton({ isFolder = false }: Props) {
   }, [application.navigationController, isFolder])
 
   const shortcut = useMemo(
-    () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(CREATE_NEW_TAG_COMMAND)),
-    [keyboardService],
+    () => shortcutLabel(keyboardService.keyboardShortcutForCommand(CREATE_NEW_TAG_COMMAND)),
+    [keyboardService, shortcutLabel],
   )
 
   return (

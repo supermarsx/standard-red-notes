@@ -3,7 +3,8 @@ import { FunctionComponent, useCallback, useMemo } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { classNames } from '@standardnotes/utils'
-import { keyboardStringForShortcut, PIN_NOTE_COMMAND } from '@standardnotes/ui-services'
+import { PIN_NOTE_COMMAND } from '@standardnotes/ui-services'
+import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { useKeyboardService } from '../KeyboardServiceProvider'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +17,7 @@ type Props = {
 
 const PinNoteButton: FunctionComponent<Props> = ({ className = '', notesController, onClickPreprocessing }: Props) => {
   const { t } = useTranslation(['settings', 'common'])
+  const shortcutLabel = useShortcutLabel()
   const notes = notesController.selectedNotes
   const pinned = notes.some((note) => note.pinned)
 
@@ -29,8 +31,8 @@ const PinNoteButton: FunctionComponent<Props> = ({ className = '', notesControll
   const keyboardService = useKeyboardService()
 
   const shortcut = useMemo(
-    () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(PIN_NOTE_COMMAND)),
-    [keyboardService],
+    () => shortcutLabel(keyboardService.keyboardShortcutForCommand(PIN_NOTE_COMMAND)),
+    [keyboardService, shortcutLabel],
   )
 
   const label =
