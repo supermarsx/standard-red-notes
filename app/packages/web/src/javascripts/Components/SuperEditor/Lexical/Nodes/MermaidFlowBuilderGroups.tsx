@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import { createSearchNormalizer } from '@/Utils/normalizeSearchText'
 import { MermaidFlowDirectionOptions } from './MermaidFlowDirectionOptions'
 import type { MermaidFlowDocument, MermaidFlowGroupReading, MermaidFlowReading } from './MermaidFlowDoc'
 import {
@@ -61,7 +62,6 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
               className={iconClass}
               aria-label={t('mermaidFlowRenameGroupById', { id: group.id })}
               title={t('mermaidFlowRenameGroup')}
-              data-localize-tooltip=""
               disabled={disabled}
               onClick={() => setDraft(title || group.id)}
             >
@@ -102,7 +102,6 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
           className={iconClass}
           aria-label={t('mermaidFlowRemoveGroupById', { id: group.id })}
           title={t('mermaidFlowRemoveGroupHelp')}
-          data-localize-tooltip=""
           disabled={disabled}
           onClick={() => edit(removeMermaidFlowGroup(group.id))}
         >
@@ -135,7 +134,7 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
 }
 
 export default function MermaidFlowBuilderGroups({ reading, document, disabled, query, edit }: Props) {
-  const { t } = useTranslation(['editor', 'common'])
+  const { t, i18n } = useTranslation(['editor', 'common'])
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
   const [parent, setParent] = useState('')
@@ -179,13 +178,15 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
       setSubmitted(null)
     }
   }, [groupIds, submitted])
-  const search = query.trim().toLocaleLowerCase()
+  const normalize = createSearchNormalizer(i18n.resolvedLanguage ?? i18n.language)
+  const search = normalize(query.trim())
+  const matches = (label?: string) => label !== undefined && normalize(label).includes(search)
   const visible = !search
     ? rows
     : rows.filter(
         ({ group, title, parent }) =>
-          [group.id, title, parent, ...group.nodes].some((label) => label?.toLocaleLowerCase().includes(search)) ||
-          group.nodes.some((id) => nodeLabels.get(id)?.toLocaleLowerCase().includes(search)),
+          [group.id, title, parent, ...group.nodes].some(matches) ||
+          group.nodes.some((id) => matches(nodeLabels.get(id))),
       )
   const candidates = creating
     ? reading.nodes.filter((node) => !groupIds.has(node.id) && (owners.get(node.id) ?? '') === parent)

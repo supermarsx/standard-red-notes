@@ -57,6 +57,7 @@ import {
   decodeMermaidLabel,
   MermaidEditRefusal,
   MermaidSourceBench,
+  type MermaidSourceProblemCopy,
   type MermaidSourceSplice,
   type MermaidSourceSpan,
 } from './MermaidSourceDoc'
@@ -261,8 +262,9 @@ function localizedEditRefusal(
   line?: number,
   details?: string[],
 ) {
-  const reason = englishMermaidFlow[copyKey].replace(/\{\{(id|index)(?:, number)?\}\}/g, (_, key: 'id' | 'index') =>
-    String(values?.[key] ?? ''),
+  const reason = englishMermaidFlow[copyKey].replace(
+    /\{\{(\w+)(?:, number)?\}\}/g,
+    (_, key: keyof NonNullable<MermaidFlowDiagnosticCopy['values']>) => String(values?.[key] ?? ''),
   )
   return { ok: false as const, reason, copyKey, line, values, details }
 }
@@ -737,14 +739,20 @@ class Workbench extends MermaidSourceBench {
   // --- trying a result ------------------------------------------------------
 
   /** The text these splices make, if the builder's own reading of it is what `expect` says. */
-  attempt(splices: Splice[], expect: Expect): { text: string } | { faults: string[] } {
+  attempt(
+    splices: Splice[],
+    expect: Expect,
+  ): { text: string } | { faults: string[]; parseCopy?: MermaidSourceProblemCopy } {
     const text = applyMermaidSourceSplices(this.source, splices)
     if (text === null) {
       return { faults: ['two changes overlap'] }
     }
     const result = parseMermaidFlowSource(text)
     if (!result.reading) {
-      return { faults: [`the result does not parse: ${result.problem?.message ?? ''}`] }
+      return {
+        faults: [`the result does not parse: ${result.problem?.message ?? ''}`],
+        parseCopy: result.problem?.copy,
+      }
     }
     const faults = judgeMermaidFlowReading(expect(copyReading(this.ownReading)), result.reading)
     return faults.length === 0 ? { text } : { faults }
@@ -810,6 +818,7 @@ function settle(bench: Workbench, ways: Rewrite[], others: Splice[], expect: Exp
   let chosen: Rewrite | null = null
   let text = ''
   let faults: string[] = []
+  let parseCopy: MermaidSourceProblemCopy | undefined
   for (const way of ways) {
     const result = bench.attempt(splicesFor(way), expect)
     if ('text' in result) {
@@ -818,8 +827,12 @@ function settle(bench: Workbench, ways: Rewrite[], others: Splice[], expect: Exp
       break
     }
     faults = result.faults
+    parseCopy = result.parseCopy
   }
   if (chosen === null) {
+    if (parseCopy) {
+      return refuseLocalized(parseCopy.copyKey, parseCopy.values)
+    }
     return refuseLocalized('mermaidFlowEditChangedMeaning', undefined, undefined, faults.map(ownWords))
   }
   // Prune: a box mentioned on its own, with nothing but its id, is only worth
@@ -877,12 +890,11 @@ const operation =
       }
       const own = parseMermaidFlowSource(draft.text)
       if (!own.reading) {
-        return localizedEditRefusal(
-          'mermaidFlowEditFailed',
-          undefined,
-          undefined,
-          own.problem ? [own.problem.message] : [],
-        )
+        const problem = own.problem
+        if (problem?.copy) {
+          return { ok: false, reason: problem.message, line: problem.line, ...problem.copy }
+        }
+        return localizedEditRefusal('mermaidFlowEditFailed', undefined, undefined, problem ? [problem.message] : [])
       }
       const faults = judgeMermaidFlowReading(draft.expect(copyReading(bench.ownReading)), own.reading)
       if (faults.length > 0) {
@@ -920,6 +932,9 @@ const amongCountedGroups = (bench: Workbench, splices: Splice[], expect: Expect)
   const result = bench.attempt(splices, expect)
   if ('text' in result) {
     return { text: result.text, expect }
+  }
+  if (result.parseCopy) {
+    return refuseLocalized(result.parseCopy.copyKey, result.parseCopy.values)
   }
   const counted = bench.document.statements.find((statement) => statement.kind === 'group' && statement.idSpan === null)
   if (counted && /^(?:groups|order of the groups|boxes in group subGraph)/.test(result.faults[0] ?? '')) {

@@ -343,7 +343,10 @@ class FlowDatabase {
       // braces, so it always does; over several lines it can come to nothing,
       // and then mermaid goes on to make a box with the group's id.
       if (shapeData.includes('\n')) {
-        throw new MermaidReadFailure('unsure', `"${id}" is a group given shape data over several lines`)
+        throw new MermaidReadFailure('unsure', `"${id}" is a group given shape data over several lines`, {
+          copyKey: 'mermaidFlowReadGroupShapeData',
+          values: { id },
+        })
       }
       return undefined
     }
@@ -412,7 +415,10 @@ class FlowDatabase {
       edge.generatedId = `L_${start}_${end}_${existing === 0 ? 0 : existing + 1}`
     }
     if (this.edges.length >= MAX_EDGES) {
-      throw new MermaidReadFailure('rejected', `more than ${MAX_EDGES} links, which mermaid refuses`)
+      throw new MermaidReadFailure('rejected', `more than ${MAX_EDGES} links, which mermaid refuses`, {
+        copyKey: 'mermaidFlowReadTooManyLinks',
+        values: { limit: MAX_EDGES },
+      })
     }
     this.edges.push(edge)
   }
@@ -435,7 +441,10 @@ class FlowDatabase {
   private edgeAt(position: string): EdgeState {
     const edge = /^(?:0|[1-9]\d*)$/.test(position) ? this.edges[Number(position)] : undefined
     if (edge === undefined) {
-      throw new MermaidReadFailure('rejected', `linkStyle ${position} names a link that does not exist`)
+      throw new MermaidReadFailure('rejected', `linkStyle ${position} names a link that does not exist`, {
+        copyKey: 'mermaidFlowReadLinkStyleMissing',
+        values: { position },
+      })
     }
     return edge
   }
@@ -512,7 +521,9 @@ class FlowDatabase {
   addGroup(idValue: TextValue | undefined, list: unknown[], titleValue: TextValue | undefined): string {
     if (idValue === undefined || titleValue === undefined) {
       // Mermaid dereferences the missing name and throws.
-      throw new MermaidReadFailure('rejected', 'a group with no name, which mermaid refuses')
+      throw new MermaidReadFailure('rejected', 'a group with no name, which mermaid refuses', {
+        copyKey: 'mermaidFlowReadUnnamedGroup',
+      })
     }
     let id: string | undefined = idValue.text.trim()
     if (idValue === titleValue && /\s/.exec(titleValue.text)) {
@@ -527,7 +538,9 @@ class FlowDatabase {
         continue
       }
       if (typeof item !== 'string') {
-        throw new MermaidReadFailure('unsure', 'a group holds something this reader does not know')
+        throw new MermaidReadFailure('unsure', 'a group holds something this reader does not know', {
+          copyKey: 'mermaidFlowReadUnsupportedGroupContent',
+        })
       }
       if (item.trim() === '' || seen.has(item)) {
         continue
@@ -1097,7 +1110,9 @@ const HANDLERS: Record<string, Handler> = {
     return { ...link, text: { text: label.text, type: label.type }, form: 'pipe', label }
   },
   'link: linkStatement TESTSTR SPACE': () => {
-    throw new MermaidReadFailure('unsure', 'a link form mermaid’s lexer never produces')
+    throw new MermaidReadFailure('unsure', 'a link form mermaid’s lexer never produces', {
+      copyKey: 'mermaidFlowLinkUnsupported',
+    })
   },
   'link: START_LINK edgeText LINK': (kids, reader): LinkValue => {
     const value = kids[1].value as TextValue
@@ -1389,6 +1404,7 @@ export function loadMermaidFlowGrammar(): Promise<void> {
       language = {
         recognises: /^\s*(?:graph|flowchart)(?![\w-])/,
         otherKind: 'This is not a flowchart.',
+        otherKindCopy: { copyKey: 'mermaidFlowUseSource' },
         grammar: compileMermaidGrammar(module.MERMAID_FLOW_GRAMMAR, HANDLERS, PASS_THROUGH),
         rewrites: [SPACE_AFTER_BRACE],
         begin: (source, pieces) => new Reader(source, pieces),

@@ -535,8 +535,8 @@ describe('making an edit', () => {
       ok: false,
       stage: 'unreadable',
       reason: 'Parse error on line 2:',
-      copyKey: 'mermaidFlowReadRejected',
-      line: undefined,
+      copyKey: 'mermaidFlowReadUnexpectedSourceEnd',
+      line: 1,
       details: ['Parse error on line 2:\nMermaid does not expect the text to end here.'],
     })
   })
@@ -691,5 +691,21 @@ describe('inspecting a text before the builder opens on it', () => {
     const inspection = await inspectMermaidFlowchart(src('flowchart LR', '  A --> B', '  C[open'), lenient)
     expect(inspection).toMatchObject({ ok: false, stage: 'not-understood', line: 2 })
     expect(!inspection.ok && inspection.reading?.nodes.map((node) => node.id)).toEqual(['A', 'B'])
+  })
+
+  it('carries the source rule and its interpolation values through an inspection and rejected edit', async () => {
+    const lenient = async (): Promise<MermaidFlowReadResult> => ({ ok: true, reading: readingOf(SIMPLE) })
+    const source = src('flowchart LR', '  A --> B', '  linkStyle 5 stroke:red')
+    const refusal = {
+      ok: false,
+      stage: 'not-understood',
+      line: 2,
+      copyKey: 'mermaidFlowReadLinkStyleMissing',
+      values: { position: '5' },
+      details: [],
+    }
+
+    expect(await inspectMermaidFlowchart(source, lenient)).toMatchObject(refusal)
+    expect(await applyMermaidFlowEdit(source, appendBox('  C[Three]', 'C'), lenient)).toMatchObject(refusal)
   })
 })

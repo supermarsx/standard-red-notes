@@ -106,7 +106,27 @@ export type MermaidSourceProblem = {
   offset: number
   /** Counted from 0. */
   line: number
+  copy?: MermaidSourceProblemCopy
 }
+
+export type MermaidSourceProblemCopy =
+  | { copyKey: 'mermaidFlowReadGroupShapeData'; values: { id: string } }
+  | { copyKey: 'mermaidFlowReadTooManyLinks'; values: { limit: number } }
+  | { copyKey: 'mermaidFlowReadLinkStyleMissing'; values: { position: string } }
+  | { copyKey: 'mermaidFlowReadUnexpectedToken'; values: { token: string } }
+  | { copyKey: 'mermaidFlowReadUnknownGrammar'; values: { rule: string } }
+  | {
+      copyKey:
+        | 'mermaidFlowReadUnnamedGroup'
+        | 'mermaidFlowReadUnsupportedGroupContent'
+        | 'mermaidFlowLinkUnsupported'
+        | 'mermaidFlowUseSource'
+        | 'mermaidFlowReadUnknownCharacter'
+        | 'mermaidFlowReadInvalidStatement'
+        | 'mermaidFlowReadUnexpectedLineEnd'
+        | 'mermaidFlowReadUnexpectedSourceEnd'
+      values?: undefined
+    }
 
 /** A text as read: its pieces, and what a kind's reader made of it. */
 export type MermaidSourceDocument<Result> = {
@@ -632,9 +652,12 @@ function lex<Reader>(text: string, compiled: MermaidCompiledGrammar<Reader>): Le
 /** Thrown by a handler where mermaid itself would throw, or where the reader cannot follow it. */
 export class MermaidReadFailure extends Error {
   kind: MermaidSourceProblemKind
-  constructor(kind: MermaidSourceProblemKind, message: string) {
+  readonly copy?: MermaidSourceProblemCopy
+
+  constructor(kind: MermaidSourceProblemKind, message: string, copy?: MermaidSourceProblemCopy) {
     super(message)
     this.kind = kind
+    this.copy = copy
   }
 }
 
@@ -694,6 +717,7 @@ export type MermaidSourceLanguage<Reader extends MermaidSourceReader, Result> = 
   recognises: RegExp
   /** Said when it does not. */
   otherKind: string
+  otherKindCopy?: MermaidSourceProblemCopy
   grammar: MermaidCompiledGrammar<Reader>
   rewrites: readonly MermaidSourceRewrite[]
   begin: (source: string, pieces: MermaidSourcePiece[]) => Reader
@@ -889,20 +913,37 @@ export function parseMermaidSource<Reader extends MermaidSourceReader, Result>(
     result: null,
     parsedText: mapped.text,
   }
-  const fail = (kind: MermaidSourceProblemKind, message: string, offset: number): MermaidSourceDocument<Result> => {
-    document.problem = { kind, message, offset, line: mermaidSourceLineAt(lines, Math.min(offset, source.length)) }
+  const fail = (
+    kind: MermaidSourceProblemKind,
+    message: string,
+    offset: number,
+    copy?: MermaidSourceProblemCopy,
+  ): MermaidSourceDocument<Result> => {
+    document.problem = {
+      kind,
+      message,
+      offset,
+      line: mermaidSourceLineAt(lines, Math.min(offset, source.length)),
+      ...(copy && { copy }),
+    }
     return document
   }
 
   if (!language.recognises.test(mapped.text)) {
-    return fail('other-kind', language.otherKind, 0)
+    return fail('other-kind', language.otherKind, 0, language.otherKindCopy)
   }
   if (failedAt !== null) {
     const offset = failedAt < mapped.text.length ? mapped.from[failedAt] : source.length
-    return fail('lexical', 'Mermaid cannot read this text from here.', offset)
+    return fail('lexical', 'Mermaid cannot read this text from here.', offset, {
+      copyKey: 'mermaidFlowReadUnknownCharacter',
+    })
   }
   if (compiled.unhandled.length > 0) {
-    return fail('unsure', `The builder does not know this grammar: ${compiled.unhandled[0]}`, 0)
+    const rule = compiled.unhandled[0]
+    return fail('unsure', `The builder does not know this grammar: ${rule}`, 0, {
+      copyKey: 'mermaidFlowReadUnknownGrammar',
+      values: { rule },
+    })
   }
 
   // The LALR driver, as jison writes it, over tokens that are already lexed
@@ -919,7 +960,11 @@ export function parseMermaidSource<Reader extends MermaidSourceReader, Result>(
     const token = tokens[Math.min(next, tokens.length - 1)]
     const state = states[states.length - 1]
     if (token.symbol < 0) {
-      return fail('syntax', `Mermaid does not expect "${token.stranger ?? ''}" here.`, offsetOfToken(next))
+      const stranger = token.stranger ?? ''
+      return fail('syntax', `Mermaid does not expect "${stranger}" here.`, offsetOfToken(next), {
+        copyKey: 'mermaidFlowReadUnexpectedToken',
+        values: { token: stranger },
+      })
     }
     const cell = state * compiled.symbolCount + token.symbol
     const kind = compiled.actionKind[cell]
@@ -948,14 +993,16 @@ export function parseMermaidSource<Reader extends MermaidSourceReader, Result>(
       } catch (error) {
         if (error instanceof MermaidReadFailure) {
           const at = kids.length > 0 ? reader.range(first, last).start : offsetOfToken(next)
-          return fail(error.kind, error.message, at)
+          return fail(error.kind, error.message, at, error.copy)
         }
         throw error
       }
       entries.push({ symbol: production.left, first, last, value })
       const goto = states[states.length - 1] * compiled.symbolCount + production.left
       if (compiled.actionKind[goto] !== GOTO) {
-        return fail('syntax', 'Mermaid cannot read this statement.', offsetOfToken(next))
+        return fail('syntax', 'Mermaid cannot read this statement.', offsetOfToken(next), {
+          copyKey: 'mermaidFlowReadInvalidStatement',
+        })
       }
       states.push(compiled.actionTarget[goto])
       continue
@@ -967,13 +1014,21 @@ export function parseMermaidSource<Reader extends MermaidSourceReader, Result>(
       const at = offsetOfToken(next)
       const piece = token.first >= 0 ? pieces[token.first] : undefined
       const written = piece?.text.trim() ?? ''
-      const shown =
-        written !== ''
-          ? `"${written.length > 24 ? written.slice(0, 24) + '…' : written}"`
-          : piece?.token === 'NEWLINE'
-            ? 'the line to end'
-            : 'the text to end'
-      return fail('syntax', `Mermaid does not expect ${shown} here.`, at)
+      if (written !== '') {
+        const excerpt = written.length > 24 ? written.slice(0, 24) + '…' : written
+        return fail('syntax', `Mermaid does not expect "${excerpt}" here.`, at, {
+          copyKey: 'mermaidFlowReadUnexpectedToken',
+          values: { token: excerpt },
+        })
+      }
+      if (piece?.token === 'NEWLINE') {
+        return fail('syntax', 'Mermaid does not expect the line to end here.', at, {
+          copyKey: 'mermaidFlowReadUnexpectedLineEnd',
+        })
+      }
+      return fail('syntax', 'Mermaid does not expect the text to end here.', at, {
+        copyKey: 'mermaidFlowReadUnexpectedSourceEnd',
+      })
     }
   }
 

@@ -36,7 +36,7 @@ import {
   parseMermaidFlowSource,
 } from './MermaidFlowDoc'
 import { readMermaidDiagram } from './MermaidRuntime'
-import { plainMermaidLabel } from './MermaidSourceDoc'
+import { plainMermaidLabel, type MermaidSourceProblemCopy } from './MermaidSourceDoc'
 
 // ---------------------------------------------------------------------------
 // Reading mermaid's database
@@ -561,7 +561,7 @@ export type MermaidFlowEdit = (document: MermaidFlowDocument, reading: MermaidFl
  */
 export type MermaidFlowDiagnosticCopy = {
   copyKey:
-    | 'mermaidFlowUseSource'
+    | MermaidSourceProblemCopy['copyKey']
     | 'mermaidFlowReadRejected'
     | 'mermaidFlowReadUnsupported'
     | 'mermaidFlowReadMismatch'
@@ -598,7 +598,6 @@ export type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowStyleRequiresSource'
     | 'mermaidFlowLinkIndexMissing'
     | 'mermaidFlowLinkOutsideGroup'
-    | 'mermaidFlowLinkUnsupported'
     | 'mermaidFlowLinkRequiresSource'
     | 'mermaidFlowLinkNewNodeEnds'
     | 'mermaidFlowLinkNewNodeGroup'
@@ -617,7 +616,7 @@ export type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowGroupNodeAlsoGroup'
     | 'mermaidFlowGroupNodeOtherGroup'
     | 'mermaidFlowGroupNodeMultipleForms'
-  values?: { id?: string; index?: number }
+  values?: { id?: string; index?: number; limit?: number; position?: string; token?: string; rule?: string }
 }
 
 export type MermaidFlowDiagnostic = (MermaidFlowDiagnosticCopy | { copyKey?: undefined; reason: string }) & {
@@ -658,12 +657,27 @@ export async function inspectMermaidFlowchart(
   text: string,
   read: MermaidFlowReader = readMermaidFlowchart,
 ): Promise<MermaidFlowInspection> {
-  // Mermaid is asked FIRST, and a text it rejects goes no further: the builder's
-  // own reading is never enough to make a diagram editable. (It reads a few
+  // Mermaid is asked first. After a rejection the local parser can explain the
+  // error, but its reading alone never makes a diagram editable. (It reads a few
   // texts mermaid refuses — a frontmatter or an `@{ … }` whose YAML is broken —
   // because it does not parse YAML.)
   const before = await read(text)
   if (!before.ok) {
+    if (before.kind === 'rejected') {
+      const problem = await loadMermaidFlowGrammar()
+        .then(() => parseMermaidFlowSource(text).problem)
+        .catch(() => undefined)
+      if (problem?.copy && problem.kind !== 'other-kind') {
+        return {
+          ok: false,
+          stage: 'unreadable',
+          reason: firstLine(before.message),
+          line: problem.line,
+          details: [before.message],
+          ...problem.copy,
+        }
+      }
+    }
     const copyKey =
       before.kind === 'not-flowchart'
         ? 'mermaidFlowUseSource'
@@ -679,10 +693,10 @@ export async function inspectMermaidFlowchart(
     return {
       ok: false,
       stage: 'not-understood',
-      copyKey: 'mermaidFlowReadUnsupported',
+      ...(problem?.copy ?? { copyKey: 'mermaidFlowReadUnsupported' }),
       reason: problem ? problem.message : 'The builder could not read this diagram.',
       line: problem?.line,
-      details: problem ? [`${problem.kind}: ${problem.message}`] : [],
+      details: problem && !problem.copy ? [`${problem.kind}: ${problem.message}`] : [],
       reading: before.reading,
     }
   }

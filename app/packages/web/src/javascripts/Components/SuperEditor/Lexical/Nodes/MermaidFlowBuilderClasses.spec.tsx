@@ -77,6 +77,14 @@ it('starts collapsed and searches by class name or declaration without changing 
   act(() => render('NOTICE', true))
   expect(button('Edit style notice').disabled).toBe(true)
   expect(button('+ Add style').disabled).toBe(true)
+  try {
+    await act(() => changeLanguage('tr'))
+    act(() => render('FILL'))
+    expect(host.querySelectorAll('li')).toHaveLength(1)
+    expect(host.querySelector('li')?.textContent).toContain('quiet')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
   expect(edit).not.toHaveBeenCalled()
 })
 

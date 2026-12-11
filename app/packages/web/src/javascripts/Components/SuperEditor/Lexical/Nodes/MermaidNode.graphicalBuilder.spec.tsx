@@ -35,6 +35,8 @@ import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './MermaidNode'
 import { MERMAID_FLOW_BRACKET_SHAPES } from './MermaidFlowEdits'
 import { COMPLEX_CORPORATE_FLOW } from './MermaidComplexFlow.fixture'
+import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
+import { inspectMermaidFlowchart } from './MermaidOracle'
 
 jest.mock('./MermaidOracle', () => jest.requireActual('./MermaidOracle.fixture').createMermaidOracleMock())
 
@@ -330,6 +332,36 @@ it('searches without changing source and duplicates nodes and links while preser
   expect(committedSource()).toContain('linkStyle 0 stroke:red')
   expect(committedSource()).toContain('%% keep this')
   expect(committedSource()).toContain('A{Choice}')
+})
+
+it('matches Turkish casing and equivalent Unicode spellings in the live builder search', async () => {
+  const original = src(
+    'flowchart TD',
+    '  subgraph plan[Plan]',
+    '    A["ışık"] -->|"ışık"| B["Café"]',
+    '  end',
+    '  C[Elsewhere]',
+  )
+  await mountWith(original)
+  const search = builder()?.querySelector<HTMLInputElement>('input[type="search"]') ?? null
+  const labels = () =>
+    [...(builder()?.querySelectorAll<HTMLTextAreaElement>('fieldset textarea') ?? [])].map(({ value }) => value)
+  await typeInto(search, 'IŞIK')
+  expect(labels()).toEqual([])
+
+  try {
+    await act(() => changeLanguage('tr'))
+    expect(search?.value).toBe('IŞIK')
+    expect(labels()).toEqual(['ışık', 'ışık'])
+    expect(builder()?.querySelector('li')?.textContent).toContain('Plan')
+
+    await typeInto(search, 'Cafe\u0301')
+    expect(labels()).toEqual(['Café'])
+    expect(builder()?.querySelector('li')?.textContent).toContain('Plan')
+    expect(committedSource()).toBe(original)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 /** Focus leaving a field. React's `onBlur` listens for `focusout`, which is the one that bubbles. */
@@ -842,7 +874,7 @@ describe('what the builder cannot model, it refuses to touch', () => {
     const blocker = blockedBuilder()?.querySelector('[data-mermaid-blockers]')
     const details = blockedBuilder()?.querySelector('details')
     const originalDetail = details?.querySelector('pre')?.textContent
-    expect(blocker?.textContent).toBe('Mermaid could not read this source.')
+    expect(blocker?.textContent).toBe('Line 2: Mermaid does not expect the text to end here.')
     expect(details?.querySelector('summary')?.textContent).toBe('Technical details')
     expect(details?.open).toBe(false)
     expect(originalDetail).toBeTruthy()
@@ -850,12 +882,42 @@ describe('what the builder cannot model, it refuses to touch', () => {
     details!.open = true
     try {
       await act(() => changeLanguage('pt-PT'))
-      expect(blocker?.textContent).toBe('O Mermaid não conseguiu ler este código-fonte.')
+      expect(blocker?.textContent).toBe('Linha 2: O Mermaid não espera que o texto termine aqui.')
       expect(details?.querySelector('summary')?.textContent).toBe('Detalhes técnicos')
       expect(details?.querySelector('pre')?.textContent).toBe(originalDetail)
       expect(details?.open).toBe(true)
       expect(committedSource()).toBe(invalid)
       expect(builder()).toBeNull()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('relocalizes a built-in source rule with its link index and line number', async () => {
+    const valid = src('flowchart LR', '  A --> B')
+    const baseline = await inspectMermaidFlowchart(valid)
+    if (!baseline.ok) {
+      throw new Error('Expected the baseline flowchart to be readable')
+    }
+
+    const oracle = jest.requireActual<typeof import('./MermaidOracle')>('./MermaidOracle')
+    const diagnostic = await oracle.inspectMermaidFlowchart(src(valid, '  linkStyle 5 stroke:red'), async () => ({
+      ok: true,
+      reading: baseline.reading,
+    }))
+    if (diagnostic.ok) {
+      throw new Error('Expected the invalid linkStyle to be refused')
+    }
+
+    container = document.body.appendChild(document.createElement('div'))
+    root = createRoot(container)
+    await act(() => root.render(<MermaidFlowDiagnosticMessage diagnostic={diagnostic} />))
+    const warning = container.querySelector('[data-mermaid-blockers]')
+    expect(warning?.textContent).toBe('Line 3: linkStyle 5 refers to a link that does not exist.')
+
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(warning?.textContent).toBe('Ligne 3 : linkStyle 5 désigne un lien inexistant.')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

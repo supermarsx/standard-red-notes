@@ -361,7 +361,7 @@ export const MermaidBuildActions: React.FunctionComponent<{
   const blockedReason =
     inspection?.ok === false
       ? diagramType === 'flowchart'
-        ? t(inspection.copyKey ?? 'mermaidFlowBlocked')
+        ? t(inspection.copyKey ?? 'mermaidFlowBlocked', { ...inspection.values })
         : `${mermaidDiagramKind(diagramType, t)}. ${t('mermaidFlowUseSource')}`
       : undefined
   const apply = async (operation: MermaidFlowEdit) => {

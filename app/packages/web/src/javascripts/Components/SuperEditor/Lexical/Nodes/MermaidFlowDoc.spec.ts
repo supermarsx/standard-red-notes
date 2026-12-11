@@ -640,9 +640,10 @@ describe('a text the builder cannot edit says why, and where', () => {
     expect(parseMermaidFlowSource(src('flowchart LR', '  A -->')).problem?.message).toBe(
       'Mermaid does not expect the text to end here.',
     )
-    expect(parseMermaidFlowSource(src('flowchart LR', '  A --> end')).problem?.message).toBe(
-      'Mermaid does not expect "end" here.',
-    )
+    expect(parseMermaidFlowSource(src('flowchart LR', '  A --> end')).problem).toMatchObject({
+      message: 'Mermaid does not expect "end" here.',
+      copy: { copyKey: 'mermaidFlowReadUnexpectedToken', values: { token: 'end' } },
+    })
   })
 })
 

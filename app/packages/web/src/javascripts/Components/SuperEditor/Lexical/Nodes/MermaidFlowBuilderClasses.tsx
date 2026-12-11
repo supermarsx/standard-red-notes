@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import { createSearchNormalizer, normalizeSearchText } from '@/Utils/normalizeSearchText'
 import type { MermaidFlowClassReading } from './MermaidFlowDoc'
 import { setMermaidFlowClassDefinition } from './MermaidFlowEdits'
 import type { MermaidFlowEdit } from './MermaidOracle'
@@ -22,16 +23,21 @@ const sourceDeclarations = (definition: MermaidFlowClassReading) =>
   definition.styles.map((style) => style.replace(/,/g, '\\,')).join(',')
 
 export default function MermaidFlowBuilderClasses({ classes, disabled, query, edit }: Props) {
-  const { t } = useTranslation(['editor', 'common'])
+  const { t, i18n } = useTranslation(['editor', 'common'])
   const [expanded, setExpanded] = useState(false)
   const [draft, setDraft] = useState<Draft>()
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const busy = disabled || saving
-  const searching = query.trim().toLocaleLowerCase()
-  const visible = searching
-    ? classes.filter((definition) =>
-        [definition.id, ...definition.styles].some((value) => value.toLocaleLowerCase().includes(searching)),
+  const trimmedQuery = query.trim()
+  const normalize = createSearchNormalizer(i18n.resolvedLanguage ?? i18n.language)
+  const nameSearch = normalize(trimmedQuery)
+  const declarationSearch = normalizeSearchText(trimmedQuery)
+  const visible = trimmedQuery
+    ? classes.filter(
+        (definition) =>
+          normalize(definition.id).includes(nameSearch) ||
+          definition.styles.some((style) => normalizeSearchText(style).includes(declarationSearch)),
       )
     : classes
   const existing = draft && classes.find((definition) => definition.id === draft.id.trim())
@@ -171,7 +177,6 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
                     disabled={busy || !!draft}
                     aria-label={t('mermaidFlowEditStyleById', { id: definition.id })}
                     title={t('mermaidFlowEditStyle')}
-                    data-localize-tooltip=""
                     onClick={() => open(definition)}
                   >
                     <Icon type="pencil" size="small" />
@@ -180,7 +185,7 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
               ))}
             </ul>
           )}
-          {searching && classes.length > 0 && !visible.length && (
+          {trimmedQuery && classes.length > 0 && !visible.length && (
             <p className="text-passive-1">{t('mermaidFlowNoMatchingStyles')}</p>
           )}
         </div>

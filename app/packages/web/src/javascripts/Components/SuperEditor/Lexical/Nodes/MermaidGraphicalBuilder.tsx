@@ -2,6 +2,7 @@ import * as React from 'react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import { createSearchNormalizer } from '@/Utils/normalizeSearchText'
 import { detectMermaidDiagramType, sanitizeNodeId } from './MermaidGraphBuilder'
 import MermaidFlowBuilderGroups from './MermaidFlowBuilderGroups'
 import MermaidFlowBuilderClasses from './MermaidFlowBuilderClasses'
@@ -145,7 +146,6 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
   const { inspection, editing, error, edit } = useMermaidFlowBuilder(code, onCodeChange)
   const [query, setQuery] = useState('')
   const [replacementSource, setReplacementSource] = useState<string>()
-  const search = query.trim().toLowerCase()
 
   if (!inspection) {
     return (
@@ -198,10 +198,13 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
   const { nodes, edges, groups, classes } = reading
   const endpoints = [...new Set([...nodes.map(({ id }) => id), ...groups.map(({ id }) => id)])]
   const groupByNode = new Map(groups.flatMap(({ id, nodes: members }) => members.map((node) => [node, id] as const)))
-  const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(search)
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const normalize = createSearchNormalizer(locale)
+  const search = normalize(query.trim())
+  const matches = (...values: string[]) => normalize(values.join(' ')).includes(search)
   const fieldInItem = (item: string, field: string) => t('mermaidFlowFieldInItem', { item, field })
   const actionOnItem = (item: string, action: string) => t('mermaidFlowActionOnItem', { item, action })
-  const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage)
+  const numberFormat = new Intl.NumberFormat(locale)
 
   return (
     <div
@@ -243,11 +246,11 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
         reading={reading}
         document={document}
         disabled={editing}
-        query={search}
+        query={query}
         edit={(operation) => void edit(operation)}
       />
 
-      <MermaidFlowBuilderClasses classes={classes} disabled={editing} query={search} edit={edit} />
+      <MermaidFlowBuilderClasses classes={classes} disabled={editing} query={query} edit={edit} />
 
       <section className="mb-3">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
@@ -360,7 +363,6 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                       className={iconButton}
                       aria-label={actionOnItem(name, t('mermaidFlowDuplicateNode'))}
                       title={t('mermaidFlowDuplicateNode')}
-                      data-localize-tooltip=""
                       onClick={() => void edit(duplicateMermaidFlowNode(node.id))}
                     >
                       <Icon type="copy" size="small" />
@@ -370,7 +372,6 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                       className={iconButton}
                       aria-label={actionOnItem(name, t('mermaidFlowRemoveNode'))}
                       title={t('mermaidFlowRemoveNode')}
-                      data-localize-tooltip=""
                       onClick={() => void edit(deleteMermaidFlowNode(node.id))}
                     >
                       <Icon type="close" size="small" />
@@ -510,7 +511,6 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     className={iconButton}
                     aria-label={actionOnItem(name, t('mermaidFlowReverseLink'))}
                     title={t('mermaidFlowReverseLink')}
-                    data-localize-tooltip=""
                     onClick={() => void edit(retargetMermaidFlowLink(index, { from: edge.end, to: edge.start }))}
                   >
                     ⇄
@@ -520,7 +520,6 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     className={iconButton}
                     aria-label={actionOnItem(name, t('mermaidFlowDuplicateLink'))}
                     title={t('mermaidFlowDuplicateLink')}
-                    data-localize-tooltip=""
                     disabled={!look}
                     onClick={() =>
                       void edit(addMermaidFlowLink(edge.start, edge.end, { label, look: look ?? undefined }))
@@ -533,7 +532,6 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     className={iconButton}
                     aria-label={actionOnItem(name, t('mermaidFlowRemoveLink'))}
                     title={t('mermaidFlowRemoveLink')}
-                    data-localize-tooltip=""
                     onClick={() => void edit(removeMermaidFlowLink(index))}
                   >
                     <Icon type="close" size="small" />
