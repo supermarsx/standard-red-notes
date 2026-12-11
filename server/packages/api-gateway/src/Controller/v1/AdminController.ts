@@ -56,6 +56,7 @@ import { IpAccessListStore, IpAclList } from '../IpAccessList'
 import { RateLimitMetricsStore } from '../RateLimitMetrics'
 import { WorkflowsService } from '../../Service/Workflows/WorkflowsService'
 import { EmailProvider } from '../../Service/ReminderDelivery/Providers/EmailProvider'
+import { isTestEmailLocale } from '../../Service/EmailDelivery/TestEmailCopy'
 import { RedisTokenUsageStore } from '../../Service/Assistant/RedisTokenUsageStore'
 import {
   AdminEmailDeliveryService,
@@ -1811,7 +1812,7 @@ export class AdminController extends BaseHttpController {
 
       return
     }
-    const body = request.body as { recipient?: unknown; relayId?: unknown } | undefined
+    const body = request.body as { recipient?: unknown; relayId?: unknown; locale?: unknown } | undefined
     const recipient = validateEmailRecipient(body?.recipient)
     if (!recipient) {
       response.status(400).json({ error: { message: 'A valid test recipient email address is required.' } })
@@ -1824,6 +1825,12 @@ export class AdminController extends BaseHttpController {
 
       return
     }
+    const locale = body?.locale
+    if (locale !== undefined && !isTestEmailLocale(locale)) {
+      response.status(400).json({ error: { message: 'Test email locale must be a supported language.' } })
+
+      return
+    }
 
     const adminUuid = ((response.locals as { user?: { uuid?: string } }).user ?? {}).uuid ?? null
     if (this.adminEmailDeliveryService) {
@@ -1831,6 +1838,7 @@ export class AdminController extends BaseHttpController {
         const result = await this.adminEmailDeliveryService.testDelivery({
           recipient,
           ...(typeof relayId === 'string' ? { relayId } : {}),
+          ...(locale === undefined ? {} : { locale }),
         })
         this.logger?.info('admin email-delivery test completed', {
           audit: 'admin.email-delivery.test',
@@ -1885,7 +1893,7 @@ export class AdminController extends BaseHttpController {
     let outcome = 'failed'
     try {
       const provider = new EmailProvider(() => this.serverSettingsResolver!.resolveEmailDeliveryConfig())
-      const result = await provider.sendTest(recipient)
+      const result = await provider.sendTest(recipient, locale)
       outcome = result.ok ? 'accepted' : result.notConfigured ? 'not-configured' : 'failed'
       this.logger?.info('admin email-delivery test completed', {
         audit: 'admin.email-delivery.test',

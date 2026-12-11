@@ -82,6 +82,8 @@ export default {
   adminSignupOn: 'Ativado: {{setting}}.',
   adminSignupOff: 'Desativado: {{setting}}.',
   adminSignupInviteCreateFailed: 'Não foi possível criar a ligação de convite.',
+  adminSignupInviteDomainInvalid: 'Introduza um domínio de e-mail válido ou deixe o campo em branco.',
+  adminSignupInviteRoleInvalid: 'Escolha uma função atribuível que não conceda acesso de administrador.',
   adminSignupInviteCreated: 'Ligação de convite criada. Copie já o URL. Só é apresentado uma vez.',
   adminSignupInviteCopied: 'URL do convite copiado.',
   adminSignupInviteCopyFailed: 'Não foi possível copiar. Selecione o URL e copie-o manualmente.',

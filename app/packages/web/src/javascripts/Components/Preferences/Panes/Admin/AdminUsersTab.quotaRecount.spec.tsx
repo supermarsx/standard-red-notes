@@ -475,7 +475,13 @@ describe('AdminUsersTab — after "Recalculate storage quota"', () => {
     await requestRecount()
     await wait(WINDOW_MS)
 
-    expect(toastMessages()).toEqual(['No user with that uuid.'])
+    expect(toastMessages()).toEqual(['The user account could not be found.'])
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(toastMessages()).toEqual(['Não foi possível encontrar a conta do utilizador.'])
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
     expect(recountStatus()).toBeNull()
     expect(usageReadsFor(application, TARGET_UUID)).toBe(reads)
   })

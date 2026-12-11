@@ -59,6 +59,8 @@ export default {
   adminGroupNoMembers: 'Ainda não há membros.',
   adminGroupMemberUuid: 'UUID do utilizador a adicionar',
   adminGroupRoleSaveError: 'Não foi possível atualizar as permissões da função.',
+  adminGroupRoleUnknownPermissions:
+    'Algumas permissões selecionadas não constam do catálogo do servidor. Recarregue a página e tente novamente.',
   adminGroupRoleSaved: 'Permissões de {{role}} atualizadas.',
   adminGroupResolveError: 'Não foi possível calcular as permissões.',
   adminGroupEffectiveError: 'Não foi possível carregar as permissões efetivas.',

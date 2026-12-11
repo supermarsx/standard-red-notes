@@ -1,9 +1,20 @@
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { emptyAdminUsersFilterState } from './adminHelpers'
-import { describeAdminUsersActiveFilters as describeFilters } from './adminUsersUi'
+import { adminUserActionFailureKey, describeAdminUsersActiveFilters as describeFilters } from './adminUsersUi'
 
 const i18n = initializeI18n()
 beforeAll(() => changeLanguage('en-US'))
+
+it.each([
+  ['Admin role required.', 'adminUserActionRequiresAdmin'],
+  ['Cannot suspend the last remaining administrator.', 'adminUserActionLastAdmin'],
+  ['You cannot delete your own account from the admin panel.', 'adminUserActionOwnAccount'],
+  ['Confirmation email does not match.', 'adminUserActionEmailMismatch'],
+  ["No user with email 'former@example.com'.", 'adminUserActionAccountMissing'],
+  ['Unexpected upstream response', undefined],
+])('maps the account action response %s to its translation key', (message, key) => {
+  expect(adminUserActionFailureKey(message)).toBe(key)
+})
 
 const describeAdminUsersActiveFilters = (filters: Parameters<typeof describeFilters>[0], language = 'en-US') =>
   describeFilters(filters, i18n.getFixedT(language, 'settings'), language)

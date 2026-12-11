@@ -252,7 +252,10 @@ it('preserves selected rows while localizing bulk confirmation and a partial fai
       total: 102,
     },
   })
-  application.legacyApi.adminSetUserBanStatus.mockResolvedValueOnce({ data: {} }).mockResolvedValueOnce({ error: true })
+  application.legacyApi.adminSetUserBanStatus.mockResolvedValueOnce({ data: {} }).mockResolvedValueOnce({
+    error: true,
+    data: { error: { message: "No user with uuid 'second'." } },
+  })
   await renderTab(application, false)
   await act(async () =>
     container.querySelector<HTMLInputElement>('[aria-label="Select all users on this page"]')?.click(),
@@ -290,12 +293,13 @@ it('preserves selected rows while localizing bulk confirmation and a partial fai
       type: ToastType.Error,
       message: 'Bloquear utilizadores selecionados — concluídas: 1, com falha: 1.',
     })
-    expect(container.textContent).toContain('second@example.com — O pedido falhou.')
+    expect(container.textContent).toContain('second@example.com — Não foi possível encontrar a conta do utilizador.')
     await act(() => changeLanguage('en-US'))
     expect(toastStore.get().at(-1)).toMatchObject({
       id: outcome?.id,
       message: 'Ban selected users — completed: 1, failed: 1.',
     })
+    expect(container.textContent).toContain('second@example.com — The user account could not be found.')
     expect(application.legacyApi.adminSetUserBanStatus).toHaveBeenCalledTimes(2)
   } finally {
     await act(() => changeLanguage('en-US'))

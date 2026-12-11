@@ -16,6 +16,7 @@ import {
   safeConstant,
   safeCount,
   safeDuration,
+  diagnosticDurationMessage,
   safeEnum,
   safeNotAvailableHere,
   safePercentBucket,
@@ -1293,7 +1294,9 @@ function buildDatabaseBlock(
       ...absentOr(authDb, authDb === true ? 'healthy' : 'broken'),
     }),
     diagnosticRow({
-      ...rowCopy('adminDiagBackendAuthReadinessLabel', 'adminDiagBackendAuthReadinessNote'),
+      ...rowCopy('adminDiagBackendAuthReadinessLabel', 'adminDiagBackendAuthReadinessNote', {
+        value: diagnosticDurationMessage(seconds(authProbeMs)),
+      }),
       value: safeDuration(seconds(authProbeMs)),
       ...absentOr(authProbeMs, 'informational'),
     }),
@@ -1462,12 +1465,16 @@ function buildDatabaseBlock(
             }),
       }),
       diagnosticRow({
-        ...rowCopy('adminDiagBackendReadRoundTripLabel', 'adminDiagBackendReadRoundTripNote'),
+        ...rowCopy('adminDiagBackendReadRoundTripLabel', 'adminDiagBackendReadRoundTripNote', {
+          value: diagnosticDurationMessage(seconds(readMs)),
+        }),
         value: safeDuration(seconds(readMs)),
         ...absentOr(readMs, 'informational'),
       }),
       diagnosticRow({
-        ...rowCopy('adminDiagBackendWriteRoundTripLabel', 'adminDiagBackendWriteRoundTripNote'),
+        ...rowCopy('adminDiagBackendWriteRoundTripLabel', 'adminDiagBackendWriteRoundTripNote', {
+          value: diagnosticDurationMessage(seconds(writeMs)),
+        }),
         value: safeDuration(seconds(writeMs)),
         ...absentOr(writeMs, 'informational'),
       }),
@@ -2055,6 +2062,7 @@ function buildCommunicationBlock(
   }
 
   const slowest = slowestProbe(services)
+  const durationCopy = diagnosticDurationMessage(slowest.seconds)
   const nearDeadline = slowest.fractionOfDeadline !== undefined && slowest.fractionOfDeadline >= 0.75
 
   rows.push(
@@ -2066,7 +2074,7 @@ function buildCommunicationBlock(
           ? {}
           : {
               valueParts: [
-                safeDuration(slowest.seconds),
+                durationCopy ?? safeDuration(slowest.seconds),
                 safePercentBucket(slowest.fractionOfDeadline),
                 { key: 'adminDiagBackendValueOfDeadline' },
               ],

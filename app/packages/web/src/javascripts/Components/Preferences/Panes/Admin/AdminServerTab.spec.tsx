@@ -460,6 +460,24 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
       expect(application.legacyApi.adminRestartContainer).toHaveBeenCalledTimes(1)
       expect(application.legacyApi.adminRestartContainer).toHaveBeenCalledWith('db')
       expect(application.legacyApi.adminListServices).toHaveBeenCalledTimes(1)
+
+      application.legacyApi.adminRestartContainer.mockResolvedValueOnce({
+        status: 503,
+        error: true,
+        data: { error: { message: 'Container control is not enabled on this server.' } },
+      })
+      await act(() => buttonWithExactText('Restart')!.click())
+      await act(async () => activeConfirmation().approve.click())
+      const notice = toastStore.get().at(-1)
+      expect(notice?.message).toContain('Container restart is unavailable.')
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(toastStore.get().at(-1)).toMatchObject({
+        id: notice?.id,
+        message:
+          'Não é possível reiniciar o contentor. Verifique se o perfil ops está em execução e se o docker-socket-proxy está acessível.',
+      })
+      expect(application.legacyApi.adminRestartContainer).toHaveBeenCalledTimes(2)
     } finally {
       await act(() => changeLanguage('en-US'))
     }
@@ -666,6 +684,37 @@ describe('AdminServerTab — invite-URL signup control sections mount (vanish gu
 })
 
 describe('AdminServerTab — invite links create/list/revoke round-trip legacyApi', () => {
+  it('updates server-side invite validation when changing languages and keeps the entered domain', async () => {
+    const application = makeApplication()
+    application.legacyApi.adminCreateInviteLink.mockResolvedValueOnce({
+      status: 400,
+      error: true,
+      data: { error: { message: "Invalid allowed domain 'bad@domain'." } },
+    })
+    await renderTab(application)
+    await clickSubtab('Registration & signups')
+    const domain = container.querySelector<HTMLInputElement>('input[placeholder="example.com"]')!
+    await setInputValue(domain, 'bad@domain')
+    await clickButtonExact('Create invite link')
+    const notice = toastStore.get().at(-1)
+    expect(notice?.message).toBe('Enter a valid email domain, or leave the domain blank.')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(toastStore.get().at(-1)).toMatchObject({
+        id: notice?.id,
+        message: 'Introduza um domínio de e-mail válido ou deixe o campo em branco.',
+      })
+      expect(domain.value).toBe('bad@domain')
+      expect(application.legacyApi.adminCreateInviteLink).toHaveBeenCalledTimes(1)
+      expect(application.legacyApi.adminCreateInviteLink).toHaveBeenCalledWith(
+        expect.objectContaining({ allowedDomain: 'bad@domain' }),
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('creates an invite link and shows the one-time URL', async () => {
     const application = makeApplication()
     await renderTab(application)

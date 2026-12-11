@@ -26,7 +26,12 @@ import {
   formatAdminUserSubscription,
   formatBytes,
 } from './adminHelpers'
-import { BAN_LABEL_KEYS, describeAdminUsersActiveFilters, SUBSCRIPTION_LABEL_KEYS } from './adminUsersUi'
+import {
+  adminUserActionFailureKey,
+  BAN_LABEL_KEYS,
+  describeAdminUsersActiveFilters,
+  SUBSCRIPTION_LABEL_KEYS,
+} from './adminUsersUi'
 import { canonicalRoleLabel } from './adminRolesUi'
 import {
   type AdminUsageText,
@@ -1121,8 +1126,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
   const throwIfError = (response: HttpResponse): void => {
     if (isErrorResponse(response)) {
-      const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-      throw new Error(message ?? '')
+      throw new Error(response.data?.error?.message ?? '')
     }
   }
 
@@ -1513,9 +1517,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         { banType: banTypeInput, bannedUntil: bannedUntilIso },
       )
       if (isErrorResponse(response)) {
-        const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
         addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: message ?? notificationText('adminUserRestrictionBanError'),
+          message: notificationText(
+            adminUserActionFailureKey(response.data?.error?.message) ?? 'adminUserRestrictionBanError',
+          ),
         }))
         return
       }
@@ -1609,9 +1614,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         suspendReasonInput.trim() === '' ? null : suspendReasonInput.trim(),
       )
       if (isErrorResponse(response)) {
-        const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
         addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: message ?? notificationText('adminUserRestrictionSuspendError'),
+          message: notificationText(
+            adminUserActionFailureKey(response.data?.error?.message) ?? 'adminUserRestrictionSuspendError',
+          ),
         }))
         return
       }
@@ -1652,9 +1658,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     try {
       const response = await application.legacyApi.adminSetUserSuspension(user.uuid, false)
       if (isErrorResponse(response)) {
-        const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
         addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: message ?? notificationText('adminUserRestrictionUnsuspendError'),
+          message: notificationText(
+            adminUserActionFailureKey(response.data?.error?.message) ?? 'adminUserRestrictionUnsuspendError',
+          ),
         }))
         return
       }
@@ -1697,9 +1704,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     try {
       const response = await application.legacyApi.adminDeleteUser(user.uuid, deleteEmailInput.trim())
       if (isErrorResponse(response)) {
-        const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
         addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: message ?? notificationText('adminUserAccessDeleteError'),
+          message: notificationText(
+            adminUserActionFailureKey(response.data?.error?.message) ?? 'adminUserAccessDeleteError',
+          ),
         }))
         return
       }
@@ -1745,9 +1753,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     try {
       const response = await application.legacyApi.adminSetUserAdminRole(user.uuid, granting)
       if (isErrorResponse(response)) {
-        const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
         addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: message ?? notificationText('adminUserAccessRoleError'),
+          message: notificationText(
+            adminUserActionFailureKey(response.data?.error?.message) ?? 'adminUserAccessRoleError',
+          ),
         }))
         return
       }
@@ -1865,9 +1874,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const panelAtRequest = flagsLoadGeneration.current
       const response = await application.legacyApi.adminFixUserQuota(user.uuid)
       if (isErrorResponse(response)) {
-        const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
         addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: message ?? notificationText('adminUserUsageQuotaFailed'),
+          message: notificationText(
+            adminUserActionFailureKey(response.data?.error?.message) ?? 'adminUserUsageQuotaFailed',
+          ),
         }))
         return
       }
@@ -2184,7 +2194,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                     <li key={failure.uuid}>
                       {emailForUuid(failure.uuid)}
                       {' — '}
-                      {failure.error || t('adminUserBulkRequestFailed')}
+                      {t(adminUserActionFailureKey(failure.error) ?? 'adminUserBulkRequestFailed')}
                     </li>
                   ))}
                 </ul>

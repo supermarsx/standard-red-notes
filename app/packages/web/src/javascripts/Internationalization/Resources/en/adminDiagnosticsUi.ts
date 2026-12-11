@@ -1743,6 +1743,8 @@ const adminDiagnosticsUi = {
   adminDiagValueEnabled: 'enabled',
   adminDiagValueDisabled: 'disabled',
   adminDiagValueQualified: '{{status}} ({{reason}})',
+  adminDiagValuePercentRange: '{{min}}-{{max}}%',
+  adminDiagValuePercentAbove: 'over {{max}}%',
   adminDiagReasonSocketUp: 'the socket is up',
   adminDiagReasonNothingWithheld: 'nothing is withheld',
   adminDiagReasonSocketInOtherTab: 'another tab holds the socket lane',

@@ -5,6 +5,7 @@
  */
 
 import type { TFunction } from 'i18next'
+import type adminUserAccess from '@/Internationalization/Resources/en/adminUserAccess'
 import type { AdminUsersFilterState } from './adminHelpers'
 import { canonicalRoleLabel } from './adminRolesUi'
 
@@ -25,6 +26,31 @@ export const BAN_LABEL_KEYS = {
   yes: 'adminUserFilterBannedOnly',
   no: 'adminUserFilterNotBanned',
 } as const
+
+const adminActionFailureKeys = new Map<string, keyof typeof adminUserAccess>([
+  ['No user with that uuid.', 'adminUserActionAccountMissing'],
+  ['Admin role required.', 'adminUserActionRequiresAdmin'],
+  ['You cannot suspend your own account from the admin panel.', 'adminUserActionOwnAccount'],
+  ['You cannot delete your own account from the admin panel.', 'adminUserActionOwnAccount'],
+  [
+    'You cannot revoke your own admin role from the panel. Ask another admin, or use the srn-admin CLI.',
+    'adminUserActionOwnAccount',
+  ],
+  ['Cannot suspend the last remaining administrator.', 'adminUserActionLastAdmin'],
+  ['Cannot delete the last remaining administrator.', 'adminUserActionLastAdmin'],
+  ['Confirmation email does not match.', 'adminUserActionEmailMismatch'],
+])
+
+/** Match legacy server reasons without passing response text through to the UI. */
+export function adminUserActionFailureKey(message?: string) {
+  if (!message) {
+    return undefined
+  }
+  if (/^No user with (?:uuid|email) '[^\r\n]+?'\.$/.test(message)) {
+    return 'adminUserActionAccountMissing'
+  }
+  return adminActionFailureKeys.get(message)
+}
 
 const formatDate = (date: string, language?: string): string => {
   const parsed = new Date(date)

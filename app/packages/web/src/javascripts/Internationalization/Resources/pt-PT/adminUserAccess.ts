@@ -33,4 +33,9 @@ export default {
   adminUserAccessDeleteSuccess:
     'Eliminação da conta solicitada. A operação será concluída em breve em todos os serviços.',
   adminUserAccessDeleteError: 'Não foi possível eliminar o utilizador.',
+  adminUserActionAccountMissing: 'Não foi possível encontrar a conta do utilizador.',
+  adminUserActionRequiresAdmin: 'Esta ação requer acesso de administrador.',
+  adminUserActionOwnAccount: 'Não pode realizar esta ação na sua própria conta.',
+  adminUserActionLastAdmin: 'Esta ação está bloqueada para o último administrador.',
+  adminUserActionEmailMismatch: 'O endereço de e-mail de confirmação não corresponde ao da conta.',
 }

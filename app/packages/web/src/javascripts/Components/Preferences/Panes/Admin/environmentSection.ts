@@ -30,6 +30,7 @@ import {
   safeConstant,
   safeCount,
   safeDuration,
+  diagnosticDurationMessage,
   safeEnum,
   safeEnvName,
   safeNothingToReport,
@@ -1014,13 +1015,17 @@ function buildShapeBlock(topology: DeploymentTopology | undefined, runtime: Envi
       label: safeConstant(englishDiagnosticsUi.adminDiagEnvUptimeLabel),
       value: safeDuration(runtime.processUptimeSeconds),
       ...absentOr(runtime.processUptimeSeconds, 'informational'),
-      ...rowCopy('adminDiagEnvUptimeLabel', 'adminDiagEnvUptimeNote'),
+      ...rowCopy('adminDiagEnvUptimeLabel', 'adminDiagEnvUptimeNote', {
+        value: diagnosticDurationMessage(runtime.processUptimeSeconds),
+      }),
     }),
     diagnosticRow({
       label: safeConstant(englishDiagnosticsUi.adminDiagEnvAuthUptimeLabel),
       value: safeDuration(runtime.authProcessUptimeSeconds),
       ...absentOr(runtime.authProcessUptimeSeconds, 'informational'),
-      ...rowCopy('adminDiagEnvAuthUptimeLabel', 'adminDiagEnvAuthUptimeNote'),
+      ...rowCopy('adminDiagEnvAuthUptimeLabel', 'adminDiagEnvAuthUptimeNote', {
+        value: diagnosticDurationMessage(runtime.authProcessUptimeSeconds),
+      }),
     }),
     observedRow({
       label: safeConstant(englishDiagnosticsUi.adminDiagEnvAuthProbeLabel),
@@ -1566,7 +1571,9 @@ function buildTransportBlock(
       ...(noFailureRecorded
         ? noFailure
         : { value: safeDuration(totals.lastAgeSeconds), ...absentOr(totals.lastAgeSeconds, 'informational') }),
-      ...rowCopy('adminDiagEnvLastAgeLabel', 'adminDiagEnvLastAgeNote'),
+      ...rowCopy('adminDiagEnvLastAgeLabel', 'adminDiagEnvLastAgeNote', {
+        value: noFailureRecorded ? undefined : diagnosticDurationMessage(totals.lastAgeSeconds),
+      }),
     }),
   ]
 

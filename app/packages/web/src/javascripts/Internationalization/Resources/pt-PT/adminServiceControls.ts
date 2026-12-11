@@ -47,4 +47,6 @@ export default {
   adminServiceStartFailed: 'Não foi possível iniciar {{name}}.',
   adminServiceStopFailed: 'Não foi possível parar {{name}}.',
   adminServiceRestartFailed: 'Não foi possível reiniciar {{name}}.',
+  adminServiceDockerRestartUnavailable:
+    'Não é possível reiniciar o contentor. Verifique se o perfil ops está em execução e se o docker-socket-proxy está acessível.',
 }

@@ -57,6 +57,8 @@ const adminGroupDetails = {
   adminGroupNoMembers: 'No members yet.',
   adminGroupMemberUuid: 'User UUID to add',
   adminGroupRoleSaveError: 'Could not update role permissions.',
+  adminGroupRoleUnknownPermissions:
+    'Some selected permissions are missing from the server catalog. Reload the page and try again.',
   adminGroupRoleSaved: 'Updated permissions for {{role}}.',
   adminGroupResolveError: 'Could not resolve permissions.',
   adminGroupEffectiveError: 'Could not load effective permissions.',

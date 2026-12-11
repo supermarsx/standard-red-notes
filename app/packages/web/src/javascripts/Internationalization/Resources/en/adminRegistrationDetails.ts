@@ -85,6 +85,8 @@ export default {
   adminSignupOn: 'Enabled: {{setting}}.',
   adminSignupOff: 'Disabled: {{setting}}.',
   adminSignupInviteCreateFailed: 'Failed to create the invite link.',
+  adminSignupInviteDomainInvalid: 'Enter a valid email domain, or leave the domain blank.',
+  adminSignupInviteRoleInvalid: 'Choose an assignable role that does not grant administrator access.',
   adminSignupInviteCreated: 'Invite link created. Copy the URL now — it is shown only once.',
   adminSignupInviteCopied: 'Invite URL copied.',
   adminSignupInviteCopyFailed: 'Could not copy — select the URL and copy it manually.',

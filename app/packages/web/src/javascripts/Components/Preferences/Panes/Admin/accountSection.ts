@@ -15,6 +15,7 @@ import {
   safeConstant,
   safeCount,
   safeDuration,
+  diagnosticDurationMessage,
   safeEnum,
   safeNotAvailableHere,
   safeNothingToReport,
@@ -1622,7 +1623,7 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
               'SubscriptionEnds',
               typeof endsIn === 'number' && Number.isFinite(endsIn) && endsIn <= 0
                 ? worded('adminDiagAccountValueAlreadyEnded')
-                : plain(safeDuration(endsIn)),
+                : { value: safeDuration(endsIn), ui: diagnosticDurationMessage(endsIn) },
             ),
             ...absentOr(endsIn, 'informational'),
           }),

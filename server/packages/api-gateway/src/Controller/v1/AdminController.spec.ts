@@ -1124,11 +1124,11 @@ describe('AdminController server-status', () => {
       expect(sendTest).not.toHaveBeenCalled()
 
       await settingsController().testEmailDelivery(
-        { body: { recipient } } as unknown as Request,
+        { body: { recipient, locale: 'pt-PT' } } as unknown as Request,
         responseWith([{ name: RoleName.NAMES.AdminUser }]),
       )
       expect(statusMock).toHaveBeenCalledWith(502)
-      expect(sendTest).toHaveBeenCalledWith(recipient)
+      expect(sendTest).toHaveBeenCalledWith(recipient, 'pt-PT')
       expect(JSON.stringify(jsonMock.mock.calls)).not.toContain(recipient)
       expect(JSON.stringify(jsonMock.mock.calls)).not.toContain('raw-provider-detail')
       expect(JSON.stringify(logger.info.mock.calls)).not.toContain(recipient)
@@ -1137,6 +1137,16 @@ describe('AdminController server-status', () => {
         'admin email-delivery test completed',
         expect.objectContaining({ audit: 'admin.email-delivery.test', outcome: 'failed' }),
       )
+    })
+
+    it('rejects unsupported test email locales before attempting delivery', async () => {
+      const sendTest = jest.spyOn(EmailProvider.prototype, 'sendTest')
+      await settingsController().testEmailDelivery(
+        { body: { recipient: 'operator@example.com', locale: 'unsupported' } } as unknown as Request,
+        responseWith([{ name: RoleName.NAMES.AdminUser }]),
+      )
+      expect(statusMock).toHaveBeenCalledWith(400)
+      expect(sendTest).not.toHaveBeenCalled()
     })
 
     it('dispatches the stable test route through the selected advanced relay without leaking the recipient', async () => {
@@ -1151,11 +1161,11 @@ describe('AdminController server-status', () => {
       const recipient = 'operator-secret@example.com'
 
       await settingsController(advanced).testEmailDelivery(
-        { body: { recipient, relayId: 'ses-primary' } } as unknown as Request,
+        { body: { recipient, relayId: 'ses-primary', locale: 'ja' } } as unknown as Request,
         responseWith([{ name: RoleName.NAMES.AdminUser }]),
       )
 
-      expect(advanced.testDelivery).toHaveBeenCalledWith({ recipient, relayId: 'ses-primary' })
+      expect(advanced.testDelivery).toHaveBeenCalledWith({ recipient, relayId: 'ses-primary', locale: 'ja' })
       expect(jsonMock).toHaveBeenCalledWith({
         accepted: true,
         relayId: 'ses-primary',

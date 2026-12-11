@@ -55,6 +55,7 @@ const makeApplication = () => ({
     adminCreateGroup: jest.fn().mockResolvedValue({ data: { group: { uuid: 'readers' } } }),
     adminDeleteGroup: jest.fn().mockResolvedValue({ data: {} }),
     adminGetRoleHolders: jest.fn().mockResolvedValue({ data: { directUserCount: 0, groups: [] } }),
+    adminSetRolePermissions: jest.fn(),
     // Logs container
     adminGetLogs: jest.fn().mockResolvedValue({ data: { logs: [] } }),
     adminGetAuditLog: jest.fn().mockResolvedValue({ data: { events: [], total: 0 } }),
@@ -158,6 +159,47 @@ const clickTab = async (label: string) => {
 const asApp = (application: ReturnType<typeof makeApplication>) => application as any
 
 describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
+  it('relabels a role permission rejection while keeping the permission editor open', async () => {
+    const application = makeApplication()
+    const permission = 'server:content-limit'
+    application.legacyApi.adminListRolesWithPermissions.mockResolvedValue({
+      data: { roles: [{ uuid: 'readers', name: 'READERS', permissionNames: [] }], permissions: [permission] },
+    })
+    application.legacyApi.adminSetRolePermissions.mockResolvedValue({
+      status: 400,
+      error: true,
+      data: {
+        error: {
+          message: `Could not set role permissions: unknown permission(s): ${permission}. Only permissions from the existing catalog can be assigned.`,
+        },
+      },
+    })
+    await render(createElement(AdminGroupsTab, { application: asApp(application), noteIfForbidden: jest.fn() }))
+    const button = (label: string) =>
+      [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)!
+    await act(async () => button('Edit permissions').click())
+    await act(async () => button(permission).click())
+    await act(async () => button('Save').click())
+    const notice = toastStore.get().at(-1)
+    expect(notice?.message).toBe(
+      'Some selected permissions are missing from the server catalog. Reload the page and try again.',
+    )
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(toastStore.get().at(-1)).toMatchObject({
+        id: notice?.id,
+        message:
+          'Algumas permissões selecionadas não constam do catálogo do servidor. Recarregue a página e tente novamente.',
+      })
+      expect(button(permission).getAttribute('aria-pressed')).toBe('true')
+      expect(application.legacyApi.adminSetRolePermissions).toHaveBeenCalledTimes(1)
+      expect(application.legacyApi.adminSetRolePermissions).toHaveBeenCalledWith('readers', [permission])
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('shows all four subtab labels and each panel renders its own content', async () => {
     const application = makeApplication()
     await render(createElement(AdminGroupsTab, { application: asApp(application), noteIfForbidden: jest.fn() }))

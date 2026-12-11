@@ -246,10 +246,24 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminSetRolePermissions(role.uuid, draftPermissions)
         if (isErrorResponse(response)) {
-          const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-          addLocalizedToast({ type: ToastType.Error }, () => ({
-            message: detail ?? notificationText('adminGroupRoleSaveError'),
-          }))
+          noteIfForbidden(response)
+          const reason = response.data?.error?.message
+          addLocalizedToast({ type: ToastType.Error }, () => {
+            if (response.status === 403) {
+              return { message: notificationText('adminUserActionRequiresAdmin') }
+            }
+            if (reason === 'Could not set role permissions: role not found.') {
+              return {
+                message: notificationText('adminGroupUnknownRoles', {
+                  roles: canonicalRoleLabel(role.name, notificationText, role.label || role.name),
+                }),
+              }
+            }
+            const key = reason?.startsWith('Could not set role permissions: unknown permission(s):')
+              ? 'adminGroupRoleUnknownPermissions'
+              : 'adminGroupRoleSaveError'
+            return { message: notificationText(key) }
+          })
           return
         }
         addLocalizedToast({ type: ToastType.Success }, () => ({
@@ -266,7 +280,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         setSavingRole(false)
       }
     },
-    [application, draftPermissions, loadRoles, loadCatalog],
+    [application, draftPermissions, loadRoles, loadCatalog, noteIfForbidden],
   )
 
   // Load holder counts for every role in parallel so the Roles table can show a

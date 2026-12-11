@@ -298,24 +298,39 @@ export function safeCount(value: number | undefined): SafeValue {
  * against other logs, and buys nothing.
  */
 export function safeDuration(seconds: number | undefined): SafeValue {
-  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) {
-    return mint(NOT_REPORTED)
-  }
+  const message = diagnosticDurationMessage(seconds)
+  return mint(message ? englishDiagnosticText(message.key, message.values) : NOT_REPORTED)
+}
 
+export function diagnosticDurationMessage(seconds: number | undefined, ago = false): DiagnosticRowMessage | undefined {
+  if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
+    return undefined
+  }
   const whole = Math.floor(seconds)
   if (whole < 1) {
-    return mint('under 1s')
+    return { key: ago ? 'adminDiagLedgerUnderSecondAgo' : 'adminDiagLedgerUnderSecond' }
   }
   if (whole < 60) {
-    return mint(`${whole}s`)
+    return { key: ago ? 'adminDiagLedgerSecondsAgo' : 'adminDiagLedgerSeconds', values: { seconds: whole } }
   }
-  if (whole < 3600) {
-    return mint(`${Math.floor(whole / 60)}m ${whole % 60}s`)
+  const minutes = Math.floor(whole / 60)
+  if (minutes < 60) {
+    return {
+      key: ago ? 'adminDiagLedgerMinutesAgo' : 'adminDiagLedgerMinutes',
+      values: { minutes, seconds: whole % 60 },
+    }
   }
-  if (whole < 86400) {
-    return mint(`${Math.floor(whole / 3600)}h ${Math.floor((whole % 3600) / 60)}m`)
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) {
+    return {
+      key: ago ? 'adminDiagLedgerHoursAgo' : 'adminDiagLedgerHours',
+      values: { hours, minutes: minutes % 60 },
+    }
   }
-  return mint(`${Math.floor(whole / 86400)}d ${Math.floor((whole % 86400) / 3600)}h`)
+  return {
+    key: ago ? 'adminDiagLedgerDaysAgo' : 'adminDiagLedgerDays',
+    values: { days: Math.floor(hours / 24), hours: hours % 24 },
+  }
 }
 
 /** The closed buckets a magnitude is reduced to before it may be reported. */
@@ -1026,6 +1041,9 @@ export function diagnosticEvidenceCaveat(
  */
 /** Row translations also appear in the public report. Admit text parameters before adding them. */
 export type DiagnosticRowMessage = DiagnosticUiMessage<SafeValue | number>
+type DiagnosticReadingMessage<Value extends string | number = string | number> = DiagnosticUiMessage<Value> & {
+  readonly duration?: DiagnosticRowMessage
+}
 
 export type DiagnosticRow = {
   readonly label: SafeValue
@@ -1043,7 +1061,7 @@ export type DiagnosticRow = {
   readonly ui?: {
     readonly label?: DiagnosticUiKey
     readonly labelValues?: DiagnosticRowMessage['values']
-    readonly value?: DiagnosticRowMessage
+    readonly value?: DiagnosticReadingMessage<SafeValue | number>
     readonly valueParts?: readonly (SafeValue | DiagnosticRowMessage)[]
     readonly note?: DiagnosticUiKey
     readonly noteSuffix?: DiagnosticUiKey
@@ -1054,7 +1072,7 @@ export type DiagnosticRow = {
     readonly detailUi?: readonly DiagnosticUiMessage[]
     /** Screen-only formatting for check results. The report uses the admitted row value. */
     readonly valueUi?: {
-      readonly value?: DiagnosticUiMessage
+      readonly value?: DiagnosticReadingMessage
       readonly valueParts?: readonly (SafeValue | DiagnosticUiMessage)[]
     }
   }

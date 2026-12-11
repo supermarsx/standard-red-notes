@@ -43,6 +43,7 @@ import {
   safeConstant,
   safeCount,
   safeDuration,
+  diagnosticDurationMessage,
   safeEnum,
   safeNotAvailableHere,
   safeNothingToReport,
@@ -2505,37 +2506,6 @@ function socketAfter(transition: {
 const SEPARATOR = safeConstant('·')
 const AGO = safeConstant('ago')
 
-function ledgerDuration(seconds: number | undefined, ago = false): DiagnosticRowMessage | undefined {
-  if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
-    return undefined
-  }
-  const whole = Math.floor(seconds)
-  if (whole < 1) {
-    return { key: ago ? 'adminDiagLedgerUnderSecondAgo' : 'adminDiagLedgerUnderSecond' }
-  }
-  if (whole < 60) {
-    return { key: ago ? 'adminDiagLedgerSecondsAgo' : 'adminDiagLedgerSeconds', values: { seconds: whole } }
-  }
-  const minutes = Math.floor(whole / 60)
-  if (minutes < 60) {
-    return {
-      key: ago ? 'adminDiagLedgerMinutesAgo' : 'adminDiagLedgerMinutes',
-      values: { minutes, seconds: whole % 60 },
-    }
-  }
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) {
-    return {
-      key: ago ? 'adminDiagLedgerHoursAgo' : 'adminDiagLedgerHours',
-      values: { hours, minutes: minutes % 60 },
-    }
-  }
-  return {
-    key: ago ? 'adminDiagLedgerDaysAgo' : 'adminDiagLedgerDays',
-    values: { days: Math.floor(hours / 24), hours: hours % 24 },
-  }
-}
-
 /** What can carry a sync round, as the transport's ledger names it. Closed. */
 const SYNC_ROUND_CARRIERS = ['socket', 'http', 'failed'] as const
 
@@ -2703,7 +2673,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
       ui: {
         label: 'adminDiagLedgerRecordingAge',
         note: 'adminDiagLedgerRecordingAgeNote',
-        value: ledgerDuration(recordingSeconds),
+        value: diagnosticDurationMessage(recordingSeconds),
       },
       value: safeDuration(recordingSeconds),
       ...absentOr(ledger.recordingForMs, 'informational'),
@@ -2890,7 +2860,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
   const rounds = ledger.syncRoundCounts
   const lastRound = ledger.lastSyncRound
   const lastRoundAgo = lastRound === undefined ? undefined : agoSeconds(lastRound)
-  const lastRoundTime = ledgerDuration(lastRoundAgo, true)
+  const lastRoundTime = diagnosticDurationMessage(lastRoundAgo, true)
 
   rows.push(
     diagnosticRow({
@@ -2967,7 +2937,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
       ui: {
         label: 'adminDiagLedgerUptime',
         note: 'adminDiagLedgerUptimeNote',
-        value: onSocketNow ? ledgerDuration(socketUpFor) : undefined,
+        value: onSocketNow ? diagnosticDurationMessage(socketUpFor) : undefined,
       },
       ...(latest !== undefined && !onSocketNow
         ? {
@@ -3018,7 +2988,11 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     }),
     diagnosticRow({
       label: safeConstant('Most recent transition, how long ago'),
-      ui: { label: 'adminDiagLedgerLatestAge', note: 'adminDiagLedgerLatestAgeNote', value: ledgerDuration(latestAgo) },
+      ui: {
+        label: 'adminDiagLedgerLatestAge',
+        note: 'adminDiagLedgerLatestAgeNote',
+        value: diagnosticDurationMessage(latestAgo),
+      },
       value: safeDuration(latestAgo),
       ...absentOr(latestAgo, 'informational'),
       note: 'How long ago, not when. It used to be printed as an offset from the start of this ledger, which on a page that connected at once and has been open for an hour read "1s" for every transition — true, and no use to anyone asking how recently the lane last moved. A duration, never a clock reading: an absolute instant would let a reader line this deployment up against other logs.',
@@ -3040,7 +3014,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     if (ago !== undefined) {
       parts.push(SEPARATOR, safeDuration(ago), AGO)
     }
-    const time = ledgerDuration(ago, true)
+    const time = diagnosticDurationMessage(ago, true)
     if (time) {
       valueParts.push(SEPARATOR, time)
     }

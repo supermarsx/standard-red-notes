@@ -83,6 +83,28 @@ const serviceActionFeedback = {
   restart: { failed: 'adminServiceRestartFailed', succeeded: 'adminServiceRestarted' },
 } as const
 
+function inviteCreationFailureKey(status: number, message?: string) {
+  if (status === 403) {
+    return 'adminUserActionRequiresAdmin'
+  }
+  if (message === 'Signup invite links are not available.') {
+    return 'adminSignupInviteUnavailable'
+  }
+  if (message?.startsWith('maxUses must be an integer between ')) {
+    return 'adminSignupMaxUsesInvalid'
+  }
+  if (message?.startsWith('expiresInHours must be a positive number')) {
+    return 'adminSignupExpiryInvalid'
+  }
+  if (message?.startsWith('Invalid allowed domain ')) {
+    return 'adminSignupInviteDomainInvalid'
+  }
+  if (message?.startsWith('Invalid default role ')) {
+    return 'adminSignupInviteRoleInvalid'
+  }
+  return 'adminSignupInviteCreateFailed'
+}
+
 // The snjs client's PUT param type for /v1/admin/server-settings.
 type AdminSetServerSettingsPartial = Parameters<WebApplication['legacyApi']['adminSetServerSettings']>[0]
 
@@ -503,9 +525,14 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             }))
             return
           }
-          const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
+          const failureKey =
+            response.status === 403
+              ? 'adminUserActionRequiresAdmin'
+              : response.status === 503
+                ? 'adminServiceUnavailable'
+                : feedback.failed
           addLocalizedToast({ type: ToastType.Error }, () => ({
-            message: detail ?? notificationText(feedback.failed, { name }),
+            message: notificationText(failureKey, { name }),
           }))
           return
         }
@@ -556,9 +583,14 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.adminRestartContainer(name)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
           addLocalizedToast({ type: ToastType.Error }, () => ({
-            message: detail ?? serviceNotificationText('adminServiceRestartFailed', { name: containerLabel() }),
+            message:
+              response.status === 403
+                ? notificationText('adminUserActionRequiresAdmin')
+                : serviceNotificationText(
+                    response.status === 503 ? 'adminServiceDockerRestartUnavailable' : 'adminServiceRestartFailed',
+                    { name: containerLabel() },
+                  ),
           }))
           // Re-sync capability so a now-unreachable proxy hides the controls.
           void loadControllableServices()
@@ -1015,9 +1047,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       const response = await application.legacyApi.adminCreateInviteLink(body.value)
       if (isErrorResponse(response)) {
         noteIfForbidden(response)
-        const detail = (response as { data?: { error?: { message?: string } } }).data?.error?.message
+        const key = inviteCreationFailureKey(response.status, response.data?.error?.message)
         addLocalizedToast({ type: ToastType.Error }, () => ({
-          message: detail ?? notificationText('adminSignupInviteCreateFailed'),
+          message: notificationText(key),
         }))
         return
       }

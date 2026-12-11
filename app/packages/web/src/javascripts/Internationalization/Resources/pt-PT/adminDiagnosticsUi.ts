@@ -1762,6 +1762,8 @@ const adminDiagnosticsUi = {
   adminDiagValueEnabled: 'ativado',
   adminDiagValueDisabled: 'desativado',
   adminDiagValueQualified: '{{status}} ({{reason}})',
+  adminDiagValuePercentRange: '{{min}}–{{max}}%',
+  adminDiagValuePercentAbove: 'mais de {{max}}%',
   adminDiagReasonSocketUp: 'o socket está ligado',
   adminDiagReasonNothingWithheld: 'nenhum dado foi ocultado',
   adminDiagReasonSocketInOtherTab: 'outro separador mantém a ligação por socket',

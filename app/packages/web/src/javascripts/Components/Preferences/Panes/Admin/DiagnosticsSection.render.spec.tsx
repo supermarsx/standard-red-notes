@@ -710,14 +710,21 @@ describe('DiagnosticsSection — the silences', () => {
       const clock = container.querySelector('[data-diagnostics-block="Clock"]')
 
       expect(policy?.textContent).toContain('Refusals under script-src')
+      expect(policy?.textContent).toContain('2s')
+      expect(clock?.textContent).toContain('1m 30s ahead of the server')
       await act(() => changeLanguage('pt-PT'))
       expect(policy?.textContent).toContain('Violações na diretiva script-src')
       expect(policy?.textContent).toContain('Violações numa diretiva não reconhecida')
       expect(policy?.textContent).toContain('outra versão')
-      expect(clock?.textContent).toContain('1m 30s adiantado em relação ao servidor')
+      expect(policy?.textContent).toContain('2 s')
+      expect(clock?.textContent).toContain('1 min 30 s adiantado em relação ao servidor')
       expect(container.querySelector('[data-diagnostics-block="Browser identity"]')?.textContent).toContain(
         'Motor do navegador',
       )
+      await act(() => changeLanguage('ar'))
+      const { format } = new Intl.NumberFormat('ar')
+      expect(policy?.textContent).toContain(`${format(2)} ث`)
+      expect(clock?.textContent).toContain(`متقدّم على الخادم بمقدار ${format(1)} د ${format(30)} ث`)
       expect(section.reportLines.join('\n')).toContain('Offset from the server clock: 1m 30s ahead of the server')
     } finally {
       await act(() => changeLanguage('en-US'))
@@ -781,9 +788,11 @@ describe('DiagnosticsSection — the silences', () => {
       const insecure = container.querySelector('[data-diagnostics-finding="INSECURE_CONTEXT"]')
       const quota = container.querySelector('[data-diagnostics-finding="ORIGIN_STORAGE_NEARLY_FULL"]')
       expect(insecure?.textContent).toContain('This page is not a secure context')
+      expect(container.textContent).toContain('90-100%')
 
       await act(() => changeLanguage('pt-PT'))
       expect(insecure?.textContent).toContain('Esta página não é um contexto seguro')
+      expect(container.textContent).toContain('90–100%')
       expect(quota?.textContent).toContain('O armazenamento persistente protege a base de dados local')
       expect(quota?.querySelector('ol')?.textContent).toContain('A base de dados local fica protegida da remoção')
 
@@ -795,6 +804,13 @@ describe('DiagnosticsSection — the silences', () => {
       expect(quota?.textContent).not.toContain('O armazenamento persistente protege')
       expect(quota?.querySelector('ol')?.textContent).toContain('o navegador pode eliminar a base de dados local')
       expect(section.reportLines.join('\n')).toContain('INSECURE_CONTEXT')
+
+      await act(() => changeLanguage('tr'))
+      expect(container.textContent).toContain('%90–%100')
+      const overQuota = buildBrowserSection({ observations: { storageUsedFraction: 1.24 } })
+      await render(overQuota)
+      expect(container.textContent).toContain('%100’ün üzerinde')
+      expect(overQuota.reportLines.join('\n')).toContain('Origin storage used: over 100%')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

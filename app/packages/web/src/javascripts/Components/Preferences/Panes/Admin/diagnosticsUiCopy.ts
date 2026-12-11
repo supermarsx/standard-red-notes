@@ -6,6 +6,7 @@ import {
   NOT_AVAILABLE_HERE,
   NOT_PUBLISHED,
   NOT_TESTED,
+  PERCENT_BUCKETS,
   UNRECOGNISED,
   VERDICT_SEVERITY,
   VERDICTS,
@@ -43,7 +44,11 @@ export function diagnosticRowValue(
   }
 
   const message = ui?.value
-  return message ? copy(message.key, message.values) : diagnosticReadingValue(row.value, copy)
+  if (!message) {
+    return diagnosticReadingValue(row.value, copy)
+  }
+  const { key, values, duration } = message
+  return copy(key, duration ? { ...values, duration: copy(duration.key, duration.values) } : values)
 }
 
 export function diagnosticCheckDetail(
@@ -221,8 +226,16 @@ export function diagnosticReadingValue(value: SafeValue, copy: DiagnosticUiCopy)
     return copy(label)
   }
 
-  // Only the three fixed prefixes used by the qualified reading constructors
-  // are localizable. Leave identifiers and other admitted diagnostic values intact.
+  const bucket = PERCENT_BUCKETS.find((candidate) => text === candidate)
+  if (bucket === 'over 100%') {
+    return copy('adminDiagValuePercentAbove', { max: 100 })
+  }
+  if (bucket) {
+    const [min, max] = bucket.slice(0, -1).split('-').map(Number)
+    return copy('adminDiagValuePercentRange', { min, max })
+  }
+
+  // Match only the fixed prefixes used by the qualified reading constructors.
   const reasonStart = text.indexOf(' (')
   if (reasonStart < 0 || !text.endsWith(')')) {
     return text

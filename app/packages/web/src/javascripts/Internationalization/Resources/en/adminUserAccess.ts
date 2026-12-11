@@ -28,4 +28,9 @@ export default {
     'Permanently delete {{email}}? This removes the account and all of its notes, files and revisions across every service. This cannot be undone. Removal completes across services shortly after you confirm.',
   adminUserAccessDeleteSuccess: 'Account deletion requested. Removal completes across services shortly.',
   adminUserAccessDeleteError: 'Failed to delete user.',
+  adminUserActionAccountMissing: 'The user account could not be found.',
+  adminUserActionRequiresAdmin: 'This action requires administrator access.',
+  adminUserActionOwnAccount: 'You cannot perform this action on your own account.',
+  adminUserActionLastAdmin: 'This action is blocked for the last remaining administrator.',
+  adminUserActionEmailMismatch: 'The confirmation email does not match the account email.',
 }

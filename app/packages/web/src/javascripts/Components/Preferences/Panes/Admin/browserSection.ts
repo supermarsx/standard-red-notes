@@ -21,6 +21,7 @@ import {
   safeConstant,
   safeCount,
   safeDuration,
+  diagnosticDurationMessage,
   safeEnum,
   safePercentBucket,
   safePresence,
@@ -1322,10 +1323,17 @@ type BrowserReading =
   | 'AssistantSerializedUnitLimit'
   | 'AssistantIndividualRecordLimit'
 
-function browserReadingCopy(name: BrowserReading): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
+function browserReadingCopy(
+  name: BrowserReading,
+  ui: Pick<NonNullable<DiagnosticRow['ui']>, 'value'> = {},
+): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
   const label = `adminDiagBrowser${name}` as const
   const note = `adminDiagBrowser${name}Detail` as const
-  return { label: safeConstant(englishDiagnosticsUi[label]), note: englishDiagnosticsUi[note], ui: { label, note } }
+  return {
+    label: safeConstant(englishDiagnosticsUi[label]),
+    note: englishDiagnosticsUi[note],
+    ui: { label, note, ...ui },
+  }
 }
 
 type BrowserFinding =
@@ -1815,7 +1823,9 @@ function buildPolicyBlock(
 
   rows.push(
     diagnosticRow({
-      ...browserReadingCopy('CspObservationDuration'),
+      ...browserReadingCopy('CspObservationDuration', {
+        value: diagnosticDurationMessage(csp === undefined ? undefined : csp.armedForMs / 1000),
+      }),
       value: safeDuration(csp === undefined ? undefined : csp.armedForMs / 1000),
       ...absentOr(csp?.armedForMs, 'informational'),
     }),
@@ -1980,6 +1990,7 @@ const clockDirectionCopy = {
 function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBlock {
   const offsetMs = clock === undefined ? undefined : clock.localReceivedAtMs - clock.serverCapturedAtMs
   const offsetSeconds = offsetMs === undefined ? undefined : Math.abs(offsetMs) / 1000
+  const duration = diagnosticDurationMessage(offsetSeconds)
   const direction: ClockDirection | undefined =
     offsetMs === undefined
       ? undefined
@@ -2000,18 +2011,9 @@ function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBloc
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      ...browserReadingCopy('ClockOffset'),
-      ui: {
-        label: 'adminDiagBrowserClockOffset',
-        note: 'adminDiagBrowserClockOffsetDetail',
-        value:
-          direction !== undefined && offsetSeconds !== undefined && Number.isFinite(offsetSeconds)
-            ? {
-                key: clockDirectionCopy[direction],
-                values: { duration: safeDuration(offsetSeconds) },
-              }
-            : undefined,
-      },
+      ...browserReadingCopy('ClockOffset', {
+        value: direction !== undefined && duration ? { key: clockDirectionCopy[direction], duration } : undefined,
+      }),
       value:
         offsetSeconds === undefined
           ? safeDuration(undefined)
