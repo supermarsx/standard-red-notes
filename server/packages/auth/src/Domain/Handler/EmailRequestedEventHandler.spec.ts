@@ -175,6 +175,54 @@ describe('EmailRequestedEventHandler', () => {
     }
   })
 
+  it.each([
+    [
+      EmailMessageIdentifier.ENCOURAGE_SUBSCRIPTION_PURCHASING,
+      'Comment se passe votre premier mois avec Standard Red Notes ?',
+    ],
+    [EmailMessageIdentifier.EXIT_INTERVIEW, 'Pouvons-nous vous demander pourquoi vous avez résilié votre abonnement ?'],
+  ])(
+    'sends %s with the recipient language and preserves its delivery ID on a replay',
+    async (messageIdentifier, frenchSubject) => {
+      const request = event({
+        messageIdentifier,
+        subject: 'Original subject',
+        body: '<p>Original copy.</p>',
+        attachments: undefined,
+      })
+      const findAllByUsernameOrEmail = jest.fn().mockResolvedValue([{ uuid: userUuid }])
+      const userRepository = { findAllByUsernameOrEmail } as unknown as UserRepositoryInterface
+      const getDeliveryStatus = jest.fn().mockResolvedValue('pending')
+      emailSender = { ...emailSender, acceptanceMode: 'durable-queue', getDeliveryStatus }
+      const handler = createHandler(true, undefined, userRepository)
+
+      await handler.handle(request)
+      expect(findAllByUsernameOrEmail).not.toHaveBeenCalled()
+      expect(emailSender.sendEmail.mock.lastCall?.slice(1, 3)).toEqual([request.payload.subject, request.payload.body])
+
+      request.meta.origin = DomainEventService.Scheduler
+      for (const locale of EMAIL_LOCALES) {
+        getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: locale }))
+        await handler.handle(request)
+        const [, subject, body] = emailSender.sendEmail.mock.lastCall ?? []
+        if (locale === 'en-US') {
+          expect([subject, body]).toEqual([request.payload.subject, request.payload.body])
+        } else {
+          expect(subject).toBeTruthy()
+          expect(body).toContain(`lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"`)
+        }
+      }
+
+      const deliveryId = emailSender.sendEmail.mock.lastCall?.[3]?.deliveryId
+      getSetting.execute.mockResolvedValue(Result.ok({ setting: {} as never, decryptedValue: 'fr' }))
+      emailSender.sendEmail.mockResolvedValueOnce(false)
+      await expect(handler.handle(request)).resolves.toBeUndefined()
+      expect(emailSender.sendEmail.mock.lastCall?.[1]).toBe(frenchSubject)
+      expect(emailSender.sendEmail.mock.lastCall?.[3]?.deliveryId).toBe(deliveryId)
+      expect(getDeliveryStatus).toHaveBeenLastCalledWith(deliveryId)
+    },
+  )
+
   it('keeps the first accepted backup reminder if the preference changes before an event replay', async () => {
     const reminder = event({
       messageIdentifier: EmailMessageIdentifier.ENCOURAGE_EMAIL_BACKUPS,

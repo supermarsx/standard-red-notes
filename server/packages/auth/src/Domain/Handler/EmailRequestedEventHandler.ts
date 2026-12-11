@@ -28,6 +28,7 @@ import { EmailBackupStateRepositoryInterface } from '../Email/EmailBackupStateRe
 import { EmailAttachment, EmailDeliveryStatus, EmailSenderInterface } from '../Email/EmailSenderInterface'
 import { createEmailDeliveryId } from '../Email/EmailDeliveryId'
 import { getRecipientEmailLocale } from '../Email/GetEmailLocale'
+import { localizeScheduledSubscriptionEmail } from '../Email/ScheduledSubscriptionEmail'
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { GetSetting } from '../UseCase/GetSetting/GetSetting'
 import { SetSettingValue } from '../UseCase/SetSettingValue/SetSettingValue'
@@ -40,6 +41,11 @@ interface EmailDeliveryAcceptance {
   terminal: boolean
   /** Resolved only when nothing was accepted, to separate the two causes. */
   deliveryConfigured?: boolean
+}
+
+const subscriptionEmailKind: Readonly<Partial<Record<string, 'checkIn' | 'exit'>>> = {
+  [EmailMessageIdentifier.ENCOURAGE_SUBSCRIPTION_PURCHASING]: 'checkIn',
+  [EmailMessageIdentifier.EXIT_INTERVIEW]: 'exit',
 }
 
 export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
@@ -128,19 +134,28 @@ export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
 
     const recipient = recipientOrError.getValue().value
     const { backupEncouragementHelpUrl } = event.payload
+    const fromScheduler = event.meta?.origin === DomainEventService.Scheduler
     const isLocalizableBackupReminder =
+      fromScheduler &&
       messageIdentifier === EmailMessageIdentifier.ENCOURAGE_EMAIL_BACKUPS &&
-      event.meta?.origin === DomainEventService.Scheduler &&
       typeof backupEncouragementHelpUrl === 'string'
+    const subscriptionKind = fromScheduler ? subscriptionEmailKind[messageIdentifier] : undefined
+    const isLocalizable = isLocalizableBackupReminder || subscriptionKind !== undefined
     const locale =
-      isLocalizableBackupReminder && this.userRepository
+      isLocalizable && this.userRepository
         ? await getRecipientEmailLocale(this.userRepository, this.getSetting, recipient)
         : undefined
-    const message = locale ? renderBackupEncouragementEmail(locale, backupEncouragementHelpUrl) : event.payload
+    let message: { subject: string; body: string } = event.payload
+    if (locale && isLocalizableBackupReminder) {
+      message = renderBackupEncouragementEmail(locale, backupEncouragementHelpUrl)
+    }
+    if (locale && subscriptionKind) {
+      message = localizeScheduledSubscriptionEmail(subscriptionKind, locale) ?? message
+    }
     const deliveryId = this.deliveryIdForEvent(event, messageIdentifier)
     const delivery = await this.deliver(recipient, message.subject, message.body, [], messageIdentifier, deliveryId)
     if (!delivery.accepted) {
-      if (isLocalizableBackupReminder && this.emailSender.acceptanceMode === 'durable-queue') {
+      if (isLocalizable && this.emailSender.acceptanceMode === 'durable-queue') {
         // A replay can render different copy after a locale change. Keep the
         // first accepted message under the original delivery identifier.
         const status = await this.getDurableDeliveryStatus(deliveryId, messageIdentifier)
