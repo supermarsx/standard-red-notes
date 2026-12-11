@@ -11,6 +11,20 @@ import {
   SNNote,
 } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import englishSyncCopy from '@/Internationalization/Resources/en/syncExtras'
+
+type ConflictResolutionErrorKey =
+  | 'conflictReviewStale'
+  | 'conflictReviewOtherCopies'
+  | 'conflictTextMergeUnavailable'
+  | 'conflictMergedPending'
+  | 'conflictCopyNoLongerIdentical'
+
+export class ConflictResolutionError extends Error {
+  constructor(readonly translationKey: ConflictResolutionErrorKey) {
+    super(englishSyncCopy[translationKey])
+  }
+}
 
 // The raw server-setting name for the conflict-resolution default. This is a
 // string literal (not SettingName.NAMES) because the published @standardnotes/
@@ -161,7 +175,7 @@ function assertConflictUnchanged(application: WebApplication, pair: ConflictPair
     copy.conflictOf !== pair.conflictedCopy.conflictOf ||
     survivingOriginal?.payload !== pair.original?.payload
   ) {
-    throw new Error('Conflict versions changed during review.')
+    throw new ConflictResolutionError('conflictReviewStale')
   }
 }
 
@@ -269,7 +283,7 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
           .getItems<SNNote>(ContentType.TYPES.Note)
           .some((note) => !note.trashed && note.uuid !== pair.id && note.conflictOf === pair.original?.uuid)
       ) {
-        throw new Error('Review the other conflict copies before replacing the original.')
+        throw new ConflictResolutionError('conflictReviewOtherCopies')
       }
       await clearConflictRelationship(pair.conflictedCopy)
       if (pair.original) {
@@ -308,7 +322,7 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
     async (pair: ConflictPair, mergedTitle: string, mergedText: string) => {
       assertConflictUnchanged(application, pair)
       if (!isComparableConflictPair(pair) || !canMergeConflict(pair)) {
-        throw new Error('These conflict versions do not support text merge.')
+        throw new ConflictResolutionError('conflictTextMergeUnavailable')
       }
       if (pair.original.title !== mergedTitle || pair.original.text !== mergedText) {
         await application.mutator.changeItem<NoteMutator, SNNote>(pair.original, (mutator) => {
@@ -326,7 +340,7 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
         saved.text !== mergedText ||
         (application.sessions.getUser() && (saved.dirty || application.sync.getSyncStatus().error))
       ) {
-        throw new Error('The merged revision is still pending. Both versions were kept.')
+        throw new ConflictResolutionError('conflictMergedPending')
       }
       assertConflictUnchanged(application, { ...pair, original: saved })
 
@@ -343,7 +357,7 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
       for (const pair of candidates) {
         assertConflictUnchanged(application, pair)
         if (!isIdenticalConflict(pair, (note) => application.getItemTags(note))) {
-          throw new Error('Only identical versions can be consolidated together.')
+          throw new ConflictResolutionError('conflictCopyNoLongerIdentical')
         }
       }
       await application.mutator.changeItems(

@@ -22,6 +22,7 @@ import {
   canReviewConflictContent,
   ComparableConflictPair,
   ConflictPair,
+  ConflictResolutionError,
   groupConflictPairs,
   isComparableConflictPair,
   isIdenticalConflict,
@@ -42,6 +43,12 @@ type Props = {
 }
 
 const STRATEGY_OPTIONS: ConflictResolutionStrategyValue[] = ['ask', 'keepBoth', 'keepLocal', 'keepRemote']
+
+function showConflictFailure(error: unknown) {
+  console.error(error)
+  const key = error instanceof ConflictResolutionError ? error.translationKey : 'conflictResolveFailed'
+  addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t(`settings:${key}`) }))
+}
 
 /**
  * Splits a diffable text blob (title on the first line, body after) back into a
@@ -78,8 +85,7 @@ const RecoveredCopyRow: FunctionComponent<{
       await action()
       addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t(`settings:${successKey}`) }))
     } catch (error) {
-      console.error(error)
-      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:conflictResolveFailed') }))
+      showConflictFailure(error)
     } finally {
       setBusy(false)
     }
@@ -160,8 +166,7 @@ const ConflictRow: FunctionComponent<{
       addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t(`settings:${successKey}`) }))
       return true
     } catch (error) {
-      console.error(error)
-      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:conflictResolveFailed') }))
+      showConflictFailure(error)
       return false
     } finally {
       setBusy(false)
@@ -587,10 +592,7 @@ const ConflictGroupSection: FunctionComponent<{
                     message: i18n.t('settings:conflictConsolidated'),
                   }))
                 } catch (error) {
-                  console.error(error)
-                  addLocalizedToast({ type: ToastType.Error }, () => ({
-                    message: i18n.t('settings:conflictResolveFailed'),
-                  }))
+                  showConflictFailure(error)
                 } finally {
                   setConsolidatingGroup(undefined)
                 }

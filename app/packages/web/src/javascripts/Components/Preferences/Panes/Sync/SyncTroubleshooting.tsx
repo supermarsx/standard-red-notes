@@ -6,6 +6,7 @@ import { Subtitle, Text, Title } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { readClientSyncReport } from '@/Services/SyncTransport/ClientSyncDiagnostics'
+import type { LaneLedgerReason } from '@/Services/SyncTransport/LaneDegradationLedger'
 
 const CONFLICT_MESSAGES = {
   sync_command_pending: 'syncDiagConflictPending',
@@ -78,6 +79,9 @@ export default function SyncTroubleshooting({ application }: { application: WebA
   })
   const transportLabel = (state: string) =>
     t(`syncTransportLabel_${state === 'not-installed' ? 'uninstalled' : state}`, { defaultValue: state })
+  const reasonLabel = (reason: LaneLedgerReason) =>
+    t(reason === 'other' ? 'syncDiagOtherTransportReason' : `syncTransportReason_${reason}`)
+  const saveLaneCode = transport.saveLane.code
 
   const makeReport = () => JSON.stringify(readClientSyncReport(application), undefined, 2)
   const copyReport = async () => {
@@ -124,17 +128,41 @@ export default function SyncTroubleshooting({ application }: { application: WebA
             ? new Date(account.lastSync).toLocaleString(locale)
             : none
 
+  const reason = transport.fallbackReason ?? lastFailure?.code
+  const reportedReason = transport.fallbackReason
+    ? reasonLabel(transport.fallbackReason)
+    : lastFailure && t(`syncDiagEvent_${lastFailure.event}`)
   const rows = [
     { label: t('syncDiagLocalDatabase'), value: localStatus },
     { label: t('syncDiagLastSync'), value: syncStatus },
     { label: t('syncDiagTransport'), value: transportLabel(transport.state) },
     {
       label: t('syncDiagReason'),
-      value: transport.fallbackReason ?? lastFailure?.code ?? none,
+      value: reportedReason ? (
+        <>
+          {reportedReason}
+          {reason && (
+            <code dir="ltr" className="text-passive-1 mt-1 block text-xs">
+              {reason}
+            </code>
+          )}
+        </>
+      ) : (
+        none
+      ),
     },
     {
       label: t('syncDiagSaveLane'),
-      value: transport.saveLane.code ?? yesNo(transport.saveLane.usable),
+      value: saveLaneCode ? (
+        <>
+          {t(`syncDiagSaveLane_${saveLaneCode}`)}
+          <code dir="ltr" className="text-passive-1 mt-1 block text-xs">
+            {saveLaneCode}
+          </code>
+        </>
+      ) : (
+        yesNo(transport.saveLane.usable)
+      ),
     },
     {
       label: t('syncDiagLastRound'),
@@ -204,11 +232,6 @@ export default function SyncTroubleshooting({ application }: { application: WebA
             </div>
           ))}
         </dl>
-        {transport.fallbackReason && transport.fallbackExplanation && (
-          <Text className="mt-2">
-            {t(`syncTransportReason_${transport.fallbackReason}`, { defaultValue: transport.fallbackExplanation })}
-          </Text>
-        )}
         {lastConflict && (
           <div className="border-border mt-3 rounded border p-3 text-sm">
             <p className="font-semibold">{t('syncDiagLastConflict')}</p>
@@ -225,7 +248,7 @@ export default function SyncTroubleshooting({ application }: { application: WebA
             <ul className="mt-1 list-disc ps-5">
               {itemConflictRounds.at(-1)?.reasons.map(({ code, count, reason }) => (
                 <li key={code}>
-                  <code dir="ltr">{code}</code> × {count.toLocaleString(i18n.language)}.{' '}
+                  <code dir="ltr">{code}</code> × {count.toLocaleString(locale)}.{' '}
                   {t(`syncDiagItemReason_${code}`, { defaultValue: reason })}
                 </li>
               ))}
@@ -295,7 +318,14 @@ export default function SyncTroubleshooting({ application }: { application: WebA
                   <li key={index} className="flex items-start justify-between gap-3 py-1.5">
                     <span>
                       {transportLabel(state)}
-                      {reason && <code className="text-passive-1 ms-2 text-xs">{reason}</code>}
+                      {reason && (
+                        <>
+                          <span className="block">{reasonLabel(reason)}</span>
+                          <code dir="ltr" className="text-passive-1 text-xs">
+                            {reason}
+                          </code>
+                        </>
+                      )}
                     </span>
                     <time className="text-passive-1 shrink-0 text-xs">{elapsed.format(msSinceLedgerStart / 1000)}</time>
                   </li>

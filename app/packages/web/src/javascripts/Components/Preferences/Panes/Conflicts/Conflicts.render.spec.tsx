@@ -9,7 +9,7 @@ import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import Conflicts from './Conflicts'
 import { runAiConflictMerge } from './conflictMerge'
 import { loadConflictAiSettings, saveConflictAiSettings } from './conflictAiSettings'
-import { useConflicts } from './useConflicts'
+import { ConflictResolutionError, useConflicts } from './useConflicts'
 
 jest.mock('react-i18next', () => ({
   ...jest.requireActual('react-i18next'),
@@ -46,11 +46,14 @@ it('opens a short wording choice in an editable draft and applies only after con
   } as SNNote
   const pair = { id: copy.uuid, original, conflictedCopy: copy }
   let finishSave!: () => void
-  const saveMerged = jest.fn().mockReturnValue(
-    new Promise<void>((resolve) => {
-      finishSave = resolve
-    }),
-  )
+  const saveMerged = jest
+    .fn()
+    .mockRejectedValueOnce(new ConflictResolutionError('conflictMergedPending'))
+    .mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishSave = resolve
+      }),
+    )
   jest.mocked(useConflicts).mockReturnValue({
     pairs: [pair],
     count: 1,
@@ -62,6 +65,7 @@ it('opens a short wording choice in an editable draft and applies only after con
   document.body.append(host)
   const root = createRoot(host)
   const button = (label: string) => [...host.querySelectorAll('button')].find((item) => item.textContent === label)!
+  const log = jest.spyOn(console, 'error').mockImplementation(() => undefined)
   try {
     await act(async () =>
       root.render(<Conflicts application={{ getItemTags: () => [] } as unknown as WebApplication} />),
@@ -77,8 +81,23 @@ it('opens a short wording choice in an editable draft and applies only after con
     await act(async () => button('conflictDraftUseCopy').click())
     await act(async () => button('conflictSaveMerged').click())
     expect(saveMerged).toHaveBeenCalledWith(pair, 'Plans', copy.text)
-    expect(toastStore.get()).toEqual([])
+    const pendingToast = toastStore.get()[0]
+    expect(pendingToast).toMatchObject({
+      type: ToastType.Error,
+      message: 'The merged revision is still pending. Both versions were kept.',
+    })
+    const draft = host.querySelector('textarea')
     await act(() => changeLanguage('fr'))
+    expect(host.querySelector('textarea')).toBe(draft)
+    expect(toastStore.get()[0]).toMatchObject({
+      id: pendingToast.id,
+      message: 'La révision fusionnée est toujours en attente. Les deux versions ont été conservées.',
+    })
+
+    toastStore.set([])
+    await act(async () => button('conflictSaveMerged').click())
+    expect(saveMerged).toHaveBeenCalledTimes(2)
+    expect(toastStore.get()).toEqual([])
     await act(async () => finishSave())
     expect(toastStore.get()).toEqual([
       expect.objectContaining({ type: ToastType.Success, message: 'Note fusionnée enregistrée.' }),
@@ -89,6 +108,7 @@ it('opens a short wording choice in an editable draft and applies only after con
       expect.objectContaining({ id: savedToastId, type: ToastType.Success, message: '已保存合并后的笔记。' }),
     ])
   } finally {
+    log.mockRestore()
     await act(async () => root.unmount())
     host.remove()
     toastStore.set([])

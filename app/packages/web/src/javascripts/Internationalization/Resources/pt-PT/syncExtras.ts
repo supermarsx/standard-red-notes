@@ -142,6 +142,10 @@ export default {
   conflictStrategy_keepLocal: 'Manter esta versão (local)',
   conflictStrategy_keepRemote: 'Manter a outra versão (remota)',
   conflictResolveFailed: 'Não foi possível resolver o conflito.',
+  conflictReviewStale: 'Uma versão mudou durante a revisão. Reveja as versões atuais e tente novamente.',
+  conflictReviewOtherCopies: 'Reveja as outras cópias em conflito antes de substituir a original.',
+  conflictMergedPending: 'A versão combinada ainda aguarda confirmação. As duas versões foram mantidas.',
+  conflictCopyNoLongerIdentical: 'Só é possível consolidar versões idênticas.',
   conflictUntitledNote: 'Nota sem título',
   conflictRecovered: 'Recuperada',
   conflictRecoveredDescription:

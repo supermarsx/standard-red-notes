@@ -118,7 +118,7 @@ const StatRow: FunctionComponent<StatRowProps> = ({ icon, label, synced, localOn
 
 const Sync: FunctionComponent<Props> = ({ application }: Props) => {
   const { t, i18n } = useTranslation('settings')
-  const locale = i18n.resolvedLanguage
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const untitled = t('syncUntitledItem')
   const connection = useConnectionStatus(application)
 
@@ -134,8 +134,8 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
   // (which flips `hasAccount`) without needing to re-scan every item.
   const [items, setItems] = useState<SyncItemLike[]>(() => collectSyncItems(application))
   const summary = useMemo(
-    () => summarizeSync(items, { hasAccount: syncStatus.hasAccount, untitled }),
-    [items, syncStatus.hasAccount, untitled],
+    () => summarizeSync(items, { hasAccount: syncStatus.hasAccount, untitled, locale }),
+    [items, syncStatus.hasAccount, untitled, locale],
   )
   const [busyUuid, setBusyUuid] = useState<string | undefined>(undefined)
 

@@ -96,6 +96,15 @@ describe('summarizeSync', () => {
     expect(summary.localOnlyItems[0].title).toBe('Untitled')
   })
 
+  it('orders local-only titles using the interface language', () => {
+    const items = [
+      item({ uuid: 'first', content_type: NOTE_CONTENT_TYPE, localOnly: true, title: 'Ład' }),
+      item({ uuid: 'second', content_type: NOTE_CONTENT_TYPE, localOnly: true, title: 'Luz' }),
+    ]
+    expect(summarizeSync(items, { locale: 'en-US' }).localOnlyItems.map(({ title }) => title)).toEqual(['Ład', 'Luz'])
+    expect(summarizeSync(items, { locale: 'pl' }).localOnlyItems.map(({ title }) => title)).toEqual(['Luz', 'Ład'])
+  })
+
   it('returns all-zero counts and an empty list for no items', () => {
     const summary = summarizeSync([])
     expect(summary.synced).toEqual({ note: 0, tag: 0, file: 0, total: 0 })

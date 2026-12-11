@@ -60,6 +60,7 @@ export type SummarizeSyncOptions = {
    */
   hasAccount?: boolean
   untitled?: string
+  locale?: string
 }
 
 /** Counts split by content-type bucket. */
@@ -177,7 +178,7 @@ export function summarizeSync(items: SyncItemLike[], options: SummarizeSyncOptio
   const kindOrder: Record<SyncItemKind | 'other', number> = { note: 0, tag: 1, file: 2, other: 3 }
   localOnlyItems.sort((a, b) => {
     const delta = kindOrder[a.kind] - kindOrder[b.kind]
-    return delta !== 0 ? delta : a.title.localeCompare(b.title)
+    return delta !== 0 ? delta : a.title.localeCompare(b.title, options.locale)
   })
 
   return { synced, localOnly, localOnlyItems }
