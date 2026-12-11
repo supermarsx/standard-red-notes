@@ -145,3 +145,51 @@ it('relocalizes a draft and in-flight submission while preserving the original G
     localStorage.clear()
   }
 })
+
+it('publishes an untitled note with the draft filename and a commit message in the active language', async () => {
+  initializeI18n()
+  await changeLanguage('ja')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const note = { noteType: NoteType.Plain, text: '# Author markdown', title: '' } as SNNote
+  const serverJsonRequest = jest.fn().mockResolvedValue({ status: 200, ok: true, data: { created: true } })
+  const application = { serverJsonRequest } as unknown as WebApplication
+  const path = 'docs/無題.md'
+  const field = (name: string) => container.querySelector<HTMLInputElement>(`input[id$="-${name}"]`)!
+  const fill = (name: string, value: string) => {
+    const input = field(name)
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+
+  try {
+    await act(() =>
+      root.render(<PublishToGitHubModal application={application} note={note} isOpen close={jest.fn()} />),
+    )
+    act(() => {
+      fill('repo', 'owner/example')
+      fill('folder', 'docs')
+      fill('token', 'ghp_fake_token')
+    })
+    expect(field('filename').value).toBe('無題.md')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(field('filename').value).toBe('無題.md')
+    expect(container.querySelector('strong')?.textContent).toBe(path)
+    expect(field('message').value).toBe('')
+    expect(field('message').placeholder).toBe(`Publicar \u2068${path}\u2069 a partir do Standard Red Notes`)
+
+    const publish = [...container.querySelectorAll('button')].find((item) => item.textContent === 'Publicar')!
+    await act(() => publish.click())
+    expect(serverJsonRequest).toHaveBeenCalledWith(
+      PUBLISH_ENDPOINT,
+      expect.objectContaining({ path, message: `Publicar ${path} a partir do Standard Red Notes` }),
+      undefined,
+    )
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+    localStorage.clear()
+  }
+})

@@ -68,27 +68,24 @@ export async function noteToMarkdown(
   return { markdown: extractPlaintextFromNoteText(note.text ?? '', note.noteType), source: 'plaintext' }
 }
 
-/**
- * Derives a safe repo file path from a note title:
- *  - strips characters illegal in paths / problematic on GitHub,
- *  - collapses whitespace to single dashes,
- *  - trims, lowercases nothing (titles can stay mixed case),
- *  - ensures a single trailing `.md`,
- *  - falls back to `untitled.md` when nothing usable remains.
- */
-export function sanitizeFileName(title: string): string {
-  const base = (title || '')
-    .trim()
-    // Replace path separators and characters GitHub/most filesystems dislike.
-    .replace(/[\\/:*?"<>|]+/g, ' ')
-    // Drop control characters.
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\x00-\x1f\x7f]+/g, ' ')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^[.-]+|[.-]+$/g, '')
+function sanitizeFileStem(title: string): string {
+  return (
+    (title || '')
+      .trim()
+      // Replace path separators and characters GitHub/most filesystems dislike.
+      .replace(/[\\/:*?"<>|]+/g, ' ')
+      // Drop control characters.
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\x00-\x1f\x7f]+/g, ' ')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[.-]+|[.-]+$/g, '')
+  )
+}
 
-  const name = base.length > 0 ? base : 'untitled'
+/** Derives a safe Markdown filename from a note title or a localized fallback. */
+export function sanitizeFileName(title: string, fallback = 'untitled'): string {
+  const name = sanitizeFileStem(title) || sanitizeFileStem(fallback) || 'untitled'
   // Avoid doubling an existing .md the user may have typed into a title.
   return name.toLowerCase().endsWith('.md') ? name : `${name}.md`
 }

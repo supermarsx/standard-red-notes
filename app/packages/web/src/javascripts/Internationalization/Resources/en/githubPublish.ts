@@ -12,6 +12,7 @@ const githubPublish = {
   githubPublishFolderExample: 'notes',
   githubPublishFilename: 'File name',
   githubPublishFilenameExample: 'note.md',
+  githubPublishUntitledFileStem: 'untitled',
   githubPublishPathPreview: 'Will be saved as <path/>.',
   githubPublishCommitMessage: 'Commit message (optional)',
   githubPublishCommitExample: 'Publish {{path}} from Standard Red Notes',

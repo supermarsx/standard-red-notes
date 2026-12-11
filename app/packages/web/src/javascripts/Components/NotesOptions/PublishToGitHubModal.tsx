@@ -75,7 +75,9 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
   const [repo, setRepo] = useState(initialSettings.repo)
   const [branch, setBranch] = useState(initialSettings.branch || 'main')
   const [pathPrefix, setPathPrefix] = useState(initialSettings.pathPrefix)
-  const [fileName, setFileName] = useState(() => sanitizeFileName(note.title))
+  // Keep the draft's proposed repository path stable across language switches.
+  const [untitledFileStem] = useState(() => t('githubPublishUntitledFileStem'))
+  const [fileName, setFileName] = useState(() => sanitizeFileName(note.title, untitledFileStem))
   const [message, setMessage] = useState('')
   const [token, setToken] = useState(() => (initialSettings.rememberToken ? loadRememberedToken() : ''))
   const [rememberToken, setRememberToken] = useState(initialSettings.rememberToken)
@@ -86,9 +88,9 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
 
   const effectivePath = useMemo(() => {
     const prefix = sanitizeRepoPath(pathPrefix)
-    const name = sanitizeFileName(fileName)
+    const name = sanitizeFileName(fileName, untitledFileStem)
     return prefix ? `${prefix}/${name}` : name
-  }, [pathPrefix, fileName])
+  }, [pathPrefix, fileName, untitledFileStem])
 
   const canSubmit = Boolean(parsedRepo) && token.trim().length > 0 && effectivePath.length > 0 && !submitting
 
@@ -113,6 +115,7 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
       clearRememberedToken()
     }
 
+    const commitMessage = message.trim() || t('githubPublishCommitExample', { path: effectivePath })
     let outcome: GitHubPublishOutcome
     try {
       const { markdown } = await noteToMarkdown(application, note)
@@ -123,7 +126,7 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
         repo: parsedRepo.repo,
         branch: branch.trim() || 'main',
         path: effectivePath,
-        message: message.trim(),
+        message: commitMessage,
         content: markdown,
       })
     } catch {
@@ -137,7 +140,7 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
         ? i18n.t(outcome.created ? 'notes:githubPublishCreated' : 'notes:githubPublishUpdated')
         : getFailureMessage(i18n.getFixedT(null, 'notes'), outcome),
     }))
-  }, [application, note, parsedRepo, repo, branch, pathPrefix, effectivePath, message, token, rememberToken])
+  }, [application, note, parsedRepo, repo, branch, pathPrefix, effectivePath, message, token, rememberToken, t])
 
   return (
     <Modal
