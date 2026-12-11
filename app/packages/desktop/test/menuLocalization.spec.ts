@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { createLanguageNameFormatter, SUPPORTED_LOCALE_CODES } from '@web/Internationalization/Locales'
 import {
   getDesktopInterfaceLanguage,
+  homeServerConfigurationInfo,
   initializeStrings,
   menuRoleLabel,
   plaintextBackupNames,
@@ -10,12 +11,16 @@ import {
   stringsForLocale,
 } from '../app/javascripts/Main/Strings'
 import { DirectoryManager } from '../app/javascripts/Main/Directory/DirectoryManager'
+import { HomeServerManager } from '../app/javascripts/Main/HomeServer/HomeServerManager'
 import type { FilesManagerInterface } from '../app/javascripts/Main/File/FilesManagerInterface'
 import dialogCatalogs from '../app/javascripts/Main/Strings/dialogCatalogs.json'
 import menuCatalogs from '../app/javascripts/Main/Strings/menuCatalogs.json'
 import menuRoleCatalogs from '../app/javascripts/Main/Strings/menuRoleCatalogs.json'
 import linuxPasswordAccessCatalogs from '../app/javascripts/Renderer/linuxPasswordAccessCatalogs.json'
-import { localizeDesktopTitleBar } from '../app/javascripts/Renderer/localizeDesktopTitleBar'
+import {
+  localizeDesktopTitleBar,
+  observeDesktopTitleBarLanguage,
+} from '../app/javascripts/Renderer/localizeDesktopTitleBar'
 import titleBarCatalogs from '../app/javascripts/Renderer/titleBarCatalogs.json'
 
 test('localises each custom title bar control and updates the same buttons when the language changes', async (t) => {
@@ -49,6 +54,50 @@ test('localises each custom title bar control and updates the same buttons when 
   localizeDesktopTitleBar(document, 'zh-CN')
   t.is(buttons.get('min-btn')?.get('aria-label'), '最小化窗口')
   t.is(buttons.get('max-btn')?.get('aria-label'), '最大化或还原窗口')
+})
+
+test('applies the startup language before the web interface sets its language', (t) => {
+  const documentElement = { lang: '' }
+  const labels = new Map<string, string>()
+  const relayed: string[] = []
+  let update: () => void = () => {
+    throw new Error('Language observer was not installed')
+  }
+  let disconnected = false
+  const document = {
+    documentElement,
+    defaultView: {
+      MutationObserver: class {
+        constructor(callback: () => void) {
+          update = callback
+        }
+        observe(element: unknown, options: MutationObserverInit) {
+          t.is(element, documentElement)
+          t.deepEqual(options.attributeFilter, ['lang'])
+        }
+        disconnect() {
+          disconnected = true
+        }
+      },
+    },
+    getElementById: (id: string) => ({
+      setAttribute: (name: string, value: string) => labels.set(`${id}:${name}`, value),
+    }),
+  } as unknown as Document
+
+  const stop = observeDesktopTitleBarLanguage(document, (locale) => relayed.push(locale), 'en-GB')
+  t.is(labels.get('min-btn:aria-label'), 'Minimise window')
+  t.deepEqual(relayed, ['en-GB'])
+
+  documentElement.lang = 'zh-CN'
+  update()
+  t.is(labels.get('min-btn:aria-label'), '最小化窗口')
+  documentElement.lang = ''
+  update()
+  t.deepEqual(relayed, ['en-GB', 'zh-CN'])
+
+  stop()
+  t.true(disconnected)
 })
 
 test('localises every part of the Linux password service prompt', async (t) => {
@@ -165,20 +214,29 @@ test('all supported desktop locales include updater, extension and backup labels
   }
 })
 
-test('native startup uses the next supported preference and the directory picker follows language changes', async (t) => {
-  initializeStrings('fi-FI', ['sv-SE', 'fr-CA', 'en-US'])
+test('native startup uses the last interface language and desktop actions follow language changes', async (t) => {
+  initializeStrings('en-US', ['en-GB'], 'fr')
   t.is(getDesktopInterfaceLanguage(), 'fr')
   t.deepEqual(plaintextBackupNames(), { untitled: 'Sans titre', untagged: 'Sans étiquette' })
   const labels: (string | undefined)[] = []
-  const filesManager = {
+  const savedConfigurations: unknown[] = []
+  const filesManager: Pick<FilesManagerInterface, 'openDirectoryPicker' | 'ensureDirectoryExists' | 'writeJSONFile'> = {
     async openDirectoryPicker(buttonLabel) {
       labels.push(buttonLabel)
       return undefined
     },
-  } satisfies Pick<FilesManagerInterface, 'openDirectoryPicker'>
+    async ensureDirectoryExists() {},
+    async writeJSONFile(_filepath, data) {
+      savedConfigurations.push(data)
+    },
+  }
 
   const directoryManager = new DirectoryManager(filesManager as FilesManagerInterface)
+  const homeServer = new HomeServerManager({} as Electron.WebContents, filesManager as FilesManagerInterface)
+  await homeServer.setHomeServerDataLocation('.homeserver')
+  const configuration = { databaseEngine: 'sqlite', port: 3127, jwtSecret: 'test-secret' }
   t.is(await directoryManager.presentDirectoryPickerForLocationChangeAndTransferOld('.homeserver'), undefined)
+  await homeServer.setHomeServerConfiguration(JSON.stringify(configuration))
   t.true(setDesktopInterfaceLanguage('pt-PT'))
   t.false(setDesktopInterfaceLanguage('invalid'))
   t.false(setDesktopInterfaceLanguage('pt-PT'))
@@ -187,6 +245,25 @@ test('native startup uses the next supported preference and the directory picker
   t.is(await directoryManager.presentDirectoryPickerForLocationChangeAndTransferOld('.homeserver'), undefined)
   t.deepEqual(labels, ['Sélectionner un dossier', stringsForLocale('pt-PT').selectFolder])
   t.is(await directoryManager.getDirectoryManagerLastErrorMessage(), undefined)
+  await homeServer.setHomeServerConfiguration(JSON.stringify(configuration))
+  t.deepEqual(savedConfigurations, [
+    { version: '1.0.0', configuration, info: homeServerConfigurationInfo('fr') },
+    { version: '1.0.0', configuration, info: homeServerConfigurationInfo('pt-PT') },
+  ])
+})
+
+test('includes the plaintext warning and restore instructions in every desktop language', (t) => {
+  const english = homeServerConfigurationInfo('en-US')
+  t.deepEqual(homeServerConfigurationInfo('en-GB'), english)
+  t.deepEqual(homeServerConfigurationInfo('unsupported'), english)
+  t.deepEqual(homeServerConfigurationInfo('fr-CA'), homeServerConfigurationInfo('fr'))
+  for (const locale of SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))) {
+    const copy = homeServerConfigurationInfo(locale)
+    for (const key of ['warning', 'information', 'instructions'] as const) {
+      t.true(copy[key].trim().length > 0, `${locale}: ${key}`)
+      t.not(copy[key], english[key], `${locale}: ${key}`)
+    }
+  }
 })
 
 test('formats dictionary names by interface locale and preserves labels for unrecognized codes', (t) => {

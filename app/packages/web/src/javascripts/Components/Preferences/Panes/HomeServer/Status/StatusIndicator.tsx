@@ -4,7 +4,8 @@ import { classNames } from '@standardnotes/utils'
 import Icon from '@/Components/Icon/Icon'
 import { Status } from './Status'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { HomeServerServiceInterface } from '@standardnotes/snjs'
+import { HOME_SERVER_LOCATION_CANCELLED } from '@standardnotes/services'
+import type { HomeServerServiceInterface } from '@standardnotes/snjs'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -21,7 +22,7 @@ type AccountStatus =
 
 const homeServerErrorKeys = new Map<string, string>([
   ['Home server data location is not set.', 'homeServerErrorLocationUnset'],
-  ['No location selected', 'homeServerErrorNoLocationSelected'],
+  [HOME_SERVER_LOCATION_CANCELLED, 'homeServerErrorNoLocationSelected'],
 ])
 
 const StatusIndicator = ({ status, className, homeServerService }: Props) => {
@@ -42,9 +43,15 @@ const StatusIndicator = ({ status, className, homeServerService }: Props) => {
       statusMessage = t('homeServerOnline')
       break
     case 'error': {
+      if (status.operation === 'location' && status.details === HOME_SERVER_LOCATION_CANCELLED) {
+        statusClassName = 'bg-contrast'
+        icon = 'sync'
+        statusMessage = t('homeServerErrorNoLocationSelected')
+        break
+      }
       statusClassName = 'bg-danger text-danger-contrast'
       icon = 'warning'
-      statusMessage = t('homeServerOperationError')
+      statusMessage = t(status.operation === 'location' ? 'homeServerErrorChangeLocation' : 'homeServerOperationError')
       const key = homeServerErrorKeys.get(status.details)
       errorDetails = key ? t(key) : undefined
       diagnostic = key ? undefined : status.details
@@ -145,7 +152,7 @@ const StatusIndicator = ({ status, className, homeServerService }: Props) => {
           )}
           {status?.state === 'error' && (
             <div className="me-3">
-              {status.restoringLocation && <div>{t('homeServerRestoringLocation')}</div>}
+              {status.restartingAfterLocationChange && <div>{t('homeServerAction_starting')}</div>}
               {errorDetails && <div>{errorDetails}</div>}
             </div>
           )}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Result } from '@standardnotes/domain-core'
 import Button from '@/Components/Button/Button'
 import { Pill, Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -30,6 +31,8 @@ const HomeServerSettings = () => {
   const [showLogs, setShowLogs] = useState(false)
   const [logs, setLogs] = useState<string[]>([])
   const [status, setStatus] = useState<Status>()
+  const isBusy =
+    status?.state === 'restarting' || (status?.state === 'error' && status.restartingAfterLocationChange === true)
   const [homeServerDataLocation, setHomeServerDataLocation] = useState('')
   const [logsIntervalRef, setLogsIntervalRef] = useState<NodeJS.Timeout | null>(null)
   const [homeServerConfiguration, setHomeServerConfiguration] = useState<HomeServerEnvironmentConfiguration | null>(
@@ -56,7 +59,7 @@ const HomeServerSettings = () => {
   }, [homeServerConfiguration, homeServerService])
 
   const toggleHomeServer = useCallback(async () => {
-    if (status?.state === 'restarting') {
+    if (isBusy) {
       return
     }
 
@@ -89,7 +92,7 @@ const HomeServerSettings = () => {
 
       void initialyLoadHomeServerConfiguration()
     }
-  }, [homeServerEnabled, homeServerService, status, refreshStatus, initialyLoadHomeServerConfiguration])
+  }, [homeServerEnabled, homeServerService, isBusy, refreshStatus, initialyLoadHomeServerConfiguration])
 
   const clearLogs = useCallback(
     (hideLogs = false) => {
@@ -164,50 +167,51 @@ const HomeServerSettings = () => {
     [homeServerService, setStatus, setHomeServerConfiguration, refreshStatus, clearLogs],
   )
 
-  const changeHomeServerDataLocation = useCallback(
-    async (location?: string) => {
-      try {
-        await homeServerService.stopHomeServer()
+  const changeHomeServerDataLocation = useCallback(async () => {
+    if (isBusy) {
+      return
+    }
 
-        if (location === undefined) {
-          const oldLocation = await homeServerService.getHomeServerDataLocation()
-          const newLocationOrError = await homeServerService.changeHomeServerDataLocation()
-          if (newLocationOrError.isFailed()) {
-            setStatus({
-              state: 'error',
-              details: newLocationOrError.getError(),
-              restoringLocation: true,
-            })
-
-            await sleep(2 * SERVER_SYNTHEIC_CHANGE_DELAY)
-
-            await changeHomeServerDataLocation(oldLocation)
-
-            return
-          }
-          location = newLocationOrError.getValue()
-        }
-
-        setStatus({ state: 'restarting', action: 'applying' })
-
-        await sleep(SERVER_SYNTHEIC_CHANGE_DELAY)
-
-        setHomeServerDataLocation(location)
-
-        clearLogs(true)
-
-        const result = await homeServerService.startHomeServer()
-        if (result !== undefined) {
-          setStatus({ state: 'error', details: result })
-        }
-
-        void refreshStatus()
-      } catch (error) {
-        setStatus({ state: 'error', details: (error as Error).message })
+    setStatus({ state: 'restarting', action: 'choosingLocation' })
+    try {
+      const stopError = await homeServerService.stopHomeServer()
+      if (stopError !== undefined) {
+        setStatus({ state: 'error', operation: 'location', details: stopError })
+        return
       }
-    },
-    [homeServerService, setStatus, setHomeServerDataLocation, refreshStatus, clearLogs],
-  )
+
+      const newLocationOrError = await homeServerService
+        .changeHomeServerDataLocation()
+        .catch((error: unknown) => Result.fail<string>(error instanceof Error ? error.message : String(error)))
+      if (newLocationOrError.isFailed()) {
+        setStatus({
+          state: 'error',
+          operation: 'location',
+          details: newLocationOrError.getError(),
+          restartingAfterLocationChange: true,
+        })
+        await sleep(2 * SERVER_SYNTHEIC_CHANGE_DELAY)
+      } else {
+        setStatus({ state: 'restarting', action: 'applying' })
+        await sleep(SERVER_SYNTHEIC_CHANGE_DELAY)
+        setHomeServerDataLocation(newLocationOrError.getValue())
+      }
+
+      clearLogs(true)
+      const restartError = await homeServerService.startHomeServer()
+      if (restartError !== undefined) {
+        setStatus({ state: 'error', details: restartError })
+        return
+      }
+      await refreshStatus()
+    } catch (error) {
+      setStatus({
+        state: 'error',
+        operation: 'location',
+        details: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }, [isBusy, homeServerService, refreshStatus, clearLogs])
 
   const openHomeServerDataLocation = useCallback(async () => {
     try {
@@ -289,7 +293,7 @@ const HomeServerSettings = () => {
         </div>
         <Switch
           aria-label={t('auth:serverHomeServer')}
-          disabled={status?.state === 'restarting'}
+          disabled={isBusy}
           onChange={toggleHomeServer}
           checked={homeServerEnabled}
         />
@@ -314,12 +318,14 @@ const HomeServerSettings = () => {
                   <Button
                     label={t('homeServerOpenLocation')}
                     className="text-xs"
+                    disabled={isBusy}
                     onClick={openHomeServerDataLocation}
                   />
                   <Button
                     label={t('homeServerChangeLocation')}
                     className="text-xs"
-                    onClick={() => changeHomeServerDataLocation()}
+                    disabled={isBusy}
+                    onClick={changeHomeServerDataLocation}
                   />
                 </div>
               </>

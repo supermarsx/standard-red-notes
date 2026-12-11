@@ -2,7 +2,9 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { HOME_SERVER_LOCATION_CANCELLED } from '@standardnotes/services'
 import type { HomeServerEnvironmentConfiguration, HomeServerStatus } from '@standardnotes/snjs'
+import { Result } from '@standardnotes/domain-core'
 import HomeServer from './HomeServer'
 import EnvironmentConfiguration from './Settings/EnvironmentConfiguration'
 
@@ -12,9 +14,12 @@ const mockEmail = 'user+server@example.com'
 const mockService = {
   getHomeServerStatus: jest.fn(async (): Promise<HomeServerStatus> => ({ status: 'on', url: mockUrl })),
   getHomeServerConfiguration: jest.fn(async () => undefined),
-  getHomeServerDataLocation: jest.fn(async () => 'D:\\Notes\\Home Server'),
+  getHomeServerDataLocation: jest.fn(async (): Promise<string | undefined> => 'D:\\Notes\\Home Server'),
   getHomeServerUrl: jest.fn(async () => mockUrl),
   isHomeServerEnabled: jest.fn(async () => true),
+  stopHomeServer: jest.fn(async (): Promise<string | undefined> => undefined),
+  startHomeServer: jest.fn(async (): Promise<string | undefined> => undefined),
+  changeHomeServerDataLocation: jest.fn<Promise<Result<string>>, []>(),
 }
 
 const mockApplication = {
@@ -117,6 +122,56 @@ it('keeps startup diagnostics available under a localized disclosure', async () 
   expect(details?.querySelector('bdi')?.textContent).toBe(diagnostic)
   expect(mockService.getHomeServerStatus).toHaveBeenCalledTimes(serviceRequests)
 })
+
+it.each([
+  {
+    details: HOME_SERVER_LOCATION_CANCELLED,
+    heading: 'Aucun dossier sélectionné',
+    showDetails: false,
+  },
+  {
+    details: 'EACCES: selected folder',
+    heading: 'Impossible de changer le dossier de données du serveur domestique.',
+    showDetails: true,
+  },
+])(
+  'localizes a folder-picker outcome and restarts the server once ($details)',
+  async ({ details, heading, showDetails }) => {
+    mockService.getHomeServerDataLocation.mockResolvedValue(undefined)
+    mockService.stopHomeServer.mockClear()
+    mockService.startHomeServer.mockClear()
+    mockService.changeHomeServerDataLocation.mockClear()
+    let finishPicking!: (result: Result<string>) => void
+    mockService.changeHomeServerDataLocation.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishPicking = resolve
+      }),
+    )
+
+    await act(async () => root.render(<HomeServer />))
+    const button = [...container.querySelectorAll('button')].find((item) => item.textContent === 'Change location')!
+    const status = container.querySelector('[role="status"]')
+    jest.useFakeTimers()
+    try {
+      await act(async () => button.click())
+      expect(status?.textContent).toContain('Choosing a data folder…')
+      await act(() => changeLanguage('fr'))
+      expect(status?.textContent).toContain('Sélection d’un dossier de données…')
+      await act(async () => finishPicking(Result.fail(details)))
+      expect(status?.textContent).toContain(heading)
+      expect(status?.textContent).not.toContain('EACCES')
+      expect(container.querySelector('details bdi')?.textContent).toBe(showDetails ? details : undefined)
+      expect(mockService.startHomeServer).not.toHaveBeenCalled()
+
+      await act(async () => jest.advanceTimersByTimeAsync(3000))
+      expect(mockService.stopHomeServer).toHaveBeenCalledTimes(1)
+      expect(mockService.changeHomeServerDataLocation).toHaveBeenCalledTimes(1)
+      expect(mockService.startHomeServer).toHaveBeenCalledTimes(1)
+    } finally {
+      jest.useRealTimers()
+    }
+  },
+)
 
 it('preserves an in-progress environment change and submits the draft on the original save path', async () => {
   const configuration: HomeServerEnvironmentConfiguration = {

@@ -23,13 +23,19 @@ test('set persists values that survive reopening the store', (t) => {
   const dir = freshStoreDir()
   try {
     const store = new Store(dir)
+    t.is(store.get(StoreKeys.LastInterfaceLanguage), undefined)
     store.set(StoreKeys.ZoomFactor, 1.5)
     store.set(StoreKeys.MinimizeToTray, true)
+    store.set(StoreKeys.LastInterfaceLanguage, 'fr')
 
     // Reopening reads the on-disk file: proves the atomic write actually landed.
     const reopened = new Store(dir)
     t.is(reopened.get(StoreKeys.ZoomFactor), 1.5)
     t.is(reopened.get(StoreKeys.MinimizeToTray), true)
+    t.is(reopened.get(StoreKeys.LastInterfaceLanguage), 'fr')
+
+    reopened.set(StoreKeys.LastInterfaceLanguage, 'unsupported')
+    t.is(new Store(dir).get(StoreKeys.LastInterfaceLanguage), undefined)
 
     const onDisk = fs.readFileSync(path.join(dir, 'user-preferences.json'), 'utf8')
     t.notThrows(() => JSON.parse(onDisk))

@@ -3,6 +3,8 @@ import { Result } from '@standardnotes/domain-core'
 import { HomeServerEnvironmentConfiguration } from './HomeServerEnvironmentConfiguration'
 import { HomeServerStatus } from './HomeServerStatus'
 
+export const HOME_SERVER_LOCATION_CANCELLED = 'No location selected'
+
 export interface HomeServerServiceInterface {
   activatePremiumFeatures(username: string, subscriptionId: number): Promise<Result<string>>
   isHomeServerRunning(): Promise<boolean>

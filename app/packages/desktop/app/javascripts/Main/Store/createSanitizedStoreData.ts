@@ -1,4 +1,5 @@
 import fs from 'fs'
+import { SUPPORTED_LOCALE_CODES } from '@web/Internationalization/Locales'
 import { Language } from '../SpellcheckerManager'
 import { ensureIsBoolean, isBoolean } from '../Utils/Utils'
 import { StoreData, StoreKeys } from './StoreKeys'
@@ -26,6 +27,9 @@ export function createSanitizedStoreData(data: any = {}): StoreData {
       data[StoreKeys.SelectedSpellCheckerLanguageCodes],
     ),
     [StoreKeys.LastRunVersion]: data[StoreKeys.LastRunVersion],
+    [StoreKeys.LastInterfaceLanguage]: SUPPORTED_LOCALE_CODES.find(
+      (locale) => locale === data[StoreKeys.LastInterfaceLanguage],
+    ),
 
     [StoreKeys.LegacyTextBackupsLocation]: data[StoreKeys.LegacyTextBackupsLocation],
     [StoreKeys.LegacyTextBackupsDisabled]: data[StoreKeys.LegacyTextBackupsDisabled],

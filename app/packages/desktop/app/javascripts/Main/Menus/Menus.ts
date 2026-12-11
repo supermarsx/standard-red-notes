@@ -13,7 +13,7 @@ import { autorun } from 'mobx'
 import { createLanguageNameFormatter } from '@web/Internationalization/Locales'
 import { Store } from '../Store/Store'
 import { StoreKeys } from '../Store/StoreKeys'
-import { appMenu as str, contextMenu, getDesktopInterfaceLanguage, menuRoleLabel } from '../Strings'
+import { appMenu as str, contextMenu, getDesktopInterfaceLanguage, menuRoleLabel, updates } from '../Strings'
 import { TrayManager } from '../TrayManager'
 import { autoUpdatingAvailable, UpdateRepo, UpdateRepoReleasesUrl } from '../Types/Constants'
 import { isLinux, isMac } from '../Types/Platforms'
@@ -388,6 +388,7 @@ function menuBarOptions(window: Electron.BrowserWindow, store: Store, reload: ()
         void dialog.showMessageBox({
           title: str().preferencesChanged.title,
           message: str().preferencesChanged.message,
+          buttons: [updates().finishedChecking.acknowledge],
         })
       },
     },

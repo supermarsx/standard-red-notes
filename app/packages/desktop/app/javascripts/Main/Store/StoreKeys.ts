@@ -11,6 +11,7 @@ export enum StoreKeys {
   SelectedSpellCheckerLanguageCodes = 'selectedSpellCheckerLanguageCodes',
   UseNativeKeychain = 'useNativeKeychain',
   LastRunVersion = 'LastRunVersion',
+  LastInterfaceLanguage = 'lastInterfaceLanguage',
 
   HomeServerDataLocation = 'HomeServerDataLocation',
 
@@ -32,6 +33,7 @@ export interface StoreData {
   [StoreKeys.ZoomFactor]: number
   [StoreKeys.SelectedSpellCheckerLanguageCodes]: Set<Language> | null
   [StoreKeys.LastRunVersion]: string
+  [StoreKeys.LastInterfaceLanguage]?: string
 
   [StoreKeys.LegacyTextBackupsLocation]: string
   [StoreKeys.LegacyTextBackupsDisabled]: boolean

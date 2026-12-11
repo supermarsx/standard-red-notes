@@ -2,6 +2,7 @@ import { isDev } from '../Utils/Utils'
 import { DEFAULT_LOCALE, detectInterfaceLanguage, SUPPORTED_LOCALE_CODES } from '@web/Internationalization/Locales'
 import { createEnglishStrings, englishMenuRoleLabels, englishPlaintextBackupNames } from './english'
 import dialogCatalogs from './dialogCatalogs.json'
+import homeServerConfigurationCatalogs from './homeServerConfigurationCatalogs.json'
 import menuCatalogs from './menuCatalogs.json'
 import menuRoleCatalogs from './menuRoleCatalogs.json'
 import { Strings } from './types'
@@ -41,9 +42,14 @@ let interfaceLanguage: string | undefined
  * MUST be called (once) before using any other export in this file.
  * @param locale The Electron application locale
  * @param preferredLanguages Ordered system languages if the app locale is unsupported
+ * @param lastInterfaceLanguage Last active interface language, when available before the renderer starts
  * @see https://www.electronjs.org/docs/api/locales
  */
-export function initializeStrings(locale: string, preferredLanguages: readonly string[] = []): void {
+export function initializeStrings(
+  locale: string,
+  preferredLanguages: readonly string[] = [],
+  lastInterfaceLanguage?: string,
+): void {
   if (isDev()) {
     if (strings) {
       throw new Error('`strings` has already been initialized')
@@ -54,7 +60,7 @@ export function initializeStrings(locale: string, preferredLanguages: readonly s
     return
   }
 
-  setDesktopInterfaceLanguage(detectInterfaceLanguage([locale, ...preferredLanguages]))
+  setDesktopInterfaceLanguage(detectInterfaceLanguage([lastInterfaceLanguage ?? '', locale, ...preferredLanguages]))
 }
 
 export function setDesktopInterfaceLanguage(locale: string): boolean {
@@ -109,6 +115,16 @@ export function updates() {
 
 export function plaintextBackupNames(): Strings['plaintextBackup'] {
   return strings?.plaintextBackup ?? englishPlaintextBackupNames
+}
+
+type HomeServerConfigurationInfo = (typeof homeServerConfigurationCatalogs)['en-US']
+const localizedHomeServerConfigurationInfo: Readonly<Partial<Record<string, HomeServerConfigurationInfo>>> =
+  homeServerConfigurationCatalogs
+
+export function homeServerConfigurationInfo(locale = getDesktopInterfaceLanguage()): HomeServerConfigurationInfo {
+  return (
+    localizedHomeServerConfigurationInfo[detectInterfaceLanguage([locale])] ?? homeServerConfigurationCatalogs['en-US']
+  )
 }
 
 export function stringsForLocale(requestedLocale: string): Strings {

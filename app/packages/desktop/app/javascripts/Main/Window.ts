@@ -130,6 +130,13 @@ export async function createWindowState({
           state.trayManager.reload()
         }
       }
+      if (interfaceLanguage && appState.store.get(StoreKeys.LastInterfaceLanguage) !== interfaceLanguage) {
+        try {
+          appState.store.set(StoreKeys.LastInterfaceLanguage, interfaceLanguage)
+        } catch (error) {
+          console.error('Could not save the desktop interface language', error)
+        }
+      }
     },
   }
 

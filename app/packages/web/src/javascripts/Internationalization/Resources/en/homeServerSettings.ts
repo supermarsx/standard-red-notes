@@ -25,6 +25,8 @@ const homeServerSettings = {
   homeServerOperationError: 'Home server error',
   homeServerErrorLocationUnset: 'Home server data location is not set.',
   homeServerErrorNoLocationSelected: 'No location selected',
+  homeServerErrorChangeLocation: 'Could not change the Home Server data folder.',
+  homeServerAction_choosingLocation: 'Choosing a data folder…',
   homeServerAction_starting: 'Starting…',
   homeServerAction_stopping: 'Shutting down…',
   homeServerAction_applying: 'Applying changes and restarting…',

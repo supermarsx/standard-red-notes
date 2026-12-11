@@ -10,7 +10,7 @@ import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface
 import { AbstractService } from '../Service/AbstractService'
 import { RawStorageKey } from '../Storage/StorageKeys'
 
-import { HomeServerServiceInterface } from './HomeServerServiceInterface'
+import { HOME_SERVER_LOCATION_CANCELLED, HomeServerServiceInterface } from './HomeServerServiceInterface'
 import { HomeServerEnvironmentConfiguration } from './HomeServerEnvironmentConfiguration'
 import { HomeServerStatus } from './HomeServerStatus'
 import { Platform } from '@standardnotes/models'
@@ -144,7 +144,7 @@ export class HomeServerService
     if (!newLocation) {
       const lastErrorMessage = await this.desktopDevice.getDirectoryManagerLastErrorMessage()
 
-      return Result.fail(lastErrorMessage ?? 'No location selected')
+      return Result.fail(lastErrorMessage ?? HOME_SERVER_LOCATION_CANCELLED)
     }
 
     await this.desktopDevice.setRawStorageValue(RawStorageKey.HomeServerDataLocation, newLocation)

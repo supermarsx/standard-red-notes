@@ -189,7 +189,11 @@ async function setupDeepLinking(app: Electron.App) {
 }
 
 async function finishApplicationInitialization({ app, shell, state }: { app: App; shell: Shell; state: AppState }) {
-  initializeStrings(app.getLocale(), app.getPreferredSystemLanguages())
+  initializeStrings(
+    app.getLocale(),
+    app.getPreferredSystemLanguages(),
+    state.store.get(StoreKeys.LastInterfaceLanguage),
+  )
   const keychainWindow = await Keychain.ensureKeychainAccess(state.store)
 
   const windowState = await createWindowState({

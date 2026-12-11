@@ -27,6 +27,8 @@ const homeServerSettings = {
   homeServerOperationError: 'Erro do servidor doméstico',
   homeServerErrorLocationUnset: 'A localização dos dados do servidor doméstico não está definida.',
   homeServerErrorNoLocationSelected: 'Nenhuma localização selecionada',
+  homeServerErrorChangeLocation: 'Não foi possível alterar a pasta de dados do servidor doméstico.',
+  homeServerAction_choosingLocation: 'A escolher uma pasta de dados…',
   homeServerAction_starting: 'A iniciar…',
   homeServerAction_stopping: 'A encerrar…',
   homeServerAction_applying: 'A aplicar alterações e a reiniciar…',
