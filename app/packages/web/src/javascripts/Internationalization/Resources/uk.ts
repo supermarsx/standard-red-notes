@@ -473,7 +473,7 @@ const uk: LocaleResource = {
   notes: {
     notesAndFiles: 'Нотатки й файли',
     selectAllItems: 'Виділити всі елементи',
-    selectedCount: '{{count}} вибрано',
+    selectedCount: '{{count, number}} вибрано',
     cancelMultipleSelection: 'Скасувати множинний вибір',
     noFilesInFolder: 'У цій теці немає файлів.',
     noItems: 'Немає елементів.',

@@ -831,7 +831,7 @@ const ptPT: LocaleResource = {
       'Numa nota Super, clique enquanto prime Alt ou use o botão do meio do rato para adicionar um cursor. Ao escrever, o texto é inserido em todos os cursores.',
     allowLocalMultiCursor: 'Permitir a edição com vários cursores',
     localCursorStatus: 'Um cursor.',
-    localCursorStatusMultiple: '{{count}} cursores. Prima Esc para voltar a um só cursor.',
+    localCursorStatusMultiple: '{{count, number}} cursores. Prima Esc para voltar a um só cursor.',
     hideSingleTabBar: 'Ocultar a barra de separadores quando só há um separador aberto',
     carryRecurringSubtasks: 'Incluir as subtarefas nas ocorrências seguintes',
     carryRecurringSubtasksHelp:
@@ -1076,7 +1076,8 @@ const ptPT: LocaleResource = {
       'A folha selecionada foi alterada. Volte a selecionar a folha de cálculo antes de exportar.',
     formBatchErrorHeader: 'Adicione nomes de colunas à primeira linha da origem.',
     formBatchErrorDuplicateColumns: 'Use um nome diferente para cada coluna na primeira linha.',
-    formBatchErrorRowCount: 'A origem deve conter entre 1 e {{max}} linhas de dados preenchidas abaixo do cabeçalho.',
+    formBatchErrorRowCount:
+      'A origem deve conter entre {{min, number}} e {{max, number}} linhas de dados preenchidas abaixo do cabeçalho.',
     formBatchErrorInvalidField:
       'Um valor de «{{field}}» é incompatível com o tipo de campo ou com as opções disponíveis.',
     formBatchErrorRequiredField: 'Falta, numa linha de dados, um valor para o campo obrigatório «{{field}}».',
@@ -1645,6 +1646,7 @@ const ptPT: LocaleResource = {
     blockDrawing: 'Desenho',
     blockQrCode: 'Código QR',
     blockTable: 'Tabela',
+    blockTableWithDimensions: 'Tabela {{rows, number}} × {{columns, number}}',
     blockKanbanBoard: 'Quadro Kanban',
     blockCalendar: 'Calendário',
     blockTimeline: 'Cronologia',
@@ -1719,6 +1721,7 @@ const ptPT: LocaleResource = {
     footnoteReferenceLabel: 'Nota de rodapé {{number, number}}',
     blockBookmark: 'Marcador',
     blockGeneratePassword: 'Gerar palavra-passe criptograficamente segura',
+    blockGeneratePasswordWithLength: 'Gerar palavra-passe criptograficamente segura de {{length, number}} caracteres',
     blockClock: 'Relógio',
     clockWorldMode: 'Relógio mundial',
     clock24HourTime: 'Formato de 24 horas',
@@ -1775,7 +1778,7 @@ const ptPT: LocaleResource = {
     fileDescriptionSaving: 'A guardar…',
     fileDescriptionSaved: 'Guardada',
     fileDescriptionSaveFailed: 'Não foi possível guardar',
-    fileDescriptionCharacterCount: '{{count}} de {{max}}',
+    fileDescriptionCharacterCount: '{{count, number}} de {{max, number}}',
     filePreviewKeptRestarting:
       'O registo do ficheiro foi alterado várias vezes durante o carregamento da pré-visualização, o que impediu a conclusão da transferência. Isto costuma acontecer quando a sincronização não aplica as alterações neste dispositivo. Tente novamente ou transfira o ficheiro e abra-o noutra aplicação.',
     filePreviewTooLarge:
@@ -1914,6 +1917,11 @@ const ptPT: LocaleResource = {
     // PdfPreview
     unableToRenderPdf: 'Não é possível apresentar este PDF.',
     pdfCorruptedOrProtected: 'O ficheiro pode estar danificado ou protegido por palavra-passe.',
+    filePreviewDownloadStalled:
+      'A pré-visualização não recebeu dados durante {{seconds, number}} segundos e foi interrompida.',
+    pdfPasswordProtected:
+      'Este PDF requer uma palavra-passe. Descarregue o ficheiro e abra-o num leitor de PDF para introduzir a palavra-passe.',
+    pdfInvalidDocument: 'Não foi possível ler este ficheiro como PDF. Tente descarregá-lo e abri-lo num leitor de PDF.',
     sharedLinkImageFetching: 'A obter a imagem da ligação partilhada…',
     sharedIncomingFileName: 'Ficheiro partilhado',
     downloadFileFailedNamed: 'Não foi possível transferir «{{name}}».',
@@ -2002,8 +2010,15 @@ const ptPT: LocaleResource = {
     serverOcrDisabled: 'O OCR está desativado neste servidor.',
     serverOcrNotAllowed: 'O OCR no servidor não está disponível para a sua conta.',
     serverOcrTooLarge: 'As páginas ultrapassaram os limites de OCR do servidor ou continham uma imagem vazia.',
+    serverOcrNoPages: 'Não foram enviadas páginas para OCR.',
+    serverOcrEmptyImage: 'A página {{page, number}} não tem uma imagem para reconhecer.',
+    serverOcrTooManyPages:
+      'O pedido incluiu {{pages, number}} páginas. O servidor permite até {{limit, number}} por pedido.',
+    serverOcrImageTooLarge:
+      'A imagem da página {{page, number}} tem {{bytes, number}} bytes. O limite do servidor é de {{limit, number}} bytes por imagem.',
     serverOcrHttpError: 'O pedido de OCR falhou (HTTP {{status}}).',
     ocrFailed: 'O OCR falhou. Os dados de idioma podem não ter sido transferidos.',
+    ocrPageRenderFailed: 'Não foi possível preparar a página {{page, number}} do PDF para o reconhecimento de texto.',
   },
   notes: {
     spreadsheetSheetName: 'Folha{{number, number}}',
@@ -2042,7 +2057,7 @@ const ptPT: LocaleResource = {
     // ContentListView
     notesAndFiles: 'Notas e ficheiros',
     selectAllItems: 'Selecionar todos os itens',
-    selectedCount: '{{count}} selecionados',
+    selectedCount: '{{count, number}} selecionados',
     cancelMultipleSelection: 'Cancelar seleção múltipla',
     noFilesInFolder: 'Nenhum ficheiro nesta pasta.',
     noItems: 'Nenhum item.',
@@ -2050,9 +2065,9 @@ const ptPT: LocaleResource = {
     searchingNotes: 'A pesquisar notas…',
     researchBibliography: 'Bibliografia',
     researchCitation: 'Citação',
-    researchBibliographyCount_one: '{{count}} referência nos resultados atuais',
-    researchBibliographyCount_other: '{{count}} referências nos resultados atuais',
-    researchBibliographyCount_many: '{{count}} referências nos resultados atuais',
+    researchBibliographyCount_one: '{{count, number}} referência nos resultados atuais',
+    researchBibliographyCount_other: '{{count, number}} referências nos resultados atuais',
+    researchBibliographyCount_many: '{{count, number}} referências nos resultados atuais',
     researchCitationStyle: 'Estilo de citação',
     researchCitationStyleEdition: '{{name}} ({{edition, number}}.ª edição)',
     researchCitationStyleVariant_annotated: 'bibliografia anotada',
@@ -2237,12 +2252,14 @@ const ptPT: LocaleResource = {
     subscriptionInviteAccepting: 'A aceitar o convite…',
     subscriptionInviteAccepted: 'Aderiu à subscrição partilhada.',
     subscriptionInviteFailed: 'Não foi possível aceitar o convite para a subscrição.',
-    subscriptionInviteMissing: 'Não foi possível encontrar o convite para a subscrição. Pode já ter sido aceite ou recusado.',
+    subscriptionInviteMissing:
+      'Não foi possível encontrar o convite para a subscrição. Pode já ter sido aceite ou recusado.',
     subscriptionInviteAccountMissing: 'Crie uma conta antes de aceitar o convite para a subscrição.',
     subscriptionInviteInactive: 'A pessoa que fez o convite já não tem uma subscrição ativa.',
     userRequestProcessing: 'A processar o seu pedido…',
     userRequestSubmitted: 'Recebemos o seu pedido. Consulte o seu e-mail para obter instruções.',
-    userRequestFailed: 'Não foi possível processar o seu pedido. Tente novamente ou contacte o suporte se o problema persistir.',
+    userRequestFailed:
+      'Não foi possível processar o seu pedido. Tente novamente ou contacte o suporte se o problema persistir.',
     emailConfirmVerifying: 'A confirmar o endereço de e-mail…',
     emailConfirmAlreadyConfirmed: 'Endereço já confirmado',
     emailConfirmConfirmed: 'Endereço confirmado',

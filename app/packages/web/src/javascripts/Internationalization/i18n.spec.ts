@@ -469,6 +469,64 @@ describe('i18n foundation', () => {
     )
   })
 
+  it('formats selection, description, and bibliography counts with the selected locale', async () => {
+    const instance = await createInstance()
+    await loadLocaleTranslations(instance, 'ar')
+    await instance.changeLanguage('ar')
+    const numbers = new Intl.NumberFormat('ar')
+    const count = 1234
+    const max = 2048
+
+    expect(instance.t('notes:selectedCount', { count })).toBe(`${numbers.format(count)} محدد`)
+    expect(instance.t('files:fileDescriptionCharacterCount', { count, max })).toBe(
+      `${numbers.format(count)} / ${numbers.format(max)}`,
+    )
+    expect(instance.t('notes:researchBibliographyCount', { count })).toBe(
+      `عدد المراجع في النتائج الحالية: ${numbers.format(count)}`,
+    )
+  })
+
+  it('localizes assistant chat history labels and selection counts', async () => {
+    const instance = await createInstance()
+    await loadLocaleTranslations(instance, 'de')
+    await instance.changeLanguage('de')
+    expect(instance.t('editor:assistantOpenChatLimit', { count: 8 })).toBe('Bis zu 8 Chats können geöffnet bleiben')
+
+    await loadLocaleTranslations(instance, 'ar')
+    await instance.changeLanguage('ar')
+    const number = new Intl.NumberFormat('ar')
+    expect(instance.t('editor:assistantRecentChats')).toBe('المحادثات الأخيرة')
+    expect(instance.t('editor:assistantRestoreChatsCount', { count: 1234 })).toBe(`استعادة (${number.format(1234)})`)
+    expect(instance.t('editor:assistantHistoryConfirmMove', { count: 1234, days: 30 })).toContain(
+      `عدد المحادثات المحددة: ${number.format(1234)}.`,
+    )
+    expect(instance.t('editor:assistantHistoryConfirmMove', { count: 1234, days: 30 })).toContain(
+      `خلال ${number.format(30)} يومًا`,
+    )
+  })
+
+  it('announces cursor counts and the Escape shortcut in the selected language', async () => {
+    const instance = await createInstance()
+    await loadLocaleTranslations(instance, 'tr')
+    await instance.changeLanguage('tr')
+    const number = new Intl.NumberFormat('tr')
+    expect(instance.t('settings:localCursorStatus')).toBe('Tek imleç.')
+    expect(instance.t('settings:localCursorStatusMultiple', { count: 1234 })).toBe(
+      `${number.format(1234)} imleç. Tek imlece dönmek için Esc tuşuna basın.`,
+    )
+  })
+
+  it('localizes the Empty Trash action and uses the right plural form for the note count', async () => {
+    const instance = await createInstance()
+    await loadLocaleTranslations(instance, 'pl')
+    await instance.changeLanguage('pl')
+    const number = new Intl.NumberFormat('pl')
+    expect(instance.t('notes:emptyTrash')).toBe('Opróżnij kosz')
+    expect(instance.t('notes:trashNoteCount', { count: 1 })).toBe('1 notatka w koszu')
+    expect(instance.t('notes:trashNoteCount', { count: 2 })).toBe('2 notatki w koszu')
+    expect(instance.t('notes:trashNoteCount', { count: 1235 })).toBe(`${number.format(1235)} notatek w koszu`)
+  })
+
   it('uses the active language to format column counts and select the correct plural forms', async () => {
     const instance = await createInstance()
     await loadLocaleTranslations(instance, 'ru')

@@ -517,7 +517,7 @@ const it: LocaleResource = {
   notes: {
     notesAndFiles: 'Note e file',
     selectAllItems: 'Seleziona tutti gli elementi',
-    selectedCount: '{{count}} selezionati',
+    selectedCount: '{{count, number}} selezionati',
     cancelMultipleSelection: 'Annulla selezione multipla',
     noFilesInFolder: 'Nessun file in questa cartella.',
     noItems: 'Nessun elemento.',

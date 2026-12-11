@@ -80,11 +80,11 @@ const enGB: typeof en = {
     assistantEmptyChat: 'Ask the assistant to find, summarise, create, or organise your notes.',
     assistantTrashChat: 'Move chat to bin',
     assistantHistoryConfirmMove:
-      'Move the selected conversations to the bin? Selected conversations: {{count}}. Any running replies will stop. Messages remain encrypted and can be restored for {{days}} days before permanent deletion. You can empty the bin earlier to reclaim space.',
+      'Move the selected conversations to the bin? Selected conversations: {{count, number}}. Any running replies will stop. Messages remain encrypted and can be restored for {{days, number}} days before permanent deletion. You can empty the bin earlier to reclaim space.',
     assistantHistoryConfirmEmpty:
       'Permanently delete every conversation in the bin and remove any retained transcripts from already deleted chats? This cannot be undone. Small deletion markers remain to prevent stale devices from restoring deleted chats.',
     assistantHistoryConfirmPurge:
-      'Permanently delete the selected conversations in the bin and their messages? Selected conversations: {{count}}. This cannot be undone.',
+      'Permanently delete the selected conversations in the bin and their messages? Selected conversations: {{count, number}}. This cannot be undone.',
     assistantHistoryMoveTitle: 'Move chats to the bin?',
     assistantHistoryMoveAction: 'Move to bin',
     assistantEmptyTrashAndHistory: 'Empty bin and clean deleted history',
@@ -162,8 +162,8 @@ const enGB: typeof en = {
     trashActionEmptyConfirm: 'Permanently delete all notes and files in the Bin? Notes in the Bin: {{count, number}}.',
     trashActionMoveOutcome:
       'Notes moved to the Bin: {{succeeded, number}} of {{total, number}}. Failed: {{failed, number}}.',
-    trashNoteCount_one: '{{count}} note in Bin',
-    trashNoteCount_other: '{{count}} notes in Bin',
+    trashNoteCount_one: '{{count, number}} note in Bin',
+    trashNoteCount_other: '{{count, number}} notes in Bin',
     backgroundColor: 'Background colour',
     noteBackground: 'Note background colour',
     noteTextColor: 'Note text colour',

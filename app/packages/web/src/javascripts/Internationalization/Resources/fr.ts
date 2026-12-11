@@ -564,7 +564,7 @@ const fr: LocaleResource = {
     // ContentListView
     notesAndFiles: 'Notes et fichiers',
     selectAllItems: 'Sélectionner tous les éléments',
-    selectedCount: '{{count}} sélectionné(s)',
+    selectedCount: '{{count, number}} sélectionné(s)',
     cancelMultipleSelection: 'Annuler la sélection multiple',
     noFilesInFolder: 'Aucun fichier dans ce dossier.',
     noItems: 'Aucun élément.',

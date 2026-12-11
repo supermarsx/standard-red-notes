@@ -114,7 +114,7 @@ const ar: LocaleResource = {
       'في ملاحظة Super، اضغط Alt أثناء النقر أو انقر بزر الفأرة الأوسط لإضافة مؤشر. يمكنك الكتابة عند جميع المؤشرات في الوقت نفسه.',
     allowLocalMultiCursor: 'السماح بالتحرير بمؤشرات متعددة',
     localCursorStatus: 'مؤشر واحد.',
-    localCursorStatusMultiple: 'عدد المؤشرات: {{count}}. اضغط Esc للعودة إلى مؤشر واحد.',
+    localCursorStatusMultiple: 'عدد المؤشرات: {{count, number}}. اضغط Esc للعودة إلى مؤشر واحد.',
     hideSingleTabBar: 'إخفاء شريط علامات التبويب عند فتح علامة تبويب واحدة فقط',
     carryRecurringSubtasks: 'إدراج المهام الفرعية في كل تكرار',
     carryRecurringSubtasksHelp: 'يمكنك تغيير هذا الخيار لمهمة متكررة من شريط أدوات قائمة المهام.',
@@ -500,7 +500,7 @@ const ar: LocaleResource = {
   notes: {
     notesAndFiles: 'الملاحظات والملفات',
     selectAllItems: 'تحديد كل العناصر',
-    selectedCount: '{{count}} محدد',
+    selectedCount: '{{count, number}} محدد',
     cancelMultipleSelection: 'إلغاء التحديد المتعدد',
     noFilesInFolder: 'لا توجد ملفات في هذا المجلد.',
     noItems: 'لا توجد عناصر.',

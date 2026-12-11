@@ -472,7 +472,7 @@ const pl: LocaleResource = {
   notes: {
     notesAndFiles: 'Notatki i pliki',
     selectAllItems: 'Zaznacz wszystkie elementy',
-    selectedCount: 'Zaznaczono: {{count}}',
+    selectedCount: 'Zaznaczono: {{count, number}}',
     cancelMultipleSelection: 'Anuluj zaznaczenie wielokrotne',
     noFilesInFolder: 'Brak plików w tym folderze.',
     noItems: 'Brak elementów.',

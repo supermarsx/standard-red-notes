@@ -131,7 +131,7 @@ const ptBR: LocaleResource = {
       'Em uma nota Super, clique com a tecla Alt pressionada ou use o botão do meio do mouse para adicionar um cursor. Ao digitar, o texto é inserido em todos os cursores.',
     allowLocalMultiCursor: 'Permitir a edição com vários cursores',
     localCursorStatus: 'Um cursor.',
-    localCursorStatusMultiple: '{{count}} cursores. Pressione Esc para voltar a um só cursor.',
+    localCursorStatusMultiple: '{{count, number}} cursores. Pressione Esc para voltar a um só cursor.',
     hideSingleTabBar: 'Ocultar a barra de abas quando houver apenas uma aba aberta',
     carryRecurringSubtasks: 'Incluir as subtarefas nas próximas ocorrências',
     carryRecurringSubtasksHelp:
@@ -505,7 +505,7 @@ const ptBR: LocaleResource = {
     ...notesAndFolders,
     notesAndFiles: 'Notas e arquivos',
     selectAllItems: 'Selecionar todos os itens',
-    selectedCount: '{{count}} selecionados',
+    selectedCount: '{{count, number}} selecionados',
     cancelMultipleSelection: 'Cancelar seleção múltipla',
     noFilesInFolder: 'Nenhum arquivo nesta pasta.',
     noItems: 'Nenhum item.',
