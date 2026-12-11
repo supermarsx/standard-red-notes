@@ -12,9 +12,14 @@ const IsDeprecated: FunctionComponent<Props> = ({ deprecationMessage, dismissDep
   return (
     <div className={'sn-component'}>
       <div className="border-border bg-contrast text-text flex min-h-[1.625rem] w-full items-center justify-between border-b px-2 py-2.5 select-none">
-        <div className={'left'}>
+        <div className={'left'} role="status">
           <div className={'sk-app-bar-item'}>
-            <div className="text-warning text-xs font-bold">{deprecationMessage || t('legacyEditorDeprecated')}</div>
+            <div className="text-warning text-xs font-bold">{t('legacyEditorDeprecated')}</div>
+            {deprecationMessage?.trim() && (
+              <div className="text-xs" dir="auto">
+                {deprecationMessage}
+              </div>
+            )}
           </div>
         </div>
         <div className={'right'}>

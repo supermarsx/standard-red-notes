@@ -5,7 +5,8 @@ import ChangeEditorMenu from './ChangeEditorMenu'
 import Popover from '../Popover/Popover'
 import RoundIconButton from '../Button/RoundIconButton'
 import { getIconAndTintForNoteType } from '@/Utils/Items/Icons/getIconAndTintForNoteType'
-import { CHANGE_EDITOR_COMMAND, keyboardStringForShortcut } from '@standardnotes/ui-services'
+import { CHANGE_EDITOR_COMMAND } from '@standardnotes/ui-services'
+import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { useApplication } from '../ApplicationProvider'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
 import { NoteType } from '@standardnotes/snjs'
@@ -20,6 +21,7 @@ type Props = {
 const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onClick, onClickPreprocessing }: Props) => {
   const application = useApplication()
   const { t } = useTranslation('notes')
+  const shortcutLabel = useShortcutLabel()
   const label = t('changeNoteType')
 
   const note = application.notesController.firstSelectedNote
@@ -75,7 +77,7 @@ const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onCl
   return (
     <div ref={containerRef}>
       <RoundIconButton
-        label={shortcut ? `${label} (${keyboardStringForShortcut(shortcut)})` : label}
+        label={shortcut ? `${label} (${shortcutLabel(shortcut)})` : label}
         onClick={toggleMenu}
         ref={buttonRef}
         icon={structuredEditor?.icon ?? selectedEditorIcon}

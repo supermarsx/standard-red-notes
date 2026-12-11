@@ -1,7 +1,12 @@
 /** @jest-environment jsdom */
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { ComponentViewerError, FeatureStatus, type ComponentViewerInterface } from '@standardnotes/snjs'
+import {
+  ComponentViewerError,
+  FeatureStatus,
+  NativeFeatureIdentifier,
+  type ComponentViewerInterface,
+} from '@standardnotes/snjs'
 import IframeFeatureView from './IframeFeatureView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
@@ -20,7 +25,11 @@ jest.mock('./pluginsSameOrigin', () => ({
   rewriteComponentUrlForSameOrigin: (url: string) => url,
 }))
 
-const viewer = (featureIdentifier = 'org.standardnotes.standard-sheets') =>
+const viewer = (
+  featureIdentifier = 'org.standardnotes.standard-sheets',
+  deprecated = false,
+  deprecationMessage?: string,
+) =>
   ({
     identifier: 'sheet-viewer',
     url: '/sheets/index.html',
@@ -28,6 +37,8 @@ const viewer = (featureIdentifier = 'org.standardnotes.standard-sheets') =>
       displayName: 'Spreadsheet',
       uniqueIdentifier: { value: 'sheet' },
       featureIdentifier,
+      featureDescription: { deprecated },
+      deprecationMessage,
     }),
     getFeatureStatus: () => FeatureStatus.Entitled,
     getError: () => undefined,
@@ -119,6 +130,48 @@ it('preserves the display name for an extension outside the editor catalogue', a
     await act(() => changeLanguage('en-US'))
   }
 })
+
+it.each([
+  {
+    featureIdentifier: NativeFeatureIdentifier.TYPES.DeprecatedBoldEditor,
+    deprecated: false,
+    deprecationMessage: undefined,
+  },
+  { featureIdentifier: 'com.example.flagged-editor', deprecated: true, deprecationMessage: undefined },
+  {
+    featureIdentifier: 'com.example.custom-editor',
+    deprecated: false,
+    deprecationMessage: 'Publisher notice: use Custom Editor 2.',
+  },
+])(
+  'localizes a deprecation warning without reloading $featureIdentifier',
+  async ({ featureIdentifier, deprecated, deprecationMessage }) => {
+    const componentViewer = viewer(featureIdentifier, deprecated, deprecationMessage)
+    const requestReload = jest.fn()
+    const container = mount(<IframeFeatureView componentViewer={componentViewer} requestReload={requestReload} />)
+    const frame = container.querySelector('iframe')
+    const notice = [...container.querySelectorAll('[role="status"]')].find((element) =>
+      element.textContent?.includes('This extension is deprecated.'),
+    )!
+    expect(notice).toBeDefined()
+    const publisherNote = notice.querySelector('[dir="auto"]')
+    expect(publisherNote?.textContent).toBe(deprecationMessage)
+    try {
+      await act(() => changeLanguage('fr'))
+      expect(notice.textContent).toContain('Cette extension est obsolète.')
+      expect(publisherNote?.textContent).toBe(deprecationMessage)
+      expect(container.querySelector('iframe')).toBe(frame)
+      const dismiss = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Ignorer')
+      expect(dismiss).toBeDefined()
+      act(() => dismiss?.click())
+      expect(notice.isConnected).toBe(false)
+      expect(container.querySelector('iframe')).toBe(frame)
+      expect(requestReload).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  },
+)
 
 it('relabels saved spreadsheet previews without changing identical text from a plain note', async () => {
   const preview = 'Created with Secure Spreadsheets'

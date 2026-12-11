@@ -11,6 +11,7 @@ import {
 import { FunctionComponent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
+import { FindNativeFeature } from '@standardnotes/features'
 import OfflineRestricted from '@/Components/ComponentView/OfflineRestricted'
 import UrlMissing from '@/Components/ComponentView/UrlMissing'
 import IsDeprecated from '@/Components/ComponentView/IsDeprecated'
@@ -53,10 +54,16 @@ const IframeFeatureView: FunctionComponent<Props> = ({
   const [featureStatus, setFeatureStatus] = useState<FeatureStatus>(componentViewer.getFeatureStatus())
   const [isComponentValid, setIsComponentValid] = useState(() => componentViewer.shouldRender())
   const [error, setError] = useState<ComponentViewerError | undefined>(undefined)
-  const [deprecationMessage, setDeprecationMessage] = useState<string | undefined>(undefined)
   const [isDeprecationMessageDismissed, setIsDeprecationMessageDismissed] = useState(false)
 
   const uiFeature = componentViewer.getComponentOrFeatureItem()
+  const { featureIdentifier, deprecationMessage } = uiFeature
+  const isDeprecatedInCatalog = useMemo(
+    () => FindNativeFeature(featureIdentifier)?.deprecated === true,
+    [featureIdentifier],
+  )
+  const isDeprecated =
+    Boolean(deprecationMessage?.trim()) || uiFeature.featureDescription?.deprecated === true || isDeprecatedInCatalog
   const { i18n, t } = useTranslation('editor')
   const { copy: pickerCopy } = useNoteTypePickerCopy()
   const componentName = getNoteTypePickerMetadata(
@@ -115,8 +122,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
     setIsComponentValid(componentViewer.shouldRender())
 
     setError(componentViewer.getError())
-    setDeprecationMessage(uiFeature.deprecationMessage)
-  }, [componentViewer, uiFeature.deprecationMessage, featureStatus, readonly])
+  }, [componentViewer, featureStatus, readonly])
 
   useEffect(() => {
     reloadValidityStatus()
@@ -260,7 +266,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
         />
       )}
 
-      {deprecationMessage && !isDeprecationMessageDismissed && (
+      {isDeprecated && !isDeprecationMessageDismissed && (
         <IsDeprecated deprecationMessage={deprecationMessage} dismissDeprecationMessage={dismissDeprecationMessage} />
       )}
 
