@@ -150,8 +150,9 @@ describe('SandboxEditor execution consent', () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(html, draft)
       html.dispatchEvent(new Event('input', { bubbles: true }))
     })
+    const runButton = container.querySelector<HTMLButtonElement>('button[title="Run code"]')!
     act(() => {
-      container.querySelector<HTMLButtonElement>('button[title="Run code"]')!.click()
+      runButton.click()
       html.focus()
     })
     const frame = container.querySelector('iframe')!
@@ -169,6 +170,9 @@ describe('SandboxEditor execution consent', () => {
     expect(frame.getAttribute('src')).toBe(source)
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
     expect(container.querySelector('[data-preview]')?.textContent).toContain('Caracteres de JavaScript: 5')
+
+    act(() => runButton.click())
+    expect(container.querySelector('iframe')?.getAttribute('src')).toMatch(/^\/sandbox\.html\?lang=pt-PT#[a-f0-9]{32}$/)
   })
 
   it('relocalizes attributed runner diagnostics and leaves authored logs intact', async () => {

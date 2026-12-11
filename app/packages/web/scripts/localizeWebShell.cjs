@@ -1,4 +1,7 @@
+const { readFileSync } = require('node:fs')
+const { resolve } = require('node:path')
 const metadata = require('../src/javascripts/Internationalization/Resources/browserMetadata.json')
+const sandboxOfflineCopy = require('../src/javascripts/Internationalization/Resources/sandboxOffline.json')
 
 const appName = 'Standard Red Notes'
 const entryFile = (locale) => (locale === 'en-US' ? 'index.html' : `index.${locale}.html`)
@@ -33,4 +36,9 @@ function localizeWebShell(content, locale, demo) {
     .replace(/^  <\/head>/m, () => `${links.join('\n')}\n  </head>`)
 }
 
-module.exports = { entryFile, localizeWebShell, manifestFile }
+function localizeServiceWorker(source) {
+  const sandbox = readFileSync(resolve(__dirname, '../src/service-worker-sandbox.js'), 'utf8')
+  return sandbox.replace('/* __SANDBOX_OFFLINE_COPY__ */ {}', () => JSON.stringify(sandboxOfflineCopy)) + '\n' + source
+}
+
+module.exports = { entryFile, localizeServiceWorker, localizeWebShell, manifestFile }

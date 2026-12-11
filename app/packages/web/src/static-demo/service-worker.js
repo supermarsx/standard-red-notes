@@ -4,10 +4,12 @@ const prefix = 'srn-demo-shell-' + encodeURIComponent(scope.pathname) + '-'
 const cacheName = prefix + '__SW_VERSION__'
 const shell = ['', 'index.html', 'demo-bootstrap.js', 'app.js', 'app.css', 'manifest.webmanifest', 'sandbox.html']
 const shellUrls = shell.map((path) => new URL(path, scope).href)
+const sandboxPath = new URL('sandbox.html', scope).pathname
 
 function isDemoAsset(value) {
   const url = new URL(value)
-  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname) || url.search) return false
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return false
+  if (url.search) return url.pathname === sandboxPath && sandboxLocale(url) !== undefined
   const path = url.pathname.slice(scope.pathname.length)
   return (
     shell.includes(path) ||
@@ -44,20 +46,23 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || request.headers.has('Range') || !isDemoAsset(request.url)) return
   event.respondWith(
     (async () => {
+      const url = new URL(request.url)
+      const isSandbox = url.pathname === sandboxPath
+      const locale = isSandbox ? sandboxLocale(url) : undefined
+      const cacheKey = locale ? url.origin + url.pathname : request
       const cache = await caches.open(cacheName)
-      const immutable = /[./][0-9a-f]{20}\.(?:(?:shared)?worker\.js|app\.(?:js|css)|wasm)$/.test(
-        new URL(request.url).pathname,
-      )
-      const cached = await cache.match(request)
+      const immutable = /[./][0-9a-f]{20}\.(?:(?:shared)?worker\.js|app\.(?:js|css)|wasm)$/.test(url.pathname)
+      const cached = await cache.match(cacheKey)
       if (cached && immutable) return cached
       try {
         const response = await fetch(request)
         if (response.ok && response.type === 'basic' && !response.redirected) {
-          event.waitUntil(cache.put(request, response.clone()).catch(() => {}))
+          event.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}))
         }
         return response
       } catch (error) {
         if (cached) return cached
+        if (isSandbox) return unavailableSandboxResponse(locale)
         throw error
       }
     })(),

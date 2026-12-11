@@ -1,6 +1,7 @@
 import { JsSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import { WebApplication } from '@/Application/WebApplication'
 import { staticAssetBase } from '@/Constants/StaticAssetBase'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import {
@@ -110,7 +111,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
-  const { t } = useTranslation(['notes', 'common'])
+  const { t, i18n } = useTranslation(['notes', 'common'])
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseSandboxDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<SandboxDocument>(initialParse.document)
@@ -124,7 +125,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
    * runner frame. Keeping this undefined initially is an availability and
    * consent boundary: merely opening or editing a note never executes code.
    */
-  const [runSession, setRunSession] = useState<{ document: SandboxDocument; nonce: string }>()
+  const [runSession, setRunSession] = useState<{ document: SandboxDocument; nonce: string; source: string }>()
   const [runError, setRunError] = useState(false)
 
   const ignoreNextChange = useRef(false)
@@ -207,8 +208,12 @@ export const SandboxEditor: FunctionComponent<Props> = ({
       return
     }
     setRunError(false)
-    setRunSession({ document, nonce: createSandboxRunNonce() })
-  }, [clearConsole, document])
+    const nonce = createSandboxRunNonce()
+    const locale = getLocaleDescriptor(i18n.language).code
+    const webRunner = window.location.protocol === 'https:' || window.location.protocol === 'http:'
+    const localeQuery = webRunner && locale !== 'en-US' ? `?lang=${locale}` : ''
+    setRunSession({ document, nonce, source: `${staticAssetBase}sandbox.html${localeQuery}#${nonce}` })
+  }, [clearConsole, document, i18n])
 
   // Listen for console messages posted by the sandbox iframe. The source is
   // validated to be exactly our iframe's contentWindow so no other frame can
@@ -411,7 +416,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
                     title={t('sandboxPreviewFrame')}
                     className={classNames('h-full w-full border-0', runError && 'hidden')}
                     sandbox="allow-scripts"
-                    src={`${staticAssetBase}sandbox.html#${runSession.nonce}`}
+                    src={runSession.source}
                     onLoad={sendRunPayload}
                   />
                 ) : (
@@ -431,7 +436,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
               title={t('sandboxRunnerFrame')}
               className="h-0 w-0"
               sandbox="allow-scripts"
-              src={`${staticAssetBase}sandbox.html#${runSession.nonce}`}
+              src={runSession.source}
               onLoad={sendRunPayload}
               aria-hidden
             />

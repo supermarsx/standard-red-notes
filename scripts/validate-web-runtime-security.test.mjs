@@ -45,7 +45,9 @@ const sandboxCopy = read(
 const dockerEntrypoint = read("app/docker/docker-entrypoint.sh");
 const singleContainerEntrypoint = read("server/docker/single/entrypoint.sh");
 const lxcInstaller = read("deploy/lxc/install.sh");
-const serviceWorker = read("app/packages/web/src/service-worker.js");
+const serviceWorker = webShell.localizeServiceWorker(
+  read("app/packages/web/src/service-worker.js"),
+);
 const webWebpack = read("app/packages/web/web.webpack.config.js");
 const cryptoWebpack = read("app/packages/sncrypto-web/webpack.config.js");
 const webPackage = JSON.parse(read("app/packages/web/package.json"));
@@ -512,13 +514,10 @@ test("runtime proxy transport templating is idempotent and rejects unsafe public
 
 test("sandbox code stays data inside an opaque-origin, offline-capable runner", () => {
   assert.equal(
-    (
-      sandboxEditor.match(
-        /src=\{`\$\{staticAssetBase\}sandbox\.html#\$\{runSession\.nonce\}`\}/g,
-      ) ?? []
-    ).length,
+    (sandboxEditor.match(/src=\{runSession\.source\}/g) ?? []).length,
     2,
   );
+  assert.match(sandboxEditor, /\$\{staticAssetBase\}sandbox\.html\$\{localeQuery\}#\$\{nonce\}/);
   assert.equal(
     (sandboxEditor.match(/sandbox="allow-scripts"/g) ?? []).length,
     2,
@@ -667,6 +666,18 @@ test("an offline sandbox cache miss returns inert text instead of the app shell"
     [request],
     "the app-shell fallback must not be consulted",
   );
+
+  listeners.get("fetch")({
+    request: { ...request, url: request.url + "?lang=fr" },
+    respondWith: (value) => {
+      responsePromise = Promise.resolve(value);
+    },
+  });
+  const localized = await responsePromise;
+  assert.equal(localized.status, 503);
+  assert.equal(localized.headers.get("Content-Language"), "fr");
+  assert.match(await localized.text(), /indisponible hors connexion/);
+  assert.equal(cacheLookups.at(-1), request.url, "reuse the canonical runner cache entry");
 });
 
 test("a failing-upstream navigation is passed through but never cached as the app shell", async () => {

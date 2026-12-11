@@ -1,0 +1,19 @@
+{
+  "en-US": "The isolated code sandbox is unavailable while offline. Reconnect and run it again.",
+  "en-GB": "The isolated code sandbox is unavailable while offline. Reconnect and run it again.",
+  "pt-PT": "O ambiente isolado de código não está disponível offline. Volte a ligar-se e execute o código novamente.",
+  "pt-BR": "O ambiente isolado de código não está disponível off-line. Reconecte-se e execute o código novamente.",
+  "es": "El entorno aislado de código no está disponible sin conexión. Vuelve a conectarte y ejecuta el código de nuevo.",
+  "fr": "L’environnement d’exécution isolé est indisponible hors connexion. Reconnectez-vous et relancez le code.",
+  "de": "Die isolierte Code-Sandbox ist offline nicht verfügbar. Stelle die Verbindung wieder her und führe den Code erneut aus.",
+  "it": "L’ambiente isolato per il codice non è disponibile offline. Riconnettiti ed esegui di nuovo il codice.",
+  "nl": "De geïsoleerde codeomgeving is offline niet beschikbaar. Maak opnieuw verbinding en voer de code nogmaals uit.",
+  "pl": "Izolowane środowisko do uruchamiania kodu jest niedostępne bez połączenia. Połącz się ponownie i uruchom kod jeszcze raz.",
+  "ru": "Изолированная среда для кода недоступна без подключения к сети. Восстановите подключение и запустите код снова.",
+  "uk": "Ізольоване середовище для коду недоступне без підключення до мережі. Відновіть підключення й запустіть код ще раз.",
+  "tr": "Yalıtılmış kod ortamı çevrimdışıyken kullanılamaz. Yeniden bağlanıp kodu tekrar çalıştırın.",
+  "ja": "オフラインでは隔離されたコード実行環境を利用できません。再接続してコードを実行し直してください。",
+  "ko": "오프라인에서는 격리된 코드 실행 환경을 사용할 수 없습니다. 다시 연결한 후 코드를 실행해 주세요.",
+  "zh-CN": "离线时无法使用隔离代码沙盒。请重新连接网络后再次运行代码。",
+  "ar": "بيئة تنفيذ الشفرة المعزولة غير متاحة دون اتصال. أعِد الاتصال ثم شغّل الشفرة مجددًا."
+}

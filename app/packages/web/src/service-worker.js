@@ -7,8 +7,8 @@
  * IndexedDB and syncs separately — this SW deliberately does NOT touch any
  * API / sync / cross-origin traffic.
  *
- * This is a plain hand-authored SW (no Workbox). It is copied verbatim to the
- * server root (`/service-worker.js`) by CopyWebpackPlugin, so its scope is `/`.
+ * CopyWebpackPlugin adds the offline sandbox copy and publishes the worker
+ * at the server root (`/service-worker.js`), so its scope is `/`.
  *
  * The `__SW_VERSION__` token below is replaced at build time (by the
  * CopyWebpackPlugin transform in web.webpack.config.js) with the web package
@@ -26,18 +26,6 @@ const DEPLOYMENT_MARKER_PATH = '/.well-known/srn-deployment.json'
 // fetch handler below. The hashed libsodium WASM asset is cached there on first
 // use, alongside its JavaScript wrapper.
 const CORE_SHELL = ['/', '/index.html', SANDBOX_PATH, '/app.js', '/app.css', '/manifest.webmanifest']
-
-function unavailableSandboxResponse() {
-  return new Response('The isolated code sandbox is unavailable while offline. Reconnect and run it again.', {
-    status: 503,
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'none'; sandbox",
-    },
-  })
-}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -224,6 +212,9 @@ self.addEventListener('fetch', (event) => {
   // online, falling back to the cached shell (then index.html) when offline.
   // Revalidated, so "network-first" cannot be answered by a stale HTTP-cache copy.
   if (request.mode === 'navigate' || request.destination === 'document') {
+    const isSandbox = url.pathname === SANDBOX_PATH
+    const locale = isSandbox ? sandboxLocale(url) : undefined
+    const cacheKey = locale ? url.origin + url.pathname : request
     event.respondWith(
       fetch(revalidating(request))
         .then((response) => {
@@ -233,7 +224,7 @@ self.addEventListener('fetch', (event) => {
           // afterwards under the app CSP, whose inline-script hash pins the REAL
           // index.html — so the error page's own inline script is then blocked).
           // Same gate the asset handlers below already apply.
-          cacheResponse(request, response, event)
+          cacheResponse(cacheKey, response, event)
           return response
         })
         .catch(async () => {
@@ -242,15 +233,15 @@ self.addEventListener('fetch', (event) => {
           // the activate purge failed to delete could otherwise be served as the
           // shell for this deployment — the stale-shell CSP mismatch again.
           const cache = await caches.open(CACHE_NAME)
-          const cached = await cache.match(request)
+          const cached = await cache.match(cacheKey)
           if (cached) {
             return cached
           }
           // Never substitute the application shell for the executable runner.
           // It has a different CSP and no sandbox message contract. Returning
           // inert text keeps an offline cache miss explicit and fail-closed.
-          if (url.pathname === SANDBOX_PATH) {
-            return unavailableSandboxResponse()
+          if (isSandbox) {
+            return unavailableSandboxResponse(locale)
           }
           return cache.match('/index.html')
         }),

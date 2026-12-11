@@ -2,8 +2,10 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
+const { runInNewContext } = require('node:vm')
 const metadata = require('../src/javascripts/Internationalization/Resources/browserMetadata.json')
-const { entryFile, localizeWebShell, manifestFile } = require('./localizeWebShell.cjs')
+const offlineCopy = require('../src/javascripts/Internationalization/Resources/sandboxOffline.json')
+const { entryFile, localizeServiceWorker, localizeWebShell, manifestFile } = require('./localizeWebShell.cjs')
 
 const source = (demo) =>
   readFileSync(path.join(__dirname, demo ? '../src/static-demo/index.html' : '../src/index.html'), 'utf8')
@@ -32,3 +34,57 @@ for (const demo of [false, true]) {
     }
   })
 }
+
+test('the offline demo runner shares one cached document across supported languages', async () => {
+  assert.deepEqual(Object.keys(offlineCopy).sort(), Object.keys(metadata).sort())
+  const scope = 'https://example.test/standard-red-notes/demo/'
+  const listeners = new Map()
+  const runnerUrl = scope + 'sandbox.html'
+  let cached
+  runInNewContext(
+    localizeServiceWorker(readFileSync(path.join(__dirname, '../src/static-demo/service-worker.js'), 'utf8')),
+    {
+      URL,
+      Response,
+      self: {
+        registration: { scope },
+        addEventListener: (name, callback) => listeners.set(name, callback),
+      },
+      caches: {
+        open: async () => ({
+          match(key) {
+            assert.equal(key, runnerUrl)
+            return cached
+          },
+        }),
+      },
+      fetch: async () => {
+        throw new Error('offline')
+      },
+    },
+  )
+
+  function navigate(url) {
+    let response
+    listeners.get('fetch')({
+      request: { url, method: 'GET', headers: new Headers() },
+      respondWith: (value) => {
+        response = value
+      },
+    })
+    return response
+  }
+
+  for (const [locale, message] of Object.entries(offlineCopy)) {
+    const response = await navigate(`${runnerUrl}?lang=${locale}`)
+    assert.equal(response.status, 503)
+    assert.equal(response.headers.get('Content-Language'), locale)
+    assert.equal(response.headers.get('Content-Security-Policy'), "default-src 'none'; sandbox")
+    assert.equal(await response.text(), message)
+  }
+
+  assert.equal(navigate(runnerUrl + '?lang=constructor'), undefined)
+  assert.equal(navigate(scope + 'index.html?lang=fr'), undefined)
+  cached = new Response('cached runner')
+  assert.equal(await navigate(runnerUrl + '?lang=ar'), cached)
+})

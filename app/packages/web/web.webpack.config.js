@@ -8,7 +8,7 @@ const mergeWithEnvDefaults = require('./web.webpack-defaults')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const clipperHtmlTemplate = require('./clipper.htmlTemplate')
 const browserMetadata = require('./src/javascripts/Internationalization/Resources/browserMetadata.json')
-const { entryFile, localizeWebShell, manifestFile } = require('./scripts/localizeWebShell.cjs')
+const { entryFile, localizeServiceWorker, localizeWebShell, manifestFile } = require('./scripts/localizeWebShell.cjs')
 require('dotenv').config()
 
 module.exports = (env) => {
@@ -63,8 +63,7 @@ module.exports = (env) => {
     })),
     {
       // App-shell service worker, served from the server root (scope `/`).
-      // It's copied verbatim (not part of the webpack graph), so we inline the
-      // current web version here to produce a fresh cache name per deploy.
+      // Inline the offline sandbox copy and the version that names the cache.
       from: staticDemo ? 'src/static-demo/service-worker.js' : 'src/service-worker.js',
       to: 'service-worker.js',
       transform(content) {
@@ -86,7 +85,7 @@ module.exports = (env) => {
         //   3. build time           — always unique, so a plain local/CI build
         //      still rotates the cache name.
         const buildId = process.env.SW_BUILD_ID || process.env.SRN_DEPLOY_REVISION || String(Date.now())
-        return content.toString().replace(/__SW_VERSION__/g, `${version}-${buildId}`)
+        return localizeServiceWorker(content.toString().replace(/__SW_VERSION__/g, `${version}-${buildId}`))
       },
     },
     { from: 'src/robots.txt' },
@@ -119,7 +118,7 @@ module.exports = (env) => {
       // .../app/packages/web, so ../../node_modules is the hoisted app root.
       cacheDirectory: path.resolve(__dirname, '../../node_modules/.cache/webpack'),
       buildDependencies: {
-        config: [__filename],
+        config: [__filename, path.resolve(__dirname, 'src/service-worker-sandbox.js')],
       },
     },
     entry: {
