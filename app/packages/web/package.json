@@ -84,7 +84,7 @@
     "jest-environment-jsdom": "^30.5.2",
     "lint-staged": "^17.6.3",
     "mini-css-extract-plugin": "^2.10.2",
-    "minimatch": "11.0.9",
+    "minimatch": "11.0.10",
     "minimizer-webpack-plugin": "^5.14.1",
     "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
