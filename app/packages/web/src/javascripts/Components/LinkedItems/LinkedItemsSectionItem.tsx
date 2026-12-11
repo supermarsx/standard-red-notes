@@ -105,6 +105,7 @@ export const LinkedItemsSectionItem = ({
       </button>
       <Popover
         title={t('common:options')}
+        compactMenu
         open={isMenuOpen}
         togglePopover={toggleMenu}
         anchorElement={menuButtonRef}

@@ -22,6 +22,7 @@ const FilesOptionsPanel = ({ itemListController }: Props) => {
     <>
       <RoundIconButton label={t('fileOptionsMenu')} onClick={toggleMenu} ref={buttonRef} icon="more" />
       <Popover
+        compactMenu
         title={t('fileOptions')}
         togglePopover={toggleMenu}
         anchorElement={buttonRef}

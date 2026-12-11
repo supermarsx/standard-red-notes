@@ -21,6 +21,7 @@ const PositionedPopoverContent = ({
   children,
   childPopovers,
   className,
+  compactMenu,
   id,
   overrideZIndex,
   side = 'bottom',
@@ -118,6 +119,7 @@ const PositionedPopoverContent = ({
           !disableMobileFullscreenTakeover && 'h-full',
           overrideZIndex ? overrideZIndex : 'z-dropdown-menu',
           isDesktopScreen || disableMobileFullscreenTakeover ? 'invisible' : '',
+          compactMenu && 'srn-compact-menu-popover',
           containerClassName,
         )}
         style={
@@ -156,6 +158,7 @@ const PositionedPopoverContent = ({
             !isDesktopScreen && !disableMobileFullscreenTakeover ? 'pb-safe-bottom pt-safe-top' : '',
             '[transform-origin:var(--transform-origin)] transition-[transform,opacity] duration-75 motion-reduce:transition-opacity',
             styles ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
+            compactMenu && 'srn-compact-menu-surface',
             className,
           )}
           ref={mergeRefs([correctInitialScrollForOverflowedContent, setAnimationElement])}

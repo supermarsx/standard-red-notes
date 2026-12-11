@@ -40,6 +40,7 @@ type CommonPopoverProps = {
   overrideZIndex?: string
   className?: string
   containerClassName?: string
+  compactMenu?: boolean
   disableClickOutside?: boolean
   maxHeight?: (calculatedMaxHeight: number) => number
   togglePopover?: () => void

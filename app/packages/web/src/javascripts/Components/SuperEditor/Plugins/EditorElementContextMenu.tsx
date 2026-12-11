@@ -193,6 +193,7 @@ export default function EditorElementContextMenu({
   return (
     <Popover
       title={title}
+      compactMenu
       open
       anchorPoint={menu.point}
       togglePopover={close}

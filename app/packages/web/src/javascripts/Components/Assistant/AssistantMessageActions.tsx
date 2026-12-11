@@ -178,6 +178,7 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
       {menuAnchor?.kind === 'point' && (
         <Popover
           title={copy('assistantMessageOptions')}
+          compactMenu
           open={true}
           anchorPoint={{ x: menuAnchor.x, y: menuAnchor.y }}
           togglePopover={() => closeMenu(false)}
@@ -191,6 +192,7 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
       )}
       <Popover
         title={copy('assistantMessageOptions')}
+        compactMenu
         open={menuAnchor?.kind === 'element'}
         anchorElement={optionsButtonRef}
         togglePopover={() => closeMenu(false)}

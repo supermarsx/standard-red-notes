@@ -86,6 +86,7 @@ const ItemOptionsMenu = ({
   )
 
   const commonProps = {
+    compactMenu: true,
     title: t(allItemsAreFiles ? 'fileOptions' : 'notes:noteOptions'),
     open,
     togglePopover: closeMenu,

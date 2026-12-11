@@ -1576,7 +1576,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       {menu && (
         <div
           role="menu"
-          className="border-border bg-default fixed z-[10000] min-w-[10rem] rounded border py-1 text-sm shadow-md"
+          className="srn-compact-menu-surface border-border bg-default fixed z-[10000] min-w-[10rem] rounded border py-1 text-sm shadow-md"
           style={{ top: menu.y, left: menu.x }}
           onClick={(event) => event.stopPropagation()}
         >

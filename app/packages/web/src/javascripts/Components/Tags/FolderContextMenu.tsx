@@ -127,6 +127,7 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
 
   return (
     <Popover
+      compactMenu
       title={t('folderOptions')}
       open={contextMenuOpen}
       anchorPoint={contextMenuClickLocation}

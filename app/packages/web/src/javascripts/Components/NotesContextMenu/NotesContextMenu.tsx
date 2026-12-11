@@ -21,6 +21,7 @@ const NotesContextMenu = () => {
 
   return (
     <Popover
+      compactMenu
       title={t('noteOptions')}
       align="start"
       anchorPoint={{

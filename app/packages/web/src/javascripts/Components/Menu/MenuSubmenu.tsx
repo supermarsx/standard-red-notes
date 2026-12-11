@@ -48,6 +48,7 @@ export default function MenuSubmenu({
       </MenuItem>
       <Popover
         title={label}
+        compactMenu
         open={open}
         togglePopover={close}
         anchorElement={anchor}

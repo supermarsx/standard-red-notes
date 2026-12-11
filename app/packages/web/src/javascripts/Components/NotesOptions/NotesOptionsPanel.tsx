@@ -47,6 +47,7 @@ const NotesOptionsPanel = ({ notesController, onClick, onClickPreprocessing, onB
         icon="more"
       />
       <Popover
+        compactMenu
         title={t('noteOptions')}
         disableClickOutside={disableClickOutside}
         togglePopover={toggleMenu}

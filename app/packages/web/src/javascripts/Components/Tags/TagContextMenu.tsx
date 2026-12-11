@@ -110,6 +110,7 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
 
   return (
     <Popover
+      compactMenu
       title={t('topicContextTitle')}
       open={contextMenuOpen}
       anchorPoint={contextMenuClickLocation}

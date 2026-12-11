@@ -19,6 +19,7 @@ const FileContextMenu: FunctionComponent<Props> = observer(({ filesController, i
 
   return (
     <Popover
+      compactMenu
       title={t('fileOptions')}
       open={showFileContextMenu}
       anchorPoint={fileContextMenuLocation}
