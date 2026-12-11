@@ -4,7 +4,7 @@ export default {
   dataTableAddColumn: 'Add column',
   dataTableAddRow: 'Add row',
   dataTableLinkedTables: 'Tables this base links to',
-  dataTableColumnName: 'Column {{number}}',
+  dataTableColumnName: 'Column {{number, number}}',
   dataTablePickRow: 'Choose a row',
   dataTableTypeKey: 'Or enter a key…',
   dataTableLinkedRow: 'Linked row — double-click to open target table',
@@ -46,7 +46,7 @@ export default {
   dataTableValue: 'Value',
   dataTableSeries: 'Series',
   dataTableSelectSeries: 'Pick at least one series column to chart.',
-  dataTableSeriesNumber: 'Series {{number}}',
+  dataTableSeriesNumber: 'Series {{number, number}}',
   dataTableChartLoading: 'Loading chart…',
   dataTableChartFailed: 'Could not load the charting library.',
 }

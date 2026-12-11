@@ -396,5 +396,13 @@ describe('Data table block renders icons, not characters', () => {
 
     expect(container.textContent).toContain('Gamma')
     expect(container.textContent).not.toContain('Alpha')
+    expect(one('[role="status"]').textContent).toBe('Page 2 of 2')
+
+    await act(() => changeLanguage('ar'))
+    const numbers = new Intl.NumberFormat('ar')
+    expect(one('[role="status"]').textContent).toBe(`صفحة ${numbers.format(2)} من ${numbers.format(2)}`)
+    expect(one('option[value="25"]').textContent).toBe(numbers.format(25))
+    expect(container.textContent).toContain('Gamma')
+    expect(container.textContent).not.toContain('Alpha')
   })
 })

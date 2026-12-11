@@ -27,9 +27,11 @@ const buildOption = (
   config: DataTableChartConfig,
   textColor: string,
   t: TFunction,
+  formatNumber: (value: number) => string,
 ): EChartsOption => {
   const { type, xColumn, yColumns } = config
   const baseText = { color: textColor }
+  const valueFormatter = (value: unknown) => (typeof value === 'number' ? formatNumber(value) : '-')
 
   if (type === 'pie') {
     const valueCol = yColumns[0] ?? xColumn
@@ -41,7 +43,7 @@ const buildOption = (
       .filter((d) => Number.isFinite(d.value))
     return {
       textStyle: baseText,
-      tooltip: { trigger: 'item' },
+      tooltip: { trigger: 'item', valueFormatter },
       legend: { type: 'scroll', textStyle: baseText },
       series: [{ type: 'pie', radius: '65%', data, label: { color: textColor } }],
     }
@@ -59,11 +61,11 @@ const buildOption = (
 
   return {
     textStyle: baseText,
-    tooltip: { trigger: 'axis' },
+    tooltip: { trigger: 'axis', valueFormatter },
     legend: { type: 'scroll', textStyle: baseText },
     grid: { left: 56, right: 20, top: 32, bottom: 44 },
     xAxis: { type: 'category', data: categories, axisLabel: { color: textColor } },
-    yAxis: { type: 'value', axisLabel: { color: textColor } },
+    yAxis: { type: 'value', axisLabel: { color: textColor, formatter: formatNumber } },
     series,
   }
 }
@@ -74,7 +76,8 @@ const buildOption = (
  * editor's other heavy visualization blocks).
  */
 export default function DataTableChart({ columns, rows, types, config }: Props): ReactElement {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<EChartsType | null>(null)
   const [lib, setLib] = useState<typeof import('echarts') | null>(null)
@@ -123,9 +126,12 @@ export default function DataTableChart({ columns, rows, types, config }: Props):
       return
     }
     const color = getComputedStyle(containerRef.current).color || '#000'
-    chartRef.current.setOption(buildOption(columns, rows, types, config, color, t), { replaceMerge: ['series'] })
+    const formatNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 }).format
+    chartRef.current.setOption(buildOption(columns, rows, types, config, color, t, formatNumber), {
+      replaceMerge: ['series'],
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lib, signature, t])
+  }, [lib, signature, t, locale])
 
   if (failed) {
     return (

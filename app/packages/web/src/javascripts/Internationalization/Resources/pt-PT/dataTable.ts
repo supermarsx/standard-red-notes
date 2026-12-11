@@ -4,7 +4,7 @@ export default {
   dataTableAddColumn: 'Adicionar coluna',
   dataTableAddRow: 'Adicionar linha',
   dataTableLinkedTables: 'Tabelas referenciadas por esta tabela',
-  dataTableColumnName: 'Coluna {{number}}',
+  dataTableColumnName: 'Coluna {{number, number}}',
   dataTablePickRow: 'Escolher uma linha',
   dataTableTypeKey: 'Ou introduza uma chave…',
   dataTableLinkedRow: 'Linha associada — faça duplo clique para abrir a tabela de destino',
@@ -46,7 +46,7 @@ export default {
   dataTableValue: 'Valor',
   dataTableSeries: 'Séries',
   dataTableSelectSeries: 'Escolha pelo menos uma coluna para as séries do gráfico.',
-  dataTableSeriesNumber: 'Série {{number}}',
+  dataTableSeriesNumber: 'Série {{number, number}}',
   dataTableChartLoading: 'A carregar o gráfico…',
   dataTableChartFailed: 'Não foi possível carregar a biblioteca de gráficos.',
 }

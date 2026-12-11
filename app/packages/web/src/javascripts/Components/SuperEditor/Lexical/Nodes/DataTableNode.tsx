@@ -340,11 +340,12 @@ function LinkCell({
 export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
   const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const formatValue = useMemo(() => {
     const labels = { yes: t('common:yes'), no: t('common:no') }
-    const locale = i18n.resolvedLanguage ?? i18n.language
     return createDataTableCellFormatter(locale, labels)
-  }, [i18n.resolvedLanguage, i18n.language, t])
+  }, [locale, t])
 
   const mutate = useCallback(
     (fn: (draft: DataTableData) => void) => {
@@ -951,7 +952,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
             >
               {PAGE_SIZES.map((size) => (
                 <option key={size} value={size}>
-                  {size === 0 ? t('checklistTotalAll') : size}
+                  {size === 0 ? t('checklistTotalAll') : numberFormat.format(size)}
                 </option>
               ))}
             </select>
@@ -969,10 +970,13 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                 disabled={currentPage === 0}
                 type="button"
               >
-                <Icon type="chevron-left" size="small" />
+                <Icon type="chevron-left" size="small" className="rtl:rotate-180" />
               </button>
-              <span>
-                {currentPage + 1} / {totalPages}
+              <span role="status">
+                {t('viewPagePosition', {
+                  current: numberFormat.format(currentPage + 1),
+                  total: numberFormat.format(totalPages),
+                })}
               </span>
               <button
                 aria-label={t('settings:adminUserTableNext')}
@@ -981,7 +985,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                 disabled={currentPage >= totalPages - 1}
                 type="button"
               >
-                <Icon type="chevron-right" size="small" />
+                <Icon type="chevron-right" size="small" className="rtl:rotate-180" />
               </button>
             </div>
           )}

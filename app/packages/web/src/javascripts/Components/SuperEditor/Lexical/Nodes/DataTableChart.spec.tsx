@@ -39,6 +39,15 @@ it('relabels unnamed series in the same live chart and preserves authored series
       { name: 'Sales Δ', data: [8] },
       { name: 'Série 3', data: [2] },
     ])
+    await act(() => changeLanguage('ar'))
+    const option = mockChart.setOption.mock.lastCall?.[0]
+    const numbers = new Intl.NumberFormat('ar')
+    expect(option.series).toMatchObject([
+      { name: 'Sales Δ', data: [8] },
+      { name: `سلسلة ${numbers.format(3)}`, data: [2] },
+    ])
+    expect(option.yAxis.axisLabel.formatter(1234.5)).toBe(numbers.format(1234.5))
+    expect(option.tooltip.valueFormatter(1234.5)).toBe(numbers.format(1234.5))
     expect(mockInit).toHaveBeenCalledTimes(1)
     expect(mockChart.dispose).not.toHaveBeenCalled()
   } finally {
