@@ -74,6 +74,11 @@ it('writes the drop order through the same synced preference as the arrow contro
       keys[0],
       ...keys.slice(4),
     ])
+    await act(() => changeLanguage('ar'))
+    const numbers = new Intl.NumberFormat('ar')
+    expect(container.querySelector('[role=status]')?.textContent).toContain(
+      `في الموضع ${numbers.format(4)} من ${numbers.format(rows.length)}`,
+    )
   } finally {
     await act(async () => root.unmount())
     container.remove()

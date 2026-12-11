@@ -33,6 +33,7 @@ export default {
   tocUppercaseTitle: 'Título em maiúsculas',
   tocDocumentFont: 'Tipo de letra do documento',
   tocHeadingDepth: 'Níveis de títulos',
+  tocHeadingDepthRange: 'Títulos {{first, number}}–{{last, number}}',
   tocEntrySize: 'Tamanho das entradas',
   tocWrapEntries: 'Quebrar linhas nas entradas',
   tocStart: 'Início',

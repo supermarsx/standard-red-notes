@@ -33,6 +33,7 @@ export default {
   tocUppercaseTitle: 'Uppercase title',
   tocDocumentFont: 'Document font',
   tocHeadingDepth: 'Heading depth',
+  tocHeadingDepthRange: 'Headings {{first, number}}–{{last, number}}',
   tocEntrySize: 'Entry size',
   tocWrapEntries: 'Wrap entries',
   tocStart: 'Start',

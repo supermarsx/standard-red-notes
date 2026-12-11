@@ -58,7 +58,7 @@ export default {
   styleEditorQuoteSample: 'Uma linha de citação',
   styleEditorBulletSample: 'Item com marca',
   styleEditorNumberSample: 'Item numerado',
-  styleEditorMoved: '{{style}} está agora na posição {{position}} de {{total}}.',
+  styleEditorMoved: '{{style}} está agora na posição {{position, number}} de {{total, number}}.',
   styleEditorOrderReset: 'Ordem predefinida restaurada.',
   styleEditorOrderFailed: 'Não foi possível guardar a ordem dos blocos.',
 }

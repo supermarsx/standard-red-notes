@@ -6,9 +6,10 @@ import BlockPickerMenuPlugin from './BlockPickerPlugin'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const mockEditor = {}
+const mockEditor = { dispatchCommand: jest.fn() }
 let mockSearch: (query: string) => void
 let mockOptions: BlockPickerOption[]
+let mockRenderOptions = false
 
 jest.mock('@lexical/react/LexicalComposerContext', () => ({ useLexicalComposerContext: () => [mockEditor] }))
 jest.mock('@lexical/react/LexicalTypeaheadMenuPlugin', () => ({
@@ -23,7 +24,24 @@ jest.mock('@lexical/react/LexicalTypeaheadMenuPlugin', () => ({
   }) => {
     mockSearch = onQueryChange
     mockOptions = options
-    return null
+    if (!mockRenderOptions) {
+      return null
+    }
+    const { BlockPickerMenuItem } = jest.requireActual('./BlockPickerMenuItem')
+    return (
+      <ul>
+        {options.map((option, index) => (
+          <BlockPickerMenuItem
+            key={option.key}
+            option={option}
+            index={index}
+            isSelected={false}
+            onMouseEnter={() => undefined}
+            onClick={() => option.onSelect('')}
+          />
+        ))}
+      </ul>
+    )
   },
 }))
 jest.mock('@/Components/ApplicationProvider', () => ({
@@ -122,6 +140,41 @@ it('updates the title of a table dialog opened from the slash picker when the la
     expect(mockOptions.map((option) => option.key)).toContain('Table')
   } finally {
     await act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})
+
+it('localizes generated suggestions without changing their identity or numeric action values', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const suggestion = (label: string) =>
+    [...container.querySelectorAll('[role="option"]')].find((item) => item.textContent?.includes(label))
+  mockRenderOptions = true
+  try {
+    await act(() => root.render(<BlockPickerMenuPlugin />))
+    await act(() => mockSearch('3x5'))
+    const table = suggestion('3 × 5 Table')
+    expect(table).toBeDefined()
+
+    await act(() => changeLanguage('ar'))
+    const numbers = new Intl.NumberFormat('ar')
+    const translatedTable = `جدول (${numbers.format(3)} × ${numbers.format(5)})`
+    expect(suggestion(translatedTable)).toBe(table)
+    await act(() => mockSearch('٣×٥'))
+    expect(suggestion(translatedTable)).toBe(table)
+    expect(mockOptions[0].key).toBe('3x5 Table')
+
+    await act(() => mockSearch('١٢'))
+    const password = suggestion(`إنشاء كلمة مرور آمنة تشفيريًا بالطول التالي: ${numbers.format(12)}`)
+    expect(password).toBeDefined()
+    await act(() => password?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    expect(mockEditor.dispatchCommand).toHaveBeenLastCalledWith(expect.anything(), '12')
+  } finally {
+    act(() => root.unmount())
+    mockRenderOptions = false
     container.remove()
     await changeLanguage('en-US')
   }

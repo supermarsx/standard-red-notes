@@ -83,6 +83,7 @@ import { useApplication } from '@/Components/ApplicationProvider'
 import { InsertRemoteImageDialog } from '../RemoteImagePlugin/RemoteImagePlugin'
 import SymbolPickerDialog from '../SymbolPicker/SymbolPickerDialog'
 import { copyTextToClipboard } from '@/Utils/copyTextToClipboard'
+import { normalizeDecimalDigits } from '@/Utils/normalizeDecimalDigits'
 import { OPEN_EQUATION_EDITOR_COMMAND } from '../../Lexical/Nodes/EquationView'
 import { $convertEquation, EquationEditorDialog, readEquation, useSelectedEquation } from './EquationTools'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
@@ -1037,7 +1038,7 @@ const ToolbarPlugin = ({
   const redoAnchorRef = useRef<HTMLButtonElement>(null)
   const undoPreviews = isUndoMenuOpen ? historyStore.getUndoPreviews(HISTORY_DROPDOWN_LIMIT) : []
   const redoPreviews = isRedoMenuOpen ? historyStore.getRedoPreviews(HISTORY_DROPDOWN_LIMIT) : []
-  const historyStepNumber = useMemo(() => new Intl.NumberFormat(locale), [locale])
+  const toolbarNumber = useMemo(() => new Intl.NumberFormat(locale), [locale])
 
   // Issue 3928: "completed tasks move out of the way" opt-in toggle. Persisted
   // web-locally (localStorage) since synced PrefKeys live in off-limits models.
@@ -2183,7 +2184,7 @@ const ToolbarPlugin = ({
           <Icon type="scissors" size="custom" className="super-toolbar-icon" />
           <span className="sr-only">{t('cut')}</span>
         </ToolbarButton>
-        <StyledTooltip showOnHover showOnMobile side="top" label={t('moreCutOptions')}>
+        <StyledTooltip showOnHover showOnMobile side="top" label={t('moreCutOptions')} localizeLabel={false}>
           <button
             type="button"
             aria-label={t('moreCutOptions')}
@@ -2211,7 +2212,7 @@ const ToolbarPlugin = ({
           <Icon type="copy" size="custom" className="super-toolbar-icon" />
           <span className="sr-only">{t('copy')}</span>
         </ToolbarButton>
-        <StyledTooltip showOnHover showOnMobile side="top" label={t('moreCopyOptions')}>
+        <StyledTooltip showOnHover showOnMobile side="top" label={t('moreCopyOptions')} localizeLabel={false}>
           <button
             type="button"
             aria-label={t('moreCopyOptions')}
@@ -2234,7 +2235,7 @@ const ToolbarPlugin = ({
           <Icon type="clipboard" size="custom" className="super-toolbar-icon" />
           <span className="sr-only">{t('paste')}</span>
         </ToolbarButton>
-        <StyledTooltip showOnHover showOnMobile side="top" label={t('morePasteOptions')}>
+        <StyledTooltip showOnHover showOnMobile side="top" label={t('morePasteOptions')} localizeLabel={false}>
           <button
             type="button"
             aria-label={t('morePasteOptions')}
@@ -2356,6 +2357,7 @@ const ToolbarPlugin = ({
           showOnMobile
           side="top"
           label={historySnapshot.undoDepth === 0 ? t('undoHistoryEmpty') : t('undoHistoryAvailable')}
+          localizeLabel={false}
         >
           <button
             type="button"
@@ -2396,6 +2398,7 @@ const ToolbarPlugin = ({
           showOnMobile
           side="top"
           label={historySnapshot.redoDepth === 0 ? t('redoHistoryEmpty') : t('redoHistoryAvailable')}
+          localizeLabel={false}
         >
           <button
             type="button"
@@ -2657,17 +2660,16 @@ const ToolbarPlugin = ({
         <input
           type="text"
           inputMode="numeric"
-          pattern="[0-9]*"
           aria-label={t('fontSize')}
           title={t('fontSize')}
-          value={fontSizeInput}
+          value={fontSizeInput.replace(/[0-9]/g, (digit) => toolbarNumber.format(Number(digit)))}
           onFocus={(event) => {
             captureFontSizeSelection()
             event.target.select()
           }}
           onChange={(event) => {
             // Allow only digits while typing; apply on Enter/blur.
-            setFontSizeInput(event.target.value.replace(/[^0-9]/g, ''))
+            setFontSizeInput(normalizeDecimalDigits(event.target.value).replace(/[^0-9]/g, ''))
           }}
           onBlur={() => {
             const next = parseInt(fontSizeInput, 10)
@@ -2677,7 +2679,7 @@ const ToolbarPlugin = ({
             // Don't let the Ariakit toolbar hijack typing/arrow keys.
             event.stopPropagation()
             if (event.key === 'Enter') {
-              const next = parseInt((event.target as HTMLInputElement).value, 10)
+              const next = parseInt(normalizeDecimalDigits(event.currentTarget.value), 10)
               applyFontSize(Number.isNaN(next) ? currentFontSize : next)
               ;(event.target as HTMLInputElement).blur()
             } else if (event.key === 'Escape') {
@@ -4478,6 +4480,7 @@ const ToolbarPlugin = ({
             <StyledTooltip
               showOnHover
               label={isToolbarCollapsePreferred ? t('keepToolbarOpen') : t('collapseToolbar')}
+              localizeLabel={false}
               side="top"
             >
               <button
@@ -4991,7 +4994,7 @@ const ToolbarPlugin = ({
                 onClick={() => applyFontSize(size)}
                 onMouseDown={(e) => e.preventDefault()}
               >
-                <span className="text-sm">{size}</span>
+                <span className="text-sm">{toolbarNumber.format(size)}</span>
                 {isActive && <Icon type="check" className="ms-auto" />}
               </MenuItem>
             )
@@ -5836,7 +5839,7 @@ const ToolbarPlugin = ({
               onMouseDown={(e) => e.preventDefault()}
             >
               <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">
-                {historyStepNumber.format(index + 1)}
+                {toolbarNumber.format(index + 1)}
               </span>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
                 {t(preview.key, preview.values ?? {})}
@@ -5868,7 +5871,7 @@ const ToolbarPlugin = ({
               onMouseDown={(e) => e.preventDefault()}
             >
               <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">
-                {historyStepNumber.format(index + 1)}
+                {toolbarNumber.format(index + 1)}
               </span>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
                 {t(preview.key, preview.values ?? {})}
@@ -6288,7 +6291,7 @@ const ToolbarPlugin = ({
             return (
               <div key={level} className="flex items-center gap-2">
                 <span className="text-passive-1 w-12 flex-shrink-0 text-xs">
-                  {t('level')} {level}
+                  {t('level')} {toolbarNumber.format(level)}
                 </span>
                 <select
                   className="border-border bg-default min-w-0 flex-1 rounded border px-1.5 py-1 text-xs"

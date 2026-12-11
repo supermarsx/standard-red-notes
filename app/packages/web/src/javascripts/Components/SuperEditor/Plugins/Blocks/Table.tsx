@@ -26,6 +26,17 @@ export function GetDynamicTableBlocks(editor: LexicalEditor, queryString: string
     return options
   }
 
+  const tableOption = (rows: number, columns: number) =>
+    new BlockPickerOption(`${rows}x${columns} Table`, {
+      iconName: 'table',
+      keywords: ['table'],
+      localizedTitle: (t) => t('blockTableWithDimensions', { rows, columns }),
+      onSelect: () => {
+        achievements.increment(METRICS.customTablesCreated)
+        insertFullWidthNoteTable(editor, rows, columns)
+      },
+    })
+
   // The query shorthand is `<rows>x<columns>` (e.g. `3x5`) or a partial
   // `<rows>` / `<rows>x`. We parse loosely and rely on the shared table caps
   // to reject absurd sizes, rather than baking the limits into the regex.
@@ -40,16 +51,7 @@ export function GetDynamicTableBlocks(editor: LexicalEditor, queryString: string
     const columns = parseInt(fullTableMatch[2], 10)
 
     if (isRowsInRange(rows) && isColumnsInRange(columns)) {
-      options.push(
-        new BlockPickerOption(`${rows}x${columns} Table`, {
-          iconName: 'table',
-          keywords: ['table'],
-          onSelect: () => {
-            achievements.increment(METRICS.customTablesCreated)
-            insertFullWidthNoteTable(editor, rows, columns)
-          },
-        }),
-      )
+      options.push(tableOption(rows, columns))
     }
   } else if (partialTableMatch) {
     const rows = parseInt(partialTableMatch[1], 10)
@@ -58,17 +60,7 @@ export function GetDynamicTableBlocks(editor: LexicalEditor, queryString: string
       options.push(
         ...Array.from({ length: PARTIAL_TABLE_SUGGESTION_COLUMNS }, (_, i) => i + 1)
           .filter((columns) => isColumnsInRange(columns))
-          .map(
-            (columns) =>
-              new BlockPickerOption(`${rows}x${columns} Table`, {
-                iconName: 'table',
-                keywords: ['table'],
-                onSelect: () => {
-                  achievements.increment(METRICS.customTablesCreated)
-                  insertFullWidthNoteTable(editor, rows, columns)
-                },
-              }),
-          ),
+          .map((columns) => tableOption(rows, columns)),
       )
     }
   }

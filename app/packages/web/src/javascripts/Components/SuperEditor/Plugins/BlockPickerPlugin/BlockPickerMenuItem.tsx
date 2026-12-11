@@ -3,7 +3,6 @@ import { PopoverItemClassNames } from '../ClassNames'
 import { BlockPickerOption } from './BlockPickerOption'
 import { classNames } from '@standardnotes/snjs'
 import { useTranslation } from 'react-i18next'
-import { translateBlockName } from '../Blocks/blockCatalogCopy'
 
 export function BlockPickerMenuItem({
   index,
@@ -36,7 +35,7 @@ export function BlockPickerMenuItem({
       onClick={onClick}
     >
       <Icon type={option.iconName} className="h-5 w-5 flex-shrink-0" />
-      <div className="text-editor">{translateBlockName(option.title, t)}</div>
+      <div className="text-editor">{option.displayTitle(t)}</div>
     </li>
   )
 }

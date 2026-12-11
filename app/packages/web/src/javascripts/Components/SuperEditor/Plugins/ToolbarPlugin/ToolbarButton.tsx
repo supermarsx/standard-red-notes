@@ -29,6 +29,7 @@ const ToolbarButton = forwardRef(
         showOnMobile
         showOnHover
         label={name}
+        localizeLabel={false}
         side="top"
         portalElement={isMobile ? parentElement : undefined}
         documentElement={parentElement}

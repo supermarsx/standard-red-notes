@@ -218,7 +218,9 @@ export default function TableOfContentsFormatButton() {
                 >
                   {[1, 2, 3, 4, 5, 6].map((level) => (
                     <option key={level} value={level}>
-                      {level === 1 ? 'H1' : `H1–H${level}`}
+                      {level === 1
+                        ? t('contextHeadingNumber', { level })
+                        : t('tocHeadingDepthRange', { first: 1, last: level })}
                     </option>
                   ))}
                 </select>

@@ -42,6 +42,7 @@ export function GetDynamicPasswordBlocks(editor: LexicalEditor, queryString: str
     new BlockPickerOption(`Generate ${length}-character cryptographically secure password`, {
       iconName: 'password',
       keywords: ['password', 'secure'],
+      localizedTitle: (t) => t('blockGeneratePasswordWithLength', { length }),
       onSelect: () => editor.dispatchCommand(INSERT_PASSWORD_COMMAND, length.toString()),
     }),
   ]

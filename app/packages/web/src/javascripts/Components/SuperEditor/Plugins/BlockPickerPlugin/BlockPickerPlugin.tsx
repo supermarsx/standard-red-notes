@@ -11,6 +11,7 @@ import { GetDynamicTableBlocks } from '../Blocks/Table'
 import Popover from '@/Components/Popover/Popover'
 import { isMobileScreen } from '@/Utils'
 import { normalizeSearchText } from '@/Utils/normalizeSearchText'
+import { normalizeDecimalDigits } from '@/Utils/normalizeDecimalDigits'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { InsertRemoteImageDialog } from '../RemoteImagePlugin/RemoteImagePlugin'
 import { GetIndentBlockOption, GetOutdentBlockOption } from '../Blocks/IndentOutdent'
@@ -23,7 +24,6 @@ import {
 import { OPEN_FILE_UPLOAD_MODAL_COMMAND } from '../EncryptedFilePlugin/FilePlugin'
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { getFullBlockCatalog, BlockCatalogContext } from '../Blocks/blockCatalog'
-import { translateBlockName } from '../Blocks/blockCatalogCopy'
 import SymbolPickerDialog from '../SymbolPicker/SymbolPickerDialog'
 import { useTranslation } from 'react-i18next'
 
@@ -78,9 +78,10 @@ export default function BlockPickerMenuPlugin({ popoverZIndex }: { popoverZIndex
       GetJustifyAlignBlockOption(editor),
     ]
 
+    const numericQuery = normalizeDecimalDigits(queryString ?? '')
     const dynamicOptions = [
-      ...GetDynamicTableBlocks(editor, queryString || ''),
-      ...GetDynamicPasswordBlocks(editor, queryString || ''),
+      ...GetDynamicTableBlocks(editor, numericQuery.replace('×', 'x')),
+      ...GetDynamicPasswordBlocks(editor, numericQuery),
     ]
 
     const query = normalizeSearchText(queryString ?? '', language)
@@ -90,7 +91,7 @@ export default function BlockPickerMenuPlugin({ popoverZIndex }: { popoverZIndex
           ...baseOptions.filter((option) => {
             return (
               normalizeSearchText(option.title, language).includes(query) ||
-              normalizeSearchText(translateBlockName(option.title, t), language).includes(query) ||
+              normalizeSearchText(option.displayTitle(t), language).includes(query) ||
               option.keywords.some((keyword) => normalizeSearchText(keyword, language).includes(query))
             )
           }),

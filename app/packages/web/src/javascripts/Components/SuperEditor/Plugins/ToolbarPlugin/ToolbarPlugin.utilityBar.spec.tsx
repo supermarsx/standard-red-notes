@@ -444,6 +444,27 @@ describe('collaborative ribbon recovery', () => {
       await act(() => changeLanguage('en-US'))
     }
   })
+
+  it('keeps the catalog name of a disabled read-only ribbon command when its translation matches English', async () => {
+    await mount(true, true)
+    await clickTab('Insert')
+    const accessibleName = (button: HTMLButtonElement) =>
+      document.getElementById(button.getAttribute('aria-labelledby') ?? '')?.textContent
+    const link = [...container.querySelectorAll<HTMLButtonElement>('button[aria-labelledby]')].find(
+      (button) => accessibleName(button) === 'Link',
+    )!
+    expect(link).toBeDefined()
+    expect(link.matches(':disabled')).toBe(true)
+    try {
+      await act(() => changeLanguage('de'))
+      expect(link.isConnected).toBe(true)
+      expect(accessibleName(link)).toBe('Link')
+      expect(link.matches(':disabled')).toBe(true)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('keeps real ribbons browsable while the initial shared room has no canonical document', async () => {
     const onChange = jest.fn()
     await act(async () => {

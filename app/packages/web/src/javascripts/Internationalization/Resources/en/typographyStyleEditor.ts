@@ -58,7 +58,7 @@ export default {
   styleEditorQuoteSample: 'A quoted line',
   styleEditorBulletSample: 'Bulleted item',
   styleEditorNumberSample: 'Numbered item',
-  styleEditorMoved: '{{style}} is now in position {{position}} of {{total}}.',
+  styleEditorMoved: '{{style}} is now in position {{position, number}} of {{total, number}}.',
   styleEditorOrderReset: 'Default order restored.',
   styleEditorOrderFailed: 'Could not save the block order.',
 }

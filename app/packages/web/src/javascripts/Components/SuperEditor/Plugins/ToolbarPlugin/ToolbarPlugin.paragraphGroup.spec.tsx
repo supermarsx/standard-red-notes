@@ -23,6 +23,7 @@ import ToolbarPlugin from './ToolbarPlugin'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { MAX_FONT_SIZE } from './FontSize'
 
 // Desktop layout; `alwaysShowToolbar` (below) then docks the full ribbon.
 jest.mock('@/Hooks/useMediaQuery', () => ({
@@ -107,6 +108,33 @@ const paragraphGroup = () => container.querySelector('[role="group"][aria-label=
 /** Change case is icon-less: it renders the glyph "aA" plus a chevron. */
 const changeCaseButton = () =>
   Array.from(paragraphGroup()?.querySelectorAll('button') ?? []).find((button) => button.textContent?.includes('aA'))
+
+it('accepts localized font size digits and keeps the draft when the language changes', async () => {
+  initializeI18n()
+  await changeLanguage('ar')
+  await mount()
+  try {
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="حجم الخط"]')!
+    const numbers = new Intl.NumberFormat('ar')
+    expect(input.value).toBe(numbers.format(16))
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      input.focus()
+      setValue.call(input, '٩٩٩')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(input.value).toBe(numbers.format(999))
+
+    await act(() => changeLanguage('en-US'))
+    expect(container.querySelector('input[aria-label="Font size"]')).toBe(input)
+    expect(input.value).toBe('999')
+    expect(document.activeElement).toBe(input)
+    await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+    expect(input.value).toBe(String(MAX_FONT_SIZE))
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 it('translates names in the open text and highlight palettes', async () => {
   initializeI18n()

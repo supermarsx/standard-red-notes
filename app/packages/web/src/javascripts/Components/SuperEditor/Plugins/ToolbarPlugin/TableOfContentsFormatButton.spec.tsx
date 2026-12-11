@@ -242,16 +242,21 @@ it('localizes index numbers in an open chooser while retaining the selected bloc
   const button = await mount(2)
   await act(async () => button.click())
   const targetSelect = element.querySelector<HTMLSelectElement>('select[aria-label="Table of contents to format"]')!
+  const depthSelect = element.querySelector<HTMLSelectElement>('select[aria-label="Table of contents heading depth"]')!
   const secondIndex = targetSelect.options[1]
   await changeSelect('Table of contents to format', secondIndex.value)
+  await changeSelect('Table of contents heading depth', '3')
   expect(secondIndex.textContent).toBe('Table of Contents (2)')
+  expect(depthSelect.selectedOptions[0].textContent).toBe('Headings 1–3')
 
   try {
     await act(() => changeLanguage('ar'))
-    const count = new Intl.NumberFormat('ar').format(2)
+    const numbers = new Intl.NumberFormat('ar')
     expect(element.querySelector('select[aria-label="جدول المحتويات المراد تنسيقه"]')).toBe(targetSelect)
-    expect(secondIndex.textContent).toBe(`جدول المحتويات (${count})`)
+    expect(secondIndex.textContent).toBe(`جدول المحتويات (${numbers.format(2)})`)
     expect(targetSelect.value).toBe(secondIndex.value)
+    expect(depthSelect.value).toBe('3')
+    expect(depthSelect.selectedOptions[0].textContent).toBe(`العناوين ${numbers.format(1)}–${numbers.format(3)}`)
   } finally {
     await act(() => changeLanguage('en-US'))
   }
