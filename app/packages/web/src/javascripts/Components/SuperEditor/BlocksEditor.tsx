@@ -517,7 +517,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       <PasswordPlugin />
       <AutoLinkPlugin />
       <GoogleDocsPastePlugin />
-      <MultiCursorPlugin enabled={localMultiCursorEnabled && !readonly && collaborationCanonicalReady} />
+      <MultiCursorPlugin key={noteUuid} enabled={localMultiCursorEnabled && !readonly && collaborationCanonicalReady} />
       <AutoPairPlugin />
       <FormattingMarksPlugin />
       <FormatPainterPlugin />
