@@ -10,7 +10,6 @@ import {
   SUPER_SEARCH_NEXT_RESULT,
   SUPER_SEARCH_PREVIOUS_RESULT,
   KeyboardKey,
-  keyboardStringForShortcut,
 } from '@standardnotes/ui-services'
 import { TranslateFromTopAnimation, TranslateToTopAnimation } from '../../../../Constants/AnimationConfigs'
 import { useLifecycleAnimation } from '../../../../Hooks/useLifecycleAnimation'
@@ -41,9 +40,10 @@ import { searchRegexInElement } from './searchRegexInElement'
 import { getMatchCounter, nextResultIndex, previousResultIndex } from './matchCounter'
 import StyledTooltip from '../../../StyledTooltip/StyledTooltip'
 import Icon from '../../../Icon/Icon'
+import { useShortcutLabel } from '../../../KeyboardShortcutIndicator/shortcutKeyLabel'
 
 export function SearchPlugin() {
-  const { t, i18n } = useTranslation(['editor', 'common', 'files', 'notes'])
+  const { t, i18n } = useTranslation(['editor', 'common', 'files', 'notes', 'settings'])
   const locale = i18n.resolvedLanguage
   const formatNumber = useMemo(() => new Intl.NumberFormat(locale).format, [locale])
   const application = useApplication()
@@ -412,17 +412,18 @@ export function SearchPlugin() {
   }, [])
 
   const keyboardService = useKeyboardService()
+  const shortcutLabel = useShortcutLabel()
   const searchToggleShortcut = useMemo(
-    () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(SUPER_TOGGLE_SEARCH)),
-    [keyboardService],
+    () => shortcutLabel(keyboardService.keyboardShortcutForCommand(SUPER_TOGGLE_SEARCH)),
+    [keyboardService, shortcutLabel],
   )
   const toggleReplaceShortcut = useMemo(
-    () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(SUPER_SEARCH_TOGGLE_REPLACE_MODE)),
-    [keyboardService],
+    () => shortcutLabel(keyboardService.keyboardShortcutForCommand(SUPER_SEARCH_TOGGLE_REPLACE_MODE)),
+    [keyboardService, shortcutLabel],
   )
   const caseSensitivityShortcut = useMemo(
-    () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(SUPER_SEARCH_TOGGLE_CASE_SENSITIVE)),
-    [keyboardService],
+    () => shortcutLabel(keyboardService.keyboardShortcutForCommand(SUPER_SEARCH_TOGGLE_CASE_SENSITIVE)),
+    [keyboardService, shortcutLabel],
   )
 
   // Combine the lifecycle-animation ref (enter/exit) with our measuring ref.
@@ -493,6 +494,9 @@ export function SearchPlugin() {
   const withShortcut = (action: string, shortcut: string) => {
     return shortcut ? t('searchShortcutHint', { action, shortcut }) : action
   }
+  const enterKey = t('settings:shortcutKeyEnter')
+  const shiftKey = t('settings:shortcutKeyShift')
+  const ctrlKey = t('settings:shortcutKeyCtrl')
 
   if (isMinimized) {
     return createPortal(
@@ -694,7 +698,7 @@ export function SearchPlugin() {
                   className="border-border hover:bg-contrast flex items-center rounded border p-1.5 disabled:cursor-not-allowed"
                   onClick={goToPrevResult}
                   disabled={results.length < 1}
-                  title={withShortcut(t('files:previousMatch'), 'Shift + Enter')}
+                  title={withShortcut(t('files:previousMatch'), `${shiftKey} + ${enterKey}`)}
                   aria-label={t('files:previousMatch')}
                 >
                   <ArrowUpIcon className="text-text h-4 w-4 fill-current" />
@@ -703,7 +707,7 @@ export function SearchPlugin() {
                   className="border-border hover:bg-contrast flex items-center rounded border p-1.5 disabled:cursor-not-allowed"
                   onClick={goToNextResult}
                   disabled={results.length < 1}
-                  title={withShortcut(t('files:nextMatch'), 'Enter')}
+                  title={withShortcut(t('files:nextMatch'), enterKey)}
                   aria-label={t('files:nextMatch')}
                 >
                   <ArrowDownIcon className="text-text h-4 w-4 fill-current" />
@@ -749,7 +753,7 @@ export function SearchPlugin() {
                     small
                     onClick={replaceCurrentResult}
                     disabled={results.length < 1}
-                    title={withShortcut(t('searchReplace'), 'Ctrl + Enter')}
+                    title={withShortcut(t('searchReplace'), `${ctrlKey} + ${enterKey}`)}
                   >
                     {t('searchReplace')}
                   </Button>
@@ -757,7 +761,7 @@ export function SearchPlugin() {
                     small
                     onClick={replaceAllResults}
                     disabled={results.length < 1}
-                    title={withShortcut(t('searchReplaceAll'), 'Ctrl + Alt + Enter')}
+                    title={withShortcut(t('searchReplaceAll'), `${ctrlKey} + Alt + ${enterKey}`)}
                   >
                     {t('searchReplaceAll')}
                   </Button>

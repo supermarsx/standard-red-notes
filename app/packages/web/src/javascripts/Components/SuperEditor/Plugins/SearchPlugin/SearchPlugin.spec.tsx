@@ -9,6 +9,8 @@ import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { $createParagraphNode, $createTextNode, $getRoot, LexicalEditor } from 'lexical'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { Platform } from '@standardnotes/snjs'
+import { KeyboardModifier, SUPER_TOGGLE_SEARCH } from '@standardnotes/ui-services'
 import { SearchPlugin } from './SearchPlugin'
 import { OPEN_SUPER_SEARCH_COMMAND, OPEN_SUPER_SEARCH_REPLACE_COMMAND } from './searchCommands'
 
@@ -17,7 +19,14 @@ jest.mock('@/Hooks/useLifecycleAnimation', () => {
   return { useLifecycleAnimation: ({ open }: { open: boolean }) => [open, setElement] }
 })
 jest.mock('@/Components/KeyboardServiceProvider', () => ({
-  useKeyboardService: () => ({ keyboardShortcutForCommand: () => undefined }),
+  useKeyboardService: () => ({
+    keyboardShortcutForCommand: (command: symbol) => {
+      if (command === SUPER_TOGGLE_SEARCH) {
+        return { command, key: 'Escape', modifiers: [KeyboardModifier.Shift], platform: Platform.LinuxWeb }
+      }
+      return undefined
+    },
+  }),
 }))
 jest.mock('./SearchHighlightRenderer', () => {
   const React = jest.requireActual<typeof import('react')>('react')
@@ -116,6 +125,52 @@ it('relocalizes the open Find and Replace panel while preserving the query, focu
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
+})
+
+it('relabels the shortcut in an open Find toolbar tooltip after a language change', async () => {
+  await act(async () => {
+    editor.dispatchCommand(OPEN_SUPER_SEARCH_COMMAND, undefined)
+  })
+  const close = document.querySelector<HTMLButtonElement>('[data-super-search-panel] [aria-label="Close"]')!
+  expect(close.title).toBe('Close (Shift+Esc)')
+
+  try {
+    await act(() => changeLanguage('fr'))
+    expect(close.title).toBe('Fermer (Maj+Échap)')
+    expect(close.getAttribute('aria-label')).toBe('Fermer')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('relabels the match navigation and replacement key hints in the open panel', async () => {
+  await act(async () => {
+    editor.dispatchCommand(OPEN_SUPER_SEARCH_REPLACE_COMMAND, undefined)
+  })
+  const panel = document.querySelector<HTMLElement>('[data-super-search-panel]')!
+  const buttons = [...panel.querySelectorAll<HTMLButtonElement>('button[title]')]
+  expect(buttons.map((button) => button.title)).toEqual(
+    expect.arrayContaining([
+      'Previous match (Shift + Enter)',
+      'Next match (Enter)',
+      'Replace (Ctrl + Enter)',
+      'Replace all (Ctrl + Alt + Enter)',
+    ]),
+  )
+
+  try {
+    await act(() => changeLanguage('de'))
+    expect(buttons.map((button) => button.title)).toEqual(
+      expect.arrayContaining([
+        'Vorheriger Treffer (Umschalt + Eingabe)',
+        'Nächster Treffer (Eingabe)',
+        'Ersetzen (Strg + Eingabe)',
+        'Alle ersetzen (Strg + Alt + Eingabe)',
+      ]),
+    )
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 it('opens Find above the editor context and keeps its highlight layer beside the note', async () => {
