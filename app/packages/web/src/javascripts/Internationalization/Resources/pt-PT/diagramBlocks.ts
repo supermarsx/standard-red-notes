@@ -58,6 +58,10 @@ const diagramBlocks = {
   qrBlockContent: 'Conteúdo do código QR',
   qrBlockCorrection: 'Correção de erros',
   qrBlockCorrectionLevel: 'Nível de correção de erros',
+  qrBlockCorrection_L: 'Baixa (L)',
+  qrBlockCorrection_M: 'Média (M)',
+  qrBlockCorrection_Q: 'Média-alta (Q)',
+  qrBlockCorrection_H: 'Alta (H)',
   qrBlockDownloadHelp: 'Transferir o código QR como imagem PNG',
   qrBlockDownload: 'Transferir PNG',
   qrBlockTooLong:

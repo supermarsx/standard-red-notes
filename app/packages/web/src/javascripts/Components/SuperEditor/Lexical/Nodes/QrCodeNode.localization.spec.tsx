@@ -63,6 +63,13 @@ it('updates QR controls and the PNG filename while preserving the rendered code,
     const paths = [...(svg?.querySelectorAll('path') ?? [])].map((path) => path.getAttribute('d'))
     expect(paths.length).toBeGreaterThan(0)
     const draft = block.querySelector('textarea')!
+    const correction = block.querySelector<HTMLSelectElement>('[aria-label="Error correction level"]')!
+    expect([...correction.options].map((option) => option.textContent)).toEqual([
+      'Low (L)',
+      'Medium (M)',
+      'Medium-high (Q)',
+      'High (H)',
+    ])
     draft.focus()
     const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
     act(() => {
@@ -77,7 +84,9 @@ it('updates QR controls and the PNG filename while preserving the rendered code,
     expect(block.querySelector('[aria-label="Definir o tamanho para 256 px"]')?.getAttribute('aria-pressed')).toBe(
       'true',
     )
-    expect(block.querySelector<HTMLSelectElement>('[aria-label="Nível de correção de erros"]')?.value).toBe('Q')
+    expect(block.querySelector('[aria-label="Nível de correção de erros"]')).toBe(correction)
+    expect(correction.value).toBe('Q')
+    expect(correction.selectedOptions[0].textContent).toBe('Média-alta (Q)')
     expect(block.querySelector('svg')).toBe(svg)
     expect(svg?.querySelector('title')?.textContent).toBe('Código QR')
     expect([...(svg?.querySelectorAll('path') ?? [])].map((path) => path.getAttribute('d'))).toEqual(paths)

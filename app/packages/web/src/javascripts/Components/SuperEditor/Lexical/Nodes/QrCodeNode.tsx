@@ -254,7 +254,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
               >
                 {QR_ERROR_CORRECTION_LEVELS.map((level) => (
                   <option key={level} value={level}>
-                    {level}
+                    {t(`qrBlockCorrection_${level}`)}
                   </option>
                 ))}
               </select>
