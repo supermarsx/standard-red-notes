@@ -224,7 +224,10 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
     itemListController.pruneFilesViewSelection(new Set(visibleFiles.map((file) => file.uuid)))
   }, [visibleFiles, itemListController])
 
-  const sorted = useMemo(() => sortFiles(visibleFiles, sortBy, sortDirection), [visibleFiles, sortBy, sortDirection])
+  const sorted = useMemo(
+    () => sortFiles(visibleFiles, sortBy, sortDirection, language),
+    [visibleFiles, sortBy, sortDirection, language],
+  )
 
   const selectedFiles = useMemo(() => sorted.filter((file) => selectedUuids.has(file.uuid)), [sorted, selectedUuids])
   const selectionActive = selectedUuids.size > 0

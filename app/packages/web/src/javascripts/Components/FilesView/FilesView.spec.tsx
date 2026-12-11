@@ -5,6 +5,7 @@ import { UuidGenerator } from '@standardnotes/snjs'
 import FilesView from './FilesView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { Table as TableContract } from '@/Components/Table/CommonTypes'
+import type { FilesSortBy, FilesSortDirection } from '@/Utils/Items/sortFiles'
 
 beforeAll(async () => {
   initializeI18n()
@@ -91,10 +92,10 @@ jest.mock('@/Components/Table/Table', () => ({
   },
 }))
 
-const createFile = (description?: string) =>
+const createFile = (description?: string, name = 'document.txt', uuid = 'file-1') =>
   ({
-    uuid: 'file-1',
-    name: 'document.txt',
+    uuid,
+    name,
     description,
     mimeType: 'text/plain',
     decryptedSize: 12,
@@ -102,15 +103,19 @@ const createFile = (description?: string) =>
     userModifiedDate: new Date('2026-01-02T00:00:00.000Z'),
   }) as never
 
-const createApplication = (file: ReturnType<typeof createFile>) =>
+const createApplication = (
+  files: ReturnType<typeof createFile>[],
+  sortBy: FilesSortBy = 'date',
+  sortDirection: FilesSortDirection = 'dsc',
+) =>
   ({
     items: {
-      getDisplayableFiles: () => [file],
+      getDisplayableFiles: () => files,
       streamItems: () => () => undefined,
     },
     itemListController: {
-      filesViewSortBy: 'date',
-      filesViewSortDirection: 'dsc',
+      filesViewSortBy: sortBy,
+      filesViewSortDirection: sortDirection,
       filesViewSelectedUuids: new Set<string>(),
       pruneFilesViewSelection: jest.fn(),
       selectAllFilesViewFiles: jest.fn(),
@@ -163,8 +168,23 @@ afterEach(() => {
 })
 
 const render = (description?: string) => {
-  act(() => root.render(createElement(FilesView, { application: createApplication(createFile(description)) })))
+  act(() => root.render(createElement(FilesView, { application: createApplication([createFile(description)]) })))
 }
+
+it('reorders filenames when the selected language changes', async () => {
+  const files = [createFile(undefined, 'Ład.txt', 'file-l-stroke'), createFile(undefined, 'Luz.txt', 'file-l')]
+  const application = createApplication(files, 'name', 'asc')
+  const rowIds = () => [...container.querySelectorAll('[data-row]')].map((row) => row.getAttribute('data-row'))
+  act(() => root.render(createElement(FilesView, { application })))
+  expect(rowIds()).toEqual(['file-l-stroke', 'file-l'])
+
+  try {
+    await act(() => changeLanguage('pl'))
+    expect(rowIds()).toEqual(['file-l', 'file-l-stroke'])
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 describe('FilesView description column', () => {
   it('renders a bounded visual preview as inert text', () => {

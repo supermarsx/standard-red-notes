@@ -286,6 +286,7 @@ export function todosForNote(
 export function collectAllTodos(
   notes: SNNote[],
   options: TodoHierarchyOptions = DEFAULT_TODO_HIERARCHY_OPTIONS,
+  locale?: string,
 ): NoteTodos[] {
   const result: NoteTodos[] = []
   for (const note of notes) {
@@ -303,7 +304,7 @@ export function collectAllTodos(
     if (aOutstanding !== bOutstanding) {
       return bOutstanding - aOutstanding
     }
-    return (a.note.title || '').localeCompare(b.note.title || '')
+    return (a.note.title || '').localeCompare(b.note.title || '', locale)
   })
 }
 
