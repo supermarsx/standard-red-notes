@@ -136,7 +136,11 @@ export function $identifyCaption(key: NodeKey): string {
   return id
 }
 
-export function $buildCaptionIndex(kinds: readonly CaptionKind[], labels: CaptionLabels): boolean {
+export function $buildCaptionIndex(
+  kinds: readonly CaptionKind[],
+  labels: CaptionLabels,
+  formatNumber: (number: number) => string = String,
+): boolean {
   const counters: Record<CaptionKind, number> = { figure: 0, table: 0, equation: 0 }
   const rows = $readCaptionRows().filter((row) => kinds.includes(row.kind) && row.caption.trim())
   if (!rows.length) {
@@ -144,11 +148,12 @@ export function $buildCaptionIndex(kinds: readonly CaptionKind[], labels: Captio
   }
   const root = $getRoot()
   const existing = root.getChildren().find((node) => $isListNode(node) && $getState(node, captionIndex))
-  const list = $isListNode(existing) ? existing.clear() : $createListNode('bullet')
+  const list = $isListNode(existing) ? existing : $createListNode('bullet')
   $setState(list, captionIndex, true)
-  for (const { kind, caption } of rows) {
-    list.append($createListItemNode().append($createTextNode(`${labels[kind]} ${++counters[kind]} — ${caption}`)))
-  }
+  const entries = rows.map(({ kind, caption }) =>
+    $createListItemNode().append($createTextNode(`${labels[kind]} ${formatNumber(++counters[kind])} — ${caption}`)),
+  )
+  list.splice(0, list.getChildrenSize(), entries)
   if (!existing) {
     root.append(list)
   }

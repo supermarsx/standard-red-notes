@@ -29,7 +29,8 @@ type ReferenceStatus =
   { kind: 'choose-position' } | { kind: 'refresh'; result: ReturnType<typeof $refreshCrossReferences> }
 
 export function CrossReferenceTools({ note, editable }: { note: SNNote; editable: boolean }) {
-  const { t } = useTranslation(['editor', 'common'])
+  const { t, i18n } = useTranslation(['editor', 'common'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const [editor] = useLexicalComposerContext()
   const application = useApplication()
   const [draft, setDraft] = useState<{ selection: RangeSelection; targets: ReferenceTarget[] }>()
@@ -80,7 +81,7 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
         const target = $readReferenceTargets(bookmarks()).find(({ key }) => key === selected.key)
         if (target && $getNodeByKey(draft.selection.anchor.key) && $getNodeByKey(draft.selection.focus.key)) {
           $setSelection(draft.selection.clone())
-          if ($insertCrossReference(target, numbered ? labels[target.kind] : '', t('crossReferenceMissing'))) {
+          if ($insertCrossReference(target, numbered ? labels[target.kind] : '', t('crossReferenceMissing'), locale)) {
             close()
             return
           }

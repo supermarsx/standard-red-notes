@@ -103,3 +103,34 @@ it('renumbers a caption reference after a captioned object is added earlier', ()
     { discrete: true },
   )
 })
+
+it('keeps the language of a numbered reference when it is reloaded and renumbered', () => {
+  const config = { nodes: [HeadingNode, LinkNode, BookmarkAnchorNode, TableNode] }
+  const editor = createHeadlessEditor(config)
+  const numbers = new Intl.NumberFormat('ar')
+  editor.update(
+    () => {
+      const table = $createTableNode()
+      const paragraph = $createParagraphNode()
+      $getRoot().append(table, paragraph)
+      expect($setFigureCaption(table.getKey(), 'Target caption')).toBe(true)
+      paragraph.select()
+      expect($insertCrossReference($readReferenceTargets([])[0], 'جدول', 'المرجع غير متاح', 'ar')).toBe(true)
+      expect($nodesOfType(LinkNode)[0].getTextContent()).toBe(`جدول ${numbers.format(1)}`)
+    },
+    { discrete: true },
+  )
+
+  const reopened = createHeadlessEditor(config)
+  reopened.setEditorState(reopened.parseEditorState(JSON.stringify(editor.getEditorState().toJSON())))
+  reopened.update(
+    () => {
+      const earlier = $createTableNode()
+      $getRoot().getFirstChild()!.insertBefore(earlier)
+      expect($setFigureCaption(earlier.getKey(), 'Earlier caption')).toBe(true)
+      expect($refreshCrossReferences([])).toEqual({ updated: 1, missing: 0 })
+      expect($nodesOfType(LinkNode)[0].getTextContent()).toBe(`جدول ${numbers.format(2)}`)
+    },
+    { discrete: true },
+  )
+})

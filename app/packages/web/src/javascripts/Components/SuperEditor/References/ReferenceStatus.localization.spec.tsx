@@ -4,7 +4,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createHeadlessEditor } from '@lexical/headless'
 import { LinkNode } from '@lexical/link'
-import { ListItemNode, ListNode } from '@lexical/list'
+import { $isListNode, ListItemNode, ListNode } from '@lexical/list'
 import { $createTableNode, TableCellNode, TableNode, TableRowNode } from '@lexical/table'
 import { $getRoot } from 'lexical'
 import type { SNNote } from '@standardnotes/snjs'
@@ -93,6 +93,16 @@ it('relocalizes the caption notice without rebuilding the saved index', async ()
   expect(container.querySelector('[role="status"]')).toBe(notice)
   expect(notice?.textContent).toBe('A lista de legendas foi atualizada na nota.')
   expect(editor.getEditorState().toJSON()).toEqual(saved)
+
+  await act(() => changeLanguage('ar'))
+  const label = `جدول ${new Intl.NumberFormat('ar').format(1)}`
+  expect(container.querySelector('li')?.textContent).toContain(label)
+  expect(editor.getEditorState().toJSON()).toEqual(saved)
+
+  await click('إنشاء فهرس التسميات التوضيحية أو تحديثه')
+  expect(editor.getEditorState().read(() => $getRoot().getChildren().find($isListNode)?.getTextContent())).toBe(
+    `${label} — Author caption`,
+  )
 })
 
 it('relocalizes the cursor prompt and refresh result without rerunning the action', async () => {

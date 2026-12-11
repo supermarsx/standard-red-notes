@@ -28,7 +28,9 @@ export function CaptionManager({ editable }: { editable: boolean }) {
 }
 
 function CaptionManagerDialog({ editable, close }: { editable: boolean; close: () => void }) {
-  const { t } = useTranslation(['editor', 'common'])
+  const { t, i18n } = useTranslation(['editor', 'common'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const numbers = new Intl.NumberFormat(locale)
   const [editor] = useLexicalComposerContext()
   const [rows, setRows] = useState(() => editor.getEditorState().read($readCaptionRows, { editor }))
   const [scope, setScope] = useState('all')
@@ -81,7 +83,7 @@ function CaptionManagerDialog({ editable, close }: { editable: boolean; close: (
             onClick: () =>
               editor.update(
                 () => {
-                  if (editor.isEditable() && $buildCaptionIndex(kinds, labels)) {
+                  if (editor.isEditable() && $buildCaptionIndex(kinds, labels, numbers.format)) {
                     setIndexUpdated(true)
                   }
                 },
@@ -107,7 +109,7 @@ function CaptionManagerDialog({ editable, close }: { editable: boolean; close: (
               <li key={row.key} className="border-border flex min-w-0 flex-col gap-1 rounded border p-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="min-w-0 text-sm font-medium break-words">
-                    {labels[row.kind]} {index + 1}
+                    {labels[row.kind]} {numbers.format(index + 1)}
                     {row.label ? ` · ${row.label}` : ''}
                   </span>
                   <button

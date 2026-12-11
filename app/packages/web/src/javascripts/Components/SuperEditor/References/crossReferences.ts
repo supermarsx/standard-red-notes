@@ -14,6 +14,7 @@ import {
   type NodeKey,
 } from 'lexical'
 import type { Bookmark } from '@/Bookmarks/bookmarks'
+import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
 import { $identifyCaption, $readCaptionRows, type CaptionKind } from '../Captions/captionIndex'
 import { BookmarkAnchorNode } from '../Lexical/Nodes/BookmarkAnchorNode'
 import { $identifyHeading, $readTocHeadings } from '../Lexical/Utils/tableOfContentsOutline'
@@ -32,6 +33,7 @@ type CrossReference = {
   id: string
   labelPrefix: string
   missingTitle: string
+  labelLocale?: string
 }
 
 const kinds: readonly ReferenceKind[] = ['heading', 'bookmark', 'figure', 'table', 'equation']
@@ -49,6 +51,9 @@ const referenceState = createState('srnCrossReference', {
           id: data.id,
           labelPrefix: typeof data.labelPrefix === 'string' ? data.labelPrefix.slice(0, 80) : '',
           missingTitle: typeof data.missingTitle === 'string' ? data.missingTitle.slice(0, 160) : '',
+          ...(typeof data.labelLocale === 'string' && SUPPORTED_LOCALE_CODES.includes(data.labelLocale)
+            ? { labelLocale: data.labelLocale }
+            : {}),
         }
       : null
   },
@@ -104,11 +109,20 @@ export function $getCrossReference(node: LinkNode) {
   return $getState(node, referenceState)
 }
 
-function referenceLabel(target: ReferenceTarget, prefix: string): string {
-  return target.number && prefix ? `${prefix} ${target.number}` : target.text
+function referenceLabel(target: ReferenceTarget, { labelPrefix, labelLocale }: CrossReference): string {
+  if (!target.number || !labelPrefix) {
+    return target.text
+  }
+  const number = labelLocale ? target.number.toLocaleString(labelLocale) : String(target.number)
+  return `${labelPrefix} ${number}`
 }
 
-export function $insertCrossReference(target: ReferenceTarget, labelPrefix: string, missingTitle: string): boolean {
+export function $insertCrossReference(
+  target: ReferenceTarget,
+  labelPrefix: string,
+  missingTitle: string,
+  locale?: string,
+): boolean {
   const selection = $getSelection()
   if (!$isRangeSelection(selection)) {
     return false
@@ -128,10 +142,17 @@ export function $insertCrossReference(target: ReferenceTarget, labelPrefix: stri
     return false
   }
 
-  const state = { kind: target.kind, id, labelPrefix, missingTitle }
+  const labelLocale = locale && labelPrefix && SUPPORTED_LOCALE_CODES.includes(locale) ? locale : undefined
+  const state: CrossReference = {
+    kind: target.kind,
+    id,
+    labelPrefix,
+    missingTitle,
+    ...(labelLocale && { labelLocale }),
+  }
   const link = $createLinkNode(urlFor(state), { title: target.text })
   $setState(link, referenceState, state)
-  link.append($createTextNode(referenceLabel(target, labelPrefix)).setMode('token'))
+  link.append($createTextNode(referenceLabel(target, state)).setMode('token'))
   selection.insertNodes([link])
   link.selectEnd()
   return true
@@ -163,7 +184,7 @@ export function $refreshCrossReferences(bookmarks: readonly Bookmark[], links = 
       continue
     }
 
-    const text = referenceLabel(target, data.labelPrefix)
+    const text = referenceLabel(target, data)
     if (link.getTextContent() !== text) {
       const child = link.getFirstChild()
       if ($isTextNode(child) && link.getChildrenSize() === 1) {
