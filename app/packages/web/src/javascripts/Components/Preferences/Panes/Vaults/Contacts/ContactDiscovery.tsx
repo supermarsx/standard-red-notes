@@ -20,6 +20,23 @@ type DiscoveryStatus = {
 
 const PATH = '/v1/users/me/contact-discovery'
 
+function isDiscoveryMode(value: unknown): value is ContactDiscoveryMode {
+  return value === 'off' || value === 'mutual' || value === 'approval'
+}
+
+function isDiscoveryStatus(value: unknown): value is DiscoveryStatus {
+  if (!value || typeof value !== 'object') {
+    return false
+  }
+  const status = value as Partial<DiscoveryStatus>
+  return (
+    isDiscoveryMode(status.policy) &&
+    isDiscoveryMode(status.mode) &&
+    Array.isArray(status.incoming) &&
+    Array.isArray(status.matches)
+  )
+}
+
 export default function ContactDiscovery() {
   const { t } = useTranslation('sharing')
   const application = useApplication()
@@ -39,9 +56,9 @@ export default function ContactDiscovery() {
     }
     const controller = new AbortController()
     void application
-      .httpOnlyJsonRequest<DiscoveryStatus>('POST', PATH, { action: 'status' }, controller.signal)
+      .httpOnlyJsonRequest<unknown>('POST', PATH, { action: 'status' }, controller.signal)
       .then((response) => {
-        if (!controller.signal.aborted && response.ok) {
+        if (!controller.signal.aborted && response.ok && isDiscoveryStatus(response.data)) {
           setStatus(response.data)
         }
       })
@@ -54,7 +71,7 @@ export default function ContactDiscovery() {
     setError('')
     setNotice('')
     try {
-      const response = await application.httpOnlyJsonRequest<DiscoveryStatus>('POST', PATH, body)
+      const response = await application.httpOnlyJsonRequest<unknown>('POST', PATH, body)
       if (!response.ok) {
         setError(response.status === 429 ? 'discoveryLimit' : 'discoveryUpdateFailed')
         return
@@ -62,8 +79,10 @@ export default function ContactDiscovery() {
       if (body.action === 'request') {
         setNotice('discoveryRequestSaved')
         setEmail('')
-      } else {
+      } else if (isDiscoveryStatus(response.data)) {
         setStatus(response.data)
+      } else {
+        setError('discoveryUnavailable')
       }
     } catch {
       setError('discoveryUnavailable')
@@ -131,7 +150,7 @@ export default function ContactDiscovery() {
               disabled={busy}
               onChange={({ currentTarget }) => {
                 const mode = currentTarget.value
-                if (mode === 'off' || mode === 'mutual' || mode === 'approval') {
+                if (isDiscoveryMode(mode)) {
                   void configure(mode)
                 }
               }}
