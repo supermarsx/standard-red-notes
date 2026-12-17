@@ -116,8 +116,8 @@
   "devDependencies": {
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-instrument": "^6.0.3",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "npm-check-updates": "^23.1.1",
-    "turbo": "^2.11.13"
+    "turbo": "^2.11.14"
   }
 }
