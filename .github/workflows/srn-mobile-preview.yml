@@ -199,6 +199,9 @@ jobs:
             adb shell pidof "$package" | grep -q '[0-9]'
             echo "Android launch $n: process survived startup"
           done
+          if [[ "$GITHUB_REF" == "refs/heads/diagnostics/srn-mobile-same-source-smoke-software" ]]; then
+            python3 scripts/srn-android-note-persistence.py "$component"
+          fi
       - name: Cold-launch the packaged iOS simulator app twice with disposable data
         if: matrix.platform == 'ios-simulator'
         run: |
