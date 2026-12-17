@@ -1,0 +1,102 @@
+name: srn-mobile-preview
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/srn-mobile-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: srn-mobile-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: ${{ matrix.platform }} native preview
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-24.04
+          - platform: ios-simulator
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: app/.nvmrc
+          package-manager-cache: false
+      - name: Install dependencies and build embedded web interface
+        working-directory: app
+        run: |
+          set -euo pipefail
+          npm install --global corepack@0.36.0
+          corepack enable
+          yarn install --immutable
+          yarn build:web
+          cd packages/mobile
+          rm -rf html/Web.bundle/src/web-src
+          yarn bundle:web
+          test -s html/Web.bundle/src/web-src/app.js
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        if: matrix.platform == 'android'
+        with:
+          distribution: zulu
+          java-version: "17"
+      - name: Build a Metro-independent Android preview APK
+        if: matrix.platform == 'android'
+        working-directory: app/packages/mobile/android
+        env:
+          DETOX_CI: "true"
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006"
+          ./gradlew --no-daemon :app:assembleDevRelease
+          apk="$(find app/build/outputs/apk/dev/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk"             | grep "^package: name='com.standardnotes.dev'"
+          unzip -Z1 "$apk" | grep -Fx assets/index.android.bundle
+          unzip -Z1 "$apk" | grep -Fx assets/Web.bundle/src/web-src/app.js
+          mkdir -p "$RUNNER_TEMP/srn-mobile-preview"
+          cp "$apk" "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-android-preview.apk"
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
+        if: matrix.platform == 'ios-simulator'
+        with:
+          xcode-version: "26"
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4
+        if: matrix.platform == 'ios-simulator'
+        with:
+          ruby-version: "3.4.7"
+          bundler-cache: true
+          working-directory: app/packages/mobile
+      - name: Build the iOS simulator app without signing
+        if: matrix.platform == 'ios-simulator'
+        working-directory: app/packages/mobile
+        run: |
+          set -euo pipefail
+          yarn install:pods
+          xcodebuild -workspace ios/StandardNotes.xcworkspace -scheme StandardNotesDev             -configuration Release -destination 'generic/platform=iOS Simulator'             -derivedDataPath "$RUNNER_TEMP/srn-mobile-derived" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/srn-mobile-derived/Build/Products/Release-iphonesimulator/StandardNotesDev.app"
+          test -s "$app/main.jsbundle"
+          test -s "$app/Web.bundle/src/web-src/app.js"
+          mkdir -p "$RUNNER_TEMP/srn-mobile-preview"
+          ditto -c -k --keepParent "$app"             "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-ios-simulator.zip"
+      - name: Hash and upload preview
+        working-directory: ${{ runner.temp }}/srn-mobile-preview
+        run: shasum -a 256 standard-red-notes-* > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: standard-red-notes-${{ matrix.platform }}-preview
+          path: ${{ runner.temp }}/srn-mobile-preview/
+          if-no-files-found: error
+          retention-days: 14
