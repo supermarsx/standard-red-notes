@@ -1,6 +1,8 @@
 name: srn-mobile-preview
 
 on:
+  push:
+    branches: [diagnostics/srn-mobile-preview-api37-dotted]
   workflow_dispatch:
   pull_request:
     paths:
