@@ -78,16 +78,41 @@ def restored_target(root, marker):
     return unique(list(targets))
 
 
+def ui_summary(root):
+    app = nodes(root)
+    values = {value.casefold() for n in app for value in labels(n) if value}
+    return {
+        "app_nodes": len(app),
+        "other_nodes": sum(1 for n in root.iter("node") if n.get("package") != PACKAGE),
+        "webview_nodes": sum(n.get("class") == "android.webkit.WebView" for n in app),
+        "button_nodes": sum(n.get("class") == "android.widget.Button" for n in app),
+        "editor_nodes": sum(is_title(n) for n in app),
+        "create_label_nodes": sum(any(ADD_LABEL.fullmatch(v) for v in labels(n)) for n in app),
+        "clickable_create_label_nodes": sum(
+            n.get("clickable") == "true" and any(ADD_LABEL.fullmatch(v) for v in labels(n)) for n in app
+        ),
+        "sign_in_hint": bool(values & {"sign in", "log in", "create account", "sign in to your account"}),
+        "welcome_hint": bool(values & {"welcome", "get started", "welcome to standard notes"}),
+        "loading_hint": bool(values & {"loading", "loading...", "loading…"}),
+        "error_hint": bool(values & {"something went wrong", "web page not available", "error", "retry"}),
+    }
+
+
 def wait(label, selector, seconds=100):
+    last_root = None
+    failed_dumps = 0
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         try:
-            candidate = selector(snapshot())
+            last_root = snapshot()
+            candidate = selector(last_root)
             if candidate is not None:
                 return candidate
         except (RuntimeError, subprocess.TimeoutExpired, ET.ParseError):
-            pass
+            failed_dumps += 1
         time.sleep(1)
+    summary = ui_summary(last_root) if last_root is not None else {}
+    print("Android UI diagnostic:", {"failed_dumps": failed_dumps, **summary}, file=sys.stderr)
     raise RuntimeError(f"Accessible UI never showed: {label}")
 
 
