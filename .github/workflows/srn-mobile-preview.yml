@@ -2,7 +2,7 @@ name: srn-mobile-preview
 
 on:
   push:
-    branches: [diagnostics/srn-mobile-same-source-smoke-boot]
+    branches: [diagnostics/srn-mobile-same-source-smoke-boot-runtime]
   workflow_dispatch:
   pull_request:
     paths:
@@ -121,6 +121,19 @@ jobs:
           test -s "$app/Web.bundle/src/web-src/app.js"
           mkdir -p "$RUNNER_TEMP/srn-mobile-preview"
           ditto -c -k --keepParent "$app"             "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-ios-simulator.zip"
+      - name: Install Android emulator runtime libraries
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpulse0
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK root unavailable}}"
+          qemu="$sdk_root/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          missing="$(ldd "$qemu" | grep 'not found' || true)"
+          if [ -n "$missing" ]; then
+            printf '%s\n' "$missing" >&2
+            exit 1
+          fi
       - name: Cold-launch the packaged Android app twice with disposable data
         if: matrix.platform == 'android'
         run: |
