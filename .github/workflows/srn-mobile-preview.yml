@@ -1,6 +1,8 @@
 name: srn-mobile-preview
 
 on:
+  push:
+    branches: [diagnostics/srn-mobile-preview-agp-default]
   workflow_dispatch:
   pull_request:
     paths:
@@ -23,8 +25,6 @@ jobs:
         include:
           - platform: android
             runner: ubuntu-24.04
-          - platform: ios-simulator
-            runner: macos-15
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
