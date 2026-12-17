@@ -155,7 +155,16 @@ jobs:
           df -h "$HOME" "$RUNNER_TEMP" "$sdk_root"
           emulator -version
           adb start-server
-          emulator -avd srn-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel off -memory 3072 >"$RUNNER_TEMP/srn-emulator.log" 2>&1 &
+          accel=off
+          if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]] && emulator -accel-check; then
+            accel=on
+            echo "Android emulator: using validated KVM"
+          else
+            # Emulator 37+ requires an explicit opt-in for software CPU emulation.
+            export ANDROID_I_WANT_MY_TCG=yes
+            echo "Android emulator: KVM unavailable; using TCG for startup smoke only"
+          fi
+          emulator -avd srn-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel "$accel" -memory 3072 >"$RUNNER_TEMP/srn-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 100 "$RUNNER_TEMP/srn-emulator.log"; adb devices -l; fi; kill "$emu_pid" 2>/dev/null || true' EXIT
           export ANDROID_SERIAL=emulator-5554
