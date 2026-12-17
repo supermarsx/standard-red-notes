@@ -2,7 +2,7 @@ name: Release Contract
 
 on:
   push:
-    branches: [main]
+    branches: [main, diagnostics/srn-mobile-preview-policy]
     paths:
       - ".github/workflows/release-contract.yml"
       - ".github/workflows/srn-client.yml"
