@@ -1,6 +1,8 @@
 name: srn-mobile-preview
 
 on:
+  push:
+    branches: [diagnostics/srn-mobile-same-source-smoke]
   workflow_dispatch:
   pull_request:
     paths:
@@ -119,6 +121,60 @@ jobs:
           test -s "$app/Web.bundle/src/web-src/app.js"
           mkdir -p "$RUNNER_TEMP/srn-mobile-preview"
           ditto -c -k --keepParent "$app"             "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-ios-simulator.zip"
+      - name: Cold-launch the packaged Android app twice with disposable data
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK root unavailable}}"
+          export PATH="$sdk_root/platform-tools:$sdk_root/emulator:$sdk_root/cmdline-tools/latest/bin:$PATH"
+          test -r /dev/kvm && test -w /dev/kvm
+          image="system-images;android-36;google_apis;x86_64"
+          sdkmanager --sdk_root="$sdk_root" "$image"
+          echo no | avdmanager create avd --force --name srn-ci --package "$image"
+          emulator -avd srn-ci -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect >"$RUNNER_TEMP/srn-emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'kill "$emu_pid" 2>/dev/null || true' EXIT
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb install "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-android-preview.apk"
+          package=com.standardnotes.dev
+          component="$(adb shell cmd package resolve-activity --brief "$package" | tr -d '\r' | tail -n1)"
+          case "$component" in "$package/"*) ;; *) echo "Unexpected Android launcher: $component" >&2; exit 1 ;; esac
+          for n in 1 2; do
+            adb shell am force-stop "$package"
+            result="$(adb shell am start -W -n "$component")"
+            printf '%s\n' "$result" | grep -q '^Status: ok'
+            sleep 7
+            adb shell pidof "$package" | grep -q '[0-9]'
+            echo "Android launch $n: process survived startup"
+          done
+      - name: Cold-launch the packaged iOS simulator app twice with disposable data
+        if: matrix.platform == 'ios-simulator'
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/srn-mobile-derived/Build/Products/Release-iphonesimulator/StandardNotesDev.app"
+          identifier="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+          test "$identifier" = com.standardnotes.standardnotes.dev
+          simulator="$(xcrun simctl list devices available --json | node --input-type=module -e '
+            const input = JSON.parse((await Array.fromAsync(process.stdin)).join(""));
+            const device = Object.entries(input.devices).reverse()
+              .filter(([runtime]) => runtime.includes(".iOS-"))
+              .flatMap(([, devices]) => devices).find(d => d.isAvailable && d.state === "Shutdown" && d.name.startsWith("iPhone"));
+            if (!device) process.exit(1);
+            console.log(device.udid);
+          ')"
+          trap 'xcrun simctl shutdown "$simulator" >/dev/null 2>&1 || true' EXIT
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl install "$simulator" "$app"
+          for n in 1 2; do
+            launched="$(xcrun simctl launch --terminate-running-process "$simulator" "$identifier")"
+            pid="$(printf '%s\n' "$launched" | awk 'END {print $NF}')"
+            [[ "$pid" =~ ^[0-9]+$ ]]
+            sleep 7
+            xcrun simctl spawn "$simulator" launchctl list | awk -v pid="$pid" -v identifier="$identifier" '$1 == pid && index($0, identifier) {found=1} END {exit !found}'
+            echo "iOS simulator launch $n: process survived startup"
+          done
       - name: Hash and upload preview
         working-directory: ${{ runner.temp }}/srn-mobile-preview
         run: shasum -a 256 standard-red-notes-* > SHA256SUMS.txt
