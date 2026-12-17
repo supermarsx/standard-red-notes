@@ -156,6 +156,16 @@ jobs:
           emulator -version
           adb start-server
           accel=off
+          if [[ -c /dev/kvm ]]; then
+            stat -c 'KVM device mode=%a owner=%U group=%G' /dev/kvm
+            if [[ ! -r /dev/kvm || ! -w /dev/kvm ]] && command -v setfacl >/dev/null; then
+              # Disposable hosted runner: grant only the current job UID access.
+              sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+            fi
+          else
+            echo "Android emulator: /dev/kvm absent"
+          fi
+          emulator -accel-check || true
           if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]] && emulator -accel-check; then
             accel=on
             echo "Android emulator: using validated KVM"
