@@ -1790,7 +1790,7 @@ test("repository mode inventories every workspace without inventing publishers",
       managedProducts: 8,
       yarnWorkspaces: 10,
       standaloneManagedPackages: 2,
-      workflowOwners: 41,
+      workflowOwners: 42,
       distributionSurfaces: 2,
     });
     assert.deepEqual(result.categoryCounts, {
