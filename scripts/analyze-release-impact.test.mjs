@@ -270,6 +270,11 @@ function writeRepositoryWorkflowInventory(repo) {
     ".github/workflows/release-contract.yml",
     "name: release contract\non:\n  push:\n    branches: [main]\n    paths:\n      - '.github/workflows/**'\n  pull_request:\n  workflow_dispatch:\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo check\n",
   );
+  write(
+    repo,
+    ".github/workflows/srn-mobile-preview.yml",
+    "name: mobile preview\non:\n  workflow_dispatch:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  preview:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/upload-artifact@fixture\n",
+  );
   for (const filename of [
     "desktop.release.prod.yml",
     "mobile.release.prod.yml",
@@ -1848,11 +1853,11 @@ test("repository mode inventories every workspace without inventing publishers",
       "quarantined-upstream-mutation": 19,
       "noncanonical-external-mutation": 3,
       "protected-main-container-publication": 1,
-      "root-nonmutating-support": 1,
+      "root-nonmutating-support": 2,
       "embedded-nonmutating-support": 6,
     });
     assert.deepEqual(result.workflowOwnership.scopeCounts, {
-      rootDiscoverable: 11,
+      rootDiscoverable: 12,
       embeddedPortable: 11,
       quarantined: 19,
     });
@@ -1869,6 +1874,14 @@ test("repository mode inventories every workspace without inventing publishers",
     const workflowsByPath = new Map(
       result.workflowOwnership.workflows.map((entry) => [entry.path, entry]),
     );
+    const mobilePreview = workflowsByPath.get(
+      ".github/workflows/srn-mobile-preview.yml",
+    );
+    assert.equal(mobilePreview.classification, "root-nonmutating-support");
+    assert.deepEqual(mobilePreview.rootTriggers, [
+      "pull_request",
+      "workflow_dispatch",
+    ]);
     const rootDesktop = workflowsByPath.get(
       ".github/workflows/srn-desktop.yml",
     );
@@ -2143,6 +2156,27 @@ test("every activation class enforces its exact trigger contract", () => {
   }
 });
 
+test("mobile preview cannot gain a push trigger without updating its contract", () => {
+  const context = repositoryFixture();
+  try {
+    write(
+      context.repo,
+      ".github/workflows/srn-mobile-preview.yml",
+      "name: mobile preview\non:\n  workflow_dispatch:\n  pull_request:\n  push:\npermissions:\n  contents: read\njobs:\n  preview:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/upload-artifact@fixture\n",
+    );
+    commit(context.repo, "add automatic mobile preview trigger");
+
+    assert.throws(
+      () => discoverWorkflowOwnership({ repo: context.repo }),
+      (error) =>
+        error instanceof ReleaseImpactError &&
+        error.code === "workflow-activation-mismatch",
+    );
+  } finally {
+    context.cleanup();
+  }
+});
+
 test("protected-main CI publication requires the coordinated GHCR app and server targets", () => {
   const context = repositoryFixture();
   try {
@@ -2281,7 +2315,7 @@ test("repository CLI writes JSON, Markdown, and GitHub outputs", () => {
     assert.equal(machine.products.length, 8);
     assert.equal(machine.workspaces.length, 10);
     assert.equal(machine.standaloneManagedPackages.length, 2);
-    assert.equal(machine.workflowOwnership.workflows.length, 41);
+    assert.equal(machine.workflowOwnership.workflows.length, 42);
     assert.equal(machine.distributionSurfaces.length, 2);
     assert.match(
       readFileSync(path.join(context.repo, "release-impact.md"), "utf8"),

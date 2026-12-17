@@ -494,6 +494,17 @@ const ROOT_NONMUTATING_SUPPORT_WORKFLOWS = Object.freeze([
     reason:
       "The repository-root release-contract workflow validates publishers and uploads reports without publishing a product.",
   },
+  {
+    path: ".github/workflows/srn-mobile-preview.yml",
+    owner: "mobile-preview",
+    classification: "root-nonmutating-support",
+    status: "root-active",
+    activation: "pull-request-and-manual",
+    targetKind: "validation-support",
+    targets: ["Android debug APK and unsigned iOS simulator artifacts"],
+    reason:
+      "Builds disposable mobile previews and uploads Actions artifacts without publishing a product.",
+  },
 ]);
 
 const APP_EMBEDDED_NONMUTATING_SUPPORT_WORKFLOWS = Object.freeze([
@@ -780,6 +791,7 @@ const WORKFLOW_TRIGGER_CONTRACTS = Object.freeze({
   ".github/workflows/srn-desktop.yml": ["push", "workflow_dispatch"],
   ".github/workflows/srn-home-server.yml": ["push", "workflow_dispatch"],
   ".github/workflows/srn-mcp.yml": ["push", "workflow_dispatch"],
+  ".github/workflows/srn-mobile-preview.yml": ["pull_request", "workflow_dispatch"],
   ".github/workflows/srn-mobile.yml": ["push", "workflow_dispatch"],
   ".github/workflows/srn-openclaw.yml": ["push", "workflow_dispatch"],
   ".github/workflows/srn-server.yml": ["push", "workflow_dispatch"],
