@@ -142,7 +142,16 @@ jobs:
           export PATH="$sdk_root/platform-tools:$sdk_root/emulator:$sdk_root/cmdline-tools/latest/bin:$PATH"
           image="system-images;android-36;google_apis;x86_64"
           sdkmanager --sdk_root="$sdk_root" "$image"
-          echo no | avdmanager create avd --force --name srn-ci --package "$image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/srn-android-user/.android"
+          export ANDROID_SDK_HOME="$RUNNER_TEMP/srn-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name srn-ci --package "$image" --path "$ANDROID_AVD_HOME/srn-ci.avd" <<< no
+          test -s "$ANDROID_AVD_HOME/srn-ci.ini"
+          test -s "$ANDROID_AVD_HOME/srn-ci.avd/config.ini"
+          grep -Fx "path=$ANDROID_AVD_HOME/srn-ci.avd" "$ANDROID_AVD_HOME/srn-ci.ini"
+          emulator -list-avds | grep -Fx srn-ci
           df -h "$HOME" "$RUNNER_TEMP" "$sdk_root"
           emulator -version
           adb start-server
