@@ -2,7 +2,7 @@ name: srn-mobile-preview
 
 on:
   push:
-    branches: [diagnostics/srn-mobile-same-source-smoke-boot-runtime]
+    branches: [diagnostics/srn-mobile-same-source-smoke-software]
   workflow_dispatch:
   pull_request:
     paths:
@@ -140,26 +140,25 @@ jobs:
           set -euo pipefail
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK root unavailable}}"
           export PATH="$sdk_root/platform-tools:$sdk_root/emulator:$sdk_root/cmdline-tools/latest/bin:$PATH"
-          test -r /dev/kvm && test -w /dev/kvm
           image="system-images;android-36;google_apis;x86_64"
           sdkmanager --sdk_root="$sdk_root" "$image"
           echo no | avdmanager create avd --force --name srn-ci --package "$image"
           df -h "$HOME" "$RUNNER_TEMP" "$sdk_root"
           emulator -version
-          emulator -accel-check
           adb start-server
-          emulator -avd srn-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel on >"$RUNNER_TEMP/srn-emulator.log" 2>&1 &
+          emulator -avd srn-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel off -memory 3072 >"$RUNNER_TEMP/srn-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 100 "$RUNNER_TEMP/srn-emulator.log"; adb devices -l; fi; kill "$emu_pid" 2>/dev/null || true' EXIT
           export ANDROID_SERIAL=emulator-5554
-          for i in $(seq 1 180); do
+          deadline=$((SECONDS + 720))
+          while (( SECONDS < deadline )); do
             kill -0 "$emu_pid"
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then
+            if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then
               break
             fi
             sleep 2
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(timeout 10 adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb install "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-android-preview.apk"
           package=com.standardnotes.dev
           component="$(adb shell cmd package resolve-activity --brief "$package" | tr -d '\r' | tail -n1)"
