@@ -1,5 +1,5 @@
 import React from 'react'
-import { ContentType } from '@standardnotes/domain-core'
+import { ContentType } from '@standardnotes/snjs'
 import { AppRegistry, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createMMKV } from 'react-native-mmkv'
