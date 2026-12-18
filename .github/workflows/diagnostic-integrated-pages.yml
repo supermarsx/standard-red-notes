@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
@@ -38,6 +38,9 @@ jobs:
         run: npm install --global corepack@0.36.0 && corepack enable
       - name: Install coverage tooling
         run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        if: matrix.workspace_root == 'app'
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install ${{ matrix.workspace_root }} dependencies
         working-directory: ${{ matrix.workspace_root }}
         run: yarn install --immutable
@@ -68,13 +71,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           package-manager-cache: false
       - name: Install Corepack
         run: npm install --global corepack@0.36.0 && corepack enable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install app dependencies
         working-directory: app
         run: yarn install --immutable
@@ -108,7 +113,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26

@@ -44,6 +44,9 @@ jobs:
         run: npm install --global corepack@0.36.0 && corepack enable
       - name: Install coverage tooling
         run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        if: matrix.workspace_root == 'app'
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install ${{ matrix.workspace_root }} dependencies
         working-directory: ${{ matrix.workspace_root }}
         run: yarn install --immutable
@@ -79,6 +82,8 @@ jobs:
           package-manager-cache: false
       - name: Install Corepack
         run: npm install --global corepack@0.36.0 && corepack enable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install app dependencies
         working-directory: app
         run: yarn install --immutable

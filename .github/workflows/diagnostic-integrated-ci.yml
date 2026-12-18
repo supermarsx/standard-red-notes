@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -134,6 +134,8 @@ jobs:
           restore-keys: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
       - name: Install root dependencies immutably
         run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install app dependencies immutably
         working-directory: app
         run: yarn install --immutable
@@ -202,7 +204,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -220,6 +222,8 @@ jobs:
           restore-keys: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
       - name: Install root dependencies immutably
         run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install app dependencies immutably
         working-directory: app
         run: yarn install --immutable
@@ -236,7 +240,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -250,7 +254,7 @@ jobs:
           key: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('app/yarn.lock') }}
           restore-keys: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
       - name: Install headless desktop runtime
-        run: sudo apt-get update && sudo apt-get install --yes xvfb libsecret-1-0
+        run: sudo apt-get update && sudo apt-get install --yes xvfb libsecret-1-0 libsecret-1-dev
       - name: Install app dependencies immutably
         working-directory: app
         run: yarn install --immutable
@@ -286,12 +290,12 @@ jobs:
       publication_version: ${{ steps.publication_identity.outputs.version }}
     env:
       COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-smoke
-      SRN_DEPLOY_REVISION: ${{ github.sha }}
+      SRN_DEPLOY_REVISION: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -863,12 +867,12 @@ jobs:
     timeout-minutes: 75
     env:
       COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-load
-      SRN_DEPLOY_REVISION: ${{ github.sha }}
+      SRN_DEPLOY_REVISION: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -996,12 +1000,12 @@ jobs:
     timeout-minutes: 120
     env:
       COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-e2e
-      SRN_DEPLOY_REVISION: ${{ github.sha }}
+      SRN_DEPLOY_REVISION: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bcb5905df268e0bce5464fb5b8a473b6ddc75729
+          ref: c4380d8c6c99db5e833a5233791bc410dc20d3a7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}

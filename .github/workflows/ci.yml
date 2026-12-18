@@ -148,6 +148,8 @@ jobs:
           restore-keys: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
       - name: Install root dependencies immutably
         run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install app dependencies immutably
         working-directory: app
         run: yarn install --immutable
@@ -232,6 +234,8 @@ jobs:
           restore-keys: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
       - name: Install root dependencies immutably
         run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
       - name: Install app dependencies immutably
         working-directory: app
         run: yarn install --immutable
@@ -260,7 +264,7 @@ jobs:
           key: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('app/yarn.lock') }}
           restore-keys: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
       - name: Install headless desktop runtime
-        run: sudo apt-get update && sudo apt-get install --yes xvfb libsecret-1-0
+        run: sudo apt-get update && sudo apt-get install --yes xvfb libsecret-1-0 libsecret-1-dev
       - name: Install app dependencies immutably
         working-directory: app
         run: yarn install --immutable
