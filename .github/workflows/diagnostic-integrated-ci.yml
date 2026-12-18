@@ -104,8 +104,42 @@ jobs:
         run: yarn build
       - name: Run the focused web runtime security contracts
         run: node --test scripts/validate-web-runtime-security.test.mjs
-      - name: Run coordinated checks
-        run: yarn check
+      - name: Run coordinated checks with bounded diagnostics
+        run: |
+          set -euo pipefail
+          log="$(mktemp "$RUNNER_TEMP/red-notes-check.XXXXXX")"
+          trap 'rm -f "$log"' EXIT
+          rc=0
+          yarn check > "$log" 2>&1 || rc=$?
+          printf 'Coordinated check exit status: %s\n' "$rc"
+          CHECK_LOG="$log" node --input-type=module <<'NODE'
+          import { createReadStream } from 'node:fs'
+          import { createInterface } from 'node:readline'
+          const lines = createInterface({ input: createReadStream(process.env.CHECK_LOG) })
+          const summaries = new Set()
+          const failures = new Set()
+          const locations = new Set()
+          let failureContext = 0
+          for await (const raw of lines) {
+            const line = raw.replace(/\x1b\[[0-9;]*m/g, '').trim()
+            const count = line.match(/^(?:Test Suites:|Tests:|Test Files:)\s+([0-9, ]+(?:failed|passed|skipped|total)(?:,\s*[0-9, ]+(?:failed|passed|skipped|total))*)\s*$/)
+            if (count && summaries.size < 25) summaries.add(line)
+            if (/^(?:FAIL\b|FAILURE\b|not ok \d+\b|✖\s|AssertionError\b|error TS\d+)/.test(line)) failureContext = 12
+            if (failureContext > 0) {
+              const source = /(?:^|[\/ (])((?:src\/|app\/|server\/|scripts\/|packages\/|test\/)[a-zA-Z0-9_.\/-]+\.(?:spec|test)\.[cm]?[jt]sx?)(?::(\d+):(\d+))?/g
+              for (const hit of line.matchAll(source)) {
+                if (hit[2] && locations.size < 30) locations.add(hit[1] + ':' + hit[2] + ':' + hit[3])
+                else if (failures.size < 30) failures.add(hit[1])
+              }
+              failureContext--
+            }
+          }
+          for (const item of failures) console.log('Failing test file: ' + item)
+          for (const item of locations) console.log('Failure location: ' + item)
+          for (const item of summaries) console.log(item)
+          if (!failures.size && !locations.size) console.log('No recognized failing test path in bounded summary.')
+          NODE
+          exit "$rc"
       # The collaboration tombstone's other guard asserts the Lua SOURCE TEXT,
       # so a rewrite that re-arms the 24 h tombstone by a different shape reads
       # clean and still regresses. This one asserts the observable PTTL through
