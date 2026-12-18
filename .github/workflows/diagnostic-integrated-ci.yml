@@ -1,0 +1,1150 @@
+name: Verify integrated Red Notes CI without publishing
+
+on:
+  push:
+    branches: [diagnostics/web-lint-eight]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'supermarsx/standard-red-notes') && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' || github.repository != 'supermarsx/standard-red-notes' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: "26"
+  COREPACK_VERSION: "0.36.0"
+  YARN_ENABLE_GLOBAL_CACHE: "false"
+  APP_IMAGE: standard-red-notes/app:local
+  SERVER_IMAGE: standard-red-notes/server:local
+
+jobs:
+  contracts:
+    name: contracts and workflow policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache root Yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .yarn/cache
+          key: ci-root-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: ci-root-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install root dependencies immutably
+        run: yarn install --immutable
+      - name: Audit every committed production dependency graph
+        run: yarn deps:security:production
+      - name: Install release policy dependencies
+        run: npm ci --prefix scripts --ignore-scripts --no-audit --no-fund
+      - name: Validate CI, release, and documentation contracts
+        run: yarn ci:contracts
+      - name: Test fail-closed release fingerprint comparison
+        run: node --test scripts/compare-release-fingerprints.test.mjs scripts/release-packaging-contract.test.mjs
+      - name: Generate all-workspace release impact report
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin
+          node scripts/analyze-release-impact.mjs \
+            --all-workspaces all \
+            --output release-impact.json \
+            --report release-impact.md
+          cat release-impact.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload all-workspace release impact report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-impact-report
+          path: |
+            release-impact.json
+            release-impact.md
+          if-no-files-found: error
+      - name: Lint GitHub Actions workflows
+        run: >-
+          docker run --rm -v "$PWD:/repo" -w /repo
+          rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -config-file .github/actionlint.yaml
+
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      # Deliberately its own step, run this early, with no dependency on any
+      # install/build step below: `yarn check` chains typecheck && lint &&
+      # format:check && test with `&&`, so an unrelated earlier failure would
+      # silently skip `lint` (and this check with it) and nobody would notice
+      # it never ran. See .orchestration/logs/t99/t99-e4.md for the incident
+      # this guards against (36 call sites of a Tailwind v4 syntax regression
+      # that silently dropped CSS declarations, shipped to production
+      # undetected).
+      #
+      # Being first costs something, and this step did not pay it. Running
+      # before `yarn install` means the script may import NOTHING but node:
+      # builtins, and its own comment asserted it imported nothing else while
+      # it `require`d `tailwind.config.js`, whose first statement is
+      # `require('tailwindcss/plugin')`. On a clean runner that threw
+      # MODULE_NOT_FOUND, so this step failed and every step after it was
+      # skipped: install, build, typecheck, lint, format:check, the entire test
+      # suite and the Redis tombstone check did not run on main for the 11
+      # consecutive runs from 2026-10-04 to 2026-10-09 — every run since the
+      # config-loading check was added. `yarn check` last executed in run
+      # 37232316801. It passed locally only because app/node_modules exists
+      # there. The guard built so that a check could not be silently skipped
+      # had become the reason every other check was skipped.
+      #
+      # The script now evaluates that config with a stubbed `require` instead
+      # of loading it, so it reads the real `content` array without resolving
+      # any package. Keep it that way: anything this step imports has to be a
+      # node: builtin, because nothing is installed yet. Do not "fix" a failure
+      # here by moving the step below the install steps — independence from
+      # install is the entire point of its position.
+      - name: Guard against Tailwind v4 bracket CSS-variable regressions
+        run: node app/packages/web/scripts/CheckCssVarBrackets.mjs
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache Yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .yarn/cache
+            app/.yarn/cache
+            server/.yarn/cache
+          key: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('yarn.lock', 'app/yarn.lock', 'server/yarn.lock') }}
+          restore-keys: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install root dependencies immutably
+        run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
+      - name: Install app dependencies immutably
+        working-directory: app
+        run: yarn install --immutable
+      # Same independence rationale as the bracket-CSS-variable guard above,
+      # placed here instead of earlier because stylelint (unlike that script)
+      # is a real dependency that needs `node_modules` — this is the first
+      # point that's ready. Scoped to only the source stylesheets that caused
+      # the incident (app/packages/web/src/stylesheets), not the pre-built
+      # third-party component bundles under src/components/assets, and to
+      # only 3 targeted rules (see app/packages/web/.stylelintrc.json) chosen
+      # so the gate reports real defects, not house-style nitpicks — see
+      # .orchestration/logs/t99/t99-e4.md for what it does and does not catch.
+      - name: Guard against known-bad CSS declarations in our stylesheets
+        working-directory: app
+        run: yarn workspace @standardnotes/web run lint:scss
+      - name: Install server dependencies immutably
+        working-directory: server
+        run: yarn install --immutable
+      - name: Build app workspaces
+        working-directory: app
+        run: yarn build:all
+      - name: Build server workspaces
+        working-directory: server
+        run: yarn build
+      - name: Run coordinated checks
+        run: yarn check
+      # The collaboration tombstone's other guard asserts the Lua SOURCE TEXT,
+      # so a rewrite that re-arms the 24 h tombstone by a different shape reads
+      # clean and still regresses. This one asserts the observable PTTL through
+      # the real bridge against a real Redis: a DENIED reserve must not extend
+      # it (59998 -> 86399997 before the fix, 59998 -> 59994 after).
+      #
+      # It runs HERE, not in container-smoke: the compose `cache` is
+      # deliberately internal-only with no published host port, so it is
+      # unreachable from a runner-side vitest, and container-smoke installs only
+      # the root workspace. This job already has the server workspace installed,
+      # so a throwaway Redis is the whole setup. The suite namespaces every key
+      # by a per-run UUID, so it cannot collide with anything.
+      - name: Verify the collaboration tombstone against a real Redis
+        working-directory: server
+        env:
+          SRN_COLLAB_REDIS_HOST: 127.0.0.1
+          SRN_COLLAB_REDIS_PORT: "6396"
+        run: |
+          set -euo pipefail
+          container="srn-ci-collab-redis-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker run --rm -d --name "$container" -p 127.0.0.1:6396:6379 redis:8.12.0-alpine
+          for _ in $(seq 1 30); do
+            if docker exec "$container" redis-cli ping | grep -q PONG; then break; fi
+            sleep 1
+          done
+          docker exec "$container" redis-cli ping | grep -q PONG
+          yarn workspace @standard-red-notes/websocket-gateway vitest run \
+            test/collaborationTombstone.redis.test.ts
+      - name: Remove the throwaway collaboration Redis
+        if: always()
+        run: >-
+          docker ps --all --quiet
+          --filter "name=srn-ci-collab-redis-${{ github.run_id }}-${{ github.run_attempt }}"
+          | xargs -r docker rm -f
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache Yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .yarn/cache
+            app/.yarn/cache
+            server/.yarn/cache
+          key: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('yarn.lock', 'app/yarn.lock', 'server/yarn.lock') }}
+          restore-keys: ci-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install root dependencies immutably
+        run: yarn install --immutable
+      - name: Install native keyring build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes libsecret-1-dev
+      - name: Install app dependencies immutably
+        working-directory: app
+        run: yarn install --immutable
+      - name: Install server dependencies immutably
+        working-directory: server
+        run: yarn install --immutable
+      - name: Build coordinated project
+        run: yarn build
+
+  desktop-electron:
+    name: desktop Electron under Xvfb
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache app Yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: app/.yarn/cache
+          key: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('app/yarn.lock') }}
+          restore-keys: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install headless desktop runtime
+        run: sudo apt-get update && sudo apt-get install --yes xvfb libsecret-1-0 libsecret-1-dev
+      - name: Install app dependencies immutably
+        working-directory: app
+        run: yarn install --immutable
+      - name: Build the desktop test artifact
+        working-directory: app
+        run: yarn build:desktop
+      - name: Configure Electron sandbox
+        working-directory: app
+        run: |
+          electron_package="$(yarn workspace @standardnotes/desktop node -p "require.resolve('electron/package.json')")"
+          electron_dir="$(dirname "$electron_package")"
+          yarn workspace @standardnotes/desktop node "$electron_dir/install.js"
+          sandbox="$electron_dir/dist/chrome-sandbox"
+          test -f "$sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+          test "$(stat -c '%U:%G %a' "$sandbox")" = "root:root 4755"
+      - name: Run the real Electron suites
+        working-directory: app
+        run: >-
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24"
+          yarn workspace @standardnotes/desktop ava:electron
+
+  container-smoke:
+    name: disposable stack, Redis, restore, and hardening
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    outputs:
+      publication_artifact_id: ${{ steps.publication_upload.outputs.artifact-id }}
+      publication_artifact_name: ${{ steps.publication_identity.outputs.artifact_name }}
+      publication_attempt: ${{ steps.publication_identity.outputs.attempt }}
+      publication_tag: ${{ steps.publication_identity.outputs.tag }}
+      publication_version: ${{ steps.publication_identity.outputs.version }}
+    env:
+      COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-smoke
+      SRN_DEPLOY_REVISION: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Resolve exact clean deployment identity
+        run: >-
+          node scripts/resolve-deployment-identity.mjs
+          --expect-revision "$SRN_DEPLOY_REVISION"
+          --version "$SRN_DEPLOY_VERSION"
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache root and server Yarn and npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .yarn/cache
+            server/.yarn/cache
+            ~/.npm
+          key: ci-stack-deps-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('yarn.lock', 'server/yarn.lock', 'e2e/package.json', 'e2e/package-lock.json') }}
+          restore-keys: ci-stack-deps-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install root dependencies immutably
+        run: yarn install --immutable
+      # Five steps below run server e2e drills FROM THE HOST, through
+      # `yarn workspace @standard-red-notes/websocket-gateway node ...`, and
+      # every one of those scripts imports `ws` (the collaboration drill also
+      # imports `yjs`), so they need server's own PnP graph and cannot be
+      # de-indirected. This job installed Corepack, root dependencies, the
+      # Playwright runner and Chromium -- and never server's dependencies;
+      # `Install server dependencies immutably` existed only in `check` and
+      # `build`. Because `server/.yarn/cache` is gitignored this is not a
+      # zero-install tree and the zip really is absent, so the first of those
+      # five steps, the cross-device push round trip, died on `Required
+      # package missing from disk ... ws@virtual:...#npm:8.22.0` before it
+      # ever reached the stack, and every server-side step after it was
+      # skipped with it. server/yarn.lock is in the cache key above for the
+      # same reason it is in `check`'s: a lock change has to miss the cache.
+      - name: Install server dependencies immutably
+        working-directory: server
+        run: yarn install --immutable
+      - name: Install pinned Playwright test runner
+        run: npm --prefix e2e ci --no-audit --no-fund --ignore-scripts
+      - name: Install Chromium and Firefox
+        run: npm --prefix e2e exec -- playwright install --with-deps chromium firefox
+      - name: Lint tracked Dockerfiles
+        run: |
+          set -euo pipefail
+          while IFS= read -r dockerfile; do
+            echo "::group::hadolint ${dockerfile}"
+            docker run --rm -i \
+              -v "$PWD/.hadolint.yaml:/root/.config/hadolint.yaml:ro" \
+              hadolint/hadolint@sha256:7aba693c1442eb31c0b015c129697cb3b6cb7da589d85c7562f9deb435a6657c \
+              < "$dockerfile"
+            echo "::endgroup::"
+          done < <(git ls-files '*Dockerfile*' | grep -v '\.dockerignore$')
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build hardened app image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: app
+          file: app/Dockerfile
+          load: true
+          platforms: linux/amd64
+          push: false
+          tags: ${{ env.APP_IMAGE }}
+          build-args: |
+            SRN_DEPLOY_REVISION=${{ github.sha }}
+            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+          cache-from: type=gha,scope=ci-app
+          cache-to: type=gha,mode=max,scope=ci-app
+      - name: Build hardened server image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: server
+          file: server/Dockerfile
+          load: true
+          platforms: linux/amd64
+          push: false
+          tags: ${{ env.SERVER_IMAGE }}
+          build-args: |
+            SRN_DEPLOY_REVISION=${{ github.sha }}
+            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+          cache-from: type=gha,scope=ci-server
+          cache-to: type=gha,mode=max,scope=ci-server
+      - name: Configure isolated stack
+        run: |
+          set -euo pipefail
+          {
+            echo 'APP_PORT=3001'
+            echo 'APP_URL=http://127.0.0.1:3001'
+            echo 'PUBLIC_FILES_SERVER_URL=http://127.0.0.1:3001/files'
+            echo 'AUTH_SERVER_U2F_EXPECTED_ORIGIN=http://127.0.0.1:3001,http://localhost:3001,http://localhost'
+            echo 'MYSQL_DATABASE=standard_notes_ci'
+            echo 'MYSQL_USER=std_notes_ci'
+            echo 'LOG_LEVEL=warn'
+          } >> "$GITHUB_ENV"
+          # SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET is what opens the socket
+          # SYNC_ITEMS lane. A fresh checkout has no .env, so without it the
+          # api-gateway's InternalGrpcServiceAuth stays unconfigured, the lane is
+          # never advertised, and container-smoke's oversized-result step exits 1
+          # on REQUIRE_SYNC_ITEMS=1 -- which is what it was doing. scripts/setup.sh
+          # generates this for real operators; CI has to mint its own. `openssl rand
+          # -hex 32` yields 64 characters, well over the 32-byte floor
+          # InternalGrpcServiceAuth.ready() enforces. It is INERT in the two jobs
+          # that never switch proxies: the gRPC syncing proxy is bound only when
+          # SERVICE_PROXY_TYPE=grpc (api-gateway Container.ts:121), so with no
+          # durable port bound the adapter reports not-ready whatever the secret
+          # says. It stays in all three blocks so copying one cannot reintroduce
+          # the gap.
+          for name in MYSQL_PASSWORD MYSQL_ROOT_PASSWORD AUTH_JWT_SECRET AUTH_SERVER_ENCRYPTION_SERVER_KEY VALET_TOKEN_SECRET WEBSOCKET_GATEWAY_INTERNAL_SECRET WEB_SOCKET_CONNECTION_TOKEN_SECRET ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::${value}"
+            echo "${name}=${value}" >> "$GITHUB_ENV"
+          done
+      - name: Build PDFium companion
+        run: docker compose build assistant-pdf
+      - name: Start disposable stack
+        run: docker compose up -d --no-build --wait --wait-timeout 900
+      - name: Verify durable encrypted email queue against Compose Redis
+        run: yarn test:email-redis:compose
+      - name: Verify end-to-end queued SMTP delivery
+        run: yarn test:email-delivery:compose
+      - name: Verify exact app and server deployment identity
+        run: |
+          set -euo pipefail
+          for image in "$APP_IMAGE" "$SERVER_IMAGE"; do
+            test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")" = "$SRN_DEPLOY_REVISION"
+            test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$image")" = "$SRN_DEPLOY_VERSION"
+          done
+          for service in app server; do
+            test "$(docker compose exec -T "$service" stat -c '%u:%g %a' /usr/share/srn-deployment/deployment.json)" = "0:0 444"
+          done
+          docker compose exec -T app cat /usr/share/srn-deployment/deployment.json > artifacts-app-deployment.json
+          docker compose exec -T server cat /usr/share/srn-deployment/deployment.json > artifacts-server-deployment.json
+          cmp artifacts-app-deployment.json artifacts-server-deployment.json
+          node scripts/verify-deployment-identity.mjs \
+            --app-url "$APP_URL" \
+            --expected-revision "$SRN_DEPLOY_REVISION" \
+            --expected-version "$SRN_DEPLOY_VERSION"
+          rm -f artifacts-app-deployment.json artifacts-server-deployment.json
+      # Reproducing this locally from Git Bash on Windows needs MSYS_NO_PATHCONV=1:
+      # MSYS rewrites any argument starting with `/`, so `/healthcheck/readiness`
+      # and `/sockets` arrive inside the container as `C:/Program Files/Git/...`.
+      # The runner is ubuntu, so the workflow itself is unaffected.
+      - name: Verify encrypted two-editor realtime convergence
+        run: |
+          docker compose exec -T \
+            -e REQUIRE_GATEWAY=1 \
+            -e GATEWAY_HTTP=http://127.0.0.1:3000 \
+            -e GATEWAY_WS=ws://127.0.0.1:3000/sockets \
+            -e GATEWAY_HEALTH_PATH=/healthcheck/readiness \
+            server yarn node packages/websocket-gateway/e2e/collab-yjs.e2e.mjs
+      # The realtime script needs BOTH origins in one process: the public front
+      # door, to prove the x-internal-secret mint is REFUSED there (R46), and a
+      # loopback peer, the only place that mint is accepted. Only something
+      # inside the server container reaches both — the server publishes no
+      # ports, and the front door is the app container's nginx on the compose
+      # network (app:8080), so `docker compose exec` is the one vantage point.
+      - name: Verify realtime mint boundaries and Redis push delivery
+        run: |
+          docker compose exec -T \
+            -e REQUIRE_GATEWAY=1 \
+            -e GATEWAY_HTTP=http://app:8080 \
+            -e GATEWAY_WS=ws://app:8080/sockets \
+            -e GATEWAY_INTERNAL_HTTP=http://127.0.0.1:3000 \
+            -e REDIS_HOST=cache \
+            server yarn node packages/websocket-gateway/e2e/realtime.e2e.mjs
+      # The whole cross-device push chain (save -> syncing-server -> SNS/SQS ->
+      # gateway worker -> the other device's socket) from the PUBLIC front door,
+      # which is the only origin a browser uses. A broken queue, a filtered
+      # subscription or a dead worker fails here and nowhere else in CI.
+      - name: Verify the cross-device realtime push round trip
+        working-directory: server
+        env:
+          REQUIRE_GATEWAY: "1"
+          BASE: http://127.0.0.1:3001
+          WS_BASE: ws://127.0.0.1:3001
+        run: >-
+          yarn workspace @standard-red-notes/websocket-gateway node
+          e2e/push-roundtrip.e2e.mjs
+      # COLLABORATION AUTHORIZATION, which nothing in CI measured until now.
+      # The two legs above are the relay and the push chain: `collab-yjs` mints
+      # its own connection tokens and signs its own room capabilities, so it
+      # never enters COLLABORATION_AUTHORIZE at all. That is how collaboration
+      # could be denied for every note on every single-container deployment
+      # (6e18e3a5) with this job green. This leg registers two real accounts,
+      # creates a real shared vault, accepts a real invite and requires a
+      # PRESENT `authorized: true` carrying a capability bound to the room, the
+      # epoch pair and the lease -- and requires every refusal to be DECIDED
+      # rather than a transport failure. Front door, like the push round trip:
+      # it is the only origin a browser uses.
+      - name: Verify collaboration AUTHORIZATION on two real accounts
+        working-directory: server
+        env:
+          REQUIRE_GATEWAY: "1"
+          BASE: http://127.0.0.1:3001
+          WS_BASE: ws://127.0.0.1:3001
+        run: >-
+          yarn workspace @standard-red-notes/websocket-gateway node
+          e2e/collab-end-to-end.e2e.mjs
+      # The socket capability census and the HTTP fallback matrix, on the same
+      # stack and the same account. Its AUTHORIZE_COLLABORATION row now requires
+      # a grant for a note the account OWNS plus a refusal for one that does not
+      # exist, so it can tell a working authorizer from a denied one -- the old
+      # row was byte-identical on the broken and the fixed image.
+      - name: Verify the socket capability and HTTP fallback matrix
+        working-directory: server
+        env:
+          REQUIRE_GATEWAY: "1"
+          CONTROL: "1"
+          EXPECT_SESSION: cookie
+          BASE: http://127.0.0.1:3001
+          WS_BASE: ws://127.0.0.1:3001
+        run: >-
+          yarn workspace @standard-red-notes/websocket-gateway node
+          e2e/capability-fallback.e2e.mjs
+      - name: Run bounded browser and Redis smoke
+        working-directory: e2e
+        env:
+          OPS_LOAD_NOTES: "25"
+          OPS_LOAD_CLIENTS: "2"
+          OPS_REDIS_WORKERS: "2"
+          OPS_REDIS_OPS_PER_WORKER: "50"
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-smoke.json
+        run: npx playwright test tests/app-opens.spec.ts tests/ops-load.spec.ts --project=chromium --reporter=list,json
+      - name: Reject skipped or incomplete required browser tests
+        run: yarn ci:verify-playwright --report e2e/artifacts/playwright-smoke.json --min-expected 4 --max-skipped 0
+      # FIREFOX, AND REDUCED MOTION. Every browser step in this job ran Chromium
+      # with no motion preference, and two defects reached the owner's browser
+      # with all of them green. Mermaid diagrams were drawn about twelve times too
+      # large in Firefox whenever prefers-reduced-motion was on -- which a Remote
+      # Desktop session turns on -- for weeks, and were reported fixed three times
+      # on Chromium numbers (85fdee25). File downloads over the socket's FILES_V1
+      # lane failed in Firefox on every attempt and worked in Chromium on every
+      # attempt (76e9ad0a). `firefox` had been a project in playwright.config.ts
+      # throughout; no step named it.
+      #
+      # Both specs run in Firefox AND Chromium with the same assertions, so one
+      # engine disagreeing with the other is a failure by itself. The Mermaid spec
+      # turns reduced motion on and asks the PAGE whether it took before trusting
+      # anything, then reads the layout the browser drew: natural size, painted
+      # size, arrows on their boxes, labels inside theirs. The download spec asserts
+      # the lane's OWN account of each download -- asked once, answered
+      # `completed`, every encrypted byte handed over, no HTTP download made -- and
+      # not merely that the bytes arrived: on the build before the fix, Firefox
+      # reported a 16 KiB file downloaded with the right SHA-256 while the lane had
+      # delivered none of it, because the client fell back to HTTP.
+      #
+      # Proven on this stack with each old web bundle in front of the same server,
+      # in the browser builds this job installs: at 91988013 Firefox fails the two
+      # flowcharts (natural size 3200 x 4286 where 260 x 363 is right) and passes
+      # the sequence diagram while Chromium passes all three; at a13e3e9d Firefox
+      # completes none of the three downloads over the lane and Chromium all of
+      # them. No retries: the download defect was a race.
+      #
+      # `--output` keeps the pictures and traces under e2e/artifacts, which is
+      # uploaded, instead of e2e/test-results, which the next `playwright test`
+      # in this job empties.
+      #
+      # WHAT IT IS NOT: Playwright's Firefox on Linux with reduced motion emulated
+      # is not stock Firefox on Windows following the operating system.
+      - name: Verify Mermaid layout and socket file downloads in Firefox and Chromium
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-engines.json
+        run: >-
+          npx playwright test
+          tests/reduced-motion-mermaid-layout.spec.ts tests/socket-lane-file-download.spec.ts
+          --project=firefox --project=chromium --reporter=list,json
+          --output artifacts/engine-check
+      # A total cannot say which browser ran: twelve passing tests satisfy
+      # `--min-expected 12` whether or not any of them was in Firefox. The
+      # per-project floors are what make "Firefox ran" a checked fact.
+      - name: Reject a skipped, incomplete or Firefox-less engine check
+        run: >-
+          yarn ci:verify-playwright
+          --report e2e/artifacts/playwright-engines.json
+          --min-expected 12
+          --min-expected-in firefox=6
+          --min-expected-in chromium=6
+          --max-skipped 0
+      # THE SAME TWO SPECS IN STOCK FIREFOX -- the browser people install, driven
+      # over WebDriver BiDi through Playwright's `moz-firefox` channel, with
+      # reduced motion set by the browser's own preference (over BiDi Playwright's
+      # emulation is silently ignored; the `stock-firefox` project sets
+      # ui.prefersReducedMotion instead).
+      #
+      # This step has three outcomes on purpose, because the browser is whatever
+      # the runner image ships and changes with the image, not with this
+      # repository:
+      #   - no `firefox` on PATH: a warning annotation, and the step passes;
+      #   - a firefox that will not answer Playwright (the preflight launches it
+      #     and loads nothing of ours): a warning annotation, and the step passes;
+      #   - a firefox that answers: the specs run, and a failure FAILS THE JOB.
+      # So an image that drops or changes its browser cannot block publication,
+      # and a browser that was driven and showed the app wrong can. Playwright's
+      # own Firefox, in the step above, stays the gate either way.
+      #
+      # Read, not run: the ubuntu-24.04 image installs Firefox as the apt package
+      # from ppa:mozillateam/ppa (/usr/bin/firefox), not as a snap. Run locally in
+      # the Playwright 1.64.0 image with that same package added: Firefox 157.0,
+      # six of six passing, and red on both old bundles as above.
+      - name: Run the same engine check in the runner's stock Firefox when it can be driven
+        id: stock_firefox
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-stock-firefox.json
+        run: |
+          set -euo pipefail
+          not_checked() {
+            echo "::warning title=Stock Firefox was NOT checked::$1 The Mermaid layout and socket file lane checks did not run in stock Firefox on this run. Playwright's own Firefox, earlier in this job, is the gate and did run."
+            echo "ran=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if ! command -v firefox > /dev/null; then
+            not_checked "This runner has no firefox on PATH."
+          fi
+          STOCK_FIREFOX="$(command -v firefox)"
+          export STOCK_FIREFOX
+          if ! node helpers/stock-firefox-preflight.mjs; then
+            not_checked "The firefox at ${STOCK_FIREFOX} did not answer Playwright over WebDriver BiDi."
+          fi
+          echo "ran=true" >> "$GITHUB_OUTPUT"
+          npx playwright test \
+            tests/reduced-motion-mermaid-layout.spec.ts tests/socket-lane-file-download.spec.ts \
+            --project=stock-firefox --reporter=list,json \
+            --output artifacts/stock-firefox-check
+      - name: Reject a skipped or incomplete stock Firefox check
+        if: steps.stock_firefox.outputs.ran == 'true'
+        run: >-
+          yarn ci:verify-playwright
+          --report e2e/artifacts/playwright-stock-firefox.json
+          --min-expected 6
+          --min-expected-in stock-firefox=6
+          --max-skipped 0
+      - name: Verify MariaDB backup and restore
+        run: yarn ops:backup-restore
+      - name: Verify image and live-container hardening
+        run: >-
+          yarn ci:docker-hardening
+          --image "app=${APP_IMAGE}"
+          --image "server=${SERVER_IMAGE}"
+          --container "app=${COMPOSE_PROJECT_NAME}-app-1"
+          --container "server=${COMPOSE_PROJECT_NAME}-server-1"
+          --container "db=${COMPOSE_PROJECT_NAME}-db-1"
+          --container "cache=${COMPOSE_PROJECT_NAME}-cache-1"
+          --container "floci=${COMPOSE_PROJECT_NAME}-floci-1"
+      # gRPC phase. The worker sync lane only carries SYNC_ITEMS when the
+      # api-gateway speaks gRPC to the syncing-server, so the oversized-result
+      # contract (a payload-less STATUS COMMITTED + an idempotent HTTP replay)
+      # is unprovable under the default HTTP proxies. Compose passes
+      # SERVICE_PROXY_TYPE straight through, so switching it and recreating the
+      # server is the whole setup. This runs LAST against the live stack: every
+      # step after it inspects images, not containers, so nothing needs the
+      # default proxy configuration restored.
+      - name: Switch the stack to gRPC service proxies
+        run: echo 'SERVICE_PROXY_TYPE=grpc' >> "$GITHUB_ENV"
+      - name: Recreate the stack with gRPC service proxies
+        run: docker compose up -d --no-build --wait --wait-timeout 900
+      - name: Verify the oversized SYNC_ITEMS result over the worker lane
+        working-directory: server
+        env:
+          REQUIRE_GATEWAY: "1"
+          REQUIRE_SYNC_ITEMS: "1"
+          BASE: http://127.0.0.1:3001
+          WS_BASE: ws://127.0.0.1:3001
+        run: >-
+          yarn workspace @standard-red-notes/websocket-gateway node
+          e2e/sync-items-oversized.e2e.mjs
+      - name: Verify the realtime push round trip under gRPC proxies
+        working-directory: server
+        env:
+          REQUIRE_GATEWAY: "1"
+          BASE: http://127.0.0.1:3001
+          WS_BASE: ws://127.0.0.1:3001
+        run: >-
+          yarn workspace @standard-red-notes/websocket-gateway node
+          e2e/push-roundtrip.e2e.mjs
+      # TWO PEOPLE SAVING ONE SHARED NOTE, over the lane a browser actually saves on.
+      # The same drill ran above, but every save in it went over HTTP, and a browser
+      # stops using HTTP for saves the moment the socket SYNC_ITEMS lane is
+      # negotiated. So the lane could refuse EVERY vault item -- it forwarded the API
+      # version where the SNJS version goes and the shared-vault save rule threw
+      # (bee44c36) -- and could fail a command whenever two members saved the same
+      # note, then leave it reporting "still being processed" until its record expired
+      # a day later (e15a897b), with that step and every other one here green. Its
+      # durable-save section saves the vault note over the socket as the owner and as
+      # a write member, then races the two from the same revision twenty times and
+      # requires, each time, both commands committed, one save landed and the other
+      # TOLD it lost. `--require-sync-items` makes an un-negotiated lane a failure here
+      # instead of a skip; it is a flag, not a second `REQUIRE_SYNC_ITEMS` entry in
+      # this job, because the contract test for the oversized-result step above
+      # removes that fragment by its first occurrence. Proven against three builds of
+      # this stack: origin/main at 8d629f71 fails five of its checks, bee44c36 fails
+      # the race and the left-accepted check (twenty rounds of twenty), e15a897b
+      # passes.
+      - name: Verify two members saving one shared-vault note over the socket sync lane
+        working-directory: server
+        env:
+          REQUIRE_GATEWAY: "1"
+          TOPOLOGY: compose-grpc
+          BASE: http://127.0.0.1:3001
+          WS_BASE: ws://127.0.0.1:3001
+        run: >-
+          yarn workspace @standard-red-notes/websocket-gateway node
+          e2e/collab-end-to-end.e2e.mjs --require-sync-items
+      # THIS IS THE ONLY BROWSER SIGN-IN THAT RUNS ON A GENUINE COOKIE SESSION,
+      # and the only one in the gRPC phase. Both halves matter.
+      #
+      # COOKIE SESSIONS. `forceLegacySessions` is bound to `E2E_TESTING === 'true'`
+      # and no compose file sets it, so this stack issues exactly the cookie
+      # sessions production does — while the external home-server suite sets the
+      # flag and therefore runs in the one configuration where a cookie-session
+      # defect cannot occur. That is how it shipped that no socket lane could
+      # authenticate a cookie session at all. The spec CONFIRMS the session type
+      # per run instead of assuming it, so a stack that quietly reverted to legacy
+      # header sessions fails here rather than passing and proving nothing.
+      # Verified live in both modes: green without the flag, red with it
+      # (`session.access_token must carry the cookie-session version prefix "2:";
+      # got "1:"`). Only the `2:` prefix and the bearer-alone refusal discriminate
+      # — at api 20240226 the legacy mode still returns a `session` object and
+      # still sets both HttpOnly cookies, so neither of those is a session-type
+      # check; `e2e/helpers/session.ts` says which is which and why.
+      #
+      # gRPC PHASE. Do not delete this if SERVICE_PROXY_TYPE goes away. The switch
+      # moves `validateSession` off HTTP — it runs on EVERY authenticated request
+      # and retries three times on UNAVAILABLE before throwing with NO HTTP
+      # fallback — plus `items/sync`. Every browser step above ran under the
+      # default HTTP proxies, so before this step nothing in CI ever signed in
+      # through the real client while any of that was reachable. The grep is a
+      # separate step on purpose: if the switch silently failed to reach the
+      # container, the browser drill would pass on HTTP and prove nothing.
+      #
+      # AND IT NOW RUNS ON THE SOCKET SYNC LANE, which it could not before. The
+      # lane was unreachable on this topology for a reason unrelated to
+      # SERVICE_PROXY_TYPE: `SyncWebSocketCommandAdapter.ready()` needs
+      # `durableCommandAuthenticationReady()`, which needs
+      # SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET in the api-gateway's OWN .env,
+      # and docker-entrypoint.sh projected no
+      # API_GATEWAY_SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET — so the secret
+      # reached the syncing-server, which verifies proofs, and never the gateway,
+      # which signs them. SYNC_ITEMS was withheld from negotiation and saves went
+      # over HTTP whatever the proxy setting said, while single-container and LXC
+      # bind DirectCallSyncCommandPort unconditionally and served the lane — which
+      # is why the save-loss defect reached them and not this job. The entrypoint
+      # now projects it and the stack config above mints one.
+      #
+      # That is what makes this step bite. Proven by mutation on the as-landed
+      # configuration: reverting eb77e407's three lane call sites (type-valid)
+      # fails this step deterministically — a fresh account's SN|ItemsKey never
+      # drains — and HEAD passes. Before the projection the same revert PASSED,
+      # because the lane it breaks was never negotiated.
+      - name: Confirm the api-gateway is really on gRPC service proxies
+        run: >-
+          test "$(docker compose exec -T server grep -cx 'SERVICE_PROXY_TYPE=grpc'
+          /opt/server/packages/api-gateway/.env)" = '1'
+      - name: Verify a browser sign-in and note round trip over the socket sync lane
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-grpc-auth.json
+        run: npx playwright test tests/grpc-auth-session.spec.ts --project=chromium --reporter=list,json
+      - name: Reject a skipped or incomplete socket sync lane sign-in
+        run: yarn ci:verify-playwright --report e2e/artifacts/playwright-grpc-auth.json --min-expected 1 --max-skipped 0
+      - name: Verify socket readiness without animation frames
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-socket-readiness.json
+        run: npx playwright test tests/socket-readiness-polling.spec.ts --project=firefox --project=chromium --reporter=list,json
+      - name: Reject skipped socket readiness checks
+        run: >-
+          yarn ci:verify-playwright --report e2e/artifacts/playwright-socket-readiness.json
+          --min-expected 2 --min-expected-in firefox=1 --min-expected-in chromium=1 --max-skipped 0
+      - name: Verify independent socket workers and durable journal recovery
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-parallel-sync.json
+        run: >-
+          npx playwright test
+          tests/independent-sync-workers.spec.ts tests/concurrent-sync-journal.spec.ts
+          --project=firefox --project=chromium --reporter=list,json
+          --output artifacts/parallel-sync-check
+      - name: Reject skipped independent socket worker checks
+        run: >-
+          yarn ci:verify-playwright --report e2e/artifacts/playwright-parallel-sync.json
+          --min-expected 12 --min-expected-in firefox=6 --min-expected-in chromium=6 --max-skipped 0
+      - name: Resolve retry-stable publication handoff identity
+        id: publication_identity
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          github.repository == 'supermarsx/standard-red-notes'
+        run: |
+          set -euo pipefail
+          case "$GITHUB_RUN_ATTEMPT" in ''|*[!0-9]*) exit 1 ;; esac
+          {
+            echo "attempt=${GITHUB_RUN_ATTEMPT}"
+            echo "artifact_name=container-publication-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            echo "tag=sha-${GITHUB_SHA}-run-${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
+            echo "version=${SRN_DEPLOY_VERSION}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Export the exact tested app and server images
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          github.repository == 'supermarsx/standard-red-notes'
+        run: |
+          set -euo pipefail
+          publish_dir=container-publication
+          mkdir -p "$publish_dir"
+          for image in "$APP_IMAGE" "$SERVER_IMAGE"; do
+            test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = 'linux/amd64'
+          done
+          docker save --output "$publish_dir/images.tar" "$APP_IMAGE" "$SERVER_IMAGE"
+          docker image inspect --format '{{.Id}}' "$APP_IMAGE" > "$publish_dir/app-image-id.txt"
+          docker image inspect --format '{{.Id}}' "$SERVER_IMAGE" > "$publish_dir/server-image-id.txt"
+          printf '%s\n' "$SRN_DEPLOY_REVISION" > "$publish_dir/revision.txt"
+          printf '%s\n' "$SRN_DEPLOY_VERSION" > "$publish_dir/version.txt"
+          printf '%s\n' 'linux/amd64' > "$publish_dir/platform.txt"
+          (cd "$publish_dir" && sha256sum images.tar > images.tar.sha256)
+      - name: Upload the exact tested container bundle
+        id: publication_upload
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          github.repository == 'supermarsx/standard-red-notes'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.publication_identity.outputs.artifact_name }}
+          path: container-publication/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Collect stack diagnostics
+        if: always()
+        run: |
+          mkdir -p artifacts/server-logs
+          docker compose ps --all > artifacts/compose-ps.txt 2>&1
+          docker compose logs --no-color > artifacts/compose.log 2>&1
+          if ! docker inspect "${COMPOSE_PROJECT_NAME}-app-1" "${COMPOSE_PROJECT_NAME}-server-1" > artifacts/container-inspect.json 2>&1; then
+            echo "container inspection was unavailable" >> artifacts/container-inspect.json
+          fi
+          if ! docker compose exec -T server supervisorctl status > artifacts/supervisor-status.txt 2>&1; then
+            echo "server supervisor status was unavailable" >> artifacts/supervisor-status.txt
+          fi
+          if ! docker compose cp server:/var/lib/server/logs/. artifacts/server-logs > artifacts/server-log-copy.txt 2>&1; then
+            echo "server runtime logs were unavailable" >> artifacts/server-log-copy.txt
+          fi
+      - name: Upload stack diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: required-stack-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/
+            e2e/artifacts/
+            e2e/test-results/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove disposable stack and volumes
+        if: always()
+        run: docker compose down --volumes --remove-orphans --timeout 60
+
+  load-drill:
+    name: scheduled heavy sync and Redis load
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.profile == 'load' || inputs.profile == 'all'))
+    needs: container-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-load
+      SRN_DEPLOY_REVISION: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Resolve exact clean deployment identity
+        run: >-
+          node scripts/resolve-deployment-identity.mjs
+          --expect-revision "$SRN_DEPLOY_REVISION"
+          --version "$SRN_DEPLOY_VERSION"
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache root Yarn and npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .yarn/cache
+            ~/.npm
+          key: ci-stack-deps-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('yarn.lock', 'e2e/package.json', 'e2e/package-lock.json') }}
+          restore-keys: ci-stack-deps-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install root dependencies immutably
+        run: yarn install --immutable
+      - name: Install pinned Playwright test runner
+        run: npm --prefix e2e ci --no-audit --no-fund --ignore-scripts
+      - name: Install Chromium
+        run: npm --prefix e2e exec -- playwright install --with-deps chromium
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Restore app image from build cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: app
+          file: app/Dockerfile
+          load: true
+          push: false
+          tags: ${{ env.APP_IMAGE }}
+          build-args: |
+            SRN_DEPLOY_REVISION=${{ github.sha }}
+            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+          cache-from: type=gha,scope=ci-app
+      - name: Restore server image from build cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: server
+          file: server/Dockerfile
+          load: true
+          push: false
+          tags: ${{ env.SERVER_IMAGE }}
+          build-args: |
+            SRN_DEPLOY_REVISION=${{ github.sha }}
+            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+          cache-from: type=gha,scope=ci-server
+      - name: Configure isolated stack
+        run: |
+          set -euo pipefail
+          {
+            echo 'APP_PORT=3001'
+            echo 'APP_URL=http://127.0.0.1:3001'
+            echo 'PUBLIC_FILES_SERVER_URL=http://127.0.0.1:3001/files'
+            echo 'AUTH_SERVER_U2F_EXPECTED_ORIGIN=http://127.0.0.1:3001,http://localhost:3001,http://localhost'
+            echo 'MYSQL_DATABASE=standard_notes_ci'
+            echo 'MYSQL_USER=std_notes_ci'
+            echo 'LOG_LEVEL=warn'
+          } >> "$GITHUB_ENV"
+          # SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET is what opens the socket
+          # SYNC_ITEMS lane. A fresh checkout has no .env, so without it the
+          # api-gateway's InternalGrpcServiceAuth stays unconfigured, the lane is
+          # never advertised, and container-smoke's oversized-result step exits 1
+          # on REQUIRE_SYNC_ITEMS=1 -- which is what it was doing. scripts/setup.sh
+          # generates this for real operators; CI has to mint its own. `openssl rand
+          # -hex 32` yields 64 characters, well over the 32-byte floor
+          # InternalGrpcServiceAuth.ready() enforces. It is INERT in the two jobs
+          # that never switch proxies: the gRPC syncing proxy is bound only when
+          # SERVICE_PROXY_TYPE=grpc (api-gateway Container.ts:121), so with no
+          # durable port bound the adapter reports not-ready whatever the secret
+          # says. It stays in all three blocks so copying one cannot reintroduce
+          # the gap.
+          for name in MYSQL_PASSWORD MYSQL_ROOT_PASSWORD AUTH_JWT_SECRET AUTH_SERVER_ENCRYPTION_SERVER_KEY VALET_TOKEN_SECRET WEBSOCKET_GATEWAY_INTERNAL_SECRET WEB_SOCKET_CONNECTION_TOKEN_SECRET ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::${value}"
+            echo "${name}=${value}" >> "$GITHUB_ENV"
+          done
+      - name: Build PDFium companion
+        run: docker compose build assistant-pdf
+      - name: Start disposable stack
+        run: docker compose up -d --no-build --wait --wait-timeout 900
+      - name: Run heavy browser and Redis load
+        working-directory: e2e
+        env:
+          OPS_LOAD_NOTES: "250"
+          OPS_LOAD_CLIENTS: "4"
+          OPS_REDIS_WORKERS: "4"
+          OPS_REDIS_OPS_PER_WORKER: "500"
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-load.json
+        run: npx playwright test tests/ops-load.spec.ts --project=chromium --reporter=list,json
+      - name: Verify heavy-load report
+        run: yarn ci:verify-playwright --report e2e/artifacts/playwright-load.json --min-expected 1 --max-skipped 0
+      - name: Collect load diagnostics
+        if: always()
+        run: |
+          mkdir -p artifacts
+          docker compose ps --all > artifacts/compose-ps.txt 2>&1
+          docker compose logs --no-color > artifacts/compose.log 2>&1
+          docker stats --no-stream > artifacts/docker-stats.txt 2>&1
+      - name: Upload load diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: heavy-load-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/
+            e2e/artifacts/
+            e2e/test-results/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove disposable stack and volumes
+        if: always()
+        run: docker compose down --volumes --remove-orphans --timeout 60
+
+  exhaustive-e2e:
+    name: scheduled full Playwright matrix
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.profile == 'exhaustive' || inputs.profile == 'all'))
+    needs: container-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-e2e
+      SRN_DEPLOY_REVISION: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 065ef43f6bd6fa1cab08b2d7a4d81295d71f9554
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Resolve exact clean deployment identity
+        run: >-
+          node scripts/resolve-deployment-identity.mjs
+          --expect-revision "$SRN_DEPLOY_REVISION"
+          --version "$SRN_DEPLOY_VERSION"
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache root Yarn and npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .yarn/cache
+            ~/.npm
+          key: ci-stack-deps-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('yarn.lock', 'e2e/package.json', 'e2e/package-lock.json') }}
+          restore-keys: ci-stack-deps-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install root dependencies immutably
+        run: yarn install --immutable
+      - name: Install pinned Playwright test runner
+        run: npm --prefix e2e ci --no-audit --no-fund --ignore-scripts
+      - name: Install browser matrix
+        run: npm --prefix e2e exec -- playwright install --with-deps chromium firefox webkit
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Restore app image from build cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: app
+          file: app/Dockerfile
+          load: true
+          push: false
+          tags: ${{ env.APP_IMAGE }}
+          build-args: |
+            SRN_DEPLOY_REVISION=${{ github.sha }}
+            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+          cache-from: type=gha,scope=ci-app
+      - name: Restore server image from build cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: server
+          file: server/Dockerfile
+          load: true
+          push: false
+          tags: ${{ env.SERVER_IMAGE }}
+          build-args: |
+            SRN_DEPLOY_REVISION=${{ github.sha }}
+            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+          cache-from: type=gha,scope=ci-server
+      - name: Configure isolated stack
+        run: |
+          set -euo pipefail
+          {
+            echo 'APP_PORT=3001'
+            echo 'APP_URL=http://127.0.0.1:3001'
+            echo 'PUBLIC_FILES_SERVER_URL=http://127.0.0.1:3001/files'
+            echo 'AUTH_SERVER_U2F_EXPECTED_ORIGIN=http://127.0.0.1:3001,http://localhost:3001,http://localhost'
+            echo 'MYSQL_DATABASE=standard_notes_ci'
+            echo 'MYSQL_USER=std_notes_ci'
+            echo 'LOG_LEVEL=warn'
+          } >> "$GITHUB_ENV"
+          # SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET is what opens the socket
+          # SYNC_ITEMS lane. A fresh checkout has no .env, so without it the
+          # api-gateway's InternalGrpcServiceAuth stays unconfigured, the lane is
+          # never advertised, and container-smoke's oversized-result step exits 1
+          # on REQUIRE_SYNC_ITEMS=1 -- which is what it was doing. scripts/setup.sh
+          # generates this for real operators; CI has to mint its own. `openssl rand
+          # -hex 32` yields 64 characters, well over the 32-byte floor
+          # InternalGrpcServiceAuth.ready() enforces. It is INERT in the two jobs
+          # that never switch proxies: the gRPC syncing proxy is bound only when
+          # SERVICE_PROXY_TYPE=grpc (api-gateway Container.ts:121), so with no
+          # durable port bound the adapter reports not-ready whatever the secret
+          # says. It stays in all three blocks so copying one cannot reintroduce
+          # the gap.
+          for name in MYSQL_PASSWORD MYSQL_ROOT_PASSWORD AUTH_JWT_SECRET AUTH_SERVER_ENCRYPTION_SERVER_KEY VALET_TOKEN_SECRET WEBSOCKET_GATEWAY_INTERNAL_SECRET WEB_SOCKET_CONNECTION_TOKEN_SECRET ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::${value}"
+            echo "${name}=${value}" >> "$GITHUB_ENV"
+          done
+      - name: Build PDFium companion
+        run: docker compose build assistant-pdf
+      - name: Start disposable stack
+        run: docker compose up -d --no-build --wait --wait-timeout 900
+      - name: Run full browser matrix without duplicate load drill
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/playwright-exhaustive.json
+        run: npx playwright test --grep-invert "ops load and Redis throughput" --reporter=list,json
+      - name: Verify exhaustive report and explicit skips
+        run: >-
+          yarn ci:verify-playwright
+          --report e2e/artifacts/playwright-exhaustive.json
+          --min-expected 45
+          --max-skipped 25
+          --require-explicit-skips
+      - name: Collect exhaustive diagnostics
+        if: always()
+        run: |
+          mkdir -p artifacts
+          docker compose ps --all > artifacts/compose-ps.txt 2>&1
+          docker compose logs --no-color > artifacts/compose.log 2>&1
+          docker stats --no-stream > artifacts/docker-stats.txt 2>&1
+      - name: Upload exhaustive diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: exhaustive-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/
+            e2e/artifacts/
+            e2e/test-results/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove disposable stack and volumes
+        if: always()
+        run: docker compose down --volumes --remove-orphans --timeout 60
+
+  production-gate:
+    name: production gate
+    if: always()
+    needs: [contracts, check, build, desktop-electron, container-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every production lane
+        env:
+          CONTRACTS_RESULT: ${{ needs.contracts.result }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          DESKTOP_ELECTRON_RESULT: ${{ needs.desktop-electron.result }}
+          CONTAINER_RESULT: ${{ needs.container-smoke.result }}
+        run: |
+          set -euo pipefail
+          for result in "$CONTRACTS_RESULT" "$CHECK_RESULT" "$BUILD_RESULT" "$DESKTOP_ELECTRON_RESULT" "$CONTAINER_RESULT"; do
+            if [ "$result" != success ]; then
+              echo "A required production lane finished with: $result" >&2
+              exit 1
+            fi
+          done
+          echo 'All required production lanes passed.'
+
