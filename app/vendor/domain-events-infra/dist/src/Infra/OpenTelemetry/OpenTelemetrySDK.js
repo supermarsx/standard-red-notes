@@ -2,11 +2,14 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OpenTelemetrySDK = void 0;
 const OpenTelemetrySDKNode = require("@opentelemetry/sdk-node");
+const Resources = require("@opentelemetry/resources");
+const Tracing = require("@opentelemetry/sdk-trace");
+const Metrics = require("@opentelemetry/sdk-metrics");
 const semantic_conventions_1 = require("@opentelemetry/semantic-conventions");
 const exporter_trace_otlp_grpc_1 = require("@opentelemetry/exporter-trace-otlp-grpc");
 const id_generator_aws_xray_1 = require("@opentelemetry/id-generator-aws-xray");
 const AwsResourceDetectors = require("@opentelemetry/resource-detector-aws");
-const opentelemetry_instrumentation_typeorm_1 = require("opentelemetry-instrumentation-typeorm");
+const instrumentation_typeorm_1 = require("@opentelemetry/instrumentation-typeorm");
 const propagator_aws_xray_1 = require("@opentelemetry/propagator-aws-xray");
 const instrumentation_http_1 = require("@opentelemetry/instrumentation-http");
 const instrumentation_aws_sdk_1 = require("@opentelemetry/instrumentation-aws-sdk");
@@ -22,13 +25,13 @@ class OpenTelemetrySDK {
         this.build();
     }
     build() {
-        const otResource = OpenTelemetrySDKNode.resources.Resource.default().merge(new OpenTelemetrySDKNode.resources.Resource({
+        const otResource = Resources.defaultResource().merge(Resources.resourceFromAttributes({
             [semantic_conventions_1.SemanticResourceAttributes.SERVICE_NAME]: this.options.serviceName,
         }));
         const traceExporter = new exporter_trace_otlp_grpc_1.OTLPTraceExporter();
-        const spanProcessor = new OpenTelemetrySDKNode.tracing.BatchSpanProcessor(traceExporter);
+        const spanProcessor = new Tracing.BatchSpanProcessor({ exporter: traceExporter });
         const metricExportIntervalMillis = this.options.metricExportIntervalMillis ?? 300_000;
-        const metricReader = new OpenTelemetrySDKNode.metrics.PeriodicExportingMetricReader({
+        const metricReader = new Metrics.PeriodicExportingMetricReader({
             exportIntervalMillis: metricExportIntervalMillis,
             exporter: new exporter_metrics_otlp_proto_1.OTLPMetricExporter(),
         });
@@ -40,7 +43,7 @@ class OpenTelemetrySDK {
         });
         const ratio = this.options.spanRatio ?? 0.1;
         this.sdk = new OpenTelemetrySDKNode.NodeSDK({
-            sampler: new OpenTelemetrySDKNode.tracing.TraceIdRatioBasedSampler(ratio),
+            sampler: new Tracing.TraceIdRatioBasedSampler(ratio),
             textMapPropagator: new propagator_aws_xray_1.AWSXRayPropagator(),
             instrumentations: [
                 new instrumentation_http_1.HttpInstrumentation({
@@ -51,6 +54,8 @@ class OpenTelemetrySDK {
                     startIncomingSpanHook: (_request) => {
                         return {
                             [semantic_conventions_1.SemanticAttributes.HTTP_CLIENT_IP]: undefined,
+                            [semantic_conventions_1.ATTR_CLIENT_ADDRESS]: undefined,
+                            [semantic_conventions_1.ATTR_NETWORK_PEER_ADDRESS]: undefined,
                         };
                     },
                 }),
@@ -59,17 +64,17 @@ class OpenTelemetrySDK {
                     suppressInternalInstrumentation: true,
                     sqsExtractContextPropagationFromPayload: true,
                 }),
-                new opentelemetry_instrumentation_typeorm_1.TypeormInstrumentation({
-                    collectParameters: false,
+                new instrumentation_typeorm_1.TypeormInstrumentation({
+                    enhancedDatabaseReporting: false,
                     suppressInternalInstrumentation: true,
                 }),
                 winstonInstrumentation,
                 new instrumentation_ioredis_1.IORedisInstrumentation(),
                 new instrumentation_grpc_1.GrpcInstrumentation(),
             ],
-            metricReader: metricReader,
+            metricReaders: [metricReader],
             resource: otResource,
-            spanProcessor: spanProcessor,
+            spanProcessors: [spanProcessor],
             traceExporter: traceExporter,
             idGenerator: new id_generator_aws_xray_1.AWSXRayIdGenerator(),
             autoDetectResources: true,

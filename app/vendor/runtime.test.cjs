@@ -42,6 +42,14 @@ test('installed embedded dependencies use the complete matching vendored cohort'
     assert.ok(installed(name))
   }
 })
+test('the installed embedded telemetry adapter constructs with its updated SDK', () => {
+  const vendorManifest = desktopRequire.resolve('@standardnotes/domain-events-infra/package.json')
+  const requireVendor = createRequire(vendorManifest)
+  const { OpenTelemetrySDK } = requireVendor('./dist/src/Infra/OpenTelemetry/OpenTelemetrySDK.js')
+  const telemetry = new OpenTelemetrySDK({ serviceName: 'red-notes-runtime-test' })
+  assert.equal(typeof telemetry.start, 'function')
+  assert.equal(typeof telemetry.shutdown, 'function')
+})
 test('direct event delivery awaits handlers and propagates errors', async () => {
   const { DirectCallDomainEventPublisher, DirectCallEventMessageHandler } = installed('domain-events-infra')
   const publisher = new DirectCallDomainEventPublisher()

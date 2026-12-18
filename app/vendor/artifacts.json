@@ -1,6 +1,6 @@
 {
   "compilerVersion": "6.0.3",
-  "patchesSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "patchesSha256": "888b1cfc17c10e19a59347a6a2b3240a89a4587627ee43f687d14dd346e83316",
   "artifacts": {
     "predicates/dist/src/Domain/Predicate/Predicate.d.ts": "182977a67ccfcc5c875f786a664fd8de17ba5f717fc704c31776a4c5251c74e6",
     "predicates/dist/src/Domain/Predicate/Predicate.js": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
@@ -417,7 +417,7 @@
     "domain-events-infra/dist/src/Infra/DirectCall/DirectCallEventMessageHandler.d.ts": "040e59c42225bb6f463eb74682c5eab2c4bbbb15ad80d388fb460db856c6bab4",
     "domain-events-infra/dist/src/Infra/DirectCall/DirectCallEventMessageHandler.js": "e73f1ef16b67dccc03b76177b1f5d1ea84de8e10a2bbde59ce5469a72730ae37",
     "domain-events-infra/dist/src/Infra/OpenTelemetry/OpenTelemetrySDK.d.ts": "7d931ca83d47fc570be4c2399a986529dae744b4ca67902fd4cc91fa93bad905",
-    "domain-events-infra/dist/src/Infra/OpenTelemetry/OpenTelemetrySDK.js": "02b41d4ebd306dab1654104b212fa202710b58d4c0732980f83ab1940e75952a",
+    "domain-events-infra/dist/src/Infra/OpenTelemetry/OpenTelemetrySDK.js": "c3a55112e8300089f32523e12e9f91b47161b95655cca8f759a57cd584a34f08",
     "domain-events-infra/dist/src/Infra/OpenTelemetry/OpenTelemetrySDKInterface.d.ts": "afe7df5ee656c3fee16999389cabf19fe0639d975f9921866ee1254c1375da06",
     "domain-events-infra/dist/src/Infra/OpenTelemetry/OpenTelemetrySDKInterface.js": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
     "domain-events-infra/dist/src/Infra/OpenTelemetry/OpenTelemetryTracer.d.ts": "856887f74b51fed69bb245332aa9b47f740268ea60796d09b52be321249a2c62",
