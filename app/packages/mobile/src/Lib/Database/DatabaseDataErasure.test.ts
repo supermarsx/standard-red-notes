@@ -1,7 +1,8 @@
 /// <reference types="jest" />
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { TransferPayload } from '@standardnotes/snjs'
+import { GetSortedPayloadsByPriority, TransferPayload } from '@standardnotes/snjs'
+import { Platform } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 import { Database } from './Database'
 
@@ -43,7 +44,7 @@ const payload = (uuid: string): TransferPayload =>
     updated_at: new Date(0),
   }) as unknown as TransferPayload
 
-describe('mobile database data erasure', () => {
+describe('mobile database storage', () => {
   beforeEach(() => {
     mockAsyncStorageValues.clear()
     mockFlashStorageValues.clear()
@@ -67,7 +68,7 @@ describe('mobile database data erasure', () => {
 
     jest.mocked(createMMKV).mockImplementation((configuration) => {
       const id = configuration?.id ?? 'default'
-      const values = new Map<string, string>()
+      const values = mockFlashStorageValues.get(id) ?? new Map<string, string>()
       const clearAll = jest.fn(() => {
         mockEraseEvents.push(`metadata:${id}`)
         values.clear()
@@ -139,5 +140,61 @@ describe('mobile database data erasure', () => {
 
     expect(mockFlashClearAll.get('workspace-a')).not.toHaveBeenCalled()
     expect(mockAsyncStorageValues.has('workspace-a-Item-note')).toBe(true)
+  })
+
+  it.each([
+    ['ios', 'complete'],
+    ['ios', 'partial'],
+    ['ios', 'empty'],
+    ['android', 'complete'],
+    ['android', 'partial'],
+    ['android', 'empty'],
+  ] as const)('loads intact payloads with %s and a %s metadata index', async (os, state) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os)
+    try {
+      jest.mocked(GetSortedPayloadsByPriority).mockImplementation((items) => ({
+        itemsKeyPayloads: items.filter((item) => item.content_type === 'ItemsKey'),
+        keySystemRootKeyPayloads: [],
+        keySystemItemsKeyPayloads: [],
+        contentTypePriorityPayloads: [],
+        remainingPayloads: items.filter((item) => item.content_type !== 'ItemsKey'),
+      }))
+      const id = 'workspace-a'
+      const database = new Database(id)
+      const other = new Database('workspace-other')
+      await database.setItems([payload('note'), { ...payload('item-key'), content_type: 'ItemsKey' }])
+      await other.setItems([payload('other-note')])
+      const index = mockFlashStorageValues.get(id)!
+      if (state !== 'complete') {
+        index.delete('workspace-a-Item-item-key-Metadata')
+      }
+      if (state === 'empty') {
+        index.clear()
+      } else {
+        index.set(
+          'workspace-a-Item-stale-Metadata',
+          JSON.stringify({ uuid: 'stale', content_type: 'Note', updated_at: new Date(0) }),
+        )
+      }
+
+      const before = Array.from(mockAsyncStorageValues)
+      const beforeIndex = Array.from(index)
+      jest.mocked(AsyncStorage.setItem).mockClear()
+      const reopened = new Database(id)
+      const result = await reopened.getLoadChunks({ batchSize: 1, contentTypePriority: [], uuidPriority: [] })
+      expect(result.keys.itemsKeys.keys).toEqual(['workspace-a-Item-item-key'])
+      expect(result.keys.remainingChunks.flatMap((chunk) => chunk.keys)).toEqual(['workspace-a-Item-note'])
+      expect(Array.from(mockAsyncStorageValues)).toEqual(before)
+      expect(Array.from(index)).toEqual(beforeIndex)
+      expect(AsyncStorage.setItem).not.toHaveBeenCalled()
+
+      const expectedReadCount = state === 'complete' ? 0 : state === 'partial' ? 1 : 2
+      expect(jest.mocked(AsyncStorage.getItem).mock.calls.flat()).toHaveLength(os === 'android' ? expectedReadCount : 0)
+      expect(jest.mocked(AsyncStorage.getMany).mock.calls.flatMap(([keys]) => keys)).toHaveLength(
+        os === 'ios' ? expectedReadCount : 0,
+      )
+    } finally {
+      platform.restore()
+    }
   })
 })

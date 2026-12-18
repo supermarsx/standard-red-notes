@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
+  DatabaseItemMetadata,
   DatabaseKeysLoadChunk,
   DatabaseKeysLoadChunkResponse,
   DatabaseLoadOptions,
@@ -83,12 +84,7 @@ export class Database implements DatabaseInterface {
   }
 
   async getLoadChunks(options: DatabaseLoadOptions): Promise<DatabaseKeysLoadChunkResponse> {
-    let metadataItems = this.metadataStore.getAllMetadataItems()
-
-    if (metadataItems.length === 0) {
-      const allEntries = await this.getAllEntries()
-      metadataItems = this.metadataStore.runMigration(allEntries)
-    }
+    const metadataItems = await this.getMetadataForLoad()
 
     const {
       itemsKeyPayloads,
@@ -134,6 +130,67 @@ export class Database implements DatabaseInterface {
     }
 
     return result
+  }
+
+  private async getMetadataForLoad(): Promise<DatabaseItemMetadata[]> {
+    const prefix = this.getDatabaseKeyPrefix()
+    const unindexedKeys = new Set(await this.getAllKeys())
+    const metadata = this.metadataStore.getAllMetadataItems().filter((item) => {
+      return unindexedKeys.delete(this.databaseKeyForPayloadId(item.uuid))
+    })
+
+    // AsyncStorage is authoritative. Read only missing metadata's payloads, and keep
+    // reconciliation in memory so we never rewrite encrypted data or overwrite an
+    // index entry concurrently published by setItems.
+    const addMissingMetadata = (key: string, value: string | null | undefined) => {
+      if (!value) {
+        return
+      }
+      try {
+        const payload = JSON.parse(value) as { uuid?: unknown; content_type?: unknown; updated_at?: unknown } | null
+        if (
+          payload?.uuid === key.slice(prefix.length) &&
+          typeof payload.content_type === 'string' &&
+          typeof payload.updated_at === 'string'
+        ) {
+          const { uuid, content_type, updated_at } = payload
+          metadata.push({ uuid, content_type, updated_at: new Date(updated_at) })
+        }
+      } catch {
+        // Leave malformed payloads untouched.
+      }
+    }
+
+    const missing = [...unindexedKeys]
+    if (Platform.OS === 'android') {
+      const failedItemIds: string[] = []
+      for (const key of missing) {
+        try {
+          addMissingMetadata(key, await AsyncStorage.getItem(key))
+        } catch (error) {
+          console.error('Could not read a database item', safeErrorLogMetadata(error))
+          failedItemIds.push(key)
+        }
+      }
+      if (failedItemIds.length > 0) {
+        showLoadFailForItemIds(failedItemIds, this.getAlertCopy())
+      }
+    } else {
+      const batchSize = 64
+      for (let i = 0; i < missing.length; i += batchSize) {
+        const batch = missing.slice(i, i + batchSize)
+        try {
+          const record = await AsyncStorage.getMany(batch)
+          for (const key of batch) {
+            addMissingMetadata(key, record[key])
+          }
+        } catch (error) {
+          console.error('Could not read database items', safeErrorLogMetadata(error))
+        }
+      }
+    }
+
+    return metadata
   }
 
   async multiGet<T>(keys: string[]): Promise<T[]> {
