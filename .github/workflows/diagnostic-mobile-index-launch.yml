@@ -1,0 +1,160 @@
+name: Android normal-entry launch categorization
+on:
+  push:
+    branches: [diagnostics/mobile-index-launch]
+permissions:
+  contents: read
+
+concurrency:
+  group: srn-mobile-index-launch
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: ${{ matrix.platform }} native preview
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: app/.nvmrc
+          package-manager-cache: false
+      - name: Verify foreground and crash parser fixtures
+        run: python3 scripts/srn-android-launch-diagnostic.py --self-test
+      - name: Install dependencies and build embedded web interface
+        working-directory: app
+        run: |
+          set -euo pipefail
+          npm install --global corepack@0.36.0
+          corepack enable
+          yarn install --immutable
+          yarn build:web
+          cd packages/mobile
+          rm -rf html/Web.bundle/src/web-src
+          yarn bundle:web
+          test -s html/Web.bundle/src/web-src/app.js
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        if: matrix.platform == 'android'
+        with:
+          distribution: zulu
+          java-version: "17"
+      - name: Build a Metro-independent Android preview APK
+        if: matrix.platform == 'android'
+        working-directory: app/packages/mobile/android
+        env:
+          DETOX_CI: "true"
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK root is not configured}}"
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager" || { echo "Android SDK manager missing: $sdkmanager" >&2; exit 1; }
+          # Google's current catalog publishes the initial API 37 platform
+          # as android-37.0; Gradle still uses integer compileSdk 37.
+          "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006"
+          # AGP now rejects the legacy default at configuration time even
+          # with the existing minify flag off. Adapt only the preview checkout.
+          python3 - <<'PY'
+          from pathlib import Path
+          config = Path("app/build.gradle")
+          text = config.read_text()
+          old = 'getDefaultProguardFile("proguard-android.txt")'
+          new = 'getDefaultProguardFile("proguard-android-optimize.txt")'
+          if text.count(old) != 1 or "def enableProguardInReleaseBuilds = false" not in text:
+              raise SystemExit("Preview ProGuard migration no longer matches the known configuration")
+          config.write_text(text.replace(old, new))
+          PY
+          bash ./gradlew --no-daemon :app:assembleDevRelease
+          apk="$(find app/build/outputs/apk/dev/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -s "$apk"
+          "$sdk_root/build-tools/37.0.0/apksigner" verify "$apk"
+          "$sdk_root/build-tools/37.0.0/aapt" dump badging "$apk"             | grep "^package: name='com.standardnotes.dev'"
+          unzip -Z1 "$apk" | grep -Fx assets/index.android.bundle
+          unzip -Z1 "$apk" | grep -Fx assets/Web.bundle/src/web-src/app.js
+          mkdir -p "$RUNNER_TEMP/srn-mobile-preview"
+          cp "$apk" "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-android-preview.apk"
+      - name: Install Android emulator runtime libraries
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpulse0
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK root unavailable}}"
+          qemu="$sdk_root/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          missing="$(ldd "$qemu" | grep 'not found' || true)"
+          if [ -n "$missing" ]; then
+            printf '%s\n' "$missing" >&2
+            exit 1
+          fi
+      - name: Categorize normal app launch, foreground and app process exit
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK root unavailable}}"
+          export PATH="$sdk_root/platform-tools:$sdk_root/emulator:$sdk_root/cmdline-tools/latest/bin:$PATH"
+          image="system-images;android-36;google_apis;x86_64"
+          sdkmanager --sdk_root="$sdk_root" "$image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/srn-android-user/.android"
+          export ANDROID_SDK_HOME="$RUNNER_TEMP/srn-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name srn-ci --package "$image" --path "$ANDROID_AVD_HOME/srn-ci.avd" <<< no
+          test -s "$ANDROID_AVD_HOME/srn-ci.ini"
+          test -s "$ANDROID_AVD_HOME/srn-ci.avd/config.ini"
+          grep -Fx "path=$ANDROID_AVD_HOME/srn-ci.avd" "$ANDROID_AVD_HOME/srn-ci.ini"
+          emulator -list-avds | grep -Fx srn-ci
+          df -h "$HOME" "$RUNNER_TEMP" "$sdk_root"
+          emulator -version
+          adb start-server
+          accel=off
+          if [[ -c /dev/kvm ]]; then
+            stat -c 'KVM device mode=%a owner=%U group=%G' /dev/kvm
+            if [[ ! -r /dev/kvm || ! -w /dev/kvm ]] && command -v setfacl >/dev/null; then
+              # Disposable hosted runner: grant only the current job UID access.
+              sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+            fi
+          else
+            echo "Android emulator: /dev/kvm absent"
+          fi
+          emulator -accel-check || true
+          if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]] && emulator -accel-check; then
+            accel=on
+            echo "Android emulator: using validated KVM"
+          else
+            # Emulator 37+ requires an explicit opt-in for software CPU emulation.
+            export ANDROID_I_WANT_MY_TCG=yes
+            echo "Android emulator: KVM unavailable; using TCG for startup smoke only"
+          fi
+          emulator -avd srn-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel "$accel" -memory 3072 >"$RUNNER_TEMP/srn-emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 100 "$RUNNER_TEMP/srn-emulator.log"; adb devices -l; fi; kill "$emu_pid" 2>/dev/null || true' EXIT
+          export ANDROID_SERIAL=emulator-5554
+          deadline=$((SECONDS + 720))
+          while (( SECONDS < deadline )); do
+            kill -0 "$emu_pid"
+            if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then
+              break
+            fi
+            sleep 2
+          done
+          test "$(timeout 10 adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb install "$RUNNER_TEMP/srn-mobile-preview/standard-red-notes-android-preview.apk"
+          package=com.standardnotes.dev
+          component="$(adb shell cmd package resolve-activity --brief "$package" | tr -d '\r' | tail -n1)"
+          case "$component" in "$package/"*) ;; *) echo "Unexpected Android launcher: $component" >&2; exit 1 ;; esac
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          python3 scripts/srn-android-launch-diagnostic.py "$component"
