@@ -44,6 +44,8 @@
     "upgrade:snjs": "ncu -u '@standardnotes/*' && yarn workspaces foreach -A --verbose run upgrade:snjs"
   },
   "resolutions": {
+    "semver@npm:7.8.5": "7.8.6",
+    "semver@npm:~7.7.3": "7.8.6",
     "@mapbox/node-pre-gyp": "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch",
     "node-gyp": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch",
     "node-gyp@npm:latest": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch",
