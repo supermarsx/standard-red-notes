@@ -2,6 +2,7 @@ import anyTest, { ExecutionContext, TestFn } from 'ava'
 import fs, { existsSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { SUPPORTED_LOCALE_CODES } from '../../web/src/javascripts/Internationalization/Locales'
 import { serializeStoreData } from '../app/javascripts/Main/Store/createSanitizedStoreData'
 import { timeout } from '../app/javascripts/Main/Utils/Utils'
 import { createDriver, Driver } from './driver'
@@ -16,9 +17,20 @@ if (canRunElectron) {
   async function validateData(t: ExecutionContext<Driver>) {
     const data = await t.context.storage.dataOnDisk()
 
-    /** If a persisted default is intentionally added or removed, update this number. */
-    const numberOfStoreKeys = 10
-    t.is(Object.keys(data).length, numberOfStoreKeys)
+    t.deepEqual(Object.keys(data).sort(), [
+      'LastRunVersion',
+      'enableAutoUpdates',
+      'extServerHost',
+      'isMenuBarVisible',
+      'lastInterfaceLanguage',
+      'minimizeToTray',
+      'notifyUpdates',
+      'selectedSpellCheckerLanguageCodes',
+      'useNativeKeychain',
+      'useSystemMenuBar',
+      'zoomFactor',
+    ])
+    t.true(SUPPORTED_LOCALE_CODES.includes(data.lastInterfaceLanguage))
 
     t.is(typeof data.isMenuBarVisible, 'boolean')
 
