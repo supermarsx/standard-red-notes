@@ -24,16 +24,17 @@ import { NoteType, SNNote } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import { toastStore } from '@standardnotes/toast/src/toastStore'
 import { SuperEditorContentId } from '../SuperEditor/Constants'
 import { BOOKMARK_INSERT_DOM_EVENT } from '../SuperEditor/Plugins/BookmarkPlugin/BookmarkPlugin'
 import { Bookmark } from '../../Bookmarks/bookmarks'
 import { NoteViewController } from './Controller/NoteViewController'
 import NoteView from './NoteView'
 
+// Use the real store and lifecycle without loading the toast React/CSS wrapper.
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Success: 'success', Error: 'error' },
+  ...jest.requireActual('@standardnotes/toast/src/toastStore'),
+  ...jest.requireActual('@standardnotes/toast/src/enums'),
 }))
 
 type Tile = {
@@ -141,6 +142,11 @@ beforeEach(() => {
   window.matchMedia = jest.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia
 })
 
+afterEach(() => {
+  // Removing test toasts also lets addLocalizedToast detach its locale listeners.
+  toastStore.set([])
+})
+
 beforeAll(async () => {
   initializeI18n()
   await changeLanguage('en-US')
@@ -207,7 +213,8 @@ describe('bookmarking a spot with more than one note open', () => {
       await changeLanguage('pt-PT')
       await tile.view.bookmarkCurrentSpot()
       expect(tile.savedBookmarks[0].label).toBe('Note test-note — marcador')
-      expect(addToast).toHaveBeenLastCalledWith({
+      expect(toastStore.get()).toHaveLength(1)
+      expect(toastStore.get()[0]).toMatchObject({
         type: 'success',
         message: 'Ponto marcado. Pode encontrá-lo em Marcadores, na barra lateral.',
       })
