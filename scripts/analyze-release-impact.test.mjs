@@ -270,6 +270,11 @@ function writeRepositoryWorkflowInventory(repo) {
     ".github/workflows/release-contract.yml",
     "name: release contract\non:\n  push:\n    branches: [main]\n    paths:\n      - '.github/workflows/**'\n  pull_request:\n  workflow_dispatch:\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo check\n",
   );
+  write(
+    repo,
+    ".github/workflows/srn-mobile-preview.yml",
+    "name: mobile preview\non:\n  pull_request:\n  workflow_dispatch:\njobs:\n  preview:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo preview\n",
+  );
   for (const filename of [
     "desktop.release.prod.yml",
     "mobile.release.prod.yml",
@@ -1848,11 +1853,11 @@ test("repository mode inventories every workspace without inventing publishers",
       "quarantined-upstream-mutation": 19,
       "noncanonical-external-mutation": 3,
       "protected-main-container-publication": 1,
-      "root-nonmutating-support": 1,
+      "root-nonmutating-support": 2,
       "embedded-nonmutating-support": 6,
     });
     assert.deepEqual(result.workflowOwnership.scopeCounts, {
-      rootDiscoverable: 11,
+      rootDiscoverable: 12,
       embeddedPortable: 11,
       quarantined: 19,
     });
