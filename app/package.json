@@ -44,6 +44,10 @@
     "upgrade:snjs": "ncu -u '@standardnotes/*' && yarn workspaces foreach -A --verbose run upgrade:snjs"
   },
   "resolutions": {
+    "svgo@npm:3.3.5/css-what@npm:^6.1.0": "8.1.0",
+    "cheerio-select@npm:2.1.0/css-what@npm:^6.1.0": "8.1.0",
+    "css-select@npm:4.3.0/css-what@npm:^6.0.1": "8.1.0",
+    "css-select@npm:5.2.2/css-what@npm:^6.1.0": "8.1.0",
     "semver@npm:7.8.5": "7.8.6",
     "semver@npm:~7.7.3": "7.8.6",
     "@mapbox/node-pre-gyp": "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch",
