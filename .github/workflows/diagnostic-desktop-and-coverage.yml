@@ -1,0 +1,97 @@
+name: Diagnose Electron and coverage
+on:
+  push:
+    branches: [diagnostics/desktop-and-coverage-green]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  NODE_VERSION: "26"
+  COREPACK_VERSION: "0.36.0"
+  YARN_ENABLE_GLOBAL_CACHE: "false"
+jobs:
+  desktop-electron:
+    name: desktop Electron under Xvfb
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Install Corepack
+        run: npm install --global "corepack@${COREPACK_VERSION}" && corepack enable
+      - name: Cache app Yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: app/.yarn/cache
+          key: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-${{ hashFiles('app/yarn.lock') }}
+          restore-keys: ci-desktop-yarn-${{ runner.os }}-node${{ env.NODE_VERSION }}-
+      - name: Install headless desktop runtime
+        run: sudo apt-get update && sudo apt-get install --yes xvfb libsecret-1-0
+      - name: Install app dependencies immutably
+        working-directory: app
+        run: yarn install --immutable
+      - name: Build the desktop test artifact
+        working-directory: app
+        run: yarn build:desktop
+      - name: Configure Electron sandbox
+        working-directory: app
+        run: |
+          electron_package="$(yarn workspace @standardnotes/desktop node -p "require.resolve('electron/package.json')")"
+          electron_dir="$(dirname "$electron_package")"
+          yarn workspace @standardnotes/desktop node "$electron_dir/install.js"
+          sandbox="$electron_dir/dist/chrome-sandbox"
+          test -f "$sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+          test "$(stat -c '%U:%G %a' "$sandbox")" = "root:root 4755"
+      - name: Run the real Electron suites
+        working-directory: app
+        run: >-
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24"
+          yarn workspace @standardnotes/desktop ava:electron
+  coverage:
+    name: coverage (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: app-web
+            workspace_root: app
+          - shard: server
+            workspace_root: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Install Corepack
+        run: npm install --global corepack@0.36.0 && corepack enable
+      - name: Install coverage tooling
+        run: yarn install --immutable
+      - name: Install ${{ matrix.workspace_root }} dependencies
+        working-directory: ${{ matrix.workspace_root }}
+        run: yarn install --immutable
+      - name: Build server workspace packages
+        if: matrix.shard == 'server'
+        working-directory: server
+        run: yarn build
+      - name: Build app workspace packages
+        if: startsWith(matrix.shard, 'app')
+        working-directory: app
+        run: yarn workspaces foreach -pt --topological-dev --verbose -R --from @standardnotes/web --exclude @standardnotes/web run build
+      - name: Collect ${{ matrix.shard }} Jest coverage
+        run: |
+          set +e
+          yarn coverage:collect:${{ matrix.shard }} > "$RUNNER_TEMP/coverage.log" 2>&1
+          rc=$?
+          set -e
+          grep -E -A 24 '^FAIL |^Test Suites:|^Tests:|^AggregateError:' "$RUNNER_TEMP/coverage.log" | tail -n 260 || true
+          tail -n 35 "$RUNNER_TEMP/coverage.log"
+          exit "$rc"
