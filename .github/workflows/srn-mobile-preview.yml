@@ -65,19 +65,8 @@ jobs:
           # Google's current catalog publishes the initial API 37 platform
           # as android-37.0; Gradle still uses integer compileSdk 37.
           "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006"
-          # AGP now rejects the legacy default at configuration time even
-          # with the existing minify flag off. Adapt only the preview checkout.
-          python3 - <<'PY'
-          from pathlib import Path
-          config = Path("app/build.gradle")
-          text = config.read_text()
-          old = 'getDefaultProguardFile("proguard-android.txt")'
-          new = 'getDefaultProguardFile("proguard-android-optimize.txt")'
-          if text.count(old) != 1 or "def enableProguardInReleaseBuilds = false" not in text:
-              raise SystemExit("Preview ProGuard migration no longer matches the known configuration")
-          config.write_text(text.replace(old, new))
-          PY
           bash ./gradlew --no-daemon :app:assembleDevRelease
+          git diff --exit-code -- app/build.gradle
           apk="$(find app/build/outputs/apk/dev/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -s "$apk"
           "$sdk_root/build-tools/37.0.0/apksigner" verify "$apk"
