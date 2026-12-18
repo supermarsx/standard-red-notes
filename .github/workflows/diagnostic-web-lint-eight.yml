@@ -1,0 +1,22 @@
+name: Verify web lint repairs
+on:
+  push:
+    branches: [diagnostics/web-lint-eight]
+permissions:
+  contents: read
+jobs:
+  web-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm install --global corepack@0.36.0 && corepack enable
+      - run: yarn install --immutable
+        working-directory: app
+      - run: yarn workspace @standardnotes/web lint
+        working-directory: app
+      - run: yarn workspace @standardnotes/web exec prettier --check src/javascripts/Application/LocalizedWebAlertService.ts src/javascripts/Components/ClipperView/ClipperView.localization.spec.tsx src/javascripts/Components/FileContextMenu/FileContextMenuBackupOption.spec.tsx src/javascripts/Components/Footer/QuickSettingsButton.localization.spec.tsx src/javascripts/Components/ImportModal/ImportModal.localization.spec.tsx src/javascripts/Components/NoteGroupView/NoteTabBar.conflictTitle.locale.spec.tsx src/javascripts/Event/ApplicationEventObserver.ts
+        working-directory: app
