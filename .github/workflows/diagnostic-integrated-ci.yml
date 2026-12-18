@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 31c436e26347824d6967ed3ac7abfcd3c49f29c0
+          ref: 67005acac9214b81db3c9f4f3cb5ba6f9596fa85
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -102,6 +102,8 @@ jobs:
       - name: Build server workspaces
         working-directory: server
         run: yarn build
+      - name: Run the focused web runtime security contracts
+        run: node --test scripts/validate-web-runtime-security.test.mjs
       - name: Run coordinated checks
         run: yarn check
       # The collaboration tombstone's other guard asserts the Lua SOURCE TEXT,
