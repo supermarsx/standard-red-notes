@@ -1790,7 +1790,7 @@ test("repository mode inventories every workspace without inventing publishers",
       managedProducts: 8,
       yarnWorkspaces: 10,
       standaloneManagedPackages: 2,
-      workflowOwners: 41,
+      workflowOwners: 42,
       distributionSurfaces: 2,
     });
     assert.deepEqual(result.categoryCounts, {
@@ -2286,7 +2286,7 @@ test("repository CLI writes JSON, Markdown, and GitHub outputs", () => {
     assert.equal(machine.products.length, 8);
     assert.equal(machine.workspaces.length, 10);
     assert.equal(machine.standaloneManagedPackages.length, 2);
-    assert.equal(machine.workflowOwnership.workflows.length, 41);
+    assert.equal(machine.workflowOwnership.workflows.length, 42);
     assert.equal(machine.distributionSurfaces.length, 2);
     assert.match(
       readFileSync(path.join(context.repo, "release-impact.md"), "utf8"),
