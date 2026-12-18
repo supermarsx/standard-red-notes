@@ -54,8 +54,11 @@ it('ends format detection with a localized alert when a file becomes unreadable'
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
   let reader: FileReader | undefined
+  const captureReader = (value: FileReader) => {
+    reader = value
+  }
   const read = jest.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (this: FileReader) {
-    reader = this
+    captureReader(this)
   })
   const source = new File(['Local data'], 'Unavailable file.txt')
   const detectService = jest.fn(async (file: File) => {

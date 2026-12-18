@@ -160,11 +160,11 @@ export class ApplicationEventObserver implements EventObserverInterface {
       const key =
         invitationFailureKeys.get(detail) ??
         (detail.startsWith('Given value is not a valid email address:') ? 'auth:subscriptionInviteFailed' : undefined)
-      addLocalizedToast({ type: ToastType.Error }, () =>
-        key || !detail
+      addLocalizedToast({ type: ToastType.Error }, () => {
+        return key || !detail
           ? { message: i18n.t(key ?? 'auth:subscriptionInviteFailed') }
-          : { title: i18n.t('auth:subscriptionInviteFailed'), message: detail },
-      )
+          : { title: i18n.t('auth:subscriptionInviteFailed'), message: detail }
+      })
     }
 
     this.routeService.removeQueryParameterFromURL(RootQueryParam.AcceptSubscriptionInvite)

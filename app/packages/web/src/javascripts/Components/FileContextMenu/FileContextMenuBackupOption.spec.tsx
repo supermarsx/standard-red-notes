@@ -28,9 +28,9 @@ it('relabels backed-up and unbacked-up files without rereading them or changing 
   const unsaved = { uuid: 'unsaved' } as FileItem
   const backup = { backedUpOn: new Date('2026-01-03T11:15:00Z') }
   const path = 'D:\\Backups\\مستند.pdf'
-  mockApplication.fileBackups.getFileBackupInfo.mockImplementation(async (file: FileItem) =>
-    file.uuid === saved.uuid ? backup : undefined,
-  )
+  mockApplication.fileBackups.getFileBackupInfo.mockImplementation(async (file: FileItem) => {
+    return file.uuid === saved.uuid ? backup : undefined
+  })
   mockApplication.fileBackups.getFileBackupAbsolutePath.mockResolvedValue(path)
 
   try {

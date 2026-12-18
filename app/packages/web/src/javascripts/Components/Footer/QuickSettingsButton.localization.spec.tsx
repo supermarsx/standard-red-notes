@@ -18,8 +18,9 @@ jest.mock(
 jest.mock(
   '../Popover/Popover',
   () =>
-    ({ title, open }: { title: string; open: boolean }) =>
-      open ? <div role="dialog" aria-label={title} /> : null,
+    ({ title, open }: { title: string; open: boolean }) => {
+      return open ? <div role="dialog" aria-label={title} /> : null
+    },
 )
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

@@ -162,9 +162,9 @@ export class LocalizedWebAlertService extends WebAlertService {
 
   override notifyMagicLinkDeliveryFailed(detail: string): Promise<void> {
     const key = magicLinkFailureKeys.get(detail)
-    return this.alert(() =>
-      key ? i18n.t(key) : `${i18n.t('auth:signInMagicLinkDeliveryFailed')} ${escapeHtmlString(detail)}`,
-    )
+    return this.alert(() => {
+      return key ? i18n.t(key) : `${i18n.t('auth:signInMagicLinkDeliveryFailed')} ${escapeHtmlString(detail)}`
+    })
   }
 
   override notifyStorageDecryptionFailed(): Promise<void> {

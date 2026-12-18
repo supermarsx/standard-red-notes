@@ -11,8 +11,9 @@ jest.mock('../Icon/Icon', () => () => null)
 jest.mock(
   '../Popover/Popover',
   () =>
-    ({ open, children }: { open: boolean; children: ReactNode }) =>
-      open ? children : null,
+    ({ open, children }: { open: boolean; children: ReactNode }) => {
+      return open ? children : null
+    },
 )
 jest.mock('./PaneLayoutMenu', () => () => null)
 jest.mock('@/View/editorBehavior', () => ({ useEditorBehavior: () => ({ hideSingleTab: false }) }))

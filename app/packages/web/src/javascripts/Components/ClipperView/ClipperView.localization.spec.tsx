@@ -110,9 +110,9 @@ it('names an untitled screenshot in the selected language and retains a supplied
   await changeLanguage('en-US')
   const screenshot = { url: 'https://example.test', content: 'data:image/png;base64,QQ==', isScreenshot: true }
   const titles = ['  ', 'Source title']
-  mockSend.mockImplementation(async (message) =>
-    message.type === RuntimeMessageTypes.GetFullPage ? { ...screenshot, title: titles.shift()! } : undefined,
-  )
+  mockSend.mockImplementation(async (message) => {
+    return message.type === RuntimeMessageTypes.GetFullPage ? { ...screenshot, title: titles.shift()! } : undefined
+  })
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
 
@@ -143,11 +143,11 @@ it('names an untitled screenshot in the selected language and retains a supplied
 it('uses a localized title when the clipped page does not supply one', async () => {
   initializeI18n()
   await changeLanguage('en-US')
-  mockSend.mockImplementation(async (message) =>
-    message.type === RuntimeMessageTypes.GetFullPage
+  mockSend.mockImplementation(async (message) => {
+    return message.type === RuntimeMessageTypes.GetFullPage
       ? { title: ' ', url: 'https://example.test', content: '<p>Article body</p>' }
-      : undefined,
-  )
+      : undefined
+  })
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
 
