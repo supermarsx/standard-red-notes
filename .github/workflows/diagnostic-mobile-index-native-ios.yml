@@ -1,0 +1,112 @@
+name: Mobile index recovery iOS native diagnostic
+on:
+  push:
+    branches: [diagnostics/mobile-index-native-ios]
+permissions:
+  contents: read
+
+concurrency:
+  group: srn-mobile-index-ios
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: ${{ matrix.platform }} native preview
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios-simulator
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: app/.nvmrc
+          package-manager-cache: false
+      - name: Install dependencies and build embedded web interface
+        working-directory: app
+        run: |
+          set -euo pipefail
+          npm install --global corepack@0.36.0
+          corepack enable
+          yarn install --immutable
+          yarn build:web
+          cd packages/mobile
+          rm -rf html/Web.bundle/src/web-src
+          yarn bundle:web
+          test -s html/Web.bundle/src/web-src/app.js
+      - name: Inject non-distributable storage probe entry
+        run: cp app/scripts/srn-mobile-index-native.fixture.js app/packages/mobile/index.js
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
+        if: matrix.platform == 'ios-simulator'
+        with:
+          xcode-version: "26"
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4
+        if: matrix.platform == 'ios-simulator'
+        with:
+          ruby-version: "3.4.7"
+          bundler-cache: true
+          working-directory: app/packages/mobile
+      - name: Build the iOS simulator app without signing
+        if: matrix.platform == 'ios-simulator'
+        working-directory: app/packages/mobile
+        run: |
+          set -euo pipefail
+          # SNReactNative 1.0.1 declares React-Core, but this import
+          # predates React's prebuilt framework headers. Keep the compatibility
+          # shim confined to this preview runner until tested.
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const path = 'node_modules/@standardnotes/react-native-utils/ios/SNReactNative/SNReactNative.m';
+          const source = fs.readFileSync(path, 'utf8');
+          const legacy = /^[\t ]*#import[\t ]+(?:"RCTBridgeModule\.h"|<RCTBridgeModule\.h>)[\t ]*$/m;
+          if (!legacy.test(source)) throw new Error('SNReactNative import changed; review the preview compatibility shim');
+          fs.writeFileSync(path, source.replace(legacy, '#import <React/RCTBridgeModule.h>'));
+          JS
+          yarn install:pods
+          xcodebuild -workspace ios/StandardNotes.xcworkspace -scheme StandardNotesDev             -configuration Release -destination 'generic/platform=iOS Simulator'             -derivedDataPath "$RUNNER_TEMP/srn-mobile-derived" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/srn-mobile-derived/Build/Products/Release-iphonesimulator/StandardNotesDev.app"
+          test -s "$app/main.jsbundle"
+          test -s "$app/Web.bundle/src/web-src/app.js"
+      - name: Verify installed iOS storage adapter across process restarts
+        if: matrix.platform == 'ios-simulator'
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/srn-mobile-derived/Build/Products/Release-iphonesimulator/StandardNotesDev.app"
+          identifier="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+          test "$identifier" = com.standardnotes.standardnotes.dev
+          simulator="$(xcrun simctl list devices available --json | node --input-type=module -e '
+            const input = JSON.parse((await Array.fromAsync(process.stdin)).join(""));
+            const device = Object.entries(input.devices).reverse()
+              .filter(([runtime]) => runtime.includes(".iOS-"))
+              .flatMap(([, devices]) => devices).find(d => d.isAvailable && d.state === "Shutdown" && d.name.startsWith("iPhone"));
+            if (!device) process.exit(1);
+            console.log(device.udid);
+          ')"
+          trap 'xcrun simctl shutdown "$simulator" >/dev/null 2>&1 || true' EXIT
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl install "$simulator" "$app"
+          container="$(xcrun simctl get_app_container "$simulator" "$identifier" data)"
+          preference="$container/Library/Preferences/$identifier.plist"
+          for marker in SRN_PERSISTENCE_SEEDED SRN_PERSISTENCE_RECOVERED; do
+            launched="$(xcrun simctl launch --terminate-running-process "$simulator" "$identifier")"
+            pid="$(printf '%s\n' "$launched" | awk 'END {print $NF}')"
+            [[ "$pid" =~ ^[0-9]+$ ]]
+            matched=0
+            for attempt in $(seq 1 30); do
+              observed="$(/usr/libexec/PlistBuddy -c 'Print :SrnPersistenceDiagnosticStatus' "$preference" 2>/dev/null || true)"
+              case "$observed" in
+                "$marker") echo "Observed synthetic marker $marker"; matched=1; break ;;
+                SRN_PERSISTENCE_FAILED*) echo "$observed"; exit 1 ;;
+              esac
+              sleep 2
+            done
+            test "$matched" = 1
+            xcrun simctl spawn "$simulator" launchctl list | awk -v pid="$pid" -v identifier="$identifier" '$1 == pid && index($0, identifier) {found=1} END {exit !found}'
+          done

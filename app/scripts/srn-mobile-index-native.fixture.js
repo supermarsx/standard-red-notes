@@ -1,6 +1,6 @@
 import React from 'react'
 import { ContentType } from '@standardnotes/snjs'
-import { AppRegistry, Text, View } from 'react-native'
+import { AppRegistry, Platform, Settings, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createMMKV } from 'react-native-mmkv'
 import { Database } from './src/Lib/Database/Database'
@@ -50,7 +50,13 @@ async function probe() {
 function Fixture() {
   const [status, setStatus] = React.useState('SRN_PERSISTENCE_RUNNING')
   React.useEffect(() => {
-    probe().then(setStatus, (error) => setStatus('SRN_PERSISTENCE_FAILED: ' + error.message))
+    const report = (result) => {
+      if (Platform.OS === 'ios') {
+        Settings.set({ SrnPersistenceDiagnosticStatus: result })
+      }
+      setStatus(result)
+    }
+    probe().then(report, (error) => report('SRN_PERSISTENCE_FAILED: ' + error.message))
   }, [])
   return React.createElement(View, { style: { padding: 48, backgroundColor: 'white', flex: 1 } },
     React.createElement(Text, { accessibilityLabel: status, style: { color: 'black' } }, status))
