@@ -68,6 +68,7 @@ jobs:
           # as android-37.0; Gradle still uses integer compileSdk 37.
           "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006"
           bash ./gradlew --no-daemon :app:assembleDevRelease
+          git diff --exit-code -- app/build.gradle
           apk="$(find app/build/outputs/apk/dev/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -s "$apk"
           "$sdk_root/build-tools/37.0.0/apksigner" verify "$apk"
