@@ -1,7 +1,7 @@
-name: Measure two-worker web coverage
+name: Verify bookmark toast integration
 on:
   push:
-    branches: [diagnostics/app-web-two-workers]
+    branches: [diagnostics/bookmark-focused]
 permissions:
   contents: read
 defaults:
@@ -42,21 +42,8 @@ jobs:
         if: startsWith(matrix.shard, 'app')
         working-directory: app
         run: yarn workspaces foreach -pt --topological-dev --verbose -R --from @standardnotes/web --exclude @standardnotes/web run build
-      - name: Collect ${{ matrix.shard }} Jest coverage
-        run: |
-          set +e
-          echo "Logical CPUs: $(nproc)"
-          free -m
-          for file in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak; do
-            if test -r "$file"; then printf '%s: ' "$file"; cat "$file"; fi
-          done
-          /usr/bin/time -v -o "$RUNNER_TEMP/coverage-time.txt" yarn coverage:collect:${{ matrix.shard }} > "$RUNNER_TEMP/coverage.log" 2>&1
-          rc=$?
-          cat "$RUNNER_TEMP/coverage-time.txt"
-          for file in /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak; do
-            if test -r "$file"; then printf '%s: ' "$file"; cat "$file"; fi
-          done
-          set -e
-          grep -E -A 24 '^FAIL |^Test Suites:|^Tests:|^AggregateError:' "$RUNNER_TEMP/coverage.log" | tail -n 260 || true
-          tail -n 35 "$RUNNER_TEMP/coverage.log"
-          exit "$rc"
+      - name: Exercise all four bookmark cases
+        working-directory: app
+        run: >-
+          yarn workspace @standardnotes/web test --runTestsByPath
+          src/javascripts/Components/NoteView/NoteView.bookmarkSpot.spec.tsx --runInBand
