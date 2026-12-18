@@ -15,13 +15,9 @@ jest.mock(
     ({ children }: { children: React.ReactNode }) =>
       children,
 )
-jest.mock(
-  '../Popover/Popover',
-  () =>
-    ({ title, open }: { title: string; open: boolean }) => {
-      return open ? <div role="dialog" aria-label={title} /> : null
-    },
-)
+jest.mock('../Popover/Popover', () => ({ title, open }: { title: string; open: boolean }) => {
+  return open ? <div role="dialog" aria-label={title} /> : null
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
