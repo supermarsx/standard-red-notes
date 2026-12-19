@@ -246,10 +246,97 @@ describe('IndexedDB stalls', () => {
     return { database, requests }
   }
 
-  function succeedOpen(request: MockRequest, connection: unknown) {
+  function succeedRequest(request: MockRequest, connection: unknown) {
     request.result = connection
     request.onsuccess?.({ target: request })
   }
+
+  describe('paged metadata', () => {
+    const originalRange = Object.getOwnPropertyDescriptor(window, 'IDBKeyRange')
+    beforeEach(() => {
+      Object.defineProperty(window, 'IDBKeyRange', {
+        configurable: true,
+        value: { lowerBound: (lower: string, lowerOpen: boolean) => ({ lower, lowerOpen }) },
+      })
+    })
+    afterEach(() => {
+      if (originalRange) Object.defineProperty(window, 'IDBKeyRange', originalRange)
+      else Reflect.deleteProperty(window, 'IDBKeyRange')
+    })
+
+    function startScan() {
+      const { database, requests } = openRequests()
+      const reading = database.getAllMetadata()
+      const pages: MockRequest[] = []
+      const getAll = jest.fn((_range: unknown, _limit: number) => {
+        const request = new MockRequest()
+        pages.push(request)
+        return request
+      })
+      const abort = jest.fn()
+      const transaction = jest.fn(() => ({ abort, objectStore: () => ({ keyPath: 'uuid', getAll }) }))
+      succeedRequest(requests[0], { transaction, close: jest.fn() })
+      return { requests, reading, pages, getAll, abort, transaction }
+    }
+
+    it('projects 4104 rows in 66 requests in one snapshot, advancing even past invalid rows', async () => {
+      const { reading, pages, getAll, transaction } = startScan()
+      await flushMicrotasks()
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      try {
+        const rows = Array.from({ length: 4104 }, (_, i) => ({
+          uuid: String(i).padStart(4, '0'),
+          content_type: i === 7 ? '' : 'Note',
+          updated_at: new Date(i),
+          content: 'ciphertext',
+        }))
+        for (let i = 0; i < 66; i++) {
+          const start = i === 0 ? 0 : 8 + (i - 1) * 64
+          const limit = i === 0 ? 8 : 64
+          expect(getAll.mock.calls[i]).toEqual([
+            start ? { lower: rows[start - 1].uuid, lowerOpen: true } : undefined,
+            limit,
+          ])
+          succeedRequest(pages[i], rows.slice(start, start + limit))
+        }
+        await expect(reading).resolves.toEqual(
+          rows
+            .filter((row) => row.content_type)
+            .map(({ uuid, content_type, updated_at }) => ({ uuid, content_type, updated_at })),
+        )
+        expect(transaction).toHaveBeenCalledTimes(1)
+        expect(getAll).toHaveBeenCalledTimes(66)
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('0007'))
+      } finally {
+        warn.mockRestore()
+      }
+    })
+
+    it('shrinks pages for large bodies, resets the deadline and retries from scratch by cursor', async () => {
+      const { requests, reading, pages, getAll, abort } = startScan()
+      await jest.advanceTimersByTimeAsync(deadline - 1)
+      const content = 'x'.repeat(1024 * 1024)
+      succeedRequest(
+        pages[0],
+        Array.from({ length: 8 }, (_, i) => ({ uuid: String(i), content_type: 'Note', content })),
+      )
+      expect(getAll.mock.calls[1][1]).toBe(1)
+      await jest.advanceTimersByTimeAsync(deadline - 1)
+      expect(abort).not.toHaveBeenCalled()
+      await jest.advanceTimersByTimeAsync(1)
+      expect(abort).toHaveBeenCalledTimes(1)
+      const cursor = new MockRequest()
+      succeedRequest(requests[1], {
+        transaction: () => ({ objectStore: () => ({ keyPath: 'uuid', getAll, openCursor: () => cursor }) }),
+      })
+      await flushMicrotasks()
+      const value = { uuid: 'fresh', content_type: 'Note', updated_at: new Date(1) }
+      succeedRequest(cursor, { value, continue: jest.fn() })
+      succeedRequest(cursor, null)
+      await expect(reading).resolves.toEqual([value])
+      expect(jest.getTimerCount()).toBe(0)
+    })
+  })
 
   it('retries an unresponsive open and closes a late connection', async () => {
     const { database, requests } = openRequests()
@@ -257,11 +344,11 @@ describe('IndexedDB stalls', () => {
     await jest.advanceTimersByTimeAsync(deadline)
 
     const freshConnection = { close: jest.fn() }
-    succeedOpen(requests[1], freshConnection)
+    succeedRequest(requests[1], freshConnection)
     await expect(opening).resolves.toBe(freshConnection)
 
     const lateConnection = { close: jest.fn() }
-    succeedOpen(requests[0], lateConnection)
+    succeedRequest(requests[0], lateConnection)
     expect(lateConnection.close).toHaveBeenCalledTimes(1)
     await expect(database.openDatabase()).resolves.toBe(freshConnection)
   })
@@ -275,7 +362,7 @@ describe('IndexedDB stalls', () => {
       objectStore: () => ({ openCursor: () => stalledCursor }),
     }
     const oldConnection = { close: jest.fn(), transaction: () => stalledTransaction }
-    succeedOpen(requests[0], oldConnection)
+    succeedRequest(requests[0], oldConnection)
     await flushMicrotasks()
 
     await jest.advanceTimersByTimeAsync(deadline - 1)
@@ -287,7 +374,7 @@ describe('IndexedDB stalls', () => {
     expect(oldConnection.close).toHaveBeenCalledTimes(1)
 
     const recoveredCursor = new MockRequest()
-    succeedOpen(requests[1], {
+    succeedRequest(requests[1], {
       transaction: () => ({ objectStore: () => ({ openCursor: () => recoveredCursor }) }),
     })
     await flushMicrotasks()
@@ -319,7 +406,7 @@ describe('IndexedDB stalls', () => {
           throw error
         },
       }
-      succeedOpen(requests[0], stale)
+      succeedRequest(requests[0], stale)
       await flushMicrotasks()
 
       expect(stale.close).toHaveBeenCalledTimes(1)
@@ -327,7 +414,7 @@ describe('IndexedDB stalls', () => {
       expect(report).toHaveBeenCalledWith('getAllPayloads', name)
 
       const cursor = new MockRequest()
-      succeedOpen(requests[1], { transaction: () => ({ objectStore: () => ({ openCursor: () => cursor }) }) })
+      succeedRequest(requests[1], { transaction: () => ({ objectStore: () => ({ openCursor: () => cursor }) }) })
       await flushMicrotasks()
       cursor.onsuccess?.({ target: { result: { value: { uuid: 'existing-note' }, continue: jest.fn() } } })
       cursor.onsuccess?.({ target: { result: null } })

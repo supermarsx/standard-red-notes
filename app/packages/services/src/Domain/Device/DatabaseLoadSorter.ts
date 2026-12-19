@@ -3,74 +3,21 @@ import { ContentType } from '@standardnotes/domain-core'
 import { DatabaseItemMetadata } from './DatabaseItemMetadata'
 import { DatabaseLoadOptions } from './DatabaseLoadOptions'
 
-/**
- * Sorts payloads according by most recently modified first, according to the priority,
- * whereby the earlier a content_type appears in the priorityList,
- * the earlier it will appear in the resulting sorted array.
- */
-function SortPayloadsByRecentAndContentPriority<T extends DatabaseItemMetadata = DatabaseItemMetadata>(
-  payloads: T[],
-  contentTypePriorityList: string[],
-): T[] {
-  return payloads.sort((a, b) => {
-    const dateResult = new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-
-    let aPriority = contentTypePriorityList.indexOf(a.content_type)
-    let bPriority = contentTypePriorityList.indexOf(b.content_type)
-
-    if (aPriority === -1) {
-      aPriority = contentTypePriorityList.length
-    }
-
-    if (bPriority === -1) {
-      bPriority = contentTypePriorityList.length
-    }
-
-    if (aPriority === bPriority) {
-      return dateResult
-    }
-
-    if (aPriority < bPriority) {
-      return -1
-    } else {
-      return 1
-    }
-  })
+function priorityRanks(priority: string[]): Map<string, number> {
+  const ranks = new Map<string, number>()
+  // Duplicate priorities use their first occurrence, just like indexOf.
+  for (let index = priority.length - 1; index >= 0; index--) {
+    ranks.set(priority[index], index)
+  }
+  return ranks
 }
 
-/**
- * Sorts payloads according by most recently modified first, according to the priority,
- * whereby the earlier a uuid appears in the priorityList,
- * the earlier it will appear in the resulting sorted array.
- */
-function SortPayloadsByRecentAndUuidPriority<T extends DatabaseItemMetadata = DatabaseItemMetadata>(
-  payloads: T[],
-  uuidPriorityList: string[],
-): T[] {
-  return payloads.sort((a, b) => {
-    const dateResult = new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+type RankedPayload<T> = { payload: T; rank: number; time: number }
 
-    let aPriority = uuidPriorityList.indexOf(a.uuid)
-    let bPriority = uuidPriorityList.indexOf(b.uuid)
-
-    if (aPriority === -1) {
-      aPriority = uuidPriorityList.length
-    }
-
-    if (bPriority === -1) {
-      bPriority = uuidPriorityList.length
-    }
-
-    if (aPriority === bPriority) {
-      return dateResult
-    }
-
-    if (aPriority < bPriority) {
-      return -1
-    } else {
-      return 1
-    }
-  })
+function sortRanked<T>(rows: RankedPayload<T>[]): T[] {
+  // Stable sort preserves input order on ties, including invalid date comparisons.
+  rows.sort((a, b) => a.rank - b.rank || b.time - a.time)
+  return rows.map((row) => row.payload)
 }
 
 export function GetSortedPayloadsByPriority<T extends DatabaseItemMetadata = DatabaseItemMetadata>(
@@ -86,8 +33,10 @@ export function GetSortedPayloadsByPriority<T extends DatabaseItemMetadata = Dat
   const itemsKeyPayloads: T[] = []
   const keySystemRootKeyPayloads: T[] = []
   const keySystemItemsKeyPayloads: T[] = []
-  const contentTypePriorityPayloads: T[] = []
-  const remainingPayloads: T[] = []
+  const contentRanks = priorityRanks(options.contentTypePriority)
+  const uuidRanks = priorityRanks(options.uuidPriority)
+  const prioritized: RankedPayload<T>[] = []
+  const remaining: RankedPayload<T>[] = []
 
   for (let index = 0; index < payloads.length; index++) {
     const payload = payloads[index]
@@ -98,10 +47,13 @@ export function GetSortedPayloadsByPriority<T extends DatabaseItemMetadata = Dat
       keySystemItemsKeyPayloads.push(payload)
     } else if (payload.content_type === ContentType.TYPES.ItemsKey) {
       itemsKeyPayloads.push(payload)
-    } else if (options.contentTypePriority.includes(payload.content_type)) {
-      contentTypePriorityPayloads.push(payload)
     } else {
-      remainingPayloads.push(payload)
+      const contentRank = contentRanks.get(payload.content_type)
+      const rank = contentRank ?? uuidRanks.get(payload.uuid) ?? options.uuidPriority.length
+      const updated = payload.updated_at
+      const time = updated instanceof Date ? updated.getTime() : new Date(updated).getTime()
+      const group = contentRank === undefined ? remaining : prioritized
+      group.push({ payload, rank, time })
     }
   }
 
@@ -109,10 +61,7 @@ export function GetSortedPayloadsByPriority<T extends DatabaseItemMetadata = Dat
     itemsKeyPayloads,
     keySystemRootKeyPayloads,
     keySystemItemsKeyPayloads,
-    contentTypePriorityPayloads: SortPayloadsByRecentAndContentPriority(
-      contentTypePriorityPayloads,
-      options.contentTypePriority,
-    ),
-    remainingPayloads: SortPayloadsByRecentAndUuidPriority(remainingPayloads, options.uuidPriority),
+    contentTypePriorityPayloads: sortRanked(prioritized),
+    remainingPayloads: sortRanked(remaining),
   }
 }

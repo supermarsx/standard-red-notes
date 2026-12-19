@@ -153,3 +153,56 @@ describe('GetSortedPayloadsByPriority', () => {
     expect(remainingPayloads[3].uuid).toBe(unprioritizedNoteUuid)
   })
 })
+
+it('reads each timestamp once and matches comparison-time ranking on a mixed vault', () => {
+  const options = {
+    contentTypePriority: ['Theme', 'Prefs', 'Theme'],
+    uuidPriority: ['99', '1', '99', ...Array.from({ length: 256 }, (_, i) => String(i * 7))],
+    batchSize: 64,
+  }
+  let reads = 0
+  const rows = Array.from({ length: 4096 }, (_, index) => ({
+    uuid: String(index),
+    content_type: index % 17 === 0 ? 'Theme' : index % 31 === 0 ? 'Prefs' : 'Note',
+    get updated_at() {
+      reads++
+      return new Date((index * 7919) % 521)
+    },
+  }))
+  const reference = (priority: string[], field: 'uuid' | 'content_type') => {
+    const rank = (value: string) => {
+      const index = priority.indexOf(value)
+      return index < 0 ? priority.length : index
+    }
+    return rows
+      .filter((row) => options.contentTypePriority.includes(row.content_type) === (field === 'content_type'))
+      .sort((a, b) => {
+        const delta = b.updated_at.getTime() - a.updated_at.getTime()
+        return rank(a[field]) - rank(b[field]) || delta
+      })
+      .map((row) => row.uuid)
+  }
+  const expectedTypes = reference(options.contentTypePriority, 'content_type')
+  const expectedRest = reference(options.uuidPriority, 'uuid')
+  expect(reads).toBeGreaterThan(rows.length * 10)
+  reads = 0
+  const result = GetSortedPayloadsByPriority(rows, options)
+  expect(reads).toBe(rows.length)
+  expect(result.contentTypePriorityPayloads.map((row) => row.uuid)).toEqual(expectedTypes)
+  expect(result.remainingPayloads.map((row) => row.uuid)).toEqual(expectedRest)
+})
+
+it('keeps key groups in input order without consulting their dates or priorities', () => {
+  const types = [ContentType.TYPES.KeySystemRootKey, ContentType.TYPES.KeySystemItemsKey, ContentType.TYPES.ItemsKey]
+  const rows = [...types, ...types].map((content_type, index) => ({
+    content_type,
+    uuid: String(index),
+    updated_at: new Date(index),
+  }))
+  const result = GetSortedPayloadsByPriority(rows, { contentTypePriority: types, uuidPriority: ['3'], batchSize: 1 })
+  expect(result.keySystemRootKeyPayloads).toEqual([rows[0], rows[3]])
+  expect(result.keySystemItemsKeyPayloads).toEqual([rows[1], rows[4]])
+  expect(result.itemsKeyPayloads).toEqual([rows[2], rows[5]])
+  expect(result.remainingPayloads).toEqual([])
+  expect(result.contentTypePriorityPayloads).toEqual([])
+})

@@ -377,50 +377,74 @@ export class Database {
     })
   }
 
-  /**
-   * Streams the database via a cursor but retains ONLY lightweight per-item
-   * metadata (uuid/content_type/updated_at), never the full ciphertext body.
-   * This lets cold-load sort+chunk by priority without ever holding the entire
-   * corpus resident — the per-chunk bodies are then fetched on demand via
-   * getPayloadsForKeys. At 50GB the full-entry getAllPayloads() OOMs the tab
-   * before decryption; this keeps peak metadata memory tiny (a few fields/item).
-   */
+  /** Keep one readonly snapshot and discard ciphertext after projecting each page. */
   public async getAllMetadata(): Promise<{ uuid: string; content_type: string; updated_at: Date }[]> {
+    let useCursor = false
     return this.readItems('getAllMetadata', (objectStore, resolve, reject, progress) => {
       const metadata: { uuid: string; content_type: string; updated_at: Date }[] = []
       const skippedUuids: string[] = []
-      const cursorRequest = objectStore.openCursor()
-      cursorRequest.onerror = () => {
-        reject(cursorRequest.error ?? new Error('IndexedDB getAllMetadata cursor failed'))
+      const collect = (value: any) => {
+        if (!isString(value.content_type) || value.content_type.length === 0) {
+          skippedUuids.push(value.uuid)
+        } else {
+          metadata.push({ uuid: value.uuid, content_type: value.content_type, updated_at: value.updated_at })
+        }
       }
+      const finish = () => {
+        if (skippedUuids.length > 0) {
+          console.warn(
+            `[Database] getAllMetadata: ${skippedUuids.length} item(s) skipped due to missing/empty content_type: ${skippedUuids.join(', ')}`,
+          )
+        }
+        resolve(metadata)
+      }
+
+      if (
+        !useCursor &&
+        objectStore.keyPath === 'uuid' &&
+        typeof objectStore.getAll === 'function' &&
+        typeof IDBKeyRange !== 'undefined'
+      ) {
+        // A stalled or aborted page gets the existing single retry at cursor granularity.
+        useCursor = true
+        const readPage = (limit: number, range?: IDBKeyRange) => {
+          const request = objectStore.getAll(range, limit)
+          request.onerror = () => reject(request.error ?? new Error('IndexedDB getAllMetadata page failed'))
+          request.onsuccess = () => {
+            try {
+              progress()
+              const rows = request.result
+              let largest = 0
+              for (const row of rows) {
+                collect(row)
+                largest = Math.max(largest, typeof row.content === 'string' ? row.content.length : 0)
+              }
+              if (rows.length < limit) {
+                finish()
+                return
+              }
+              // Estimate from the last page. Cap rows even for tiny or non-string bodies.
+              const nextLimit = Math.max(1, Math.min(64, Math.floor((1024 * 1024) / Math.max(1, largest))))
+              readPage(nextLimit, IDBKeyRange.lowerBound(rows[rows.length - 1].uuid, true))
+            } catch (error) {
+              reject(error)
+            }
+          }
+        }
+        readPage(8)
+        return
+      }
+
+      const cursorRequest = objectStore.openCursor()
+      cursorRequest.onerror = () => reject(cursorRequest.error ?? new Error('IndexedDB getAllMetadata cursor failed'))
       cursorRequest.onsuccess = (event) => {
-        const target = event.target as any
-        const cursor = target.result
+        const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result
         if (cursor) {
           progress()
-          const value = cursor.value
-          /**
-           * An item with a missing/empty content_type would flow as an undefined type
-           * into downstream priority-sort/chunk logic. Guard it here: skip the item and
-           * record it rather than propagating an untyped entry into the typed map.
-           */
-          if (!isString(value.content_type) || value.content_type.length === 0) {
-            skippedUuids.push(value.uuid)
-          } else {
-            metadata.push({
-              uuid: value.uuid,
-              content_type: value.content_type,
-              updated_at: value.updated_at,
-            })
-          }
+          collect(cursor.value)
           cursor.continue()
         } else {
-          if (skippedUuids.length > 0) {
-            console.warn(
-              `[Database] getAllMetadata: ${skippedUuids.length} item(s) skipped due to missing/empty content_type: ${skippedUuids.join(', ')}`,
-            )
-          }
-          resolve(metadata)
+          finish()
         }
       }
     })
