@@ -178,6 +178,97 @@ async function main(): Promise<void> {
       (reread.tags as string[]).includes("edited"),
   );
 
+  const rich = await call("notes.create", {
+    title: "March report",
+    body: "Keep me",
+    superNote: true,
+  });
+  const target = { uuid: rich.uuid };
+  const structure = await call("format.inspect", target);
+  const heading = await call("format.apply", {
+    ...target,
+    revision: structure.revision,
+    changeTitle: "Style report title",
+    edits: [
+      {
+        path: [0],
+        settings: { blockType: "heading", level: 2, alignment: "center" },
+      },
+      {
+        path: [0, 0],
+        expectedText: "Keep me",
+        settings: {
+          addMarks: ["bold", "underline"],
+          styles: { color: "#2456ae" },
+        },
+      },
+    ],
+  });
+  await call("format.insert", {
+    ...target,
+    revision: heading.revision,
+    changeTitle: "Add sales summary",
+    blockType: "callout",
+    text: "Summary",
+    settings: { variant: "success" },
+  });
+  const styled = await call("format.inspect", target);
+  check(
+    "format edits persist through sync",
+    JSON.stringify(styled.nodes).includes("heading-styled") &&
+      JSON.stringify(styled.nodes).includes("underline") &&
+      JSON.stringify(styled.nodes).includes("success"),
+  );
+  const base = await call("spreadsheet.inspect", target);
+  const sheet = { ...target, sheetId: "sales" };
+  const made = await call("spreadsheet.create", {
+    ...sheet,
+    changeTitle: "Add sales sheet",
+    revision: base.revision,
+    columns: ["Product", "Units"],
+    values: [
+      ["Paper", "5"],
+      ["Ink", "=B1+B1"],
+    ],
+  });
+  const cells = await call("spreadsheet.readRange", {
+    ...sheet,
+    range: "B1:B2",
+  });
+  check(
+    "spreadsheet computes formulas",
+    JSON.stringify(cells.values) === '[["5"],["10"]]',
+  );
+  const mapping = { ...sheet, label: 0, value: 1, chartType: "pie" };
+  const chart = await call("charts.create", {
+    ...mapping,
+    changeTitle: "Plot product totals",
+    revision: made.revision,
+  });
+  const stale = await client.callTool({
+    name: "spreadsheet.setFormula",
+    arguments: {
+      ...sheet,
+      range: "B2",
+      formula: "=B1",
+      revision: made.revision,
+      changeTitle: "Stale edit",
+    },
+  });
+  check("stale revision is rejected", !!stale.isError);
+  await call("spreadsheet.updateRange", {
+    ...sheet,
+    revision: chart.revision,
+    range: "B1",
+    values: [["7"]],
+    changeTitle: "Correct paper sales",
+  });
+  const preview = await call("charts.validate", mapping);
+  check("chart recalculates", String(preview.source).includes('"Ink": 14'));
+  const saved = await call("notes.read", target);
+  check("other blocks survive", String(saved.body).includes("Keep me"));
+  await call("notes.delete", target);
+
   const tags = await call("tags.list");
   check(
     "tags.list includes the note tags",

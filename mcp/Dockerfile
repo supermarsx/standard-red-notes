@@ -16,6 +16,9 @@ RUN yarn install --immutable
 
 COPY mcp/tsconfig.json mcp/esbuild.config.mjs ./mcp/
 COPY mcp/src ./mcp/src
+COPY app/packages/web/src/javascripts/Components/SuperEditor/Layout/layoutSettings.ts app/packages/web/src/javascripts/Components/SuperEditor/Layout/sectionLayout.ts ./app/packages/web/src/javascripts/Components/SuperEditor/Layout/
+COPY app/packages/web/src/javascripts/Components/SuperEditor/Form/formField.ts ./app/packages/web/src/javascripts/Components/SuperEditor/Form/formField.ts
+COPY app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/WorkbookFormatting.ts app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DocumentFormatting.ts app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/SpreadsheetTools.ts app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/MermaidTableSource.ts app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DataTableSankey.ts app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DataTableCellTypes.ts app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DataTableFormulas.ts ./app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/
 
 # Bundle to a single self-contained CJS file (snjs + crypto inlined, browser
 # globals shimmed via the esbuild banner / libsodium sumo alias).

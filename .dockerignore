@@ -5,6 +5,16 @@
 .idea
 
 app
+!app/packages/web/src/javascripts/Components/SuperEditor/Layout/layoutSettings.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Layout/sectionLayout.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Form/formField.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/WorkbookFormatting.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DocumentFormatting.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/SpreadsheetTools.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/MermaidTableSource.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DataTableSankey.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DataTableCellTypes.ts
+!app/packages/web/src/javascripts/Components/SuperEditor/Lexical/Nodes/DataTableFormulas.ts
 server
 
 node_modules

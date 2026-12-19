@@ -16,6 +16,7 @@ import {
   isUnauthorizedError,
   type HeadlessApp,
 } from "./snjs/bootstrap.js";
+import { sheetTools, chartKinds } from "./sheetTools.js";
 import { SnjsBackedClient } from "./snjs/SnjsBackedClient.js";
 import type { McpScope } from "./snjs/tokenAuth.js";
 import { rootsFromEnvironment } from "./security/filesystem.js";
@@ -463,6 +464,66 @@ function buildServer(): McpServer {
       content: [{ type: "text" as const, text: JSON.stringify(value) }],
       structuredContent: value,
     };
+  }
+
+  const sheetFields: Record<string, z.ZodType> = {
+    uuid: noteId,
+    changeTitle,
+    path: z.array(z.number().int().nonnegative()).max(64),
+    offset: z.number().int().nonnegative(),
+    sheetIndex: z.number().int().nonnegative(),
+    position: z.number().int().nonnegative(),
+    items: z.array(z.string()),
+    text: z.string(),
+    settings: z.record(z.string(), z.unknown()),
+    edits: z
+      .array(
+        z
+          .object({
+            path: z.array(z.number().int().nonnegative()).max(64),
+            expectedText: z.string().optional(),
+            textRuns: z.boolean().optional(),
+            settings: z.record(z.string(), z.unknown()),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(64),
+    chartType: z.enum(chartKinds),
+    columns: z.array(z.string()),
+    values: z.array(z.array(z.string())),
+  };
+  for (const field of [
+    "label",
+    "value",
+    "extra",
+    "chartIndex",
+    "startRow",
+    "endRow",
+  ])
+    sheetFields[field] = z.number().int().nonnegative();
+  for (const tool of sheetTools) {
+    const inputSchema = Object.fromEntries(
+      [...tool.required, ...tool.optional].map((field) => {
+        const schema = sheetFields[field] ?? z.string().min(1);
+        return [
+          field,
+          tool.optional.includes(field) ? schema.optional() : schema,
+        ];
+      }),
+    );
+    server.registerTool(
+      tool.name,
+      {
+        description: tool.description,
+        inputSchema,
+        ...(!tool.mutating ? { annotations: readOnly } : {}),
+      },
+      async (args) =>
+        resultOf(
+          await useClient((client) => client.sheetOperation(tool.name, args)),
+        ),
+    );
   }
 
   server.registerTool(

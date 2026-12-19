@@ -76,6 +76,22 @@ function fixture() {
   return { client, app, allowed, denied, visible };
 }
 
+test("sheet operations require tool access and a visible note before writing", async () => {
+  const { client, app, visible } = fixture();
+  await expect(
+    client.sheetOperation("spreadsheet.inspect", { uuid: "hidden-note" }),
+  ).rejects.toThrow();
+  const scoped = new SnjsBackedClient({ app, sync: vi.fn() } as any, {
+    allowWrites: true,
+    baseUrl: "http://localhost",
+    allowedTools: ["spreadsheet.inspect"],
+  });
+  await expect(
+    scoped.sheetOperation("charts.create", { uuid: visible.uuid }),
+  ).rejects.toThrow("does not allow");
+  expect(app.mutator.changeItem).not.toHaveBeenCalled();
+});
+
 test("vault tokens restrict reads, tag metadata and counts to the granted key system", async () => {
   const { app, visible, allowed } = fixture();
   Object.assign(visible, { key_system_identifier: "selected" });

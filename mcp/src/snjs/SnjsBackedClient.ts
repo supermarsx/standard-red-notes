@@ -1,5 +1,6 @@
 import snjs from "@standardnotes/snjs";
-import { randomUUID } from "node:crypto";
+import { sheetTools, runSheetTool } from "../sheetTools.js";
+import { createHash, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { HeadlessApp } from "./bootstrap.js";
@@ -859,6 +860,48 @@ export class SnjsBackedClient {
     await this.headless.sync();
     const updated = this.noteByUuid(uuid);
     return { uuid, updatedAt: updatedAtIso(updated) };
+  }
+
+  async sheetOperation(name: string, args: Record<string, unknown>) {
+    const spec = sheetTools.find((tool) => tool.name === name);
+    if (!spec) throw new Error("Unknown spreadsheet operation");
+    this.requireTool(name);
+    const uuid = String(args.uuid);
+    const revision = (text: string) =>
+      "sha256:" + createHash("sha256").update(text).digest("hex");
+    const run = async () => {
+      await this.headless.sync();
+      const note = this.noteByUuid(uuid);
+      const workbook = name.startsWith("workbook.");
+      if (note.noteType !== (workbook ? "spreadsheet" : "super"))
+        throw new Error(
+          workbook
+            ? "Select a standalone spreadsheet."
+            : "Select a Super note.",
+        );
+      if (spec.mutating && note.locked)
+        throw new Error("Unlock the note before editing its data.");
+      const { result, nextText } = runSheetTool(
+        name,
+        note.text,
+        args,
+        revision(note.text),
+      );
+      if (!nextText) return result;
+      this.requireWrites(name);
+      await this.app.mutator.changeItem(note, (mutator: any) => {
+        if (this.noteByUuid(uuid).text !== note.text)
+          throw new Error("Note changed during edit.");
+        mutator.text = nextText;
+        this.logChange(note, mutator, name, String(args.changeTitle));
+      });
+      await this.headless.sync();
+      const current = this.noteByUuid(uuid);
+      if (current.text !== nextText)
+        throw new Error("Sync conflict. Inspect the note again.");
+      return { ...result, revision: revision(current.text) };
+    };
+    return spec.mutating ? this.withEditingPresence(uuid, name, run) : run();
   }
 
   async deleteNote(uuid: string): Promise<void> {
