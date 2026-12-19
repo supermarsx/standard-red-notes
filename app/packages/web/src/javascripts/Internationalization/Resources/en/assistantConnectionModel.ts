@@ -43,6 +43,9 @@ export default {
   assistantPairNone: 'No subscription paired',
   assistantPairWaiting: 'Waiting for ChatGPT…',
   assistantPairAgain: 'Pair with ChatGPT again',
+  assistantDevicePair: 'Sign in with a ChatGPT device code',
+  assistantDeviceInstructions:
+    'Open the link and enter this code to connect {{id}}. Keep this panel open until approval finishes. Never share the code.',
   assistantPairStart: 'Pair with ChatGPT',
   assistantPairRefresh: 'Refresh status',
   assistantPairUse: 'Use in assistant',

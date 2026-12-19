@@ -6439,6 +6439,8 @@
     "mcpTokenWarningTitle": "Vollständiges Token schützen",
     "mcpTokenWarning": "Jeder, der das vollständige Token besitzt, kann die freigegebenen Notizen entschlüsseln und lesen. Mit Schreibzugriff lassen sie sich auch ändern. Halten Sie das Token geheim und widerrufen Sie es sofort, wenn es offengelegt oder nicht mehr benötigt wird.",
     "mcpTokenCreate": "MCP-Token erstellen",
+    "assistantDevicePair": "Mit einem ChatGPT-Gerätecode anmelden",
+    "assistantDeviceInstructions": "Öffnen Sie den Link und geben Sie den Code ein, um {{id}} zu verbinden. Lassen Sie dieses Fenster bis zur Bestätigung geöffnet. Geben Sie den Code niemals weiter.",
     "mcpTokenScope": "Zugriffsberechtigungen",
     "mcpTokenLimitTopics": "Auf Themen beschränken (optional)",
     "mcpTokenLimitTopicsHelp": "Lassen Sie alle Themen abgewählt, um den Zugriff auf alle Notizen zu erlauben.",

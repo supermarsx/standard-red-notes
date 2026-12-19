@@ -83,7 +83,7 @@ function parseRetryAfter(response: Response, now: () => number): number | undefi
   return Math.min(Math.max(0, date - now()), MAX_RETRY_AFTER_MS)
 }
 
-async function readBoundedJson(response: Response): Promise<unknown> {
+export async function readBoundedJson(response: Response): Promise<unknown> {
   const contentLength = response.headers.get('content-length')
   if (contentLength !== null) {
     const parsedLength = Number(contentLength)
@@ -158,6 +158,16 @@ export function parseAccountIdFromIdToken(idToken: string | undefined, claimPath
   const exact = payload[claimPath]
   if (isHeaderSafeOpaqueValue(exact, MAX_ACCOUNT_ID_LENGTH)) {
     return exact
+  }
+
+  // Codex nests the account id under a URL namespace containing literal dots.
+  const separator = claimPath.lastIndexOf('.')
+  const namespace = payload[claimPath.slice(0, separator)]
+  if (separator > 0 && namespace && typeof namespace === 'object') {
+    const nested = (namespace as Record<string, unknown>)[claimPath.slice(separator + 1)]
+    if (isHeaderSafeOpaqueValue(nested, MAX_ACCOUNT_ID_LENGTH)) {
+      return nested
+    }
   }
 
   // Otherwise walk the dot-path.

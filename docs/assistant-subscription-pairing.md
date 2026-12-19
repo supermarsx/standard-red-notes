@@ -76,6 +76,10 @@ non-empty value stops the gateway before pairing becomes available; an absent
 value is supported only for custom deployments that deliberately keep guided
 pairing disabled.
 
+The single-container entrypoint saves the pairing key in `/data/secrets.env`.
+On upgrade, it generates a key only when the default pairing store is absent.
+Existing stores and custom paths require the original installation key.
+
 The stock container paths are already wired to named persistent volumes:
 
 | Deployment                  | Default pairing file                                                | Persistent volume           |
@@ -131,6 +135,17 @@ closed and never silently resumes upstream traffic with the environment token.
 ## Pair a named slot
 
 Open **Settings → Admin → AI → Guided ChatGPT / Codex subscription pairing**.
+
+### Device code
+
+With the default OpenAI endpoints, enter a slot ID and choose **Sign in with a
+ChatGPT device code**. Open [the device page](https://auth.openai.com/codex/device)
+and enter the displayed code. Keep the settings panel open while approving the
+connection. The gateway polls for approval for up to 15 minutes and saves the
+credential in the selected slot. This flow works without a public callback on
+your installation. The Assistant settings panel uses the `default` slot.
+
+### Browser redirect
 
 1. Enter `default` or a named id such as `team-a`.
 2. Generate the authorization link.

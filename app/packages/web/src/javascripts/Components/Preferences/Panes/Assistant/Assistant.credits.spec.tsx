@@ -150,6 +150,66 @@ const OPENROUTER_PREFS = {
   assistantAuthMode: 'api-key',
 }
 
+it('shows a device code and waits for approval of the same pairing before using the proxy', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  jest.useFakeTimers()
+  const state = 'a'.repeat(43)
+  const onUseServerProxy = jest.fn()
+  const httpOnlyJsonRequest = jest
+    .fn()
+    .mockResolvedValueOnce({
+      ok: true,
+      data: { subscriptionId: 'default', paired: false, state, userCode: 'TEST-CODE' },
+    })
+    .mockResolvedValueOnce({ ok: true, data: { subscriptionId: 'default', paired: true, state } })
+  const application = {
+    httpOnlyJsonRequest,
+    assistantSubscriptionStatus: jest.fn().mockResolvedValue({ paired: false }),
+  }
+  try {
+    await act(async () =>
+      root.render(createElement(SubscriptionPairing, { application: application as never, onUseServerProxy })),
+    )
+    await act(async () => findButton('Sign in with a ChatGPT device code')!.click())
+    expect(container.textContent).toContain('TEST-CODE')
+    expect(container.querySelector('a')?.href).toBe('https://auth.openai.com/codex/device')
+    expect(onUseServerProxy).not.toHaveBeenCalled()
+    await act(async () => jest.advanceTimersByTimeAsync(5000))
+    expect(httpOnlyJsonRequest.mock.calls[1][2]).toEqual({ subscriptionId: 'default', flow: 'device', state })
+    expect(onUseServerProxy).toHaveBeenCalledTimes(1)
+    expect(container.textContent).not.toContain('TEST-CODE')
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
+it('reports missing pairing storage and enables pairing after recovery', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const application = {
+    assistantSubscriptionStatus: jest
+      .fn()
+      .mockResolvedValueOnce({
+        paired: false,
+        reason:
+          'Pairing storage is unavailable on this deployment. Rerun or update the supported installer; restore the original installation secrets when pairing data already exists.',
+      })
+      .mockResolvedValue({ paired: false }),
+    assistantSubscriptionStart: jest.fn().mockResolvedValue({ ok: false, status: 503 }),
+  }
+  await act(async () =>
+    root.render(createElement(SubscriptionPairing, { application: application as never, onUseServerProxy: jest.fn() })),
+  )
+  expect(findButton('Pair with ChatGPT')!.disabled).toBe(true)
+  expect(container.textContent).toContain('Pairing storage is unavailable')
+  await act(async () => findButton('Refresh status')!.click())
+  expect(findButton('Pair with ChatGPT')!.disabled).toBe(false)
+  await act(async () => findButton('Pair with ChatGPT')!.click())
+  expect(container.textContent).toContain('The subscription request could not be completed')
+  expect(container.textContent).not.toContain('valid authorization URL')
+})
+
 it('updates the subscription request error when the interface language changes', async () => {
   initializeI18n()
   await changeLanguage('en-US')

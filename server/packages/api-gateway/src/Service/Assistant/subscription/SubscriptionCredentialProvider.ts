@@ -5,6 +5,7 @@ import {
   isValidAdminUuid,
   isValidAuthorizationCode,
   isValidPairingState,
+  isValidPkceVerifier,
   isValidSubscriptionId,
 } from './pairingValidation'
 import { codeChallengeS256, generateCodeVerifier, generateState } from './pkce'
@@ -18,7 +19,7 @@ import {
   SubscriptionTokenRecord,
   SubscriptionTokenStore,
 } from './SubscriptionTokenStore'
-import { exchangeCodeForToken, OAuthTokenRequestError, refreshAccessToken } from './tokenExchange'
+import { readBoundedJson, exchangeCodeForToken, OAuthTokenRequestError, refreshAccessToken } from './tokenExchange'
 
 /**
  * Owns the runtime lifecycle of the ChatGPT / Codex subscription credential:
@@ -45,6 +46,11 @@ export interface BeginPairingResult {
 }
 
 export interface SubscriptionCredentialProviderInterface {
+  devicePairing?(
+    adminUuid: string,
+    subscriptionId: string,
+    state?: string,
+  ): Promise<{ state: string; userCode?: string; paired: boolean }>
   /**
    * Returns a currently-valid credential for a paired subscription (the DEFAULT
    * one when no id is given), refreshing if it is within the skew window, or null
@@ -161,6 +167,88 @@ export class SubscriptionCredentialProvider implements SubscriptionCredentialPro
     this.pairingState = pairingState ?? new PairingStateStore(store, 10 * 60 * 1000, 2 * 60 * 1000, now)
   }
 
+  async devicePairing(adminUuid: string, subscriptionId: string, state?: string) {
+    if (
+      !isValidAdminUuid(adminUuid) ||
+      !isValidSubscriptionId(subscriptionId) ||
+      this.config.tokenUrl !== 'https://auth.openai.com/oauth/token' ||
+      this.config.authorizeUrl !== 'https://auth.openai.com/oauth/authorize'
+    ) {
+      throw new Error('Invalid Codex device pairing configuration')
+    }
+    if (state === undefined) {
+      const result = await this.deviceRequest('usercode', { client_id: this.config.clientId })
+      const userCode = result?.user_code ?? result?.usercode
+      const interval = Number(result?.interval ?? 5)
+      if (
+        typeof userCode !== 'string' ||
+        typeof result?.device_auth_id !== 'string' ||
+        !Number.isSafeInteger(interval) ||
+        interval < 0 ||
+        interval > 60
+      ) {
+        throw new Error('Invalid device authorization response')
+      }
+      const issued = generateState()
+      const now = this.now()
+      const intervalMs = Math.max(5, interval) * 1000
+      await this.store.putPendingPairing(
+        issued,
+        {
+          adminUuid,
+          subscriptionId,
+          expiresAt: now + 15 * 60_000,
+          device: { id: result.device_auth_id, userCode, intervalMs, nextPoll: now + intervalMs },
+        },
+        now,
+      )
+      return { state: issued, userCode, paired: false }
+    }
+    const device = await this.store.reserveDevicePoll(state, adminUuid, subscriptionId, this.now())
+    if (!device) {
+      return { state, paired: false }
+    }
+    const result = await this.deviceRequest('token', { device_auth_id: device.id, user_code: device.userCode })
+    if (!result) {
+      return { state, paired: false }
+    }
+    if (!isValidAuthorizationCode(result.authorization_code) || !isValidPkceVerifier(result.code_verifier)) {
+      throw new Error('Invalid device grant')
+    }
+    const pending = await this.store.claimPendingPairing(state, adminUuid, this.now(), 120_000, true)
+    if (!pending) {
+      throw new Error('Expired device pairing')
+    }
+    await this.exchangePairing(pending.claimId, result.authorization_code, result.code_verifier, {
+      ...this.config,
+      redirectUri: 'https://auth.openai.com/deviceauth/callback',
+    })
+    return { state, paired: true }
+  }
+
+  private async deviceRequest(endpoint: 'usercode' | 'token', body: Record<string, string>) {
+    const response = await fetch('https://auth.openai.com/api/accounts/deviceauth/' + endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      redirect: 'error',
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (endpoint === 'token' && (response.status === 403 || response.status === 404)) {
+      await response.body?.cancel()
+      return undefined
+    }
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw new Error('Device authorization failed')
+    }
+    const data = await readBoundedJson(response)
+    if (!data || typeof data !== 'object') {
+      throw new Error('Missing device response')
+    }
+    return data as Record<string, unknown>
+  }
+
   async beginPairing(adminUuid: string, subscriptionId: string = DEFAULT_SUBSCRIPTION_ID): Promise<BeginPairingResult> {
     if (!isValidAdminUuid(adminUuid)) {
       throw new Error('A valid authenticated administrator UUID is required to begin pairing.')
@@ -188,15 +276,19 @@ export class SubscriptionCredentialProvider implements SubscriptionCredentialPro
     }
 
     const pending = await this.pairingState.claim(state, expectedAdminUuid)
-    if (!pending) {
+    if (!pending?.verifier) {
       throw new Error('Invalid, expired, superseded, or already-used pairing state.')
     }
 
+    return this.exchangePairing(pending.claimId, code, pending.verifier, this.config)
+  }
+
+  private async exchangePairing(claimId: string, code: string, verifier: string, config: ChatGptOAuthConfig) {
     let exchanged
     try {
-      exchanged = await exchangeCodeForToken(this.config, code, pending.verifier, this.now)
+      exchanged = await exchangeCodeForToken(config, code, verifier, this.now)
     } catch {
-      await this.pairingState.abort(pending.claimId).catch(() => undefined)
+      await this.pairingState.abort(claimId).catch(() => undefined)
       // Never expose an upstream body/fetch error: it may echo the code/verifier.
       throw new Error(
         'The OAuth provider could not complete this one-time exchange. Generate a new authorization link.',
@@ -212,7 +304,7 @@ export class SubscriptionCredentialProvider implements SubscriptionCredentialPro
       pairedAt: this.now(),
       needsRepair: false,
     }
-    if (!(await this.pairingState.commit(pending.claimId, record))) {
+    if (!(await this.pairingState.commit(claimId, record))) {
       throw new Error('This pairing attempt expired, was revoked, or was superseded before it could be saved.')
     }
     return record

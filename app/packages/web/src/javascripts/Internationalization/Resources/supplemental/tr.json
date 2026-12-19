@@ -6439,6 +6439,8 @@
     "mcpTokenWarningTitle": "Tam belirteci koruyun",
     "mcpTokenWarning": "Tam belirteci elinde bulunduran herkes izin kapsamındaki notların şifresini çözüp okuyabilir. Yazma izni olan belirteç bu notları değiştirebilir. Belirteci paylaşmayın. Açığa çıkarsa veya artık gerekmiyorsa hemen iptal edin.",
     "mcpTokenCreate": "MCP belirteci oluştur",
+    "assistantDevicePair": "ChatGPT cihaz koduyla oturum aç",
+    "assistantDeviceInstructions": "{{id}} bağlantısı için bağlantıyı açıp kodu girin. Onay tamamlanana kadar paneli açık tutun. Kodu asla paylaşmayın.",
     "mcpTokenScope": "Erişim izinleri",
     "mcpTokenLimitTopics": "Konularla sınırla (isteğe bağlı)",
     "mcpTokenLimitTopicsHelp": "Tüm notlara erişim vermek için hiçbir konuyu işaretlemeyin.",

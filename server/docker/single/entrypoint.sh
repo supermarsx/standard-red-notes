@@ -65,6 +65,28 @@ if ! grep -q '^WEBSOCKET_GATEWAY_INTERNAL_SECRET=' "${SECRETS_FILE}"; then
   printf 'WEBSOCKET_GATEWAY_INTERNAL_SECRET=%s\n' "${WEBSOCKET_GATEWAY_INTERNAL_SECRET}" >> "${SECRETS_FILE}"
 fi
 
+# Upgrade single-container installations that predate subscription pairing.
+# Never invent a replacement key for existing or externally managed storage.
+pairing_store="${ASSISTANT_SUBSCRIPTION_TOKEN_PATH:-${DATA_DIR}/assistant-subscription.json}"
+if ! grep -q '^ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY=' "${SECRETS_FILE}"; then
+  if [ -z "${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY:-}" ] &&
+     [ "${pairing_store}" = "${DATA_DIR}/assistant-subscription.json" ] &&
+     [ ! -e "${pairing_store}" ] && [ ! -L "${pairing_store}" ]; then
+    ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+  fi
+  if [ -n "${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY:-}" ]; then
+    printf '%s\n' "${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY}" | grep -Eq '^[0-9a-fA-F]{64}$' &&
+      [ "${#ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY}" -eq 64 ] || {
+        echo '[entrypoint] Invalid subscription encryption key format' >&2
+        exit 1
+      }
+    pairing_secrets="$(mktemp "${SECRETS_FILE}.XXXXXX")"
+    cat "${SECRETS_FILE}" > "${pairing_secrets}"
+    printf '\nASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY=%s\n' "${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY}" >> "${pairing_secrets}"
+    mv "${pairing_secrets}" "${SECRETS_FILE}"
+  fi
+fi
+
 # --- 3. Write the home-server .env -----------------------------------------
 # Helper: append KEY=VALUE only when VALUE is non-empty, so operators can leave
 # any optional feature var unset and it simply falls back to the code default.

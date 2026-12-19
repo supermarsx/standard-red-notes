@@ -108,6 +108,43 @@ describe('SubscriptionCredentialProvider', () => {
     jest.restoreAllMocks()
   })
 
+  it('binds device approval to its administrator and slot across restarts', async () => {
+    const deviceConfig = {
+      ...config,
+      authorizeUrl: 'https://auth.openai.com/oauth/authorize',
+      tokenUrl: 'https://auth.openai.com/oauth/token',
+      redirectUri: '',
+    }
+    const provider = new SubscriptionCredentialProvider(store, deviceConfig, undefined, () => now)
+    const upstream = jest
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ device_auth_id: 'private-id', user_code: 'TEST-CODE', interval: '5' }))
+      .mockResolvedValueOnce(jsonResponse({}, 403))
+      .mockResolvedValueOnce(jsonResponse({ authorization_code: 'approved', code_verifier: verifier(1) }))
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 3600 }))
+    global.fetch = upstream
+    const issued = await provider.devicePairing(ADMIN_A, 'team')
+    expect(issued).toEqual({ paired: false, state: expect.any(String), userCode: 'TEST-CODE' })
+    expect(await fs.readFile(filePath, 'utf8')).not.toContain('private-id')
+    const restarted = new SubscriptionCredentialProvider(
+      new SubscriptionTokenStore(filePath, key),
+      deviceConfig,
+      undefined,
+      () => now,
+    )
+    await expect(restarted.devicePairing(ADMIN_B, 'team', issued.state)).rejects.toThrow()
+    await expect(restarted.devicePairing(ADMIN_A, 'other', issued.state)).rejects.toThrow()
+    await expect(restarted.completePairing(issued.state, 'code')).rejects.toThrow()
+    await restarted.devicePairing(ADMIN_A, 'team', issued.state)
+    expect(upstream).toHaveBeenCalledTimes(1)
+    now += 5000
+    expect((await restarted.devicePairing(ADMIN_A, 'team', issued.state)).paired).toBe(false)
+    now += 5000
+    expect((await restarted.devicePairing(ADMIN_A, 'team', issued.state)).paired).toBe(true)
+    expect((await store.loadRecord('team'))?.accessToken).toBe('access-1')
+    await expect(restarted.devicePairing(ADMIN_A, 'team', issued.state)).rejects.toThrow()
+  })
+
   describe('durable PKCE pairing lifecycle', () => {
     it('survives a provider/store restart and persists only the exchanged credential', async () => {
       mockFetch({

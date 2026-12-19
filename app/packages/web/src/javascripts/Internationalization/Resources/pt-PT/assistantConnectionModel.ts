@@ -43,6 +43,9 @@ export default {
   assistantPairNone: 'Nenhuma subscrição associada',
   assistantPairWaiting: 'A aguardar o ChatGPT…',
   assistantPairAgain: 'Voltar a associar o ChatGPT',
+  assistantDevicePair: 'Iniciar sessão com um código de dispositivo do ChatGPT',
+  assistantDeviceInstructions:
+    'Abra a ligação e introduza este código para associar {{id}}. Mantenha este painel aberto até à aprovação. Nunca partilhe o código.',
   assistantPairStart: 'Associar o ChatGPT',
   assistantPairRefresh: 'Atualizar estado',
   assistantPairUse: 'Usar no assistente',

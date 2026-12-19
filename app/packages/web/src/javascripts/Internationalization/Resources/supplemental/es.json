@@ -6483,6 +6483,8 @@
     "mcpTokenWarningTitle": "Protege el token completo",
     "mcpTokenWarning": "Quien tenga el token completo puede descifrar y leer las notas que abarcan sus permisos. Un token de lectura y escritura también permite modificar esas notas. Mantén el token en secreto y revócalo de inmediato si se expone o deja de ser necesario.",
     "mcpTokenCreate": "Crear un token MCP",
+    "assistantDevicePair": "Iniciar sesión con un código de dispositivo de ChatGPT",
+    "assistantDeviceInstructions": "Abre el enlace e introduce el código para conectar {{id}}. Mantén abierto este panel hasta la aprobación. Nunca compartas el código.",
     "mcpTokenScope": "Permisos de acceso",
     "mcpTokenLimitTopics": "Limitar a temas (opcional)",
     "mcpTokenLimitTopicsHelp": "Deja todos los temas sin marcar para permitir el acceso a todas las notas.",

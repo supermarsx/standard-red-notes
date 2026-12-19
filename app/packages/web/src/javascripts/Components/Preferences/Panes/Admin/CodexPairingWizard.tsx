@@ -1,3 +1,4 @@
+import DevicePairing from '../Assistant/DevicePairing'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { escapeHtmlString } from '@standardnotes/utils'
@@ -387,6 +388,18 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
               disabled={loading}
             />
           </div>
+          <DevicePairing
+            key={subscriptionId}
+            application={application}
+            subscriptionId={subscriptionId || DEFAULT_ASSISTANT_SUBSCRIPTION_ID}
+            disabled={loading || polling || reasonKey === 'assistantPairStorage'}
+            onPaired={(id) => {
+              setError(null)
+              activeSubscriptionIdRef.current = id
+              setActiveSubscriptionId(id)
+              void refreshStatus()
+            }}
+          />
           <Text className="text-passive-1 mt-1 text-xs">
             {t('codexPairIdHelp', { defaultId: DEFAULT_ASSISTANT_SUBSCRIPTION_ID })}
           </Text>

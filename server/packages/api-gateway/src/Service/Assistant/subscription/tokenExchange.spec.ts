@@ -46,6 +46,9 @@ afterEach(() => {
 describe('parseAccountIdFromIdToken', () => {
   it('reads exact and nested header-safe claims', () => {
     expect(parseAccountIdFromIdToken(makeIdToken({ [CLAIM]: 'acct-abc' }), CLAIM)).toBe('acct-abc')
+    expect(
+      parseAccountIdFromIdToken(makeIdToken({ 'https://api.openai.com/auth': { chatgpt_account_id: 'team' } }), CLAIM),
+    ).toBe('team')
     expect(parseAccountIdFromIdToken(makeIdToken({ auth: { id: 'acct-nested' } }), 'auth.id')).toBe('acct-nested')
   })
 

@@ -764,6 +764,20 @@ export class AssistantController extends BaseHttpController {
       return
     }
     try {
+      if (request.body?.flow === 'device') {
+        const state: unknown = request.body.state
+        if (state !== undefined && !isValidPairingState(state)) {
+          response.status(400).json({ error: { message: 'Invalid device pairing state.' } })
+          return
+        }
+        const result = await this.subscriptionCredentialProvider.devicePairing?.(adminUuid, subscriptionId, state)
+        if (!result) {
+          response.status(503).json({ error: { message: 'Device pairing unavailable.' } })
+          return
+        }
+        response.json({ ...result, subscriptionId })
+        return
+      }
       const { authorizeUrl, state } = await this.subscriptionCredentialProvider.beginPairing(adminUuid, subscriptionId)
       response.json({ authorizeUrl, state, subscriptionId })
     } catch {

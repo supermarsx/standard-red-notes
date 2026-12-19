@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import DevicePairing from './DevicePairing'
 import AssistantBehaviorSettings from './AssistantBehaviorSettings'
 import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
@@ -179,12 +180,23 @@ export const SubscriptionPairing = ({
     setError(null)
     setPairing(true)
     try {
-      const { ok, data } = await application.assistantSubscriptionStart(DEFAULT_ASSISTANT_SUBSCRIPTION_ID)
+      const {
+        ok,
+        data,
+        status: httpStatus,
+      } = await application.assistantSubscriptionStart(DEFAULT_ASSISTANT_SUBSCRIPTION_ID)
       if (!mountedRef.current) {
         return
       }
+      if (!ok) {
+        stopPolling()
+        const current = httpStatus === 503 ? await refreshStatus() : undefined
+        if (mountedRef.current && !current?.reason) {
+          setError('assistantPairRequestFailed')
+        }
+        return
+      }
       if (
-        !ok ||
         !data?.authorizeUrl ||
         !isValidAssistantPairingState(data.state) ||
         data.subscriptionId !== DEFAULT_ASSISTANT_SUBSCRIPTION_ID
@@ -307,7 +319,7 @@ export const SubscriptionPairing = ({
           </>
         ) : (
           <>
-            <Text>{t('assistantPairNone')}</Text>
+            {!reasonKey && <Text>{t('assistantPairNone')}</Text>}
             {status?.usingEnvFallback && <Text className="text-passive-1 mt-1">{t('assistantPairFallback')}</Text>}
             {reasonKey && <Text className="text-passive-1 mt-1">{t(reasonKey)}</Text>}
           </>
@@ -317,13 +329,30 @@ export const SubscriptionPairing = ({
 
         <HorizontalSeparator classes="my-4" />
 
+        <DevicePairing
+          application={application}
+          subscriptionId={DEFAULT_ASSISTANT_SUBSCRIPTION_ID}
+          disabled={pairing || loading || reasonKey === 'assistantPairStorage'}
+          onPaired={() => {
+            setError(null)
+            void refreshStatus()
+            onUseServerProxy()
+          }}
+        />
         <div className="flex flex-wrap items-center gap-2">
           <Button
             label={t(pairing ? 'assistantPairWaiting' : paired ? 'assistantPairAgain' : 'assistantPairStart')}
             onClick={() => void handlePair()}
-            disabled={pairing || loading}
+            disabled={pairing || loading || reasonKey === 'assistantPairStorage'}
           />
-          <Button label={t('assistantPairRefresh')} onClick={() => void refreshStatus()} disabled={loading} />
+          <Button
+            label={t('assistantPairRefresh')}
+            onClick={() => {
+              setError(null)
+              void refreshStatus()
+            }}
+            disabled={loading}
+          />
           {paired && <Button label={t('assistantPairUse')} onClick={onUseServerProxy} disabled={loading || pairing} />}
           {paired && (
             <Button

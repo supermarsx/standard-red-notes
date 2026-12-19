@@ -6442,6 +6442,8 @@
     "mcpTokenWarningTitle": "完全なトークンを保護してください",
     "mcpTokenWarning": "完全なトークンを持つ人は、許可された範囲のノートを復号して読めます。書き込み権限のあるトークンでは、そのノートを変更することもできます。トークンは他人に知らせず、漏えいした場合や不要になった場合は直ちに無効にしてください。",
     "mcpTokenCreate": "MCP トークンを作成",
+    "assistantDevicePair": "ChatGPT のデバイスコードでログイン",
+    "assistantDeviceInstructions": "リンクを開いてコードを入力し、{{id}} を接続してください。承認が完了するまでこのパネルを開いたままにしてください。コードは誰にも教えないでください。",
     "mcpTokenScope": "アクセス権限",
     "mcpTokenLimitTopics": "トピックで制限（任意）",
     "mcpTokenLimitTopicsHelp": "すべてのノートへのアクセスを許可するには、トピックを選択しないでください。",

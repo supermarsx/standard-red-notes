@@ -98,7 +98,8 @@ interface EncryptedEnvelope {
 
 /** Encrypted-at-rest pending OAuth state. Never returned through HTTP. */
 export interface PendingPairingRecord {
-  verifier: string
+  device?: { id: string; userCode: string; intervalMs: number; nextPoll: number }
+  verifier?: string
   adminUuid: string
   subscriptionId: string
   expiresAt: number
@@ -224,8 +225,19 @@ function copyRecordMap(records: Record<string, SubscriptionTokenRecord>): Record
 
 function isPendingPairingRecord(value: unknown): value is PendingPairingRecord {
   return (
-    hasOnlyKeys(value, ['verifier', 'adminUuid', 'subscriptionId', 'expiresAt']) &&
-    isValidPkceVerifier(value.verifier) &&
+    hasOnlyKeys(value, ['verifier', 'adminUuid', 'subscriptionId', 'expiresAt', 'device']) &&
+    (value.device === undefined ||
+      (hasOnlyKeys(value.device, ['id', 'userCode', 'intervalMs', 'nextPoll']) &&
+        typeof value.device.id === 'string' &&
+        /^[!-~]{1,2048}$/.test(value.device.id) &&
+        typeof value.device.userCode === 'string' &&
+        /^[A-Z0-9-]{4,32}$/i.test(value.device.userCode) &&
+        typeof value.device.intervalMs === 'number' &&
+        Number.isSafeInteger(value.device.intervalMs) &&
+        value.device.intervalMs >= 5000 &&
+        value.device.intervalMs <= 60000 &&
+        isEpochMilliseconds(value.device.nextPoll))) &&
+    (value.device === undefined ? isValidPkceVerifier(value.verifier) : value.verifier === undefined) &&
     isValidAdminUuid(value.adminUuid) &&
     isValidSubscriptionId(value.subscriptionId) &&
     isEpochMilliseconds(value.expiresAt)
@@ -489,6 +501,31 @@ export class SubscriptionTokenStore {
     })
   }
 
+  async reserveDevicePoll(state: string, adminUuid: string, subscriptionId: string, now: number) {
+    if (!isValidPairingState(state) || !isValidAdminUuid(adminUuid) || !isValidSubscriptionId(subscriptionId)) {
+      throw new Error('Invalid device pairing')
+    }
+    const key = this.requireKey()
+    return this.store.runExclusive(async (transaction) => {
+      const payload = this.payloadFromEnvelope(await transaction.read())
+      const attempt = payload.pendingPairings[state]
+      if (
+        !attempt?.device ||
+        attempt.adminUuid !== adminUuid ||
+        attempt.subscriptionId !== subscriptionId ||
+        attempt.expiresAt <= now
+      ) {
+        throw new Error('Invalid or expired device pairing')
+      }
+      if (attempt.device.nextPoll > now) {
+        return undefined
+      }
+      attempt.device.nextPoll = now + attempt.device.intervalMs
+      await this.writePayload(transaction, payload, key)
+      return attempt.device
+    })
+  }
+
   /**
    * Atomically consume a state and replace it with a short encrypted claim
    * lease. The lease prevents a concurrent callback from exchanging the same
@@ -500,6 +537,7 @@ export class SubscriptionTokenStore {
     expectedAdminUuid: string | undefined,
     now: number,
     claimTtlMs: number,
+    deviceFlow = false,
   ): Promise<ClaimedPairing | null> {
     if (
       !isValidPairingState(state) ||
@@ -515,7 +553,11 @@ export class SubscriptionTokenStore {
       const payload = this.payloadFromEnvelope(await transaction.read())
       const pruned = this.prunePairingLifecycle(payload, now)
       const pending = payload.pendingPairings[state]
-      if (!pending || (expectedAdminUuid !== undefined && pending.adminUuid !== expectedAdminUuid)) {
+      if (
+        !pending ||
+        Boolean(pending.device) !== deviceFlow ||
+        (expectedAdminUuid !== undefined && pending.adminUuid !== expectedAdminUuid)
+      ) {
         if (pruned) {
           await this.writePayload(transaction, payload, key)
         }
