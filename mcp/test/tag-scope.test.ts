@@ -1,9 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
 await import("../src/polyfill.js");
-const { SnjsBackedClient } = await import(
-  "../src/snjs/SnjsBackedClient.js"
-);
+const { SnjsBackedClient } = await import("../src/snjs/SnjsBackedClient.js");
 
 function fixture() {
   const allowed = { uuid: "allowed-tag", title: "Allowed" };
@@ -77,6 +75,64 @@ function fixture() {
   });
   return { client, app, allowed, denied, visible };
 }
+
+test("vault tokens restrict reads, tag metadata and counts to the granted key system", async () => {
+  const { app, visible, allowed } = fixture();
+  Object.assign(visible, { key_system_identifier: "selected" });
+  Object.assign(allowed, { key_system_identifier: "selected" });
+  const client = new SnjsBackedClient(
+    { app, sync: vi.fn(), isSignedIn: () => true } as any,
+    {
+      allowWrites: true,
+      baseUrl: "http://localhost",
+      vaultScope: {
+        uuid: "vault",
+        name: "Team",
+        systemIdentifier: "selected",
+        shared: true,
+      },
+    },
+  );
+  expect(client.allowWrites).toBe(false);
+  await expect(
+    client.createEncryptedExport({ outputPath: "test", overwrite: false }),
+  ).rejects.toThrow("vault-scoped");
+  expect(await client.listVaults()).toEqual([
+    { uuid: "vault", name: "Team", shared: true },
+  ]);
+  expect(await client.listTags()).toEqual([
+    { uuid: allowed.uuid, title: allowed.title },
+  ]);
+  expect(await client.readNote(visible.uuid)).toMatchObject({
+    vault: "Team",
+    tags: ["Allowed"],
+  });
+  await expect(client.readNote("hidden-note")).rejects.toThrow(
+    "note not found",
+  );
+  expect(await client.searchNotes("Hidden", 5)).toEqual({ hits: [] });
+  expect(client.accountStatus()).toMatchObject({
+    noteCount: 1,
+    tagCount: 1,
+    vaultCount: 1,
+  });
+});
+
+test("a tool allowlist limits reads, writes and exports independently", async () => {
+  const { app, visible } = fixture();
+  const client = new SnjsBackedClient({ app, sync: vi.fn() } as any, {
+    allowWrites: true,
+    baseUrl: "http://localhost",
+    allowedTools: ["notes.list"],
+  });
+  expect((await client.listNotes(10)).notes).toHaveLength(2);
+  await expect(client.readNote(visible.uuid)).rejects.toThrow("notes.read");
+  await expect(client.searchNotes("body", 1)).rejects.toThrow("notes.search");
+  await expect(client.deleteNote(visible.uuid)).rejects.toThrow("notes.delete");
+  await expect(
+    client.createEncryptedExport({ outputPath: "test", overwrite: false }),
+  ).rejects.toThrow("export.create");
+});
 
 describe("exact advisory tag scope", () => {
   test("filters notes and tags by exact UUID", async () => {

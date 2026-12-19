@@ -11,7 +11,26 @@ export class McpTokenHttpMapper implements MapperInterface<McpToken, McpTokenHtt
   toProjection(domain: McpToken): McpTokenHttpProjection {
     // Never include the plaintext secret, its hash, or the wrapped key material
     // in the list projection. Only metadata.
+    let tools: string[] | undefined
+    let vaultUuid: string | undefined
+    try {
+      const envelope = JSON.parse(domain.props.wrappedKeys)
+      if (
+        Array.isArray(envelope?.tools) &&
+        envelope.tools.length <= 64 &&
+        envelope.tools.every((tool: unknown) => typeof tool === 'string' && /^[a-z]{1,16}\.[a-zA-Z]{1,16}$/.test(tool))
+      ) {
+        tools = envelope.tools
+      }
+      if (typeof envelope?.vaultUuid === 'string' && /^[a-f0-9-]{36}$/i.test(envelope.vaultUuid)) {
+        vaultUuid = envelope.vaultUuid
+      }
+    } catch {
+      // Older clients may use an opaque key envelope.
+    }
     return {
+      ...(tools && { tools }),
+      ...(vaultUuid && { vaultUuid }),
       uuid: domain.id.toString(),
       label: domain.props.label,
       scope: domain.props.scope,

@@ -46,6 +46,8 @@ export interface VaultSummary {
   shared: boolean;
 }
 export interface SnjsBackedClientOptions {
+  allowedTools?: readonly string[];
+  vaultScope?: VaultSummary & { systemIdentifier: string };
   allowWrites: boolean;
   baseUrl: string;
   /**
@@ -120,6 +122,8 @@ function clientErrorMessage(value: unknown, fallback: string): string {
 export class SnjsBackedClient {
   readonly allowWrites: boolean;
   readonly baseUrl: string;
+  private readonly allowedTools?: ReadonlySet<string>;
+  private readonly vaultScope?: SnjsBackedClientOptions["vaultScope"];
   private readonly allowedTagUuids?: ReadonlySet<string>;
   private readonly fileRoots: readonly string[];
   private readonly exportRoots: readonly string[];
@@ -130,7 +134,9 @@ export class SnjsBackedClient {
     private readonly headless: HeadlessApp,
     opts: SnjsBackedClientOptions,
   ) {
-    this.allowWrites = opts.allowWrites;
+    this.allowedTools = opts.allowedTools && new Set(opts.allowedTools);
+    this.vaultScope = opts.vaultScope;
+    this.allowWrites = opts.allowWrites && !this.vaultScope;
     this.baseUrl = opts.baseUrl;
     this.allowedTagUuids =
       opts.allowedTagUuids === undefined
@@ -159,7 +165,26 @@ export class SnjsBackedClient {
   }
 
   private rawNotes(): any[] {
-    return this.app.items.getDisplayableNotes();
+    return this.app.items
+      .getDisplayableNotes()
+      .filter((note: any) => this.inVault(note));
+  }
+
+  private inVault(item: { key_system_identifier?: string }): boolean {
+    return (
+      !this.vaultScope ||
+      item.key_system_identifier === this.vaultScope.systemIdentifier
+    );
+  }
+
+  private visibleTags(): any[] {
+    return this.app.items
+      .getDisplayableTags()
+      .filter(
+        (tag: any) =>
+          this.inVault(tag) &&
+          (!this.allowedTagUuids || this.allowedTagUuids.has(tag.uuid)),
+      );
   }
 
   private noteByUuid(uuid: string): any {
@@ -183,7 +208,9 @@ export class SnjsBackedClient {
   }
 
   private tagItemsForNote(note: any): any[] {
-    const tags = this.app.items.getSortedTagsForItem(note) ?? [];
+    const tags = (this.app.items.getSortedTagsForItem(note) ?? []).filter(
+      (tag: any) => this.inVault(tag),
+    );
     if (this.allowedTagUuids === undefined) {
       return tags;
     }
@@ -214,7 +241,14 @@ export class SnjsBackedClient {
     }
   }
 
+  private requireTool(tool: string): void {
+    if (this.allowedTools && !this.allowedTools.has(tool)) {
+      throw new Error("MCP token does not allow " + tool);
+    }
+  }
+
   private requireWrites(tool: string): void {
+    this.requireTool(tool);
     if (!this.allowWrites) {
       throw new Error(
         `Writes are disabled. Set STANDARD_RED_NOTES_ALLOW_WRITES=1 to enable ${tool}.`,
@@ -222,10 +256,89 @@ export class SnjsBackedClient {
     }
   }
 
+  async withEditingPresence<T>(
+    uuid: string,
+    tool: string,
+    action: () => Promise<T>,
+  ): Promise<T> {
+    this.requireWrites(tool);
+    this.noteByUuid(uuid);
+    const pulse = async () => {
+      try {
+        const token = this.app.sessions?.getSession()?.accessToken?.value;
+        if (!token) return;
+        const response = await fetch(
+          this.baseUrl.replace(/\/$/, "") + "/v1/mcp-tokens/presence",
+          {
+            method: "POST",
+            redirect: "error",
+            signal: AbortSignal.timeout(1500),
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ noteUuid: uuid, editing: true }),
+          },
+        );
+        await response.body?.cancel();
+      } catch {
+        // Older gateways and offline edits still get an encrypted change log.
+      }
+    };
+    void pulse();
+    const timer = setInterval(() => void pulse(), 4000);
+    try {
+      return await action();
+    } finally {
+      clearInterval(timer);
+    }
+  }
+
+  private logChange(
+    note: any,
+    mutator: any,
+    tool: string,
+    changeTitle: string,
+  ) {
+    const key = "mcpChanges:v1";
+    const previous = note.getAppDomainValue(key);
+    const now = Date.now();
+    const entry = {
+      id: randomUUID(),
+      tool,
+      changeTitle,
+      createdAt: new Date(now).toISOString(),
+    };
+    const history = Array.isArray(previous)
+      ? previous
+          .filter(
+            (row) =>
+              row &&
+              typeof row.changeTitle === "string" &&
+              row.changeTitle.length <= 120 &&
+              Date.parse(row.createdAt) > now - 90 * 86400000,
+          )
+          .slice(0, 49)
+      : [];
+    mutator.setAppDataItem(key, [entry, ...history]);
+  }
+
+  private async logRelatedChange(
+    uuid: string,
+    tool: string,
+    changeTitle: string,
+  ) {
+    const note = this.rawNoteByUuid(uuid);
+    await this.app.mutator.changeItem(note, (mutator: any) =>
+      this.logChange(note, mutator, tool, changeTitle),
+    );
+  }
+
   async listNotes(
     limit: number,
     cursorValue?: string,
   ): Promise<{ notes: NoteSummary[]; cursor?: string }> {
+    this.requireTool("notes.list");
     await this.headless.sync();
     if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
       throw new Error("notes limit must be an integer between 1 and 200");
@@ -263,6 +376,7 @@ export class SnjsBackedClient {
     query: string,
     limit: number,
   ): Promise<{ hits: NoteSearchHit[] }> {
+    this.requireTool("notes.search");
     await this.headless.sync();
     const q = query.toLowerCase();
     const hits: NoteSearchHit[] = [];
@@ -294,9 +408,162 @@ export class SnjsBackedClient {
     return { hits };
   }
 
-  async readNote(uuid: string): Promise<FullNote> {
+  async filterNotes(filter: {
+    title?: string;
+    tagUuid?: string;
+    vaultUuid?: string;
+    pinned?: boolean;
+    archived?: boolean;
+    updatedSince?: string;
+    limit: number;
+  }) {
+    this.requireTool("notes.filter");
+    await this.headless.sync();
+    const since = filter.updatedSince
+      ? Date.parse(filter.updatedSince)
+      : undefined;
+    const title = filter.title?.toLowerCase();
+    const matching = this.notes().filter((note) => {
+      if (filter.pinned !== undefined && Boolean(note.pinned) !== filter.pinned)
+        return false;
+      if (
+        filter.archived !== undefined &&
+        Boolean(note.archived) !== filter.archived
+      )
+        return false;
+      if (since !== undefined && updatedAtMs(note) < since) return false;
+      if (
+        title &&
+        !String(note.title ?? "")
+          .toLowerCase()
+          .includes(title)
+      )
+        return false;
+      if (
+        filter.tagUuid &&
+        !this.tagItemsForNote(note).some((tag) => tag.uuid === filter.tagUuid)
+      )
+        return false;
+      if (
+        filter.vaultUuid &&
+        (this.vaultScope ?? this.app.vaults.getItemVault(note))?.uuid !==
+          filter.vaultUuid
+      )
+        return false;
+      return true;
+    });
+    const notes = matching
+      .map((note) => ({
+        uuid: String(note.uuid),
+        title: String(note.title ?? ""),
+        updatedAtMs: updatedAtMs(note),
+      }))
+      .sort(compareNotePosition)
+      .slice(0, filter.limit)
+      .map(({ uuid, title, updatedAtMs }) => ({
+        uuid,
+        title,
+        updatedAt: new Date(updatedAtMs).toISOString(),
+      }));
+    return { notes, total: matching.length };
+  }
+
+  noteMetadata(uuid: string) {
+    this.requireTool("notes.metadata");
     const note = this.noteByUuid(uuid);
-    const vault = this.app.vaults.getItemVault(note);
+    return {
+      uuid,
+      title: String(note.title ?? ""),
+      pinned: Boolean(note.pinned),
+      archived: Boolean(note.archived),
+      createdAt: iso(note.created_at),
+      updatedAt: updatedAtIso(note),
+      tags: this.tagItemsForNote(note).map((tag) => ({
+        uuid: tag.uuid,
+        title: tag.title ?? "",
+      })),
+      vaultUuid: (this.vaultScope ?? this.app.vaults.getItemVault(note))?.uuid,
+    };
+  }
+
+  readRange(uuid: string, offset: number, length: number) {
+    this.requireTool("notes.range");
+    const text = String(this.noteByUuid(uuid).text ?? "");
+    const body = text.slice(offset, offset + length);
+    return {
+      uuid,
+      body,
+      offset,
+      total: text.length,
+      nextOffset:
+        offset + body.length < text.length ? offset + body.length : undefined,
+    };
+  }
+
+  noteLinks(uuid: string, direction: "incoming" | "outgoing", limit: number) {
+    this.requireTool("notes.links");
+    const note = this.noteByUuid(uuid);
+    const outgoing = new Set(
+      (note.references ?? []).map(
+        (reference: { uuid: string }) => reference.uuid,
+      ),
+    );
+    const links = this.notes().filter((candidate) =>
+      direction === "incoming"
+        ? candidate.references?.some(
+            (reference: { uuid: string }) => reference.uuid === uuid,
+          )
+        : outgoing.has(candidate.uuid),
+    );
+    return {
+      total: links.length,
+      notes: links
+        .slice(0, limit)
+        .map((item) => ({ uuid: item.uuid, title: item.title ?? "" })),
+    };
+  }
+
+  async searchTags(query: string, limit: number) {
+    this.requireTool("tags.search");
+    await this.headless.sync();
+    const term = query.toLowerCase();
+    const matching = this.visibleTags().filter((tag) =>
+      String(tag.title ?? "")
+        .toLowerCase()
+        .includes(term),
+    );
+    return {
+      total: matching.length,
+      tags: matching
+        .slice(0, limit)
+        .map((tag) => ({ uuid: tag.uuid, title: tag.title })),
+    };
+  }
+
+  async setNoteProperty(
+    uuid: string,
+    changeTitle: string,
+    change:
+      | { tool: "notes.rename"; title: string }
+      | { tool: "notes.pin" | "notes.archive"; value: boolean },
+  ) {
+    this.requireWrites(change.tool);
+    await this.headless.sync();
+    const note = this.noteByUuid(uuid);
+    await this.app.mutator.changeItem(note, (mutator: any) => {
+      if (change.tool === "notes.rename") mutator.title = change.title;
+      else if (change.tool === "notes.pin") mutator.pinned = change.value;
+      else mutator.archived = change.value;
+      this.logChange(note, mutator, change.tool, changeTitle);
+    });
+    await this.headless.sync();
+    return { uuid, updatedAt: updatedAtIso(this.noteByUuid(uuid)) };
+  }
+
+  async readNote(uuid: string): Promise<FullNote> {
+    this.requireTool("notes.read");
+    const note = this.noteByUuid(uuid);
+    const vault = this.vaultScope ?? this.app.vaults.getItemVault(note);
     return {
       uuid: note.uuid,
       title: note.title ?? "",
@@ -311,6 +578,7 @@ export class SnjsBackedClient {
   // --- vaults ------------------------------------------------------------
 
   async listVaults(): Promise<VaultSummary[]> {
+    this.requireTool("vaults.list");
     await this.headless.sync();
     return this.visibleVaults().map((v: any) => ({
       uuid: v.uuid,
@@ -320,6 +588,10 @@ export class SnjsBackedClient {
   }
 
   private visibleVaults(): any[] {
+    if (this.vaultScope) {
+      const { uuid, name, shared } = this.vaultScope;
+      return [{ uuid, name, isSharedVaultListing: () => shared }];
+    }
     let vaults = this.app.vaults.getVaults();
     if (this.allowedTagUuids !== undefined) {
       const visibleVaultUuids = new Set(
@@ -399,6 +671,8 @@ export class SnjsBackedClient {
   }
 
   async createNote(input: {
+    superNote?: boolean;
+    changeTitle?: string;
     title: string;
     body: string;
     tags: string[];
@@ -419,7 +693,48 @@ export class SnjsBackedClient {
     // never triggers the items-changed realtime event).
     const note = await this.app.mutator.createItem(
       ContentType.TYPES.Note,
-      { title: input.title, text: input.body, references: [] },
+      {
+        title: input.title,
+        text: input.body,
+        references: [],
+        ...(input.superNote
+          ? {
+              noteType: "super",
+              editorIdentifier: "com.standardnotes.super-editor",
+              text: JSON.stringify({
+                root: {
+                  type: "root",
+                  version: 1,
+                  direction: null,
+                  format: "",
+                  indent: 0,
+                  children: [
+                    {
+                      type: "paragraph",
+                      version: 1,
+                      format: "",
+                      indent: 0,
+                      direction: null,
+                      children: input.body
+                        ? [
+                            {
+                              type: "text",
+                              version: 1,
+                              text: input.body,
+                              detail: 0,
+                              format: 0,
+                              mode: "normal",
+                              style: "",
+                            },
+                          ]
+                        : [],
+                    },
+                  ],
+                },
+              }),
+            }
+          : {}),
+      },
       true,
     );
 
@@ -453,13 +768,23 @@ export class SnjsBackedClient {
     this.ensureRetainsScopedTag(
       this.allTagItemsForNote(this.rawNoteByUuid(note.uuid)),
     );
+    await this.logRelatedChange(
+      note.uuid,
+      "notes.create",
+      input.changeTitle ?? "Created note",
+    );
     await this.headless.sync();
     return { uuid: note.uuid, title: input.title };
   }
 
   async updateNote(
     uuid: string,
-    patch: { title?: string; body?: string; tags?: string[] },
+    patch: {
+      changeTitle?: string;
+      title?: string;
+      body?: string;
+      tags?: string[];
+    },
   ): Promise<{ uuid: string; updatedAt: string }> {
     this.requireWrites("notes.update");
     const note = this.noteByUuid(uuid);
@@ -497,6 +822,13 @@ export class SnjsBackedClient {
       if (patch.body !== undefined) {
         mutator.text = patch.body;
       }
+      if (patch.title !== undefined || patch.body !== undefined)
+        this.logChange(
+          note,
+          mutator,
+          "notes.update",
+          patch.changeTitle ?? "Updated note",
+        );
     });
     if (desired && current && mutableCurrent) {
       const fresh = this.noteByUuid(uuid);
@@ -518,6 +850,12 @@ export class SnjsBackedClient {
         }
       }
     }
+    if (patch.title === undefined && patch.body === undefined && desired)
+      await this.logRelatedChange(
+        uuid,
+        "notes.update",
+        patch.changeTitle ?? "Updated tags",
+      );
     await this.headless.sync();
     const updated = this.noteByUuid(uuid);
     return { uuid, updatedAt: updatedAtIso(updated) };
@@ -531,20 +869,21 @@ export class SnjsBackedClient {
   }
 
   async listTags(): Promise<TagSummary[]> {
+    this.requireTool("tags.list");
     await this.headless.sync();
-    return this.app.items
-      .getDisplayableTags()
-      .filter(
-        (tag: any) =>
-          this.allowedTagUuids === undefined ||
-          this.allowedTagUuids.has(tag.uuid),
-      )
-      .map((t: any) => ({ uuid: t.uuid, title: t.title ?? "" }));
+    return this.visibleTags().map((t: any) => ({
+      uuid: t.uuid,
+      title: t.title ?? "",
+    }));
   }
 
   async applyTags(
     noteUuid: string,
-    change: { add: readonly string[]; remove: readonly string[] },
+    change: {
+      changeTitle?: string;
+      add: readonly string[];
+      remove: readonly string[];
+    },
   ): Promise<{ uuid: string; tags: TagSummary[] }> {
     this.requireWrites("tags.apply");
     const note = this.noteByUuid(noteUuid);
@@ -583,6 +922,15 @@ export class SnjsBackedClient {
         }
       }
     }
+    if (
+      finalByUuid.size !== current.length ||
+      current.some((tag) => !finalByUuid.has(tag.uuid))
+    )
+      await this.logRelatedChange(
+        noteUuid,
+        "tags.apply",
+        change.changeTitle ?? "Changed tags",
+      );
     await this.headless.sync();
     return {
       uuid: noteUuid,
@@ -594,6 +942,7 @@ export class SnjsBackedClient {
   }
 
   async attachFile(input: {
+    changeTitle?: string;
     noteUuid: string;
     path: string;
     name?: string;
@@ -688,6 +1037,11 @@ export class SnjsBackedClient {
       await files.deleteFile(file).catch(() => undefined);
       throw new Error("failed to associate attachment with note");
     }
+    await this.logRelatedChange(
+      input.noteUuid,
+      "files.attach",
+      input.changeTitle ?? "Attached file",
+    );
     await this.headless.sync();
     return {
       uuid,
@@ -702,6 +1056,12 @@ export class SnjsBackedClient {
     outputPath: string;
     overwrite: boolean;
   }): Promise<{ path: string; bytes: number; encrypted: true }> {
+    this.requireTool("export.create");
+    if (this.vaultScope) {
+      throw new Error(
+        "account exports are unavailable to a vault-scoped MCP token",
+      );
+    }
     if (this.allowedTagUuids !== undefined) {
       throw new Error(
         "account exports are unavailable to a tag-scoped MCP token because tag filtering is not a cryptographic boundary",
@@ -769,13 +1129,7 @@ export class SnjsBackedClient {
       signedIn: this.headless.isSignedIn(),
       writes: this.allowWrites,
       noteCount: this.notes().length,
-      tagCount: this.app.items
-        .getDisplayableTags()
-        .filter(
-          (tag: any) =>
-            this.allowedTagUuids === undefined ||
-            this.allowedTagUuids.has(tag.uuid),
-        ).length,
+      tagCount: this.visibleTags().length,
       vaultCount: this.visibleVaults().length,
       tagScope: {
         restricted: this.allowedTagUuids !== undefined,

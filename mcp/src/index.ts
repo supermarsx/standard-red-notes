@@ -208,6 +208,8 @@ function getClient(): Promise<SnjsBackedClient> {
         allowWrites: effectiveWrites,
         baseUrl: serverUrl,
         allowedTagUuids: activeScope?.tagUuids,
+        vaultScope: activeScope?.vault,
+        allowedTools: activeScope?.tools,
         fileRoots,
         exportRoots,
         maxAttachmentBytes,
@@ -441,6 +443,193 @@ function buildServer(): McpServer {
     },
   );
 
+  const noteId = z.string().uuid();
+  const changeTitle = z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[^\p{Cc}]+$/u)
+    .describe(
+      "Give this edit a short, specific title describing what changed, such as 'Correct March revenue totals'. This appears in the encrypted note history. Do not include secrets or prompts.",
+    );
+  const resultLimit = z.number().int().min(1).max(200).default(50);
+  const noteHeader = z.object({ uuid: z.string(), title: z.string() });
+  const changedNote = { uuid: z.string(), updatedAt: z.string() };
+  const readOnly = { readOnlyHint: true };
+  const edit = { destructiveHint: false, idempotentHint: true };
+  function resultOf<T extends Record<string, unknown>>(value: T) {
+    return {
+      content: [{ type: "text" as const, text: JSON.stringify(value) }],
+      structuredContent: value,
+    };
+  }
+
+  server.registerTool(
+    "notes.filter",
+    {
+      title: "Filter Notes",
+      description:
+        "Combine title substring, exact tag or vault UUID, pinned and archived flags, and an inclusive update timestamp. Returns newest matches and total count.",
+      annotations: readOnly,
+      inputSchema: {
+        title: z.string().trim().min(1).max(512).optional(),
+        tagUuid: noteId.optional(),
+        vaultUuid: noteId.optional(),
+        pinned: z.boolean().optional(),
+        archived: z.boolean().optional(),
+        updatedSince: z.iso.datetime({ offset: true }).optional(),
+        limit: resultLimit,
+      },
+      outputSchema: {
+        notes: z.array(noteHeader.extend({ updatedAt: z.string() })),
+        total: z.number(),
+      },
+    },
+    async (filter) =>
+      resultOf(await useClient((client) => client.filterNotes(filter))),
+  );
+
+  server.registerTool(
+    "notes.metadata",
+    {
+      title: "Inspect Note Details",
+      description:
+        "Read a note's title, dates, pin and archive flags, visible tags and vault UUID without fetching its body.",
+      annotations: readOnly,
+      inputSchema: { uuid: noteId },
+      outputSchema: {
+        uuid: z.string(),
+        title: z.string(),
+        pinned: z.boolean(),
+        archived: z.boolean(),
+        createdAt: z.string(),
+        updatedAt: z.string(),
+        tags: z.array(noteHeader),
+        vaultUuid: z.string().optional(),
+      },
+    },
+    async ({ uuid }) =>
+      resultOf(await useClient((client) => client.noteMetadata(uuid))),
+  );
+
+  server.registerTool(
+    "notes.range",
+    {
+      title: "Read Part of a Note",
+      description:
+        "Read a bounded slice of a long note by UTF-16 offset. Continue with nextOffset until absent.",
+      annotations: readOnly,
+      inputSchema: {
+        uuid: noteId,
+        offset: z.number().int().nonnegative().default(0),
+        length: z.number().int().min(1).max(32000).default(4000),
+      },
+      outputSchema: {
+        uuid: z.string(),
+        body: z.string(),
+        offset: z.number(),
+        total: z.number(),
+        nextOffset: z.number().optional(),
+      },
+    },
+    async ({ uuid, offset, length }) =>
+      resultOf(
+        await useClient((client) => client.readRange(uuid, offset, length)),
+      ),
+  );
+
+  server.registerTool(
+    "notes.links",
+    {
+      title: "Explore Links and Backlinks",
+      description:
+        "List visible notes that reference this note (incoming) or are referenced by it (outgoing). Uses stored relationships.",
+      annotations: readOnly,
+      inputSchema: {
+        uuid: noteId,
+        direction: z.enum(["incoming", "outgoing"]).default("outgoing"),
+        limit: resultLimit,
+      },
+      outputSchema: { notes: z.array(noteHeader), total: z.number() },
+    },
+    async ({ uuid, direction, limit }) =>
+      resultOf(
+        await useClient((client) => client.noteLinks(uuid, direction, limit)),
+      ),
+  );
+
+  server.registerTool(
+    "tags.search",
+    {
+      title: "Find Tags",
+      description:
+        "Find visible tags by case-insensitive title substring and return exact UUIDs for filtering or tagging.",
+      annotations: readOnly,
+      inputSchema: {
+        query: z.string().trim().min(1).max(512),
+        limit: resultLimit,
+      },
+      outputSchema: { tags: z.array(noteHeader), total: z.number() },
+    },
+    async ({ query, limit }) =>
+      resultOf(await useClient((client) => client.searchTags(query, limit))),
+  );
+
+  server.registerTool(
+    "notes.rename",
+    {
+      title: "Rename Note",
+      description:
+        "Set a note title while preserving its body and relationships.",
+      annotations: edit,
+      inputSchema: {
+        changeTitle,
+        uuid: noteId,
+        title: z.string().min(1).max(4096),
+      },
+      outputSchema: changedNote,
+    },
+    async ({ changeTitle, uuid, title }) =>
+      resultOf(
+        await useClient((client) =>
+          client.withEditingPresence(uuid, "notes.rename", () =>
+            client.setNoteProperty(uuid, changeTitle, {
+              tool: "notes.rename",
+              title,
+            }),
+          ),
+        ),
+      ),
+  );
+
+  for (const tool of ["notes.pin", "notes.archive"] as const) {
+    server.registerTool(
+      tool,
+      {
+        title:
+          tool === "notes.pin"
+            ? "Pin or Unpin Note"
+            : "Archive or Unarchive Note",
+        description:
+          tool === "notes.pin"
+            ? "Set value to true to pin a note or false to unpin it."
+            : "Set value to true to archive a note or false to return it to active notes.",
+        annotations: edit,
+        inputSchema: { changeTitle, uuid: noteId, value: z.boolean() },
+        outputSchema: changedNote,
+      },
+      async ({ changeTitle, uuid, value }) =>
+        resultOf(
+          await useClient((client) =>
+            client.withEditingPresence(uuid, tool, () =>
+              client.setNoteProperty(uuid, changeTitle, { tool, value }),
+            ),
+          ),
+        ),
+    );
+  }
+
   server.registerTool(
     "notes.create",
     {
@@ -448,7 +637,14 @@ function buildServer(): McpServer {
       description:
         "Create a new note. Requires STANDARD_RED_NOTES_ALLOW_WRITES=1.",
       inputSchema: {
+        changeTitle,
         title: z.string().min(1),
+        superNote: z
+          .boolean()
+          .optional()
+          .describe(
+            "Create a Super note ready for spreadsheets and charts. Body becomes a plain paragraph.",
+          ),
         body: z.string().default(""),
         tags: z.array(z.string()).default([]),
         vault: z
@@ -460,9 +656,16 @@ function buildServer(): McpServer {
       },
       outputSchema: { uuid: z.string(), title: z.string() },
     },
-    async ({ title, body, tags, vault }) => {
+    async ({ changeTitle, title, body, tags, vault, superNote }) => {
       const created = await useClient((activeClient) =>
-        activeClient.createNote({ title, body, tags, vault }),
+        activeClient.createNote({
+          changeTitle,
+          title,
+          body,
+          tags,
+          vault,
+          superNote,
+        }),
       );
       return {
         content: [{ type: "text", text: JSON.stringify(created, null, 2) }],
@@ -479,15 +682,18 @@ function buildServer(): McpServer {
         "Update an existing note by UUID. Requires STANDARD_RED_NOTES_ALLOW_WRITES=1.",
       inputSchema: {
         uuid: z.string().uuid(),
+        changeTitle,
         title: z.string().optional(),
         body: z.string().optional(),
         tags: z.array(z.string()).optional(),
       },
       outputSchema: { uuid: z.string(), updatedAt: z.string() },
     },
-    async ({ uuid, title, body, tags }) => {
+    async ({ changeTitle, uuid, title, body, tags }) => {
       const updated = await useClient((activeClient) =>
-        activeClient.updateNote(uuid, { title, body, tags }),
+        activeClient.withEditingPresence(uuid, "notes.update", () =>
+          activeClient.updateNote(uuid, { changeTitle, title, body, tags }),
+        ),
       );
       return {
         content: [{ type: "text", text: JSON.stringify(updated, null, 2) }],
@@ -506,7 +712,11 @@ function buildServer(): McpServer {
       outputSchema: { uuid: z.string(), deleted: z.boolean() },
     },
     async ({ uuid }) => {
-      await useClient((activeClient) => activeClient.deleteNote(uuid));
+      await useClient((activeClient) =>
+        activeClient.withEditingPresence(uuid, "notes.delete", () =>
+          activeClient.deleteNote(uuid),
+        ),
+      );
       return {
         content: [
           { type: "text", text: JSON.stringify({ uuid, deleted: true }) },
@@ -543,6 +753,7 @@ function buildServer(): McpServer {
         "Add and remove exact tag UUIDs on a note in one operation. Under a tag-scoped MCP token, only granted tag UUIDs may be changed and the note must retain at least one granted tag. Tag scoping is an advisory client-side filter, not cryptographic isolation.",
       inputSchema: {
         noteUuid: z.string().uuid(),
+        changeTitle,
         add: z.array(z.string().uuid()).max(100).default([]),
         remove: z.array(z.string().uuid()).max(100).default([]),
       },
@@ -551,9 +762,11 @@ function buildServer(): McpServer {
         tags: z.array(z.object({ uuid: z.string(), title: z.string() })),
       },
     },
-    async ({ noteUuid, add, remove }) => {
+    async ({ changeTitle, noteUuid, add, remove }) => {
       const result = await useClient((activeClient) =>
-        activeClient.applyTags(noteUuid, { add, remove }),
+        activeClient.withEditingPresence(noteUuid, "tags.apply", () =>
+          activeClient.applyTags(noteUuid, { changeTitle, add, remove }),
+        ),
       );
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -570,6 +783,7 @@ function buildServer(): McpServer {
         description: `${operation === "add" ? "Add" : "Remove"} one exact tag UUID ${operation === "add" ? "to" : "from"} a note. Requires writes.`,
         inputSchema: {
           noteUuid: z.string().uuid(),
+          changeTitle,
           tagUuid: z.string().uuid(),
         },
         outputSchema: {
@@ -577,12 +791,15 @@ function buildServer(): McpServer {
           tags: z.array(z.object({ uuid: z.string(), title: z.string() })),
         },
       },
-      async ({ noteUuid, tagUuid }) => {
+      async ({ changeTitle, noteUuid, tagUuid }) => {
         const result = await useClient((activeClient) =>
-          activeClient.applyTags(noteUuid, {
-            add: operation === "add" ? [tagUuid] : [],
-            remove: operation === "remove" ? [tagUuid] : [],
-          }),
+          activeClient.withEditingPresence(noteUuid, "tags.apply", () =>
+            activeClient.applyTags(noteUuid, {
+              changeTitle,
+              add: operation === "add" ? [tagUuid] : [],
+              remove: operation === "remove" ? [tagUuid] : [],
+            }),
+          ),
         );
         return {
           content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -600,6 +817,7 @@ function buildServer(): McpServer {
         "Encrypt and attach a local regular file to a note. Absolute paths must stay inside STANDARD_RED_NOTES_FILE_ROOTS after symlink resolution, and size is bounded.",
       inputSchema: {
         noteUuid: z.string().uuid(),
+        changeTitle,
         path: z.string().min(1).max(4096),
         name: z.string().min(1).max(255).optional(),
         mimeType: z
@@ -616,14 +834,17 @@ function buildServer(): McpServer {
         size: z.number(),
       },
     },
-    async ({ noteUuid, path, name, mimeType }) => {
+    async ({ changeTitle, noteUuid, path, name, mimeType }) => {
       const result = await useClient((activeClient) =>
-        activeClient.attachFile({
-          noteUuid,
-          path,
-          name,
-          mimeType,
-        }),
+        activeClient.withEditingPresence(noteUuid, "files.attach", () =>
+          activeClient.attachFile({
+            changeTitle,
+            noteUuid,
+            path,
+            name,
+            mimeType,
+          }),
+        ),
       );
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],

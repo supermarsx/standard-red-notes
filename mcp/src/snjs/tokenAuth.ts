@@ -34,7 +34,16 @@ const ITERATIONS = 5;
 const MEMORY_BYTES = 67108864;
 const KEY_LENGTH = 32;
 
+export interface VaultScope {
+  uuid: string;
+  systemIdentifier: string;
+  name: string;
+  shared: boolean;
+}
+
 export interface McpScope {
+  tools?: string[];
+  vault?: VaultScope;
   access: "read" | "write";
   tagUuids?: string[];
 }
@@ -65,6 +74,7 @@ interface AuthenticateResponse {
 }
 
 interface UnwrappedItemsKey {
+  vault?: VaultScope;
   uuid: string;
   itemsKey: string;
   version: string;
@@ -135,6 +145,14 @@ export function unwrapItemsKeys(
   wrapSecret: string,
   crypto: any,
 ): UnwrappedItemsKey[] {
+  return unwrapGrant(keyMaterial, wrapSecret, crypto).itemsKeys;
+}
+
+function unwrapGrant(
+  keyMaterial: { wrappedKeys: string; kdfSalt: string; kdfParams: string },
+  wrapSecret: string,
+  crypto: any,
+): { itemsKeys: UnwrappedItemsKey[]; tools?: string[] } {
   const params = JSON.parse(keyMaterial.kdfParams) as {
     iterations: number;
     bytes: number;
@@ -169,12 +187,31 @@ export function unwrapItemsKeys(
 
   const payload = JSON.parse(plaintext) as {
     v: number;
+    tools?: string[];
     itemsKeys: UnwrappedItemsKey[];
   };
   if (!Array.isArray(payload.itemsKeys) || payload.itemsKeys.length === 0) {
     throw new Error("Unwrapped key material contained no items keys.");
   }
-  return payload.itemsKeys;
+  const vault = payload.itemsKeys[0].vault;
+  if (
+    payload.itemsKeys.some(
+      (key) =>
+        key.vault?.uuid !== vault?.uuid ||
+        key.vault?.systemIdentifier !== vault?.systemIdentifier,
+    ) ||
+    (vault !== undefined && (!vault?.uuid || !vault.systemIdentifier))
+  ) {
+    throw new Error("Inconsistent vault scope in MCP key material.");
+  }
+  if (
+    payload.tools !== undefined &&
+    (!Array.isArray(payload.tools) ||
+      !payload.tools.every((tool) => typeof tool === "string"))
+  ) {
+    throw new Error("Invalid MCP tool grant.");
+  }
+  return payload;
 }
 
 /**
@@ -196,7 +233,10 @@ async function injectItemsKeys(
     (key, index) =>
       new DecryptedPayload({
         uuid: key.uuid,
-        content_type: ContentType.TYPES.ItemsKey,
+        content_type: key.vault
+          ? ContentType.TYPES.KeySystemItemsKey
+          : ContentType.TYPES.ItemsKey,
+        key_system_identifier: key.vault?.systemIdentifier,
         content: {
           itemsKey: key.itemsKey,
           version: key.version,
@@ -271,12 +311,15 @@ export async function signInWithMcpToken(
   // the account password and dereferences account key params we never set
   // (crashing on `clientParams.identifier`). We inject the items keys ourselves
   // from the token, so recovery is neither needed nor possible — disable it by
-  // deiniting the service (this removes its payload observer).
+  // detaching its observer. Leave service teardown to the application.
   try {
     const keyRecovery = app.dependencies?.get?.(
       Symbol.for("KeyRecoveryService"),
     );
-    keyRecovery?.deinit?.();
+    if (keyRecovery?.removeItemObserver) {
+      keyRecovery.removeItemObserver();
+      keyRecovery.removeItemObserver = () => {};
+    }
   } catch {
     // If the symbol/service shape ever changes, fall through; the worst case is
     // a harmless recovery attempt that our no-op alert/challenge services reject.
@@ -285,14 +328,14 @@ export async function signInWithMcpToken(
   // 3. Unwrap the account's items keys with the wrap-half of the token.
   const crypto = new SNWebCrypto();
   await crypto.initialize();
-  let itemsKeys: UnwrappedItemsKey[];
+  let grant: ReturnType<typeof unwrapGrant>;
   try {
     if (!auth.mcp_key_material) {
       throw new Error(
         "MCP authenticate returned no key material; cannot decrypt notes.",
       );
     }
-    itemsKeys = unwrapItemsKeys(auth.mcp_key_material, wrapSecret, crypto);
+    grant = unwrapGrant(auth.mcp_key_material, wrapSecret, crypto);
   } finally {
     crypto.deinit();
   }
@@ -303,6 +346,7 @@ export async function signInWithMcpToken(
   //    (undecryptable) copy as "ignored" instead of overwriting ours. Incoming
   //    encrypted notes resolve their items key by `items_key_id` from the store
   //    and decrypt locally — no root key required.
+  const { itemsKeys, tools } = grant;
   await injectItemsKeys(app, itemsKeys);
   await app.sync.sync({ sourceDescription: "mcp-token-initial" });
   // The ItemsKey insert observer runs decryptErroredItemPayloads() asynchronously;
@@ -314,8 +358,13 @@ export async function signInWithMcpToken(
     .catch(() => {});
 
   return {
-    scope: { access: auth.mcp_scope.access, tagUuids: auth.mcp_scope.tagUuids },
-    readOnly,
+    scope: {
+      access: auth.mcp_scope.access,
+      tagUuids: auth.mcp_scope.tagUuids,
+      vault: itemsKeys[0].vault,
+      tools,
+    },
+    readOnly: readOnly || !!itemsKeys[0].vault,
     user: auth.user,
   };
 }

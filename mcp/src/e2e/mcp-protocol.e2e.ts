@@ -17,6 +17,14 @@ const EXPECTED_TOOLS = [
   "notes.list",
   "notes.search",
   "notes.read",
+  "notes.filter",
+  "notes.metadata",
+  "notes.range",
+  "notes.links",
+  "tags.search",
+  "notes.rename",
+  "notes.pin",
+  "notes.archive",
   "notes.create",
   "notes.update",
   "notes.delete",
@@ -63,7 +71,7 @@ async function main(): Promise<void> {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name);
   check(
-    "server lists all 10 tools",
+    "server lists the expected tools",
     EXPECTED_TOOLS.every((t) => names.includes(t)),
   );
 
@@ -73,7 +81,12 @@ async function main(): Promise<void> {
   ): Promise<Record<string, unknown>> => {
     const res = (await client.callTool({
       name,
-      arguments: args,
+      arguments:
+        /^(notes\.(create|update|rename|pin|archive)|tags\.(apply|add|remove)|files\.attach)$/.test(
+          name,
+        )
+          ? { changeTitle: "Test " + name, ...args }
+          : args,
     })) as ToolResult;
     if (res.isError) {
       throw new Error(`tool ${name} errored: ${JSON.stringify(res)}`);
@@ -88,6 +101,11 @@ async function main(): Promise<void> {
   check("status: writes enabled", status.writes === true);
 
   // Full tool round-trip over the protocol.
+  const missingTitle = await client.callTool({
+    name: "notes.create",
+    arguments: { title: "Untitled change" },
+  });
+  check("untitled writes are rejected", missingTitle.isError === true);
   const created = await call("notes.create", {
     title: "MCP e2e note",
     body: "hello over stdio",
@@ -106,6 +124,32 @@ async function main(): Promise<void> {
       (read.tags as string[]).includes("proto"),
   );
 
+  const range = await call("notes.range", { uuid, offset: 6, length: 4 });
+  check(
+    "range reads a slice",
+    range.body === "over" && range.nextOffset === 10,
+  );
+  const matching = await call("tags.search", { query: "PROTO" });
+  check("finds tag", matching.total === 1);
+  const links = await call("notes.links", { uuid, direction: "incoming" });
+  check("no backlinks to new note", links.total === 0);
+  await call("notes.rename", { uuid, title: "Renamed" });
+  await call("notes.pin", { uuid, value: true });
+  await call("notes.archive", { uuid, value: true });
+  const metadata = await call("notes.metadata", { uuid });
+  check(
+    "metadata reflects changes",
+    metadata.title === "Renamed" &&
+      metadata.pinned === true &&
+      metadata.archived === true,
+  );
+  const filtered = await call("notes.filter", {
+    title: "renamed",
+    pinned: true,
+    archived: true,
+  });
+  check("combined filters match", filtered.total === 1);
+  await call("notes.archive", { uuid, value: false });
   const list = await call("notes.list", { limit: 50 });
   check(
     "notes.list includes the created note",
@@ -191,7 +235,12 @@ async function main(): Promise<void> {
   await roClient.connect(roTransport);
   const roResult = (await roClient.callTool({
     name: "notes.create",
-    arguments: { title: "should fail", body: "", tags: [] },
+    arguments: {
+      changeTitle: "Try read-only creation",
+      title: "should fail",
+      body: "",
+      tags: [],
+    },
   })) as ToolResult;
   check(
     "write tool is rejected when writes are disabled",

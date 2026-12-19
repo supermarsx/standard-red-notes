@@ -32,6 +32,7 @@ export type WrappableItemsKey = {
   uuid: string
   itemsKey: string
   version: string
+  vault?: { uuid: string; systemIdentifier: string; name: string; shared: boolean }
 }
 
 export type WrapResult = {
@@ -47,16 +48,20 @@ export type WrapResult = {
  * Returns the ciphertext envelope plus the wrap secret (which the caller appends
  * to the server token and shows the user once, never persisting it).
  */
-export async function wrapItemsKeys(itemsKeys: WrappableItemsKey[], crypto: WrapCrypto): Promise<WrapResult> {
+export async function wrapItemsKeys(
+  itemsKeys: WrappableItemsKey[],
+  crypto: WrapCrypto,
+  tools?: string[],
+): Promise<WrapResult> {
   const wrapSecret = crypto.generateRandomKey(256) // 64 hex chars, NEVER sent to server
   const kdfSalt = crypto.generateRandomKey(128) // 32 hex chars
   const wrapKey = crypto.argon2(wrapSecret, kdfSalt, ITERATIONS, MEMORY_BYTES, KEY_LENGTH) // 64 hex chars
 
-  const payload = JSON.stringify({ v: 1, itemsKeys })
+  const payload = JSON.stringify({ v: 1, itemsKeys, tools })
   const nonce = crypto.generateRandomKey(192) // 48 hex chars (24-byte xchacha nonce)
   const ciphertext = crypto.xchacha20Encrypt(payload, nonce, wrapKey)
 
-  const wrappedKeys = JSON.stringify({ nonce, ciphertext })
+  const wrappedKeys = JSON.stringify({ nonce, ciphertext, tools, vaultUuid: itemsKeys[0]?.vault?.uuid })
   const kdfParams = JSON.stringify({
     alg: 'argon2id',
     iterations: ITERATIONS,

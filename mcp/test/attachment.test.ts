@@ -4,9 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 await import("../src/polyfill.js");
-const { SnjsBackedClient } = await import(
-  "../src/snjs/SnjsBackedClient.js"
-);
+const { SnjsBackedClient } = await import("../src/snjs/SnjsBackedClient.js");
 
 const temporaryDirectories: string[] = [];
 
@@ -15,7 +13,11 @@ async function setup(associate: boolean) {
   temporaryDirectories.push(root);
   const inputPath = path.join(root, "input.txt");
   await fs.writeFile(inputPath, "attachment");
-  const note = { uuid: "note-1" };
+  const note = {
+    uuid: "note-1",
+    getAppDomainValue: () => [],
+    setAppDataItem: vi.fn(),
+  };
   const vault = { uuid: "vault-1" };
   const operation = { getProgress: () => ({ percentComplete: 0 }) };
   const file = { uuid: "file-1" };
@@ -37,6 +39,7 @@ async function setup(associate: boolean) {
     },
     files,
     mutator: {
+      changeItem: vi.fn(async (note, change) => change(note)),
       associateFileWithNote: vi.fn(async () => (associate ? file : undefined)),
     },
   };
@@ -71,10 +74,17 @@ describe("file attachment vault invariants", () => {
       10,
       context.vault,
     );
-    expect(
-      context.app.mutator.associateFileWithNote,
-    ).toHaveBeenCalledWith(context.file, context.note);
+    expect(context.app.mutator.associateFileWithNote).toHaveBeenCalledWith(
+      context.file,
+      context.note,
+    );
     expect(context.files.deleteFile).not.toHaveBeenCalled();
+    expect(context.note.setAppDataItem).toHaveBeenCalledWith("mcpChanges:v1", [
+      expect.objectContaining({
+        tool: "files.attach",
+        changeTitle: "Attached file",
+      }),
+    ]);
   });
 
   test("fails and cleans up the uploaded file when association fails", async () => {
@@ -88,5 +98,6 @@ describe("file attachment vault invariants", () => {
     ).rejects.toThrow("failed to associate attachment with note");
     expect(context.files.deleteFile).toHaveBeenCalledWith(context.file);
     expect(context.sync).not.toHaveBeenCalled();
+    expect(context.note.setAppDataItem).not.toHaveBeenCalled();
   });
 });

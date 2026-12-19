@@ -1,4 +1,6 @@
-import { inject } from 'inversify'
+import { inject, optional } from 'inversify'
+import type { Redis } from 'ioredis'
+import type { ResponseLocals } from '../ResponseLocals'
 import { Request, Response } from 'express'
 import { controller, BaseHttpController, httpDelete, httpGet, httpPost } from 'inversify-express-utils'
 
@@ -22,8 +24,37 @@ export class McpTokensController extends BaseHttpController {
   constructor(
     @inject(TYPES.ApiGateway_ServiceProxy) private httpService: ServiceProxyInterface,
     @inject(TYPES.ApiGateway_EndpointResolver) private endpointResolver: EndpointResolverInterface,
+    @inject(TYPES.ApiGateway_Redis) @optional() private redis?: Redis,
   ) {
     super()
+  }
+
+  // A short activity pulse, like a typing indicator. No note text, change title,
+  // client-supplied identity or credentials enter the presence store.
+  @httpPost('/presence', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async presence(request: Request, response: Response): Promise<void> {
+    const { user, readOnlyAccess, mcpScope } = response.locals as ResponseLocals
+    const { noteUuid, editing } = request.body ?? {}
+    response.setHeader('Cache-Control', 'no-store')
+    if (
+      typeof noteUuid !== 'string' ||
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(noteUuid) ||
+      typeof editing !== 'boolean'
+    ) {
+      response.status(400).send({ error: { code: 'INVALID_ACTIVITY' } })
+      return
+    }
+    if ((editing && readOnlyAccess) || (!editing && mcpScope)) {
+      response.status(403).send({ error: { code: 'FORBIDDEN' } })
+      return
+    }
+    const key = 'mcp:editing:' + user.uuid + ':' + noteUuid
+    if (!this.redis) {
+      response.status(503).send({ active: false })
+      return
+    }
+    if (editing) await this.redis.set(key, '1', 'EX', 10)
+    response.send({ active: editing || (await this.redis.exists(key)) === 1 })
   }
 
   @httpGet('/', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
