@@ -217,6 +217,24 @@ describe('SyncItems', () => {
       getItemsUseCase.execute = jest.fn().mockResolvedValue(Result.ok({ items: [], lastSyncTime: 42 }))
     })
 
+    it('skips all page ID reads on a conflict-free incremental pull', async () => {
+      const id = jest.fn(() => 'unused')
+      const items = Array.from({ length: 512 }, () => ({ id: { toString: id } }))
+      getItemsUseCase.execute = jest.fn().mockResolvedValue(Result.ok({ items, lastSyncTime: 42 }))
+
+      expect((await pull('token')).getValue().retrievedItems).toHaveLength(512)
+      expect(id).not.toHaveBeenCalled()
+    })
+
+    it('prepends missing priorities in reverse query order without changing the source page', async () => {
+      const items = [item1]
+      getItemsUseCase.execute = jest.fn().mockResolvedValue(Result.ok({ items }))
+      itemRepository.findAll = jest.fn().mockResolvedValue([item2, item1, item3])
+
+      expect((await pull()).getValue().retrievedItems).toEqual([item3, item2, item1])
+      expect(items).toEqual([item1])
+    })
+
     it('returns empty arrays from one request-scoped read and observes new data on the next pull', async () => {
       readRecipientPresence.mockResolvedValueOnce({ invites: false, messages: false, notifications: false })
       const empty = (await pull('token')).getValue()

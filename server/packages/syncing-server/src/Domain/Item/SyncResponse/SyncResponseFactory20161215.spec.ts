@@ -70,6 +70,31 @@ describe('SyncResponseFactory20161215', () => {
     ).getValue()
   })
 
+  it('reads each ID once when reconciling overlapping batches in saved order', async () => {
+    const readId = jest.fn((index: number) => String(index))
+    const batch = (updatedAt: number) =>
+      Array.from({ length: 256 }, (_, index) => ({
+        id: { toString: () => readId(index) },
+        props: { timestamps: { updatedAt } },
+      })) as unknown as Item[]
+    const savedItems = batch(20_000_001)
+    const retrievedItems = batch(0).reverse()
+    itemProjector.toProjection = jest.fn().mockImplementation((item: Item) => item)
+    const response = await createFactory().createResponse({
+      retrievedItems,
+      savedItems,
+      conflicts: [],
+      syncToken: 'sync-test',
+      sharedVaults: [],
+      sharedVaultInvites: [],
+      messages: [],
+      notifications: [],
+    })
+    expect(response.retrieved_items).toEqual([])
+    expect(response.unsaved.map((entry) => entry.item)).toEqual([...retrievedItems].reverse())
+    expect(readId).toHaveBeenCalledTimes(512)
+  })
+
   it('should turn sync items response into a sync response for API Version 20161215', async () => {
     const itemHash1 = {} as jest.Mocked<ItemHash>
     expect(

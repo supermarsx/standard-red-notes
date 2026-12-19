@@ -62,14 +62,36 @@ export class SyncResponseFactory20161215 implements SyncResponseFactoryInterface
     unsavedItems: Array<ItemConflict>
     retrievedItems: Array<Item>
   } {
-    const savedIds: Array<string> = savedItems.map((savedItem: Item) => savedItem.id.toString())
-    const retrievedIds: Array<string> = retrievedItems.map((retrievedItem: Item) => retrievedItem.id.toString())
+    if (!savedItems.length || !retrievedItems.length) {
+      return { retrievedItems, unsavedItems }
+    }
 
-    const conflictingIds = savedIds.filter((savedId) => retrievedIds.includes(savedId))
+    // Keep the first match on each side and emit conflicts in saved order.
+    const savedById = new Map<string, Item>()
+    for (const item of savedItems) {
+      const id = item.id.toString()
+      if (!savedById.has(id)) {
+        savedById.set(id, item)
+      }
+    }
 
-    for (const conflictingId of conflictingIds) {
-      const savedItem = savedItems.find((item) => item.id.toString() === conflictingId) as Item
-      const conflictedItem = retrievedItems.find((item) => item.id.toString() === conflictingId) as Item
+    const overlaps = new Map<string, Item>()
+    const remaining = retrievedItems.filter((item) => {
+      const id = item.id.toString()
+      if (!savedById.has(id)) {
+        return true
+      }
+      if (!overlaps.has(id)) {
+        overlaps.set(id, item)
+      }
+      return false
+    })
+
+    for (const [id, savedItem] of savedById) {
+      const conflictedItem = overlaps.get(id)
+      if (!conflictedItem) {
+        continue
+      }
 
       const difference = savedItem.props.timestamps.updatedAt - conflictedItem.props.timestamps.updatedAt
 
@@ -79,13 +101,8 @@ export class SyncResponseFactory20161215 implements SyncResponseFactoryInterface
           type: ConflictType.ConflictingData,
         })
       }
-
-      retrievedItems = retrievedItems.filter((retrievedItem: Item) => retrievedItem.id.toString() !== conflictingId)
     }
 
-    return {
-      retrievedItems,
-      unsavedItems,
-    }
+    return { retrievedItems: remaining, unsavedItems }
   }
 }

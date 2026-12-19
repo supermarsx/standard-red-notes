@@ -56,16 +56,18 @@ export class CheckForContentLimit implements UseCaseInterface<void> {
       uuids: itemHashes.map((itemHash) => itemHash.props.uuid),
     })
 
+    const originalSizes = new Map<string, number>()
+    for (const descriptor of contentSizeDescriptors) {
+      const uuid = descriptor.props.uuid.value
+      if (!originalSizes.has(uuid)) {
+        originalSizes.set(uuid, descriptor.props.contentSize ?? 0)
+      }
+    }
+
     for (const itemHash of itemHashes) {
-      const contentSizeDescriptor = contentSizeDescriptors.find(
-        (descriptor) => descriptor.props.uuid.value === itemHash.props.uuid,
-      )
-      if (contentSizeDescriptor) {
-        const afterModificationSize = itemHash.calculateContentSize()
-        const beforeModificationSize = contentSizeDescriptor.props.contentSize ?? 0
-        if (afterModificationSize > beforeModificationSize) {
-          return true
-        }
+      const originalSize = originalSizes.get(itemHash.props.uuid)
+      if (originalSize !== undefined && itemHash.calculateContentSize() > originalSize) {
+        return true
       }
     }
 

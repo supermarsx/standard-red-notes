@@ -28,6 +28,29 @@ describe('CheckForContentLimit', () => {
     freeUserContentLimitInBytes = 100
   })
 
+  it('reads each descriptor UUID once for a large non-growing batch and uses the first match', async () => {
+    const readUuid = jest.fn((index: number) => String(index))
+    const hashes = Array.from({ length: 256 }, (_, index) =>
+      ItemHash.create({ ...itemHash.props, uuid: String(index) }).getValue(),
+    )
+    const descriptor = (index: number, contentSize: number) => ({
+      props: {
+        get uuid() {
+          return { value: readUuid(index) }
+        },
+        contentSize,
+      },
+    })
+    const descriptors = hashes.map((_, index) => descriptor(index, 1000))
+    descriptors.push(descriptor(0, 0))
+    itemRepository.sumContentSizeForComputingTransferLimit = jest.fn().mockResolvedValue(101)
+    itemRepository.findContentSizeForComputingTransferLimit = jest.fn().mockResolvedValue(descriptors)
+
+    const result = await createUseCase().execute({ userUuid: itemHash.props.uuid, itemsBeingModified: hashes })
+    expect(result.isFailed()).toBe(false)
+    expect(readUuid).toHaveBeenCalledTimes(descriptors.length)
+  })
+
   it('should return a failure result if user uuid is invalid', async () => {
     const useCase = createUseCase()
     const result = await useCase.execute({ userUuid: 'invalid-uuid', itemsBeingModified: [itemHash] })

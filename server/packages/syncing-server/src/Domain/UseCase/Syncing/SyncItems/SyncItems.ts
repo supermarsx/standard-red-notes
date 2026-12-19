@@ -213,14 +213,18 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
     retrievedItems: Array<Item>,
     conflicts: Array<ItemConflict>,
   ): Array<Item> {
-    const syncConflictIds: Array<string> = []
+    const syncConflictIds = new Set<string>()
     conflicts.forEach((conflict: ItemConflict) => {
       if (conflict.type === 'sync_conflict' && conflict.serverItem) {
-        syncConflictIds.push(conflict.serverItem.id.toString())
+        syncConflictIds.add(conflict.serverItem.id.toString())
       }
     })
 
-    return retrievedItems.filter((item: Item) => syncConflictIds.indexOf(item.id.toString()) === -1)
+    if (!syncConflictIds.size) {
+      return retrievedItems
+    }
+
+    return retrievedItems.filter((item) => !syncConflictIds.has(item.id.toString()))
   }
 
   private async frontLoadHighLoadingPriorityItemsToTop(
@@ -235,14 +239,14 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
       sortOrder: 'ASC',
     })
 
-    const retrievedItemsIds: Array<string> = retrievedItems.map((item: Item) => item.id.toString())
+    if (!highPriorityItems.length) {
+      return retrievedItems
+    }
 
-    highPriorityItems.forEach((highPriorityItem: Item) => {
-      if (retrievedItemsIds.indexOf(highPriorityItem.id.toString()) === -1) {
-        retrievedItems.unshift(highPriorityItem)
-      }
-    })
+    const retrievedIds = new Set(retrievedItems.map((item) => item.id.toString()))
+    // Repeated unshift placed the last missing priority item first.
+    const missing = highPriorityItems.filter((item) => !retrievedIds.has(item.id.toString()))
 
-    return retrievedItems
+    return missing.length ? missing.reverse().concat(retrievedItems) : retrievedItems
   }
 }
