@@ -1,5 +1,6 @@
 /// <reference types="jest" />
 
+import { GetSortedPayloadsByPriority } from '@standardnotes/snjs'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { EncryptedTransferPayload, PayloadInterface, RootKeyInterface, TransferPayload } from '@standardnotes/models'
 import { createMMKV } from 'react-native-mmkv'
@@ -30,6 +31,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 
 jest.mock('@standardnotes/snjs', () => ({
   GetSortedPayloadsByPriority: jest.fn(),
+  isNotUndefined: (value: unknown) => value !== undefined,
 }))
 
 jest.mock('react-native', () => ({
@@ -109,6 +111,33 @@ describe('mobile credential rotation restart recovery', () => {
         set: (key: string, value: string) => values?.set(key, value),
       } as unknown as ReturnType<typeof createMMKV>
     })
+  })
+
+  it('rebuilds missing index entries offline on restart and ignores orphaned metadata', async () => {
+    const db = new Database('local')
+    await db.setItems(['keep', 'recover', 'deleted'].map((id) => encryptedPayload(id, 'Note', 'old')))
+    mockFlashStorageValues.get('local')?.delete('local-Item-recover-Metadata')
+    mockAsyncStorageValues.delete('local-Item-deleted')
+    mockRejectedAsyncStorageKey = 'local-Item-failed'
+    await expect(db.setItems([encryptedPayload('failed', 'Note', 'old')])).rejects.toThrow()
+    expect(mockFlashStorageValues.get('local')?.has('local-Item-failed-Metadata')).toBe(false)
+    jest.mocked(GetSortedPayloadsByPriority).mockImplementation((items) => ({
+      itemsKeyPayloads: [],
+      keySystemRootKeyPayloads: [],
+      keySystemItemsKeyPayloads: [],
+      contentTypePriorityPayloads: [],
+      remainingPayloads: items,
+    }))
+    const result = await new Database('local').getLoadChunks({
+      batchSize: 1,
+      contentTypePriority: [],
+      uuidPriority: [],
+    })
+    expect(result.keys.remainingChunks.flatMap((chunk) => chunk.keys)).toEqual([
+      'local-Item-keep',
+      'local-Item-recover',
+    ])
+    expect(mockFlashStorageValues.get('local')?.has('local-Item-recover-Metadata')).toBe(true)
   })
 
   it('restages every old-root Type-A payload after a partial AsyncStorage write and process restart', async () => {

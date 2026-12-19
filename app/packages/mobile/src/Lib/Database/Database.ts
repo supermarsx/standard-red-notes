@@ -57,8 +57,8 @@ export class Database implements DatabaseInterface {
 
   async deleteItem(itemUuid: string): Promise<void> {
     const key = this.databaseKeyForPayloadId(itemUuid)
+    await this.multiDelete([key])
     this.metadataStore.deleteMetadataItem(itemUuid)
-    return this.multiDelete([key])
   }
 
   async deleteAll(): Promise<void> {
@@ -73,21 +73,32 @@ export class Database implements DatabaseInterface {
     }
 
     await Promise.all(
-      items.map((item) => {
-        return Promise.all([
-          AsyncStorage.setItem(this.databaseKeyForPayloadId(item.uuid), JSON.stringify(item)),
-          this.metadataStore.setMetadataForPayloads([item]),
-        ])
+      items.map(async (item) => {
+        await AsyncStorage.setItem(this.databaseKeyForPayloadId(item.uuid), JSON.stringify(item))
+        this.metadataStore.setMetadataForPayloads([item])
       }),
     )
   }
 
   async getLoadChunks(options: DatabaseLoadOptions): Promise<DatabaseKeysLoadChunkResponse> {
-    let metadataItems = this.metadataStore.getAllMetadataItems()
-
-    if (metadataItems.length === 0) {
-      const allEntries = await this.getAllEntries()
-      metadataItems = this.metadataStore.runMigration(allEntries)
+    // A shutdown between the payload write and its index update can leave a
+    // partially populated index. Recover from local storage even without sync.
+    const keys = new Set(await this.getAllKeys())
+    const metadataItems = this.metadataStore
+      .getAllMetadataItems()
+      .filter((item) => keys.delete(this.databaseKeyForPayloadId(item.uuid)))
+    const missing = Array.from(keys)
+    for (let i = 0; i < missing.length; i += options.batchSize) {
+      const batch = missing.slice(i, i + options.batchSize)
+      const entries = await this.multiGet<TransferPayload>(batch)
+      const expected = new Set(batch)
+      if (
+        entries.length !== batch.length ||
+        entries.some((item) => !item?.uuid || !expected.delete(this.databaseKeyForPayloadId(item.uuid)))
+      ) {
+        throw new Error('Could not rebuild the local note index')
+      }
+      metadataItems.push(...this.metadataStore.runMigration(entries))
     }
 
     const {
