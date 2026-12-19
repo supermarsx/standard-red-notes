@@ -9,10 +9,40 @@ export function ItemContentsEqual<C extends ItemContent = ItemContent>(
   keysToIgnore: (keyof C)[],
   appDataKeysToIgnore: AppDataField[],
 ) {
+  const left = comparableContent(leftContent, keysToIgnore, appDataKeysToIgnore)
+  const right = comparableContent(rightContent, keysToIgnore, appDataKeysToIgnore)
+  return JSON.stringify(left) === JSON.stringify(right)
+}
+
+// References are a separate top-level field. Compare them separately so a
+// differing body never requires a second sort, deep copy and serialization.
+export function compareConflictContent(
+  leftContent: ItemContent,
+  rightContent: ItemContent,
+  keysToIgnore: (keyof ItemContent)[],
+  appDataKeysToIgnore: AppDataField[],
+): 'equal' | 'references' | 'different' {
+  const left = comparableContent(leftContent, keysToIgnore, appDataKeysToIgnore)
+  const right = comparableContent(rightContent, keysToIgnore, appDataKeysToIgnore)
+  const leftRefs = left.references
+  const rightRefs = right.references
+  delete left.references
+  delete right.references
+  if (JSON.stringify(left) !== JSON.stringify(right)) {
+    return 'different'
+  }
+  return JSON.stringify(leftRefs) === JSON.stringify(rightRefs) ? 'equal' : 'references'
+}
+
+function comparableContent<C extends ItemContent>(
+  content: C,
+  keysToIgnore: (keyof C)[],
+  appDataKeysToIgnore: AppDataField[],
+): Partial<C> {
   /* Create copies of objects before running omit as not to modify source values directly. */
-  const leftContentCopy: Partial<C> = sortedCopy(leftContent)
-  if (leftContentCopy.appData) {
-    const domainData = leftContentCopy.appData[DefaultAppDomain]
+  const copy: Partial<C> = sortedCopy(content)
+  if (copy.appData) {
+    const domainData = copy.appData[DefaultAppDomain]
     omitInPlace(domainData, appDataKeysToIgnore)
     /**
      * We don't want to disqualify comparison if one object contains an empty domain object
@@ -21,27 +51,13 @@ export function ItemContentsEqual<C extends ItemContent = ItemContent>(
      */
     if (domainData) {
       if (Object.keys(domainData).length === 0) {
-        delete leftContentCopy.appData
+        delete copy.appData
       }
     } else {
-      delete leftContentCopy.appData
+      delete copy.appData
     }
   }
-  omitInPlace<Partial<C>>(leftContentCopy, keysToIgnore)
+  omitInPlace<Partial<C>>(copy, keysToIgnore)
 
-  const rightContentCopy: Partial<C> = sortedCopy(rightContent)
-  if (rightContentCopy.appData) {
-    const domainData = rightContentCopy.appData[DefaultAppDomain]
-    omitInPlace(domainData, appDataKeysToIgnore)
-    if (domainData) {
-      if (Object.keys(domainData).length === 0) {
-        delete rightContentCopy.appData
-      }
-    } else {
-      delete rightContentCopy.appData
-    }
-  }
-  omitInPlace<Partial<C>>(rightContentCopy, keysToIgnore)
-
-  return JSON.stringify(leftContentCopy) === JSON.stringify(rightContentCopy)
+  return copy
 }

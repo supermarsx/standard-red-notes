@@ -9,7 +9,7 @@ import { getIncrementedDirtyIndex } from '../../Runtime/DirtyCounter/DirtyCounte
 
 export function PayloadsByUpdatingReferencingPayloadReferences(
   payload: DecryptedPayloadInterface,
-  baseCollection: ImmutablePayloadCollection<FullyFormedPayloadInterface>,
+  baseCollection: Pick<ImmutablePayloadCollection<FullyFormedPayloadInterface>, 'elementsReferencingElement'>,
   add: FullyFormedPayloadInterface[] = [],
   removeIds: string[] = [],
 ): SyncResolvedPayload[] {

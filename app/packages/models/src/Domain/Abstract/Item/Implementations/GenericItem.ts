@@ -1,6 +1,7 @@
 import { deferDeepFreeze } from '../../../Utilities/DeferredDeepFreeze'
 import { dateToLocalizedString } from '@standardnotes/utils'
 import { TransferPayload } from './../../TransferPayload/Interfaces/TransferPayload'
+import { compareConflictContent } from '../../../Utilities/Item/ItemContentsEqual'
 import { ItemContentsDiffer } from '../../../Utilities/Item/ItemContentsDiffer'
 import { ItemInterface } from '../Interfaces/ItemInterface'
 import { PayloadSource } from '../../Payload/Types/PayloadSource'
@@ -171,13 +172,17 @@ export abstract class GenericItem<P extends PayloadInterface = PayloadInterface>
       return ConflictStrategy.KeepBaseDuplicateApply
     }
 
-    const contentDiffers = ItemContentsDiffer(this, item)
-    if (!contentDiffers) {
+    const difference = compareConflictContent(
+      this.content,
+      item.content,
+      this.contentKeysToIgnoreWhenCheckingEquality(),
+      this.appDataContentKeysToIgnoreWhenCheckingEquality(),
+    )
+    if (difference === 'equal') {
       return ConflictStrategy.KeepApply
     }
 
-    const itemsAreDifferentExcludingRefs = ItemContentsDiffer(this, item, ['references'])
-    if (itemsAreDifferentExcludingRefs) {
+    if (difference === 'different') {
       if (previousRevision) {
         /**
          * If previousRevision.content === incomingValue.content, this means the

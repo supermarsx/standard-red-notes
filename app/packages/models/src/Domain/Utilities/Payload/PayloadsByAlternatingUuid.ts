@@ -19,7 +19,7 @@ import { ContentType } from '@standardnotes/domain-core'
 
 export function PayloadsByAlternatingUuid<P extends DecryptedPayloadInterface = DecryptedPayloadInterface>(
   payload: P,
-  baseCollection: ImmutablePayloadCollection<FullyFormedPayloadInterface>,
+  baseCollection: Pick<ImmutablePayloadCollection<FullyFormedPayloadInterface>, 'elementsReferencingElement' | 'all'>,
 ): SyncResolvedPayload[] {
   const results: SyncResolvedPayload[] = []
   /**

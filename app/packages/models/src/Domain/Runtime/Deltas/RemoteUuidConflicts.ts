@@ -1,4 +1,3 @@
-import { extendArray, filterFromArray, Uuids } from '@standardnotes/utils'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
 import { PayloadsByAlternatingUuid } from '../../Utilities/Payload/PayloadsByAlternatingUuid'
 import { isDecryptedPayload } from '../../Abstract/Payload/Interfaces/TypeCheck'
@@ -20,8 +19,9 @@ export class DeltaRemoteUuidConflicts implements SyncDeltaInterface {
   ) {}
 
   public result(): SyncDeltaEmit {
-    const results: SyncResolvedPayload[] = []
-    const baseCollectionCopy = this.baseCollection.mutableCopy()
+    const results = new Set<SyncResolvedPayload>()
+    const byUuid = new Map<string, SyncResolvedPayload[]>()
+    let working: ReturnType<ImmutablePayloadCollection['mutableCopy']> | undefined
 
     for (const conflict of this.conflicts) {
       /**
@@ -30,27 +30,43 @@ export class DeltaRemoteUuidConflicts implements SyncDeltaInterface {
        * referencing tag, which would be added to `results`, but could also be inside
        * of this.applyCollection. In this case we'd prefer the most recently modified value.
        */
-      const moreRecent = results.find((r) => r.uuid === conflict.unsaved_item.uuid)
+      const moreRecent = byUuid.get(conflict.unsaved_item.uuid)?.[0]
       const useApply = moreRecent || conflict.unsaved_item
 
       if (!isDecryptedPayload(useApply)) {
         continue
       }
 
-      const alternateResults = PayloadsByAlternatingUuid(
-        useApply,
-        ImmutablePayloadCollection.FromCollection(baseCollectionCopy),
-      )
+      // The helper reads synchronously. Apply its edits only after it returns,
+      // so each iteration sees prior edits without cloning the whole graph.
+      working ??= this.baseCollection.mutableCopy()
+      const alternateResults = PayloadsByAlternatingUuid(useApply, working)
+      working.set(alternateResults)
 
-      baseCollectionCopy.set(alternateResults)
-
-      filterFromArray(results, (r) => Uuids(alternateResults).includes(r.uuid))
-
-      extendArray(results, alternateResults)
+      // Remove previous batches before appending this one in order. A self
+      // reference can produce more than one result for the same UUID in a batch.
+      for (const { uuid } of alternateResults) {
+        const previous = byUuid.get(uuid)
+        if (previous) {
+          for (const entry of previous) {
+            results.delete(entry)
+          }
+          byUuid.delete(uuid)
+        }
+      }
+      for (const entry of alternateResults) {
+        results.add(entry)
+        const group = byUuid.get(entry.uuid)
+        if (group) {
+          group.push(entry)
+        } else {
+          byUuid.set(entry.uuid, [entry])
+        }
+      }
     }
 
     return {
-      emits: results,
+      emits: Array.from(results),
       source: PayloadEmitSource.RemoteRetrieved,
     }
   }

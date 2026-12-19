@@ -21,38 +21,29 @@ export class DeltaFileImport implements DeltaInterface {
       source: PayloadEmitSource.FileImport,
     }
 
+    // Preserve Array.find semantics: the first conflict takes precedence over
+    // the first direct match, even when both were emitted earlier in this import.
+    const firstConflict = new Map<string, SyncResolvedPayload>()
+    const firstByUuid = new Map<string, SyncResolvedPayload>()
     for (const payload of this.applyPayloads) {
-      const resolved = this.resolvePayload(payload, result)
-
+      const current = firstConflict.get(payload.uuid) ?? firstByUuid.get(payload.uuid)
+      const resolved = this.resolvePayload(payload, current)
+      for (const emit of resolved.emits) {
+        if (!firstByUuid.has(emit.uuid)) {
+          firstByUuid.set(emit.uuid, emit)
+        }
+        const original = isDecryptedPayload(emit) && emit.content.conflict_of
+        if (typeof original === 'string' && !firstConflict.has(original)) {
+          firstConflict.set(original, emit)
+        }
+      }
       extendSyncDelta(result, resolved)
     }
 
     return result
   }
 
-  private resolvePayload(payload: FullyFormedPayloadInterface, currentResults: SyncDeltaEmit): SourcelessSyncDeltaEmit {
-    /**
-     * Check to see if we've already processed a payload for this id.
-     * If so, that would be the latest value, and not what's in the base collection.
-     */
-
-    /*
-     * Find the most recently created conflict if available, as that
-     * would contain the most recent value.
-     */
-    let current = currentResults.emits.find((candidate) => {
-      return isDecryptedPayload(candidate) && candidate.content.conflict_of === payload.uuid
-    })
-
-    /**
-     * If no latest conflict, find by uuid directly.
-     */
-    if (!current) {
-      current = currentResults.emits.find((candidate) => {
-        return candidate.uuid === payload.uuid
-      })
-    }
-
+  private resolvePayload(payload: FullyFormedPayloadInterface, current?: SyncResolvedPayload): SourcelessSyncDeltaEmit {
     /**
      * If not found in current results, use the base value.
      */

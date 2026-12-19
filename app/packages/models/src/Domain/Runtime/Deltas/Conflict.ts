@@ -1,4 +1,4 @@
-import { uniqCombineObjArrays } from '@standardnotes/utils'
+import { ContentReference } from '../../Abstract/Reference/ContentReference'
 import { ContentType } from '@standardnotes/domain-core'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
 import { CreateDecryptedItemFromPayload, CreateItemFromPayload } from '../../Utilities/Item/ItemGenerator'
@@ -242,10 +242,22 @@ export class ConflictDelta {
       return []
     }
 
-    const refs = uniqCombineObjArrays(this.basePayload.content.references, this.applyPayload.content.references, [
-      'uuid',
-      'content_type',
-    ])
+    // Keep the first reference (including relationship metadata) for each pair.
+    const refs: ContentReference[] = []
+    const seenByType = new Map<string, Set<string>>()
+    for (const references of [this.basePayload.content.references, this.applyPayload.content.references]) {
+      for (const reference of references) {
+        let seen = seenByType.get(reference.content_type)
+        if (!seen) {
+          seen = new Set()
+          seenByType.set(reference.content_type, seen)
+        }
+        if (!seen.has(reference.uuid)) {
+          seen.add(reference.uuid)
+          refs.push(reference)
+        }
+      }
+    }
 
     const updatedAt = this.applyPayload.serverUpdatedAt
 

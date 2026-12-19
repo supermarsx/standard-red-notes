@@ -27,10 +27,6 @@ export class DeltaRemoteRetrieved implements SyncDeltaInterface {
     readonly acknowledgedSaves: readonly ServerSyncSavedContextualPayload[] = [],
   ) {}
 
-  private isUuidOfPayloadCurrentlySavingOrSaved(uuid: string): boolean {
-    return this.itemsSavedOrSaving.find((i) => i.uuid === uuid) != undefined
-  }
-
   public result(): SyncDeltaEmit {
     const result: SyncDeltaEmit = {
       emits: [],
@@ -39,7 +35,14 @@ export class DeltaRemoteRetrieved implements SyncDeltaInterface {
     }
 
     const conflicted: FullyFormedPayloadInterface[] = []
-    const acknowledgedByUuid = new Map(this.acknowledgedSaves.map((saved) => [saved.uuid, saved]))
+    const savingUuids = new Set<string>()
+    for (const saving of this.itemsSavedOrSaving) {
+      savingUuids.add(saving.uuid)
+    }
+    const acknowledgedByUuid = new Map<string, ServerSyncSavedContextualPayload>()
+    for (const saved of this.acknowledgedSaves) {
+      acknowledgedByUuid.set(saved.uuid, saved)
+    }
 
     /**
      * If we have retrieved an item that was saved as part of this ongoing sync operation,
@@ -57,7 +60,7 @@ export class DeltaRemoteRetrieved implements SyncDeltaInterface {
         continue
       }
 
-      const isSavedOrSaving = this.isUuidOfPayloadCurrentlySavingOrSaved(apply.uuid)
+      const isSavedOrSaving = savingUuids.has(apply.uuid)
       const base = this.baseCollection.find(apply.uuid)
       const acknowledged = acknowledgedByUuid.get(apply.uuid)
       if (
