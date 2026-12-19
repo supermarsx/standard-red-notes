@@ -1,12 +1,11 @@
+import ProfileTable from './ProfileTable'
 import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { defaultAdminProfileCopy } from '@/Internationalization/adminProfileCopy'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 
-import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
-import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
-import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
+import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { ToastType } from '@standardnotes/toast'
@@ -43,6 +42,7 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
   const copy = useAdminProfileCopy()
   const signature = useMemo(() => signatureOf(backendProfiles), [backendProfiles])
   const [rows, setRows] = useState<BackendProfileRow[]>(() => backendProfiles.map(maskedBackendToRow))
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
 
   useEffect(() => {
@@ -57,11 +57,14 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
   }, [])
 
   const addBackend = useCallback((type: 'api-key' | 'subscription') => {
-    setRows((current) => [...current, emptyBackendRow(type)])
+    const row = emptyBackendRow(type)
+    setRows((current) => [...current, row])
+    setSelectedId(row.id)
     setDirty(true)
   }, [])
 
   const deleteBackend = useCallback((id: string) => {
+    setSelectedId(null)
     setRows((current) => current.filter((row) => row.id !== id))
     setDirty(true)
   }, [])
@@ -79,29 +82,44 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
   }, [rows, onSave])
 
   return (
-    <PreferencesSegment>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Title>{copy('adminProfilesBackends')}</Title>
-        <div className="flex items-center gap-2">
+    <ProfileTable
+      title={copy('adminProfilesBackends')}
+      description={copy('adminProfilesBackendsDescription')}
+      empty={copy('adminProfilesBackendsEmpty')}
+      rows={rows}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      addActions={
+        <>
           <Button label={copy('adminProfilesAddKeyBackend')} onClick={() => addBackend('api-key')} disabled={busy} />
           <Button
             label={copy('adminProfilesAddSubscriptionBackend')}
             onClick={() => addBackend('subscription')}
             disabled={busy}
           />
-          <Button
-            label={busy ? copy('adminProfilesSaving') : copy('adminProfilesSaveBackends')}
-            primary
-            onClick={() => void handleSave()}
-            disabled={busy || !dirty}
-          />
-        </div>
-      </div>
-      <Text className="mt-1">{copy('adminProfilesBackendsDescription')}</Text>
-
-      {rows.length === 0 && <Text className="text-passive-1 mt-3">{copy('adminProfilesBackendsEmpty')}</Text>}
-
-      {rows.map((row) => (
+        </>
+      }
+      saveAction={
+        <Button
+          label={busy ? copy('adminProfilesSaving') : copy('adminProfilesSaveBackends')}
+          primary
+          onClick={() => void handleSave()}
+          disabled={busy || !dirty}
+        />
+      }
+      summarize={(row) => {
+        return {
+          name: row.name.trim() || copy('adminProfilesUntitledBackend'),
+          provider: providerLabel(row.type === 'subscription' ? 'codex-subscription' : row.provider, copy),
+          model: row.model,
+          details: [
+            row.type === 'subscription' ? copy('adminProfilesSubscription') : copy('adminProfilesApiKey'),
+            ...(row.keyConfigured ? [copy('adminProfilesKeySet')] : []),
+          ],
+        }
+      }}
+    >
+      {(row) => (
         <div key={row.id} className="border-border mt-3 rounded border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -301,10 +319,8 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
             </div>
           </details>
         </div>
-      ))}
-
-      <HorizontalSeparator classes="my-4" />
-    </PreferencesSegment>
+      )}
+    </ProfileTable>
   )
 }
 

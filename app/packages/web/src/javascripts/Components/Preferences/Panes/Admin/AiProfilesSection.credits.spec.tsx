@@ -87,6 +87,7 @@ const renderSection = async (
     )
   })
   await settle()
+  act(() => findButton(profiles[0].name)!.click())
   return container.textContent ?? ''
 }
 
@@ -133,10 +134,11 @@ describe('AiProfilesSection remaining credit', () => {
     await renderSection([OPENROUTER_PROFILE, ANTHROPIC_PROFILE])
 
     expect(statusText('p-openrouter')).toBe('Not checked yet.')
+    expect(findButton('Check credits')).toBeDefined()
+    act(() => findButton('Back')!.click())
+    act(() => findButton('Claude')!.click())
     expect(statusText('p-anthropic')).toContain('Anthropic does not publish')
-    expect(
-      [...container.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Check credits'),
-    ).toHaveLength(1)
+    expect(findButton('Check credits')).toBeUndefined()
   })
 
   it('renders the balance together with how old it is', async () => {
@@ -161,6 +163,10 @@ describe('AiProfilesSection remaining credit', () => {
     expect(status).toContain('8.25')
     expect(status).toContain('remaining on OpenRouter')
     expect(status).toContain('checked just now')
+    act(() => findButton('Back')!.click())
+    act(() => findButton('OpenRouter')!.click())
+    expect(statusText('p-openrouter')).toContain('8.25')
+    expect(serverGetJsonRequest).toHaveBeenCalledTimes(1)
   })
 
   it('explains an uncapped key rather than claiming a zero balance', async () => {

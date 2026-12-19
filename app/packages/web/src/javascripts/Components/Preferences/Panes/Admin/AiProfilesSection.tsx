@@ -1,11 +1,10 @@
+import ProfileTable from './ProfileTable'
 import { currentAdminProfileCopy, useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
-import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
-import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
-import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
+import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { ToastType } from '@standardnotes/toast'
@@ -66,11 +65,12 @@ const AiProfilesSection: FunctionComponent<Props> = ({
   onSave,
 }) => {
   const copy = useAdminProfileCopy()
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const creditPresentation = { copy, locale: i18n.resolvedLanguage ?? i18n.language }
   const signature = useMemo(() => viewSignature(profiles, defaultProfileId), [profiles, defaultProfileId])
   const [rows, setRows] = useState<ProfileRow[]>(() => profiles.map(maskedProfileToRow))
   const [defaultId, setDefaultId] = useState<string | null>(defaultProfileId)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [savingModelsFor, setSavingModelsFor] = useState<string | null>(null)
   // Remaining-credit lookups, keyed by profile id. On demand only: never on a
@@ -113,11 +113,13 @@ const AiProfilesSection: FunctionComponent<Props> = ({
   const addProfile = useCallback(() => {
     const row = emptyProfileRow()
     setRows((current) => [...current, row])
+    setSelectedId(row.id)
     setDefaultId((current) => current ?? row.id)
     setDirty(true)
   }, [])
 
   const deleteProfile = useCallback((id: string) => {
+    setSelectedId(null)
     setRows((current) => current.filter((row) => row.id !== id))
     setDefaultId((current) => (current === id ? null : current))
     setDirty(true)
@@ -211,24 +213,41 @@ const AiProfilesSection: FunctionComponent<Props> = ({
   const datalistId = 'ai-profile-models'
 
   return (
-    <PreferencesSegment>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Title>{copy('adminProfilesProfiles')}</Title>
-        <div className="flex items-center gap-2">
-          <Button label={copy('adminProfilesAddProfile')} onClick={addProfile} disabled={busy} />
-          <Button
-            label={busy ? copy('adminProfilesSaving') : copy('adminProfilesSaveProfiles')}
-            primary
-            onClick={() => void handleSave()}
-            disabled={busy || (!dirty && !migrationNeeded)}
-          />
-        </div>
-      </div>
-      <Text className="mt-1">{copy('adminProfilesProfilesDescription')}</Text>
-
-      {rows.length === 0 && <Text className="text-passive-1 mt-3">{copy('adminProfilesProfilesEmpty')}</Text>}
-
-      {rows.map((row) => {
+    <ProfileTable
+      title={copy('adminProfilesProfiles')}
+      description={copy('adminProfilesProfilesDescription')}
+      empty={copy('adminProfilesProfilesEmpty')}
+      rows={rows}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      addActions={<Button label={copy('adminProfilesAddProfile')} onClick={addProfile} disabled={busy} />}
+      saveAction={
+        <Button
+          label={busy ? copy('adminProfilesSaving') : copy('adminProfilesSaveProfiles')}
+          primary
+          onClick={() => void handleSave()}
+          disabled={busy || (!dirty && !migrationNeeded)}
+        />
+      }
+      summarize={(row) => {
+        const backend = backendProfiles.find((item) => item.id === row.backendProfileId)
+        return {
+          name: row.name.trim() || copy('adminProfilesUntitledProfile'),
+          provider: providerLabel(
+            backend?.type === 'subscription' ? 'codex-subscription' : (backend?.provider ?? row.provider),
+            copy,
+          ),
+          model: row.model.trim() || backend?.model || '',
+          details: [
+            ...(row.id === defaultId ? [copy('adminProfilesDefault')] : []),
+            row.enabled ? copy('common:enabled') : t('common:disabled', { defaultValue: 'Disabled' }),
+            ...(backend ? [backend.name] : []),
+            ...(row.legacyInlineCredentialIgnored ? [copy('adminProfilesLegacyCredential')] : []),
+          ],
+        }
+      }}
+    >
+      {(row) => {
         const option = providerOption(row.provider)
         const isSaved = savedIds.has(row.id)
         const selectedBackend = backendProfiles.find((backend) => backend.id === row.backendProfileId)
@@ -561,10 +580,8 @@ const AiProfilesSection: FunctionComponent<Props> = ({
             {option.notes && <Text className="text-passive-1 mt-2 text-xs">{copy(option.notes)}</Text>}
           </div>
         )
-      })}
-
-      <HorizontalSeparator classes="my-4" />
-    </PreferencesSegment>
+      }}
+    </ProfileTable>
   )
 }
 
