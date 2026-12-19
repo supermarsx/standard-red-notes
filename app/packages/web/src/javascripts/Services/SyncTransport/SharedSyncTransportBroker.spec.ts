@@ -1,4 +1,9 @@
-import { SharedSyncTransportBroker, type BrokerRuntime, type BrokerPort } from './SharedSyncTransportBroker'
+import {
+  brokerMaintenance,
+  SharedSyncTransportBroker,
+  type BrokerRuntime,
+  type BrokerPort,
+} from './SharedSyncTransportBroker'
 import type { MainToSyncWorkerMessage, SyncWorkerToMainMessage } from './syncTransportProtocol'
 
 const scope = `sync-session-v1:${'a'.repeat(64)}`
@@ -30,6 +35,36 @@ describe('shared authenticated socket broker', () => {
     b = { postMessage: jest.fn() }
     await broker.receive('a', a, { type: 'BROKER_ATTACH', sessionScope: scope, revision: 'build' })
     await broker.receive('b', b, { type: 'BROKER_ATTACH', sessionScope: scope, revision: 'build' })
+  })
+
+  it('avoids idle scans, wakes for blocked FIFO work and expires only the silent port', async () => {
+    jest.useFakeTimers()
+    try {
+      const scan = jest.spyOn(broker, 'expireInactivePorts')
+      const schedule = brokerMaintenance(broker, jest.fn())
+      schedule()
+      for (let tick = 1; tick <= 12; tick++) {
+        now += 10_000
+        await jest.advanceTimersByTimeAsync(10_000)
+        await broker.receive('a', a, { type: 'BROKER_HEARTBEAT' })
+        schedule()
+      }
+      expect(scan).toHaveBeenCalledTimes(0)
+      now++
+      await jest.advanceTimersByTimeAsync(1)
+      expect(scan).toHaveBeenCalledTimes(1)
+      expect(last(b)).toEqual({ type: 'SHUTDOWN_COMPLETE' })
+      expect(last(a).type).toBe('WORKER_BUILD')
+      busy = true
+      await send('a', { type: 'RECOVER', clientRequestId: 'queued', sessionScope: scope })
+      schedule()
+      busy = false
+      await jest.advanceTimersByTimeAsync(50)
+      expect(runtime.handle).toHaveBeenCalledWith(expect.objectContaining({ clientRequestId: 'a:queued' }))
+      expect(jest.getTimerCount()).toBe(1)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('broadcasts local storage health to current clients and replays the latest recovery state to late clients', async () => {

@@ -4701,6 +4701,93 @@ describe('SyncTransportWorkerRuntime', () => {
       expect(harness.messages.slice(afterShutdown)).toEqual([])
     })
 
+    const readySocket = async (harness: ReturnType<typeof setup>) => {
+      await harness.runtime.handle({ type: 'KEEP_SOCKET_READY', clientRequestId: 'ready', sessionScope: SESSION_A })
+      const socket = await dial(harness, 'ready')
+      socket.open()
+      handshake(socket)
+      await flush()
+      return socket
+    }
+
+    it('parks offline readiness without tickets or lease reads and coalesces online notifications', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      const reads = jest.spyOn(harness.outbox, 'heldByAnotherOwner')
+      harness.runtime.setOnline(false)
+      socket.abort()
+      await jest.advanceTimersByTimeAsync(60_000)
+      expect(ticketRequests(harness, 'ready')).toHaveLength(1)
+      expect(reads).not.toHaveBeenCalled()
+      for (let event = 0; event < 100; event++) harness.runtime.setOnline(true)
+      await flush()
+      await flush()
+      expect(ticketRequests(harness, 'ready')).toHaveLength(2)
+    })
+
+    it('keeps the online wakeup when lease release is still pending', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      let finish!: () => void
+      const pending = new Promise<void>((resolve) => {
+        finish = resolve
+      })
+      jest.spyOn(harness.outbox, 'releaseOwner').mockReturnValueOnce(pending)
+      harness.runtime.setOnline(false)
+      socket.abort()
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(harness.outbox.releaseOwner).toHaveBeenCalledTimes(1)
+      harness.runtime.setOnline(true)
+      finish()
+      await flush()
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(ticketRequests(harness, 'ready')).toHaveLength(2)
+    })
+
+    it('probes a surviving socket once on return without spending another ticket', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      harness.runtime.setOnline(false)
+      harness.runtime.setOnline(true)
+      harness.runtime.setOnline(true)
+      await flush()
+      expect(socket.sent.map((raw) => JSON.parse(raw).type)).toEqual(['AUTH', 'PING'])
+      socket.receive(serverFrame('PONG', 'heartbeat', {}))
+      await flush()
+      expect(socket.closes).toEqual([])
+      expect(ticketRequests(harness, 'ready')).toHaveLength(1)
+    })
+
+    it('recovers readiness after sleep lapses the lease without a new command', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      jest.setSystemTime(Date.now() + 300_000)
+      await jest.advanceTimersByTimeAsync(6_001)
+      expect(socket.closes).toHaveLength(1)
+      expect(ticketRequests(harness, 'ready')).toHaveLength(2)
+    })
+
+    it('does not spend a second ticket when a save takes over reconnect backoff', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      socket.abort()
+      await flush()
+      await harness.runtime.handle({ type: 'EXECUTE', clientRequestId: 'save', body: body(), sessionScope: SESSION_A })
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(ticketRequests(harness, 'save')).toHaveLength(1)
+    })
+
+    it('bounds permanent congestion without sending or extending the first silence deadline', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      socket.bufferedAmount = MAX_SYNC_BUFFERED_BYTES + 1
+      await jest.advanceTimersByTimeAsync(89_999)
+      expect(socket.closes).toEqual([])
+      await jest.advanceTimersByTimeAsync(1)
+      expect(socket.closes).toEqual([{ code: 4000, reason: 'pong-timeout' }])
+      expect(socket.sent).toHaveLength(1)
+    })
+
     it('does not create a socket or retain an owner acquired after shutdown', async () => {
       const harness = setup()
       let resume!: () => void

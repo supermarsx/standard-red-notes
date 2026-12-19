@@ -27,3 +27,9 @@ const runtime = new SyncTransportWorkerRuntime({
 workerScope.onmessage = (event: MessageEvent<MainToSyncWorkerMessage>) => {
   void runtime.handle(event.data)
 }
+
+if (typeof document === 'undefined') {
+  runtime.setOnline(workerScope.navigator.onLine)
+  workerScope.ononline = () => runtime.setOnline(true)
+  workerScope.onoffline = () => runtime.setOnline(false)
+}

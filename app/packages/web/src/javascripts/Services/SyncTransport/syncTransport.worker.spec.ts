@@ -6,7 +6,7 @@ let mockPostToMain: ((message: SyncWorkerToMainMessage) => void) | undefined
 jest.mock('./SyncTransportWorkerRuntime', () => ({
   SyncTransportWorkerRuntime: jest.fn().mockImplementation((options: { postMessage: typeof mockPostToMain }) => {
     mockPostToMain = options.postMessage
-    return { handle: mockHandle }
+    return { handle: mockHandle, setOnline: jest.fn() }
   }),
 }))
 
@@ -15,6 +15,7 @@ describe('sync worker entry point', () => {
     const postMessage = jest.fn()
     const scope = {
       postMessage,
+      navigator: { onLine: true },
       onmessage: undefined as ((event: MessageEvent<MainToSyncWorkerMessage>) => void) | undefined,
     }
     const previous = Object.getOwnPropertyDescriptor(globalThis, 'self')

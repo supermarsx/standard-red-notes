@@ -754,8 +754,10 @@ export class SyncTransportWorkerRuntime {
   private commandRetryTimeout?: ReturnType<typeof setTimeout>
   private heartbeatInterval?: ReturnType<typeof setInterval>
   private ownerRenewInterval?: ReturnType<typeof setInterval>
-  /** Live only while an invite subscription is parked on a `deferred` fallback reason. */
+  /** Watches for lease availability for a parked invite or socket consumer. */
   private deferredInviteWatch?: ReturnType<typeof setInterval>
+  private offline = false
+  private resumeWatchOnOnline = false
   private socketReadinessConsumer?: { clientRequestId: string; sessionScope: string }
   /**
    * The last scope this tab dialled, kept after the lease is released so the
@@ -1251,6 +1253,30 @@ export class SyncTransportWorkerRuntime {
     )
   }
 
+  setOnline(online: boolean): void {
+    if (this.shuttingDown || this.offline === !online) {
+      return
+    }
+    this.offline = !online
+    if (!online) {
+      if (this.deferredInviteWatch !== undefined) {
+        this.cancelDeferredInviteWatch()
+        this.resumeWatchOnOnline = true
+      }
+      return
+    }
+    // A network hint alone cannot establish that the existing socket died.
+    // Probe it without extending any outstanding PONG or command deadline.
+    if (this.socket) {
+      this.sendHeartbeat()
+    }
+    if (this.resumeWatchOnOnline) {
+      this.resumeWatchOnOnline = false
+      this.beginDeferredInviteWatch()
+      this.checkDeferredOwner()
+    }
+  }
+
   private async keepSocketReady(clientRequestId: string, sessionScope: string): Promise<void> {
     if (
       this.shuttingDown ||
@@ -1308,7 +1334,18 @@ export class SyncTransportWorkerRuntime {
     ) {
       return
     }
-    const ownedByAnotherTab = await this.socketOwnedByAnotherTab(sessionScope)
+    // A foreground request can take over a sleeping bootstrap. Its own ticket
+    // replaces the scheduled dial, even if the lease read takes longer than the delay.
+    if (this.reconnectTimeout !== undefined) {
+      this.cancelTimeout(this.reconnectTimeout)
+      this.reconnectTimeout = undefined
+    }
+    const ownedByAnotherTab =
+      active.mode === 'socket-bootstrap' && this.offline ? false : await this.socketOwnedByAnotherTab(sessionScope)
+    if (this.active === active && active.mode === 'socket-bootstrap' && this.offline) {
+      await this.fallback('ticket-unavailable')
+      return
+    }
     if (this.shuttingDown || this.active !== active) {
       return
     }
@@ -5213,37 +5250,45 @@ export class SyncTransportWorkerRuntime {
 
   private beginHeartbeat(): void {
     this.clearHeartbeat()
-    this.heartbeatInterval = this.scheduleInterval(() => {
-      if (!this.socket || this.socket.readyState !== 1 || this.state !== 'READY') {
-        return
-      }
-      const payload = {}
-      const frame: SyncClientFrame = {
-        version: SYNC_PROTOCOL_VERSION,
-        channel: SYNC_CHANNEL,
-        type: 'PING',
-        requestId: this.uuid(),
-        commandId: this.outboxRecord?.commandId ?? this.uuid(),
-        sequence: this.sequence,
-        payloadLength: payloadByteLength(payload),
-        payload,
-      }
-      if (frameByteLength(frame) <= MAX_SYNC_FRAME_BYTES && this.socket.bufferedAmount <= MAX_SYNC_BUFFERED_BYTES) {
-        const socket = this.socket
-        void this.sendWithBackpressure(JSON.stringify(frame))
-          .then(() => {
-            if (this.socket === socket && this.state === 'READY') {
-              this.awaitPong()
-            }
-          })
-          .catch(() => {
-            // A closing generation already owns recovery; a live congested one must reconnect.
-            if (this.socket === socket && socket.readyState === 1) {
-              socket.close(4000, 'heartbeat-write-failed')
-            }
-          })
-      }
-    }, HEARTBEAT_INTERVAL_MS)
+    this.heartbeatInterval = this.scheduleInterval(() => this.sendHeartbeat(), HEARTBEAT_INTERVAL_MS)
+  }
+
+  private sendHeartbeat(): void {
+    if (!this.socket || this.socket.readyState !== 1 || this.state !== 'READY') {
+      return
+    }
+    if (this.socket.bufferedAmount > MAX_SYNC_BUFFERED_BYTES) {
+      // Skip the write without spending a sequence, but bound a permanently
+      // blocked socket by the same silence deadline as a missing PONG.
+      this.awaitPong()
+      return
+    }
+    const payload = {}
+    const frame: SyncClientFrame = {
+      version: SYNC_PROTOCOL_VERSION,
+      channel: SYNC_CHANNEL,
+      type: 'PING',
+      requestId: this.uuid(),
+      commandId: this.outboxRecord?.commandId ?? this.uuid(),
+      sequence: this.sequence,
+      payloadLength: payloadByteLength(payload),
+      payload,
+    }
+    if (frameByteLength(frame) <= MAX_SYNC_FRAME_BYTES) {
+      const socket = this.socket
+      void this.sendWithBackpressure(JSON.stringify(frame), () => this.socket === socket)
+        .then(() => {
+          if (this.socket === socket && this.state === 'READY') {
+            this.awaitPong()
+          }
+        })
+        .catch(() => {
+          // A closing generation already owns recovery; a live congested one must reconnect.
+          if (this.socket === socket && socket.readyState === 1) {
+            socket.close(4000, 'heartbeat-write-failed')
+          }
+        })
+    }
   }
 
   /**
@@ -5356,10 +5401,15 @@ export class SyncTransportWorkerRuntime {
   private async surrenderOwnership(reason: SyncFallbackReason): Promise<void> {
     if (this.active) {
       await this.fallback(reason, this.outboxRecord)
-      return
+    } else {
+      this.transition(this.nonRecoveringState(reason), reason)
+      await this.closeSocketAndReleaseOwner({ reason })
     }
-    this.transition(this.nonRecoveringState(reason), reason)
-    await this.closeSocketAndReleaseOwner({ reason })
+    // A frozen worker can wake with an expired lease and no command to
+    // trigger recovery. Recheck ownership before minting another ticket.
+    if (reason === 'reconnect-gap' && this.socketReadinessConsumer) {
+      this.beginDeferredInviteWatch()
+    }
   }
 
   /**
@@ -5394,18 +5444,32 @@ export class SyncTransportWorkerRuntime {
     if (this.deferredInviteWatch !== undefined || this.shuttingDown) {
       return
     }
-    this.deferredInviteWatch = this.scheduleInterval(() => {
-      const subscription = this.inviteSubscription
-      const consumer = subscription ?? this.socketReadinessConsumer
-      if (!consumer || this.shuttingDown || this.socket || this.active) {
-        if (!consumer || this.shuttingDown) {
-          this.cancelDeferredInviteWatch()
-        }
-        return
+    if (this.offline) {
+      this.resumeWatchOnOnline = true
+      return
+    }
+    this.deferredInviteWatch = this.scheduleInterval(() => this.checkDeferredOwner(), 1_000)
+  }
+
+  private checkingDeferredOwner = false
+
+  private checkDeferredOwner(): void {
+    const subscription = this.inviteSubscription
+    const consumer = subscription ?? this.socketReadinessConsumer
+    if (!consumer || this.shuttingDown || this.socket || this.active) {
+      if (!consumer || this.shuttingDown) {
+        this.cancelDeferredInviteWatch()
       }
-      void this.socketOwnedByAnotherTab(consumer.sessionScope).then(async (owned) => {
+      return
+    }
+    if (this.offline || this.checkingDeferredOwner || this.handshakeLoopHeld()) {
+      return
+    }
+    this.checkingDeferredOwner = true
+    void this.socketOwnedByAnotherTab(consumer.sessionScope)
+      .then(async (owned) => {
         const current = subscription ? this.inviteSubscription : this.socketReadinessConsumer
-        if (owned || current !== consumer || this.socket || this.active || this.shuttingDown) {
+        if (this.offline || owned || current !== consumer || this.socket || this.active || this.shuttingDown) {
           return
         }
         this.cancelDeferredInviteWatch()
@@ -5416,10 +5480,13 @@ export class SyncTransportWorkerRuntime {
         }
         await this.requestTicket(consumer.clientRequestId, consumer.sessionScope, false)
       })
-    }, 1_000)
+      .finally(() => {
+        this.checkingDeferredOwner = false
+      })
   }
 
   private cancelDeferredInviteWatch(): void {
+    this.resumeWatchOnOnline = false
     if (this.deferredInviteWatch === undefined) {
       return
     }
@@ -5632,6 +5699,8 @@ export class SyncTransportWorkerRuntime {
     redialling = false,
     reason,
   }: { redialling?: boolean; reason?: SyncFallbackReason } = {}): Promise<void> {
+    // Connectivity can return while the asynchronous lease release is pending.
+    const parkedOffline = reason === 'ticket-unavailable' && this.offline
     this.connectionAttemptGeneration += 1
     this.clearAckDeadline()
     this.cancelCommandRetry()
@@ -5693,7 +5762,7 @@ export class SyncTransportWorkerRuntime {
       !this.shuttingDown &&
       this.socketReadinessConsumer &&
       reason !== undefined &&
-      syncFallbackDisposition(reason) === 'deferred'
+      (syncFallbackDisposition(reason) === 'deferred' || parkedOffline)
     ) {
       this.beginDeferredInviteWatch()
     }

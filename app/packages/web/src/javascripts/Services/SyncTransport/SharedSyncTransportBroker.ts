@@ -26,6 +26,7 @@ type Client = {
   lastSeen: number
 }
 
+const PORT_IDLE_MS = 120_000
 const PRIMARY = new Set(['EXECUTE', 'RECOVER', 'AUTHORIZE_COLLABORATION'])
 const BROADCAST = new Set([
   'STATE',
@@ -533,7 +534,7 @@ export class SharedSyncTransportBroker {
 
   async expireInactivePorts(): Promise<void> {
     for (const [id, client] of this.clients) {
-      if (this.now() - client.lastSeen > 120_000) {
+      if (this.now() - client.lastSeen > PORT_IDLE_MS) {
         client.port.postMessage({ type: 'SHUTDOWN_COMPLETE' })
         await this.detach(id)
       }
@@ -541,7 +542,43 @@ export class SharedSyncTransportBroker {
     await this.pump()
   }
 
+  get needsPump(): boolean {
+    return !this.stopped && this.queue.length > 0
+  }
+
+  get nextExpiryDelay(): number {
+    let oldest = Infinity
+    for (const client of this.clients.values()) {
+      oldest = Math.min(oldest, client.lastSeen)
+    }
+    return Math.max(0, oldest + PORT_IDLE_MS + 1 - this.now())
+  }
+
   get hasClients(): boolean {
     return this.clients.size > 0
   }
+}
+
+// Heartbeats only push expiry later. Leave the existing wakeup in place and
+// recompute from lastSeen when it fires. Only queued primary work needs 50 ms polls.
+export function brokerMaintenance(broker: SharedSyncTransportBroker, considerClose: () => void): () => void {
+  let expiry: ReturnType<typeof setTimeout> | undefined
+  let pump: ReturnType<typeof setTimeout> | undefined
+  function schedule(): void {
+    if (expiry === undefined && broker.hasClients) {
+      expiry = setTimeout(() => {
+        expiry = undefined
+        void broker.expireInactivePorts().finally(considerClose)
+        schedule()
+      }, broker.nextExpiryDelay)
+    }
+    if (pump === undefined && broker.needsPump) {
+      pump = setTimeout(() => {
+        pump = undefined
+        void broker.pump()
+        schedule()
+      }, 50)
+    }
+  }
+  return schedule
 }
