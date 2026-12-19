@@ -38,22 +38,22 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,js,json,md}\" \"test/**/*.{ts,tsx,js,json,md}\""
   },
   "dependencies": {
-    "@aws-sdk/client-sqs": "^3.1181.0",
-    "ioredis": "^6.1.0",
+    "@aws-sdk/client-sqs": "^3.1194.0",
+    "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
-    "ws": "^8.23.1"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.16.0",
-    "playwright": "^1.65.1",
-    "prettier": "^3.10.1",
-    "tsx": "^4.23.15",
+    "eslint": "^10.17.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "6.0.3",
-    "vite": "^8.4.0",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"
