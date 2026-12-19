@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { Redis } from 'ioredis'
 
+import { LeaseMap, PresenceMap } from './collaborationIndexes.js'
 import type { Conn, SendableSocket } from './registry.js'
 import {
   CollaborationRoomEpochMismatchError,
@@ -525,9 +526,10 @@ function parseRemoteFrame(raw: string, localInstanceId: string): RelayPayloadFra
  * process entries disappear automatically after LEASE_TTL_MS.
  */
 export class CollaborationRedisBridge<S extends SendableSocket> implements RoomRelayLifecycle<S> {
-  private readonly leases = new Map<string, LocalLease<S>>()
+  private readonly leases = new LeaseMap<LocalLease<S>>()
   private readonly detachedLeases = new Map<string, { lease: LocalLease<S>; timer: ReturnType<typeof setTimeout> }>()
-  private readonly presences = new Map<string, LocalPresence<S>>()
+  private readonly presences = new PresenceMap<LocalPresence<S>>()
+  private scheduledExpiry?: number
   private presenceExpiryTimer: ReturnType<typeof setTimeout> | undefined
   private relayHealthy = false
   private commandReady = false
@@ -656,10 +658,7 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
 
   async hasOtherActivatedEditorLease(conn: Conn<S>, room: string): Promise<boolean> {
     const ownLeaseKeys: string[] = []
-    for (const lease of this.leases.values()) {
-      if (lease.room !== room) {
-        continue
-      }
+    for (const [, lease] of this.leases.inRoom(room)) {
       if (lease.conn !== conn && lease.activated) {
         return true
       }
@@ -955,6 +954,7 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
         throw lifecycleError('incompatible-protocol', 'Collaboration presence identity changed during an active lease')
       }
       existing.expiresAt = now + COLLABORATION_PRESENCE_TTL_MS
+      this.presences.set(localId, existing)
       this.schedulePresenceExpiry()
       if (now - existing.announcedAt >= COLLABORATION_PRESENCE_REANNOUNCE_INTERVAL_MS) {
         existing.announcedAt = now
@@ -968,10 +968,7 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
       }
       return
     }
-    if (
-      [...this.presences.values()].filter((presence) => presence.lease.room === room).length >=
-      MAX_DISTRIBUTED_EDITOR_LEASES_PER_ROOM
-    ) {
+    if (this.presences.roomSize(room) >= MAX_DISTRIBUTED_EDITOR_LEASES_PER_ROOM) {
       throw lifecycleError('room-limit', 'Collaboration room presence limit exceeded')
     }
 
@@ -1087,7 +1084,7 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
         await this.releaseOrQueue(detached.lease)
       }
     }
-    const owned = [...this.leases.entries()].filter(([, lease]) => lease.conn === conn)
+    const owned = this.leases.ownedBy(conn)
     for (const [localId, lease] of owned) {
       this.leases.delete(localId)
       await this.releasePresence(lease, 'disconnect')
@@ -1440,7 +1437,7 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
       this.detachedLeases.delete(key)
       await this.releaseOrQueue(detached.lease)
     }
-    const owned = [...this.leases.entries()].filter(([, lease]) => lease.room === room)
+    const owned = this.leases.inRoom(room)
     await Promise.all(
       owned.map(async ([localId, lease]) => {
         this.leases.delete(localId)
@@ -1453,11 +1450,9 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
   private async discardRevokedRoom(room: string): Promise<void> {
     this.rooms.denyRoom(room, 'security-revoked')
     const releases: Promise<void>[] = []
-    for (const [localId, lease] of this.leases) {
-      if (lease.room === room) {
-        this.leases.delete(localId)
-        releases.push(this.releasePresence(lease, 'revoked'))
-      }
+    for (const [localId, lease] of this.leases.inRoom(room)) {
+      this.leases.delete(localId)
+      releases.push(this.releasePresence(lease, 'revoked'))
     }
     await Promise.all(releases)
   }
@@ -1500,14 +1495,18 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
   }
 
   private schedulePresenceExpiry(): void {
+    const nextExpiry = this.presences.earliest()?.expiresAt
+    if (this.presenceExpiryTimer && nextExpiry === this.scheduledExpiry && !this.stopping) {
+      return
+    }
+    this.scheduledExpiry = nextExpiry
     if (this.presenceExpiryTimer) {
       clearTimeout(this.presenceExpiryTimer)
       this.presenceExpiryTimer = undefined
     }
-    if (this.stopping || this.presences.size === 0) {
+    if (this.stopping || nextExpiry === undefined) {
       return
     }
-    const nextExpiry = Math.min(...[...this.presences.values()].map((presence) => presence.expiresAt))
     this.presenceExpiryTimer = setTimeout(
       () => {
         this.presenceExpiryTimer = undefined
@@ -1519,8 +1518,14 @@ export class CollaborationRedisBridge<S extends SendableSocket> implements RoomR
 
   private async expirePresence(): Promise<void> {
     const now = Date.now()
-    const expired = [...this.presences.values()].filter((presence) => presence.expiresAt <= now)
-    await Promise.all(expired.map((presence) => this.releasePresence(presence.lease, 'heartbeat-timeout')))
+    const releases: Promise<void>[] = []
+    // releasePresence removes the head synchronously before its first await.
+    let presence = this.presences.earliest()
+    while (presence && presence.expiresAt <= now) {
+      releases.push(this.releasePresence(presence.lease, 'heartbeat-timeout'))
+      presence = this.presences.earliest()
+    }
+    await Promise.all(releases)
     this.schedulePresenceExpiry()
   }
 

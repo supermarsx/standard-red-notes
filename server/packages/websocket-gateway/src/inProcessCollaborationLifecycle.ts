@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { DetachedLeaseMap, LeaseMap, PresenceMap } from './collaborationIndexes.js'
 import type { Conn, SendableSocket } from './registry.js'
 import {
   CollaborationRoomEpochMismatchError,
@@ -149,11 +150,12 @@ export type InProcessCollaborationLifecycleOptions = {
 }
 
 export class InProcessCollaborationLifecycle<S extends SendableSocket> implements CollaborationPlane<S> {
-  private readonly leases = new Map<string, InProcessLease<S>>()
-  private readonly detachedLeases = new Map<string, InProcessLease<S>>()
-  private readonly presences = new Map<string, InProcessPresence<S>>()
+  private readonly leases = new LeaseMap<InProcessLease<S>>()
+  private readonly detachedLeases = new DetachedLeaseMap<InProcessLease<S>>()
+  private readonly presences = new PresenceMap<InProcessPresence<S>>()
   private readonly roomState = new Map<string, RoomState>()
   private readonly yjsResponseClaims = new Map<string, number>()
+  private scheduledExpiry?: number
   private presenceExpiryTimer: ReturnType<typeof setTimeout> | undefined
   private stopped = false
   private readonly now: () => number
@@ -181,18 +183,19 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
     }
     const now = this.now()
     const state = this.stateOf(identity.room, now)
-    return [...this.leases.values()].some(
-      (lease) =>
-        lease.activated &&
-        lease.expiresAt > now &&
-        lease.room === identity.room &&
-        lease.roomEpoch === identity.roomEpoch &&
-        lease.requestId === identity.leaseId &&
-        lease.conn.userUuid === identity.userUuid &&
-        lease.conn.sessionUuid === identity.sessionUuid &&
-        state?.epoch === lease.roomEpoch &&
-        state.securityEpoch === lease.collaborationSecurityEpoch,
-    )
+    return this.leases
+      .inRoom(identity.room)
+      .some(
+        ([, lease]) =>
+          lease.activated &&
+          lease.expiresAt > now &&
+          lease.roomEpoch === identity.roomEpoch &&
+          lease.requestId === identity.leaseId &&
+          lease.conn.userUuid === identity.userUuid &&
+          lease.conn.sessionUuid === identity.sessionUuid &&
+          state?.epoch === lease.roomEpoch &&
+          state.securityEpoch === lease.collaborationSecurityEpoch,
+      )
   }
 
   /**
@@ -219,8 +222,8 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
    */
   async hasOtherActivatedEditorLease(conn: Conn<S>, room: string): Promise<boolean> {
     const now = this.now()
-    for (const lease of this.leases.values()) {
-      if (lease.room === room && lease.conn !== conn && lease.activated && lease.expiresAt > now) {
+    for (const [, lease] of this.leases.inRoom(room)) {
+      if (lease.conn !== conn && lease.activated && lease.expiresAt > now) {
         return true
       }
     }
@@ -367,6 +370,7 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
         throw lifecycleError('incompatible-protocol', 'Collaboration presence identity changed during an active lease')
       }
       existing.expiresAt = now + COLLABORATION_PRESENCE_TTL_MS
+      this.presences.set(localId, existing)
       this.schedulePresenceExpiry()
       // Re-announce, exactly as the Redis bridge does: a client keeps a peer only for
       // the TTL of the last `joined` frame it saw, so a heartbeat that told the room
@@ -377,10 +381,7 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
       }
       return
     }
-    if (
-      [...this.presences.values()].filter((presence) => presence.lease.room === room).length >=
-      MAX_DISTRIBUTED_EDITOR_LEASES_PER_ROOM
-    ) {
+    if (this.presences.roomSize(room) >= MAX_DISTRIBUTED_EDITOR_LEASES_PER_ROOM) {
       // NOT a policy error, matching the Redis bridge exactly: a lease-policy
       // failure makes the caller deny and release the whole ROOM, and hitting
       // the presence cap must cost this heartbeat alone.
@@ -486,18 +487,12 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
 
   async releaseAll(conn: Conn<S>, unexpectedDisconnect = false): Promise<void> {
     if (!unexpectedDisconnect) {
-      for (const [key, lease] of this.detachedLeases) {
-        if (lease.conn !== conn) {
-          continue
-        }
+      for (const [key, lease] of this.detachedLeases.ownedBy(conn)) {
         this.detachedLeases.delete(key)
         this.release(lease)
       }
     }
-    for (const [localId, lease] of [...this.leases.entries()]) {
-      if (lease.conn !== conn) {
-        continue
-      }
+    for (const [localId, lease] of this.leases.ownedBy(conn)) {
       this.leases.delete(localId)
       this.releasePresence(lease, 'disconnect')
       if (unexpectedDisconnect && lease.activated && lease.expiresAt > this.now()) {
@@ -730,17 +725,11 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
 
   private async denyAndReleaseRoom(room: string, reason: RoomDeniedReason = 'policy'): Promise<void> {
     this.rooms.denyRoom(room, reason)
-    for (const [key, lease] of this.detachedLeases) {
-      if (lease.room !== room) {
-        continue
-      }
+    for (const [key, lease] of this.detachedLeases.inRoom(room)) {
       this.detachedLeases.delete(key)
       this.release(lease)
     }
-    for (const [localId, lease] of [...this.leases.entries()]) {
-      if (lease.room !== room) {
-        continue
-      }
+    for (const [localId, lease] of this.leases.inRoom(room)) {
       this.leases.delete(localId)
       this.releasePresence(lease, 'revoked')
       this.release(lease)
@@ -749,15 +738,10 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
 
   private async discardRevokedRoom(room: string): Promise<void> {
     this.rooms.denyRoom(room, 'security-revoked')
-    for (const [key, lease] of this.detachedLeases) {
-      if (lease.room === room) {
-        this.detachedLeases.delete(key)
-      }
+    for (const [key] of this.detachedLeases.inRoom(room)) {
+      this.detachedLeases.delete(key)
     }
-    for (const [localId, lease] of [...this.leases.entries()]) {
-      if (lease.room !== room) {
-        continue
-      }
+    for (const [localId, lease] of this.leases.inRoom(room)) {
       this.leases.delete(localId)
       this.releasePresence(lease, 'revoked')
     }
@@ -765,16 +749,12 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
 
   /** Drops every lease for a room WITHOUT rotating on each one (the caller rotates once). */
   private evictRoomLeases(room: string): void {
-    for (const [key, lease] of this.detachedLeases) {
-      if (lease.room === room) {
-        this.detachedLeases.delete(key)
-      }
+    for (const [key] of this.detachedLeases.inRoom(room)) {
+      this.detachedLeases.delete(key)
     }
-    for (const [localId, lease] of [...this.leases.entries()]) {
-      if (lease.room === room) {
-        this.leases.delete(localId)
-        this.releasePresence(lease, 'revoked')
-      }
+    for (const [localId, lease] of this.leases.inRoom(room)) {
+      this.leases.delete(localId)
+      this.releasePresence(lease, 'revoked')
     }
   }
 
@@ -805,14 +785,18 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
   }
 
   private schedulePresenceExpiry(): void {
+    const nextExpiry = this.presences.earliest()?.expiresAt
+    if (this.presenceExpiryTimer && nextExpiry === this.scheduledExpiry && !this.stopped) {
+      return
+    }
+    this.scheduledExpiry = nextExpiry
     if (this.presenceExpiryTimer) {
       clearTimeout(this.presenceExpiryTimer)
       this.presenceExpiryTimer = undefined
     }
-    if (this.stopped || this.presences.size === 0) {
+    if (this.stopped || nextExpiry === undefined) {
       return
     }
-    const nextExpiry = Math.min(...[...this.presences.values()].map((presence) => presence.expiresAt))
     const delay = Math.min(COLLABORATION_PRESENCE_TTL_MS, Math.max(0, nextExpiry - this.now()))
     this.presenceExpiryTimer = setTimeout(() => {
       this.presenceExpiryTimer = undefined
@@ -823,10 +807,10 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
 
   private expirePresence(): void {
     const now = this.now()
-    for (const presence of [...this.presences.values()]) {
-      if (presence.expiresAt <= now) {
-        this.releasePresence(presence.lease, 'heartbeat-timeout')
-      }
+    let presence = this.presences.earliest()
+    while (presence && presence.expiresAt <= now) {
+      this.releasePresence(presence.lease, 'heartbeat-timeout')
+      presence = this.presences.earliest()
     }
     this.schedulePresenceExpiry()
   }
@@ -834,17 +818,11 @@ export class InProcessCollaborationLifecycle<S extends SendableSocket> implement
   /** Live leases for a room, dropping elapsed ones WITHOUT rotating the epoch. */
   private liveLeases(room: string, now: number): InProcessLease<S>[] {
     const live: InProcessLease<S>[] = []
-    for (const [key, lease] of this.detachedLeases) {
-      if (lease.expiresAt <= now) {
-        this.detachedLeases.delete(key)
-      } else if (lease.room === room) {
-        live.push(lease)
-      }
+    this.detachedLeases.dropElapsed(now)
+    for (const [, lease] of this.detachedLeases.inRoom(room)) {
+      live.push(lease)
     }
-    for (const [localId, lease] of [...this.leases.entries()]) {
-      if (lease.room !== room) {
-        continue
-      }
+    for (const [localId, lease] of this.leases.inRoom(room)) {
       if (lease.expiresAt <= now) {
         this.leases.delete(localId)
         continue

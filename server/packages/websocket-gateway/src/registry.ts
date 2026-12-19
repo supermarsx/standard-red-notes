@@ -40,6 +40,8 @@ export interface DispatchMessage {
 export class ConnectionRegistry<S extends SendableSocket = SendableSocket> {
   private readonly byUser = new Map<string, Set<Conn<S>>>()
 
+  private total = 0
+
   /** Register a live connection for a user. */
   add(userUuid: string, conn: Conn<S>): void {
     let set = this.byUser.get(userUuid)
@@ -47,7 +49,10 @@ export class ConnectionRegistry<S extends SendableSocket = SendableSocket> {
       set = new Set<Conn<S>>()
       this.byUser.set(userUuid, set)
     }
-    set.add(conn)
+    if (!set.has(conn)) {
+      set.add(conn)
+      this.total++
+    }
   }
 
   /** Remove a connection (on close/error). Cleans up empty user buckets. */
@@ -56,7 +61,9 @@ export class ConnectionRegistry<S extends SendableSocket = SendableSocket> {
     if (!set) {
       return
     }
-    set.delete(conn)
+    if (set.delete(conn)) {
+      this.total--
+    }
     if (set.size === 0) {
       this.byUser.delete(userUuid)
     }
@@ -70,11 +77,7 @@ export class ConnectionRegistry<S extends SendableSocket = SendableSocket> {
 
   /** Total live socket count across all users (for logging/metrics). */
   size(): number {
-    let total = 0
-    for (const set of this.byUser.values()) {
-      total += set.size
-    }
-    return total
+    return this.total
   }
 
   /**

@@ -1,3 +1,4 @@
+import { DeadlineMap } from './deadlineMap.js'
 import type { Conn, SendableSocket } from './registry.js'
 
 // ---------------------------------------------------------------------------
@@ -579,7 +580,7 @@ export class RoomRegistry<S extends SendableSocket = SendableSocket> {
   private readonly pendingReservationsByRoom = new Map<string, Map<Conn<S>, Map<string, PendingEditorReservation>>>()
   private readonly pendingReservationsByConn = new WeakMap<Conn<S>, Map<string, Set<string>>>()
   private readonly controlWindowsByConn = new WeakMap<Conn<S>, ControlWindows>()
-  private readonly controlWindowsByScope = new Map<string, ControlWindows>()
+  private readonly controlWindowsByScope = new DeadlineMap<ControlWindows>()
   private readonly yjsResponseGrantsByRoom = new Map<string, Map<Conn<S>, Map<string, YjsResponseGrant>>>()
   private readonly yjsResponseGrantRoomsByConn = new WeakMap<Conn<S>, Set<string>>()
 
@@ -733,13 +734,13 @@ export class RoomRegistry<S extends SendableSocket = SendableSocket> {
     let scopeWindows = this.controlWindowsByScope.get(scope)
     if (!scopeWindows) {
       if (this.controlWindowsByScope.size >= MAX_TRACKED_CONTROL_WINDOWS) {
-        this.recycleStalestControlScope()
+        this.controlWindowsByScope.delete(this.controlWindowsByScope.first()!.key)
       }
       scopeWindows = this.newControlWindows(now)
-      this.controlWindowsByScope.set(scope, scopeWindows)
     }
 
     const scopeWindow = this.currentControlWindow(scopeWindows[kind], now)
+    this.controlWindowsByScope.set(scope, scopeWindows, this.latestControlWindowStart(scopeWindows))
     if (scopeWindow.count >= limits.room) {
       return false
     }
@@ -1396,25 +1397,10 @@ export class RoomRegistry<S extends SendableSocket = SendableSocket> {
   }
 
   private pruneControlScopes(now: number): void {
-    for (const [scope, windows] of this.controlWindowsByScope) {
-      if (now - this.latestControlWindowStart(windows) >= CONTROL_FRAME_WINDOW_MS) {
-        this.controlWindowsByScope.delete(scope)
-      }
-    }
-  }
-
-  private recycleStalestControlScope(): void {
-    let stalest: string | undefined
-    let stalestStart = Number.POSITIVE_INFINITY
-    for (const [scope, windows] of this.controlWindowsByScope) {
-      const start = this.latestControlWindowStart(windows)
-      if (start < stalestStart) {
-        stalestStart = start
-        stalest = scope
-      }
-    }
-    if (stalest !== undefined) {
-      this.controlWindowsByScope.delete(stalest)
+    let oldest = this.controlWindowsByScope.first()
+    while (oldest && now - oldest.deadline >= CONTROL_FRAME_WINDOW_MS) {
+      this.controlWindowsByScope.delete(oldest.key)
+      oldest = this.controlWindowsByScope.first()
     }
   }
 

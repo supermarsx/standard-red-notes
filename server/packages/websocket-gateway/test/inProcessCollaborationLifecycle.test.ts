@@ -807,3 +807,47 @@ describe('unexpected disconnect grace', () => {
     await lifecycle.stop()
   })
 })
+
+it('bounds heartbeat work across 1024 independent editors and preserves staggered presence deadlines', async () => {
+  vi.useFakeTimers()
+  const { lifecycle, rooms, advance, now } = setup()
+  const count = 1024
+  const editors = Array.from({ length: count }, (_, i) => connection(String(i)))
+  const beat = (i: number) => lifecycle.heartbeatPresence(editors[i], String(i), 'lease', EPOCH, i)
+  try {
+    for (const [i, conn] of editors.entries()) {
+      await enterRoom(lifecycle, conn, now, 'lease', EPOCH, String(i))
+      await beat(i)
+    }
+    const leases = lifecycle['leases']
+    const scans = vi.spyOn(leases, 'entries')
+    const scoped = vi.spyOn(leases, 'inRoom')
+    await lifecycle.refreshLeases()
+    // One outer pass plus one lease per room, formerly count + count ** 2.
+    expect(scans).toHaveBeenCalledTimes(1)
+    expect(scoped.mock.results.reduce((n, result) => n + result.value.length, 0)).toBe(count)
+    const presenceScans = vi.spyOn(lifecycle['presences'], 'values')
+    const timer = vi.spyOn(globalThis, 'setTimeout')
+    advance(1000)
+    await vi.advanceTimersByTimeAsync(1000)
+    for (let i = 1; i < count; i++) {
+      await beat(i)
+    }
+    expect(presenceScans).not.toHaveBeenCalled()
+    expect(timer).not.toHaveBeenCalled()
+    const broadcast = vi.spyOn(rooms, 'broadcastAll')
+    advance(COLLABORATION_PRESENCE_TTL_MS - 1000)
+    await vi.advanceTimersByTimeAsync(COLLABORATION_PRESENCE_TTL_MS - 1000)
+    expect(broadcast).toHaveBeenCalledTimes(1)
+    expect(broadcast.mock.calls[0][0]).toBe('0')
+    advance(1000)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(broadcast).toHaveBeenCalledTimes(count)
+    expect(lifecycle['presences'].size).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.restoreAllMocks()
+    await lifecycle.stop()
+    vi.useRealTimers()
+  }
+})
