@@ -17,6 +17,7 @@ import { usePaneSwipeGesture } from '../Panes/usePaneGesture'
 import { mergeRefs } from '@/Hooks/mergeRefs'
 import { useAvailableSafeAreaPadding } from '@/Hooks/useSafeAreaPadding'
 import QuickSettingsButton from '../Footer/QuickSettingsButton'
+import VaultsSection from './VaultsSection'
 import VaultSelectionButton from '../Footer/VaultSelectionButton'
 import PreferencesButton from '../Footer/PreferencesButton'
 import TagSearchBar from './TagSearchBar'
@@ -146,6 +147,9 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
             featuresController={application.featuresController}
             navigationController={application.navigationController}
           />
+          {!isStaticDemo && !isMini && !isSearchingTags && application.featuresController.isVaultsEnabled() && (
+            <VaultsSection />
+          )}
           <TagsSection />
         </div>
       </NavigationMiniContext.Provider>
