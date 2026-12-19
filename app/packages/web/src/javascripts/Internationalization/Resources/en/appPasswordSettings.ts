@@ -1,4 +1,5 @@
 const appPasswordSettings = {
+  credentialManage: 'Manage',
   appPasswordTitle: 'App passwords',
   appPasswordDescription:
     'App passwords let automation clients such as the MCP bridge sign in without a two-factor code. The server stores each secret as a hash and shows it only when you create it.',

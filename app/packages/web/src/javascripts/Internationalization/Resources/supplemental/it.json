@@ -8058,6 +8058,7 @@
     "appPasswordAccountKey": "Per decifrare i tuoi dati serve comunque la password dell’account.",
     "appPasswordWarningTitle": "Proteggi le password per le app",
     "appPasswordWarning": "Un client che dispone di entrambe le password può accedere e leggere le tue note decifrate. Custodisci le password per le app in un luogo sicuro, non condividerle e revocale immediatamente se vengono divulgate o non servono più.",
+    "credentialManage": "Gestisci",
     "appPasswordCreate": "Crea una password per le app",
     "appPasswordLabel": "Etichetta",
     "appPasswordLabelPlaceholder": "Etichetta (es. bridge MCP)",

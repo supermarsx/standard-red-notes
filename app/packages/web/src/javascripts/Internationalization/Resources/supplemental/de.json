@@ -8014,6 +8014,7 @@
     "appPasswordAccountKey": "Zum Entschlüsseln Ihrer Daten benötigen Sie weiterhin Ihr Kontopasswort.",
     "appPasswordWarningTitle": "App-Passwörter sicher aufbewahren",
     "appPasswordWarning": "Ein Client mit beiden Passwörtern kann sich anmelden und Ihre entschlüsselten Notizen lesen. Bewahren Sie App-Passwörter sicher auf, geben Sie sie nicht weiter und widerrufen Sie sie sofort, wenn sie offengelegt oder nicht mehr benötigt werden.",
+    "credentialManage": "Verwalten",
     "appPasswordCreate": "App-Passwort erstellen",
     "appPasswordLabel": "Bezeichnung",
     "appPasswordLabelPlaceholder": "Bezeichnung (z. B. MCP-Brücke)",

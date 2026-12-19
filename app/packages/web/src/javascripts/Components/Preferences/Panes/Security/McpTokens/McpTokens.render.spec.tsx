@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { confirmDialog } from '@standardnotes/ui-services'
 import { FolderContentType } from '@standardnotes/snjs'
 import { toastStore } from '@standardnotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -7,6 +8,11 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { wrapItemsKeys } from './wrapKeys'
 import McpTokens from './McpTokens'
+
+jest.mock('@standardnotes/ui-services', () => ({
+  ...jest.requireActual('@standardnotes/ui-services'),
+  confirmDialog: jest.fn(),
+}))
 
 jest.mock('@standardnotes/sncrypto-web', () => ({
   SNWebCrypto: class {
@@ -41,6 +47,14 @@ beforeAll(() => {
   initializeI18n()
 })
 
+const clickButton = async (container: HTMLElement, label: string) => {
+  const button = [...container.querySelectorAll('button')].find(
+    (item) => item.textContent?.replace('←', '').trim() === label,
+  )
+  expect(button).toBeDefined()
+  await act(async () => button!.click())
+}
+
 it('wraps only the chosen vault keys and requests read access', async () => {
   await changeLanguage('en-US')
   const vault = { uuid: 'vault', systemIdentifier: 'chosen', name: 'Team', isSharedVaultListing: () => true }
@@ -68,6 +82,7 @@ it('wraps only the chosen vault keys and requests read access', async () => {
   const root = createRoot(container)
   try {
     await act(async () => root.render(<McpTokens application={application} />))
+    await clickButton(container, 'Create an MCP token')
     const label = container.querySelector<HTMLInputElement>('input[type="text"]')!
     const select = container.querySelector<HTMLInputElement>('[name="mcp-vault"][value="vault"]')!
     await act(async () => {
@@ -146,22 +161,7 @@ it('preserves topic IDs, raw access permissions and the full token across langua
 
   try {
     await act(async () => root.render(<McpTokens application={application} />))
-    const label = container.querySelector<HTMLInputElement>('input[type="text"]')!
-    const topic = container.querySelector<HTMLInputElement>('[name="mcp-token-tag-opaque-topic-id"]')!
-    const permission = container.querySelector<HTMLInputElement>('[value="read-write"]')!
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    await act(async () => {
-      setValue.call(label, 'Integration fixture')
-      label.dispatchEvent(new Event('input', { bubbles: true }))
-      permission.click()
-      topic.click()
-    })
-
-    await act(async () => changeLanguage('pt-PT'))
-    expect(container.textContent).toContain('Permissões de acesso')
-    expect(container.textContent).toContain('Original label')
-    expect(container.textContent).toContain(new Date(createdAt).toLocaleString('pt-PT'))
-    expect(listMcpTokens).toHaveBeenCalledTimes(1)
     const tokenFilter = [...container.querySelectorAll<HTMLInputElement>('input[type="search"]')].at(-1)!
     await act(async () => {
       setValue.call(tokenFilter, 'missing')
@@ -173,6 +173,21 @@ it('preserves topic IDs, raw access permissions and the full token across langua
       tokenFilter.dispatchEvent(new Event('input', { bubbles: true }))
     })
     expect(container.textContent).toContain('Original label')
+    await clickButton(container, 'Create an MCP token')
+    const label = container.querySelector<HTMLInputElement>('input[type="text"]')!
+    const topic = container.querySelector<HTMLInputElement>('[name="mcp-token-tag-opaque-topic-id"]')!
+    const permission = container.querySelector<HTMLInputElement>('[value="read-write"]')!
+    await act(async () => {
+      setValue.call(label, 'Integration fixture')
+      label.dispatchEvent(new Event('input', { bubbles: true }))
+      permission.click()
+      topic.click()
+    })
+
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Permissões de acesso')
+    expect(container.textContent).not.toContain('Original label')
+    expect(listMcpTokens).toHaveBeenCalledTimes(1)
     expect(permission.checked).toBe(true)
     expect(topic.checked).toBe(true)
     expect(label.value).toBe('Integration fixture')
@@ -203,6 +218,15 @@ it('preserves topic IDs, raw access permissions and the full token across langua
       expect.arrayContaining(['STANDARD_RED_NOTES_MCP_TOKEN', 'test-server-token.client-side-secret']),
     )
     expect(listMcpTokens).toHaveBeenCalledTimes(2)
+    await act(async () => changeLanguage('en-US'))
+    await clickButton(container, 'Done')
+    expect(container.textContent).not.toContain('test-server-token')
+    expect(container.textContent).not.toContain('client-side-secret')
+    expect(container.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('ORIGINAL')
+    await clickButton(container, 'Manage')
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain(new Date(createdAt).toLocaleString('pt-PT'))
+    expect(container.textContent).not.toContain('client-side-secret')
   } finally {
     await act(async () => root.unmount())
     container.remove()
@@ -250,6 +274,7 @@ it('searches vaults and folders, intersects topics and uses server expiry', asyn
     })
   try {
     await act(async () => root.render(<McpTokens application={application} />))
+    await clickButton(container, 'Create an MCP token')
     await fill(input('[type="text"]'), 'Integration')
     const expiry = container.querySelector('select')!
     expect([...expiry.options].map((option) => option.value)).toEqual(['', '7', '30', '90'])
@@ -298,7 +323,55 @@ it('searches vaults and folders, intersects topics and uses server expiry', asyn
     expect(tools).not.toContain('export.create')
     expect(tools).not.toContain('notes.update')
     expect(container.textContent).toContain(new Date(expiresAt).toLocaleString('en-US'))
-    expect(expiry.value).toBe('')
+    expect(container.querySelector('select')).toBeNull()
+    await clickButton(container, 'Back')
+    expect(container.textContent).not.toContain('issued.client-side-secret')
+    await clickButton(container, 'Create an MCP token')
+    expect(container.querySelector('select')!.value).toBe('')
+    expect(input('[value="team"]').checked).toBe(false)
+  } finally {
+    await act(async () => root.unmount())
+  }
+})
+
+it('manages and revokes only the chosen token and keeps the table filter', async () => {
+  await changeLanguage('en-US')
+  const first = { uuid: 'one', label: 'Personal', scope: 'write', tools: ['notes.update'], token: 'unexpected-secret' }
+  const second = { uuid: 'two', label: 'Team', scope: 'read', tools: ['notes.list'] }
+  const listMcpTokens = jest
+    .fn()
+    .mockResolvedValueOnce({ data: { mcpTokens: [first, second] } })
+    .mockResolvedValue({ data: { mcpTokens: [second] } })
+  const deleteMcpToken = jest.fn().mockResolvedValue({ status: 200 })
+  const application = {
+    vaults: { getVaults: () => [] },
+    legacyApi: { getHost: () => 'https://api.example', listMcpTokens, deleteMcpToken },
+  } as unknown as WebApplication
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  try {
+    await act(async () => root.render(<McpTokens application={application} />))
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(container.innerHTML).not.toContain('unexpected-secret')
+    const search = container.querySelector<HTMLInputElement>('input[type="search"]')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'notes.update')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
+    await clickButton(container, 'Manage')
+    expect(container.querySelector('table')).toBeNull()
+    expect(container.textContent).toContain('Personal')
+    expect(container.textContent).not.toContain('Team')
+    expect(container.innerHTML).not.toContain('unexpected-secret')
+    jest.mocked(confirmDialog).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    await clickButton(container, 'Revoke')
+    expect(deleteMcpToken).not.toHaveBeenCalled()
+    await clickButton(container, 'Revoke')
+    expect(deleteMcpToken).toHaveBeenCalledWith('one')
+    expect(listMcpTokens).toHaveBeenCalledTimes(2)
+    expect(container.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('notes.update')
+    expect(container.textContent).not.toContain('Personal')
   } finally {
     await act(async () => root.unmount())
   }

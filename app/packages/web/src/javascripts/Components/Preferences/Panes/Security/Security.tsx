@@ -20,11 +20,7 @@ import { TwoFactorAuth, is2FAEnabled as checkIf2FAIsEnabled } from './TwoFactorA
 import U2FView from './U2F/U2FView/U2FView'
 import TwoFactorAuthView from './TwoFactorAuth/TwoFactorAuthView/TwoFactorAuthView'
 import MagicLinkView from './TwoFactorAuth/MagicLink/MagicLinkView'
-import AppPasswords from './AppPasswords/AppPasswords'
-import TrustedDevices from './TrustedDevices/TrustedDevices'
-import McpTokens from './McpTokens/McpTokens'
-import CalDavTokens from './CalDav/CalDavTokens'
-import Webhooks from './Webhooks/Webhooks'
+import { CredentialDirectories } from './CredentialDirectories'
 import ServerAccessKey from './ServerAccessKey/ServerAccessKey'
 import AccountRecovery from './AccountRecovery/AccountRecovery'
 
@@ -65,7 +61,9 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
   const requested = props.application.preferencesController?.requestedSubtab
   const { setActiveTab } = tabState
   useEffect(() => {
-    if (requested === 'tokens' && hasUser) setActiveTab('tokens')
+    if (requested === 'tokens' && hasUser) {
+      setActiveTab('tokens')
+    }
   }, [request, requested, hasUser, setActiveTab])
 
   const tabs: PreferencesSubtab[] = [
@@ -118,14 +116,8 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
       title: t('tokensDevices'),
       icon: 'safe',
       hidden: !hasUser,
-      content: (
-        <>
-          {hasUser && <TrustedDevices application={props.application} />}
-          {hasUser && <AppPasswords application={props.application} />}
-          {hasUser && <McpTokens application={props.application} />}
-          {hasUser && <CalDavTokens application={props.application} />}
-          {hasUser && <Webhooks application={props.application} />}
-        </>
+      content: hasUser && (
+        <CredentialDirectories key={props.application.sessions.getUser()?.uuid} application={props.application} />
       ),
     },
     {
@@ -143,7 +135,7 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
   ]
 
   return (
-    <PreferencesPane>
+    <PreferencesPane twoColumnLayout={tabState.activeTab === 'tokens'}>
       <PreferencesSubtabs state={tabState} tabs={tabs} />
     </PreferencesPane>
   )

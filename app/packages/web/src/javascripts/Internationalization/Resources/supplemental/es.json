@@ -8058,6 +8058,7 @@
     "appPasswordAccountKey": "La contraseña de tu cuenta sigue siendo necesaria para descifrar tus datos.",
     "appPasswordWarningTitle": "Protege tus contraseñas de aplicación",
     "appPasswordWarning": "Un cliente que tenga ambas contraseñas puede iniciar sesión y leer tus notas descifradas. Guarda las contraseñas de aplicación en un lugar seguro, no las compartas y revócalas de inmediato si se exponen o dejan de ser necesarias.",
+    "credentialManage": "Administrar",
     "appPasswordCreate": "Crear una contraseña de aplicación",
     "appPasswordLabel": "Etiqueta",
     "appPasswordLabelPlaceholder": "Etiqueta (p. ej., puente MCP)",

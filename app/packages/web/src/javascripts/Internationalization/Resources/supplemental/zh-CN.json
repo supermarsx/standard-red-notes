@@ -8556,6 +8556,7 @@
     "appPasswordAccountKey": "解密数据仍需要您的账户密码。",
     "appPasswordWarningTitle": "妥善保管应用专用密码",
     "appPasswordWarning": "同时持有这两种密码的客户端可以登录并读取解密后的笔记。请妥善保管应用专用密码，切勿分享。如果密码泄露或不再需要，请立即撤销。",
+    "credentialManage": "管理",
     "appPasswordCreate": "创建应用专用密码",
     "appPasswordLabel": "标签",
     "appPasswordLabelPlaceholder": "标签（例如 MCP 桥接器）",

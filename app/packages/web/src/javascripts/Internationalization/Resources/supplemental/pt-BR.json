@@ -7919,6 +7919,7 @@
     "appPasswordAccountKey": "A senha da sua conta continua sendo necessária para descriptografar seus dados.",
     "appPasswordWarningTitle": "Proteja suas senhas de aplicativo",
     "appPasswordWarning": "Um cliente com as duas senhas pode entrar e ler suas notas descriptografadas. Guarde as senhas de aplicativo em segurança, não as compartilhe e revogue-as imediatamente se forem expostas ou não forem mais necessárias.",
+    "credentialManage": "Gerenciar",
     "appPasswordCreate": "Criar uma senha de aplicativo",
     "appPasswordLabel": "Rótulo",
     "appPasswordLabelPlaceholder": "Rótulo (por exemplo, ponte MCP)",

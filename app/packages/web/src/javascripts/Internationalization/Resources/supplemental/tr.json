@@ -8014,6 +8014,7 @@
     "appPasswordAccountKey": "Verilerinizin şifresini çözmek için hesap parolanız yine de gereklidir.",
     "appPasswordWarningTitle": "Uygulama parolalarını güvende tutun",
     "appPasswordWarning": "Her iki parolaya da sahip bir istemci oturum açabilir ve şifresi çözülmüş notlarınızı okuyabilir. Uygulama parolalarını güvenli bir yerde saklayın, paylaşmayın ve açığa çıkarlarsa veya artık gerekmiyorlarsa hemen iptal edin.",
+    "credentialManage": "Yönet",
     "appPasswordCreate": "Uygulama parolası oluştur",
     "appPasswordLabel": "Etiket",
     "appPasswordLabelPlaceholder": "Etiket (ör. MCP köprüsü)",

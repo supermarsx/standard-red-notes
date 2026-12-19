@@ -8,10 +8,10 @@ import appI18n from '@/Internationalization/i18n'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
-import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
+import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
-import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
+import { CredentialTable, CredentialPage } from '../CredentialViews'
 import Button from '@/Components/Button/Button'
 import Checkbox from '@/Components/Checkbox/Checkbox'
 import Switch from '@/Components/Switch/Switch'
@@ -22,6 +22,8 @@ import CopyButton from '../TwoFactorAuth/CopyButton'
 type Props = {
   application: WebApplication
 }
+
+type View = { page: 'list' } | { page: 'create' } | { page: 'secret'; secret: string } | { page: 'manage'; id: string }
 
 type Webhook = {
   uuid: string
@@ -73,7 +75,15 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
   const [selectedEvents, setSelectedEvents] = useState<string[]>([])
   const [global, setGlobal] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [createdSecret, setCreatedSecret] = useState<string | null>(null)
+  const [view, setView] = useState<View>({ page: 'list' })
+  const [query, setQuery] = useState('')
+
+  const showList = () => {
+    setView({ page: 'list' })
+    setTargetUrl('')
+    setSelectedEvents([])
+    setGlobal(false)
+  }
 
   const loadWebhooks = useCallback(async () => {
     setLoading(true)
@@ -140,7 +150,7 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
       }
 
       // The HMAC secret is returned exactly once and never again; show it now.
-      setCreatedSecret(secret)
+      setView({ page: 'secret', secret })
       setTargetUrl('')
       setSelectedEvents([])
       setGlobal(false)
@@ -170,6 +180,8 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
           addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:webhookDeleteFailed') }))
           return
         }
+        setWebhooks((current) => current.filter((hook) => hook.uuid !== webhookId))
+        setView((current) => (current.page === 'manage' && current.id === webhookId ? { page: 'list' } : current))
         await loadWebhooks()
       } catch (error) {
         console.error(error)
@@ -179,10 +191,126 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
     [application, loadWebhooks],
   )
 
+  if (view.page === 'secret') {
+    return (
+      <PreferencesGroup>
+        <CredentialPage key="secret" title={t('webhookCopySecret')} onBack={showList}>
+          <div className="border-warning bg-warning-faded mt-3 rounded border border-solid p-3">
+            <Text className="mb-2">
+              <Trans
+                t={t}
+                i18nKey="webhookCopySecretHelp"
+                components={{ headerName: <code dir="ltr">X-SRN-Signature</code> }}
+              />
+            </Text>
+            <div className="flex flex-row items-center gap-2">
+              <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
+                {view.secret}
+              </code>
+              <CopyButton copyValue={view.secret} />
+            </div>
+            <Button className="mt-3" label={t('common:done')} onClick={showList} />
+          </div>
+        </CredentialPage>
+      </PreferencesGroup>
+    )
+  }
+
+  if (view.page === 'create') {
+    return (
+      <PreferencesGroup>
+        <CredentialPage title={t('webhookCreate')} onBack={showList}>
+          <div className="mt-2 flex flex-col gap-2">
+            <DecoratedInput
+              aria-label={t('webhookTargetUrl')}
+              placeholder={t('webhookTargetUrl')}
+              className={{ input: 'text-start [direction:ltr]' }}
+              value={targetUrl}
+              onChange={(value) => setTargetUrl(value)}
+              disabled={creating}
+            />
+
+            <div className="mt-1 flex flex-col">
+              <Subtitle>{t('webhookEvents')}</Subtitle>
+              <Text className="mb-2">{t('webhookEventsHelp')}</Text>
+              {availableEvents.map((event) => {
+                const description = EVENT_DESCRIPTION_KEYS.get(event)
+                return (
+                  <Checkbox
+                    key={event}
+                    name={`webhook-event-${event}`}
+                    label={
+                      description
+                        ? t('webhookEventLabel', { event: `\u2066${event}\u2069`, description: t(description) })
+                        : event
+                    }
+                    checked={selectedEvents.includes(event)}
+                    onChange={() => toggleEvent(event)}
+                    disabled={creating}
+                  />
+                )
+              })}
+            </div>
+
+            {isAdmin && (
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="flex flex-col">
+                  <Subtitle>{t('webhookGlobal')}</Subtitle>
+                  <Text>{t('webhookGlobalHelp')}</Text>
+                </div>
+                <Switch aria-label={t('webhookGlobal')} checked={global} onChange={setGlobal} disabled={creating} />
+              </div>
+            )}
+
+            <div>
+              <Button label={t('common:create')} primary disabled={creating} onClick={handleCreate} />
+            </div>
+          </div>
+        </CredentialPage>
+      </PreferencesGroup>
+    )
+  }
+
+  const details = (hook: Webhook) => {
+    const created = new Date(hook.createdAt)
+    const date = Number.isFinite(created.getTime()) ? created.toLocaleString(locale) : t('sharing:permission_unknown')
+    const codes = hook.events.map((event) => `\u2066${event}\u2069`)
+    const events = codes.length ? (eventList?.format(codes) ?? codes.join(', ')) : t('webhookNoEvents')
+    const status = t(hook.enabled ? 'common:enabled' : 'common:disabled')
+    const scope = hook.userUuid === null ? t('webhookGlobal') : ''
+    return { date, events, status, scope }
+  }
+
+  const selected = view.page === 'manage' ? webhooks.find((hook) => hook.uuid === view.id) : undefined
+  if (selected) {
+    const { date, events, status, scope } = details(selected)
+    return (
+      <PreferencesGroup>
+        <CredentialPage title={t('webhookTitle')} onBack={showList}>
+          <div className="flex flex-col gap-3">
+            <div>
+              <Subtitle>{t('webhookTargetUrl')}</Subtitle>
+              <bdi dir="ltr" className="break-all">
+                {selected.targetUrl}
+              </bdi>
+            </div>
+            <div>
+              <Subtitle>{t('webhookEvents')}</Subtitle>
+              <Text className="break-words">{events}</Text>
+            </div>
+            <Text>{[scope, status, t('webhookCreatedOn', { date })].filter(Boolean).join(' · ')}</Text>
+            <div>
+              <Button label={t('common:delete')} onClick={() => handleDelete(selected.uuid)} />
+            </div>
+          </div>
+        </CredentialPage>
+      </PreferencesGroup>
+    )
+  }
+
   return (
     <PreferencesGroup>
-      <PreferencesSegment>
-        <Title>{t('webhookTitle')}</Title>
+      <PreferencesSegment classes="mb-4">
         <Text>{t('webhookDescription')}</Text>
         <Text className="mt-2">
           <Trans
@@ -194,131 +322,46 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
             }}
           />
         </Text>
-      </PreferencesSegment>
-
-      <HorizontalSeparator classes="my-4" />
-
-      <PreferencesSegment>
-        <Subtitle>{t('webhookCreate')}</Subtitle>
-        <div className="mt-2 flex flex-col gap-2">
-          <DecoratedInput
-            aria-label={t('webhookTargetUrl')}
-            placeholder={t('webhookTargetUrl')}
-            className={{ input: 'text-start [direction:ltr]' }}
-            value={targetUrl}
-            onChange={(value) => setTargetUrl(value)}
-            disabled={creating}
-          />
-
-          <div className="mt-1 flex flex-col">
-            <Subtitle>{t('webhookEvents')}</Subtitle>
-            <Text className="mb-2">{t('webhookEventsHelp')}</Text>
-            {availableEvents.map((event) => {
-              const description = EVENT_DESCRIPTION_KEYS.get(event)
-              return (
-                <Checkbox
-                  key={event}
-                  name={`webhook-event-${event}`}
-                  label={
-                    description
-                      ? t('webhookEventLabel', { event: `\u2066${event}\u2069`, description: t(description) })
-                      : event
-                  }
-                  checked={selectedEvents.includes(event)}
-                  onChange={() => toggleEvent(event)}
-                  disabled={creating}
-                />
-              )
-            })}
-          </div>
-
-          {isAdmin && (
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <div className="flex flex-col">
-                <Subtitle>{t('webhookGlobal')}</Subtitle>
-                <Text>{t('webhookGlobalHelp')}</Text>
-              </div>
-              <Switch aria-label={t('webhookGlobal')} checked={global} onChange={setGlobal} disabled={creating} />
-            </div>
-          )}
-
-          <div>
-            <Button label={t('common:create')} primary disabled={creating} onClick={handleCreate} />
-          </div>
-        </div>
-
-        {createdSecret && (
-          <div className="border-warning bg-warning-faded mt-3 rounded border border-solid p-3">
-            <Subtitle className="text-warning">{t('webhookCopySecret')}</Subtitle>
-            <Text className="mb-2">
-              <Trans
-                t={t}
-                i18nKey="webhookCopySecretHelp"
-                components={{ headerName: <code dir="ltr">X-SRN-Signature</code> }}
-              />
-            </Text>
-            <div className="flex flex-row items-center gap-2">
-              <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
-                {createdSecret}
-              </code>
-              <CopyButton copyValue={createdSecret} />
-            </div>
-            <Button className="mt-3" label={t('common:done')} onClick={() => setCreatedSecret(null)} />
-          </div>
-        )}
-      </PreferencesSegment>
-
-      <HorizontalSeparator classes="my-4" />
-
-      <PreferencesSegment>
-        <Subtitle>{t('webhookList')}</Subtitle>
         {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
         {!loading && loadFailed && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Text>{t('webhookLoadFailed')}</Text>
+            {webhooks.length > 0 && <Text>{t('webhookLoadFailed')}</Text>}
             <Button label={t('brandingRetry')} onClick={loadWebhooks} />
           </div>
         )}
-        {!loading && !loadFailed && webhooks.length === 0 && <Text className="mt-2">{t('webhookEmpty')}</Text>}
-        {!loading &&
-          webhooks.map((webhook) => {
-            const created = new Date(webhook.createdAt)
-            const createdText = Number.isFinite(created.getTime())
-              ? created.toLocaleString(locale)
-              : t('sharing:permission_unknown')
-            const eventCodes = webhook.events.map((event) => `\u2066${event}\u2069`)
-            const events = eventList?.format(eventCodes) ?? eventCodes.join(', ')
-            return (
-              <div
-                key={webhook.uuid}
-                className="border-border mt-2 flex flex-col gap-2 rounded border border-solid p-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 flex-col">
-                  <span className="text-base font-medium break-all lg:text-sm">
-                    <bdi dir="ltr">{webhook.targetUrl}</bdi>
-                  </span>
-                  <span className="text-passive-0 text-sm break-words lg:text-xs">
-                    {webhook.events.length > 0 ? events : t('webhookNoEvents')}
-                  </span>
-                  <span className="text-passive-0 text-sm break-words lg:text-xs">
-                    {[
-                      webhook.userUuid === null ? t('webhookGlobal') : undefined,
-                      t(webhook.enabled ? 'common:enabled' : 'common:disabled'),
-                      t('webhookCreatedOn', { date: createdText }),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </div>
-                <Button
-                  className="flex-shrink-0"
-                  label={t('common:delete')}
-                  onClick={() => handleDelete(webhook.uuid)}
-                />
-              </div>
-            )
-          })}
       </PreferencesSegment>
+      {!loading && (
+        <CredentialTable
+          title={t('webhookList')}
+          createLabel={t('webhookCreate')}
+          onCreate={() => setView({ page: 'create' })}
+          query={query}
+          onQueryChange={setQuery}
+          columns={[t('webhookTargetUrl'), t('webhookEvents'), t('indexingStatus'), t('conflictCreated')]}
+          rows={webhooks.map((hook) => {
+            // Endpoint paths and query parameters can be bearer credentials.
+            const label = isValidHttpUrl(hook.targetUrl)
+              ? new URL(hook.targetUrl).origin
+              : t('sharing:permission_unknown')
+            const { date, events, status, scope } = details(hook)
+            return {
+              id: hook.uuid,
+              label,
+              cells: [
+                <bdi key="url" dir="ltr" className="break-all">
+                  {label}
+                </bdi>,
+                events,
+                [status, scope].filter(Boolean).join(' · '),
+                date,
+              ],
+              searchText: [label, ...hook.events, events, status, scope, date].join(' '),
+            }
+          })}
+          onManage={(id) => setView({ page: 'manage', id })}
+          empty={loadFailed ? t('webhookLoadFailed') : t('webhookEmpty')}
+        />
+      )}
     </PreferencesGroup>
   )
 }

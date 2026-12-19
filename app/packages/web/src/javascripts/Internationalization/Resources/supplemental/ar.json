@@ -8185,6 +8185,7 @@
     "appPasswordAccountKey": "تظل كلمة مرور حسابك مطلوبة لفك تشفير بياناتك.",
     "appPasswordWarningTitle": "احمِ كلمات مرور التطبيقات",
     "appPasswordWarning": "يستطيع العميل الذي يملك كلمتي المرور تسجيل الدخول وقراءة ملاحظاتك بعد فك تشفيرها. خزّن كلمات مرور التطبيقات بأمان ولا تشاركها وألغِها فورًا إذا انكشفت أو لم تعد بحاجة إليها.",
+    "credentialManage": "إدارة",
     "appPasswordCreate": "إنشاء كلمة مرور للتطبيق",
     "appPasswordLabel": "التسمية",
     "appPasswordLabelPlaceholder": "التسمية (مثل جسر MCP)",

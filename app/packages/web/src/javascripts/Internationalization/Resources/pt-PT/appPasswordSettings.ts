@@ -1,4 +1,5 @@
 const appPasswordSettings = {
+  credentialManage: 'Gerir',
   appPasswordTitle: 'Palavras-passe de aplicação',
   appPasswordDescription:
     'As palavras-passe de aplicação permitem que clientes de automatização, como a ponte MCP, iniciem sessão sem um código de autenticação de dois fatores. O servidor guarda apenas um resumo criptográfico de cada segredo e apresenta-o apenas quando o cria.',

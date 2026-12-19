@@ -8058,6 +8058,7 @@
     "appPasswordAccountKey": "Le mot de passe de votre compte reste nécessaire pour déchiffrer vos données.",
     "appPasswordWarningTitle": "Protégez vos mots de passe d’application",
     "appPasswordWarning": "Un client qui possède les deux mots de passe peut se connecter et lire vos notes déchiffrées. Conservez vos mots de passe d’application en lieu sûr, gardez-les confidentiels et révoquez-les immédiatement s’ils sont divulgués ou devenus inutiles.",
+    "credentialManage": "Gérer",
     "appPasswordCreate": "Créer un mot de passe d’application",
     "appPasswordLabel": "Libellé",
     "appPasswordLabelPlaceholder": "Libellé (p. ex. passerelle MCP)",

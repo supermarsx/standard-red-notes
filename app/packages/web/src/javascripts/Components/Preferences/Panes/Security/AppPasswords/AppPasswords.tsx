@@ -8,10 +8,10 @@ import appI18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
-import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
+import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
-import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
+import { CredentialTable, CredentialPage } from '../CredentialViews'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Spinner from '@/Components/Spinner/Spinner'
@@ -32,16 +32,20 @@ type AppPassword = {
   revoked: boolean
 }
 
+type View =
+  { page: 'list' } | { page: 'create' } | { page: 'secret'; password: string } | { page: 'manage'; id: string }
+
 const EXPIRY_DAYS = [7, 30, 90] as const
 
 const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
   const { t, i18n } = useTranslation(['settings', 'common'])
   const [appPasswords, setAppPasswords] = useState<AppPassword[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [label, setLabel] = useState('')
   const [expiresInDays, setExpiresInDays] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
-  const [createdSecret, setCreatedSecret] = useState<string | null>(null)
+  const [view, setView] = useState<View>({ page: 'list' })
+  const [query, setQuery] = useState('')
   const [loadFailed, setLoadFailed] = useState(false)
   const expiryDuration = new Intl.NumberFormat(i18n.resolvedLanguage, {
     style: 'unit',
@@ -118,10 +122,14 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       }
 
       const data = (response as { data?: { password?: string } }).data
-      setCreatedSecret(data?.password ?? null)
+      if (!data?.password) {
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:appPasswordCreateFailed') }))
+        return
+      }
+      setView({ page: 'secret', password: data.password })
       setLabel('')
       setExpiresInDays(null)
-      await loadAppPasswords()
+      void loadAppPasswords()
     } catch (error) {
       console.error(error)
       addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:appPasswordCreateFailed') }))
@@ -149,6 +157,7 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
           }))
           return
         }
+        setView((current) => (current.page === 'manage' && current.id === appPasswordId ? { page: 'list' } : current))
         await loadAppPasswords()
       } catch (error) {
         console.error(error)
@@ -177,6 +186,7 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
           }))
           return
         }
+        setView((current) => (current.page === 'manage' && current.id === appPasswordId ? { page: 'list' } : current))
         await loadAppPasswords()
       } catch (error) {
         console.error(error)
@@ -186,26 +196,53 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
     [application, loadAppPasswords],
   )
 
-  return (
-    <PreferencesGroup>
-      <PreferencesSegment>
-        <Title>{t('appPasswordTitle')}</Title>
-        <Text>{t('appPasswordDescription')}</Text>
-        <Text className="mt-2">{t('appPasswordAccountKey')}</Text>
+  const showList = () => {
+    setView({ page: 'list' })
+  }
 
-        <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-          <Subtitle className="text-warning">{t('appPasswordWarningTitle')}</Subtitle>
-          <Text className="mt-1">{t('appPasswordWarning')}</Text>
+  const guidance = (
+    <PreferencesSegment>
+      <Text>{t('appPasswordDescription')}</Text>
+      <Text className="mt-2">{t('appPasswordAccountKey')}</Text>
+
+      <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
+        <Subtitle className="text-warning">{t('appPasswordWarningTitle')}</Subtitle>
+        <Text className="mt-1">{t('appPasswordWarning')}</Text>
+      </div>
+    </PreferencesSegment>
+  )
+
+  if (view.page === 'secret') {
+    return (
+      <CredentialPage title={t('appPasswordCopyNow')} onBack={showList}>
+        <Text className="mb-2">{t('appPasswordShownOnce')}</Text>
+        <div className="flex flex-row items-center gap-2">
+          <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
+            {view.password}
+          </code>
+          <CopyButton copyValue={view.password} successMessageKey="settings:appPasswordCopied" />
         </div>
-      </PreferencesSegment>
+        <Button className="mt-3" label={t('common:done')} onClick={showList} />
+      </CredentialPage>
+    )
+  }
 
-      <HorizontalSeparator classes="my-4" />
-
-      <PreferencesSegment>
-        <Subtitle>{t('appPasswordCreate')}</Subtitle>
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+  if (view.page === 'create') {
+    return (
+      <CredentialPage
+        title={t('appPasswordCreate')}
+        onBack={() => {
+          if (!creating) {
+            setLabel('')
+            setExpiresInDays(null)
+            showList()
+          }
+        }}
+      >
+        {guidance}
+        <div className="mt-4 flex flex-col items-start gap-4">
           <DecoratedInput
-            className={{ container: 'min-w-0 flex-grow' }}
+            className={{ container: 'w-full min-w-0' }}
             placeholder={t('appPasswordLabelPlaceholder')}
             aria-label={t('appPasswordLabel')}
             value={label}
@@ -236,73 +273,76 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
             onClick={handleCreate}
           />
         </div>
+      </CredentialPage>
+    )
+  }
 
-        {createdSecret && (
-          <div className="border-border mt-3 rounded border border-solid p-3">
-            <Subtitle>{t('appPasswordCopyNow')}</Subtitle>
-            <Text className="mb-2">{t('appPasswordShownOnce')}</Text>
-            <div className="flex flex-row items-center gap-2">
-              <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
-                {createdSecret}
-              </code>
-              <CopyButton copyValue={createdSecret} successMessageKey="settings:appPasswordCopied" />
-            </div>
-            <Button className="mt-3" label={t('common:done')} onClick={() => setCreatedSecret(null)} />
-          </div>
-        )}
-      </PreferencesSegment>
+  const history = (password: AppPassword) => [
+    t('appPasswordCreatedOn', { date: formatDate(password.createdAt) }),
+    t('appPasswordLastUsedOn', { date: formatDate(password.lastUsedAt) }),
+  ]
 
-      <HorizontalSeparator classes="my-4" />
-
-      <PreferencesSegment>
-        <Subtitle>{t('appPasswordList')}</Subtitle>
-        {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
-        {!loading && loadFailed && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Text>{t('appPasswordLoadFailed')}</Text>
-            <Button label={t('brandingRetry')} onClick={loadAppPasswords} />
-          </div>
-        )}
-        {!loading && !loadFailed && appPasswords.length === 0 && <Text className="mt-2">{t('appPasswordEmpty')}</Text>}
-        {!loading &&
-          appPasswords.map((appPassword) => (
-            <div
-              key={appPassword.uuid}
-              className="border-border mt-2 flex flex-col gap-2 rounded border border-solid p-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex min-w-0 flex-col">
-                <span className="text-base font-medium break-words lg:text-sm">
-                  <bdi>{appPassword.label}</bdi>
-                  {(appPassword.revoked || appPassword.expired) && (
-                    <span className="bg-contrast text-passive-0 ms-2 rounded px-1.5 py-0.5 align-middle text-xs">
-                      {t(appPassword.revoked ? 'appPasswordRevoked' : 'appPasswordExpired')}
-                    </span>
-                  )}
-                </span>
-                <span className="text-passive-0 text-sm break-words lg:text-xs">
-                  {[
-                    statusLabel(appPassword),
-                    t('appPasswordCreatedOn', { date: formatDate(appPassword.createdAt) }),
-                    t('appPasswordLastUsedOn', { date: formatDate(appPassword.lastUsedAt) }),
-                  ].join(' · ')}
-                </span>
-              </div>
-              {appPassword.revoked ? (
-                <Button
-                  className="flex-shrink-0"
-                  label={t('common:deletePermanently')}
-                  onClick={() => handleDeletePermanently(appPassword.uuid)}
-                />
-              ) : (
-                <Button
-                  className="flex-shrink-0"
-                  label={t('appPasswordRevoke')}
-                  onClick={() => handleRevoke(appPassword.uuid)}
-                />
-              )}
-            </div>
+  const selected = view.page === 'manage' && appPasswords.find((password) => password.uuid === view.id)
+  if (selected) {
+    return (
+      <CredentialPage title={selected.label} onBack={showList}>
+        <PreferencesSegment classes="gap-1">
+          <Subtitle>{statusLabel(selected)}</Subtitle>
+          {history(selected).map((line) => (
+            <Text key={line}>{line}</Text>
           ))}
-      </PreferencesSegment>
+          <div className="mt-3">
+            {selected.revoked ? (
+              <Button label={t('common:deletePermanently')} onClick={() => handleDeletePermanently(selected.uuid)} />
+            ) : (
+              <Button label={t('appPasswordRevoke')} onClick={() => handleRevoke(selected.uuid)} />
+            )}
+          </div>
+        </PreferencesSegment>
+      </CredentialPage>
+    )
+  }
+
+  return (
+    <PreferencesGroup>
+      <CredentialTable
+        title={t('appPasswordTitle')}
+        createLabel={t('appPasswordCreate')}
+        onCreate={() => setView({ page: 'create' })}
+        columns={[t('appPasswordLabel'), t('syncStatusLabel'), t('recentNotesHistory')]}
+        rows={
+          loading || loadFailed
+            ? []
+            : appPasswords.map((password) => {
+                const status = statusLabel(password)
+                const [created, lastUsed] = history(password)
+                return {
+                  id: password.uuid,
+                  label: password.label,
+                  cells: [
+                    <bdi key="label">{password.label}</bdi>,
+                    status,
+                    <div key="history" className="flex flex-col">
+                      <span>{created}</span>
+                      <span>{lastUsed}</span>
+                    </div>,
+                  ],
+                  searchText: [status, created, lastUsed].join(' '),
+                }
+              })
+        }
+        query={query}
+        onQueryChange={setQuery}
+        onManage={(id) => setView({ page: 'manage', id })}
+        empty={loading ? t('common:loading') : loadFailed ? t('appPasswordLoadFailed') : t('appPasswordEmpty')}
+      />
+      {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
+      {!loading && loadFailed && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button label={t('brandingRetry')} onClick={loadAppPasswords} />
+        </div>
+      )}
+      <div className="mt-4">{guidance}</div>
     </PreferencesGroup>
   )
 }

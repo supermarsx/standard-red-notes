@@ -8017,6 +8017,7 @@
     "appPasswordAccountKey": "データの復号には引き続きアカウントのパスワードが必要です。",
     "appPasswordWarningTitle": "アプリパスワードは安全に管理してください",
     "appPasswordWarning": "両方のパスワードを持つクライアントは、サインインして復号されたノートを読むことができます。アプリパスワードは安全な場所に保管し、他人に知らせず、漏えいした場合や不要になった場合は直ちに無効にしてください。",
+    "credentialManage": "管理",
     "appPasswordCreate": "アプリパスワードを作成",
     "appPasswordLabel": "ラベル",
     "appPasswordLabelPlaceholder": "ラベル（例：MCP ブリッジ）",

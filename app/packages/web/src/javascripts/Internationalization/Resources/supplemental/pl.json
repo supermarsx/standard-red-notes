@@ -8102,6 +8102,7 @@
     "appPasswordAccountKey": "Do odszyfrowania danych nadal potrzebujesz hasła do konta.",
     "appPasswordWarningTitle": "Chroń hasła aplikacji",
     "appPasswordWarning": "Klient mający oba hasła może się zalogować i czytać odszyfrowane notatki. Przechowuj hasła aplikacji w bezpiecznym miejscu, nie udostępniaj ich i natychmiast je unieważniaj po ujawnieniu lub gdy nie są już potrzebne.",
+    "credentialManage": "Zarządzaj",
     "appPasswordCreate": "Utwórz hasło aplikacji",
     "appPasswordLabel": "Etykieta",
     "appPasswordLabelPlaceholder": "Etykieta (np. most MCP)",

@@ -8014,6 +8014,7 @@
     "appPasswordAccountKey": "Je hebt nog steeds je accountwachtwoord nodig om je gegevens te ontsleutelen.",
     "appPasswordWarningTitle": "Bescherm app-wachtwoorden",
     "appPasswordWarning": "Een client met beide wachtwoorden kan inloggen en je ontsleutelde notities lezen. Bewaar app-wachtwoorden op een veilige plek, deel ze met niemand en trek ze meteen in als ze uitlekken of niet meer nodig zijn.",
+    "credentialManage": "Beheren",
     "appPasswordCreate": "Een app-wachtwoord aanmaken",
     "appPasswordLabel": "Naam",
     "appPasswordLabelPlaceholder": "Label (bijv. MCP-bridge)",
