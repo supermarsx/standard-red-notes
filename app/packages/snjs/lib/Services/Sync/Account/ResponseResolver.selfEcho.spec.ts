@@ -1,3 +1,4 @@
+import { ConflictType } from '@standardnotes/responses'
 import { ContentType } from '@standardnotes/domain-core'
 import {
   DecryptedPayload,
@@ -165,4 +166,42 @@ it('does not resurrect a newer remote deletion when an older own save is acknowl
         payload.content.text === 'recoverable local draft',
     ),
   ).toBe(true)
+})
+it.each([
+  ['device edit', ''],
+  ['', 'server edit'],
+])('preserves both edits exactly once across retrieval and explicit conflict (%s / %s)', (localText, remoteText) => {
+  const local = new DecryptedPayload<NoteContent>({
+    uuid: 'original',
+    content_type: ContentType.TYPES.Note,
+    content: FillItemContent<NoteContent>({ title: '', text: localText }),
+    ...PayloadTimestampDefaults(),
+    updated_at_timestamp: 100,
+    dirty: true,
+  })
+  const remote = local.copy({
+    content: FillItemContent<NoteContent>({ title: '', text: remoteText }),
+    updated_at_timestamp: 200,
+    dirty: false,
+  })
+  const result = new ServerSyncResponseResolver(
+    {
+      retrievedPayloads: [remote.copy()],
+      savedPayloads: [],
+      conflicts: {
+        [ConflictType.ConflictingData]: [
+          { type: ConflictType.ConflictingData, server_item: remote, unsaved_item: local },
+        ],
+      },
+    },
+    ImmutablePayloadCollection.WithPayloads([local]),
+    [],
+    {},
+  )
+    .result()
+    .flatMap((delta) => delta.emits)
+  expect(result).toHaveLength(2)
+  expect(result.map((item) => isDecryptedPayload(item) && item.content.text).sort()).toEqual(
+    [localText, remoteText].sort(),
+  )
 })

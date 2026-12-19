@@ -1,3 +1,4 @@
+import { persistedJsonValuesEqual } from '@standardnotes/utils'
 import { ConflictParams, ConflictType } from '@standardnotes/responses'
 import {
   ImmutablePayloadCollection,
@@ -86,7 +87,29 @@ export class ServerSyncResponseResolver {
   }
 
   private processRetrievedPayloads(): DeltaEmit {
-    const collection = ImmutablePayloadCollection.WithPayloads(this.payloadSet.retrievedPayloads)
+    // Some responses include the exact same server revision in retrieved_items and
+    // conflicting_data. Both deltas see the same pre-page snapshot, so resolving both
+    // can mint two copies. Give the explicit conflict ownership of that revision only.
+    const conflicts = this.payloadSet.conflicts[ConflictType.ConflictingData]
+    let retrieved = this.payloadSet.retrievedPayloads
+    if (conflicts?.length && retrieved.length) {
+      const explicit = new Map<string, FullyFormedPayloadInterface>()
+      for (const { server_item: row } of conflicts) {
+        if (row && row.content_type === ContentType.TYPES.Note && isDecryptedPayload(row)) {
+          explicit.set(row.uuid, row)
+        }
+      }
+      retrieved = retrieved.filter((row) => {
+        const match = explicit.get(row.uuid)
+        return (
+          !match ||
+          !isDecryptedPayload(row) ||
+          match.updated_at_timestamp !== row.updated_at_timestamp ||
+          !persistedJsonValuesEqual(match.ejected(), row.ejected())
+        )
+      })
+    }
+    const collection = ImmutablePayloadCollection.WithPayloads(retrieved)
 
     const delta = new DeltaRemoteRetrieved(
       this.baseCollection,
