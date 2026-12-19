@@ -1,3 +1,4 @@
+import { change as healthSettingChanged, reportingEnabled, setReporting } from '@/Services/SyncTransport/ClientHealth'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import {
@@ -139,6 +140,18 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
   )
   const [busyUuid, setBusyUuid] = useState<string | undefined>(undefined)
 
+  const [sharing, setSharing] = useState(() => reportingEnabled(application))
+  const [storageFailed, setStorageFailed] = useState(false)
+  useEffect(() => {
+    const update = () => setSharing(reportingEnabled(application))
+    update()
+    window.addEventListener(healthSettingChanged, update)
+    window.addEventListener('storage', update)
+    return () => {
+      window.removeEventListener(healthSettingChanged, update)
+      window.removeEventListener('storage', update)
+    }
+  }, [application, syncStatus.hasAccount])
   // --- Manual sync mode (web-local toggle) -----------------------------------
   const [manualSyncMode, setManualSyncModeState] = useState<boolean>(() => getManualSyncModeEnabled())
   const [syncingNow, setSyncingNow] = useState(false)
@@ -397,6 +410,21 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
             </PreferencesSegment>
           </PreferencesGroup>
 
+          {syncStatus.hasAccount && (
+            <PreferencesGroup>
+              <PreferencesSegment>
+                <div className="flex items-center justify-between gap-2">
+                  <Title>{t('healthShare')}</Title>
+                  <Switch
+                    checked={sharing}
+                    onChange={(checked) => setStorageFailed(!setReporting(application, checked))}
+                  />
+                </div>
+                <Text>{t('healthHelp')}</Text>
+                {storageFailed && <span role="alert">{t('healthStorage')}</span>}
+              </PreferencesSegment>
+            </PreferencesGroup>
+          )}
           {/* Manual sync mode */}
           <PreferencesGroup>
             <PreferencesSegment>

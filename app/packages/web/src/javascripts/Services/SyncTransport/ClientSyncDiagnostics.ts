@@ -116,6 +116,22 @@ type ItemConflictRound = {
 
 /** Per-workspace, in-memory only. Read raw failures through an allowlist before retaining anything. */
 export class ClientSyncDiagnostics {
+  private healthListeners = new Set<(event: string, count: number) => void>()
+  subscribeHealth(listener: (event: string, count: number) => void) {
+    this.healthListeners.add(listener)
+    return () => {
+      this.healthListeners.delete(listener)
+    }
+  }
+  private notifyHealth(event: string, count = 1) {
+    for (const listener of this.healthListeners) {
+      try {
+        listener(event, count)
+      } catch {
+        /* Reporting must never interrupt sync. */
+      }
+    }
+  }
   private readonly start = performance.now()
   private readonly startedAt = new Date().toISOString()
   private entries: Entry[] = []
@@ -146,6 +162,19 @@ export class ClientSyncDiagnostics {
     }
     const httpStatus =
       typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined
+    if (route === '/v1/items' && (!httpStatus || httpStatus >= 400)) {
+      this.notifyHealth(
+        !httpStatus
+          ? timedOut
+            ? 'timeout'
+            : 'network'
+          : httpStatus === 409
+            ? 'sync-409'
+            : httpStatus >= 500
+              ? 'server'
+              : 'sync-rejected',
+      )
+    }
     const code = httpStatus ? failureDetail(error).code : timedOut ? 'TimeoutError' : 'NetworkError'
     const retryAfterSeconds = retryAfter && /^\d{1,5}$/.test(retryAfter) ? Number(retryAfter) : undefined
     const entry: RequestEntry = {
@@ -190,6 +219,10 @@ export class ClientSyncDiagnostics {
     if (!reasons.length) {
       return
     }
+    this.notifyHealth(
+      'conflict-items',
+      reasons.reduce((total, row) => total + row.count, 0),
+    )
     if (this.itemConflictRounds.length === ITEM_CONFLICT_CAPACITY) {
       this.itemConflictRounds.shift()
       this.itemConflictRoundsDropped++
@@ -210,6 +243,7 @@ export class ClientSyncDiagnostics {
 
   observe = async (event: ApplicationEvent, data?: unknown) => {
     if (event === ApplicationEvent.SignedOut) {
+      this.notifyHealth('signed-out')
       this.entries = []
       this.dropped = 0
       this.requests = []
@@ -226,6 +260,7 @@ export class ClientSyncDiagnostics {
   }
 
   private append(event: RecordedEvent, detail: Omit<Entry, 'event' | 'elapsedMs'>) {
+    this.notifyHealth(event)
     if (this.entries.length === CAPACITY) {
       this.entries.shift()
       this.dropped++

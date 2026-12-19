@@ -1894,7 +1894,9 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     const url = `${host.replace(/\/$/, '')}${path}`
     const hasBody = body !== undefined
 
-    const response = await fetchWithServerAvailability(this.serverAvailabilityAlert, url, {
+    // Optional diagnostics may be unavailable even while sync is healthy.
+    const availability = path.startsWith('/v1/client-health/') ? undefined : this.serverAvailabilityAlert
+    const response = await fetchWithServerAvailability(availability, url, {
       method,
       headers: {
         ...(hasBody ? { 'Content-Type': 'application/json' } : {}),

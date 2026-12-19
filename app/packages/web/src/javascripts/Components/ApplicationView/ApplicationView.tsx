@@ -81,6 +81,7 @@ import { ProtectionEvent } from '@standardnotes/services'
 import KeyboardShortcutsModal from '../KeyboardShortcutsHelpModal/KeyboardShortcutsHelpModal'
 import CommandPalette from '../CommandPalette/CommandPalette'
 import SuperExportModal from '../NotesOptions/SuperExportModal'
+import { useClientHealth } from '@/Services/SyncTransport/ClientHealth'
 import { useConflictWarnings } from '@/Hooks/useConflictWarnings'
 import { useUnsavedChangesWarning } from '@/Hooks/useUnsavedChangesWarning'
 import { usePreferenceSyncToast } from '@/Hooks/usePreferenceSyncToast'
@@ -216,6 +217,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
   const platformString = getPlatformString()
   const [launched, setLaunched] = useState(false)
   useActiveInterfaceLanguage(application, launched)
+  useClientHealth(application)
   useEffect(() => {
     if (!window.electronRemoteBridge && !window.ReactNativeWebView) {
       return

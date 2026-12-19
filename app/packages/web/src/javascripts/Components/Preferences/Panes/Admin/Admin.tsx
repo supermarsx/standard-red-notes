@@ -10,6 +10,7 @@ import PreferencesPane from '@/Components/Preferences/PreferencesComponents/Pref
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import TabList from '@/Components/Tabs/TabList'
 import Tab from '@/Components/Tabs/Tab'
+import { AdminClientHealthTab, useHealthSummary } from './AdminClientHealthTab'
 import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
 import Icon from '@/Components/Icon/Icon'
@@ -32,6 +33,7 @@ const ADMIN_TABS: { id: string; titleKey: string; icon: VectorIconNameOrEmoji }[
   { id: 'ai', titleKey: 'adminAi', icon: 'dashboard' },
   { id: 'logs', titleKey: 'adminLogs', icon: 'list-bulleted' },
   { id: 'security', titleKey: 'preferences:security', icon: 'security' },
+  { id: 'client-health', titleKey: 'adminClientHealth', icon: 'dashboard' },
   { id: 'diagnostics', titleKey: 'adminDiagnostics', icon: 'info' },
 ]
 
@@ -79,6 +81,7 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
     [setActiveTab],
   )
 
+  const health = useHealthSummary(application, isAdmin, noteIfForbidden)
   if (!isAdmin) {
     return (
       <PreferencesPane>
@@ -109,6 +112,15 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
         </PreferencesSegment>
       </PreferencesGroup>
 
+      {health.alerts.length > 0 && (
+        <div role="status" className="border-warning bg-warning-faded mb-3 rounded border p-3 text-sm">
+          {health.error ? 'Last known alert • ' : ''}
+          {health.alerts[0]}{' '}
+          <button className="underline" onClick={() => goToTab('client-health')}>
+            Review client health ({health.alerts.length})
+          </button>
+        </div>
+      )}
       {/* Sub-tab bar. Built from the raw TabList/Tab primitives (instead of
           TabsContainer, whose `overflow-hidden` wrapper would trap sticky) so
           `position: sticky` actually works: its nearest scrolling ancestor is
@@ -151,6 +163,9 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
         </TabPanel>
         <TabPanel state={tabState} id="security" className="p-6">
           <AdminSecurityTab application={application} noteIfForbidden={noteIfForbidden} goToTab={goToTab} />
+        </TabPanel>
+        <TabPanel state={tabState} id="client-health" className="p-6">
+          <AdminClientHealthTab health={health} />
         </TabPanel>
         <TabPanel state={tabState} id="diagnostics" className="p-6">
           <AdminDiagnosticsTab application={application} noteIfForbidden={noteIfForbidden} />

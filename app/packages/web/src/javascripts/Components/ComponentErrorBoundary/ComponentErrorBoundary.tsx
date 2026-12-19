@@ -1,3 +1,4 @@
+import { reportRenderError } from '@/Services/SyncTransport/ClientHealth'
 import { Component, ErrorInfo, ReactNode } from 'react'
 import { ToastType } from '@standardnotes/toast'
 import Button from '@/Components/Button/Button'
@@ -111,6 +112,7 @@ export class ComponentErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     const label = this.props.regionName ?? this.props.label
     const { region } = this.props
+    reportRenderError(region, error)
     const context = englishRecoveryRegion(region, label)
 
     // Keep the component stack around so the fallback can display it; React only
