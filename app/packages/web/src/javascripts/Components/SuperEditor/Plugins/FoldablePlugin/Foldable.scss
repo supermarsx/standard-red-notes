@@ -62,35 +62,21 @@
 // Headings retain their ordinary text position, including user-set indentation.
 // The disclosure overlays the existing gutter and reserves no heading padding.
 
-/**
- * A list fold is hosted by Lexical's STRUCTURAL wrapper item — the textless
- * `<li>` that `$handleIndent` creates to hold a nested list. The two kinds of
- * list reserve the rail differently because their nested block's own indent
- * means different things, both measured in headless Chrome:
- *
- *   - a bulleted/numbered list draws its marker OUTSIDE its content box, in the
- *     space immediately before it, so that indent is the MARKER column and the
- *     rail has to be reserved ON TOP of it. Netting it off drew the chevron and
- *     the first bullet on top of one another; reserving the whole rail leaves
- *     ~11px of clear space between the two glyphs. The cost is a wider indent
- *     per nesting level, which is what a leading control that must clear an
- *     outside marker costs.
- *   - a checklist draws its checkbox INSIDE the content box (lists.scss gives
- *     the item a `padding-left`), so its flat 1rem nested indent really is
- *     spare room and only the remainder of the rail is reserved.
- *
- * The three-class selectors are not redundant: lists.scss is emitted AFTER this
- * file (lexical.scss imports `custom` before `editor`), so a two-class rule here
- * loses to `.Lexical__nestedListItem.Lexical__listItemUnchecked { padding-left: 0 }`.
- */
+// Lexical's textless wrapper already contains a list with its own marker margin.
+// Top up that margin to one fold rail and place the toggle in the parent gutter.
+// Checkboxes are inside their list, so their toggle stays at the wrapper edge.
 .Lexical__foldable.Lexical__foldable--list,
 .Lexical__foldable.Lexical__foldable--list.Lexical__nestedListItem {
-  padding-inline-start: var(--sn-fold-rail);
+  padding-inline-start: max(0px, var(--sn-fold-rail) - var(--lexical-list-left-margin));
+}
+
+.Lexical__foldable--list > .Lexical__foldToggle[data-fold-control-rail='inline-start'] {
+  inset-inline-start: calc(-1 * min(var(--sn-fold-rail), var(--lexical-list-left-margin)));
 }
 
 .Lexical__foldable.Lexical__foldable--checklist,
 .Lexical__foldable.Lexical__foldable--checklist.Lexical__nestedListItem {
-  padding-inline-start: max(0px, var(--sn-fold-rail) - 1rem);
+  padding-inline-start: max(0px, var(--sn-fold-rail) - 16px);
 }
 
 /**

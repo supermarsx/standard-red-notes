@@ -433,15 +433,18 @@ describe('Foldable stylesheet: headings keep their text position', () => {
     }
   })
 
-  it('positions the heading control inside the existing gutter without changing list or checkbox spacing', () => {
+  it('positions the heading control inside the existing gutter and shares one indentation step with list markers', () => {
     const heading = ruleContaining('.Lexical__foldToggle.Lexical__foldToggle--heading')
     expect(heading.body).toContain('inset-inline-start: calc(-1 * var(--sn-heading-fold-control-size))')
     expect(heading.body).toContain('width: var(--sn-heading-fold-control-size)')
     expect(compiledCss).toMatch(
-      /\.Lexical__foldable\.Lexical__foldable--list[^{]*\{\s*padding-inline-start:\s*var\(--sn-fold-rail\);/s,
+      /\.Lexical__foldable\.Lexical__foldable--list[^{]*\{\s*padding-inline-start:\s*max\(0px, var\(--sn-fold-rail\) - var\(--lexical-list-left-margin\)\);/s,
+    )
+    expect(ruleContaining('.Lexical__foldable--list > .Lexical__foldToggle').body).toContain(
+      'inset-inline-start: calc(-1 * min(var(--sn-fold-rail), var(--lexical-list-left-margin)))',
     )
     expect(compiledCss).toMatch(
-      /\.Lexical__foldable\.Lexical__foldable--checklist[^{]*\{\s*padding-inline-start:\s*max\(0px, var\(--sn-fold-rail\) - 1rem\);/s,
+      /\.Lexical__foldable\.Lexical__foldable--checklist[^{]*\{\s*padding-inline-start:\s*max\(0px, var\(--sn-fold-rail\) - 16px\);/s,
     )
   })
 
