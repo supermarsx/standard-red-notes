@@ -114,27 +114,27 @@ test("owned security manifests preserve supported direct dependency floors", () 
   for (const [file, current, vulnerable, expectedError] of [
     [
       "mcp/package.json",
-      '"@modelcontextprotocol/sdk": "^1.32.2"',
+      '"@modelcontextprotocol/sdk": "^1.32.3"',
       '"@modelcontextprotocol/sdk": "^1.29.0"',
-      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.2/,
+      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.3/,
     ],
     [
       "openclaw/package.json",
-      '"@modelcontextprotocol/sdk": "^1.32.2"',
+      '"@modelcontextprotocol/sdk": "^1.32.3"',
       '"@modelcontextprotocol/sdk": "^1.29.0"',
-      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.2/,
+      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.3/,
     ],
     [
       "app/packages/utils/package.json",
-      '"dompurify": "^3.5.0"',
+      '"dompurify": "^3.5.1"',
       '"dompurify": "^3.4.12"',
-      /dependencies\.dompurify must remain \^3\.5\.0/,
+      /dependencies\.dompurify must remain \^3\.5\.1/,
     ],
     [
       "app/packages/web/package.json",
-      '"mermaid": "^12.4.0"',
+      '"mermaid": "^12.4.1"',
       '"mermaid": "^11.16.0"',
-      /dependencies\.mermaid must remain \^12\.4\.0/,
+      /dependencies\.mermaid must remain \^12\.4\.1/,
     ],
     [
       "app/packages/filepicker/example/package.json",
@@ -144,9 +144,9 @@ test("owned security manifests preserve supported direct dependency floors", () 
     ],
     [
       "server/package.json",
-      '"dompurify": "npm:3.5.0"',
+      '"dompurify": "npm:3.5.1"',
       '"dompurify": "npm:3.4.12"',
-      /resolutions\.dompurify must remain npm:3\.5\.0/,
+      /resolutions\.dompurify must remain npm:3\.5\.1/,
     ],
   ]) {
     const mutatedText = securityManifests[file].replace(current, vulnerable);
@@ -359,11 +359,11 @@ test("the app security graph preserves the patched dependency graph", () => {
     validateAppSecurityGraph(
       appPackage,
       appLock.replace(
-        /^"axios@npm:[^\n]+\n  version: 1\.21\.1/m,
-        '"axios@npm:1.21.1":\n  version: 1.19.0',
+        /^"axios@npm:[^\n]+\n  version: 1\.22\.0/m,
+        '"axios@npm:1.22.0":\n  version: 1.19.0',
       ),
     ).join("\n"),
-    /axios must resolve exactly to patched graph 1\.21\.1/,
+    /axios must resolve exactly to patched graph 1\.22\.0/,
   );
   for (const [descriptor, safeVersion, vulnerableVersion, packageName] of [
     ['"ajv@npm:^6.12.5, ajv@npm:^6.14.0":', "6.15.0", "6.13.0", "ajv"],

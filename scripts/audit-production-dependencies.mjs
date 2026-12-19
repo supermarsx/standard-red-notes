@@ -124,25 +124,25 @@ const securityManifestDeclarations = Object.freeze([
     file: "mcp/package.json",
     section: "dependencies",
     packageName: "@modelcontextprotocol/sdk",
-    expected: "^1.32.2",
+    expected: "^1.32.3",
   }),
   Object.freeze({
     file: "openclaw/package.json",
     section: "dependencies",
     packageName: "@modelcontextprotocol/sdk",
-    expected: "^1.32.2",
+    expected: "^1.32.3",
   }),
   Object.freeze({
     file: "app/packages/utils/package.json",
     section: "dependencies",
     packageName: "dompurify",
-    expected: "^3.5.0",
+    expected: "^3.5.1",
   }),
   Object.freeze({
     file: "app/packages/web/package.json",
     section: "dependencies",
     packageName: "mermaid",
-    expected: "^12.4.0",
+    expected: "^12.4.1",
   }),
   Object.freeze({
     file: "app/packages/filepicker/example/package.json",
@@ -161,7 +161,7 @@ const securityManifestDeclarations = Object.freeze([
     file: "server/package.json",
     section: "resolutions",
     packageName: "dompurify",
-    expected: "npm:3.5.0",
+    expected: "npm:3.5.1",
   }),
 ]);
 
@@ -670,9 +670,9 @@ export function validateAppSecurityGraph(packageJsonText, lockfile) {
   const expectedResolutions = {
     "@grpc/grpc-js@npm:^1.7.1": "1.14.7",
     "@grpc/grpc-js@npm:^1.9.13": "1.14.7",
-    "axios@npm:^1.6.1": "1.21.1",
+    "axios@npm:^1.6.1": "1.22.0",
     "body-parser@npm:1.20.1": "1.20.9",
-    "form-data": "4.0.6",
+    "form-data": "4.0.7",
     "jws@npm:^3.2.2": "3.2.3",
     "lodash-es@npm:4.17.21": "4.18.1",
     "nanoid@npm:3.3.3": "3.3.20",
@@ -688,7 +688,7 @@ export function validateAppSecurityGraph(packageJsonText, lockfile) {
     "typeorm@npm:^0.3.17": "0.3.31",
     "uuid@npm:^8.3.2": "11.1.1",
     "uuid@npm:^9.0.0": "11.1.1",
-    "websocket-driver": "0.7.5",
+    "websocket-driver": "0.8.3",
   };
   for (const [name, version] of Object.entries(expectedResolutions)) {
     if (packageJson.resolutions?.[name] !== version) {
@@ -701,11 +701,11 @@ export function validateAppSecurityGraph(packageJsonText, lockfile) {
   for (const [name, expected] of Object.entries({
     "@grpc/grpc-js": ["1.14.7"],
     ajv: ["6.15.0", "8.20.0"],
-    axios: ["1.21.1"],
+    axios: ["1.22.0"],
     "body-parser": ["1.20.9", "2.4.0"],
     "fast-xml-parser": ["5.12.1"],
     "follow-redirects": ["1.16.3"],
-    "form-data": ["4.0.6"],
+    "form-data": ["4.0.7"],
     jws: ["4.0.1"],
     micromatch: ["4.0.8"],
     nanoid: ["3.3.20", "5.1.16", "6.0.2"],
