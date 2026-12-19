@@ -15,6 +15,17 @@ import { FlashKeyValueStore } from './FlashKeyValueStore'
 import { isLegacyIdentifier } from './LegacyIdentifier'
 import { showLoadFailForItemIds } from './showLoadFailForItemIds'
 
+// Bound native result size and the Android legacy adapter's per-key linear scans.
+const AndroidReadBatchSize = 32
+
+function parseDatabaseValue<T>(value: string): T {
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value as T
+  }
+}
+
 export class Database implements DatabaseInterface {
   private metadataStore: DatabaseMetadata
 
@@ -155,19 +166,32 @@ export class Database implements DatabaseInterface {
 
     if (Platform.OS === 'android') {
       const failedItemIds: string[] = []
-      for (const key of databaseKeys) {
-        try {
-          const item = await AsyncStorage.getItem(key)
-          if (item) {
+      for (let i = 0; i < databaseKeys.length; i += AndroidReadBatchSize) {
+        const batch = databaseKeys.slice(i, i + AndroidReadBatchSize)
+        let record: Record<string, string | null> | undefined
+        if (batch.length > 1) {
+          try {
+            record = await AsyncStorage.getMany(batch)
+          } catch {
+            // Retry individually so a single unreadable row cannot hide its neighbors.
+          }
+        }
+
+        // Native results can be unordered and collapse duplicate keys. Null means missing.
+        for (const key of batch) {
+          let value = record?.[key]
+          if (value === undefined) {
             try {
-              results.push(JSON.parse(item) as T)
-            } catch {
-              results.push(item as T)
+              value = await AsyncStorage.getItem(key)
+            } catch (error) {
+              console.error('Could not read a database item', safeErrorLogMetadata(error))
+              failedItemIds.push(key)
+              continue
             }
           }
-        } catch (error) {
-          console.error('Could not read a database item', safeErrorLogMetadata(error))
-          failedItemIds.push(key)
+          if (value) {
+            results.push(parseDatabaseValue<T>(value))
+          }
         }
       }
       if (failedItemIds.length > 0) {
@@ -178,11 +202,7 @@ export class Database implements DatabaseInterface {
         const record = await AsyncStorage.getMany(databaseKeys)
         for (const value of Object.values(record)) {
           if (value) {
-            try {
-              results.push(JSON.parse(value))
-            } catch {
-              results.push(value as T)
-            }
+            results.push(parseDatabaseValue<T>(value))
           }
         }
       } catch (error) {
