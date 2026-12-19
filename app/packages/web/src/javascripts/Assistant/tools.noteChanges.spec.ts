@@ -46,6 +46,73 @@ describe('AssistantTools note change presentation', () => {
     }
   })
 
+  it('keeps spreadsheet writes titled, reversible and guarded by the read revision', async () => {
+    const initial = JSON.stringify({ root: { type: 'root', version: 1, children: [] } })
+    let live = makeNote('Sales', initial, { noteType: NoteType.Super })
+    const changes: AssistantNoteChange[] = []
+    const application = {
+      sessions: { isCurrentSessionReadOnly: () => false },
+      isAuthorizedToRenderItem: () => true,
+      vaults: { getItemVault: () => undefined },
+      itemControllerGroup: { itemControllers: [] },
+      items: { findItem: () => live, getItems: () => [live], getSortedTagsForItem: () => [] },
+      sync: { sync: jest.fn().mockResolvedValue(undefined) },
+      mutator: {
+        changeItem: jest.fn(async (_note: SNNote, mutate: (mutator: NoteMutator) => void) => {
+          const appData: Record<string, unknown> = {}
+          const mutable = {
+            text: live.text,
+            setAppDataItem: (key: string, value: unknown) => {
+              appData[key] = value
+            },
+          }
+          mutate(mutable as unknown as NoteMutator)
+          live = makeNote('Sales', mutable.text, { noteType: NoteType.Super, appData: { [DefaultAppDomain]: appData } })
+          return live
+        }),
+      },
+    } as unknown as WebApplication
+    const tools = new AssistantTools(application, {
+      selectedNoteUuids: new Set([live.uuid]),
+      confirmBeforeWrite: false,
+      requestConfirmation: async () => true,
+      presentPane: () => undefined,
+      onNoteChange: (_, change) => changes.push(change),
+    })
+    const uuid = live.uuid
+    const { revision } = (await tools.call('spreadsheet.inspect', { uuid })) as { revision: string }
+    const args = {
+      uuid,
+      revision,
+      sheetId: 'march',
+      columns: ['Sales'],
+      values: [['8']],
+      changeTitle: 'Record March sales',
+    }
+    const created = (await tools.call('spreadsheet.create', args, 'sales-call')) as { revision: string }
+    expect(getAssistantChangeLedger(live).records[0].changeTitle).toBe(args.changeTitle)
+    expect(changes[0].before.text).toBe(initial)
+    await expect(tools.call('spreadsheet.create', args)).rejects.toThrow('Stale revision')
+    await tools.call(
+      'format.apply',
+      {
+        uuid,
+        revision: created.revision,
+        changeTitle: 'Set currency display',
+        edits: [{ path: [0], settings: { columnTypes: ['currency'] } }],
+      },
+      'style-sales',
+    )
+    expect(live.text).toContain('currency')
+    expect(getAssistantChangeLedger(live).records.some((record) => record.changeTitle === 'Set currency display')).toBe(
+      true,
+    )
+    await applyAssistantNoteChange(application, changes[1], 'undo')
+    expect(live.text).toBe(changes[0].after.text)
+    await applyAssistantNoteChange(application, changes[0], 'undo')
+    expect(live.text).toBe(initial)
+  })
+
   it('flushes the open editor, emits an assistant-originated mutation, and publishes its diff', async () => {
     let live = makeNote('Draft', 'first\nold')
     const flush = jest.fn(async () => {

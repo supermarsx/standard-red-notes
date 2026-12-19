@@ -29,6 +29,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { doesItemMatchSearchQuery } from '@/Utils/Items/Search/doesItemMatchSearchQuery'
 import { GetAllThemesUseCase } from '@standardnotes/ui-services'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
+import { sheetTools, runSheetTool, chartKinds } from '../Components/SuperEditor/Lexical/Nodes/SpreadsheetTools'
 import { ToolDefinition, ToolSession } from './types'
 import {
   AssistantActionNotAllowedError,
@@ -513,7 +514,44 @@ export class AssistantTools implements ToolSession {
     return result
   }
 
+  private async sheetOperation(name: string, args: Record<string, unknown>, callId?: string) {
+    const initial = this.requireReadableNote(args.uuid)
+    await flushAssistantNoteEditors(this.application, initial.uuid)
+    const note = this.requireReadableNote(initial.uuid)
+    const workbook = name.startsWith('workbook.')
+    if (note.noteType !== (workbook ? NoteType.Spreadsheet : NoteType.Super))
+      throw new Error(workbook ? 'Select a standalone spreadsheet.' : 'Select a Super note.')
+    const before = captureAssistantNoteSnapshot(note)
+    const { result, nextText } = runSheetTool(
+      name,
+      note.text,
+      args,
+      (await assistantSuperRevision(note.text)).contentHash,
+    )
+    if (!nextText) return result
+    this.assertNoteMutationAuthorized(note)
+    const after = createAssistantNoteSnapshot({
+      ...before,
+      text: nextText,
+      previewPlain: workbook
+        ? before.previewPlain
+        : this.notePreview(extractPlaintextFromNoteText(nextText, NoteType.Super)),
+      previewHtml: workbook ? before.previewHtml : undefined,
+    })
+    const change = buildAssistantNoteChange({
+      noteUuid: note.uuid,
+      before,
+      after,
+      beforeDisplayText: before.text,
+      afterDisplayText: nextText,
+    })
+    this.assertDurableAssistantNoteChange(change, after)
+    if (change) await this.commitNoteChange(note, change, callId, args.changeTitle)
+    return { ...result, revision: (await assistantSuperRevision(nextText)).contentHash }
+  }
+
   private dispatch(name: string, args: Record<string, unknown>, callId?: string): unknown | Promise<unknown> {
+    if (sheetTools.some((tool) => tool.name === name)) return this.sheetOperation(name, args, callId)
     switch (name) {
       case 'assistant.askUser':
         return this.askUser(args)
@@ -1119,6 +1157,7 @@ export class AssistantTools implements ToolSession {
       effects.push({ type: 'update-attrs' as const, summary: 'Changed note editor', affected: [] })
     }
     return createAssistantChangeRecord({
+      changeTitle,
       changeId,
       noteUuid: change.noteUuid,
       source: {
@@ -1162,7 +1201,6 @@ export class AssistantTools implements ToolSession {
       )
       this.recordExpectedNoteSnapshot(updated)
       this.syncInBackground()
-      changeTitle,
       this.publishNoteChange(callId, change)
       return updated
     })
@@ -1564,6 +1602,7 @@ export class AssistantTools implements ToolSession {
 
     const changeId = generateAssistantChangeId('change')
     const ledgerRecord = createAssistantChangeRecord({
+      changeTitle: args.changeTitle,
       changeId,
       noteUuid: note.uuid,
       source: {
@@ -1602,7 +1641,6 @@ export class AssistantTools implements ToolSession {
         }
       }
       this.throwIfAborted()
-      changeTitle: args.changeTitle,
       const updated = await this.application.mutator.changeItem<NoteMutator, SNNote>(
         current,
         (mutator) => {
@@ -2364,6 +2402,14 @@ export class AssistantTools implements ToolSession {
 }
 
 /** Nested unions keep the tool's root an object while expressing each exact operation shape. */
+const changeTitleSchema = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 120,
+  description:
+    'Title this history entry with what changed, for example "Corrected March revenue totals". Use the user’s language. Do not copy prompts or secrets. This is separate from the note title.',
+}
+
 const schemaObject = (properties: Record<string, unknown>, required: string[]) => ({
   type: 'object',
   additionalProperties: false,
@@ -2402,14 +2448,6 @@ const RICH_RUN_SCHEMA = schemaObject(
   },
   ['text'],
 )
-const changeTitleSchema = {
-  type: 'string',
-  minLength: 1,
-  maxLength: 120,
-  description:
-    'Title this history entry with what changed, for example "Corrected March revenue totals". Use the user’s language. Do not copy prompts or secrets. This is separate from the note title.',
-}
-
 const RICH_CONTENT_SCHEMA = { type: 'array', items: RICH_RUN_SCHEMA }
 // Explicit bounded schemas avoid recursive $ref support requirements in provider adapters.
 const richListFields = (depth: number): Record<string, unknown> => ({
@@ -2590,6 +2628,45 @@ const ASSISTANT_PATCH_OPERATION_SCHEMA = {
 }
 
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
+  ...sheetTools.map(({ name, description, mutating, required, optional }) => {
+    const string = { type: 'string' }
+    const fields: Record<string, unknown> = {
+      path: { type: 'array', items: { type: 'integer', minimum: 0 } },
+      sheetIndex: { type: 'integer', minimum: 0 },
+      offset: { type: 'integer', minimum: 0 },
+      position: { type: 'integer', minimum: 0 },
+      items: { type: 'array', items: string },
+      settings: { type: 'object', additionalProperties: true },
+      edits: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 64,
+        items: {
+          type: 'object',
+          properties: {
+            path: { type: 'array', items: { type: 'integer', minimum: 0 } },
+            expectedText: string,
+            textRuns: { type: 'boolean' },
+            settings: { type: 'object', additionalProperties: true },
+          },
+          required: ['path', 'settings'],
+          additionalProperties: false,
+        },
+      },
+      chartType: { ...string, enum: chartKinds },
+      columns: { type: 'array', items: string },
+      values: { type: 'array', items: { type: 'array', items: string } },
+    }
+    for (const field of ['label', 'value', 'extra', 'chartIndex', 'startRow', 'endRow'])
+      fields[field] = { type: 'integer', minimum: 0 }
+    const properties = Object.fromEntries([...required, ...optional].map((key) => [key, fields[key] ?? string]))
+    return {
+      name,
+      description,
+      mutating,
+      inputSchema: { type: 'object', properties, required, additionalProperties: false },
+    }
+  }),
   {
     name: 'comments.list',
     description:
@@ -2712,7 +2789,9 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     mutating: true,
     inputSchema: {
       type: 'object',
+      required: ['changeTitle'],
       properties: {
+        changeTitle: changeTitleSchema,
         title: { type: 'string' },
         text: { type: 'string', description: 'Plain-text body (for the default plain note).' },
         format: {
@@ -2737,6 +2816,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
+        changeTitle: changeTitleSchema,
         uuid: { type: 'string' },
         title: { type: 'string' },
         text: { type: 'string' },
@@ -2748,7 +2828,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
             'Required true for an intentional whole-document Super replacement. Never use for a local block/checklist edit.',
         },
       },
-      required: ['uuid'],
+      required: ['changeTitle', 'uuid'],
     },
   },
   {
@@ -2759,6 +2839,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
+        changeTitle: changeTitleSchema,
         title: { type: 'string' },
         markdown: { type: 'string', description: 'The note body as markdown. Use a ```mermaid block for a diagram.' },
       },
@@ -2773,6 +2854,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
+        changeTitle: changeTitleSchema,
         uuid: { type: 'string' },
         title: { type: 'string' },
         markdown: { type: 'string', description: 'The full new note body as markdown (supports ```mermaid).' },
@@ -2789,9 +2871,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     description:
       'Read a Super note as MARKDOWN plus structured checklist states. For per-person tasks use structured checkedBy, never infer global completion from the exported Markdown checkbox. For ordinary edits prefer bounded notes.readBlocks.',
     mutating: false,
-      required: ['changeTitle'],
     inputSchema: {
-        changeTitle: changeTitleSchema,
       type: 'object',
       properties: { uuid: { type: 'string' } },
       required: ['uuid'],
@@ -2816,12 +2896,12 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'notes.patchBlocks',
     description:
-        changeTitle: changeTitleSchema,
       'Atomically patch exact Super/Lexical blocks against the base revision from notes.readBlocks. For formatted content insert block.kind:"markdown-fragment" (canonical Markdown -> native Lexical heading/list/check/quote/code/link/marks) or block.kind:"rich-fragment" (explicit runs including underline). paragraph/heading/list-item/checklist-item text is deliberately literal. Also supports exact formatted-leaf replacement, checklist toggle, move/delete, bounded attrs, and update-mermaid (source/expectedSource/mermaidSettings) preserving existing diagram settings. Insert diagrams with markdown-fragment containing a fenced mermaid block. Refuses stale/ambiguous locators and never recreates a note.',
     mutating: true,
     inputSchema: {
       type: 'object',
       properties: {
+        changeTitle: changeTitleSchema,
         uuid: { type: 'string' },
         base: {
           type: 'object',
@@ -2839,14 +2919,13 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     },
   },
   {
-        changeTitle: changeTitleSchema,
     name: 'notes.delete',
     description: 'Permanently delete a note by uuid.',
     mutating: true,
     inputSchema: {
       type: 'object',
       properties: { uuid: { type: 'string' } },
-      required: ['changeTitle', 'uuid'],
+      required: ['uuid'],
     },
   },
   {
@@ -2854,7 +2933,6 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     description: 'List visible tags with their uuid and full hierarchical title.',
     mutating: false,
     inputSchema: { type: 'object', properties: {} },
-        changeTitle: changeTitleSchema,
   },
   {
     name: 'get_achievements',
@@ -2901,7 +2979,6 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'tags.unassign',
     description: 'Remove a tag from a note.',
-        changeTitle: changeTitleSchema,
     mutating: true,
     inputSchema: {
       type: 'object',

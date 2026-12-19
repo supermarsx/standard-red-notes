@@ -215,7 +215,23 @@ const MAX_STORED_TRANSCRIPT_BYTES = 768 * 1_024
 const MAX_UNTRUSTED_INPUT_MESSAGES = MAX_MESSAGES * 2
 const MAX_UNTRUSTED_INPUT_ACTIVITIES = MAX_ACTIVITIES_PER_MESSAGE + MAX_NOTE_CHANGES_PER_TRANSCRIPT * 2
 
-const NOTE_CHANGE_TOOL_NAMES = new Set(['notes.update', 'notes.updateSuper', 'notes.patchBlocks'])
+const NOTE_CHANGE_TOOL_NAMES = new Set([
+  'workbook.format',
+  'format.apply',
+  'format.insert',
+  'format.move',
+  'format.delete',
+  'spreadsheet.create',
+  'spreadsheet.updateRange',
+  'spreadsheet.setFormula',
+  'charts.create',
+  'charts.linkData',
+  'charts.update',
+  'charts.unlink',
+  'notes.update',
+  'notes.updateSuper',
+  'notes.patchBlocks',
+])
 const NOTE_TYPES = new Set([
   'authentication',
   'code',

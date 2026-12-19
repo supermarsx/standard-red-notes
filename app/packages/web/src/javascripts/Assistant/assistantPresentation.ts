@@ -247,6 +247,25 @@ export function describeAssistantTool(
         label: copy('assistantToolUpdateNote'),
         detail: title ? copy('assistantToolDetailUpdateTitle', { title }) : copy('assistantToolDetailUpdateNote'),
       }
+    case 'workbook.format':
+    case 'format.apply':
+    case 'format.insert':
+    case 'format.move':
+    case 'format.delete':
+    case 'spreadsheet.create':
+    case 'spreadsheet.setFormula':
+    case 'spreadsheet.updateRange':
+    case 'charts.create':
+    case 'charts.linkData':
+    case 'charts.update':
+    case 'charts.unlink':
+      return {
+        label: copy('assistantToolPatchBlocks'),
+        detail:
+          typeof args.changeTitle === 'string'
+            ? truncate(args.changeTitle, 120)
+            : copy('assistantToolDetailPatchBlocks'),
+      }
     case 'notes.patchBlocks':
       if (
         Array.isArray(args.operations) &&
@@ -312,6 +331,13 @@ export function describeAssistantTool(
       }
     case 'notes.read':
     case 'notes.readSuper':
+    case 'workbook.inspect':
+    case 'format.inspect':
+    case 'charts.inspect':
+    case 'charts.validate':
+    case 'spreadsheet.inspect':
+    case 'spreadsheet.evaluate':
+    case 'spreadsheet.readRange':
     case 'notes.readBlocks':
       return { label: copy('assistantToolReadNote'), detail: copy('assistantToolDetailReadNote') }
     case 'comments.list':
