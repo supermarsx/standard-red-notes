@@ -142,7 +142,11 @@ export class AuthenticateUser implements UseCaseInterface {
           }
         }
 
-        if (session.refreshExpiration < this.timer.getUTCDate()) {
+        const now = this.timer.getUTCDate()
+        if (
+          session.refreshExpiration < now ||
+          (session.mcpExpiresAt != null && !(Number(session.mcpExpiresAt) > now.getTime()))
+        ) {
           this.logger.debug(`[authenticate-user][${user.uuid}] Session refresh token has expired.`)
 
           return {

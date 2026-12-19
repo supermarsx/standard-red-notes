@@ -6,7 +6,7 @@ import { Logger } from 'winston'
 import TYPES from '../../Bootstrap/Types'
 import { ProjectorInterface } from '../../Projection/ProjectorInterface'
 import { SimpleUserProjection } from '../../Projection/SimpleUserProjection'
-import { SessionServiceInterface } from '../Session/SessionServiceInterface'
+import { McpSessionScope, SessionServiceInterface } from '../Session/SessionServiceInterface'
 import { KeyParamsFactoryInterface } from '../User/KeyParamsFactoryInterface'
 import { User } from '../User/User'
 import { AuthResponseFactory20190520 } from './AuthResponseFactory20190520'
@@ -39,6 +39,7 @@ export class AuthResponseFactory20200115 extends AuthResponseFactory20190520 {
     userAgent: string
     ephemeralSession: boolean
     readonlyAccess: boolean
+    mcp?: McpSessionScope
     snjs?: string
     application?: string
     ipAddress?: string | null
@@ -74,6 +75,7 @@ export class AuthResponseFactory20200115 extends AuthResponseFactory20190520 {
     userAgent: string
     ephemeralSession: boolean
     readonlyAccess: boolean
+    mcp?: McpSessionScope
     snjs?: string
     application?: string
     ipAddress?: string | null

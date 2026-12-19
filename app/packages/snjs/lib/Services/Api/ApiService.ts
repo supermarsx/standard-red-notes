@@ -2241,6 +2241,7 @@ export class LegacyApiService
     scopeTagUuids?: string[]
     wrappedKeys: string
     kdfSalt: string
+    expiresInDays?: number
     kdfParams: string
   }): Promise<HttpResponse> {
     return this.tokenRefreshableRequest({

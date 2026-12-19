@@ -3447,7 +3447,6 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_McpTokenHttpMapper),
           container.get(TYPES.Auth_AuthResponseFactoryResolver),
           container.get(TYPES.Auth_UserRepository),
-          container.get(TYPES.Auth_SessionRepository),
         ),
       )
     container

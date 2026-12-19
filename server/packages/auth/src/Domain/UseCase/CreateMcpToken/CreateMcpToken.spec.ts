@@ -33,6 +33,19 @@ describe('CreateMcpToken', () => {
     mcpTokenRepository.save = jest.fn().mockResolvedValue(undefined)
   })
 
+  it.each([0, -1, 1.5, 3651, '1', null, true])('rejects expiresInDays %p', async (value) => {
+    const result = await createUseCase().execute({ ...validDto, expiresInDays: value as number })
+    expect(result.isFailed()).toBe(true)
+    expect(mcpTokenRepository.save).not.toHaveBeenCalled()
+  })
+
+  it.each([1, 3650])('persists an absolute expiry after %i days', async (expiresInDays) => {
+    const result = await createUseCase().execute({ ...validDto, expiresInDays })
+    const saved = (mcpTokenRepository.save as jest.Mock).mock.calls[0][0] as McpToken
+    expect(saved.props.expiresAt?.getTime()).toBe(saved.props.createdAt.getTime() + expiresInDays * 86_400_000)
+    expect(result.getValue().expiresAt).toEqual(saved.props.expiresAt)
+  })
+
   it('should fail if the user uuid is invalid', async () => {
     const result = await createUseCase().execute({ ...validDto, userUuid: 'invalid' })
 

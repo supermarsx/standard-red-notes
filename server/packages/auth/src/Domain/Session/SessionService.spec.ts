@@ -57,6 +57,18 @@ describe('SessionService', () => {
       undefined,
       inactivity,
     )
+  it('caps both rotated tokens at the original MCP deadline', async () => {
+    const deadline = Date.now() + 10_000
+    existingSession.mcpExpiresAt = String(deadline)
+    await createService().refreshTokens({
+      session: existingSession,
+      isEphemeral: false,
+      apiVersion: ApiVersion.create(ApiVersion.VERSIONS.v20200115).getValue(),
+    })
+    expect(existingSession.accessExpiration.getTime()).toBe(deadline)
+    expect(existingSession.refreshExpiration.getTime()).toBe(deadline)
+  })
+
   it('refuses inactive refresh before token work and records usage only after an existing session update succeeds', async () => {
     const check = jest.fn().mockResolvedValue(false)
     const dto = { session: existingSession, isEphemeral: false, apiVersion: ApiVersion.create('20200115').getValue() }
@@ -253,6 +265,25 @@ describe('SessionService', () => {
 
     expect(sessionRepository.update).not.toHaveBeenCalled()
     expect(ephemeralSessionRepository.update).toHaveBeenCalled()
+  })
+
+  it('inserts the MCP deadline and scope with the first session tokens', async () => {
+    const expiresAt = Date.now() + 10_000
+    await createService().createNewSessionForUser({
+      user: { uuid: '123' } as User,
+      apiVersion: ApiVersion.create(ApiVersion.VERSIONS.v20200115).getValue(),
+      userAgent: 'MCP',
+      readonlyAccess: true,
+      mcp: { expiresAt, tagUuids: ['tag'] },
+    })
+    expect(sessionRepository.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mcpExpiresAt: expiresAt,
+        mcpScopeTagUuids: '["tag"]',
+        accessExpiration: new Date(expiresAt),
+        refreshExpiration: new Date(expiresAt),
+      }),
+    )
   })
 
   it('should create new session for a user', async () => {

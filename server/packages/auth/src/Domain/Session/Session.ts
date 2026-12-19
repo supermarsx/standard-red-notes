@@ -120,6 +120,10 @@ export class Session {
   })
   declare snjs: string | null
 
+  // Absolute epoch milliseconds. MySQL may return bigint as a string.
+  @Column({ name: 'mcp_expires_at', type: 'bigint', nullable: true, update: false })
+  declare mcpExpiresAt: number | string | null
+
   /**
    * Standard Red Notes: when a session is minted by an MCP token, this carries
    * the optional tag-scope (JSON array of tag UUIDs) so it can be threaded into

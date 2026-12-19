@@ -431,6 +431,23 @@ describe('RefreshSessionToken', () => {
     })
   })
 
+  it('should not refresh a session token at the MCP deadline', async () => {
+    session.mcpExpiresAt = 100
+
+    const result = await createUseCase().execute({
+      authTokenFromHeaders: '123',
+      refreshTokenFromHeaders: '1:2:3',
+      requestMetadata: { url: '/foobar', method: 'GET', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' },
+      apiVersion: ApiVersion.VERSIONS.v20200115,
+    })
+
+    expect(result).toEqual({
+      success: false,
+      errorTag: 'expired-refresh-token',
+      errorMessage: 'The refresh token has expired.',
+    })
+  })
+
   it('should not refresh a session token if refresh token is expired', async () => {
     timer.getUTCDate = jest.fn().mockReturnValue(new Date(200))
 

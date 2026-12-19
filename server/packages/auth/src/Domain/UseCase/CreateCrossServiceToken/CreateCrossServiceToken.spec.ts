@@ -73,6 +73,20 @@ describe('CreateCrossServiceToken', () => {
       generation,
       inactivity,
     )
+  it('rejects expired MCP sessions without tag restrictions', async () => {
+    session.mcpExpiresAt = Date.now()
+    expect((await createUseCase().execute({ user, session })).isFailed()).toBe(true)
+    expect(tokenEncoder.encodeExpirableToken).not.toHaveBeenCalled()
+  })
+
+  it('caps the JWT lifetime at the persisted MCP deadline', async () => {
+    session.mcpExpiresAt = String(Date.now() + 10_000)
+    await createUseCase().execute({ user, session })
+    const ttl = (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][1]
+    expect(ttl).toBeGreaterThan(0)
+    expect(ttl).toBeLessThanOrEqual(10)
+  })
+
   it('observes authenticated use before the final epoch lock and performs no async policy work after signing', async () => {
     const order: string[] = []
     const check = jest.fn(async () => {

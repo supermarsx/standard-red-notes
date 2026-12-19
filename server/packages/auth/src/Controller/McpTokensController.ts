@@ -10,7 +10,6 @@ import { GetMcpTokenKeys } from '../Domain/UseCase/GetMcpTokenKeys/GetMcpTokenKe
 import { McpTokenHttpProjection } from '../Infra/Http/Projection/McpTokenHttpProjection'
 import { AuthResponseFactoryResolverInterface } from '../Domain/Auth/AuthResponseFactoryResolverInterface'
 import { UserRepositoryInterface } from '../Domain/User/UserRepositoryInterface'
-import { SessionRepositoryInterface } from '../Domain/Session/SessionRepositoryInterface'
 import { ApiVersion } from '../Domain/Api/ApiVersion'
 
 export class McpTokensController {
@@ -23,7 +22,6 @@ export class McpTokensController {
     private mcpTokenHttpMapper: MapperInterface<McpToken, McpTokenHttpProjection>,
     private authResponseFactoryResolver: AuthResponseFactoryResolverInterface,
     private userRepository: UserRepositoryInterface,
-    private sessionRepository: SessionRepositoryInterface,
   ) {}
 
   async list(params: { userUuid: string }): Promise<HttpResponse> {
@@ -57,6 +55,7 @@ export class McpTokensController {
     scopeTagUuids?: string[]
     wrappedKeys: string
     kdfSalt: string
+    expiresInDays?: number
     kdfParams: string
   }): Promise<HttpResponse> {
     const result = await this.createMcpToken.execute({
@@ -66,6 +65,7 @@ export class McpTokensController {
       scopeTagUuids: params.scopeTagUuids,
       wrappedKeys: params.wrappedKeys,
       kdfSalt: params.kdfSalt,
+      expiresInDays: params.expiresInDays,
       kdfParams: params.kdfParams,
     })
 
@@ -222,6 +222,7 @@ export class McpTokensController {
       ephemeralSession: false,
       // scope=read is enforced server-side by reusing the session's readonly flag.
       readonlyAccess: auth.scope === 'read',
+      mcp: { expiresAt: auth.expiresAt?.getTime() ?? null, tagUuids: auth.scopeTagUuids },
       snjs: undefined,
       application: undefined,
     })
@@ -234,17 +235,6 @@ export class McpTokensController {
             message: 'Could not create session for MCP token',
           },
         },
-      }
-    }
-
-    // Carry the optional tag-scope on the session so CreateCrossServiceToken can
-    // thread it into the cross-service token's mcp_scope (enforced client-side).
-    if (auth.scopeTagUuids !== null && auth.scopeTagUuids.length > 0) {
-      creationResult.session.mcpScopeTagUuids = JSON.stringify(auth.scopeTagUuids)
-      try {
-        await this.sessionRepository.update(creationResult.session)
-      } catch {
-        // best-effort; read/write enforcement does not depend on tag scope.
       }
     }
 
@@ -269,6 +259,7 @@ export class McpTokensController {
         user: creationResult.response.user,
         mcp_scope: {
           access: auth.scope,
+          expiresAt: auth.expiresAt?.getTime() ?? null,
           tagUuids: auth.scopeTagUuids ?? undefined,
         },
         mcp_key_material: keyMaterial,

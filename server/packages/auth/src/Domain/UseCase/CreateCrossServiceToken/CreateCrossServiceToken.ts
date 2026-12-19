@@ -235,6 +235,22 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       return Result.fail('Could not verify shared-vault memberships')
     }
 
+    // Compute the lifetime inside the signing fence, after all asynchronous reads.
+    const sign = (): Result<string> => {
+      let claims: CrossServiceTokenData & { iat?: number } = authTokenData
+      let ttl = this.jwtTTL
+      if (resolvedSession?.mcpExpiresAt != null) {
+        const iat = Math.floor(Date.now() / 1000)
+        const remaining = Math.floor(Number(resolvedSession.mcpExpiresAt) / 1000) - iat
+        claims = { ...authTokenData, iat }
+        if (!(remaining > 0)) {
+          return Result.fail('MCP token has expired')
+        }
+        ttl = Math.min(ttl, remaining)
+      }
+      return Result.ok(this.tokenEncoder.encodeExpirableToken(claims, ttl))
+    }
+
     if (this.generation) {
       const expected = user.authGeneration ?? 0
       if (resolvedSession && (resolvedSession.authGeneration ?? 0) !== expected) {
@@ -245,10 +261,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       }
       authTokenData.auth_generation = expected
       try {
-        const encoded = await this.generation.run(user.uuid, expected, async () =>
-          this.tokenEncoder.encodeExpirableToken(authTokenData, this.jwtTTL),
-        )
-        return Result.ok(encoded)
+        return await this.generation.run(user.uuid, expected, async () => sign())
       } catch (error) {
         if (error instanceof AuthGenerationChangedError) {
           return Result.fail(error.message)
@@ -259,8 +272,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     if (resolvedSession && this.inactivity && !(await this.inactivity.check(resolvedSession, true))) {
       return Result.fail('Could not find an active session for the supplied session uuid')
     }
-    const encoded = this.tokenEncoder.encodeExpirableToken(authTokenData, this.jwtTTL)
-    return Result.ok(encoded)
+    return sign()
   }
 
   private projectUser(user: User): { uuid: string; email: string } {

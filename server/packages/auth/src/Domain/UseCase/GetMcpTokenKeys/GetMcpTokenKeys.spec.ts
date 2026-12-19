@@ -28,6 +28,12 @@ describe('GetMcpTokenKeys', () => {
     mcpTokenRepository.findById = jest.fn().mockResolvedValue(mcpTokenOf(userUuid))
   })
 
+  it('withholds wrapped keys from an expired token even for its owner', async () => {
+    const token = mcpTokenOf(userUuid)
+    mcpTokenRepository.findById = jest.fn().mockResolvedValue({ props: { ...token.props, expiresAt: new Date(0) } })
+    expect((await createUseCase().execute({ userUuid, mcpTokenId })).isFailed()).toBe(true)
+  })
+
   it('should fail without touching the repository if the user uuid is invalid', async () => {
     const result = await createUseCase().execute({ userUuid: 'invalid', mcpTokenId })
 

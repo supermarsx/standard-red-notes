@@ -4,6 +4,8 @@ import { Session } from './Session'
 import { SessionCreationResult } from './SessionCreationResult'
 import { ApiVersion } from '../Api/ApiVersion'
 
+export type McpSessionScope = { expiresAt: number | null; tagUuids: string[] | null }
+
 export type SessionDeviceInfo = { description: string; client?: string; os?: string }
 
 export interface SessionServiceInterface {
@@ -12,6 +14,7 @@ export interface SessionServiceInterface {
     apiVersion: ApiVersion
     userAgent: string
     readonlyAccess: boolean
+    mcp?: McpSessionScope
     snjs?: string
     application?: string
     ipAddress?: string | null
@@ -21,6 +24,7 @@ export interface SessionServiceInterface {
     apiVersion: ApiVersion
     userAgent: string
     readonlyAccess: boolean
+    mcp?: McpSessionScope
     snjs?: string
     application?: string
     ipAddress?: string | null

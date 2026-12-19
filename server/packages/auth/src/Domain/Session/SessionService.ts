@@ -14,7 +14,7 @@ import { AuthSessionGenerationService, AuthGenerationChangedError } from './Auth
 import { SessionInactivityService, InactiveSessionError } from './SessionInactivityService'
 import { Session } from './Session'
 import { SessionRepositoryInterface } from './SessionRepositoryInterface'
-import { SessionDeviceInfo, SessionServiceInterface } from './SessionServiceInterface'
+import { McpSessionScope, SessionDeviceInfo, SessionServiceInterface } from './SessionServiceInterface'
 import { User } from '../User/User'
 import { EphemeralSessionRepositoryInterface } from './EphemeralSessionRepositoryInterface'
 import { EphemeralSession } from './EphemeralSession'
@@ -57,6 +57,7 @@ export class SessionService implements SessionServiceInterface {
     apiVersion: ApiVersion
     userAgent: string
     readonlyAccess: boolean
+    mcp?: McpSessionScope
     snjs?: string
     application?: string
     ipAddress?: string | null
@@ -98,6 +99,7 @@ export class SessionService implements SessionServiceInterface {
     apiVersion: ApiVersion
     userAgent: string
     readonlyAccess: boolean
+    mcp?: McpSessionScope
     snjs?: string
     application?: string
     ipAddress?: string | null
@@ -128,6 +130,9 @@ export class SessionService implements SessionServiceInterface {
     snjs?: string
     application?: string
   }): Promise<SessionCreationResult> {
+    if (dto.session.mcpExpiresAt != null && !(Number(dto.session.mcpExpiresAt) > Date.now())) {
+      throw new InactiveSessionError()
+    }
     if (this.inactivity && !(await this.inactivity.check(dto.session))) {
       throw new InactiveSessionError()
     }
@@ -280,6 +285,7 @@ export class SessionService implements SessionServiceInterface {
     userAgent: string
     ephemeral: boolean
     readonlyAccess: boolean
+    mcp?: McpSessionScope
     snjs?: string
     application?: string
     ipAddress?: string | null
@@ -305,6 +311,10 @@ export class SessionService implements SessionServiceInterface {
       : SessionService.HEADER_BASED_SESSION_VERSION
 
     const userIsReadonly = this.readonlyUsers.includes(dto.user.email)
+    if (dto.mcp) {
+      session.mcpExpiresAt = dto.mcp.expiresAt
+      session.mcpScopeTagUuids = dto.mcp.tagUuids?.length ? JSON.stringify(dto.mcp.tagUuids) : null
+    }
     session.readonlyAccess = userIsReadonly || dto.readonlyAccess
 
     return session
@@ -328,8 +338,11 @@ export class SessionService implements SessionServiceInterface {
     session.hashedAccessToken = hashedAccessToken
     session.hashedRefreshToken = hashedRefreshToken
 
-    const accessTokenExpiration = dayjs.utc().add(this.accessTokenAge, 'second').toDate()
-    const refreshTokenExpiration = dayjs.utc().add(this.refreshTokenAge, 'second').toDate()
+    const deadline = session.mcpExpiresAt == null ? Infinity : Number(session.mcpExpiresAt)
+    const accessTokenExpiration = new Date(Math.min(deadline, dayjs.utc().add(this.accessTokenAge, 'second').valueOf()))
+    const refreshTokenExpiration = new Date(
+      Math.min(deadline, dayjs.utc().add(this.refreshTokenAge, 'second').valueOf()),
+    )
     session.accessExpiration = accessTokenExpiration
     session.refreshExpiration = refreshTokenExpiration
     if (!session.privateIdentifier) {

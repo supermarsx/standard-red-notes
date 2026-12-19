@@ -44,7 +44,7 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
       return Result.fail('Invalid MCP token')
     }
 
-    if (mcpToken.props.expiresAt !== null && mcpToken.props.expiresAt.getTime() <= Date.now()) {
+    if (mcpToken.props.expiresAt !== null && !(mcpToken.props.expiresAt.getTime() > Date.now())) {
       return Result.fail('MCP token has expired')
     }
 
@@ -58,6 +58,7 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
     return Result.ok({
       userUuid: mcpToken.props.userUuid,
       scope: mcpToken.props.scope,
+      expiresAt: mcpToken.props.expiresAt,
       scopeTagUuids: mcpToken.props.scopeTagUuids,
     })
   }

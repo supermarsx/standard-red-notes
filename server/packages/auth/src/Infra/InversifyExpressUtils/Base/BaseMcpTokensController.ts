@@ -41,6 +41,7 @@ export class BaseMcpTokensController extends BaseHttpController {
       scopeTagUuids: request.body.scopeTagUuids as string[] | undefined,
       wrappedKeys: request.body.wrappedKeys as string,
       kdfSalt: request.body.kdfSalt as string,
+      expiresInDays: request.body.expiresInDays,
       kdfParams: request.body.kdfParams as string,
     })
 

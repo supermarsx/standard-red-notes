@@ -22,7 +22,11 @@ export class GetMcpTokenKeys implements UseCaseInterface<GetMcpTokenKeysResult> 
     const userUuid = userUuidOrError.getValue()
 
     const mcpToken = await this.mcpTokenRepository.findById(new UniqueEntityId(dto.mcpTokenId))
-    if (!mcpToken || mcpToken.props.userUuid !== userUuid.value) {
+    if (
+      !mcpToken ||
+      mcpToken.props.userUuid !== userUuid.value ||
+      (mcpToken.props.expiresAt != null && !(mcpToken.props.expiresAt.getTime() > Date.now()))
+    ) {
       return Result.fail('MCP token not found')
     }
 

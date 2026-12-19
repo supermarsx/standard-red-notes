@@ -23,6 +23,14 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
   ) {}
 
   async execute(dto: CreateMcpTokenDTO): Promise<Result<CreateMcpTokenResult>> {
+    const { expiresInDays } = dto
+    if (
+      expiresInDays !== undefined &&
+      (!Number.isInteger(expiresInDays) || expiresInDays < 1 || expiresInDays > 3650)
+    ) {
+      return Result.fail('Could not create MCP token: expiresInDays must be an integer between 1 and 3650.')
+    }
+
     const userUuidOrError = Uuid.create(dto.userUuid)
     if (userUuidOrError.isFailed()) {
       return Result.fail(`Could not create MCP token: ${userUuidOrError.getError()}`)
@@ -68,6 +76,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
     const hashedToken = await bcrypt.hash(secret, User.PASSWORD_HASH_COST)
 
     const createdAt = new Date()
+    const expiresAt = expiresInDays === undefined ? null : new Date(createdAt.getTime() + expiresInDays * 86_400_000)
 
     const mcpTokenOrError = McpToken.create({
       userUuid: userUuid.value,
@@ -80,7 +89,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
       kdfParams: dto.kdfParams,
       createdAt,
       lastUsedAt: null,
-      expiresAt: null,
+      expiresAt,
     })
     if (mcpTokenOrError.isFailed()) {
       return Result.fail(`Could not create MCP token: ${mcpTokenOrError.getError()}`)
@@ -101,7 +110,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
       scopeTagUuids,
       token,
       createdAt,
-      expiresAt: null,
+      expiresAt,
     })
   }
 }

@@ -5,5 +5,6 @@ export interface CreateMcpTokenDTO {
   scopeTagUuids?: string[]
   wrappedKeys: string
   kdfSalt: string
+  expiresInDays?: number
   kdfParams: string
 }

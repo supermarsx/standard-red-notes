@@ -391,6 +391,24 @@ describe('AuthenticateUser', () => {
     expect(response.success).toBeFalsy()
   })
 
+  it('should not authenticate a user from a session token at the MCP deadline', async () => {
+    session.mcpExpiresAt = 100
+    user.supportsSessions = jest.fn().mockReturnValue(true)
+
+    authenticationMethodResolver.resolve = jest.fn().mockReturnValue({
+      type: 'session_token',
+      session,
+      user,
+    })
+
+    const response = await createUseCase().execute({
+      authTokenFromHeaders: 'test',
+      requestMetadata: { url: '/foobar', method: 'GET' },
+    })
+
+    expect(response.success).toBeFalsy()
+  })
+
   it('should not authenticate a user from a session token if refresh token is expired', async () => {
     timer.getUTCDate = jest.fn().mockReturnValue(new Date(500))
     user.supportsSessions = jest.fn().mockReturnValue(true)
