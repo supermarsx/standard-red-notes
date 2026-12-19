@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { SNFolder, SNTag } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
-import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import RootTagDropZone from './RootTagDropZone'
 import { TagListSectionType } from './TagListSection'
 import { TagsListItem } from './TagsListItem'
@@ -34,11 +34,9 @@ function getAllTagsForType(controller: NavigationController, type: TagListSectio
 const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
   const application = useApplication()
   const { t } = useTranslation('settings')
-  const folderTagIndex = useMemo(
-    () => (type === 'folders' ? new FolderTagIndex(application) : undefined),
-    [application, type],
-  )
-  useEffect(() => folderTagIndex?.observe(), [folderTagIndex])
+  const folderTagIndex = FolderTagIndex.forApplication(application)
+  const { tagsByFolder, foldersByTag } = folderTagIndex.contents.get()
+  useEffect(() => folderTagIndex.observe(), [folderTagIndex])
 
   const openTagContextMenu = useCallback(
     (x: number, y: number) => {
@@ -75,7 +73,6 @@ const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
 
   if (type === 'folders') {
     const folders = application.navigationController.allLocalRootFolders
-    const folderContents = folderTagIndex!.contents.get()
 
     if (folders.length === 0) {
       const emptyMessage = application.navigationController.isSearching ? t('noFoldersFound') : t('emptyFolders')
@@ -90,7 +87,7 @@ const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
               level={0}
               key={folder.uuid}
               folder={folder}
-              folderContents={folderContents}
+              folderContents={tagsByFolder}
               navigationController={application.navigationController}
               features={application.featuresController}
               linkingController={application.linkingController}
@@ -125,6 +122,8 @@ const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
             level={0}
             key={tag.uuid}
             tag={tag}
+            foldersByTag={foldersByTag}
+            onFolderContextMenu={onFolderContextMenu}
             type={type}
             navigationController={application.navigationController}
             features={application.featuresController}

@@ -1,3 +1,5 @@
+import SidebarButton from './SidebarButton'
+import { trashActions } from './trashActions'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FeaturesController } from '@/Controllers/FeaturesController'
@@ -126,7 +128,23 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
   }
 
   return (
-    <button
+    <SidebarButton
+      menuTitle={displayTitle}
+      actions={() => {
+        if (view.uuid === SystemViewId.TrashedNotes) {
+          return trashActions(application, {
+            restore: t('common:restore') + ' ' + t('allNotes'),
+            failed: () => t('notes:trashActionFailed'),
+            empty: t('notes:emptyTrash'),
+          })
+        }
+        return isSystemView(view)
+          ? []
+          : [
+              { label: t('common:edit'), run: onClickEdit },
+              { label: t('common:delete'), run: onClickDelete, danger: true },
+            ]
+      }}
       tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
       className={classNames(
         'tag group py-0.5 focus-visible:!shadow-inner md:py-0',
@@ -136,14 +154,6 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
       )}
       {...row.labelProps}
       onClick={selectCurrentTag}
-      onContextMenu={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        if (isSystemView(view)) {
-          return
-        }
-        onClickEdit()
-      }}
       style={row.style}
     >
       <div className="tag-info">
@@ -190,17 +200,29 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
 
           {isSelected && (
             <div className="menu">
-              <a className="item" onClick={onClickEdit}>
+              <a
+                className="item"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onClickEdit()
+                }}
+              >
                 {t('common:edit')}
               </a>
-              <a className="item" onClick={onClickDelete}>
+              <a
+                className="item"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onClickDelete()
+                }}
+              >
                 {t('common:delete')}
               </a>
             </div>
           )}
         </div>
       )}
-    </button>
+    </SidebarButton>
   )
 }
 

@@ -1,3 +1,4 @@
+import { sidebarMenuHandlers } from './sidebarMenuHandlers'
 import { inlineArrow } from '@/Hooks/useInterfaceRTL'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
@@ -5,7 +6,7 @@ import { FOCUSABLE_BUT_NOT_TABBABLE, TAG_FOLDERS_FEATURE_NAME } from '@/Constant
 import { KeyboardKey } from '@standardnotes/ui-services'
 import { FeaturesController } from '@/Controllers/FeaturesController'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
-import { IconType, SNNote, SNTag } from '@standardnotes/snjs'
+import { DefaultFolderIconName, IconType, SNFolder, SNNote, SNTag } from '@standardnotes/snjs'
 import { computed } from 'mobx'
 import { observer } from 'mobx-react-lite'
 import {
@@ -34,6 +35,8 @@ import { navigationTagRowProjection, useNavigationMini } from './navigationMini'
 
 type Props = {
   tag: SNTag
+  foldersByTag?: ReadonlyMap<string, SNFolder[]>
+  onFolderContextMenu?: (folder: SNFolder, x: number, y: number) => void
   type: TagListSectionType
   navigationController: NavigationController
   features: FeaturesController
@@ -52,7 +55,17 @@ const MAX_INDENT_LEVELS = 8
 const indentPx = (lvl: number): number => Math.min(lvl, MAX_INDENT_LEVELS) * PADDING_PER_LEVEL_PX + PADDING_BASE_PX
 
 export const TagsListItem: FunctionComponent<Props> = observer(
-  ({ tag, type, features, navigationController, level, onContextMenu, linkingController }) => {
+  ({
+    tag,
+    foldersByTag,
+    onFolderContextMenu,
+    type,
+    features,
+    navigationController,
+    level,
+    onContextMenu,
+    linkingController,
+  }) => {
     const application = useApplication()
     const { t } = useTranslation('notes')
 
@@ -84,7 +97,8 @@ export const TagsListItem: FunctionComponent<Props> = observer(
     const isFlatTag = false
 
     const childrenTags = computed(() => (isFlatTag ? [] : navigationController.getChildren(tag))).get()
-    const hasChildren = childrenTags.length > 0
+    const folders = foldersByTag?.get(tag.uuid)
+    const hasChildren = childrenTags.length > 0 || Boolean(folders?.length)
 
     const displayIconType = tag.iconString as IconType
 
@@ -362,6 +376,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
       ],
     )
 
+    const menu = sidebarMenuHandlers((x, y) => onContextMenu(tag, type, x, y))
     return (
       <>
         <div
@@ -378,7 +393,12 @@ export const TagsListItem: FunctionComponent<Props> = observer(
           {...row.labelProps}
           onClick={selectCurrentTag}
           onDoubleClick={clearSearchAndSelectCurrentTag}
+          {...menu}
           onKeyDown={(event) => {
+            menu.onKeyDown(event)
+            if (event.defaultPrevented) {
+              return
+            }
             if (event.target !== event.currentTarget) {
               return
             }
@@ -402,10 +422,6 @@ export const TagsListItem: FunctionComponent<Props> = observer(
             },
           ])}
           style={row.style}
-          onContextMenu={(e) => {
-            e.preventDefault()
-            onContextMenu(tag, type, e.clientX, e.clientY)
-          }}
           draggable={!navigationController.isSearching && !isFlatTag}
           onDragStart={onDragStart}
           onDragEnter={onDragEnter}
@@ -561,12 +577,42 @@ export const TagsListItem: FunctionComponent<Props> = observer(
                   level={level + 1}
                   key={tag.uuid}
                   tag={tag}
+                  foldersByTag={foldersByTag}
+                  onFolderContextMenu={onFolderContextMenu}
                   type={type}
                   navigationController={navigationController}
                   features={features}
                   linkingController={linkingController}
                   onContextMenu={onContextMenu}
                 />
+              )
+            })}
+            {folders?.map((folder) => {
+              const active =
+                navigationController.selectedFolder === folder &&
+                navigationController.selectedLocation === 'folders' &&
+                navigationController.selectedFolderTagUuid === tag.uuid
+              return (
+                <button
+                  key={folder.uuid}
+                  type="button"
+                  tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
+                  aria-pressed={active}
+                  className={classNames('tag group w-full px-3.5 py-0.5 md:py-0', active && 'selected')}
+                  style={{ paddingInlineStart: `${indentPx(level + 1)}px` }}
+                  onClick={() => void navigationController.setSelectedFolder(folder, { userTriggered: true, tag })}
+                  {...sidebarMenuHandlers((x, y) => onFolderContextMenu?.(folder, x, y))}
+                >
+                  <span className="tag-info" title={folder.title}>
+                    <Icon type={folder.iconString || DefaultFolderIconName} className="text-neutral me-2" />
+                    <span
+                      dir="auto"
+                      className="title text-mobile-navigation-list-item lg:text-navigation-list-item truncate text-start"
+                    >
+                      {folder.title}
+                    </span>
+                  </span>
+                </button>
               )
             })}
           </>

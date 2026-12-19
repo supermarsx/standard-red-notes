@@ -1,3 +1,4 @@
+import SidebarButton from '../Tags/SidebarButton'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -33,10 +34,17 @@ const AggregateViewSectionButton: FunctionComponent<SingleButtonProps> = observe
     const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label })
 
     return (
-      <button className={entry.className} {...entry.labelProps} onClick={handleClick} aria-pressed={isOpen}>
+      <SidebarButton
+        menuTitle={label}
+        pane={{ controller: application.paneController, id: paneId }}
+        className={entry.className}
+        {...entry.labelProps}
+        onClick={handleClick}
+        aria-pressed={isOpen}
+      >
         <Icon type={icon} className={classNames('flex-shrink-0', isOpen ? 'text-info' : 'text-neutral')} />
         {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
-      </button>
+      </SidebarButton>
     )
   },
 )

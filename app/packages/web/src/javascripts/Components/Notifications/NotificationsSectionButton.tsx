@@ -1,3 +1,4 @@
+import SidebarButton from '../Tags/SidebarButton'
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
@@ -46,7 +47,12 @@ const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) =
 
   return (
     <>
-      <button
+      <SidebarButton
+        menuTitle={label}
+        actions={() => [
+          { label: t('notificationViewAll'), run: () => controller.openTab() },
+          { label: t('notificationMarkAllRead'), disabled: !count, run: () => controller.markAllRead() },
+        ]}
         ref={buttonRef}
         className={classNames(entry.className, isMini && 'relative')}
         {...entry.labelProps}
@@ -71,7 +77,7 @@ const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) =
             <bdi>{count > 99 ? `${badgeNumber}+` : badgeNumber}</bdi>
           </span>
         )}
-      </button>
+      </SidebarButton>
       <NotificationsPanel controller={controller} open={open} anchorElement={buttonRef} togglePopover={toggle} />
     </>
   )

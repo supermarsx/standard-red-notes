@@ -1,3 +1,4 @@
+import SidebarButton from './SidebarButton'
 import { ContentType } from '@standardnotes/snjs'
 import { useEffect, useState, useId } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +13,9 @@ export default observer(function VaultsSection() {
   const [expanded, setExpanded] = useState(true)
   const [vaults, setVaults] = useState(() => app.vaults.getVaults())
   useEffect(() => app.items.streamItems(ContentType.TYPES.VaultListing, () => setVaults(app.vaults.getVaults())), [app])
-  if (!vaults.length) return null
+  if (!vaults.length) {
+    return null
+  }
   const display = app.vaultDisplayService
   return (
     <section>
@@ -45,7 +48,15 @@ export default observer(function VaultsSection() {
         {vaults.map((vault) => {
           const selected = display.isVaultExclusivelyShown(vault)
           return (
-            <button
+            <SidebarButton
+              menuTitle={vault.name}
+              actionLabel={selected ? t('sharing:selectionModeMultiple') : t('common:open')}
+              actions={() => [
+                {
+                  label: t('sharing:openVaultSettings'),
+                  run: () => app.preferencesController.openPreferences('vaults'),
+                },
+              ]}
               key={vault.uuid}
               type="button"
               aria-pressed={selected}
@@ -55,7 +66,7 @@ export default observer(function VaultsSection() {
               <Icon type="safe-square" size="small" />
               <bdi className="truncate">{vault.name}</bdi>
               {app.vaultLocks.isVaultLocked(vault) && <Icon type="lock" size="small" className="ms-auto" />}
-            </button>
+            </SidebarButton>
           )
         })}
       </div>

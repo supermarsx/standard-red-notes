@@ -1,3 +1,4 @@
+import { sidebarMenuHandlers } from './sidebarMenuHandlers'
 import { inlineArrow } from '@/Hooks/useInterfaceRTL'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
@@ -297,6 +298,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
       [application.items, hasFolders, navigationController, premiumModal, folder, isReorderBefore],
     )
 
+    const menu = sidebarMenuHandlers((x, y) => onContextMenu(folder, x, y))
     return (
       <>
         <div
@@ -310,7 +312,12 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
             isFolderHidden && 'opacity-60',
           )}
           onClick={selectCurrentFolder}
+          {...menu}
           onKeyDown={(event) => {
+            menu.onKeyDown(event)
+            if (event.defaultPrevented) {
+              return
+            }
             if (event.target !== event.currentTarget) {
               return
             }
@@ -324,10 +331,6 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
           ref={folderRef}
           style={{
             paddingInlineStart: `${indentPx(level)}px`,
-          }}
-          onContextMenu={(e) => {
-            e.preventDefault()
-            onContextMenu(folder, e.clientX, e.clientY)
           }}
           draggable={!isTemplate}
           onDragStart={onDragStart}
@@ -491,6 +494,11 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                   aria-pressed={active}
                   className={classNames('tag group w-full px-3.5 py-0.5 md:py-0', active && 'selected')}
                   style={{ paddingInlineStart: `${indentPx(level + 1)}px` }}
+                  {...sidebarMenuHandlers((x, y) => {
+                    navigationController.setContextMenuTag(tag, TYPE)
+                    navigationController.setContextMenuClickLocation({ x, y })
+                    navigationController.setContextMenuOpen(true)
+                  })}
                   onClick={() => void navigationController.setSelectedFolder(folder, { userTriggered: true, tag })}
                 >
                   <span className="tag-info" title={tag.title}>

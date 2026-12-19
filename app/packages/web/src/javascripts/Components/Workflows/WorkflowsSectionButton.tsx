@@ -1,3 +1,4 @@
+import SidebarButton from '../Tags/SidebarButton'
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
@@ -41,10 +42,17 @@ const WorkflowsSectionButton: FunctionComponent<Props> = ({ application }) => {
   }
 
   return (
-    <button className={entry.className} {...entry.labelProps} onClick={handleClick} aria-pressed={isOpen}>
+    <SidebarButton
+      menuTitle={label}
+      pane={{ controller: application.paneController, id: AppPaneId.Workflows }}
+      className={entry.className}
+      {...entry.labelProps}
+      onClick={handleClick}
+      aria-pressed={isOpen}
+    >
       <Icon type="tune" className={classNames('flex-shrink-0', isOpen ? 'text-info' : 'text-neutral')} />
       {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
-    </button>
+    </SidebarButton>
   )
 }
 

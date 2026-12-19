@@ -1,3 +1,4 @@
+import SidebarButton from '../Tags/SidebarButton'
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
@@ -30,10 +31,17 @@ const DashboardSectionButton: FunctionComponent<Props> = ({ application }) => {
   const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label })
 
   return (
-    <button className={entry.className} {...entry.labelProps} onClick={handleClick} aria-pressed={isOpen}>
+    <SidebarButton
+      menuTitle={label}
+      pane={{ controller: application.paneController, id: AppPaneId.Dashboard }}
+      className={entry.className}
+      {...entry.labelProps}
+      onClick={handleClick}
+      aria-pressed={isOpen}
+    >
       <Icon type="dashboard" className={classNames('flex-shrink-0', isOpen ? 'text-info' : 'text-neutral')} />
       {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
-    </button>
+    </SidebarButton>
   )
 }
 

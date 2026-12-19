@@ -25,7 +25,8 @@ it('preserves topic disclosure across late children, rapid reversals and remount
   const child = { uuid: 'child', title: 'Topic B' }
   const save = jest.fn(async (_item: unknown, mutate: (item: typeof stored) => void) => mutate(stored))
   const select = jest.fn(async () => undefined)
-  const render = () =>
+  const menu = jest.fn()
+  const render = (type: 'favorites' | 'tags' = 'tags') =>
     act(async () => {
       const controller = {
         getChildren: (tag: typeof topic) => (childrenLoaded && tag.uuid === topic.uuid ? [child] : []),
@@ -40,12 +41,12 @@ it('preserves topic disclosure across late children, rapid reversals and remount
         <TagsListItem
           key={generation}
           tag={topic as never}
-          type="tags"
+          type={type}
           navigationController={controller as never}
           features={{ hasFolders: true } as never}
           linkingController={{} as never}
           level={0}
-          onContextMenu={jest.fn()}
+          onContextMenu={menu}
         />,
       )
     })
@@ -53,6 +54,15 @@ it('preserves topic disclosure across late children, rapid reversals and remount
   const row = () => container.querySelector<HTMLDivElement>('[role="button"]')!
   try {
     await render()
+    await act(async () => {
+      row().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 9, clientY: 15 }))
+    })
+    expect(menu).toHaveBeenCalledWith(topic, 'tags', 9, 15)
+    await render('favorites')
+    await act(async () => {
+      row().dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }))
+    })
+    expect(menu).toHaveBeenCalledWith(topic, 'favorites', 0, 0)
     childrenLoaded = true
     await render()
     expect(toggle().getAttribute('aria-label')).toBe('Expand Topic A')

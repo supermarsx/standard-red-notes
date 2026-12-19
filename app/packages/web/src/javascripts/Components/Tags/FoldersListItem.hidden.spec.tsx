@@ -63,7 +63,7 @@ describe('FoldersListItem hidden marker', () => {
     container.remove()
   })
 
-  const renderRow = async (isHidden: boolean, getFolderNotesCount = () => 0) => {
+  const renderRow = async (isHidden: boolean, getFolderNotesCount = () => 0, onContextMenu = jest.fn()) => {
     const folder = {
       uuid: 'folder-1',
       title: 'Receipts',
@@ -95,11 +95,23 @@ describe('FoldersListItem hidden marker', () => {
           features: { hasFolders: true } as never,
           linkingController: {} as never,
           level: 0,
-          onContextMenu: jest.fn(),
+          onContextMenu,
         }),
       )
     })
   }
+
+  it('routes Shift+F10 to the folder menu without toggling disclosure', async () => {
+    const menu = jest.fn()
+    await renderRow(false, undefined, menu)
+    const row = container.querySelector('.tag')!
+    const event = new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true })
+    await act(async () => {
+      row.dispatchEvent(event)
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(menu).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'folder-1' }), 0, 0)
+  })
 
   it('marks a hidden folder so it can be told apart while hidden rows are revealed', async () => {
     await renderRow(true)

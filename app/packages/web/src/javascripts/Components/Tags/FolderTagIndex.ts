@@ -4,6 +4,7 @@ import {
   ContentType,
   DecryptedItem,
   isNote,
+  SNFolder,
   SNNote,
   SNTag,
   VaultLockServiceEvent,
@@ -12,6 +13,19 @@ import { computed, observable, runInAction } from 'mobx'
 
 /** One index and one set of protection/item observers for the whole sidebar tree. */
 export class FolderTagIndex {
+  private static readonly indexes = new WeakMap<WebApplication, FolderTagIndex>()
+
+  static forApplication(application: WebApplication) {
+    let index = this.indexes.get(application)
+    if (!index) {
+      index = new FolderTagIndex(application)
+      this.indexes.set(application, index)
+    }
+    return index
+  }
+
+  private subscribers = 0
+  private dispose?: () => void
   private readonly generation = observable.box(0)
   private noteVisibility = new Map<string, boolean>()
   readonly contents = computed(() => this.collect())
@@ -32,15 +46,33 @@ export class FolderTagIndex {
     return !!note && isNote(note) && !note.trashed && !note.archived && !note.conflictOf && this.canShow(note)
   }
 
-  private collect(): Map<string, SNTag[]> {
+  private collect() {
     this.generation.get()
     const { items, navigationController } = this.application
     const tagsByFolder = new Map<string, SNTag[]>()
     const foldersByNote = new Map<string, Set<string>>()
     const noteVisibility = new Map<string, boolean>()
+    const foldersByParent = new Map<string, SNFolder[]>()
+    const visibleFolders: SNFolder[] = []
     for (const folder of navigationController.folders) {
-      if (!this.canShow(folder)) {
+      if (
+        !this.canShow(folder) ||
+        (!navigationController.showHiddenNavigationItems && navigationController.isFolderHidden(folder))
+      ) {
         continue
+      }
+      if (folder.parentId) {
+        const siblings = foldersByParent.get(folder.parentId) ?? []
+        siblings.push(folder)
+        foldersByParent.set(folder.parentId, siblings)
+      } else {
+        visibleFolders.push(folder)
+      }
+    }
+    // Only descend through visible parents so a shortcut cannot expose a locked subtree.
+    for (const folder of visibleFolders) {
+      for (const child of foldersByParent.get(folder.uuid) ?? []) {
+        visibleFolders.push(child)
       }
       tagsByFolder.set(folder.uuid, [])
       if (navigationController.isSearching) {
@@ -79,10 +111,30 @@ export class FolderTagIndex {
       }
     }
     this.noteVisibility = noteVisibility
-    return tagsByFolder
+    const foldersByTag = new Map<string, SNFolder[]>()
+    for (const folder of visibleFolders) {
+      for (const tag of tagsByFolder.get(folder.uuid)!) {
+        const folders = foldersByTag.get(tag.uuid) ?? []
+        folders.push(folder)
+        foldersByTag.set(tag.uuid, folders)
+      }
+    }
+    return { tagsByFolder, foldersByTag }
   }
 
   observe(): () => void {
+    if (++this.subscribers === 1) {
+      this.dispose = this.subscribe()
+    }
+    return () => {
+      if (--this.subscribers === 0) {
+        this.dispose?.()
+        this.dispose = undefined
+      }
+    }
+  }
+
+  private subscribe(): () => void {
     const refresh = () => runInAction(() => this.generation.set(this.generation.get() + 1))
     const { items, vaultLocks } = this.application
     const disposeNotes = items.addObserver<SNNote>(ContentType.TYPES.Note, ({ changed, inserted, removed }) => {

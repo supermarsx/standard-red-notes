@@ -9,6 +9,9 @@ import TagsList from './TagsList'
 jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/Hooks/usePremiumModal', () => ({ usePremiumModal: () => ({ activate: jest.fn() }) }))
 jest.mock('@/Logging', () => ({ LoggingDomain: { NavigationList: 'navigation-list' }, log: jest.fn() }))
+jest.mock('../FileDragNDropProvider', () => ({
+  useFileDragNDrop: () => ({ addDragTarget: jest.fn(), removeDragTarget: jest.fn() }),
+}))
 jest.mock('./RootTagDropZone', () => ({ __esModule: true, default: () => null }))
 jest.mock('../ApplicationProvider', () => ({ useApplication: () => mockApplication }))
 
@@ -28,13 +31,19 @@ describe('folder tags in the navigation sidebar', () => {
       expanded: false,
       noteReferences: ['a', 'b', 'locked', 'archive'].map(reference),
     }
-    const child = { uuid: 'child', title: 'Clients', expanded: false, noteReferences: [reference('c')] }
+    const child = {
+      uuid: 'child',
+      parentId: folder.uuid,
+      title: 'Clients',
+      expanded: false,
+      noteReferences: [reference('c')],
+    }
     const tag = (uuid: string, title: string, notes: string[]) => ({
       uuid,
       title,
       noteReferences: notes.map(reference),
     })
-    const work = tag('work', 'Work', ['a', 'b'])
+    const work = { ...tag('work', 'Work', ['a', 'b']), expanded: false }
     const tags = [
       work,
       tag('in-child', 'Invoice', ['c']),
@@ -56,6 +65,15 @@ describe('folder tags in the navigation sidebar', () => {
       folders: [folder, child],
       allLocalRootFolders: [folder],
       allLocalFlatTags: tags,
+      allLocalRootTags: [work],
+      getChildren: () => [],
+      getNotesCount: () => 0,
+      isTagHidden: () => false,
+      setExpanded: jest.fn(),
+      setContextMenuTag: jest.fn(),
+      setContextMenuFolder: jest.fn(),
+      setContextMenuClickLocation: jest.fn(),
+      setContextMenuOpen: jest.fn(),
       getFolderChildren(candidate: typeof folder) {
         return candidate.uuid === folder.uuid ? this.folders.filter((item) => item.uuid === child.uuid) : []
       },
@@ -111,6 +129,10 @@ describe('folder tags in the navigation sidebar', () => {
       expect(setFolderExpanded).toHaveBeenLastCalledWith(folder, true, false)
       expect(setSelectedFolder).not.toHaveBeenCalled()
       expect(labels().map((node) => node.textContent)).toEqual(['Work'])
+      act(() => labels()[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 13, clientY: 23 })))
+      expect(navigationController.setContextMenuTag).toHaveBeenCalledWith(work, 'folders')
+      expect(navigationController.setContextMenuClickLocation).toHaveBeenCalledWith({ x: 13, y: 23 })
+      expect(setSelectedFolder).not.toHaveBeenCalled()
       await act(async () => labels()[0].click())
       expect(setSelectedFolder).toHaveBeenCalledWith(folder, { userTriggered: true, tag: work })
       const childRow = [...container.querySelectorAll<HTMLElement>('div[role="button"]')].find((row) =>
@@ -141,6 +163,34 @@ describe('folder tags in the navigation sidebar', () => {
         await notifyProtection(ApplicationEvent.UnprotectedSessionBegan)
       })
       expect(labels().map((node) => node.textContent)).toEqual(['Work'])
+      setSelectedFolder.mockClear()
+      await act(async () => root.render(createElement(TagsList, { type: 'tags' })))
+      expect(labels()).toHaveLength(0)
+      act(() => disclosure('Expand Work')!.click())
+      expect(navigationController.setExpanded).toHaveBeenCalledWith(work, true, false)
+      expect(labels().map((node) => node.textContent)).toEqual(['Projects'])
+      expect(container.textContent).not.toContain('Clients')
+      await act(async () => labels()[0].click())
+      expect(setSelectedFolder).toHaveBeenLastCalledWith(folder, { userTriggered: true, tag: work })
+      act(() => labels()[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })))
+      expect(navigationController.setContextMenuFolder).toHaveBeenCalledWith(folder, 'folders')
+      expect(navigationController.setContextMenuOpen).toHaveBeenCalledWith(true)
+      act(() => disclosure('Collapse Work')!.click())
+      expect(labels()).toHaveLength(0)
+      act(() => disclosure('Expand Work')!.click())
+      await act(async () => {
+        locked.add('parent')
+        await notifyProtection(ApplicationEvent.UnprotectedSessionExpired)
+      })
+      expect(labels()).toHaveLength(0)
+      expect(disclosure('Collapse Work')).toBeNull()
+      await act(async () => {
+        locked.delete('parent')
+        await notifyProtection(ApplicationEvent.UnprotectedSessionBegan)
+      })
+      expect(labels()).toHaveLength(1)
+      await act(async () => root.render(createElement(TagsList, { type: 'folders' })))
+      act(() => disclosure('Expand Projects')!.click())
       act(() => {
         notes[0].archived = notes[1].archived = true
         notifyNotes({ changed: notes.slice(0, 2), inserted: [], removed: [] })
