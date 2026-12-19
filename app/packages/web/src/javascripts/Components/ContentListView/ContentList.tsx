@@ -189,6 +189,7 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
       <VirtualizedList
         ref={virtualListRef}
         items={items}
+        indexByUuid={itemListController.indexForItems(items)}
         scrollContainerRef={scrollContainerRef}
         estimatedItemHeight={estimatedRowHeight(!!hideDate, !!hideNotePreview)}
         renderItem={renderItem}

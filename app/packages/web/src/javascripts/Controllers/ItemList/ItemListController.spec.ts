@@ -91,6 +91,35 @@ describe('item list controller', () => {
     )
   })
 
+  it('publishes one authorized range and resolves each selected model once', async () => {
+    const notes = Array.from({ length: 1001 }, (_, i) => ({ uuid: String(i) }) as SNNote)
+    const resolve = jest.fn((uuid: string) => notes[Number(uuid)])
+    application.items.findSureItem = resolve as unknown as ItemManagerInterface['findSureItem']
+    application.items.getDisplayableNotes = jest.fn().mockReturnValue(notes)
+    application.items.getDisplayableNotesAndFiles = jest.fn().mockReturnValue(notes)
+    Object.assign(application.navigationController, { selected: {} })
+    const authorize = jest.fn().mockResolvedValue(notes.slice(1))
+    application.protections.authorizeProtectedActionForItems = authorize
+    controller['recomputeSelectionAfterItemsReload'] = jest.fn().mockResolvedValue(undefined)
+    await controller.reloadItems(ItemsReloadSource.ItemStream)
+    expect(controller.indexForItems(controller.items)?.get('1000')).toBe(1000)
+    expect(controller.indexForItems(notes)).toBeUndefined()
+    controller.lastSelectedItem = notes[1000]
+    await controller['selectItemsRange']({ selectedItem: notes[0] })
+    expect(authorize.mock.calls[0][0]).toEqual(notes)
+    expect(resolve).toHaveBeenCalledTimes(1000)
+    expect(controller.selectedUuids.has('0')).toBe(false)
+    expect(controller.selectedItemsCount).toBe(1000)
+    expect(controller.lastSelectedItem).toBe(notes[1000])
+    expect(controller.isMultipleSelectionMode).toBe(true)
+
+    controller.lastSelectedItem = { uuid: 'removed' } as SNNote
+    authorize.mockResolvedValue([])
+    await controller['selectItemsRange']({ selectedItem: notes[3] })
+    expect(authorize.mock.calls[1][0]).toEqual([notes[3]])
+    expect(resolve).toHaveBeenCalledTimes(1000)
+  })
+
   afterEach(() => {
     controller?.deinit()
   })

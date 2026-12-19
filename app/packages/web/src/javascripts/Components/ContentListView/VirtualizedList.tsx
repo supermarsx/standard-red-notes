@@ -47,6 +47,7 @@ import {
 
 type Props<T extends { uuid: string }> = {
   items: T[]
+  indexByUuid?: ReadonlyMap<string, number>
   /** The scroll container element that owns the scrollbar (id = notes-scrollable). */
   scrollContainerRef: RefObject<HTMLElement | null>
   /**
@@ -120,9 +121,9 @@ export type VirtualizedListInterface = {
  *
  * - `heightTree` sums the MEASURED heights (0 contributed by a row that has
  *   never been measured), and
- * - `countTree` sums the NUMBER of rows still carried at the estimate.
+ * - `countTree` sums the number of measured rows.
  *
- * Every read combines them as `heightTree[k] + estimate * countTree[k]`, so the
+ * Every read combines them as `heightTree[k] + estimate * (nodeWidth - countTree[k])`, so the
  * estimate is a multiplier applied at read time rather than a value stored N
  * times. That is what makes `setEstimate` O(1): the list learns a better row
  * height from its own measurements and every not-yet-measured row picks the new
@@ -139,47 +140,58 @@ class HeightFenwick {
   readonly size: number
   /** Measured height per row; 0 for a row that has never been measured. */
   private readonly measured: Float64Array
-  /** 1 while row i is still carried at the estimate, 0 once measured. */
-  private readonly estimated: Uint8Array
-  /** Fenwick over `measured`. */
   private readonly heightTree: Float64Array
-  /** Fenwick over `estimated` — the COUNT of still-estimated rows in a range. */
-  private readonly countTree: Float64Array
-  // Highest power of two <= size, used by the binary-lift query.
+  private readonly countTree: Uint32Array
   private readonly logHi: number
   private estimateValue: number
 
-  constructor(measuredHeights: ArrayLike<number | undefined>, estimate: number) {
-    const n = measuredHeights.length
+  constructor(
+    items: readonly { uuid: string }[],
+    cache: ReadonlyMap<string, number>,
+    estimate: number,
+    indexByUuid?: ReadonlyMap<string, number>,
+  ) {
+    const n = items.length
     this.size = n
     this.estimateValue = estimate
     this.measured = new Float64Array(n)
-    this.estimated = new Uint8Array(n)
     this.heightTree = new Float64Array(n + 1)
-    this.countTree = new Float64Array(n + 1)
-
-    // O(N) build: seed both trees and accumulate using the standard
-    // parent-propagation build (each tree[i] gets its own value, then pushes to
-    // its Fenwick parent). This runs ONLY on a real items change.
-    for (let i = 0; i < n; i++) {
-      const h = measuredHeights[i]
-      const isMeasured = typeof h === 'number' && h > 0
-      this.measured[i] = isMeasured ? (h as number) : 0
-      this.estimated[i] = isMeasured ? 0 : 1
-      this.heightTree[i + 1] += this.measured[i]
-      this.countTree[i + 1] += this.estimated[i]
-      const parent = i + 1 + ((i + 1) & -(i + 1))
-      if (parent <= n) {
-        this.heightTree[parent] += this.heightTree[i + 1]
-        this.countTree[parent] += this.countTree[i + 1]
-      }
-    }
+    this.countTree = new Uint32Array(n + 1)
 
     let p = 1
     while (p << 1 <= (n || 1)) {
       p <<= 1
     }
     this.logHi = p
+
+    // Zero-filled trees already represent an entirely estimated list.
+    if (!cache.size || !n) {
+      return
+    }
+    if (indexByUuid && cache.size * (1 + Math.floor(Math.log2(n))) < n) {
+      for (const [uuid, height] of cache) {
+        const index = indexByUuid.get(uuid)
+        if (index !== undefined) {
+          this.set(index, height)
+        }
+      }
+      return
+    }
+
+    // Dense cache or unindexed caller: build both trees in one linear pass.
+    for (let i = 0; i < n; i++) {
+      const height = cache.get(items[i].uuid)
+      if (height !== undefined) {
+        this.measured[i] = height
+        this.heightTree[i + 1] += height
+        this.countTree[i + 1]++
+      }
+      const parent = i + 1 + ((i + 1) & -(i + 1))
+      if (parent <= n) {
+        this.heightTree[parent] += this.heightTree[i + 1]
+        this.countTree[parent] += this.countTree[i + 1]
+      }
+    }
   }
 
   /** The height currently assumed for every not-yet-measured row. */
@@ -197,34 +209,33 @@ class HeightFenwick {
 
   /** Whether row `index` is still carried at the estimate (never measured). */
   isEstimated(index: number): boolean {
-    return this.estimated[index] === 1
+    return this.measured[index] === 0
   }
 
   /** Current height contributing to row `index` — measured, or the estimate. */
   heightAt(index: number): number {
-    return this.estimated[index] === 1 ? this.estimateValue : this.measured[index]
+    return this.measured[index] === 0 ? this.estimateValue : this.measured[index]
   }
 
   /** O(log N) point update: record a real measurement for row `index`. */
   set(index: number, value: number): void {
-    const wasEstimated = this.estimated[index] === 1
+    const wasEstimated = this.measured[index] === 0
     const delta = value - this.measured[index]
     if (!wasEstimated && delta === 0) {
       return
     }
     this.measured[index] = value
-    this.estimated[index] = 0
     for (let i = index + 1; i <= this.size; i += i & -i) {
       this.heightTree[i] += delta
       if (wasEstimated) {
-        this.countTree[i] -= 1
+        this.countTree[i] += 1
       }
     }
   }
 
   /** Combined value of Fenwick node k: measured heights plus estimated rows. */
   private node(k: number): number {
-    return this.heightTree[k] + this.estimateValue * this.countTree[k]
+    return this.heightTree[k] + this.estimateValue * ((k & -k) - this.countTree[k])
   }
 
   /** O(log N) prefix sum of rows [0, count) — i.e. the top offset of row `count`. */
@@ -268,7 +279,7 @@ class HeightFenwick {
 }
 
 function VirtualizedListInner<T extends { uuid: string }>(
-  { items, scrollContainerRef, estimatedItemHeight, overscan, renderItem, onNearEnd }: Props<T>,
+  { items, indexByUuid, scrollContainerRef, estimatedItemHeight, overscan, renderItem, onNearEnd }: Props<T>,
   ref: React.ForwardedRef<VirtualizedListInterface>,
 ): ReactElement {
   const fallbackEstimate = estimatedItemHeight ?? DEFAULT_ESTIMATED_HEIGHT
@@ -316,6 +327,10 @@ function VirtualizedListInner<T extends { uuid: string }>(
    * (whose `size` is the sample count) so the mean is O(1) to read.
    */
   const measuredHeightSumRef = useRef(0)
+  // Re-estimating preceding rows while scrolling moves the viewport by
+  // (change in mean) * (unseen rows above). Retain the calibrated estimate
+  // across list refreshes until we can recalibrate at the top.
+  const calibratedEstimate = useRef<number | undefined>(undefined)
 
   const currentEstimate = useCallback(() => {
     const samples = heightCache.current.size
@@ -334,18 +349,19 @@ function VirtualizedListInner<T extends { uuid: string }>(
   // below — never a full re-sum on scroll — and a refined estimate is applied
   // with the O(1) setEstimate, not by re-seeding the tree.
   const fenwick = useMemo(() => {
-    const measuredHeights = new Array<number | undefined>(items.length)
-    for (let i = 0; i < items.length; i++) {
-      measuredHeights[i] = heightCache.current.get(items[i].uuid)
-    }
-    return new HeightFenwick(measuredHeights, currentEstimate())
+    return new HeightFenwick(items, heightCache.current, calibratedEstimate.current ?? currentEstimate(), indexByUuid)
     // measureVersion is intentionally NOT a dependency: measure corrections are
     // applied as in-place point updates, so the tree must NOT be rebuilt on a
     // bump (that would re-introduce the O(N) cost we are eliminating). Neither
     // is the running mean: it is pushed into the existing tree with the O(1)
     // `setEstimate` instead. `currentEstimate` only changes identity when the
     // `estimatedItemHeight` PROP changes, which does warrant a rebuild.
-  }, [items, currentEstimate])
+  }, [items, indexByUuid, currentEstimate])
+
+  const indexOfUuid = useCallback(
+    (uuid: string) => (indexByUuid ? (indexByUuid.get(uuid) ?? -1) : items.findIndex((item) => item.uuid === uuid)),
+    [items, indexByUuid],
+  )
 
   // `measureVersion` is the render-invalidation token: when a measured height
   // is applied to the tree via an in-place point update (below), we bump it so
@@ -428,6 +444,13 @@ function VirtualizedListInner<T extends { uuid: string }>(
       window.addEventListener('load', initialMeasure, { once: true })
     }
 
+    const takeControl = () => {
+      pendingScrollRef.current = null
+      pendingCorrectionRef.current = null
+    }
+    container.addEventListener('wheel', takeControl, { passive: true })
+    container.addEventListener('touchstart', takeControl, { passive: true })
+    container.addEventListener('pointerdown', takeControl, { passive: true })
     container.addEventListener('scroll', onScroll, { passive: true })
 
     let resizeObserver: ResizeObserver | undefined
@@ -439,6 +462,9 @@ function VirtualizedListInner<T extends { uuid: string }>(
     }
 
     return () => {
+      container.removeEventListener('wheel', takeControl)
+      container.removeEventListener('touchstart', takeControl)
+      container.removeEventListener('pointerdown', takeControl)
       container.removeEventListener('scroll', onScroll)
       window.removeEventListener('load', initialMeasure)
       if (resizeObserver) {
@@ -514,12 +540,15 @@ function VirtualizedListInner<T extends { uuid: string }>(
     // Feed what we just learned back into the estimate for every row still
     // unmeasured. O(1) — the estimate is a read-time multiplier in the tree, so
     // this is not a re-seed (see HeightFenwick).
-    const nextEstimate = currentEstimate()
+    const nextEstimate = startIndex === 0 && container?.scrollTop === 0 ? currentEstimate() : fenwick.estimate
     if (Math.abs(nextEstimate - fenwick.estimate) > ESTIMATE_EPSILON_PX) {
       fenwick.setEstimate(nextEstimate)
       changed = true
     }
 
+    if (startIndex === 0 && container?.scrollTop === 0) {
+      calibratedEstimate.current = fenwick.estimate
+    }
     if (changed) {
       // A correction normally cascades: applying it re-renders, the re-render
       // reveals rows that have never been measured either, and this effect runs
@@ -592,11 +621,11 @@ function VirtualizedListInner<T extends { uuid: string }>(
     }
     const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight)
     const move = maxScrollTop - container.scrollTop
-    if (Math.abs(move) <= 0.5 || Math.abs(move) > correction.budgetPx + 1) {
+    if (Math.abs(move) < 0.5 || Math.abs(move) > correction.budgetPx + 2) {
       return
     }
     container.scrollTop = maxScrollTop
-    setScrollTop(maxScrollTop)
+    setScrollTop(container.scrollTop)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measureVersion])
 
@@ -673,7 +702,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
       return
     }
     const container = scrollContainerRef.current
-    const index = items.findIndex((item) => item.uuid === request.uuid)
+    const index = indexOfUuid(request.uuid)
     if (!container || index < 0) {
       pendingScrollRef.current = null
       return
@@ -702,18 +731,19 @@ function VirtualizedListInner<T extends { uuid: string }>(
     ref,
     () => ({
       scrollToUuid: (uuid, behavior, block) => {
-        const index = items.findIndex((item) => item.uuid === uuid)
+        const index = indexOfUuid(uuid)
         if (index >= 0) {
           scrollToIndex(index, behavior ?? 'auto', block ?? 'nearest')
         }
       },
-      hasUuid: (uuid) => items.some((item) => item.uuid === uuid),
+      hasUuid: (uuid) => indexOfUuid(uuid) >= 0,
     }),
-    [items, scrollToIndex],
+    [indexOfUuid, scrollToIndex],
   )
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative', overflowAnchor: endIndex === items.length ? 'none' : undefined }}>
+      {/* At the tail, the bottom pin owns corrections. A second native anchor would undo them. */}
       {/* Spacer heights change during measurement. Only actual rows should anchor the viewport. */}
       <div style={{ height: topSpacer, overflowAnchor: 'none' }} aria-hidden />
       <div ref={sliceRef}>{visibleItems.map((item, i) => renderItem(item, startIndex + i))}</div>

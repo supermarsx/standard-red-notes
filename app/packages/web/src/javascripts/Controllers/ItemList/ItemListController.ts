@@ -67,7 +67,16 @@ import {
   VaultLockServiceEventPayload,
 } from '@standardnotes/snjs'
 import { getFullNoteText } from '@/Utils/Items/rehydrateLazyDecryptedNote'
-import { action, computed, makeObservable, observable, observableStruct, reaction, runInAction } from 'mobx'
+import {
+  action,
+  computed,
+  makeObservable,
+  observable,
+  observableRef,
+  observableStruct,
+  reaction,
+  runInAction,
+} from 'mobx'
 import { WebDisplayOptions } from './WebDisplayOptions'
 import { NavigationController } from '../Navigation/NavigationController'
 import { CrossControllerEvent } from '../CrossControllerEvent'
@@ -129,6 +138,11 @@ export class ItemListController
    * plain (non-observable) internal cache derived from `this.items`.
    */
   private itemsIndexByUuid: Map<string, number> = new Map()
+  // Only lend the index to the exact snapshot it describes (never a filtered subset).
+  indexForItems(items: ListableContentItem[]): ReadonlyMap<string, number> | undefined {
+    return items === this.items ? this.itemsIndexByUuid : undefined
+  }
+
   searchSubmitted = false
   showDisplayOptionsMenu = false
 
@@ -388,8 +402,10 @@ export class ItemListController
       webDisplayOptions: observableStruct,
       noteFilterText: observable,
       noteSearchPending: observable,
-      notes: observable,
-      items: observable,
+      // Immutable model instances in replace-only array snapshots. Avoid MobX
+      // recursively enhancing every entry on each interim and final reload.
+      notes: observableRef,
+      items: observableRef,
       showDisplayOptionsMenu: observable,
       relevanceSortActive: observable,
       aiContextualOrder: observable,
@@ -1151,8 +1167,9 @@ export class ItemListController
     }
 
     runInAction(() => {
-      this.notes = notes
-      this.items = items
+      // Keep the controller isolated from manager-owned arrays.
+      this.notes = notes.slice()
+      this.items = items.slice()
       this.itemsIndexByUuid = itemsIndexByUuid
     })
 
@@ -2560,13 +2577,15 @@ export class ItemListController
   }): Promise<void> => {
     const items = this.items
 
-    const lastSelectedItemIndex = startingIndex ?? items.findIndex((item) => item.uuid == this.lastSelectedItem?.uuid)
-    const selectedItemIndex = endingIndex ?? items.findIndex((item) => item.uuid == selectedItem?.uuid)
+    const lastSelectedItemIndex =
+      startingIndex ?? (this.lastSelectedItem ? this.itemsIndexByUuid.get(this.lastSelectedItem.uuid) : undefined) ?? -1
+    const selectedItemIndex =
+      endingIndex ?? (selectedItem ? this.itemsIndexByUuid.get(selectedItem.uuid) : undefined) ?? -1
 
     let itemsToSelect: ListableContentItem[]
     if (lastSelectedItemIndex < 0 || selectedItemIndex < 0) {
       // The shift-range anchor (lastSelectedItem) can be removed by a delta sync
-      // between clicks; then findIndex returns -1 and `items.slice(-1, n)` selects a
+      // between clicks; then the lookup misses and `items.slice(-1, n)` selects a
       // bogus range (starting from the last item). Fall back to selecting just the
       // clicked item instead of producing a garbage range.
       const clickedItem = selectedItem ?? (selectedItemIndex >= 0 ? items[selectedItemIndex] : undefined)
@@ -2582,15 +2601,23 @@ export class ItemListController
       ChallengeReason.SelectProtectedNote,
     )
 
-    for (const item of authorizedItems) {
-      runInAction(() => {
-        this.setSelectedUuids(this.selectedUuids.add(item.uuid))
-        this.lastSelectedItem = item
-        if (this.selectedItemsCount > 1 && !this.isMultipleSelectionMode) {
-          this.enableMultipleSelectionMode()
-        }
-      })
+    if (!authorizedItems.length) {
+      return
     }
+
+    // Merge into the live selection after any challenge. Resolve selected models
+    // and publish the final range once instead of rebuilding every prefix.
+    runInAction(() => {
+      const selection = new Set(this.selectedUuids)
+      for (const item of authorizedItems) {
+        selection.add(item.uuid)
+      }
+      this.setSelectedUuids(selection)
+      this.lastSelectedItem = authorizedItems[authorizedItems.length - 1]
+      if (this.selectedItemsCount > 1 && !this.isMultipleSelectionMode) {
+        this.enableMultipleSelectionMode()
+      }
+    })
   }
 
   cancelMultipleSelection = () => {

@@ -228,10 +228,15 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     restoreReadyState()
   })
 
-  function mount(items: Item[], listRef?: { current: VirtualizedListInterface | null }) {
+  function mount(
+    items: Item[],
+    listRef?: { current: VirtualizedListInterface | null },
+    indexByUuid?: ReadonlyMap<string, number>,
+  ) {
     const scrollContainerRef = { current: container as HTMLElement | null }
     const element = createElement(VirtualizedList, {
       items,
+      indexByUuid,
       scrollContainerRef,
       estimatedItemHeight: BOOTSTRAP_ESTIMATE,
       overscan: OVERSCAN,
@@ -249,6 +254,7 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
         root.render(
           createElement(VirtualizedList, {
             items,
+            indexByUuid,
             scrollContainerRef,
             estimatedItemHeight: BOOTSTRAP_ESTIMATE,
             overscan: OVERSCAN,
@@ -258,6 +264,49 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
         )
       })
   }
+
+  it('bounds cold render, sparse reload and deep lookup work on 100k rows', () => {
+    let reads = 0
+    const items = makeItems(100_000).map(({ uuid }) => ({
+      get uuid() {
+        reads++
+        return uuid
+      },
+    }))
+    const ref = { current: null as VirtualizedListInterface | null }
+    setRowHeights(items, () => 80)
+    const index = new Map(items.map((item, i) => [item.uuid, i]))
+    reads = 0
+    mount(items, ref, index)
+    expect(reads).toBeLessThan(200)
+    const reversed = items.slice().reverse()
+    const reorderedIndex = new Map(reversed.map((item, i) => [item.uuid, i]))
+    reads = 0
+    mount(reversed, ref, reorderedIndex)
+    expect(reads).toBeLessThan(200)
+    reads = 0
+    expect(ref.current?.hasUuid('item-0')).toBe(true)
+    expect(ref.current?.hasUuid('missing')).toBe(false)
+    expect(reads).toBe(0)
+    act(() => ref.current?.scrollToUuid('item-0'))
+    expect(container.querySelector('#item-0')).not.toBeNull()
+    expect(reads).toBeLessThan(200)
+  })
+
+  it.each([true, false])('restores uneven heights after filtering and reordering (indexed %s)', (indexed) => {
+    const items = makeItems(1000)
+    // The first two measurements cancel, keeping the running estimate at 80.
+    setRowHeights(items, (i) => (i === 0 ? 120 : i === 1 ? 40 : 80))
+    mount(items)
+    expect(container.scrollHeight).toBe(80 * items.length)
+
+    // Remove the short row and move the tall row offscreen to the very end.
+    const filtered = [...items.slice(2), items[0]]
+    const index = indexed ? new Map(filtered.map((item, i) => [item.uuid, i])) : undefined
+    mount(filtered, undefined, index)
+    expect(rowBox(container, 'item-0')).toBeNull()
+    expect(container.scrollHeight).toBe(80 * filtered.length + 40)
+  })
 
   it('sizes the whole list from the mean row height it has MEASURED, not from the bootstrap estimate', () => {
     const items = makeItems(40)
@@ -279,6 +328,24 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     expect(learnedError / trueTotal).toBeLessThan(0.05)
     // And decisively better than the constant it bootstrapped from.
     expect(learnedError * 5).toBeLessThan(bootstrapError)
+  })
+
+  it('does not reprice thousands of unseen rows above the viewport on a wheel jump to the tail', () => {
+    const items = makeItems(8000)
+    setRowHeights(items, (index) => (index < 7900 ? 60 : 108))
+    const ref = { current: null as VirtualizedListInterface | null }
+    mount(items, ref)
+    const before = container.scrollHeight
+    act(() => {
+      container.dispatchEvent(new Event('wheel'))
+      container.scrollTop = container.scrollHeight - container.clientHeight
+    })
+    expect(container.scrollHeight - before).toBeLessThan(1000)
+    expect(rowBox(container, 'item-7999')?.bottom).toBeCloseTo(container.scrollTop + container.clientHeight, 0)
+    // An ordinary immutable reload must not reintroduce the old mean either.
+    mount(items.slice(), ref)
+    expect(container.scrollHeight - container.scrollTop - container.clientHeight).toBeLessThanOrEqual(1)
+    expect(container.querySelector('#item-7999')).not.toBeNull()
   })
 
   it('settles exactly on the corrected bottom when a drag to the estimated bottom lands SHORT (rows taller than the estimate)', () => {
