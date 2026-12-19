@@ -1728,12 +1728,35 @@ describe('SyncService lazy-decrypt SAFETY INVARIANTS', () => {
     )
   }
 
+  it('batches a page with one key lookup split, isolating duplicate UUIDs', async () => {
+    const decryptSplit = jest.fn(async (split) => split.usesItemsKeyWithKeyLookup.items)
+    const service = createService({}, { encryptionService: { decryptSplit } }) as unknown as {
+      decryptProcessedServerPayloads(items: unknown[], map: object): Promise<unknown[]>
+    }
+    const items = Array.from({ length: 500 }, (_, index) => ({ uuid: String(index), items_key_id: 'existing' }))
+    items.splice(20, 0, { uuid: '2', items_key_id: 'other' })
+    const results = await service.decryptProcessedServerPayloads(items, {})
+    expect(decryptSplit).toHaveBeenCalledTimes(2)
+    expect(results).toEqual(items)
+    decryptSplit.mockResolvedValueOnce([])
+    await expect(service.decryptProcessedServerPayloads(items, {})).rejects.toThrow('Incomplete')
+  })
+
   const stripBodies = (service: SyncService, payloads: unknown[]) =>
     (
       service as unknown as { maybeStripBodiesForLazyDecrypt: (p: unknown[]) => unknown[] }
     ).maybeStripBodiesForLazyDecrypt(payloads)
 
   describe('cold-load body strip (maybeStripBodiesForLazyDecrypt)', () => {
+    it('retains the full pending edit and each stored conflict copy after a restart', () => {
+      const service = createService({ lazyDecryptEnabled: true })
+      const pending = createNotePayload().copy({ dirty: true, dirtyIndex: 5 })
+      const copy = createNotePayload({ conflict_of: pending.uuid })
+      const result = stripBodies(service, [pending, copy])
+      expect(result[0]).toBe(pending)
+      expect(result[1]).toBe(copy)
+    })
+
     it('with the flag OFF, is a byte-identical pass-through (no lite payloads created)', () => {
       const service = createService({ lazyDecryptEnabled: false })
       const note = createNotePayload()
@@ -2941,7 +2964,7 @@ describe('SyncService D4: download-page persist failure must not advance the syn
       {} as never, // sessionManager
       {} as never, // encryptionService
       { savePayloads } as never, // storageService
-      { getMasterCollection, emitDeltaEmit, emitPayloads } as never, // payloadManager
+      { getMasterCollection, emitDeltaEmit, emitPayloads, findOne: (uuid: string) => livePayloads.get(uuid) } as never, // payloadManager
       {} as never, // apiService
       { getHistoryMapCopy } as never, // historyService
       {} as never, // device
@@ -2969,7 +2992,16 @@ describe('SyncService D4: download-page persist failure must not advance the syn
       .spyOn(service as unknown as { setSyncTokens: () => Promise<void> }, 'setSyncTokens')
       .mockResolvedValue(undefined)
 
-    return { service, local, livePayloads, savePayloads, setSyncTokens, notifyEvent }
+    return {
+      service,
+      local,
+      livePayloads,
+      savePayloads,
+      setSyncTokens,
+      notifyEvent,
+      getMasterCollection,
+      getHistoryMapCopy,
+    }
   }
 
   const buildResponse = (local?: FullyFormedPayloadInterface) => ({
@@ -3003,6 +3035,31 @@ describe('SyncService D4: download-page persist failure must not advance the syn
     (
       service as unknown as { handleSuccessServerResponse: (o: unknown, r: unknown) => Promise<void> }
     ).handleSuccessServerResponse(operation, response)
+
+  it('downloads clean notes without copying the entire database and history', async () => {
+    const { service, getMasterCollection, getHistoryMapCopy, savePayloads } = buildService(undefined)
+    const note = createNote().copy({ dirty: false })
+    savePayloads.mockResolvedValue(undefined)
+    jest
+      .spyOn(
+        service as unknown as {
+          processServerPayloads: () => Promise<FullyFormedPayloadInterface[]>
+        },
+        'processServerPayloads',
+      )
+      .mockResolvedValue([note])
+    await invoke(service, buildOperation(), { ...buildResponse(), retrievedPayloads: [note] })
+    expect(getMasterCollection.mock.calls[0]).toEqual([[note.uuid]])
+    expect(getHistoryMapCopy).not.toHaveBeenCalled()
+  })
+
+  it('limits save-only snapshots to the affected records without copying history', async () => {
+    const { service, local, getMasterCollection, getHistoryMapCopy, savePayloads } = buildService(undefined)
+    savePayloads.mockResolvedValue(undefined)
+    await invoke(service, buildOperation(), buildResponse(local))
+    expect(getMasterCollection.mock.calls).toEqual([[[local.uuid]], [[local.uuid]]])
+    expect(getHistoryMapCopy).not.toHaveBeenCalled()
+  })
 
   it('only publishes exact saved snapshots after the response is persisted', async () => {
     const { service, local, savePayloads } = buildService(new Error('write failed'))

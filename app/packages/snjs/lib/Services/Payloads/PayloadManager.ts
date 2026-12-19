@@ -55,7 +55,11 @@ export class PayloadManager extends AbstractService implements PayloadManagerInt
    * that passes through our mapping function. Use this to query current state
    * as needed to make decisions, like about duplication or uuid alteration.
    */
-  public getMasterCollection() {
+  /** A UUID subset is for point lookups only. Graph resolution always needs the complete snapshot. */
+  public getMasterCollection(onlyUuids?: string[]) {
+    if (onlyUuids) {
+      return ImmutablePayloadCollection.WithPayloads(this.collection.findAll([...new Set(onlyUuids)]))
+    }
     return ImmutablePayloadCollection.FromCollection(this.collection)
   }
 
@@ -74,7 +78,7 @@ export class PayloadManager extends AbstractService implements PayloadManagerInt
   }
 
   public findOne(uuid: string): FullyFormedPayloadInterface | undefined {
-    return this.collection.findAll([uuid])[0]
+    return this.collection.find(uuid)
   }
 
   public all(contentType: string): FullyFormedPayloadInterface[] {
@@ -97,7 +101,7 @@ export class PayloadManager extends AbstractService implements PayloadManagerInt
     emit: DeltaEmit<P>,
     sourceKey?: string,
   ): Promise<P[]> {
-    if (emit.emits.length === 0 && emit.ignored?.length === 0) {
+    if (emit.emits.length === 0 && !emit.ignored?.length) {
       return []
     }
 

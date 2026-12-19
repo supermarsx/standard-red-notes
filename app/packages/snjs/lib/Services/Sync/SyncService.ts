@@ -673,17 +673,19 @@ export class SyncService
       this.identifier,
     )
 
-    const itemsKeyEntries = isFullEntryLoadChunkResponse(chunks)
-      ? chunks.fullEntries.itemsKeys.entries
-      : await this.device.getDatabaseEntries(this.identifier, chunks.keys.itemsKeys.keys)
-
-    const keySystemRootKeyEntries = isFullEntryLoadChunkResponse(chunks)
-      ? chunks.fullEntries.keySystemRootKeys.entries
-      : await this.device.getDatabaseEntries(this.identifier, chunks.keys.keySystemRootKeys.keys)
-
-    const keySystemItemsKeyEntries = isFullEntryLoadChunkResponse(chunks)
-      ? chunks.fullEntries.keySystemItemsKeys.entries
-      : await this.device.getDatabaseEntries(this.identifier, chunks.keys.keySystemItemsKeys.keys)
+    // Independent reads may overlap. Emission below still follows key dependency order.
+    const readKeys = (keys: string[]) => (keys.length ? this.device.getDatabaseEntries(this.identifier, keys) : [])
+    const [itemsKeyEntries, keySystemRootKeyEntries, keySystemItemsKeyEntries] = isFullEntryLoadChunkResponse(chunks)
+      ? [
+          chunks.fullEntries.itemsKeys.entries,
+          chunks.fullEntries.keySystemRootKeys.entries,
+          chunks.fullEntries.keySystemItemsKeys.entries,
+        ]
+      : await Promise.all([
+          readKeys(chunks.keys.itemsKeys.keys),
+          readKeys(chunks.keys.keySystemRootKeys.keys),
+          readKeys(chunks.keys.keySystemItemsKeys.keys),
+        ])
 
     const createPayloadFromEntry = (entry: FullyFormedTransferPayload) => {
       try {
@@ -765,23 +767,24 @@ export class SyncService
       return this.device.getDatabaseEntries(this.identifier, chunk.keys)
     }
 
-    let prefetchedEntries: Promise<FullyFormedTransferPayload[]> | undefined =
-      remainingChunks.length > 0 ? readChunkEntries(remainingChunks[0]) : undefined
+    // Observe read failures immediately, even while the preceding batch is still decrypting.
+    const prefetch = async (chunk: (typeof remainingChunks)[number]) => {
+      try {
+        return { ok: true as const, entries: await readChunkEntries(chunk) }
+      } catch (error) {
+        return { ok: false as const, error }
+      }
+    }
+    let prefetchedEntries = remainingChunks.length ? prefetch(remainingChunks[0]) : undefined
 
     for (let i = 0; i < remainingChunks.length; i++) {
       const chunk = remainingChunks[i]
-      const entriesPromise = prefetchedEntries as Promise<FullyFormedTransferPayload[]>
-
-      // Kick off the NEXT chunk's IndexedDB read now so it overlaps this chunk's decrypt+emit.
-      prefetchedEntries = i + 1 < remainingChunks.length ? readChunkEntries(remainingChunks[i + 1]) : undefined
-
-      let dbEntries: FullyFormedTransferPayload[]
-      try {
-        dbEntries = await entriesPromise
-      } catch (e) {
+      const read = await prefetchedEntries!
+      prefetchedEntries = i + 1 < remainingChunks.length ? prefetch(remainingChunks[i + 1]) : undefined
+      if (!read.ok) {
         this.logger.error(
           'loadDatabasePayloads: chunk read failed, continuing with remaining chunks',
-          safeErrorLogMetadata(e),
+          safeErrorLogMetadata(read.error),
         )
         if (!isChunkFullEntry(chunk)) {
           extendArray(failedChunkKeys, chunk.keys)
@@ -790,16 +793,7 @@ export class SyncService
         continue
       }
 
-      const payloads = dbEntries
-        .map((entry) => {
-          try {
-            return CreatePayload(entry, PayloadSource.LocalDatabaseLoaded)
-          } catch (e) {
-            this.logger.error('Creating payload failed', safeErrorLogMetadata(e))
-            return undefined
-          }
-        })
-        .filter(isNotUndefined)
+      const payloads = read.entries.map(createPayloadFromEntry).filter(isNotUndefined)
 
       try {
         await this.processPayloadBatch(payloads, totalProcessedCount, payloadCount)
@@ -815,7 +809,7 @@ export class SyncService
       }
 
       const shouldSleepOnlyAfterFirstRegularBatch = chunkIndex > ChunkIndexOfContentTypePriorityItems
-      if (shouldSleepOnlyAfterFirstRegularBatch) {
+      if (shouldSleepOnlyAfterFirstRegularBatch && prefetchedEntries) {
         await sleep(this.options.sleepBetweenBatches, false, 'Sleeping to allow interface to update')
       }
 
@@ -1059,7 +1053,8 @@ export class SyncService
         return payload
       }
 
-      if (payload.content_type !== ContentType.TYPES.Note) {
+      // Lite projections clear dirty state and omit text. Pending edits and conflict copies must stay intact.
+      if (payload.content_type !== ContentType.TYPES.Note || payload.dirty || payload.content.conflict_of) {
         return payload
       }
 
@@ -2428,7 +2423,7 @@ export class SyncService
       savedItemCount: response.savedPayloads.length,
     })
 
-    const masterCollection = this.payloadManager.getMasterCollection()
+    const masterCollection = this.payloadManager.getMasterCollection(response.savedPayloads.map((p) => p.uuid))
 
     const delta = new DeltaOfflineSaved(masterCollection, response.savedPayloads)
 
@@ -2468,9 +2463,19 @@ export class SyncService
 
     this.opStatus.setDownloadStatus(response.retrievedPayloads.length)
 
-    const masterCollection = this.payloadManager.getMasterCollection()
-
-    const historyMap = this.historyService.getHistoryMapCopy()
+    // Clean note downloads and save acknowledgements only consult their own UUIDs.
+    // Preserve the full graph for conflict resolution, key handling and mixed uploads.
+    const sent = response.retrievedPayloads.length ? operation.payloadsSavedOrSaving : []
+    const needsGraph =
+      sent.length > 0 ||
+      Object.values(response.conflicts).some((entries) => entries?.length) ||
+      response.retrievedPayloads.some(
+        (p) => p.content_type !== ContentType.TYPES.Note || this.payloadManager.findOne(p.uuid)?.dirty,
+      )
+    const masterCollection = this.payloadManager.getMasterCollection(
+      needsGraph ? undefined : [...response.savedPayloads, ...response.retrievedPayloads].map((p) => p.uuid),
+    )
+    const historyMap = needsGraph ? this.historyService.getHistoryMapCopy() : {}
 
     if (response.userEvents && response.userEvents.length > 0) {
       await this.notifyEventSync(
@@ -2507,7 +2512,7 @@ export class SyncService
         conflicts: await this.decryptServerConflicts(response.conflicts),
       },
       masterCollection,
-      operation.payloadsSavedOrSaving,
+      sent,
       historyMap,
       this.conflictPolicy,
     )
@@ -2527,10 +2532,12 @@ export class SyncService
     await this.emitDeltasAndPersist(emits, {
       accountKeysMayStillBeDownloaded: this.accountKeysMayStillBeDownloaded(true),
     })
-    this.revisionChanges.acknowledge(operation.payloads, response.savedPayloads)
-    this.savedPayloads.acknowledge(operation.payloads, response.savedPayloads, (error) => {
-      this.logger.error('Saved payload observer failed', safeErrorLogMetadata(error))
-    })
+    if (response.savedPayloads.length) {
+      this.revisionChanges.acknowledge(operation.payloads, response.savedPayloads)
+      this.savedPayloads.acknowledge(operation.payloads, response.savedPayloads, (error) => {
+        this.logger.error('Saved payload observer failed', safeErrorLogMetadata(error))
+      })
+    }
 
     if (!operation.options.sharedVaultUuids) {
       await this.setSyncTokens(response.lastSyncToken as string, response.paginationToken as string | undefined)
@@ -2598,6 +2605,9 @@ export class SyncService
     items: FilteredServerItem[],
     source: PayloadSource,
   ): Promise<FullyFormedPayloadInterface[]> {
+    if (!items.length) {
+      return []
+    }
     const payloads = items
       .map((i) => {
         const result = CreatePayloadFromRawServerItem(i, source)
@@ -2706,32 +2716,55 @@ export class SyncService
     payloads: EncryptedPayloadInterface[],
     map: Record<UuidString, DecryptedPayloadInterface<ItemsKeyContent | KeySystemItemsKeyContent>>,
   ): Promise<(EncryptedPayloadInterface | DecryptedPayloadInterface)[]> {
-    return Promise.all(
-      payloads.map(async (encrypted) => {
-        const previouslyProcessedItemsKey:
-          DecryptedPayloadInterface<ItemsKeyContent | KeySystemItemsKeyContent> | undefined =
-          map[encrypted.items_key_id as string]
-
-        const itemsKey = previouslyProcessedItemsKey
-          ? (CreateDecryptedItemFromPayload(previouslyProcessedItemsKey) as
-              ItemsKeyInterface | KeySystemItemsKeyInterface)
-          : undefined
-
-        const keyedSplit: KeyedDecryptionSplit = {}
-        if (itemsKey) {
-          keyedSplit.usesItemsKey = {
-            items: [encrypted],
-            key: itemsKey,
-          }
-        } else {
-          keyedSplit.usesItemsKeyWithKeyLookup = {
-            items: [encrypted],
-          }
+    // The worker pool accepts a batch. Keep original positions across keys and
+    // isolate repeated UUIDs because decryptSplit packages originals by UUID.
+    const results: (EncryptedPayloadInterface | DecryptedPayloadInterface)[] = new Array(payloads.length)
+    const groups = new Map<string | undefined, number[]>()
+    const seen = new Set<string>()
+    const batches: number[][] = []
+    for (let index = 0; index < payloads.length; index++) {
+      const payload = payloads[index]
+      if (seen.has(payload.uuid)) {
+        batches.push([index])
+        continue
+      }
+      seen.add(payload.uuid)
+      const id = payload.items_key_id
+      const groupKey = id && Object.prototype.hasOwnProperty.call(map, id) ? id : undefined
+      let indexes = groups.get(groupKey)
+      if (!indexes) {
+        indexes = []
+        groups.set(groupKey, indexes)
+        batches.push(indexes)
+      }
+      indexes.push(index)
+    }
+    await Promise.all(
+      batches.map(async (indexes) => {
+        const items = indexes.map((index) => payloads[index])
+        const id = items[0].items_key_id
+        const keyPayload = id && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : undefined
+        const split: KeyedDecryptionSplit = keyPayload
+          ? {
+              usesItemsKey: {
+                items,
+                key: CreateDecryptedItemFromPayload(keyPayload) as ItemsKeyInterface | KeySystemItemsKeyInterface,
+              },
+            }
+          : { usesItemsKeyWithKeyLookup: { items } }
+        const decrypted = await this.encryptionService.decryptSplit(split)
+        if (decrypted.length !== indexes.length) {
+          throw Error('Incomplete sync decryption batch')
         }
-
-        return this.encryptionService.decryptSplitSingle(keyedSplit)
+        for (let offset = 0; offset < indexes.length; offset++) {
+          if (decrypted[offset].uuid !== items[offset].uuid) {
+            throw Error('Unexpected sync decryption order')
+          }
+          results[indexes[offset]] = decrypted[offset]
+        }
       }),
     )
+    return results
   }
 
   private async handleSyncOperationFinish(
@@ -3007,7 +3040,9 @@ export class SyncService
     options: { accountKeysMayStillBeDownloaded: boolean } = { accountKeysMayStillBeDownloaded: false },
   ): Promise<FullyFormedPayloadInterface[]> {
     const originals = new Map<string, FullyFormedPayloadInterface | undefined>()
-    const baseCollection = this.payloadManager.getMasterCollection()
+    const baseCollection = this.payloadManager.getMasterCollection(
+      emits.flatMap((emit) => emit.emits.map((payload) => payload.uuid)),
+    )
 
     for (const emit of emits) {
       for (const payload of emit.emits) {
@@ -3056,7 +3091,7 @@ export class SyncService
       lastAppliedByUuid.set(payload.uuid, payload)
     }
 
-    const currentCollection = this.payloadManager.getMasterCollection()
+    const currentCollection = this.payloadManager.getMasterCollection([...lastAppliedByUuid.keys()])
     const rollbackPayloads: FullyFormedPayloadInterface[] = []
 
     for (const [uuid, applied] of lastAppliedByUuid) {

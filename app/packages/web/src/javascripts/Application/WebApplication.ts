@@ -238,7 +238,8 @@ export class WebApplication extends SNApplication implements WebApplicationInter
       // overhead, not decryption, bounds large-vault load). Decryption is now
       // off-thread (worker pool), so large batches don't freeze the UI.
       loadBatchSize: deviceInterface.environment === Environment.Mobile ? 250 : 5000,
-      sleepBetweenBatches: deviceInterface.environment === Environment.Mobile ? 250 : 5,
+      // Yield a frame between mobile batches without adding a quarter second per 250 records.
+      sleepBetweenBatches: deviceInterface.environment === Environment.Mobile ? 16 : 5,
       // Standard Red Notes: INTENDED production default for web. The shared
       // framework default is `false` ("zero-risk"), but web deliberately overrides
       // to `true` for the memory benefit at scale — items decrypt on demand and
