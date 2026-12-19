@@ -1,8 +1,10 @@
-import { FunctionComponent } from 'react'
-import { SNNote } from '@standardnotes/snjs'
+import { FunctionComponent, lazy, Suspense } from 'react'
+import { NoteType, SNNote } from '@standardnotes/snjs'
 import CollaborationStatusIndicator from './CollaborationStatusIndicator'
 import NoteStatusIndicator, { NoteStatus } from './NoteStatusIndicator'
 import type { NoteViewController } from './Controller/NoteViewController'
+
+const NoteChanges = lazy(() => import('../SuperEditor/Plugins/ToolbarPlugin/AssistantChangesToolbar'))
 
 type Props = {
   note: SNNote
@@ -30,6 +32,11 @@ const NoteStatusCluster: FunctionComponent<Props> = ({
 }) => {
   return (
     <div className="flex flex-shrink-0 items-center">
+      {note.noteType && note.noteType !== NoteType.Super && (
+        <Suspense fallback={null}>
+          <NoteChanges key={note.uuid} noteUuid={note.uuid} />
+        </Suspense>
+      )}
       <CollaborationStatusIndicator note={note} />
       <NoteStatusIndicator
         note={note}

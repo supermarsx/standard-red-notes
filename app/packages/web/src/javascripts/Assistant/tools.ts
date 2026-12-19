@@ -1093,7 +1093,7 @@ export class AssistantTools implements ToolSession {
     }
   }
 
-  private async noteChangeRecord(change: AssistantNoteChange, callId?: string, created = false) {
+  private async noteChangeRecord(change: AssistantNoteChange, callId?: string, created = false, changeTitle?: unknown) {
     const { before, after } = change
     const changeId = generateAssistantChangeId('change')
     const effects = []
@@ -1135,9 +1135,14 @@ export class AssistantTools implements ToolSession {
   }
 
   /** Commit the content and its encrypted audit record as one item mutation. */
-  private async commitNoteChange(note: SNNote, change: AssistantNoteChange, callId?: string): Promise<SNNote> {
+  private async commitNoteChange(
+    note: SNNote,
+    change: AssistantNoteChange,
+    callId?: string,
+    changeTitle?: unknown,
+  ): Promise<SNNote> {
     const { before, after } = change
-    const record = await this.noteChangeRecord(change, callId)
+    const record = await this.noteChangeRecord(change, callId, false, changeTitle)
     return withAssistantChangeLedgerMutation(this.application, note.uuid, async () => {
       const current = await this.requireUnchangedWritableNote(note.uuid, before)
       this.throwIfAborted()
@@ -1157,13 +1162,14 @@ export class AssistantTools implements ToolSession {
       )
       this.recordExpectedNoteSnapshot(updated)
       this.syncInBackground()
+      changeTitle,
       this.publishNoteChange(callId, change)
       return updated
     })
   }
 
   /** Seed nonempty creation content and its history in the same insertion. */
-  private async insertNoteWithAudit(template: SNNote, callId?: string): Promise<SNNote> {
+  private async insertNoteWithAudit(template: SNNote, callId?: string, changeTitle?: unknown): Promise<SNNote> {
     const after = captureAssistantNoteSnapshot(template)
     const before = createAssistantNoteSnapshot({
       ...after,
@@ -1176,7 +1182,7 @@ export class AssistantTools implements ToolSession {
     let recordedTemplate = template
     if (change) {
       this.assertDurableAssistantNoteChange(change, after)
-      const record = await this.noteChangeRecord(change, callId, true)
+      const record = await this.noteChangeRecord(change, callId, true, changeTitle)
       const mutator = new NoteMutator(template, MutationType.NoUpdateUserTimestamps)
       mutator.setAppDataItem(NoteAssistantChangesKey, appendAssistantChangeRecord(template, record))
       recordedTemplate = new SNNote(mutator.getResult())
@@ -1226,7 +1232,7 @@ export class AssistantTools implements ToolSession {
       references: [],
       editorIdentifier,
     })
-    const note = await this.insertNoteWithAudit(template, callId)
+    const note = await this.insertNoteWithAudit(template, callId, args.changeTitle)
     return { ok: true, note: noteSummary(note), editorIdentifier: editorIdentifier ?? null }
   }
 
@@ -1258,7 +1264,7 @@ export class AssistantTools implements ToolSession {
     if (!change) {
       return { ok: true, note: noteSummary(note), unchanged: true }
     }
-    const updated = await this.commitNoteChange(note, change, callId)
+    const updated = await this.commitNoteChange(note, change, callId, args.changeTitle)
     return { ok: true, note: noteSummary(updated) }
   }
 
@@ -1280,7 +1286,7 @@ export class AssistantTools implements ToolSession {
         text: markdown,
         references: [],
       })
-      const plain = await this.insertNoteWithAudit(template, callId)
+      const plain = await this.insertNoteWithAudit(template, callId, args.changeTitle)
       return {
         ok: true,
         note: noteSummary(plain),
@@ -1306,7 +1312,7 @@ export class AssistantTools implements ToolSession {
       noteType: NoteType.Super,
       editorIdentifier: NativeFeatureIdentifier.TYPES.SuperEditor,
     })
-    const note = await this.insertNoteWithAudit(template, callId)
+    const note = await this.insertNoteWithAudit(template, callId, args.changeTitle)
     return { ok: true, note: noteSummary(note), super: true }
   }
 
@@ -1382,7 +1388,7 @@ export class AssistantTools implements ToolSession {
     if (!change) {
       return { ok: true, note: noteSummary(note), super: note.noteType === NoteType.Super, unchanged: true }
     }
-    const updated = await this.commitNoteChange(note, change, callId)
+    const updated = await this.commitNoteChange(note, change, callId, args.changeTitle)
     return { ok: true, note: noteSummary(updated), super: true }
   }
 
@@ -1596,6 +1602,7 @@ export class AssistantTools implements ToolSession {
         }
       }
       this.throwIfAborted()
+      changeTitle: args.changeTitle,
       const updated = await this.application.mutator.changeItem<NoteMutator, SNNote>(
         current,
         (mutator) => {
@@ -2395,6 +2402,14 @@ const RICH_RUN_SCHEMA = schemaObject(
   },
   ['text'],
 )
+const changeTitleSchema = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 120,
+  description:
+    'Title this history entry with what changed, for example "Corrected March revenue totals". Use the user’s language. Do not copy prompts or secrets. This is separate from the note title.',
+}
+
 const RICH_CONTENT_SCHEMA = { type: 'array', items: RICH_RUN_SCHEMA }
 // Explicit bounded schemas avoid recursive $ref support requirements in provider adapters.
 const richListFields = (depth: number): Record<string, unknown> => ({
@@ -2747,7 +2762,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
         title: { type: 'string' },
         markdown: { type: 'string', description: 'The note body as markdown. Use a ```mermaid block for a diagram.' },
       },
-      required: ['markdown'],
+      required: ['changeTitle', 'markdown'],
     },
   },
   {
@@ -2766,7 +2781,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
           description: 'Must be true to acknowledge an intentional full-document replacement.',
         },
       },
-      required: ['uuid', 'markdown', 'fullReplacement'],
+      required: ['changeTitle', 'uuid', 'markdown', 'fullReplacement'],
     },
   },
   {
@@ -2774,7 +2789,9 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     description:
       'Read a Super note as MARKDOWN plus structured checklist states. For per-person tasks use structured checkedBy, never infer global completion from the exported Markdown checkbox. For ordinary edits prefer bounded notes.readBlocks.',
     mutating: false,
+      required: ['changeTitle'],
     inputSchema: {
+        changeTitle: changeTitleSchema,
       type: 'object',
       properties: { uuid: { type: 'string' } },
       required: ['uuid'],
@@ -2799,6 +2816,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'notes.patchBlocks',
     description:
+        changeTitle: changeTitleSchema,
       'Atomically patch exact Super/Lexical blocks against the base revision from notes.readBlocks. For formatted content insert block.kind:"markdown-fragment" (canonical Markdown -> native Lexical heading/list/check/quote/code/link/marks) or block.kind:"rich-fragment" (explicit runs including underline). paragraph/heading/list-item/checklist-item text is deliberately literal. Also supports exact formatted-leaf replacement, checklist toggle, move/delete, bounded attrs, and update-mermaid (source/expectedSource/mermaidSettings) preserving existing diagram settings. Insert diagrams with markdown-fragment containing a fenced mermaid block. Refuses stale/ambiguous locators and never recreates a note.',
     mutating: true,
     inputSchema: {
@@ -2817,17 +2835,18 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
           items: ASSISTANT_PATCH_OPERATION_SCHEMA,
         },
       },
-      required: ['uuid', 'base', 'operations'],
+      required: ['changeTitle', 'uuid', 'base', 'operations'],
     },
   },
   {
+        changeTitle: changeTitleSchema,
     name: 'notes.delete',
     description: 'Permanently delete a note by uuid.',
     mutating: true,
     inputSchema: {
       type: 'object',
       properties: { uuid: { type: 'string' } },
-      required: ['uuid'],
+      required: ['changeTitle', 'uuid'],
     },
   },
   {
@@ -2835,6 +2854,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     description: 'List visible tags with their uuid and full hierarchical title.',
     mutating: false,
     inputSchema: { type: 'object', properties: {} },
+        changeTitle: changeTitleSchema,
   },
   {
     name: 'get_achievements',
@@ -2881,6 +2901,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'tags.unassign',
     description: 'Remove a tag from a note.',
+        changeTitle: changeTitleSchema,
     mutating: true,
     inputSchema: {
       type: 'object',

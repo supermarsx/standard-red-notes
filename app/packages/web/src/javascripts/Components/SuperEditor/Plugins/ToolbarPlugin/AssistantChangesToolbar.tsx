@@ -1,4 +1,5 @@
 import {
+  getMcpChanges,
   acceptAssistantChange,
   AssistantChangeRecord,
   dismissAssistantChange,
@@ -125,7 +126,7 @@ function OperationFragments({ record }: { record: AssistantChangeRecord }) {
   )
 }
 
-export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: string; editor: LexicalEditor }) {
+export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: string; editor?: LexicalEditor }) {
   const application = useApplication()
   const { t, i18n } = useTranslation('editor')
   const locale = i18n.resolvedLanguage ?? i18n.language
@@ -166,7 +167,7 @@ export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: strin
   const jump = useCallback(
     (record: AssistantChangeRecord): void => {
       setActionError(undefined)
-      if (!jumpToAssistantChange(editor, record, note)) {
+      if (editor && !jumpToAssistantChange(editor, record, note)) {
         setActionError({
           changeId: record.changeId,
           key: record.operations.every((operation) => operation.deleted)
@@ -183,14 +184,17 @@ export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: strin
     return null
   }
 
-  const count = records.length
+  const mcpChanges = note ? getMcpChanges(note) : []
+  const count = records.length + mcpChanges.length
+  if (!editor && !count) return null
+  const Trigger = editor ? ToolbarItem : 'button'
   const title = t('assistantReviewTitle')
   const buttonTitle = t('assistantReviewCount', { count })
   const number = new Intl.NumberFormat(locale)
 
   return (
     <>
-      <ToolbarItem
+      <Trigger
         ref={anchorRef}
         type="button"
         className="hover:bg-passive-4 focus-visible:bg-passive-4 flex flex-shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors focus:outline-none"
@@ -203,7 +207,7 @@ export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: strin
       >
         <Icon type="sparkle" size="custom" className="super-toolbar-icon" />
         <span className="whitespace-nowrap">{buttonTitle}</span>
-      </ToolbarItem>
+      </Trigger>
       <Popover
         title={title}
         anchorElement={anchorRef}
@@ -216,7 +220,7 @@ export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: strin
         // Clamp against THIS note's own Super editor, walked up from its own Lexical root.
         // Left unset, the popover is positioned against the whole document instead, so with
         // more than one note open it is sized and flipped against the wrong box.
-        documentElement={superEditorPortalTarget(editor.getRootElement())}
+        documentElement={editor ? superEditorPortalTarget(editor.getRootElement()) : undefined}
       >
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
@@ -226,96 +230,111 @@ export function AssistantChangesToolbar({ noteUuid, editor }: { noteUuid?: strin
           <span className="bg-contrast rounded-full px-2 py-0.5 text-xs font-semibold">{number.format(count)}</span>
         </div>
 
-        {records.length === 0 ? (
+        {count === 0 ? (
           <p className="text-passive-1 border-border rounded border border-dashed p-3 text-sm">
             {t('assistantReviewEmpty')}
           </p>
         ) : (
           <ol className="space-y-2">
-            {records.map((record) => {
-              const isPending = pending?.changeId === record.changeId
-              const error = actionError?.changeId === record.changeId ? actionError : undefined
-              return (
-                <li className="border-border bg-contrast rounded border p-2.5" key={record.changeId}>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold">
-                        {t('assistantReviewOperations', { count: record.operations.length })}
+            {[...records, ...mcpChanges]
+              .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+              .map((record) => {
+                if ('tool' in record)
+                  return (
+                    <li className="border-border bg-contrast rounded border p-2.5" key={'mcp:' + record.id}>
+                      <div className="text-sm font-semibold" dir="auto">
+                        {record.changeTitle}
                       </div>
                       <div className="text-passive-1 text-[11px]">
-                        {new Date(record.createdAt).toLocaleString(locale)} ·{' '}
-                        {t(`assistantReviewStatus_${record.status}`)}
+                        MCP · {record.tool} · {new Date(record.createdAt).toLocaleString(locale)}
                       </div>
-                    </div>
-                    <button type="button" className={actionClassName} onClick={() => jump(record)}>
-                      {t('assistantReviewJump')}
-                    </button>
-                  </div>
-
-                  <ul className="mt-2 list-disc space-y-0.5 ps-4 text-xs">
-                    {record.operations.map((operation) => (
-                      <li key={operation.operationId}>{operation.summary}</li>
-                    ))}
-                  </ul>
-
-                  <OperationFragments record={record} />
-                  <Diff record={record} />
-
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {record.status === 'applied' && (
-                      <>
-                        <button
-                          type="button"
-                          className={actionClassName}
-                          disabled={Boolean(pending)}
-                          onClick={() => void runAction(record, 'accept')}
-                        >
-                          {t('assistantReviewAccept')}
-                        </button>
-                        <button
-                          type="button"
-                          className={actionClassName}
-                          disabled={Boolean(pending)}
-                          onClick={() => void runAction(record, 'dismiss')}
-                        >
-                          {t('assistantReviewDismiss')}
-                        </button>
-                      </>
-                    )}
-                    {record.status !== 'undone' && (
-                      <button
-                        type="button"
-                        className={actionClassName}
-                        disabled={Boolean(pending)}
-                        onClick={() => void runAction(record, 'undo')}
-                      >
-                        {t('undo')}
-                      </button>
-                    )}
-                    {isPending && (
-                      <span className="text-passive-1 text-xs" role="status">
-                        {t(pending.action === 'undo' ? 'assistantReviewUndoing' : 'assistantReviewSaving')}
-                      </span>
-                    )}
-                  </div>
-
-                  {error && (
-                    <div className="text-danger mt-2 text-xs" role="alert">
-                      <p>{t(error.key)}</p>
-                      {error.reviewSuggested && (
-                        <button
-                          type="button"
-                          className="border-danger mt-1 rounded border px-2 py-1 font-medium"
-                          onClick={() => jump(record)}
-                        >
-                          {t('assistantReviewCurrentNote')}
+                    </li>
+                  )
+                const isPending = pending?.changeId === record.changeId
+                const error = actionError?.changeId === record.changeId ? actionError : undefined
+                return (
+                  <li className="border-border bg-contrast rounded border p-2.5" key={record.changeId}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold">
+                          {record.changeTitle || t('assistantReviewOperations', { count: record.operations.length })}
+                        </div>
+                        <div className="text-passive-1 text-[11px]">
+                          {new Date(record.createdAt).toLocaleString(locale)} ·{' '}
+                          {t(`assistantReviewStatus_${record.status}`)}
+                        </div>
+                      </div>
+                      {editor && (
+                        <button type="button" className={actionClassName} onClick={() => jump(record)}>
+                          {t('assistantReviewJump')}
                         </button>
                       )}
                     </div>
-                  )}
-                </li>
-              )
-            })}
+
+                    <ul className="mt-2 list-disc space-y-0.5 ps-4 text-xs">
+                      {record.operations.map((operation) => (
+                        <li key={operation.operationId}>{operation.summary}</li>
+                      ))}
+                    </ul>
+
+                    <OperationFragments record={record} />
+                    <Diff record={record} />
+
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {record.status === 'applied' && (
+                        <>
+                          <button
+                            type="button"
+                            className={actionClassName}
+                            disabled={Boolean(pending)}
+                            onClick={() => void runAction(record, 'accept')}
+                          >
+                            {t('assistantReviewAccept')}
+                          </button>
+                          <button
+                            type="button"
+                            className={actionClassName}
+                            disabled={Boolean(pending)}
+                            onClick={() => void runAction(record, 'dismiss')}
+                          >
+                            {t('assistantReviewDismiss')}
+                          </button>
+                        </>
+                      )}
+                      {record.status !== 'undone' && (
+                        <button
+                          type="button"
+                          className={actionClassName}
+                          disabled={Boolean(pending)}
+                          onClick={() => void runAction(record, 'undo')}
+                        >
+                          {t('undo')}
+                        </button>
+                      )}
+                      {isPending && (
+                        <span className="text-passive-1 text-xs" role="status">
+                          {t(pending.action === 'undo' ? 'assistantReviewUndoing' : 'assistantReviewSaving')}
+                        </span>
+                      )}
+                    </div>
+
+                    {error && (
+                      <div className="text-danger mt-2 text-xs" role="alert">
+                        <p>{t(error.key)}</p>
+                        {editor && error.reviewSuggested && (
+                          <button
+                            type="button"
+                            className="border-danger mt-1 rounded border px-2 py-1 font-medium"
+                            onClick={() => jump(record)}
+                          >
+                            {t('assistantReviewCurrentNote')}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
           </ol>
         )}
       </Popover>

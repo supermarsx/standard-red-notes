@@ -62,6 +62,7 @@ export type AssistantChangeOperation = {
 }
 
 export type AssistantChangeRecord = {
+  changeTitle?: string
   changeId: string
   noteUuid: string
   source: AssistantChangeSource
@@ -210,6 +211,30 @@ function sanitizeUndo(value: unknown, noteUuid: string): AssistantNoteChange | u
   return undo as AssistantNoteChange
 }
 
+const historyTitle = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() && value.length <= 120 && !containsAsciiControlCharacter(value)
+    ? value.trim()
+    : undefined
+
+export type McpChange = { id: string; changeTitle: string; tool: string; createdAt: string }
+
+export function getMcpChanges(note: SNNote, now = Date.now()): McpChange[] {
+  const rows: unknown = note.getAppDomainValue?.('mcpChanges:v1' as unknown as AppDataField)
+  if (!Array.isArray(rows)) return []
+  return rows.slice(0, 50).flatMap((row) => {
+    if (
+      !isRecord(row) ||
+      !boundedIdentifier(row.id) ||
+      !boundedIdentifier(row.tool, 64) ||
+      !boundedIsoDate(row.createdAt) ||
+      Date.parse(row.createdAt) < now - ASSISTANT_CHANGE_RETENTION_MS
+    )
+      return []
+    const changeTitle = historyTitle(row.changeTitle)
+    return changeTitle ? [{ id: row.id, changeTitle, tool: row.tool, createdAt: row.createdAt }] : []
+  })
+}
+
 export function sanitizeAssistantChangeRecord(
   value: unknown,
   expectedNoteUuid: string,
@@ -245,6 +270,7 @@ export function sanitizeAssistantChangeRecord(
     return undefined
   }
   const record: AssistantChangeRecord = {
+    changeTitle: historyTitle(value.changeTitle),
     changeId: value.changeId,
     noteUuid: expectedNoteUuid,
     source,
@@ -333,6 +359,7 @@ export function generateAssistantChangeId(prefix: 'change' | 'operation'): strin
 }
 
 export function createAssistantChangeRecord(input: {
+  changeTitle?: unknown
   changeId?: string
   noteUuid: string
   source: AssistantChangeSource
@@ -358,6 +385,7 @@ export function createAssistantChangeRecord(input: {
     }
   })
   const record: AssistantChangeRecord = {
+    changeTitle: historyTitle(input.changeTitle) ?? operations[0]?.summary.slice(0, 120),
     changeId: input.changeId ?? generateAssistantChangeId('change'),
     noteUuid: input.noteUuid,
     source: input.source,

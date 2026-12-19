@@ -153,6 +153,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     })!
     const record = createAssistantChangeRecord({
       changeId: 'real-change',
+      changeTitle: 'Corrected March totals',
       noteUuid: current.uuid,
       source: { assistantMessageId: 'message', assistantRunId: 'run', toolCallId: 'patch' },
       baseRevision: { contentHash: 'before-hash' },
@@ -182,6 +183,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     expect(container.textContent).toContain('AI changes (1)')
     open()
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Replaced text in a block.')
+    expect(container.textContent).toContain('Corrected March totals')
     expect(container.textContent).toContain('before AI edit')
     expect(container.textContent).toContain('after AI edit')
     expect(container.querySelector('pre[aria-label="AI changes made to Tracked note"]')?.textContent).toContain(
@@ -191,6 +193,20 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     act(() => applicationObservers.forEach((callback) => callback(ApplicationEvent.UnprotectedSessionExpired)))
     expect(container.textContent).toBe('')
     expect(container.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('shows titled MCP entries from note app data without exposing a false undo action', () => {
+    const mutator = new NoteMutator(current, MutationType.NoUpdateUserTimestamps)
+    mutator.setAppDataItem('mcpChanges:v1' as typeof NoteAssistantChangesKey, [
+      { id: 'mcp1', tool: 'notes.rename', changeTitle: 'Clarified delivery date', createdAt: new Date().toISOString() },
+      { id: 'bad', tool: 'notes.pin', changeTitle: ' ', createdAt: new Date().toISOString() },
+    ])
+    current = new SNNote(mutator.getResult())
+    act(() => notifyItem())
+    open()
+    expect(container.textContent).toContain('Clarified delivery date')
+    expect(container.textContent).toContain('MCP · notes.rename')
+    expect(container.textContent).not.toContain('Undo')
   })
 
   it('preserves the ledger through an ordinary editor mutation and performs guarded undo from the real panel', async () => {

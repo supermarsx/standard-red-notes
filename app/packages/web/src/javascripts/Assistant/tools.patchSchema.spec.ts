@@ -3,7 +3,12 @@ import { TOOL_DEFINITIONS } from './tools'
 jest.mock('@/Components/SuperEditor/Tools/HeadlessSuperConverter', () => ({ HeadlessSuperConverter: class {} }))
 const schema = TOOL_DEFINITIONS.find((tool) => tool.name === 'notes.patchBlocks')!.inputSchema as object
 const validate = new Ajv({ strict: false }).compile(schema)
-const payload = (operation: unknown) => ({ uuid: 'note', base: { contentHash: 'current' }, operations: [operation] })
+const payload = (operation: unknown) => ({
+  changeTitle: 'Update project milestones',
+  uuid: 'note',
+  base: { contentHash: 'current' },
+  operations: [operation],
+})
 it.each([
   {
     type: 'insert',
@@ -78,8 +83,16 @@ it.each([
   expect(validate(payload(operation))).toBe(false)
 })
 it('keeps an object tool root and bounded operations', () => {
-  expect(schema).toMatchObject({ type: 'object', required: ['uuid', 'base', 'operations'] })
-  expect(validate({ uuid: 'note', base: {}, operations: [{ type: 'delete', target: { path: [0] } }] })).toBe(false)
+  expect(schema).toMatchObject({ type: 'object', required: ['changeTitle', 'uuid', 'base', 'operations'] })
+  expect(validate({ ...payload({ type: 'delete', target: { path: [0] } }), changeTitle: '' })).toBe(false)
+  expect(
+    validate({
+      changeTitle: 'Remove duplicate',
+      uuid: 'note',
+      base: {},
+      operations: [{ type: 'delete', target: { path: [0] } }],
+    }),
+  ).toBe(false)
 })
 
 it('bounds schema serialization', () => {
