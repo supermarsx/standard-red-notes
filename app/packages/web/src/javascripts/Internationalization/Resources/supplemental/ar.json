@@ -11476,6 +11476,7 @@
     "adminDiagAccountEvidenceCachedRoles": "قائمة الأدوار المخزنة مؤقتًا في هذا العميل",
     "adminDiagAccountEvidenceServerRoles": "الأدوار التي تحملها الجلسة على الخادم",
     "adminDiagAccountEvidenceRoleNames": "لا شيء في هذا العميل يمكنه إنتاج قائمة أسماء الأدوار، لذا لا يوجد ما يُنتظر ولم يفشل شيء. يحدد دور المسؤول الصفُّ أعلاه الذي يسأل الخادم.",
+    "adminDiagAccountEvidenceNoSubscription": "لا يوجد اشتراك عبر الإنترنت لهذا الحساب.",
     "adminDiagAccountEvidenceIncludedPlan": "خطة هذا الحساب مضمّنة في التثبيت: لا يحفظ الخادم سجل اشتراك لها، لذا لا يوجد تاريخ انتهاء.",
     "adminDiagAccountFindingAdminRoleTitle": "هذه الجلسة لا تحمل دور المسؤول",
     "adminDiagAccountFindingAdminRoleDetail": "ردّت نقطة نهاية الإدارة بالرمز 403، وهذا لا يحدث إلا بعد المصادقة. الجلسة سليمة والدور هو الناقص، وغالبًا لأنه مُنح بعد إنشاء الجلسة. ولهذا يبدو معظم هذه اللوحة فارغًا.",

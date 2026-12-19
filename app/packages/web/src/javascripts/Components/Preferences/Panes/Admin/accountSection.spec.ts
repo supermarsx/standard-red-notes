@@ -2074,9 +2074,30 @@ describe('roles and subscription', () => {
     expect(row.value).toBe('none')
     expect(row.verdict).toBe('informational')
     expect(row.note).toContain('not a fault')
-    expect(rowOf(model, 'Subscription plan').value).toBe('not reported')
-    expect(rowOf(model, 'Time until the subscription ends').value).toBe('not reported')
+    for (const label of ['Subscription plan', 'Time until the subscription ends']) {
+      expect(rowOf(model, label)).toMatchObject({
+        verdict: 'not-applicable',
+        evidence: { kind: 'not-applicable' },
+        value: 'nothing to report (no online subscription)',
+      })
+    }
   })
+
+  it.each([true, undefined])(
+    'keeps missing plan details unknown for subscription presence %s',
+    (subscriptionPresent) => {
+      const model = buildAccountSection({
+        observations: healthyObservations({
+          subscriptionPresent,
+          subscriptionPlan: undefined,
+          subscriptionEndsInSeconds: undefined,
+        }),
+      })
+      for (const label of ['Subscription plan', 'Time until the subscription ends']) {
+        expect(rowOf(model, label).verdict).toBe('undetermined')
+      }
+    },
+  )
 
   it('reports an ended subscription as degraded and prints no date', () => {
     const model = buildAccountSection({

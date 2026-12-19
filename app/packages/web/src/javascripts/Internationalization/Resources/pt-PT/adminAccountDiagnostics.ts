@@ -150,6 +150,7 @@ const adminAccountDiagnostics = {
   adminDiagAccountEvidenceServerRoles: 'as funções da sessão no servidor',
   adminDiagAccountEvidenceRoleNames:
     'Nada neste cliente produz a lista de nomes de funções, por isso não há nada a esperar e nada falhou. A função de administrador é estabelecida pela linha acima, que pergunta ao servidor.',
+  adminDiagAccountEvidenceNoSubscription: 'Esta conta não tem uma subscrição online.',
   adminDiagAccountEvidenceIncludedPlan:
     'O plano desta conta está incluído na instalação: o servidor não guarda registo de subscrição, por isso não há data de fim.',
   adminDiagAccountFindingAdminRoleTitle: 'Esta sessão não tem a função de administrador',

@@ -11306,6 +11306,7 @@
     "adminDiagAccountEvidenceCachedRoles": "die zwischengespeicherte Rollenliste dieses Clients",
     "adminDiagAccountEvidenceServerRoles": "die Rollen der Sitzung auf dem Server",
     "adminDiagAccountEvidenceRoleNames": "Nichts in diesem Client kann die Liste der Rollennamen liefern; es gibt also nichts abzuwarten und nichts ist fehlgeschlagen. Die Administratorrolle stellt die Zeile oben fest, die den Server fragt.",
+    "adminDiagAccountEvidenceNoSubscription": "Dieses Konto hat kein Online-Abonnement.",
     "adminDiagAccountEvidenceIncludedPlan": "Der Tarif dieses Kontos ist in der Installation enthalten: Der Server speichert kein Abonnement dafür, daher gibt es kein Enddatum.",
     "adminDiagAccountFindingAdminRoleTitle": "Diese Sitzung hat keine Administratorrolle",
     "adminDiagAccountFindingAdminRoleDetail": "Der Admin-Endpunkt antwortete mit 403, was erst nach erfolgreicher Authentifizierung geschieht. Die Sitzung ist in Ordnung, aber die ROLLE fehlt – meist, weil sie nach Erstellung der Sitzung vergeben wurde. Deshalb ist dieser Bereich größtenteils leer.",

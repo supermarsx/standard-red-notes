@@ -1491,6 +1491,17 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
   const unrecognisedRoles = unrecognisedRoleCount(roles)
 
   const subscription = describeSubscription(observed)
+  // Only an explicit absence rules out online plan metadata. A failed read remains unknown.
+  const noOnlineSubscription = observed.subscriptionPresent === false
+  const noPlanRow = (field: 'SubscriptionPlan' | 'SubscriptionEnds') =>
+    diagnosticRow({
+      ...accountRow(field, plain(safeNothingToReport('no online subscription'))),
+      verdict: 'not-applicable',
+      evidence: evidenceNothingToReport(
+        englishDiagnosticsUi.adminDiagAccountEvidenceNoSubscription,
+        'adminDiagAccountEvidenceNoSubscription',
+      ),
+    })
   const endsIn = observed.subscriptionEndsInSeconds
 
   const rows: DiagnosticRow[] = [
@@ -1599,35 +1610,39 @@ function buildAccessBlock(observed: AccountObservations, reading: AdminReading, 
       ),
       ...absentOr(subscription, subscription === 'expired' ? 'degraded' : 'informational'),
     }),
-    observedRow({
-      ...accountRow('SubscriptionPlan', plain(safeEnum(observed.subscriptionPlan, SUBSCRIPTION_PLANS))),
-      observed: observed.subscriptionPlan,
-      verdict: 'informational',
-    }),
-    diagnosticRow({
-      // *** "36499d 23h" WAS NEVER A DURATION. *** An included plan's end date is
-      // recomputed on every read as "now, plus a century", so this row counted
-      // down from the same number for ever. It does not end; the row says that,
-      // on the same evidence that makes the row above read "included".
-      ...(subscription === 'included'
-        ? {
-            ...accountRow('SubscriptionEnds', plain(safeNothingToReport('an included plan does not expire'))),
-            verdict: 'not-applicable' as const,
-            evidence: evidenceNothingToReport(
-              englishDiagnosticsUi.adminDiagAccountEvidenceIncludedPlan,
-              'adminDiagAccountEvidenceIncludedPlan',
-            ),
-          }
-        : {
-            ...accountRow(
-              'SubscriptionEnds',
-              typeof endsIn === 'number' && Number.isFinite(endsIn) && endsIn <= 0
-                ? worded('adminDiagAccountValueAlreadyEnded')
-                : { value: safeDuration(endsIn), ui: diagnosticDurationMessage(endsIn) },
-            ),
-            ...absentOr(endsIn, 'informational'),
-          }),
-    }),
+    noOnlineSubscription
+      ? noPlanRow('SubscriptionPlan')
+      : observedRow({
+          ...accountRow('SubscriptionPlan', plain(safeEnum(observed.subscriptionPlan, SUBSCRIPTION_PLANS))),
+          observed: observed.subscriptionPlan,
+          verdict: 'informational',
+        }),
+    noOnlineSubscription
+      ? noPlanRow('SubscriptionEnds')
+      : diagnosticRow({
+          // *** "36499d 23h" WAS NEVER A DURATION. *** An included plan's end date is
+          // recomputed on every read as "now, plus a century", so this row counted
+          // down from the same number for ever. It does not end; the row says that,
+          // on the same evidence that makes the row above read "included".
+          ...(subscription === 'included'
+            ? {
+                ...accountRow('SubscriptionEnds', plain(safeNothingToReport('an included plan does not expire'))),
+                verdict: 'not-applicable' as const,
+                evidence: evidenceNothingToReport(
+                  englishDiagnosticsUi.adminDiagAccountEvidenceIncludedPlan,
+                  'adminDiagAccountEvidenceIncludedPlan',
+                ),
+              }
+            : {
+                ...accountRow(
+                  'SubscriptionEnds',
+                  typeof endsIn === 'number' && Number.isFinite(endsIn) && endsIn <= 0
+                    ? worded('adminDiagAccountValueAlreadyEnded')
+                    : { value: safeDuration(endsIn), ui: diagnosticDurationMessage(endsIn) },
+                ),
+                ...absentOr(endsIn, 'informational'),
+              }),
+        }),
   )
 
   const findings: DiagnosticFinding[] = []

@@ -11848,6 +11848,7 @@
     "adminDiagAccountEvidenceCachedRoles": "此客户端缓存的角色列表",
     "adminDiagAccountEvidenceServerRoles": "会话在服务器上携带的角色",
     "adminDiagAccountEvidenceRoleNames": "此客户端中没有任何东西能生成角色名称列表，因此无需等待，也没有失败。管理员角色由上方询问服务器的那一行确定。",
+    "adminDiagAccountEvidenceNoSubscription": "此账户没有在线订阅。",
     "adminDiagAccountEvidenceIncludedPlan": "此账号的方案由部署提供：服务器不保存其订阅记录，因此没有结束日期。",
     "adminDiagAccountFindingAdminRoleTitle": "此会话没有管理员角色",
     "adminDiagAccountFindingAdminRoleDetail": "管理端点返回了 403，这只会在请求通过身份验证后发生。会话本身正常，缺少的是角色，通常是因为角色在会话创建之后才授予。这也是此面板大部分为空的原因。",

@@ -11355,6 +11355,7 @@
     "adminDiagAccountEvidenceCachedRoles": "la lista de roles en caché de este cliente",
     "adminDiagAccountEvidenceServerRoles": "los roles de la sesión en el servidor",
     "adminDiagAccountEvidenceRoleNames": "Nada en este cliente puede producir la lista de nombres de roles, así que no hay nada que esperar y nada ha fallado. El rol de administrador lo establece la fila de arriba, que pregunta al servidor.",
+    "adminDiagAccountEvidenceNoSubscription": "Esta cuenta no tiene suscripción en línea.",
     "adminDiagAccountEvidenceIncludedPlan": "El plan de esta cuenta está incluido en la instalación: el servidor no guarda registro de suscripción, así que no hay fecha de fin.",
     "adminDiagAccountFindingAdminRoleTitle": "Esta sesión no tiene el rol de administrador",
     "adminDiagAccountFindingAdminRoleDetail": "El endpoint de administración respondió 403, lo que solo ocurre después de autenticar la solicitud. La sesión está bien y le falta el ROL, normalmente porque se asignó después de crear la sesión. Por eso gran parte de este panel está vacía.",

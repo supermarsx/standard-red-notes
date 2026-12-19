@@ -11306,6 +11306,7 @@
     "adminDiagAccountEvidenceCachedRoles": "bu istemcinin önbellekteki rol listesi",
     "adminDiagAccountEvidenceServerRoles": "oturumun sunucudaki rolleri",
     "adminDiagAccountEvidenceRoleNames": "Bu istemcideki hiçbir şey rol adları listesini üretemez; beklenecek bir şey yok ve hiçbir şey başarısız olmadı. Yönetici rolünü, sunucuya soran yukarıdaki satır belirler.",
+    "adminDiagAccountEvidenceNoSubscription": "Bu hesabın çevrimiçi aboneliği yok.",
     "adminDiagAccountEvidenceIncludedPlan": "Bu hesabın planı kurulumda dahildir: sunucu bunun için abonelik kaydı tutmaz, bu yüzden bitiş tarihi yoktur.",
     "adminDiagAccountFindingAdminRoleTitle": "Bu oturumda yönetici rolü yok",
     "adminDiagAccountFindingAdminRoleDetail": "Yönetim uç noktası 403 döndürdü; bu yalnızca kimlik doğrulamasından sonra olur. Oturum sorunsuz, eksik olan ROL; genellikle rol oturum oluşturulduktan sonra verildiği için. Bu panelin büyük kısmının boş olmasının nedeni de budur.",

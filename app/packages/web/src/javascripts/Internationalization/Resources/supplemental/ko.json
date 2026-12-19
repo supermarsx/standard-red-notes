@@ -11848,6 +11848,7 @@
     "adminDiagAccountEvidenceCachedRoles": "이 클라이언트가 캐시한 역할 목록",
     "adminDiagAccountEvidenceServerRoles": "서버에서 세션이 가진 역할",
     "adminDiagAccountEvidenceRoleNames": "이 클라이언트에는 역할 이름 목록을 만들 방법이 없으므로 기다릴 것도, 실패한 것도 없습니다. 관리자 역할은 서버에 확인하는 위 행에서 판단합니다.",
+    "adminDiagAccountEvidenceNoSubscription": "이 계정에는 온라인 구독이 없습니다.",
     "adminDiagAccountEvidenceIncludedPlan": "이 계정의 요금제는 배포에 포함되어 있습니다. 서버가 구독을 기록하지 않으므로 종료 날짜가 없습니다.",
     "adminDiagAccountFindingAdminRoleTitle": "이 세션에는 관리자 역할이 없습니다",
     "adminDiagAccountFindingAdminRoleDetail": "관리 엔드포인트가 403을 반환했으며, 이는 인증 후에만 발생합니다. 세션은 정상이고 역할이 없습니다. 대개 세션 생성 후에 역할이 부여되었기 때문입니다. 이 패널 대부분이 비어 있는 이유도 이것입니다.",

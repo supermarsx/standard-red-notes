@@ -11201,6 +11201,7 @@
     "adminDiagAccountEvidenceCachedRoles": "a lista de funções em cache deste cliente",
     "adminDiagAccountEvidenceServerRoles": "as funções da sessão no servidor",
     "adminDiagAccountEvidenceRoleNames": "Nada neste cliente produz a lista de nomes de funções, então não há o que esperar e nada falhou. A função de administrador é estabelecida pela linha acima, que pergunta ao servidor.",
+    "adminDiagAccountEvidenceNoSubscription": "Esta conta não tem assinatura online.",
     "adminDiagAccountEvidenceIncludedPlan": "O plano desta conta está incluído na instalação: o servidor não guarda registro de assinatura, então não há data de término.",
     "adminDiagAccountFindingAdminRoleTitle": "Esta sessão não tem a função de administrador",
     "adminDiagAccountFindingAdminRoleDetail": "O endpoint de administração respondeu 403, o que só acontece depois que a solicitação é autenticada. A sessão está bem e falta a FUNÇÃO, geralmente porque ela foi atribuída depois da criação da sessão. Por isso grande parte deste painel está vazia.",

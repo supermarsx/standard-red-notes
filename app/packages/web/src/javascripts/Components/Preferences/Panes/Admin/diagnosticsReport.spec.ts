@@ -1187,9 +1187,9 @@ describe('buildDiagnosticsReport — leading with the answer', () => {
     })
 
     expect(healthy).toContain('## What needs attention')
-    expect(healthy).toContain('- Do first: nothing.')
+    expect(healthy).toContain('Review the flagged rows')
     expect(healthy).toContain('- Findings needing action: 0')
-    expect(healthy).toContain('Nothing needs action.')
+    expect(healthy).not.toContain('Nothing needs action.')
   })
 
   /**

@@ -11309,6 +11309,7 @@
     "adminDiagAccountEvidenceCachedRoles": "このクライアントがキャッシュしたロール一覧",
     "adminDiagAccountEvidenceServerRoles": "サーバー上でセッションが持つロール",
     "adminDiagAccountEvidenceRoleNames": "このクライアントにはロール名の一覧を作る手段がないため、待つものはなく、失敗もしていません。管理者ロールは、サーバーに問い合わせる上の行で確認できます。",
+    "adminDiagAccountEvidenceNoSubscription": "このアカウントにはオンラインのサブスクリプションがありません。",
     "adminDiagAccountEvidenceIncludedPlan": "このアカウントのプランはデプロイに含まれています。サーバーはサブスクリプションを記録していないため、終了日はありません。",
     "adminDiagAccountFindingAdminRoleTitle": "このセッションには管理者ロールがありません",
     "adminDiagAccountFindingAdminRoleDetail": "管理エンドポイントは 403 を返しました。これは認証後にのみ起こります。セッションは正常で、欠けているのはロールです。多くはセッション作成後にロールが付与されたためです。このパネルの大部分が空なのもこのためです。",

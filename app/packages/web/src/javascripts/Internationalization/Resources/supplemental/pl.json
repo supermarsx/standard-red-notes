@@ -11404,6 +11404,7 @@
     "adminDiagAccountEvidenceCachedRoles": "lista ról w pamięci podręcznej tego klienta",
     "adminDiagAccountEvidenceServerRoles": "role sesji na serwerze",
     "adminDiagAccountEvidenceRoleNames": "Nic w tym kliencie nie może utworzyć listy nazw ról, więc nie ma na co czekać i nic nie zawiodło. Rolę administratora ustala wiersz powyżej, który pyta serwer.",
+    "adminDiagAccountEvidenceNoSubscription": "To konto nie ma subskrypcji online.",
     "adminDiagAccountEvidenceIncludedPlan": "Plan tego konta zapewnia instalacja: serwer nie przechowuje dla niego subskrypcji, więc nie ma daty końca.",
     "adminDiagAccountFindingAdminRoleTitle": "Ta sesja nie ma roli administratora",
     "adminDiagAccountFindingAdminRoleDetail": "Endpoint administracyjny odpowiedział 403, co następuje dopiero po uwierzytelnieniu. Sesja jest w porządku, brakuje ROLI – zwykle dlatego, że nadano ją po utworzeniu sesji. Dlatego ten panel jest w dużej części pusty.",

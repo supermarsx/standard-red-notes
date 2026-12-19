@@ -155,6 +155,7 @@ const adminAccountDiagnostics = {
   adminDiagAccountEvidenceServerRoles: 'the roles the session carries on the server',
   adminDiagAccountEvidenceRoleNames:
     'Nothing in this client can produce the list of role names, so there is nothing to wait for and nothing failed. The admin role itself is established by the row above, which asks the server.',
+  adminDiagAccountEvidenceNoSubscription: 'There is no online subscription for this account.',
   adminDiagAccountEvidenceIncludedPlan:
     'This account’s plan is included by the deployment: the server holds no subscription record for it, so there is no end date to count down to.',
 

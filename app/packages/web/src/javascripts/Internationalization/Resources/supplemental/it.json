@@ -11355,6 +11355,7 @@
     "adminDiagAccountEvidenceCachedRoles": "l’elenco dei ruoli in cache di questo client",
     "adminDiagAccountEvidenceServerRoles": "i ruoli della sessione sul server",
     "adminDiagAccountEvidenceRoleNames": "Nulla in questo client può produrre l’elenco dei nomi dei ruoli: non c’è nulla da attendere e nulla è fallito. Il ruolo di amministratore è stabilito dalla riga sopra, che interroga il server.",
+    "adminDiagAccountEvidenceNoSubscription": "Questo account non ha un abbonamento online.",
     "adminDiagAccountEvidenceIncludedPlan": "Il piano di questo account è incluso nell’installazione: il server non conserva alcun abbonamento, quindi non c’è una data di fine.",
     "adminDiagAccountFindingAdminRoleTitle": "Questa sessione non ha il ruolo di amministratore",
     "adminDiagAccountFindingAdminRoleDetail": "L’endpoint di amministrazione ha risposto 403, il che avviene solo dopo l’autenticazione. La sessione è valida e manca il RUOLO, di solito perché è stato assegnato dopo la creazione della sessione. Per questo il pannello è in gran parte vuoto.",

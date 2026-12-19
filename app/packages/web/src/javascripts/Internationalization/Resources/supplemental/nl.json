@@ -11306,6 +11306,7 @@
     "adminDiagAccountEvidenceCachedRoles": "de gecachte rollenlijst van deze client",
     "adminDiagAccountEvidenceServerRoles": "de rollen van de sessie op de server",
     "adminDiagAccountEvidenceRoleNames": "Niets in deze client kan de lijst met rolnamen leveren, dus er is niets om op te wachten en niets is mislukt. De beheerdersrol wordt vastgesteld door de rij hierboven, die het de server vraagt.",
+    "adminDiagAccountEvidenceNoSubscription": "Dit account heeft geen online abonnement.",
     "adminDiagAccountEvidenceIncludedPlan": "Het plan van dit account is inbegrepen bij de installatie: de server bewaart er geen abonnement voor, dus er is geen einddatum.",
     "adminDiagAccountFindingAdminRoleTitle": "Deze sessie heeft geen beheerdersrol",
     "adminDiagAccountFindingAdminRoleDetail": "Het beheer-endpoint antwoordde met 403, wat pas na verificatie gebeurt. De sessie is in orde en de ROL ontbreekt, meestal omdat die na het maken van de sessie is toegekend. Daarom is dit paneel grotendeels leeg.",

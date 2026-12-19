@@ -23,6 +23,7 @@ import {
   safeConstant,
   SECTION_IDS,
   SECTION_TITLE,
+  BLOCKS_OK,
   STATUS_TAG,
   VERDICT_MEANING,
   VERDICT_SEVERITY,
@@ -573,7 +574,13 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   verdictBlock.push(`- ${checksHeading}: ${checkSummary}`)
   verdictBlock.push(`- ${copy?.('adminDiagUiCoverage') ?? COVERAGE_SENTENCE}`)
   verdictBlock.push(`- ${copy?.('adminDiagUiDiagnosis') ?? DIAGNOSIS_LABEL}: ${diagnosis.headline}`)
-  if (triaged.first === undefined) {
+  const unresolvedRows = triaged.sectionsSupplied && !triaged.first && BLOCKS_OK[triaged.sectionWorst]
+  const reviewRows =
+    copy?.('adminDiagUiNoActionsWithRows') ??
+    'Review the flagged rows in the section summary. No ranked finding explains the overall status.'
+  if (unresolvedRows) {
+    verdictBlock.push(`- ${reviewRows}`)
+  } else if (triaged.first === undefined) {
     verdictBlock.push(
       `- ${copy?.('adminDiagExportFirstNone') ?? 'Do first: nothing. No finding in this pane needs action.'}`,
     )
@@ -630,10 +637,12 @@ function buildParts(input: DiagnosticsReportInput): ReportParts {
   actionBlock.push('')
   if (triaged.actions.length === 0) {
     actionBlock.push(
-      triaged.sectionsSupplied
-        ? (copy?.('adminDiagUiNoActions') ??
+      unresolvedRows
+        ? reviewRows
+        : triaged.sectionsSupplied
+          ? (copy?.('adminDiagUiNoActions') ??
             'Nothing needs action. No block in any section raised a finding that is broken, degraded, or that the panel could not establish.')
-        : (copy?.('adminDiagExportNoSections') ??
+          : (copy?.('adminDiagExportNoSections') ??
             'Nothing needs action from what this caller supplied — and it supplied no sections, so this is not a clean bill of health. See the Coverage line above.'),
     )
     actionBlock.push('')
