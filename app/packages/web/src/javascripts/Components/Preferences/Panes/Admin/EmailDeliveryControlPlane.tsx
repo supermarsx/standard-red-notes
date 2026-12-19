@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { detectInterfaceLanguage } from '@/Internationalization/Locales'
@@ -991,8 +992,8 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
         </div>
       ) : null}
       {relayState === 'error' ? (
-        <div className="border-danger bg-danger-faded mt-4 rounded border p-3" role="alert">
-          <Text>{relayError ? mail(relayError.key, relayError.values) : null}</Text>
+        <div>
+          <AdminNotice message={relayError ? mail(relayError.key, relayError.values) : null} />
           <Button className="mt-2" label={mail('adminMailRetryAdvanced')} small onClick={() => void loadRelays()} />
         </div>
       ) : null}
@@ -1122,8 +1123,8 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                 <Text className="text-warning mt-1 text-xs">{mail('adminMailSaveBeforeTest')}</Text>
               ) : null}
               {testError ? (
-                <div role="alert">
-                  <Text className="text-danger mt-2">{testError ? mail(testError.key, testError.values) : null}</Text>
+                <div>
+                  <AdminNotice message={testError ? mail(testError.key, testError.values) : null} />
                 </div>
               ) : null}
               {testResult ? (
@@ -1170,8 +1171,8 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
             {queueState === 'loading' ? <Spinner className="h-5 w-5" label={mail('common:loading')} /> : null}
             {queueState === 'unavailable' ? <Text>{mail('adminMailQueueUnavailable')}</Text> : null}
             {queueState === 'error' ? (
-              <div role="alert">
-                <Text className="text-danger">{queueError ? mail(queueError.key, queueError.values) : null}</Text>
+              <div>
+                <AdminNotice message={queueError ? mail(queueError.key, queueError.values) : null} />
                 <Button
                   className="mt-2"
                   label={mail('adminMailRetryQueue')}
@@ -1306,11 +1307,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                   />
                 ) : null}
                 {queueActionStatus ? (
-                  <div role="status">
-                    <Text className="mt-3 text-xs">
-                      {queueActionStatus ? mail(queueActionStatus.key, queueActionStatus.values) : null}
-                    </Text>
-                  </div>
+                  <AdminNotice info message={mail(queueActionStatus.key, queueActionStatus.values)} />
                 ) : null}
               </>
             ) : null}
@@ -1367,8 +1364,8 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
             ) : null}
             {logsState === 'unavailable' ? <Text className="mt-4">{mail('adminMailLogsUnavailable')}</Text> : null}
             {logsState === 'error' ? (
-              <div className="mt-4" role="alert">
-                <Text className="text-danger">{logsError ? mail(logsError.key, logsError.values) : null}</Text>
+              <div>
+                <AdminNotice message={logsError ? mail(logsError.key, logsError.values) : null} />
                 <Button className="mt-2" label={mail('adminMailRetryLogs')} small onClick={() => void loadLogs()} />
               </div>
             ) : null}

@@ -7,13 +7,14 @@
  * click every subtab, and assert each subtab label + a piece of its panel content
  * mounts — tsc/jest green is not proof a restructured panel actually renders.
  */
+import { toastStore } from '@standardnotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 jest.mock('@standardnotes/toast', () => ({
   ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  addToast: jest.fn(),
+  ...jest.requireActual('@standardnotes/toast/src/index'),
   ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
 }))
 
@@ -177,14 +178,14 @@ describe('WebSocket traffic controls and throttle attribution', () => {
     expect(application.legacyApi.adminSetServerSettings).toHaveBeenCalledWith({
       security: { websocketTraffic: { ...websocketTraffic, frameCapacity: 2048 } },
     })
-    expect(container.querySelector('[role="status"]')?.textContent).toContain('within five seconds')
+    expect(toastStore.get().at(-1)?.message).toContain('within five seconds')
   })
   it.each(['', '0', '1.5', '65537'])('refuses invalid burst capacity %s before sending settings', async (value) => {
     const application = makeApplication()
     await renderTab(application)
     await clickSubtab('Anti-abuse & rate limits')
     await setNumber(wsInput('Frame burst capacity'), value)
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('whole numbers')
+    expect(toastStore.get().at(-1)?.message).toContain('whole numbers')
     await clickButton('Save WebSocket limits')
     expect(application.legacyApi.adminSetServerSettings).not.toHaveBeenCalled()
   })
@@ -213,7 +214,7 @@ describe('WebSocket traffic controls and throttle attribution', () => {
     await clickButton('Refresh abuse activity')
     application.legacyApi.adminSetServerSettings.mockResolvedValue({ error: { message: 'Forbidden' }, status: 403 })
     await clickButton('Save WebSocket limits')
-    expect(container.textContent).toContain('Could not save the WebSocket traffic limits')
+    expect(toastStore.get().at(-1)?.message).toContain('Could not save the WebSocket traffic limits')
     expect(container.querySelector('[role="status"]')).toBeNull()
   })
   it('labels socket rate and queue events THROTTLED separately from actual IP block counts', async () => {

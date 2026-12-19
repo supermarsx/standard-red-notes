@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
 
@@ -340,7 +341,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
     return (
       <PreferencesSegment>
         <Title>{t('adminAiConfigTitle')}</Title>
-        <Text className="text-danger mt-2">{t('adminAiConfigLoadError')}</Text>
+        <AdminNotice message={t('adminAiConfigLoadError')} />
         <div className="mt-3">
           <Button label={t('adminProfilesRetry')} onClick={() => void load()} />
         </div>

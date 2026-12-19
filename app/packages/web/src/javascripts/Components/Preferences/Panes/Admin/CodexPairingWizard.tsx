@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import DevicePairing from '../Assistant/DevicePairing'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -173,7 +174,11 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         return
       }
       if (!ok || !data?.authorizeUrl || !isValidAssistantPairingState(data.state)) {
-        setError(httpStatus === 503 ? 'assistantPairStorage' : 'assistantPairInvalid')
+        if (httpStatus === 503) {
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:assistantPairStorage') }))
+        } else {
+          setError('assistantPairInvalid')
+        }
         return
       }
       if (data.subscriptionId !== targetId) {
@@ -198,7 +203,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         setLoading(false)
       }
     }
-  }, [application, subscriptionId])
+  }, [application, subscriptionId, i18n])
 
   const handleOpenAuthorize = useCallback(() => {
     const safeUrl = safeAssistantAuthorizeUrl(authorizeUrl, state)
@@ -364,7 +369,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         </Text>
       )}
       {!paired && status?.usingEnvFallback && <Text className="text-passive-1 mb-3">{t('assistantPairFallback')}</Text>}
-      {!paired && reasonKey && <Text className="text-passive-1 mb-3">{t(reasonKey)}</Text>}
+      <AdminNotice message={error ? t(error) : !paired && reasonKey ? t(reasonKey) : null} />
 
       {/* Step 1 */}
       <div className="mb-4 flex items-start gap-3">
@@ -464,8 +469,6 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
           )}
         </div>
       </div>
-
-      {error && <Text className="text-danger mt-3">{t(error)}</Text>}
 
       {(paired || step === 'done') && (
         <>

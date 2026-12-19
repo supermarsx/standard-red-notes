@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { useEffect, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 import { alertsFor, percent, releaseName, totals, type Snapshot } from './clientHealthSummary'
@@ -154,13 +155,18 @@ export function AdminClientHealthTab({ health }: { health: ReturnType<typeof use
       </div>
       <p className="text-passive-0">
         Opt-in reports only. Sessions are daily estimates, including multiple sign-ins on the same device. Times are
-        UTC. {snapshot && 'Updated ' + snapshot.capturedAt?.slice(0, 19).replace('T', ' ')}
+        UTC.{' '}
+        {snapshot &&
+          (error ? 'Stale · last successful refresh ' : 'Updated ') +
+            snapshot.capturedAt?.slice(0, 19).replace('T', ' ')}
       </p>
       {error && (
-        <p role="alert">
-          Client health unavailable. Check server support, access and Redis.{' '}
-          {snapshot && 'Showing the last successful refresh.'}
-        </p>
+        <AdminNotice
+          message={
+            'Client health unavailable. Check server support, access and Redis.' +
+            (snapshot ? ' Showing the last successful refresh.' : '')
+          }
+        />
       )}
       {snapshot && !names.length && (
         <p>No reports in seven days. Clients can opt in under Preferences → Sync. Health is unknown.</p>

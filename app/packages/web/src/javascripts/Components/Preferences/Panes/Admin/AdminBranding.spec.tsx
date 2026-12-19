@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { toastStore } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -40,7 +42,7 @@ it('saves and restores branding, and applies the server response only on success
     expect(host.querySelector('input')?.value).toBe(branding.name)
 
     await act(async () => button('save').click())
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe('brandingSaveError')
+    expect(toastStore.get().at(-1)?.message).toBe('brandingSaveError')
     expect(applyDeploymentBranding).not.toHaveBeenCalled()
 
     await act(async () => button('save').click())

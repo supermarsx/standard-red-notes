@@ -1,0 +1,48 @@
+.srn-admin-pane select {
+  color: var(--sn-stylekit-foreground-color);
+  background-color: var(--sn-stylekit-background-color);
+  border: 1px solid var(--sn-stylekit-border-color);
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+  cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid var(--sn-stylekit-info-color);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  option {
+    color: var(--sn-stylekit-foreground-color);
+    background-color: var(--sn-stylekit-background-color);
+  }
+  @supports (appearance: base-select) {
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+    &::picker(select) {
+      color: var(--sn-stylekit-foreground-color);
+      background-color: var(--sn-stylekit-background-color);
+      border: 1px solid var(--sn-stylekit-border-color);
+      border-radius: 0.5rem;
+      padding: 0.25rem;
+      max-height: 50vh;
+      box-shadow: 0 6px 20px rgb(0 0 0 / 16%);
+    }
+    option {
+      border-radius: 0.25rem;
+      padding: 0.375rem 0.625rem;
+    }
+    option:checked,
+    option:hover,
+    option:focus-visible {
+      background-color: var(--sn-stylekit-info-color);
+      color: var(--sn-stylekit-info-contrast-color);
+    }
+  }
+}

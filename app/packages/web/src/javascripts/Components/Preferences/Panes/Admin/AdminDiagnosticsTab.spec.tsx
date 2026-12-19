@@ -22,6 +22,8 @@
  * The UNAVAILABLE path is tested first and in most detail, because it is the
  * state this deployment is actually in.
  */
+import { toastStore } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
@@ -30,11 +32,6 @@ beforeAll(() => {
   initializeI18n()
   return changeLanguage('en-US')
 })
-
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
-}))
 
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
@@ -3017,7 +3014,7 @@ describe('AdminDiagnosticsTab — Checks', () => {
     })
     await settle()
 
-    expect(container.textContent).toContain('The sync diagnostics endpoint did not answer within 20 seconds')
+    expect(toastStore.get().at(-1)?.message).toContain('The sync diagnostics endpoint did not answer within 20 seconds')
   })
 
   /**
@@ -3872,7 +3869,8 @@ describe('AdminDiagnosticsTab — an unreadable diagnostics endpoint', () => {
   })
 
   it('reports an unrecognised status by number without guessing a cause', async () => {
-    const text = await renderTab(unreadable(502))
+    await renderTab(unreadable(502))
+    const text = toastStore.get().at(-1)?.message
 
     expect(text).toContain('answered 502')
     expect(text).not.toContain('predates')

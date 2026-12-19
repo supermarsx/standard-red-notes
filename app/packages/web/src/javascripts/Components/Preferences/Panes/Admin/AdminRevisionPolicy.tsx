@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { useTranslation } from 'react-i18next'
@@ -182,11 +183,13 @@ export default function AdminRevisionPolicy({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error.kind === 'Invalid'
-            ? t('adminRevisionPolicyInvalid', { field: t(`adminRevisionPolicyField_${error.field}`) })
-            : t(`adminRevisionPolicy${error.kind}`)}
-        </p>
+        <AdminNotice
+          message={
+            error.kind === 'Invalid'
+              ? t('adminRevisionPolicyInvalid', { field: t(`adminRevisionPolicyField_${error.field}`) })
+              : t(`adminRevisionPolicy${error.kind}`)
+          }
+        />
       )}
       <div className="flex flex-wrap gap-2">
         <Button

@@ -6,12 +6,19 @@ import { createRoot, Root } from 'react-dom/client'
 
 jest.mock('@standardnotes/toast', () => ({
   ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  addToast: () => 'pairing-toast',
+  addToast: jest.fn(() => 'pairing-toast'),
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },
   ToastType: { Error: 'error', Success: 'success' },
 }))
 
+import { addToast, updateToast } from '@standardnotes/toast'
+function notices() {
+  return [
+    ...jest.mocked(addToast).mock.calls.map(([toast]) => toast.message),
+    ...jest.mocked(updateToast).mock.calls.map(([, toast]) => toast.message),
+  ].join(' ')
+}
 import CodexPairingWizard from './CodexPairingWizard'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
@@ -124,7 +131,7 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     await flush()
 
     expect(application.assistantSubscriptionUnpair).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('Unpairing is blocked')
+    expect(notices()).toContain('Unpairing is blocked')
   })
 
   it('updates the unpair disclosure while keeping the original pairing and dependent profiles', async () => {
@@ -177,10 +184,10 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     await flush()
 
     expect(application.assistantSubscriptionStart).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('Use 1–128 letters')
-    expect(container.textContent).toContain('Start and end with an ASCII letter or digit')
+    expect(notices()).toContain('Use 1–128 letters')
+    expect(notices()).toContain('Start and end with an ASCII letter or digit')
     await act(() => changeLanguage('pt-PT'))
-    expect(container.textContent).toContain('Comece e termine com uma letra ou um algarismo ASCII')
+    expect(notices()).toContain('Comece e termine com uma letra ou um algarismo ASCII')
     expect(idInput.value).toBe(' team-a ')
   })
 
@@ -203,9 +210,10 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     await act(async () => button('Generate authorization link')?.click())
     await flush()
 
-    expect(container.textContent).toContain('Run or update the supported installer')
-    expect(container.textContent).toContain('Restore the original installation secrets')
-    expect(container.textContent).not.toContain('set ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY')
+    expect(notices()).toContain('Run or update the supported installer')
+    expect(container.textContent).not.toContain('Run or update the supported installer')
+    expect(notices()).toContain('Restore the original installation secrets')
+    expect(notices()).not.toContain('set ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY')
   })
 
   it('localizes a failed request and an unfamiliar status reason without reloading the wizard', async () => {
@@ -220,13 +228,13 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
 
     await act(async () => root.render(createElement(CodexPairingWizard, { application: application as never })))
     await act(async () => button('Generate authorization link')!.click())
-    expect(container.textContent).toContain('Could not load pairing status from the server.')
-    expect(container.textContent).toContain('The subscription request could not be completed. Try again.')
-    expect(container.textContent).not.toContain('Failed to fetch')
-    expect(container.textContent).not.toContain('Unexpected status from the provider')
+    expect(notices()).toContain('Could not load pairing status from the server.')
+    expect(notices()).toContain('The subscription request could not be completed. Try again.')
+    expect(notices()).not.toContain('Failed to fetch')
+    expect(notices()).not.toContain('Unexpected status from the provider')
 
     await act(() => changeLanguage('fr'))
-    expect(container.textContent).toContain('Impossible de traiter la demande liée à l’abonnement. Réessayez.')
+    expect(notices()).toContain('Impossible de traiter la demande liée à l’abonnement. Réessayez.')
     expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(1)
     expect(application.assistantSubscriptionStart).toHaveBeenCalledTimes(1)
   })
@@ -267,22 +275,20 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     await act(() => changeLanguage('en-GB'))
     expect(codeInput.getAttribute('aria-label')).toBe('Paste authorisation code')
     await act(async () => button('Complete pairing')!.click())
-    expect(container.textContent).toContain('Generate a new authorisation link and try again.')
+    expect(notices()).toContain('Generate a new authorisation link and try again.')
     await act(() => changeLanguage('pt-PT'))
     expect(idInput.value).toBe('team-a')
     expect(codeInput.value).toBe('mock-code')
     expect(codeInput.getAttribute('aria-label')).toBe('Colar código de autorização')
     expect(container.textContent).toContain('https://auth.example.test')
     expect(container.textContent).toContain('ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY')
-    expect(container.textContent).toContain('Gere uma nova ligação de autorização e tente novamente.')
-    expect(container.textContent).not.toContain(STATE)
+    expect(notices()).toContain('Gere uma nova ligação de autorização e tente novamente.')
+    expect(notices()).not.toContain(STATE)
     expect(container.textContent).not.toContain('mock-code')
     expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(statusReads)
     await act(async () => button('Concluir associação')!.click())
-    expect(container.textContent).toContain(
-      'Não foi possível concluir o pedido relativo à subscrição. Tente novamente.',
-    )
-    expect(container.textContent).not.toContain('Unexpected provider error')
+    expect(notices()).toContain('Não foi possível concluir o pedido relativo à subscrição. Tente novamente.')
+    expect(notices()).not.toContain('Unexpected provider error')
     await act(async () => button('Concluir associação')!.click())
     expect(application.serverJsonRequest).toHaveBeenCalledWith('/v1/assistant/subscription/complete', {
       state: STATE,

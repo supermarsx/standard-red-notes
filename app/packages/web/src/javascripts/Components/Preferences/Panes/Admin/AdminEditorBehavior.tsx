@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -196,7 +197,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
         >
           {t('sharing:allowContactDiscoveryAvatars')}
         </Switch>
-        {error && <p role="alert">{t('editorPolicySaveError')}</p>}
+        {error && <AdminNotice message={t('editorPolicySaveError')} />}
       </PreferencesSegment>
     </PreferencesGroup>
   )

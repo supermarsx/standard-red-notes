@@ -353,11 +353,11 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
     application.legacyApi.adminGetServerStatus.mockResolvedValue({ error: { message: 'Unavailable' } })
     await renderTab(application)
     await clickSubtab('Health & services')
-    expect(container.textContent).toContain('Could not load server status.')
+    expect(toastStore.get().at(-1)?.message).toContain('Could not load server status.')
 
     try {
       await act(() => changeLanguage('pt-PT'))
-      expect(container.textContent).toContain('Não foi possível carregar o estado do servidor.')
+      expect(toastStore.get().at(-1)?.message).toContain('Não foi possível carregar o estado do servidor.')
       expect(application.legacyApi.adminGetServerStatus).toHaveBeenCalledTimes(1)
     } finally {
       await act(() => changeLanguage('en-US'))

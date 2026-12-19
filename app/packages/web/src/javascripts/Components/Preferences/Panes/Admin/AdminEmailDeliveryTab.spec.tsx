@@ -212,7 +212,7 @@ it('shows the insecure-transport warning and never displays a raw provider error
   await click('Send test')
 
   expect(adminTestEmailDelivery).toHaveBeenCalledWith('operator@example.com')
-  expect(container.textContent).toContain('The test failed. Check the SMTP settings and the server logs.')
+  expect(toastStore.get().at(-1)?.message).toContain('The test failed. Check the SMTP settings and the server logs.')
   expect(container.textContent).not.toContain('550 secret provider response')
 })
 
@@ -237,7 +237,7 @@ it('does not flash the legacy editor while the relay endpoint probe is pending',
 it('keeps a transient advanced-service outage visible without revealing a conflicting legacy editor', async () => {
   await remount(503)
 
-  expect(container.textContent).toContain('email delivery subsystem is unavailable')
+  expect(toastStore.get().at(-1)?.message).toContain('email delivery subsystem is unavailable')
   expect(container.querySelector('#email-smtp-host')).toBeNull()
   expect(container.textContent).not.toContain('Compatible single-SMTP configuration')
 })

@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { escapeHtmlString } from '@standardnotes/utils'
@@ -203,11 +204,13 @@ const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onC
           <Trans t={t} i18nKey="adminSubscriptionUsageIntro" />
         </Text>
         {error ? (
-          <Text className="text-danger mt-3">
-            {error.status
-              ? t('adminSubscriptionUsageStatusError', { status: error.status })
-              : t('adminSubscriptionUsageLoadError')}
-          </Text>
+          <AdminNotice
+            message={
+              error.status
+                ? t('adminSubscriptionUsageStatusError', { status: error.status })
+                : t('adminSubscriptionUsageLoadError')
+            }
+          />
         ) : (
           <>
             <div className="mt-3">

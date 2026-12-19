@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useState } from 'react'
@@ -11,6 +12,7 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import TabList from '@/Components/Tabs/TabList'
 import Tab from '@/Components/Tabs/Tab'
 import { AdminClientHealthTab, useHealthSummary } from './AdminClientHealthTab'
+import './AdminSelect.scss'
 import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
 import Icon from '@/Components/Icon/Icon'
@@ -50,7 +52,7 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
 
   // True when an admin endpoint answered 403: the client believes this user is
   // an admin, but the session's server-side role claims don't carry the admin
-  // role (yet). Surfaced as an inline notice instead of failing silently, and
+  // role (yet). Surfaced as a toast instead of failing silently, and
   // shown regardless of which tab is active.
   const [adminRoleMissingOnServer, setAdminRoleMissingOnServer] = useState(false)
 
@@ -96,15 +98,10 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
   }
 
   return (
-    <PreferencesPane>
-      {adminRoleMissingOnServer && (
-        <PreferencesGroup>
-          <PreferencesSegment>
-            <Title>{t('adminAccessPending')}</Title>
-            <Text>{t('adminAccessRefresh')}</Text>
-          </PreferencesSegment>
-        </PreferencesGroup>
-      )}
+    <PreferencesPane className="srn-admin-pane">
+      <AdminNotice
+        message={adminRoleMissingOnServer ? [t('adminAccessPending'), t('adminAccessRefresh')].join(' ') : null}
+      />
       <PreferencesGroup>
         <PreferencesSegment>
           <Title>{t('administrator')}</Title>
@@ -112,15 +109,10 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
         </PreferencesSegment>
       </PreferencesGroup>
 
-      {health.alerts.length > 0 && (
-        <div role="status" className="border-warning bg-warning-faded mb-3 rounded border p-3 text-sm">
-          {health.error ? 'Last known alert • ' : ''}
-          {health.alerts[0]}{' '}
-          <button className="underline" onClick={() => goToTab('client-health')}>
-            Review client health ({health.alerts.length})
-          </button>
-        </div>
-      )}
+      <AdminNotice
+        message={health.alerts.length ? (health.error ? 'Last known alert • ' : '') + health.alerts[0] : null}
+        action={{ label: `Review client health (${health.alerts.length})`, handler: () => goToTab('client-health') }}
+      />
       {/* Sub-tab bar. Built from the raw TabList/Tab primitives (instead of
           TabsContainer, whose `overflow-hidden` wrapper would trap sticky) so
           `position: sticky` actually works: its nearest scrolling ancestor is

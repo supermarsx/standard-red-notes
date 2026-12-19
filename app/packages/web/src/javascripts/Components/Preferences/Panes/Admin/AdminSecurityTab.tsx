@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, ReactNode, useCallback, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import english from '@/Internationalization/Resources/en/adminSecurityExtras'
@@ -671,7 +672,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
           {auditLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : auditError ? (
-            <Text className="text-danger mt-3">{copy(auditError)}</Text>
+            <AdminNotice message={copy(auditError)} />
           ) : securityEvents.length === 0 ? (
             <Text className="mt-3">{copy('adminSecurityNoEvents')}</Text>
           ) : (
@@ -719,7 +720,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
           {statusLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : statusError ? (
-            <Text className="text-danger mt-3">{copy(statusError)}</Text>
+            <AdminNotice message={copy(statusError)} />
           ) : (
             <div className="divide-border border-border mt-3 divide-y rounded border px-3">
               <PostureRow
@@ -852,7 +853,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
             />
           </Text>
 
-          {antiAbuseError ? <Text className="text-danger mt-3">{copy(antiAbuseError)}</Text> : null}
+          {antiAbuseError ? <AdminNotice message={copy(antiAbuseError)} /> : null}
 
           {antiAbuse && !antiAbuse.available ? (
             <Text className="mt-3">{copy('adminSecurityNoRedisTraffic')}</Text>
@@ -945,9 +946,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
                   ))}
                 </div>
                 {!validWebSocketDraft(webSocketConfigDraft) && (
-                  <p className="text-danger mt-2 text-xs" role="alert">
-                    {copy('adminSecurityWindowInvalid')}
-                  </p>
+                  <AdminNotice message={copy('adminSecurityWindowInvalid')} />
                 )}
                 <Text className="text-passive-1 mt-2 text-xs">{copy('adminSecurityWebsocketCapacityHelp')}</Text>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -965,11 +964,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
                     small
                   />
                 </div>
-                {webSocketNotice && (
-                  <p className="mt-2 text-xs" role="status">
-                    {copy(webSocketNotice)}
-                  </p>
-                )}
+                {webSocketNotice && <AdminNotice info message={copy(webSocketNotice)} />}
               </>
             ) : (
               !antiAbuseLoading && (
@@ -1136,7 +1131,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
               />
             </div>
             <Text className="text-passive-1 text-xs">{copy('adminSecurityLockedAccountsHelp')}</Text>
-            {lockedError ? <Text className="text-danger mt-2">{copy(lockedError)}</Text> : null}
+            {lockedError ? <AdminNotice message={copy(lockedError)} /> : null}
             {lockedLoading && !lockedAccounts ? (
               <div className="mt-2">
                 <Spinner className="h-4 w-4" />

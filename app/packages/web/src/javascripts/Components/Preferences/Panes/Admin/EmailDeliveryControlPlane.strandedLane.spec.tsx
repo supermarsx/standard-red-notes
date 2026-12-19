@@ -11,6 +11,8 @@
  * socket and the network: the component, the helper, the fallback branch and
  * the message mapping are all the shipped code.
  */
+import { toastStore } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
@@ -147,8 +149,8 @@ it('tells the operator what to do when BOTH lanes refuse the session', async () 
 
   await render(application)
 
-  expect(container.textContent).toContain('was refused because this session was not accepted')
-  expect(container.textContent).toContain('Reload the page')
+  expect(toastStore.get().at(-1)?.message).toContain('was refused because this session was not accepted')
+  expect(toastStore.get().at(-1)?.message).toContain('Reload the page')
   expect(container.textContent).not.toContain('Check the server logs for the redacted diagnostic')
 })
 
@@ -160,8 +162,8 @@ it('reports a non-admin as a permission problem, not as a failure', async () => 
 
   await render(application)
 
-  expect(container.textContent).toContain('You do not have permission to perform this operation')
-  expect(container.textContent).toContain('admin role')
+  expect(toastStore.get().at(-1)?.message).toContain('You do not have permission to perform this operation')
+  expect(toastStore.get().at(-1)?.message).toContain('admin role')
   // A 403 is the lane's own answer and must not be re-asked over HTTP.
   expect(fetchMock).not.toHaveBeenCalled()
 })

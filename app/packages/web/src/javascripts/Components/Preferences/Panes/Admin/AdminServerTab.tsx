@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { Trans, useTranslation } from 'react-i18next'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FunctionComponent, ReactNode, useCallback, useEffect, useState } from 'react'
@@ -1344,6 +1345,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   return (
     <>
       <PreferencesSegment>
+        <AdminNotice message={settingsError} />
         <Title>{settingsText('adminServer')}</Title>
         <Text>{settingsText('adminServerIntroduction')}</Text>
         <div className="border-border mt-3 overflow-x-auto border-b">
@@ -1408,7 +1410,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           {statusLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : statusError ? (
-            <Text className="text-danger mt-3">{settingsText(statusError)}</Text>
+            <AdminNotice message={settingsText(statusError)} />
           ) : serverStatus ? (
             <div className="mt-3 flex flex-col">
               {/* Dependency states: one per line, chip aligned right. */}
@@ -1712,7 +1714,6 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             </Text>
           ) : settingsError ? (
             <>
-              <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
                 <Button label={settingsText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>
@@ -1863,7 +1864,6 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             <Text className="mt-3">{registrationText('adminSignupPolicyUnavailable')}</Text>
           ) : settingsError ? (
             <>
-              <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
                 <Button label={registrationText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>
@@ -2478,7 +2478,6 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             <Text className="mt-3">{registrationText('adminSignupAccountLimitsUnavailable')}</Text>
           ) : settingsError ? (
             <>
-              <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
                 <Button label={registrationText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>
@@ -2920,7 +2919,6 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             </Text>
           ) : settingsError ? (
             <>
-              <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
                 <Button label={settingsText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>

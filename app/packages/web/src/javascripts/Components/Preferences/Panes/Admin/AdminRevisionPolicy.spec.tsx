@@ -1,3 +1,4 @@
+import { toastStore } from '@standardnotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -5,7 +6,7 @@ import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import AdminRevisionPolicy, { AdminUserRevisionPolicy } from './AdminRevisionPolicy'
 
-jest.mock('@standardnotes/toast', () => ({ ToastType: { Success: 'success' } }))
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
 jest.mock('@standardnotes/snjs', () => ({
   isErrorResponse: (value: { error?: unknown }) => Boolean(value.error),
@@ -134,7 +135,7 @@ describe('revision policy management', () => {
     get.mockResolvedValue({ status: 200, data: { settings: {} } })
     await render()
     expect(button('Save revision limits').disabled).toBe(true)
-    expect(container.querySelector('[role=alert]')?.textContent).toContain('Update the server')
+    expect(toastStore.get().at(-1)?.message).toContain('Update the server')
   })
   it('updates copy without restarting a pending load or save or reinterpreting a typed MiB value', async () => {
     let finishLoad!: (value: ReturnType<typeof response>) => void
@@ -187,11 +188,11 @@ describe('revision policy management', () => {
     const retention = container.querySelectorAll('input')[1]
     await enterValue(retention, '-1')
     await act(async () => button('Save revision limits').click())
-    expect(container.querySelector('[role=alert]')?.textContent).toBe(
+    expect(toastStore.get().at(-1)?.message).toBe(
       'Maximum age (days) must be a non-negative whole count or byte amount.',
     )
     await act(() => changeLanguage('pt-PT'))
-    expect(container.querySelector('[role=alert]')?.textContent).toBe(
+    expect(toastStore.get().at(-1)?.message).toBe(
       'O campo «Idade máxima (dias)» tem de conter uma contagem inteira ou uma quantidade inteira de bytes, igual ou superior a zero.',
     )
     expect(retention.value).toBe('-1')

@@ -1,3 +1,7 @@
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import Icon from '@/Components/Icon/Icon'
+import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import englishLogCopy from '@/Internationalization/Resources/en/adminLogDetails'
@@ -154,7 +158,6 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
         accountUuid === application.sessions.getUser()?.uuid
 
       setLoading(true)
-      setLoadError(null)
       setSlowHint(false)
       if (slowTimerRef.current) {
         clearTimeout(slowTimerRef.current)
@@ -188,6 +191,7 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
         const data = (response as { data?: { entries?: LogEntry[]; truncated?: boolean } }).data
         setEntries(data?.entries ?? [])
         setTruncated(Boolean(data?.truncated))
+        setLoadError(null)
         setLastLoadedAt(new Date().toISOString())
       } catch {
         if (!isCurrent()) {
@@ -322,6 +326,13 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
   // Skeleton only when there is nothing to keep on screen; an in-place refresh
   // keeps the existing lines visible under a subtle indicator instead.
   const showSkeleton = loading && entries.length === 0 && !loadError
+  const refreshDetails = [
+    autoRefresh ? copy('adminLogRefreshEvery', { number: number(AUTO_REFRESH_SECONDS) }) : copy('adminLogPaused'),
+    lastLoadedAt && copy('adminLogLastRefresh', { timestamp: formatLogTimestampUTC(lastLoadedAt) }),
+    truncated && copy('adminLogTruncated'),
+  ]
+    .filter(Boolean)
+    .join(' ')
   const showRefreshing = loading && entries.length > 0
   const timestampUnavailable = copy('adminLogTimestampUnavailable')
 
@@ -398,8 +409,24 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
           />
           <Button
             label={copy(autoRefresh ? 'adminLogPause' : 'adminLogStart')}
-            onClick={() => setAutoRefresh(!autoRefresh)}
+            onClick={() => {
+              setAutoRefresh(!autoRefresh)
+              addLocalizedToast({ type: ToastType.Regular }, () => ({
+                message: autoRefresh
+                  ? copy('adminLogPaused')
+                  : copy('adminLogRefreshEvery', { number: number(AUTO_REFRESH_SECONDS) }),
+              }))
+            }}
           />
+          <button
+            type="button"
+            className="hover:bg-contrast rounded p-2"
+            aria-label={refreshDetails}
+            title={refreshDetails}
+            onClick={() => addLocalizedToast({ type: ToastType.Regular }, () => ({ message: refreshDetails }))}
+          >
+            <Icon type="info" size="small" />
+          </button>
         </div>
 
         <div className="border-border mt-3 flex flex-wrap items-end gap-3 border-t pt-3">
@@ -421,12 +448,8 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
           <Text className="text-passive-1 ml-auto max-w-xs pb-1.5 text-xs">{copy('adminLogExportHelp')}</Text>
         </div>
       </div>
-      <Text className="text-passive-1 mt-2 text-xs">
-        {autoRefresh ? copy('adminLogRefreshEvery', { number: number(AUTO_REFRESH_SECONDS) }) : copy('adminLogPaused')}
-        {lastLoadedAt && ` ${copy('adminLogLastRefresh', { timestamp: formatLogTimestampUTC(lastLoadedAt) })}`}
-      </Text>
-
-      {truncated && !loading && !loadError && <Text className="mt-2 text-xs">{copy('adminLogTruncated')}</Text>}
+      <AdminNotice message={loadError ? copy(loadError) : null} />
+      <AdminNotice info message={truncated && !loadError ? copy('adminLogTruncated') : null} />
 
       <HorizontalSeparator classes="my-3" />
 
@@ -443,9 +466,7 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
           <SkeletonList count={10} label={copy('adminLogLoadingLabel')} rowClassName="max-w-full" />
           {slowHint && <Text className="text-passive-1 mt-2 text-xs">{copy('adminLogSlow')}</Text>}
         </div>
-      ) : loadError ? (
-        <Text className="text-danger">{copy(loadError)}</Text>
-      ) : entries.length === 0 ? (
+      ) : loadError ? null : entries.length === 0 ? (
         <Text>{copy('adminLogEmpty')}</Text>
       ) : visibleEntries.length === 0 ? (
         <Text>{copy('adminLogNoMatch', { search: textFilter })}</Text>

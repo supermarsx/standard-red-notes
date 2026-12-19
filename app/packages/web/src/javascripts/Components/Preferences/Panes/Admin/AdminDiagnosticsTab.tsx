@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { readAssistantChatStorageStats, type AssistantChatStorageStats } from '@/Assistant/assistantSyncedChats'
 import {
   readAssistantHistoryDiagnostics,
@@ -2356,9 +2357,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             {ui('adminDiagUiBuild', { identity: deploymentIdentity, captured: capturedLabel })}
           </span>
         </Text>
-        {loadErrorMessage && (
-          <Text className="text-danger mt-2">{ui(loadErrorMessage.key, loadErrorMessage.values)}</Text>
-        )}
+        {loadErrorMessage && <AdminNotice message={ui(loadErrorMessage.key, loadErrorMessage.values)} />}
 
         {/* *** ONE LINE PER SECTION: STATUS, COUNTS, AND WHY. *** Each line carries
             the WORST verdict anything in that section reported — never a summary

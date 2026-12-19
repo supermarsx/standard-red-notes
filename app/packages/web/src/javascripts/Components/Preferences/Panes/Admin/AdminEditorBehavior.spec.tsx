@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { toastStore } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -42,7 +44,7 @@ it('saves the multi-cursor switch and reflects the current server policy without
     await act(() => changeLanguage('pt-PT'))
     await act(async () => checkbox!.click())
     expect(save).toHaveBeenNthCalledWith(2, { editor: { localMultiCursorEnabled: true } })
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe('Não foi possível guardar a política do editor.')
+    expect(toastStore.get().at(-1)?.message).toBe('Não foi possível guardar a política do editor.')
     expect(checkbox?.checked).toBe(false)
     expect(read).toHaveBeenCalledTimes(2)
   } finally {

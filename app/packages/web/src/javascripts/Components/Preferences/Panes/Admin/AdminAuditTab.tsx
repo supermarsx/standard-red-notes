@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { Trans, useTranslation } from 'react-i18next'
@@ -230,9 +231,7 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
       {loading ? (
         <Spinner className="h-5 w-5" label={t('common:loading')} />
       ) : loadError ? (
-        <div role="alert" className="text-danger">
-          {t(loadError)}
-        </div>
+        <AdminNotice message={t(loadError)} />
       ) : entries.length === 0 ? (
         <Text>{t('adminAuditEmpty')}</Text>
       ) : (

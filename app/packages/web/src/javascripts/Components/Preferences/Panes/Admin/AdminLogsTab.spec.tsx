@@ -3,6 +3,8 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { toastStore } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 import AdminLogsTab from './AdminLogsTab'
 import { triggerBlobDownload } from './adminExportUtils'
 
@@ -51,6 +53,7 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  toastStore.set([])
   jest.useFakeTimers()
   jest.setSystemTime(new Date('2026-10-14T12:00:00.000Z'))
   container = document.createElement('div')
@@ -110,6 +113,23 @@ const click = async (label: string) => {
 }
 const logs = (message = 'current line') => ({
   data: { entries: [{ timestamp: '2026-10-14T11:00:00Z', service: 'auth', level: 'info', message }] },
+})
+
+it('toasts truncation once across polls and makes refresh details available on demand', async () => {
+  const fetch = jest.fn().mockResolvedValue({ data: { ...logs().data, truncated: true } })
+  await render(setup(fetch))
+  await act(async () => {
+    jest.advanceTimersByTime(15000)
+  })
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(toastStore.get()).toHaveLength(1)
+  expect(toastStore.get()[0].message).toContain('retained output')
+  expect(container.textContent).not.toContain('retained output')
+  expect(container.textContent).not.toContain('Refreshes every')
+  const details = container.querySelector<HTMLButtonElement>('button[title*="Last refreshed"]')
+  expect(details?.title).toContain('Refreshes every 15 seconds')
+  await act(async () => details!.click())
+  expect(toastStore.get()).toHaveLength(2)
 })
 
 it('defaults to newest-first, displays full UTC timestamps, and sends a rolling time-window query', async () => {

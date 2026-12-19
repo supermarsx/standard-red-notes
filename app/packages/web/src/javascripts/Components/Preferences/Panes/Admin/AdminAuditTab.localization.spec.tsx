@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { toastStore } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -113,12 +115,10 @@ it('relabels a completed audit load failure without retrying or repeating its pe
   const application = { legacyApi: { adminGetAuditLog, adminListUsers } } as unknown as WebApplication
 
   await act(async () => root.render(<AdminAuditTab application={application} noteIfForbidden={noteIfForbidden} />))
-  const error = container.querySelector('[role=alert]')
-  expect(error?.textContent).toContain('Could not load the audit log')
+  const error = () => toastStore.get().at(-1)?.message
+  expect(error()).toContain('Could not load the audit log')
   await act(() => changeLanguage('pt-PT'))
-  expect(error?.textContent).toBe(
-    'Não foi possível carregar o registo de auditoria. Poderá estar desativado neste servidor.',
-  )
+  expect(error()).toBe('Não foi possível carregar o registo de auditoria. Poderá estar desativado neste servidor.')
   expect(adminGetAuditLog).toHaveBeenCalledTimes(1)
   expect(noteIfForbidden).toHaveBeenCalledTimes(1)
   expect(noteIfForbidden).toHaveBeenCalledWith(forbidden)

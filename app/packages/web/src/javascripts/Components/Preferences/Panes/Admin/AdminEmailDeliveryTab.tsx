@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import {
   currentAdminProfileCopy,
   useAdminProfileCopy,
@@ -184,7 +185,6 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
             <Text className="mt-3">{copy('adminProfilesEmailUnavailable')}</Text>
           ) : error ? (
             <div className="mt-3">
-              <Text className="text-danger">{error}</Text>
               <Button className="mt-2" label={copy('adminProfilesRetry')} onClick={onRetry} />
             </div>
           ) : (
@@ -357,15 +357,16 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                   />
                 </div>
                 {testResult ? (
-                  <div role="status">
-                    <Text className="mt-2 text-xs">
-                      {testResult === 'invalid'
+                  <AdminNotice
+                    info={testResult === 'accepted'}
+                    message={
+                      testResult === 'invalid'
                         ? copy('adminProfilesEmailRecipientInvalid')
                         : testResult === 'failed'
                           ? copy('adminProfilesEmailTestFailed')
-                          : copy('adminProfilesEmailTestSuccess')}
-                    </Text>
-                  </div>
+                          : copy('adminProfilesEmailTestSuccess')
+                    }
+                  />
                 ) : null}
               </div>
             </div>

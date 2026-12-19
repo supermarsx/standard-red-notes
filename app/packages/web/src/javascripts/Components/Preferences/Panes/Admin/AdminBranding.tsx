@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -137,7 +138,7 @@ export default function AdminBranding({ application, noteIfForbidden }: Props) {
         <p role="status">{common('loading')}</p>
       ) : status === 'load-error' ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p role="alert">{t('brandingLoadError')}</p>
+          <AdminNotice message={t('brandingLoadError')} />
           <Button
             label={t('brandingRetry')}
             onClick={() => {
@@ -183,8 +184,8 @@ export default function AdminBranding({ application, noteIfForbidden }: Props) {
               onClick={() => void save(true)}
             />
           </div>
-          {status === 'saved' && <p role="status">{t('brandingSaved')}</p>}
-          {status === 'save-error' && <p role="alert">{t('brandingSaveError')}</p>}
+          {status === 'saved' && <AdminNotice info message={t('brandingSaved')} />}
+          {status === 'save-error' && <AdminNotice message={t('brandingSaveError')} />}
         </form>
       )}
     </PreferencesSegment>
