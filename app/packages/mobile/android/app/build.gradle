@@ -121,7 +121,7 @@ android {
         }
         release {
             minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             productFlavors.dev.signingConfig System.getenv('DETOX_CI') ? signingConfigs.debug : signingConfigs.release
             productFlavors.prod.signingConfig System.getenv('DETOX_CI') ? signingConfigs.debug : signingConfigs.release
             proguardFile "${rootProject.projectDir}/../node_modules/detox/android/detox/proguard-rules-app.pro"
@@ -135,13 +135,13 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
     // CustomWebViewManager enforces main-frame-only messaging with these APIs.
-    implementation "androidx.webkit:webkit:1.14.0"
+    implementation "androidx.webkit:webkit:1.18.0"
 
-    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'de.undercouch:gradle-download-task:5.7.0'
     // 21.3.0 is compiled with Kotlin 2.3 metadata, which RN 0.86's Kotlin
     // 2.1.20 toolchain cannot consume. Stay on the last compatible FIDO SDK.
-    implementation 'com.google.android.gms:play-services-fido:21.2.0'
+    implementation 'com.google.android.gms:play-services-fido:21.3.1'
 
     androidTestImplementation('com.wix:detox:+')
 

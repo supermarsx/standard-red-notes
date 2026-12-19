@@ -432,7 +432,7 @@ module.exports = (env) => {
                   // in-band charset marker is needed.
                   charset: false,
                   quietDeps: true,
-                  silenceDeprecations: ['import', 'legacy-js-api'],
+                  silenceDeprecations: ['import'],
                 },
               },
             },
