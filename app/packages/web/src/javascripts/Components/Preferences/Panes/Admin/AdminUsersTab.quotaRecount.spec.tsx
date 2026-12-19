@@ -123,7 +123,16 @@ const makeApplication = (usageReadings: Array<number | null>, uploadBytesLimit: 
           },
         }),
       ),
-      adminGetUserUsage: jest.fn().mockResolvedValue({ data: null }),
+      adminGetUserUsage: jest.fn(async (userUuid: string) => ({
+        data: {
+          userUuid,
+          tokens: {
+            fiveHour: { usedTokens: 0, limitTokens: 0, resetsAt: null },
+            weekly: { usedTokens: 0, limitTokens: 0, resetsAt: null },
+          },
+          history: { retentionDays: 7, totalEvents: 0, events: [], truncated: false, completeLifetimeHistory: false },
+        },
+      })),
       adminSetUserFeatureFlag: jest.fn().mockResolvedValue({ data: { success: true } }),
       adminGetUserBanStatus: jest.fn().mockResolvedValue({ data: { banned: false } }),
       adminGetUserSuspensionStatus: jest.fn().mockResolvedValue({ data: { suspended: false } }),

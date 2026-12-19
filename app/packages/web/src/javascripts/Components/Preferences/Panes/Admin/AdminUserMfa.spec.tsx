@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { toastStore, ToastType } from '@standardnotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -8,7 +9,10 @@ jest.mock('@standardnotes/ui-services', () => ({
   ...jest.requireActual('@standardnotes/ui-services'),
   confirmDialog: jest.fn(),
 }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardnotes/toast', () => ({
+  ...jest.requireActual('@standardnotes/toast/src/index'),
+  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+}))
 jest.mock('@standardnotes/snjs', () => ({ isErrorResponse: (value: { error?: unknown }) => Boolean(value.error) }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement, root: Root
@@ -25,6 +29,7 @@ afterEach(async () => {
   await act(() => document.querySelector<HTMLButtonElement>('.sk-modal #button-0')?.click())
   await act(async () => root.unmount())
   container.remove()
+  toastStore.set([])
   await changeLanguage('en-US')
   jest.clearAllMocks()
 })
@@ -160,7 +165,11 @@ it('never reports a partial or wrong-target reset as complete', async () => {
   await render(api, 'user-a', onReset)
   await reset()
   expect(onReset).not.toHaveBeenCalled()
-  expect(container.querySelector('[role="alert"]')).not.toBeNull()
+  expect(container.querySelector('[role="alert"]')).toBeNull()
+  expect(toastStore.get().at(-1)).toMatchObject({
+    type: ToastType.Error,
+    message: 'The reset could not be confirmed. Refresh the status before trying again.',
+  })
 })
 
 it('does not send a late confirmed reset after the target component unmounts', async () => {

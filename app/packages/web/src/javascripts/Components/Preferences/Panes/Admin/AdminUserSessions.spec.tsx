@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { toastStore, ToastType } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
@@ -18,6 +20,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
+  toastStore.set([])
   jest.useRealTimers()
 })
 const session = (uuid: string, device: string) => ({
@@ -89,7 +92,11 @@ it('handles authorization denial without exposing old data and allows an explici
   }
   await render(api, 'user-a', forbidden)
   expect(forbidden).toHaveBeenCalledWith(expect.objectContaining({ status: 403 }))
-  expect(container.querySelector('[role="alert"]')).not.toBeNull()
+  expect(container.querySelector('[role="alert"]')).toBeNull()
+  expect(toastStore.get().at(-1)).toMatchObject({
+    type: ToastType.Error,
+    message: 'Could not load sessions and devices. Try refreshing.',
+  })
   await act(async () => {
     container.querySelector('button')!.click()
     await Promise.resolve()

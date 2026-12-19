@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -87,7 +88,9 @@ export default function AdminUserEditorPolicies({
         </label>
       ))}
       {error && (
-        <p role="alert">{t(error === 'load' ? 'accountEditorPoliciesLoadError' : 'accountEditorPoliciesSaveError')}</p>
+        <AdminNotice
+          message={t(error === 'load' ? 'accountEditorPoliciesLoadError' : 'accountEditorPoliciesSaveError')}
+        />
       )}
     </section>
   )

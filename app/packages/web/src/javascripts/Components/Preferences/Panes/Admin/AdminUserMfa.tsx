@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import type { WebApplication } from '@/Application/WebApplication'
 import { isErrorResponse, type AdminUserMfaStatus } from '@standardnotes/snjs'
@@ -124,11 +125,7 @@ const AdminUserMfa = ({
         />
       </div>
       {loading && <SkeletonList count={3} label={t('adminFactorLoading')} />}
-      {error && (
-        <p role="alert" className="text-danger">
-          {t(error)}
-        </p>
-      )}
+      <AdminNotice message={error ? t(error) : null} />
       {status && (
         <>
           <dl className="mt-2 grid grid-cols-2 gap-1 text-sm">

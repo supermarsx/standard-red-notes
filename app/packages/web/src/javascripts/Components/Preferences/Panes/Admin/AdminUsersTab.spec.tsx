@@ -12,7 +12,7 @@
  * The repo has no @testing-library, so we drive React directly with
  * react-dom/client's createRoot + act (mirroring TrustedDevices.spec).
  */
-import { act, createElement } from 'react'
+import { act, createElement, useState } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { toastStore, ToastType } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
@@ -35,7 +35,7 @@ jest.mock('@standardnotes/filepicker', () => ({
   formatSizeToReadableString: (bytes: number) => `${bytes} B`,
 }))
 
-import AdminUsersTab, { ADMIN_USER_STORAGE_SCOPE } from './AdminUsersTab'
+import AdminUsersTab, { ADMIN_USER_STORAGE_SCOPE, type LookedUpUser } from './AdminUsersTab'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const TARGET_UUID = 'target-user-uuid'
@@ -200,18 +200,16 @@ const activeConfirmation = () => {
   }
 }
 
-it('updates a visible directory error, lookup controls and accessible filter labels when language changes', async () => {
+it('updates a directory error toast, lookup controls and accessible filter labels when language changes', async () => {
   const application = makeApplication()
   application.legacyApi.adminListUsers.mockResolvedValue({ error: true })
   await renderTab(application, false)
-  expect(container.querySelector('[role="alert"]')?.textContent).toBe('The user list is not available on this server.')
+  expect(toastStore.get().at(-1)?.message).toBe('The user list is not available on this server.')
   expect(buttonWithText('Look up')).toBeDefined()
 
   try {
     await act(() => changeLanguage('pt-PT'))
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'A lista de utilizadores não está disponível neste servidor.',
-    )
+    expect(toastStore.get().at(-1)?.message).toBe('A lista de utilizadores não está disponível neste servidor.')
     expect(application.legacyApi.adminListUsers).toHaveBeenCalledTimes(1)
     const filter = container.querySelector<HTMLInputElement>('input[placeholder="Pesquisar por e-mail"]')
     expect(filter?.labels?.[0]?.textContent).toBe('Pesquisar por e-mail')
@@ -323,6 +321,48 @@ const setInputValue = async (input: HTMLInputElement, value: string) => {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
+
+it('returns from the editor to the same filtered page, selection and focused user', async () => {
+  const application = makeApplication()
+  const target = { uuid: TARGET_UUID, email: TARGET_EMAIL }
+  application.legacyApi.adminListUsers.mockResolvedValue({
+    data: { users: [{ ...target, roles: [], subscription: null }], total: 102 },
+  })
+  const noteIfForbidden = jest.fn()
+  const Shell = () => {
+    const [user, setUser] = useState<LookedUpUser>()
+    const [email, setEmail] = useState('')
+    return createElement(AdminUsersTab, {
+      application: application as unknown as React.ComponentProps<typeof AdminUsersTab>['application'],
+      noteIfForbidden,
+      user,
+      setUser,
+      email,
+      setEmail,
+    })
+  }
+  await act(async () => root.render(createElement(Shell)))
+  const after = () => container.querySelector<HTMLInputElement>('input[type="date"]')!
+  const select = () => container.querySelector<HTMLInputElement>(`[aria-label="Select ${TARGET_EMAIL}"]`)!
+  const edit = () => container.querySelector<HTMLButtonElement>(`button[aria-label="Edit ${TARGET_EMAIL}"]`)!
+  await setInputValue(after(), '2026-01-01')
+  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Next page"]')!.click())
+  await act(async () => select().click())
+  expect(select().checked).toBe(true)
+  await act(async () => edit().click())
+  expect(container.querySelector('table[aria-label="Users"]')).toBeNull()
+  expect(after()).toBeNull()
+  expect(buttonWithText('Look up')).toBeUndefined()
+  expect(buttonWithText('Delete account')).toBeDefined()
+  const back = buttonWithText('Back')!
+  expect(document.activeElement).toBe(back)
+  await act(async () => back.click())
+  expect(buttonWithText('Delete account')).toBeUndefined()
+  expect(after().value).toBe('2026-01-01')
+  expect(container.textContent).toContain('Page 2 of 2')
+  expect(select().checked).toBe(true)
+  expect(document.activeElement).toBe(edit())
+})
 
 const aiAccessCheckbox = (): HTMLInputElement => {
   const heading = Array.from(container.querySelectorAll('*')).find(
@@ -1013,11 +1053,12 @@ describe('AdminUsersTab — per-user storage reporting states', () => {
         },
       },
     }))
-    await renderTab(application)
+    await renderTab(application, false)
     const table = container.querySelector('table')!
     expect(table.textContent).not.toContain('Space used')
     expect(table.textContent).not.toContain('Total:')
     expect(table.textContent).not.toContain('Uploaded files')
+    await renderTab(application)
     const spaceReadout = container.querySelector('[data-test-id="admin-space-readout"]')
     expect(spaceReadout?.querySelector('[data-test-id="storage-total"] strong')?.textContent).toBe(
       storageBytes(0, 'en-US'),

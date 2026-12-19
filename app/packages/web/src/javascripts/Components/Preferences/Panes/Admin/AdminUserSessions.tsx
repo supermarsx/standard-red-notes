@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { SessionListEntry } from '@standardnotes/responses'
@@ -86,11 +87,7 @@ const AdminUserSessions = ({
       </div>
       <p className="text-passive-1 mt-1 text-xs">{t('sessionActivityHelp')}</p>
       {loading && <SkeletonList count={4} label={t('sessionLoading')} />}
-      {error && (
-        <p role="alert" className="text-danger">
-          {t('sessionLoadError')}
-        </p>
-      )}
+      <AdminNotice message={error ? t('sessionLoadError') : null} />
       {sessions && (
         <>
           <p className="mt-2 text-xs">

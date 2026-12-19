@@ -1,3 +1,4 @@
+import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { escapeHtmlString } from '@standardnotes/utils'
@@ -874,7 +875,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
   }, [user, loadFlags, loadUserUsage, loadBanStatus, loadSuspensionStatus, loadPermissions])
 
   const lookupUser = useCallback(async () => {
-    if (!email.trim()) {
+    if (lookingUp || !email.trim()) {
       return
     }
     setLookingUp(true)
@@ -906,7 +907,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     } finally {
       setLookingUp(false)
     }
-  }, [application, email, setUser, noteIfForbidden])
+  }, [application, email, lookingUp, setUser, noteIfForbidden])
 
   // -------------------------------------------------------------------------
   // Paginated users list (most-recent-first) + filters. Sits above the email
@@ -1927,10 +1928,21 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     }
   }, [application, user, storageReading, loadFlags, patchUserRow, watchQuotaRecount])
 
-  return (
+  const backButton = useRef<HTMLButtonElement>(null)
+  const previousUser = useRef(user)
+  const returnTarget = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (user) {
+      backButton.current?.focus()
+    } else if (previousUser.current) {
+      ;(returnTarget.current ?? document.getElementById(lookupEmailId))?.focus()
+    }
+    previousUser.current = user
+  }, [user, lookupEmailId])
+
+  const renderDirectory = () => (
     <PreferencesSegment>
       <Title>{t('adminUsers')}</Title>
-      <Subtitle>{t('adminUserDirectoryIntro')}</Subtitle>
 
       {/* Filter bar: search + the quick dropdowns on one airy row, the date
           range and page size on a lighter second row, and an active-filters
@@ -2074,9 +2086,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         {listLoading ? (
           <Spinner className="h-5 w-5" label={t('common:loading')} />
         ) : listError ? (
-          <div role="alert">
-            <Text className="text-danger">{t(listError)}</Text>
-          </div>
+          <AdminNotice message={t(listError)} />
         ) : rows.length === 0 ? (
           <div className="border-border flex flex-col items-start gap-2 rounded-md border p-4">
             <Text>{filtersActive ? t('adminUserDirectoryNoMatch') : t('adminUserDirectoryEmpty')}</Text>
@@ -2204,7 +2214,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             {/* Vertical max-height makes the sticky header useful on tall
                 pages; horizontal overflow keeps narrow widths scrollable. */}
             <div className="border-border max-h-[32rem] overflow-auto rounded-md border">
-              <table className="w-full border-collapse text-start text-xs">
+              <table aria-label={t('adminUsers')} className="w-full border-collapse text-start text-xs">
                 <thead>
                   <tr>
                     <th className="border-border bg-contrast sticky top-0 z-10 w-10 border-b px-3 py-2">
@@ -2221,22 +2231,19 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                         onChange={toggleSelectAllOnPage}
                       />
                     </th>
-                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
+                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 text-start font-semibold">
                       {t('account:email')}
                     </th>
-                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      {t('adminUserTableCreated')}
-                    </th>
-                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
+                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 text-start font-semibold">
                       {t('adminUserTableRoles')}
                     </th>
-                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
+                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 text-start font-semibold">
                       {t('adminUserFilterSubscription')}
                     </th>
-                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
+                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 text-start font-semibold">
                       {t('adminUserFilterBanStatus')}
                     </th>
-                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
+                    <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 text-start font-semibold">
                       <StyledTooltip
                         label={t('adminUserTableAuthenticatorHelp')}
                         localizeLabel={false}
@@ -2251,9 +2258,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   {rows.map((row) => (
                     <tr
                       key={row.uuid}
-                      onClick={() => selectRow(row)}
+                      onClick={lookingUp ? undefined : () => selectRow(row)}
                       className={`hover:bg-info-backdrop cursor-pointer ${
-                        selectedUuids.has(row.uuid) || user?.uuid === row.uuid ? 'bg-info-backdrop' : ''
+                        selectedUuids.has(row.uuid) ? 'bg-info-backdrop' : ''
                       }`}
                     >
                       {/* Stop propagation so ticking the box does not also open
@@ -2267,10 +2274,20 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                           onChange={() => toggleRowSelected(row.uuid)}
                         />
                       </td>
-                      <td className="px-3 py-2.5">{row.email}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
-                        {formatAdminUserDate(row.createdAt, dateFormat)}
-                      </td>
+                      <th scope="row" className="px-3 py-2.5 text-start font-normal">
+                        <button
+                          ref={email === row.email ? returnTarget : undefined}
+                          type="button"
+                          disabled={lookingUp}
+                          aria-label={`${t('common:edit')} ${row.email}`}
+                          className="text-info cursor-pointer text-start text-sm font-medium break-all hover:underline"
+                        >
+                          {row.email}
+                        </button>
+                        <div className="text-passive-1 mt-1 whitespace-nowrap">
+                          {t('adminUserTableCreated')} {formatAdminUserDate(row.createdAt, dateFormat)}
+                        </div>
+                      </th>
                       <td className="px-3 py-2.5">{formatRoleNames(row.roles)}</td>
                       <td className="px-3 py-2.5">{formatAdminUserSubscription(row.subscription, t)}</td>
                       <td className="px-3 py-2.5">
@@ -2351,11 +2368,30 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         <Button label={t('adminUserLookupAction')} onClick={() => void lookupUser()} disabled={lookingUp} />
       </div>
       {lookingUp && <Spinner className="mt-3 h-5 w-5" label={t('adminUserLookupLoading')} />}
+    </PreferencesSegment>
+  )
 
-      {user && (
-        <div className="mt-4">
-          <HorizontalSeparator classes="my-3" />
-          <Subtitle>{t('adminUserAccessEditing', { email: user.email, uuid: user.uuid })}</Subtitle>
+  if (!user) {
+    return renderDirectory()
+  }
+
+  return (
+    <PreferencesSegment>
+      <section key={user.uuid} aria-label={t('adminUserAccessEditing', { email: user.email, uuid: user.uuid })}>
+        <header className="border-border mb-4 border-b pb-3">
+          <button
+            ref={backButton}
+            type="button"
+            className="text-info mb-3 inline-flex cursor-pointer items-center gap-1 text-sm hover:underline"
+            onClick={() => setUser(undefined)}
+          >
+            <Icon type="chevron-left" size="small" />
+            {t('common:back')} · {t('adminUsers')}
+          </button>
+          <Title>{user.email}</Title>
+          <Text className="text-passive-1 text-xs break-all">{user.uuid}</Text>
+        </header>
+        <div>
           <AdminUserEditorPolicies key={user.uuid} application={application} userUuid={user.uuid} />
           <AdminUserSessions
             application={application}
@@ -2480,7 +2516,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 {usageLoading && !userUsage ? (
                   <Spinner className="h-5 w-5" />
                 ) : usageError ? (
-                  <Text>{t(usageError)}</Text>
+                  <AdminNotice message={t(usageError)} />
                 ) : userUsage ? (
                   <>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -2971,8 +3007,6 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <HorizontalSeparator classes="my-3" />
 
-              <HorizontalSeparator classes="my-3" />
-
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-col">
                   <Subtitle>{t('adminUserUsageQuotaTitle')}</Subtitle>
@@ -3038,7 +3072,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             </>
           )}
         </div>
-      )}
+      </section>
     </PreferencesSegment>
   )
 }
