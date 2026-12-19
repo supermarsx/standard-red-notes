@@ -23,14 +23,19 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ENV_FILE="${REPO_ROOT}/.env"
 ASSISTANT_MIGRATION_TEMPORARY=""
+PAIRING_LOCK=""
 
 cleanup_assistant_migration_temporary() {
+  if [ -n "$PAIRING_LOCK" ]; then
+    rm -f -- "$PAIRING_LOCK/original"
+    rmdir "$PAIRING_LOCK"
+  fi
   if [ -n "$ASSISTANT_MIGRATION_TEMPORARY" ] && [ -f "$ASSISTANT_MIGRATION_TEMPORARY" ]; then
     rm -f -- "$ASSISTANT_MIGRATION_TEMPORARY"
   fi
 }
 trap cleanup_assistant_migration_temporary EXIT
-trap 'cleanup_assistant_migration_temporary; exit 130' HUP INT TERM
+trap 'exit 130' HUP INT TERM
 
 # ---------------------------------------------------------------------------
 # Flags
@@ -39,12 +44,14 @@ ASSUME_YES=0
 RUN_UP=0
 FORCE_OVERWRITE=0
 GENERATE_ASSISTANT_SUBSCRIPTION_KEY=0
+ENSURE_PAIRING_KEY=0
 for arg in "$@"; do
   case "$arg" in
     -y|--yes) ASSUME_YES=1 ;;
     --up) RUN_UP=1 ;;
     --force-overwrite) FORCE_OVERWRITE=1 ;;
     --generate-assistant-subscription-key) GENERATE_ASSISTANT_SUBSCRIPTION_KEY=1 ;;
+    --ensure-pairing-key) ENSURE_PAIRING_KEY=1 ;;
     -h|--help)
       grep -E '^#( |$)' "$0" | sed -E 's/^# ?//'
       exit 0
@@ -171,7 +178,7 @@ read_assistant_subscription_key() {
     line_count=$((line_count + 1))
     raw="${line#*=}"
     ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY="$(printf '%s' "$raw" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
-  done < <(grep -E '^[[:space:]]*ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY[[:space:]]*=' "$ENV_FILE" || true)
+  done < <(grep -E '^[[:space:]]*(export[[:space:]]+)?ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY[[:space:]]*=' "$ENV_FILE" || true)
 
   if [ "$line_count" -gt 1 ]; then
     err "ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY is assigned more than once in .env. Refusing ambiguous configuration."
@@ -190,6 +197,7 @@ read_assistant_subscription_key() {
       exit 1
     fi
     ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY="${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY:1:${#ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY}-2}"
+    if [ -z "$ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY" ]; then return; fi
   fi
   if ! [[ "$ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY" =~ ^[0-9a-fA-F]{64}$ ]]; then
     err "ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY must be exactly 64 hexadecimal characters (32 bytes)."
@@ -239,10 +247,13 @@ read_syncing_server_internal_grpc_auth_secret() {
 
 assistant_pairing_probe_script='path="${ASSISTANT_SUBSCRIPTION_TOKEN_PATH:-/opt/server/packages/api-gateway/data/assistant-subscription.json}"
 case "$path" in
-  /opt/server/packages/api-gateway/data/*) ;;
+  /opt/server/packages/api-gateway/data/assistant-subscription.json) ;;
   *) exit 42 ;;
 esac
-[ ! -e "$path" ] || exit 43'
+dir=${path%/*}
+[ -d "$dir" ] && [ -x "$dir" ] && [ -r "$dir" ] && [ ! -L "$dir" ] || exit 44
+[ ! -e "$path" ] && [ ! -L "$path" ] || exit 43
+[ -z "${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY:-}" ] || exit 45'
 
 assert_no_existing_assistant_pairing_data() {
   local container_ids container_id running mount_destinations probe_status use_compose_probe=0
@@ -259,7 +270,17 @@ assert_no_existing_assistant_pairing_data() {
     if [ "$running" = "true" ]; then
       docker exec "$container_id" /bin/sh -ec "$assistant_pairing_probe_script"
       probe_status=$?
-    else
+      # The target volume or path may differ from the running container.
+      if [ "$probe_status" -eq 0 ]; then use_compose_probe=1; fi
+    elif [ "$running" = false ]; then
+      # A stopped gateway cannot run the shell probe. Reject an old override
+      # before trusting the default volume. Never echo the inspected environment.
+      if ! docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$container_id" 2>/dev/null |
+        awk '/^ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY=./ { exit 1 }
+             /^ASSISTANT_SUBSCRIPTION_TOKEN_PATH=./ && $0 != "ASSISTANT_SUBSCRIPTION_TOKEN_PATH=/opt/server/packages/api-gateway/data/assistant-subscription.json" { exit 1 }'; then
+        err "Cannot confirm the stopped gateway used default pairing storage without a key. Restore its original settings."
+        exit 1
+      fi
       mount_destinations="$(docker inspect --format '{{range .Mounts}}{{println .Destination}}{{end}}' "$container_id" 2>/dev/null)"
       if printf '%s\n' "$mount_destinations" | grep -Fxq '/opt/server/packages/api-gateway/data'; then
         # A current stopped container stores pairing state in server-data. Inspect
@@ -270,6 +291,8 @@ assert_no_existing_assistant_pairing_data() {
         err "The stopped server container has no inspectable persistent gateway-data mount. It may contain legacy pairing data; start/recover it before setup generates a key."
         exit 1
       fi
+    else
+      probe_status=44
     fi
   else
     use_compose_probe=1
@@ -283,10 +306,13 @@ assert_no_existing_assistant_pairing_data() {
   case "$probe_status" in
     0) return ;;
     42)
-      err "ASSISTANT_SUBSCRIPTION_TOKEN_PATH is outside the persistent gateway data directory. Refusing automatic key generation."
+      err "Custom ASSISTANT_SUBSCRIPTION_TOKEN_PATH. Verify the store and configure its key explicitly."
       ;;
     43)
       err "An assistant subscription pairing file already exists. Restore its original encryption key or unpair it before generating a replacement."
+      ;;
+    45)
+      err "The server already has a pairing key. Restore the original key in .env before updating."
       ;;
     *)
       err "Could not prove that the persistent assistant pairing store is empty. Refusing automatic key generation."
@@ -310,16 +336,17 @@ persist_missing_environment_secrets() {
 
   backup="${ENV_FILE}.bak.$(date +%Y%m%d%H%M%S)"
   temporary="${ENV_FILE}.secret-migration.tmp.$$"
-  if [ -e "$backup" ] || [ -e "$temporary" ]; then
+  if [ -e "$backup" ] || [ -L "$backup" ] || [ -e "$temporary" ] || [ -L "$temporary" ]; then
     err "Refusing to overwrite an existing environment backup or migration temporary file."
     exit 1
   fi
   cp -p "$ENV_FILE" "$backup"
   ASSISTANT_MIGRATION_TEMPORARY="$temporary"
   cp -p "$ENV_FILE" "$temporary"
+  chmod 600 "$temporary"
   : > "$temporary"
   while IFS= read -r line || [ -n "$line" ]; do
-    if [ "$add_assistant" -eq 1 ] && [[ "$line" =~ ^[[:space:]]*ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY[[:space:]]*= ]]; then
+    if [ "$add_assistant" -eq 1 ] && [[ "$line" =~ ^[[:space:]]*(export[[:space:]]+)?ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY[[:space:]]*= ]]; then
       printf 'ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY=%s\n' "$ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY" >> "$temporary"
       assistant_replaced=1
     elif [ "$add_grpc" -eq 1 ] && [[ "$line" =~ ^[[:space:]]*SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET[[:space:]]*= ]]; then
@@ -336,6 +363,12 @@ persist_missing_environment_secrets() {
   if [ "$add_grpc" -eq 1 ] && [ "$grpc_replaced" -eq 0 ]; then
     printf '\n# Dedicated durable API-gateway -> syncing-server gRPC authentication (32 random bytes).\n' >> "$temporary"
     printf 'SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET=%s\n' "$SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET" >> "$temporary"
+  fi
+  if [ -n "$PAIRING_LOCK" ]; then
+    if [ -L "$ENV_FILE" ] || ! cmp -s "$PAIRING_LOCK/original" "$ENV_FILE"; then
+      err "The deployment environment changed during the pairing check. Retry with the updated configuration."
+      exit 1
+    fi
   fi
   mv "$temporary" "$ENV_FILE"
   ASSISTANT_MIGRATION_TEMPORARY=""
@@ -372,6 +405,37 @@ ok "Found Docker and Compose (${COMPOSE})."
 # Existing .env handling
 # ---------------------------------------------------------------------------
 BACKUP=""
+if [ "$ENSURE_PAIRING_KEY" -eq 1 ]; then
+  # Update-only entry point. Never fall through to first install, rotate other
+  # secrets, or let an inherited Compose override mask the persisted value.
+  if [ "$#" -ne 1 ] || [ ! -f "$ENV_FILE" ] || [ ! -r "$ENV_FILE" ] || [ -L "$ENV_FILE" ]; then
+    err "Pairing migration requires an existing readable regular .env file."
+    exit 1
+  fi
+  inherited_key="${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY-}"
+  inherited_set="${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY+x}"
+  unset ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY
+  read_assistant_subscription_key
+  if [ -n "$inherited_set" ] && { [ -z "$inherited_key" ] || [ "$inherited_key" != "$ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY" ]; }; then
+    err "Resolve the shell pairing key override against .env before deploying."
+    exit 1
+  fi
+  if [ "$ASSISTANT_KEY_STATE" = valid ]; then exit 0; fi
+  umask 077
+  mkdir "${ENV_FILE}.pairing.lock" || { err "Pairing migration lock unavailable."; exit 1; }
+  PAIRING_LOCK="${ENV_FILE}.pairing.lock"
+  cp "$ENV_FILE" "$PAIRING_LOCK/original"
+  read_assistant_subscription_key
+  if [ "$ASSISTANT_KEY_STATE" = valid ]; then exit 0; fi
+  ( cd "$REPO_ROOT" && $COMPOSE config --quiet )
+  assert_no_existing_assistant_pairing_data
+  ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY="$(gen_hex32)"
+  [[ "$ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY" =~ ^[0-9a-fA-F]{64}$ ]] || exit 1
+  SYNCING_GRPC_AUTH_SECRET_STATE=unchanged
+  persist_missing_environment_secrets
+  ( cd "$REPO_ROOT" && $COMPOSE config --quiet )
+  exit 0
+fi
 if [ -f "$ENV_FILE" ]; then
   warn "An .env file already exists at: ${ENV_FILE}"
   read_assistant_subscription_key

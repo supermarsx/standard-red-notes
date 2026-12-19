@@ -180,6 +180,7 @@ function createSandbox(t, { configured = true, host = NPM_HOST } = {}) {
     [
       "#!/usr/bin/env bash",
       'cd "$(dirname "$0")/.."',
+      'if [ "${1:-}" = --ensure-pairing-key ]; then test -f .env; exit $?; fi',
       "printf 'MYSQL_PASSWORD=fixture\\nMYSQL_ROOT_PASSWORD=fixture\\n' > .env",
       "",
     ].join("\n"),
@@ -324,6 +325,7 @@ describe("what deploy.sh remembers between runs", { concurrency: true }, () => {
       const result = await sandbox.deploy([flag, "--dry-run", ...ONE_SHOT]);
       succeeded(result);
       assert.match(result.output, /scripts\/deploy-web\.mjs/);
+      assert.equal(result.output.includes("--ensure-pairing-key"), flag === "--rolling-web");
       if (mode) assert.ok(result.output.includes(mode), result.output);
       assert.equal(result.ups.length, 0);
     }

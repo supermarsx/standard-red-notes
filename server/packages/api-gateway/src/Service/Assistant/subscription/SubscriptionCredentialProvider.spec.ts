@@ -146,6 +146,22 @@ describe('SubscriptionCredentialProvider', () => {
   })
 
   describe('durable PKCE pairing lifecycle', () => {
+    it('never replaces existing ciphertext when generating an auth link without the original key', async () => {
+      await store.saveRecord('team-a', record())
+      const encrypted = await fs.readFile(filePath)
+      for (const replacement of [undefined, crypto.randomBytes(32).toString('hex')]) {
+        const provider = new SubscriptionCredentialProvider(
+          new SubscriptionTokenStore(filePath, replacement),
+          config,
+          undefined,
+          () => now,
+        )
+        await expect(provider.beginPairing(ADMIN_A, 'team-b')).rejects.toThrow()
+        expect(await fs.readFile(filePath)).toEqual(encrypted)
+      }
+      expect(await new SubscriptionTokenStore(filePath, key).loadRecord('team-a')).toEqual(record())
+    })
+
     it('survives a provider/store restart and persists only the exchanged credential', async () => {
       mockFetch({
         access_token: 'access-1',

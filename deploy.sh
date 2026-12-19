@@ -12,7 +12,8 @@
 #           then builds, starts and verifies. Nothing to back up on a first
 #           install.
 #   UPDATE  configured. Pulls, backs up the database, rebuilds, restarts and
-#           verifies. Safe to run twice; it reseeds nothing and never edits .env.
+#           verifies. Standard backend updates can add a missing pairing key
+#           after checking storage and backing up .env. Existing keys are kept.
 #
 # "Configured" is not "an .env file exists". It means .env exists AND every
 # variable the chosen Compose file declares as required is present and
@@ -133,8 +134,8 @@
 #   -y, --yes               Assume yes; never prompt.
 #   -n, --dry-run           Print every command that would run; change nothing.
 #
-# This script NEVER creates or modifies .env, never stashes, never prunes, and
-# never removes a volume. It reads .env without sourcing it. Besides the
+# This script never stashes, prunes or removes a volume. Only scripts/setup.sh
+# writes .env during setup or the pairing migration described above. Besides the
 # backups, the only files it writes are .deploy-state and, for the
 # multi-container stack, docker-compose.override.yml: a copy of the remembered
 # settings in the one file Compose loads by itself, so that a hand-typed
@@ -420,8 +421,7 @@ file_size() {
 #
 # Why its own file and not .env: .env holds the encryption key. Rewriting the
 # one file whose corruption orphans every encrypted row, in order to store a
-# network name, is the wrong trade, so the promise at the top of this script --
-# .env is never created or modified -- still holds. The file is ignored by Git,
+# network name, is the wrong trade. The settings file is ignored by Git,
 # so `git pull` leaves it alone and the content-based checkout guard in
 # section 2 never sees it.
 #
@@ -923,8 +923,7 @@ render_state() {
 #
 # Written by ./deploy.sh just before it starts the stack, and read back at the
 # top of every later run, so that a plain ./deploy.sh redeploys the same way.
-# There are no secrets in here; those live in .env, which deploy.sh never
-# writes. Git ignores this file, so it survives git pull.
+# Secrets live separately in .env. Git ignores this file, so it survives git pull.
 #
 # Plain key=value, parsed strictly and never executed: a line deploy.sh does
 # not understand stops the deploy instead of being guessed at. Prefer the flags
@@ -2365,6 +2364,12 @@ if ! confirm "$DEPLOY_PROMPT"; then
     info "The backup taken above is kept at ${BACKUP_FILE}"
   fi
   exit 0
+fi
+
+# Existing standard Compose installs skip first-run setup. Check their pairing
+# key after confirmation, before recreating the gateway (including rolling updates).
+if [ "$MODE" = update ] && [ "$TOPOLOGY" = multi ] && [ "$WEB_ONLY" -eq 0 ]; then
+  run env COMPOSE_FILE="$COMPOSE_FILE" bash "${REPO_ROOT}/scripts/setup.sh" --ensure-pairing-key
 fi
 
 # The settings are written here: after the operator has confirmed, and BEFORE
