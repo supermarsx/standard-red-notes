@@ -48,8 +48,9 @@ describe('Android Gradle dependency patches', () => {
   it('keeps the FIDO SDK compatible with the React Native Kotlin compiler', () => {
     const appBuild = readFileSync(resolve(appRoot, 'packages/mobile/android/app/build.gradle'), 'utf8')
 
-    expect(appBuild).toContain("implementation 'com.google.android.gms:play-services-fido:21.2.0'")
-    expect(appBuild).not.toContain("implementation 'com.google.android.gms:play-services-fido:21.3.0'")
+    const rootBuild = readFileSync(resolve(appRoot, 'packages/mobile/android/build.gradle'), 'utf8')
+    expect(appBuild).toContain("implementation 'com.google.android.gms:play-services-fido:21.3.1'")
+    expect(rootBuild).toMatch(/kotlinVersion\s*=\s*"2\.3\.\d+"/)
   })
 
   it('keeps react-native-iap lint running around its incompatible Compose detector', () => {
