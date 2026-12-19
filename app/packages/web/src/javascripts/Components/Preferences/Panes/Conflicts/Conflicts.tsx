@@ -1,3 +1,5 @@
+import { loadConflictNote } from '@/Utils/Items/loadConflictNote'
+import { isLiteNote } from '@/Utils/Items/rehydrateLazyDecryptedNote'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { Trans, useTranslation } from 'react-i18next'
@@ -136,6 +138,16 @@ const ConflictRow: FunctionComponent<{
   // "review the AI's proposal" callout above the editor).
   const [mergeFromAi, setMergeFromAi] = useState(false)
 
+  // Hydrate only versions being reviewed. The controller refreshes its pairs on emission.
+  useEffect(() => {
+    for (const note of [pair.original, pair.conflictedCopy]) {
+      if (!note.protected && isLiteNote(note)) {
+        void loadConflictNote(application, note).catch(() => {
+          /* Keep the unavailable state and disable resolution. */
+        })
+      }
+    }
+  }, [application, pair.original, pair.conflictedCopy])
   const localText = `${pair.conflictedCopy.title}\n${pair.conflictedCopy.text}`
   const remoteText = `${pair.original.title}\n${pair.original.text}`
   const canReview = canReviewConflictContent(pair.original) && canReviewConflictContent(pair.conflictedCopy)

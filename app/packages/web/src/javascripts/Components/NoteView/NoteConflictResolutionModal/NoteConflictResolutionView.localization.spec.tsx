@@ -1,15 +1,26 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { SNNote } from '@standardnotes/snjs'
+import {
+  ContentType,
+  DecryptedPayload,
+  FillItemContent,
+  type NoteContent,
+  PayloadSource,
+  PayloadTimestampDefaults,
+  createLitePayloadFromDecrypted,
+  SNNote,
+} from '@standardnotes/snjs'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import NoteConflictResolutionView from './NoteConflictResolutionView'
 
 const mockApplication = {
+  items: { findItem: jest.fn() },
+  isAuthorizedToRenderItem: () => true,
   componentManager: { editorForNote: () => ({ fileType: 'txt' }) },
-  mutator: { changeItem: jest.fn(), changeItems: jest.fn(), deleteItem: jest.fn() },
+  mutator: { emitItemFromPayload: jest.fn(), changeItem: jest.fn(), changeItems: jest.fn(), deleteItem: jest.fn() },
   itemListController: { selectItem: jest.fn() },
-  sync: { sync: jest.fn() },
+  sync: { sync: jest.fn(), getFullContentPayload: jest.fn() },
 }
 
 jest.mock('../../ApplicationProvider', () => ({ useApplication: () => mockApplication }))
@@ -76,3 +87,53 @@ it('retranslates the open keep-versions confirmation and only trashes the unsele
     await changeLanguage('en-US')
   }
 })
+it.each([true, false])(
+  'loads a projected conflict before displaying counts or permitting resolution (readable %s)',
+  async (readable) => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const note = (uuid: string, text: string, conflict_of?: string) =>
+      new SNNote(
+        new DecryptedPayload<NoteContent>(
+          {
+            uuid,
+            content_type: ContentType.TYPES.Note,
+            content: FillItemContent<NoteContent>({ title: 'T', text, conflict_of }),
+            ...PayloadTimestampDefaults(),
+          },
+          PayloadSource.Constructor,
+        ),
+      )
+    const original = note('original', 'Visible')
+    const copy = note('copy', 'Stored on disk', 'original')
+    const blank = note('blank', '', 'original')
+    const lite = new SNNote(createLitePayloadFromDecrypted(copy.payload))
+    const live = new Map([original, lite, blank].map((item) => [item.uuid, item]))
+    mockApplication.items.findItem.mockImplementation((id) => live.get(id))
+    mockApplication.sync.getFullContentPayload.mockResolvedValue(readable ? copy.payload : undefined)
+    mockApplication.mutator.emitItemFromPayload.mockImplementation(() => live.set(copy.uuid, copy))
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    try {
+      await act(async () =>
+        root.render(
+          <NoteConflictResolutionView currentNote={original} conflictedNotes={[lite, blank]} onClose={jest.fn()} />,
+        ),
+      )
+      expect(mockApplication.sync.getFullContentPayload).toHaveBeenCalledWith('copy')
+      const rows = host.querySelectorAll('button[data-selected]')
+      if (readable) {
+        expect(rows).toHaveLength(3)
+        expect(rows[1].textContent).toContain(String(copy.text.length))
+        expect(rows[2].textContent).toContain('0')
+      } else {
+        expect(rows).toHaveLength(0)
+        expect(host.textContent).not.toContain('Keep selected')
+        expect(host.querySelector('[role=status]')).not.toBeNull()
+      }
+    } finally {
+      await act(async () => root.unmount())
+      host.remove()
+    }
+  },
+)

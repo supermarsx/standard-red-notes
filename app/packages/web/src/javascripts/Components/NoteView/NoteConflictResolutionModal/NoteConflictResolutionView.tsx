@@ -1,3 +1,7 @@
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { loadConflictNote } from '@/Utils/Items/loadConflictNote'
+import { isLiteNote } from '@/Utils/Items/rehydrateLazyDecryptedNote'
 import { NoteType, SNNote, classNames } from '@standardnotes/snjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -41,20 +45,77 @@ type MultipleSelectionMode = 'preview' | 'diff'
  * it can be rendered either inside a Modal or inline as a tab in the editor tab
  * bar. Fills its container.
  */
-const NoteConflictResolutionView = ({
-  currentNote,
-  conflictedNotes,
-  onClose,
-  onReviewMerge,
-  className,
-}: {
+type Props = {
   currentNote: SNNote
   conflictedNotes: SNNote[]
   onClose: () => void
   /** Shows the merge tools in place. Without it, the merge review opens in Settings. */
   onReviewMerge?: (copyUuid: string | undefined) => void
   className?: string
-}) => {
+}
+
+const NoteConflictResolutionView = (props: Props) => {
+  const application = useApplication()
+  const { t } = useTranslation(['settings', 'common'])
+  const versions = useMemo(
+    () => [props.currentNote, ...props.conflictedNotes],
+    [props.currentNote, props.conflictedNotes],
+  )
+  const [attempt, retry] = useState(0)
+  const [loaded, setLoaded] = useState<{ input: SNNote[]; notes?: SNNote[] }>()
+  const missing = versions.some(isLiteNote)
+  const denied = versions.some((note) => !application.isAuthorizedToRenderItem(note))
+  useEffect(() => {
+    if (!missing || denied) {
+      return
+    }
+    let cancelled = false
+    const read = async () => {
+      const notes: SNNote[] = []
+      for (const version of versions) {
+        if (cancelled) {
+          return
+        }
+        notes.push(isLiteNote(version) ? await loadConflictNote(application, version) : version)
+      }
+      if (!cancelled) {
+        setLoaded({ input: versions, notes })
+      }
+    }
+    void read().catch(() => {
+      if (!cancelled) {
+        setLoaded({ input: versions })
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [application, versions, missing, denied, attempt])
+  if (!missing && !denied) {
+    return <ReadyConflictView {...props} />
+  }
+  if (!denied && loaded?.input !== versions) {
+    return <Spinner className="m-auto h-6 w-6" label={t('common:loading')} />
+  }
+  if (!denied && loaded?.notes) {
+    return <ReadyConflictView {...props} currentNote={loaded.notes[0]} conflictedNotes={loaded.notes.slice(1)} />
+  }
+  return (
+    <div className="m-auto flex flex-wrap items-center gap-3 p-4" role="status">
+      {t('conflictVersionUnavailable')}
+      <Button
+        label={t('brandingRetry')}
+        onClick={() => {
+          setLoaded(undefined)
+          retry((n) => n + 1)
+        }}
+      />
+      <Button label={t('common:cancel')} onClick={props.onClose} />
+    </div>
+  )
+}
+
+const ReadyConflictView = ({ currentNote, conflictedNotes, onClose, onReviewMerge, className }: Props) => {
   const allVersions = useMemo(() => [currentNote].concat(conflictedNotes), [conflictedNotes, currentNote])
 
   const application = useApplication()
@@ -121,6 +182,17 @@ const NoteConflictResolutionView = ({
         confirmButtonStyle: 'danger',
       })
     ) {
+      // A server update or an edit may have landed while confirmation was open.
+      if (
+        allVersions.some(
+          (note) =>
+            application.items.findItem(note.uuid)?.payload !== note.payload ||
+            !application.isAuthorizedToRenderItem(note),
+        )
+      ) {
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:conflictReviewStale') }))
+        return
+      }
       const nonSelectedNotes = allVersions.filter((note) => !selectedVersions.includes(note.uuid))
       selectStore.hide()
       setIsPerformingAction(true)
