@@ -237,6 +237,7 @@ export async function bootstrapHeadlessApp(
   await app.launch(true);
 
   const syncIntervalMs = options.syncIntervalMs ?? 10_000;
+  let tokenExpiresAt: number | undefined;
   let syncTimer: NodeJS.Timeout | undefined;
   let syncing = false;
   // Track sync health so the status tool can surface a "zombie" bridge (session
@@ -279,6 +280,11 @@ export async function bootstrapHeadlessApp(
         }
         syncing = true;
         const syncOperation = async () => {
+          if (tokenExpiresAt !== undefined && Date.now() >= tokenExpiresAt) {
+            clearInterval(syncTimer);
+            syncTimer = undefined;
+            return;
+          }
           try {
             await app.sync.sync({ sourceDescription: "mcp-bridge-loop" });
           } catch (error) {
@@ -364,6 +370,7 @@ export async function bootstrapHeadlessApp(
 
     async signInWithToken(fullToken: string): Promise<McpTokenSignInResult> {
       const res = await signInWithMcpToken(app, options.serverUrl, fullToken);
+      tokenExpiresAt = res.scope.expiresAt;
       consecutiveSyncFailures = 0;
       lastSyncError = undefined;
       lastSuccessfulSyncAt = new Date().toISOString();

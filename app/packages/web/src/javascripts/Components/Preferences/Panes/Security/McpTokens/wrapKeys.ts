@@ -52,12 +52,16 @@ export async function wrapItemsKeys(
   itemsKeys: WrappableItemsKey[],
   crypto: WrapCrypto,
   tools?: string[],
+  folderUuids: string[] = [],
 ): Promise<WrapResult> {
   const wrapSecret = crypto.generateRandomKey(256) // 64 hex chars, NEVER sent to server
   const kdfSalt = crypto.generateRandomKey(128) // 32 hex chars
   const wrapKey = crypto.argon2(wrapSecret, kdfSalt, ITERATIONS, MEMORY_BYTES, KEY_LENGTH) // 64 hex chars
 
-  const payload = JSON.stringify({ v: 1, itemsKeys, tools })
+  // Older bridges must not find a v1 itemsKeys field and silently ignore the folder filter.
+  const payload = JSON.stringify(
+    folderUuids.length ? { v: 2, folderItemsKeys: itemsKeys, folderUuids, tools } : { v: 1, itemsKeys, tools },
+  )
   const nonce = crypto.generateRandomKey(192) // 48 hex chars (24-byte xchacha nonce)
   const ciphertext = crypto.xchacha20Encrypt(payload, nonce, wrapKey)
 
@@ -92,6 +96,9 @@ export function unwrapItemsKeys(
     throw new Error('Failed to decrypt wrapped items keys.')
   }
 
-  const payload = JSON.parse(plaintext) as { v: number; itemsKeys: WrappableItemsKey[] }
+  const payload = JSON.parse(plaintext) as { v: number; itemsKeys?: WrappableItemsKey[] }
+  if (payload.v !== 1 || !payload.itemsKeys) {
+    throw new Error('Expected a v1 items key payload.')
+  }
   return payload.itemsKeys
 }

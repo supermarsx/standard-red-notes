@@ -1,7 +1,13 @@
 import { confirmDialog } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { ContentType, isErrorResponse, type KeySystemItemsKeyInterface } from '@standardnotes/snjs'
+import {
+  ContentType,
+  FolderContentType,
+  type SNFolder,
+  isErrorResponse,
+  type KeySystemItemsKeyInterface,
+} from '@standardnotes/snjs'
 import { SNWebCrypto } from '@standardnotes/sncrypto-web'
 import { ToastType } from '@standardnotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
@@ -49,6 +55,8 @@ const scopeLabelKeys = {
   'read-write': 'sharing:permission_write',
 } as const satisfies Record<McpToken['scope'], string>
 
+const EXPIRY_DAYS = [7, 30, 90] as const
+
 const readTools = [
   ...sheetTools.filter((tool) => !tool.mutating).map((tool) => tool.name),
   'notes.list',
@@ -88,6 +96,15 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const [createdWrites, setCreatedWrites] = useState(false)
   const [createdToken, setCreatedToken] = useState<string | null>(null)
 
+  const [expiresInDays, setExpiresInDays] = useState<number | null>(null)
+  const [createdExpiry, setCreatedExpiry] = useState<string | null>(null)
+  const [folderUuids, setFolderUuids] = useState<string[]>([])
+  const [folderSearch, setFolderSearch] = useState('')
+  const expiryDuration = new Intl.NumberFormat(i18n.resolvedLanguage, {
+    style: 'unit',
+    unit: 'day',
+    unitDisplay: 'long',
+  })
   const [vaultUuid, setVaultUuid] = useState('')
   const [vaultSearch, setVaultSearch] = useState('')
   const [topicSearch, setTopicSearch] = useState('')
@@ -101,8 +118,10 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
   ])
   const vaults = application.vaults.getVaults()
   const matches = (text: string, search: string) => text.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
-  const tools = [...readTools, ...(scope === 'read-write' && !vaultUuid ? writeTools : [])].filter(
-    (tool) => !(vaultUuid || scopeTagUuids.length) || (tool !== 'export.create' && tool !== 'vaults.create'),
+  const visibleVaults = vaults.filter((vault) => matches(vault.name, vaultSearch))
+  const readOnly = !!vaultUuid || folderUuids.length > 0
+  const tools = [...readTools, ...(scope === 'read-write' && !readOnly ? writeTools : [])].filter(
+    (tool) => !(readOnly || scopeTagUuids.length) || (tool !== 'export.create' && tool !== 'vaults.create'),
   )
   const allowedTools = tools.filter((tool) => !excludedTools.includes(tool))
   const toolGroups = [
@@ -136,6 +155,10 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const tags = application.items
     .getDisplayableTags()
     .filter((tag) => !vaultUuid || application.vaults.getItemVault(tag)?.uuid === vaultUuid)
+  const folders = application.items
+    .getItems<SNFolder>(FolderContentType)
+    .filter((folder) => (application.vaults.getItemVault(folder)?.uuid ?? '') === vaultUuid)
+  const visibleFolders = folders.filter((folder) => matches(folder.title, folderSearch))
   const visibleTags = tags.filter((tag) => matches(tag.title, topicSearch))
   const formatDate = (value: string | null): string => {
     if (!value) {
@@ -168,11 +191,17 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
     void loadMcpTokens()
   }, [loadMcpTokens])
 
-  const toggleTag = useCallback((tagUuid: string) => {
-    setScopeTagUuids((current) => {
-      return current.includes(tagUuid) ? current.filter((uuid) => uuid !== tagUuid) : [...current, tagUuid]
+  const toggleSelection = (uuid: string) => (current: string[]) =>
+    current.includes(uuid) ? current.filter((id) => id !== uuid) : [...current, uuid]
+
+  const expiryLabel = (value: string | null) => {
+    if (!value) {
+      return t('never')
+    }
+    return t(new Date(value).getTime() <= Date.now() ? 'appPasswordExpiredOn' : 'appPasswordExpiresOn', {
+      date: formatDate(value),
     })
-  }, [])
+  }
 
   const handleCreate = async () => {
     const trimmed = label.trim()
@@ -224,14 +253,16 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       await crypto.initialize()
       let wrapped
       try {
-        wrapped = await wrapItemsKeys(itemsKeys, crypto, allowedTools)
+        wrapped = await wrapItemsKeys(itemsKeys, crypto, allowedTools, folderUuids)
       } finally {
         crypto.deinit()
       }
 
+      const writes = !readOnly && allowedTools.some((tool) => writeTools.includes(tool))
       const response = await application.legacyApi.createMcpToken({
         label: trimmed,
-        scope: !vault && allowedTools.some((tool) => writeTools.includes(tool)) ? 'write' : 'read',
+        ...(expiresInDays !== null && { expiresInDays }),
+        scope: writes ? 'write' : 'read',
         scopeTagUuids: scopeTagUuids.length > 0 ? scopeTagUuids : undefined,
         wrappedKeys: wrapped.wrappedKeys,
         kdfSalt: wrapped.kdfSalt,
@@ -243,10 +274,25 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
         return
       }
 
-      const data = (response as { data?: { token?: string } }).data
+      const data = (response as { data?: { token?: string; mcpToken?: Pick<McpToken, 'expiresAt' | 'uuid'> } }).data
       const serverToken = data?.token
       if (!serverToken) {
         addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenMissingSecret') }))
+        return
+      }
+
+      // Older servers ignore expiresInDays. Never hand out a permanent credential for a timed request.
+      if (expiresInDays !== null && !(Date.parse(data?.mcpToken?.expiresAt ?? '') > Date.now())) {
+        if (data?.mcpToken?.uuid) {
+          await application.legacyApi.deleteMcpToken(data.mcpToken.uuid)
+          await loadMcpTokens()
+        }
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: appI18n.t('settings:mcpTokenExpiryUnsupported', {
+            defaultValue:
+              'The server did not confirm an expiration date. Update the server before creating a timed token.',
+          }),
+        }))
         return
       }
 
@@ -254,14 +300,16 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       // It is never logged and never persisted; it is shown to the user once.
       const fullToken = serverToken + '.' + wrapped.wrapSecret
       achievements.markEvent(METRICS.mcpTokenAdded)
-      setCreatedWrites(!vault && allowedTools.some((tool) => writeTools.includes(tool)))
+      setCreatedWrites(writes)
+      setCreatedExpiry(data?.mcpToken?.expiresAt ?? null)
+      setExpiresInDays(null)
+      setFolderUuids([])
       setCreatedToken(fullToken)
       setLabel('')
       setScope('read-only')
       setScopeTagUuids([])
       await loadMcpTokens()
-    } catch (error) {
-      console.error(error)
+    } catch {
       addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenCreateFailed') }))
     } finally {
       setCreating(false)
@@ -304,6 +352,12 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
         <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
           <Subtitle className="text-warning">{t('mcpTokenWarningTitle')}</Subtitle>
           <Text className="mt-1">{t('mcpTokenWarning')}</Text>
+          <Text className="mt-1">
+            {t('mcpTokenBridgeLimits', {
+              defaultValue:
+                'Tool, topic and folder limits are advisory. The MCP bridge applies them after decryption. Anyone with the full token can bypass these filters and read other notes encrypted with the same keys.',
+            })}
+          </Text>
         </div>
       </PreferencesSegment>
 
@@ -321,6 +375,22 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
               disabled={creating}
             />
 
+            <label className="text-passive-0 flex flex-shrink-0 items-center gap-2 text-sm">
+              {t('appPasswordExpires')}
+              <select
+                className="border-border bg-default text-foreground rounded border border-solid px-2 py-1.5 text-sm"
+                value={expiresInDays === null ? '' : String(expiresInDays)}
+                onChange={(event) => setExpiresInDays(event.target.value === '' ? null : Number(event.target.value))}
+                disabled={creating}
+              >
+                <option value="">{t('never')}</option>
+                {EXPIRY_DAYS.map((days) => (
+                  <option key={days} value={days}>
+                    {expiryDuration.format(days)}
+                  </option>
+                ))}
+              </select>
+            </label>
             {vaults.length > 0 && (
               <details open className="border-border rounded border p-3">
                 <summary className="cursor-pointer font-medium">
@@ -334,33 +404,32 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
                   onChange={(event) => setVaultSearch(event.target.value)}
                   className="bg-default border-border my-2 w-full rounded border p-2"
                 />
-                <select
-                  aria-label={t('vaults')}
-                  name="mcp-vault"
-                  className="bg-default border-border rounded border p-1"
-                  disabled={creating}
-                  value={vaultUuid}
-                  onChange={(event) => {
-                    setVaultUuid(event.currentTarget.value)
-                    setScopeTagUuids([])
-                    if (event.currentTarget.value) {
-                      setScope('read-only')
-                    }
-                  }}
-                >
-                  <option value="">{t('navigation:allNotes')}</option>
-                  {vaults
-                    .filter((vault) => vault.uuid === vaultUuid || matches(vault.name, vaultSearch))
-                    .map((vault) => (
-                      <option
-                        key={vault.uuid}
-                        value={vault.uuid}
-                        disabled={application.vaultLocks.isVaultLocked(vault)}
-                      >
-                        {vault.name}
-                      </option>
-                    ))}
-                </select>
+                <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+                  {[undefined, ...visibleVaults].map((vault) => {
+                    const uuid = vault?.uuid ?? ''
+                    return (
+                      <label key={uuid} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="radio"
+                          name="mcp-vault"
+                          value={uuid}
+                          checked={vaultUuid === uuid}
+                          disabled={creating || (!!vault && application.vaultLocks.isVaultLocked(vault))}
+                          onChange={() => {
+                            setVaultUuid(uuid)
+                            setScopeTagUuids([])
+                            setFolderUuids([])
+                            if (uuid) {
+                              setScope('read-only')
+                            }
+                          }}
+                        />
+                        {vault?.name ?? t('navigation:allNotes')}
+                      </label>
+                    )
+                  })}
+                  {!visibleVaults.length && <Text>{t('files:noResults')}</Text>}
+                </div>
               </details>
             )}
             <fieldset className="mt-1 flex flex-col">
@@ -375,7 +444,7 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
                     value={value}
                     checked={scope === value}
                     onChange={() => setScope(value)}
-                    disabled={creating || (!!vaultUuid && value === 'read-write')}
+                    disabled={creating || (readOnly && value === 'read-write')}
                   />
                   {t(scopeLabelKeys[value])}
                 </label>
@@ -420,6 +489,41 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
             </details>
             <details className="border-border rounded border p-3">
               <summary className="cursor-pointer font-medium">
+                {t('navigation:folders')} · {folderUuids.length}
+              </summary>
+              <Text className="my-2">
+                {t('mcpTokenFolderHelp', {
+                  defaultValue:
+                    'Select folders for read-only access without export. Only notes directly referenced by a selected folder qualify. Subfolders are excluded. Notes must also match any topic and vault restrictions.',
+                })}
+              </Text>
+              <input
+                type="search"
+                aria-label={t('navigation:folders')}
+                placeholder={t('common:search')}
+                value={folderSearch}
+                onChange={(event) => setFolderSearch(event.target.value)}
+                className="bg-default border-border my-2 w-full rounded border p-2"
+              />
+              <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+                {!visibleFolders.length && <Text>{t('files:noResults')}</Text>}
+                {visibleFolders.map((folder) => (
+                  <Checkbox
+                    key={folder.uuid}
+                    name={`mcp-token-folder-${folder.uuid}`}
+                    label={folder.title || folder.uuid}
+                    checked={folderUuids.includes(folder.uuid)}
+                    onChange={() => {
+                      setScope('read-only')
+                      setFolderUuids(toggleSelection(folder.uuid))
+                    }}
+                    disabled={creating}
+                  />
+                ))}
+              </div>
+            </details>
+            <details className="border-border rounded border p-3">
+              <summary className="cursor-pointer font-medium">
                 {t('mcpTokenLimitTopics')} · {scopeTagUuids.length}
               </summary>
               <input
@@ -431,7 +535,7 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
                 className="bg-default border-border my-2 w-full rounded border p-2"
               />
               <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-                {!vaultUuid && <Text className="mb-2">{t('mcpTokenLimitTopicsHelp')}</Text>}
+                {!readOnly && <Text className="mb-2">{t('mcpTokenLimitTopicsHelp')}</Text>}
                 {tags.length === 0 && <Text>{t('mcpTokenNoTopics')}</Text>}
                 {!!tags.length && !visibleTags.length && <Text>{t('files:noResults')}</Text>}
                 {visibleTags.map((tag) => (
@@ -440,7 +544,7 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
                     name={`mcp-token-tag-${tag.uuid}`}
                     label={tag.title}
                     checked={scopeTagUuids.includes(tag.uuid)}
-                    onChange={() => toggleTag(tag.uuid)}
+                    onChange={() => setScopeTagUuids(toggleSelection(tag.uuid))}
                     disabled={creating}
                   />
                 ))}
@@ -460,6 +564,7 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
         {createdToken && (
           <div className="border-border mt-3 rounded border border-solid p-3">
             <Subtitle>{t('mcpTokenCopy')}</Subtitle>
+            {createdExpiry && <Text>{expiryLabel(createdExpiry)}</Text>}
             <Text className="mb-2">
               <Trans
                 t={t}
@@ -529,7 +634,14 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
                     {!!mcpToken.scopeTagUuids?.length && (
                       <> · {t('mcpTokenTopicCount', { total: mcpToken.scopeTagUuids.length })}</>
                     )}
-                    {!mcpToken.vaultUuid && !mcpToken.scopeTagUuids?.length && <> · {t('navigation:allNotes')}</>}
+                    {' · '}
+                    {mcpToken.expiresAt ? (
+                      expiryLabel(mcpToken.expiresAt)
+                    ) : (
+                      <>
+                        {t('appPasswordExpires')} {t('never')}
+                      </>
+                    )}
                   </span>
                   <div className="text-passive-0 text-sm break-words lg:text-xs">
                     <McpSetup

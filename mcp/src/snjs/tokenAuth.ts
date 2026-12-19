@@ -42,6 +42,8 @@ export interface VaultScope {
 }
 
 export interface McpScope {
+  expiresAt?: number;
+  folderUuids?: string[];
   tools?: string[];
   vault?: VaultScope;
   access: "read" | "write";
@@ -65,7 +67,9 @@ interface AuthenticateResponse {
   };
   key_params: Record<string, unknown>;
   user: { uuid: string; email: string };
-  mcp_scope: { access: "read" | "write"; tagUuids?: string[] };
+  mcp_scope: Pick<McpScope, "access" | "tagUuids"> & {
+    expiresAt?: number | null;
+  };
   mcp_key_material: {
     wrappedKeys: string;
     kdfSalt: string;
@@ -145,14 +149,33 @@ export function unwrapItemsKeys(
   wrapSecret: string,
   crypto: any,
 ): UnwrappedItemsKey[] {
-  return unwrapGrant(keyMaterial, wrapSecret, crypto).itemsKeys;
+  const grant = unwrapGrant(keyMaterial, wrapSecret, crypto);
+  if (grant.folderUuids) {
+    throw new Error("Cannot discard MCP folder scope when unwrapping keys.");
+  }
+  return grant.itemsKeys;
 }
 
-function unwrapGrant(
+function nonBlank(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+export function assertUnexpired(expiresAt?: number): void {
+  if (expiresAt === undefined) return;
+  if (!Number.isSafeInteger(expiresAt))
+    throw new Error("Invalid MCP token expiry.");
+  if (Date.now() >= expiresAt) throw new Error("MCP token expired.");
+}
+
+export function unwrapGrant(
   keyMaterial: { wrappedKeys: string; kdfSalt: string; kdfParams: string },
   wrapSecret: string,
   crypto: any,
-): { itemsKeys: UnwrappedItemsKey[]; tools?: string[] } {
+): {
+  itemsKeys: UnwrappedItemsKey[];
+  tools?: string[];
+  folderUuids?: string[];
+} {
   const params = JSON.parse(keyMaterial.kdfParams) as {
     iterations: number;
     bytes: number;
@@ -185,33 +208,58 @@ function unwrapGrant(
     );
   }
 
-  const payload = JSON.parse(plaintext) as {
-    v: number;
-    tools?: string[];
-    itemsKeys: UnwrappedItemsKey[];
-  };
-  if (!Array.isArray(payload.itemsKeys) || payload.itemsKeys.length === 0) {
-    throw new Error("Unwrapped key material contained no items keys.");
+  const payload = JSON.parse(plaintext);
+  let folderUuids: string[] | undefined;
+  if (payload?.v === 2) {
+    if (
+      "itemsKeys" in payload ||
+      !Array.isArray(payload.folderUuids) ||
+      !payload.folderUuids.length ||
+      !payload.folderUuids.every(nonBlank)
+    ) {
+      throw new Error("Invalid MCP folder grant.");
+    }
+    folderUuids = payload.folderUuids;
+  } else if (
+    payload?.v !== 1 ||
+    "folderUuids" in payload ||
+    "folderItemsKeys" in payload
+  ) {
+    throw new Error("Invalid MCP grant version or scope.");
   }
-  const vault = payload.itemsKeys[0].vault;
+  const itemsKeys: UnwrappedItemsKey[] = folderUuids
+    ? payload.folderItemsKeys
+    : payload.itemsKeys;
   if (
-    payload.itemsKeys.some(
+    !Array.isArray(itemsKeys) ||
+    !itemsKeys.length ||
+    !itemsKeys.every(
       (key) =>
+        nonBlank(key?.uuid) && nonBlank(key.itemsKey) && nonBlank(key.version),
+    )
+  ) {
+    throw new Error("Missing or invalid MCP items keys.");
+  }
+  const vault = itemsKeys[0].vault;
+  if (
+    itemsKeys.some(
+      (key) =>
+        (key.vault === undefined) !== (vault === undefined) ||
         key.vault?.uuid !== vault?.uuid ||
         key.vault?.systemIdentifier !== vault?.systemIdentifier,
     ) ||
-    (vault !== undefined && (!vault?.uuid || !vault.systemIdentifier))
+    (vault !== undefined &&
+      (!nonBlank(vault?.uuid) || !nonBlank(vault.systemIdentifier)))
   ) {
     throw new Error("Inconsistent vault scope in MCP key material.");
   }
   if (
     payload.tools !== undefined &&
-    (!Array.isArray(payload.tools) ||
-      !payload.tools.every((tool) => typeof tool === "string"))
+    (!Array.isArray(payload.tools) || !payload.tools.every(nonBlank))
   ) {
     throw new Error("Invalid MCP tool grant.");
   }
-  return payload;
+  return { itemsKeys, folderUuids, tools: payload.tools };
 }
 
 /**
@@ -268,7 +316,38 @@ export async function signInWithMcpToken(
   // 1. Authenticate the token -> real session + wrapped key material.
   const auth = await authenticate(serverUrl, authToken);
 
-  // 2. Build a snjs Session from the raw session body and inject it. This is the
+  const scope = auth.mcp_scope;
+  const expiresAt = scope?.expiresAt ?? undefined;
+  if (
+    !scope ||
+    !["read", "write"].includes(scope.access) ||
+    (scope.tagUuids !== undefined &&
+      (!Array.isArray(scope.tagUuids) || !scope.tagUuids.every(nonBlank)))
+  ) {
+    throw new Error("Invalid MCP token scope.");
+  }
+  assertUnexpired(expiresAt);
+
+  // 2. Unwrap the account's items keys with the wrap-half of the token.
+  const crypto = new SNWebCrypto();
+  await crypto.initialize();
+  let grant: ReturnType<typeof unwrapGrant>;
+  try {
+    if (!auth.mcp_key_material) {
+      throw new Error(
+        "MCP authenticate returned no key material; cannot decrypt notes.",
+      );
+    }
+    grant = unwrapGrant(auth.mcp_key_material, wrapSecret, crypto);
+  } finally {
+    crypto.deinit();
+  }
+
+  assertUnexpired(expiresAt);
+  if (grant.folderUuids && scope.expiresAt === undefined) {
+    throw new Error("Missing MCP folder token expiry.");
+  }
+  // 3. Build a snjs Session from the raw session body and inject it. This is the
   //    same construction the normal sign-in path uses (SessionManager.createSession
   //    -> populateSession -> setSession). It authorizes all sync API calls.
   const accessTokenOrError = SessionToken.create(
@@ -285,7 +364,10 @@ export async function signInWithMcpToken(
     );
   }
   const readOnly =
-    auth.session.readonly_access === true || auth.mcp_scope?.access === "read";
+    auth.session.readonly_access === true ||
+    scope.access === "read" ||
+    !!grant.folderUuids ||
+    !!grant.itemsKeys[0].vault;
   const sessionOrError = Session.create(
     accessTokenOrError.getValue(),
     refreshTokenOrError.getValue(),
@@ -325,21 +407,6 @@ export async function signInWithMcpToken(
     // a harmless recovery attempt that our no-op alert/challenge services reject.
   }
 
-  // 3. Unwrap the account's items keys with the wrap-half of the token.
-  const crypto = new SNWebCrypto();
-  await crypto.initialize();
-  let grant: ReturnType<typeof unwrapGrant>;
-  try {
-    if (!auth.mcp_key_material) {
-      throw new Error(
-        "MCP authenticate returned no key material; cannot decrypt notes.",
-      );
-    }
-    grant = unwrapGrant(auth.mcp_key_material, wrapSecret, crypto);
-  } finally {
-    crypto.deinit();
-  }
-
   // 4. Inject the decrypted items keys BEFORE the first sync. Then, when the
   //    server's root-key-encrypted copies of those same items keys arrive, snjs
   //    already has a decrypted copy with that UUID and treats the incoming
@@ -357,14 +424,17 @@ export async function signInWithMcpToken(
     .sync({ sourceDescription: "mcp-token-post-inject" })
     .catch(() => {});
 
+  assertUnexpired(expiresAt);
   return {
     scope: {
-      access: auth.mcp_scope.access,
+      access: readOnly ? "read" : scope.access,
+      folderUuids: grant.folderUuids,
+      expiresAt,
       tagUuids: auth.mcp_scope.tagUuids,
       vault: itemsKeys[0].vault,
       tools,
     },
-    readOnly: readOnly || !!itemsKeys[0].vault,
+    readOnly,
     user: auth.user,
   };
 }

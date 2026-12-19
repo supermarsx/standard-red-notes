@@ -90,6 +90,22 @@ describe('MCP token key wrapping', () => {
     expect(unwrapped).toEqual(itemsKeys)
   })
 
+  it.each([[], ['private-folder-id']].map((folderUuids) => ({ folderUuids })))(
+    'encrypts the correct payload for $folderUuids',
+    async ({ folderUuids }) => {
+      const keys = [{ uuid: 'key', itemsKey: 'c'.repeat(64), version: '004' }]
+      const tools = ['notes.read']
+      const { wrappedKeys, kdfSalt, kdfParams, wrapSecret } = await wrapItemsKeys(keys, crypto, tools, folderUuids)
+      expect(wrappedKeys).not.toContain('private-folder-id')
+      const { nonce, ciphertext } = JSON.parse(wrappedKeys)
+      const { iterations, bytes, length } = JSON.parse(kdfParams)
+      const key = crypto.argon2(wrapSecret, kdfSalt, iterations, bytes, length)
+      expect(JSON.parse(crypto.xchacha20Decrypt(ciphertext, nonce, key)!)).toEqual(
+        folderUuids.length ? { v: 2, folderItemsKeys: keys, folderUuids, tools } : { v: 1, itemsKeys: keys, tools },
+      )
+    },
+  )
+
   it('produces an opaque envelope that does not leak plaintext key material', async () => {
     const itemsKeys: WrappableItemsKey[] = [
       {

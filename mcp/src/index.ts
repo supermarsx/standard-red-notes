@@ -146,9 +146,24 @@ function diagnosticMessage(error: unknown): string {
 async function useClient<T>(
   operation: (activeClient: SnjsBackedClient) => Promise<T> | T,
 ): Promise<T> {
-  return bridgeOperations.runExclusive(async () =>
-    operation(await getClient()),
-  );
+  return bridgeOperations.runExclusive(async () => {
+    const active = await getClient();
+    active.assertActive();
+    const result = await operation(active);
+    active.assertActive();
+    return result;
+  });
+}
+
+// These reads normally use the local cache. Refresh folder membership first
+// so a removed reference cannot keep granting access between background syncs.
+function useCachedRead<T>(
+  operation: (client: SnjsBackedClient) => Promise<T> | T,
+): Promise<T> {
+  return useClient(async (active) => {
+    await active.refreshFolderScope();
+    return operation(active);
+  });
 }
 
 // Lazily bootstrap snjs and sign into the account on first use. Memoized so the
@@ -208,6 +223,8 @@ function getClient(): Promise<SnjsBackedClient> {
       client = new SnjsBackedClient(created, {
         allowWrites: effectiveWrites,
         baseUrl: serverUrl,
+        allowedFolderUuids: activeScope?.folderUuids,
+        expiresAt: activeScope?.expiresAt,
         allowedTagUuids: activeScope?.tagUuids,
         vaultScope: activeScope?.vault,
         allowedTools: activeScope?.tools,
@@ -294,7 +311,7 @@ function buildServer(): McpServer {
         | undefined;
       try {
         if (accountConfigured) {
-          initializedStatus = await useClient((activeClient) => {
+          initializedStatus = await useCachedRead((activeClient) => {
             signedIn = headless?.isSignedIn() ?? false;
             return {
               writes: activeClient.allowWrites,
@@ -316,9 +333,6 @@ function buildServer(): McpServer {
           restricted: activeScope?.tagUuids !== undefined,
           enforcement: "client-side-advisory",
           cryptographic: false,
-          ...(activeScope?.tagUuids
-            ? { tagUuids: [...activeScope.tagUuids].sort() }
-            : {}),
         } as const);
       const structuredContent = {
         status:
@@ -327,7 +341,8 @@ function buildServer(): McpServer {
             : "ready",
         transport: transportMode,
         serverUrl,
-        writes: initializedStatus?.writes ?? configuredAllowWrites,
+        writes:
+          initializedStatus?.writes ?? (!mcpToken && configuredAllowWrites),
         accountConfigured,
         signedIn,
         // A signed-in bridge whose background sync keeps failing is a "zombie":
@@ -434,7 +449,7 @@ function buildServer(): McpServer {
       },
     },
     async ({ uuid }) => {
-      const note = await useClient((activeClient) =>
+      const note = await useCachedRead((activeClient) =>
         activeClient.readNote(uuid),
       );
       return {
@@ -571,7 +586,7 @@ function buildServer(): McpServer {
       },
     },
     async ({ uuid }) =>
-      resultOf(await useClient((client) => client.noteMetadata(uuid))),
+      resultOf(await useCachedRead((client) => client.noteMetadata(uuid))),
   );
 
   server.registerTool(
@@ -596,7 +611,7 @@ function buildServer(): McpServer {
     },
     async ({ uuid, offset, length }) =>
       resultOf(
-        await useClient((client) => client.readRange(uuid, offset, length)),
+        await useCachedRead((client) => client.readRange(uuid, offset, length)),
       ),
   );
 
@@ -616,7 +631,9 @@ function buildServer(): McpServer {
     },
     async ({ uuid, direction, limit }) =>
       resultOf(
-        await useClient((client) => client.noteLinks(uuid, direction, limit)),
+        await useCachedRead((client) =>
+          client.noteLinks(uuid, direction, limit),
+        ),
       ),
   );
 
@@ -1003,7 +1020,7 @@ function buildServer(): McpServer {
       },
     },
     async () => {
-      const result = await useClient((activeClient) =>
+      const result = await useCachedRead((activeClient) =>
         activeClient.accountStatus(),
       );
       return {

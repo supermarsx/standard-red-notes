@@ -1,3 +1,4 @@
+import { assertUnexpired } from "./tokenAuth.js";
 import snjs from "@standardnotes/snjs";
 import { sheetTools, runSheetTool } from "../sheetTools.js";
 import { createHash, randomUUID } from "node:crypto";
@@ -47,6 +48,8 @@ export interface VaultSummary {
   shared: boolean;
 }
 export interface SnjsBackedClientOptions {
+  expiresAt?: number;
+  allowedFolderUuids?: readonly string[];
   allowedTools?: readonly string[];
   vaultScope?: VaultSummary & { systemIdentifier: string };
   allowWrites: boolean;
@@ -123,6 +126,8 @@ function clientErrorMessage(value: unknown, fallback: string): string {
 export class SnjsBackedClient {
   readonly allowWrites: boolean;
   readonly baseUrl: string;
+  private readonly expiresAt?: number;
+  private readonly allowedFolderUuids?: ReadonlySet<string>;
   private readonly allowedTools?: ReadonlySet<string>;
   private readonly vaultScope?: SnjsBackedClientOptions["vaultScope"];
   private readonly allowedTagUuids?: ReadonlySet<string>;
@@ -137,7 +142,13 @@ export class SnjsBackedClient {
   ) {
     this.allowedTools = opts.allowedTools && new Set(opts.allowedTools);
     this.vaultScope = opts.vaultScope;
-    this.allowWrites = opts.allowWrites && !this.vaultScope;
+    this.expiresAt = opts.expiresAt;
+    this.allowedFolderUuids =
+      opts.allowedFolderUuids === undefined
+        ? undefined
+        : new Set(opts.allowedFolderUuids);
+    this.allowWrites =
+      opts.allowWrites && !this.vaultScope && !this.allowedFolderUuids;
     this.baseUrl = opts.baseUrl;
     this.allowedTagUuids =
       opts.allowedTagUuids === undefined
@@ -154,7 +165,28 @@ export class SnjsBackedClient {
   }
 
   private notes(): any[] {
-    const notes = this.rawNotes();
+    this.assertActive();
+    let notes = this.rawNotes();
+    if (this.allowedFolderUuids) {
+      // Only decrypted Folder -> Note edges count. Never follow child folders.
+      const members = new Set<string>();
+      for (const uuid of this.allowedFolderUuids) {
+        const folder = this.app.items.findItem(uuid);
+        if (
+          folder?.content_type !== "Folder" ||
+          folder.uuid !== uuid ||
+          folder.deleted ||
+          !this.inVault(folder) ||
+          !Array.isArray(folder.references)
+        )
+          continue;
+        for (const ref of folder.references) {
+          if (ref?.content_type === "Note" && typeof ref.uuid === "string")
+            members.add(ref.uuid);
+        }
+      }
+      notes = notes.filter((note) => members.has(note.uuid));
+    }
     if (this.allowedTagUuids === undefined) {
       return notes;
     }
@@ -179,11 +211,19 @@ export class SnjsBackedClient {
   }
 
   private visibleTags(): any[] {
+    const linked =
+      this.allowedFolderUuids &&
+      new Set(
+        this.notes().flatMap((note) =>
+          this.tagItemsForNote(note).map((tag) => tag.uuid),
+        ),
+      );
     return this.app.items
       .getDisplayableTags()
       .filter(
         (tag: any) =>
           this.inVault(tag) &&
+          (!linked || linked.has(tag.uuid)) &&
           (!this.allowedTagUuids || this.allowedTagUuids.has(tag.uuid)),
       );
   }
@@ -242,7 +282,18 @@ export class SnjsBackedClient {
     }
   }
 
+  async refreshFolderScope(): Promise<void> {
+    this.assertActive();
+    if (this.allowedFolderUuids) await this.headless.sync();
+    this.assertActive();
+  }
+
+  assertActive(): void {
+    assertUnexpired(this.expiresAt);
+  }
+
   private requireTool(tool: string): void {
+    this.assertActive();
     if (this.allowedTools && !this.allowedTools.has(tool)) {
       throw new Error("MCP token does not allow " + tool);
     }
@@ -266,6 +317,7 @@ export class SnjsBackedClient {
     this.noteByUuid(uuid);
     const pulse = async () => {
       try {
+        this.assertActive();
         const token = this.app.sessions?.getSession()?.accessToken?.value;
         if (!token) return;
         const response = await fetch(
@@ -590,11 +642,12 @@ export class SnjsBackedClient {
 
   private visibleVaults(): any[] {
     if (this.vaultScope) {
+      if (this.allowedFolderUuids && !this.notes().length) return [];
       const { uuid, name, shared } = this.vaultScope;
       return [{ uuid, name, isSharedVaultListing: () => shared }];
     }
     let vaults = this.app.vaults.getVaults();
-    if (this.allowedTagUuids !== undefined) {
+    if (this.allowedTagUuids !== undefined || this.allowedFolderUuids) {
       const visibleVaultUuids = new Set(
         this.notes()
           .map((note) => this.app.vaults.getItemVault(note)?.uuid)
@@ -1100,6 +1153,10 @@ export class SnjsBackedClient {
     overwrite: boolean;
   }): Promise<{ path: string; bytes: number; encrypted: true }> {
     this.requireTool("export.create");
+    if (this.allowedFolderUuids)
+      throw new Error(
+        "Account exports are unavailable to a folder-scoped MCP token.",
+      );
     if (this.vaultScope) {
       throw new Error(
         "account exports are unavailable to a vault-scoped MCP token",
@@ -1139,6 +1196,7 @@ export class SnjsBackedClient {
     statusCode?: number;
     latencyMs: number;
   }> {
+    this.assertActive();
     const started = Date.now();
     try {
       const response = await fetch(
@@ -1178,7 +1236,7 @@ export class SnjsBackedClient {
         restricted: this.allowedTagUuids !== undefined,
         enforcement: "client-side-advisory",
         cryptographic: false,
-        ...(this.allowedTagUuids === undefined
+        ...(this.allowedTagUuids === undefined || this.allowedFolderUuids
           ? {}
           : { tagUuids: [...this.allowedTagUuids].sort() }),
       },
