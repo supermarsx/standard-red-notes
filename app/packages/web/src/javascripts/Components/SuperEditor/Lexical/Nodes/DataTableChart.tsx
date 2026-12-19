@@ -3,12 +3,16 @@ import type { TFunction } from 'i18next'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { ReactElement, useEffect, useRef, useState } from 'react'
 import type { EChartsOption, EChartsType } from 'echarts'
+import { seriesColors } from './SheetSelection'
+import { buildSankey } from './DataTableSankey'
 import { ColumnType, numericValue } from './DataTableCellTypes'
 
-export type DataTableChartType = 'bar' | 'line' | 'pie'
+export type DataTableChartType = 'bar' | 'line' | 'pie' | 'sankey'
 
 export type DataTableChartConfig = {
   type: DataTableChartType
+  tableId?: string
+  targetColumn?: number
   xColumn: number
   yColumns: number[]
 }
@@ -18,6 +22,7 @@ type Props = {
   rows: string[][]
   types: ColumnType[]
   config: DataTableChartConfig
+  onPoint?: (index: number, series: number) => void
 }
 
 const buildOption = (
@@ -33,10 +38,41 @@ const buildOption = (
   const baseText = { color: textColor }
   const valueFormatter = (value: unknown) => (typeof value === 'number' ? formatNumber(value) : '-')
 
+  if (type === 'sankey') {
+    const graph = buildSankey(rows, types, config)
+    if (typeof graph === 'string') {
+      return { title: { text: t(graph), left: 'center', top: 'middle', textStyle: { color: textColor, fontSize: 13 } } }
+    }
+    const sources = new Set(graph.links.map((link) => link.source))
+    return {
+      tooltip: { trigger: 'item', confine: true, valueFormatter },
+      series: [
+        {
+          type: 'sankey',
+          links: graph.links,
+          data: graph.data.map((node) =>
+            sources.has(node.name) ? node : { ...node, label: { position: 'left' as const } },
+          ),
+          left: 8,
+          right: 12,
+          top: 16,
+          bottom: 16,
+          nodeWidth: 14,
+          nodeGap: 12,
+          label: { color: textColor, width: 110, overflow: 'truncate' },
+          labelLayout: { hideOverlap: true },
+          emphasis: { focus: 'adjacency' },
+          lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.4 },
+        },
+      ],
+    }
+  }
+
   if (type === 'pie') {
     const valueCol = yColumns[0] ?? xColumn
     const data = rows
-      .map((row) => ({
+      .map((row, rowIndex) => ({
+        rowIndex,
         name: row[xColumn] ?? '',
         value: numericValue(row[valueCol] ?? '', types[valueCol] ?? 'number'),
       }))
@@ -50,7 +86,8 @@ const buildOption = (
   }
 
   const categories = rows.map((row) => row[xColumn] ?? '')
-  const series = yColumns.map((col) => ({
+  const series = yColumns.map((col, i) => ({
+    itemStyle: { color: seriesColors[(i + 1) % seriesColors.length] },
     name: columns[col] || t('dataTableSeriesNumber', { number: col + 1 }),
     type,
     data: rows.map((row) => {
@@ -75,7 +112,7 @@ const buildOption = (
  * which is dynamically imported so it stays out of the main bundle (matching the
  * editor's other heavy visualization blocks).
  */
-export default function DataTableChart({ columns, rows, types, config }: Props): ReactElement {
+export default function DataTableChart({ columns, rows, types, config, onPoint }: Props): ReactElement {
   const { t, i18n } = useTranslation('editor')
   const locale = i18n.resolvedLanguage ?? i18n.language
   const containerRef = useRef<HTMLDivElement>(null)
@@ -128,10 +165,24 @@ export default function DataTableChart({ columns, rows, types, config }: Props):
     const color = getComputedStyle(containerRef.current).color || '#000'
     const formatNumber = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 }).format
     chartRef.current.setOption(buildOption(columns, rows, types, config, color, t, formatNumber), {
+      notMerge: config.type === 'sankey',
       replaceMerge: ['series'],
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib, signature, t, locale])
+
+  useEffect(() => {
+    const chart = chartRef.current
+    if (!chart || !onPoint || config.type === 'sankey') return
+    const click = (event: import('echarts').ECElementEvent) => {
+      if (event.componentType !== 'series') return
+      onPoint((event.data as { rowIndex?: number })?.rowIndex ?? event.dataIndex, event.seriesIndex ?? 0)
+    }
+    chart.on('click', click)
+    return () => {
+      chart.off('click', click)
+    }
+  }, [lib, onPoint, config.type])
 
   if (failed) {
     return (

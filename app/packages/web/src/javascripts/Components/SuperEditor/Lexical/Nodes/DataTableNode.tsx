@@ -25,6 +25,9 @@ import {
   detectColumnType,
   formatCellValue,
 } from './DataTableCellTypes'
+import { useSheetBar } from './SheetSelection'
+import { calculatedRows, columnLetter } from './DataTableFormulas'
+import { sankeyConfig } from './DataTableSankey'
 import DataTableChart, { DataTableChartConfig, DataTableChartType } from './DataTableChart'
 import {
   buildTableMap,
@@ -52,6 +55,7 @@ export type DataTableData = {
   id?: string
   columns: string[]
   rows: string[][]
+  spreadsheet?: boolean
   /** Per-column type override; 'auto' (or missing) means infer from the data. */
   columnTypes?: ColumnTypeSetting[]
   /** Index of the primary/label column for this table; defaults to 0. */
@@ -79,6 +83,7 @@ const DEFAULT_DATATABLE: DataTableData = {
 function clone(data: DataTableData): DataTableData {
   return {
     id: data.id,
+    spreadsheet: data.spreadsheet,
     columns: [...data.columns],
     rows: data.rows.map((r) => [...r]),
     columnTypes: data.columnTypes ? [...data.columnTypes] : undefined,
@@ -111,13 +116,14 @@ const setLinkConfig = (data: DataTableData, col: number, config: LinkColumnConfi
  * is out of scope: only tables in this editor document are returned. Must be
  * called inside an editor read/update.
  */
-function $collectOtherTables(selfKey: NodeKey): IdentifiedTable[] {
-  const out: IdentifiedTable[] = []
+export type SourceTable = IdentifiedTable & DataTableData & { sourceKey: NodeKey; raw: DataTableData }
+export function $collectOtherTables(selfKey: NodeKey): SourceTable[] {
+  const out: SourceTable[] = []
   const visit = (node: LexicalNode): void => {
     if ($isDataTableNode(node) && node.getKey() !== selfKey) {
       const d = node.getData()
       const id = d.id ?? tableIdFromNodeKey(node.getKey())
-      out.push({ id, columns: d.columns, rows: d.rows, keyColumn: d.keyColumn })
+      out.push({ ...d, id, sourceKey: node.getKey(), raw: d, rows: d.spreadsheet ? calculatedRows(d.rows) : d.rows })
     }
     if ($isElementNode(node)) {
       node.getChildren().forEach(visit)
@@ -157,14 +163,15 @@ export function getDataTablePrintSnapshot(
   tableMap?: ReadonlyMap<string, IdentifiedTable>,
   formatValue: (raw: string, type: ColumnType) => string = formatCellValue,
 ): PrintableDataTableSnapshot {
+  const rows = data.spreadsheet ? calculatedRows(data.rows) : data.rows
   const effectiveTypes = data.columns.map((_, columnIndex) => {
     const setting = typeSettingAt(data, columnIndex)
-    return setting === 'auto' ? detectColumnType(data.rows.map((row) => row[columnIndex] ?? '')) : setting
+    return setting === 'auto' ? detectColumnType(rows.map((row) => row[columnIndex] ?? '')) : setting
   })
 
   return {
     columns: [...data.columns],
-    rows: data.rows.map((row) =>
+    rows: rows.map((row) =>
       data.columns.map((_, columnIndex) => {
         const raw = row[columnIndex] ?? ''
         const link = linkConfigAt(data.links, columnIndex)
@@ -379,7 +386,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
 
   // Other data tables in this document, refreshed when the editor changes, used
   // to resolve foreign-key links. Cross-note linking is out of scope (v1).
-  const [otherTables, setOtherTables] = useState<IdentifiedTable[]>([])
+  const [otherTables, setOtherTables] = useState<(IdentifiedTable & DataTableData)[]>([])
   useEffect(() => {
     const read = () => setOtherTables(editor.getEditorState().read(() => $collectOtherTables(nodeKey)))
     read()
@@ -428,7 +435,8 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState<{ row: number; col: number } | null>(null)
 
-  const { columns, rows } = data
+  const { columns } = data
+  const rows = useMemo(() => (data.spreadsheet ? calculatedRows(data.rows) : data.rows), [data.rows, data.spreadsheet])
   const rowsPerPage = data.rowsPerPage ?? 25
 
   // Effective (resolved) type per column: explicit override, else auto-detected.
@@ -508,6 +516,15 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
         d.rows[row][col] = value
       }
     })
+  const id = data.id ?? tableIdFromNodeKey(nodeKey)
+  const sheet = useSheetBar(editor, data, id, setCell)
+  const focus = sheet.selection
+  useEffect(() => {
+    if (!focus?.columns) return
+    const index = sortedRows.findIndex((row) => row.idx === focus.first.row)
+    if (index >= 0 && rowsPerPage) setPage(Math.floor(index / rowsPerPage))
+    registeredPrintElement.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [focus, sortedRows, rowsPerPage])
   const addRow = () => mutate((d) => d.rows.push(new Array(d.columns.length).fill('')))
   const removeRow = (row: number) => mutate((d) => d.rows.splice(row, 1))
   const addColumn = () =>
@@ -597,6 +614,16 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
 
   // ----- chart config -----
   const chart = data.chart ?? null
+  const sankey = chart?.type === 'sankey' ? chart : null
+  const chartTable = sankey?.tableId ? otherTables.find((table) => table.id === sankey.tableId) : data
+  const chartColumns = chartTable?.columns ?? []
+  const chartTypes = (table: DataTableData) =>
+    table === data
+      ? effectiveTypes
+      : table.columns.map((_, c) => {
+          const setting = typeSettingAt(table, c)
+          return setting === 'auto' ? detectColumnType(table.rows.map((row) => row[c] ?? '')) : setting
+        })
   const numericColumns = columns.map((_, c) => c).filter((c) => effectiveTypes[c] !== 'text')
   const toggleChart = () => {
     if (chart) {
@@ -615,7 +642,25 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       data-super-widget-layout="data"
     >
       <div className="border-border text-passive-1 flex flex-wrap items-center gap-1 border-b px-2 py-1 text-xs">
-        <span className="me-1 font-semibold">{t('blockDataTable')}</span>
+        <span className="me-1 font-semibold">
+          {data.spreadsheet ? t('notes:noteTypePickerSpreadsheet') : t('blockDataTable')}
+        </span>
+        <button
+          type="button"
+          className="hover:bg-contrast rounded px-2 py-1 font-mono"
+          aria-pressed={!!data.spreadsheet}
+          aria-label={t('notes:noteTypePickerSpreadsheet')}
+          title="=A1 · =A1+B1 · =SUM(A1:A5)"
+          onClick={() =>
+            mutate((d) => {
+              d.spreadsheet = !d.spreadsheet
+            })
+          }
+        >
+          ƒx
+        </button>
+        {sheet.bar}
+        {data.spreadsheet && <code className="text-passive-1 text-xs">=A1 · =A1+B1 · =SUM(A1:A5)</code>}
         <input
           className="border-border bg-default text-foreground focus:border-info min-w-0 flex-grow rounded border px-2 py-0.5 outline-none"
           placeholder={t('dataTableSearch')}
@@ -674,10 +719,12 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
         <table className="border-collapse text-sm">
           <thead>
             <tr>
+              {data.spreadsheet && <th className="bg-contrast border-border border">#</th>}
               {columns.map((col, c) => (
                 <th key={`h-${c}`} className="border-border bg-contrast border p-0 align-top">
                   <div className="flex flex-col">
                     <div className="flex items-center">
+                      {data.spreadsheet && <span className="text-info px-1 font-mono">{columnLetter(c)}</span>}
                       <input
                         className="text-text min-w-0 flex-grow bg-transparent px-2 py-1 text-start font-semibold outline-none"
                         dir="auto"
@@ -853,13 +900,18 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           <tbody>
             {pagedRows.map(({ idx, cells }) => (
               <tr key={`r-${idx}`}>
+                {data.spreadsheet && (
+                  <th scope="row" className="border-border bg-contrast border px-2 font-mono">
+                    {idx + 1}
+                  </th>
+                )}
                 {columns.map((_, c) => {
                   const raw = cells[c] ?? ''
                   const isEditing = editing?.row === idx && editing.col === c
                   const type = effectiveTypes[c] ?? 'text'
                   const link = linkConfigAt(links, c)
                   return (
-                    <td key={`c-${idx}-${c}`} className="border-border border p-0 align-top">
+                    <td {...sheet.props(idx, c)} key={`c-${idx}-${c}`} className="border-border border p-0 align-top">
                       {link ? (
                         <LinkCell
                           raw={raw}
@@ -883,16 +935,40 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                           data-srn-datatable-row-index={idx}
                           className="bg-contrast text-foreground w-full px-2 py-1 outline-none"
                           dir="auto"
-                          defaultValue={raw}
+                          aria-label={data.spreadsheet ? columnLetter(c) + (idx + 1) : undefined}
+                          defaultValue={data.rows[idx][c]}
+                          onFocus={() => {
+                            if (data.spreadsheet) {
+                              const first = { row: idx, col: c }
+                              sheet.select({ id, first, last: first })
+                              sheet.setDraft(undefined)
+                            }
+                          }}
+                          onChange={(event) => {
+                            if (data.spreadsheet) sheet.setDraft(event.target.value)
+                          }}
+
                           onBlur={(e) => {
+                            sheet.setDraft(undefined)
                             setCell(idx, c, e.target.value)
                             setEditing(null)
                           }}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
+                            if (e.nativeEvent.isComposing) return
+                            if (data.spreadsheet && (e.key === 'Tab' || e.key === 'Enter')) {
+                              e.preventDefault()
+                              e.stopPropagation()
+                              const step = e.shiftKey ? -1 : 1
+                              const position = pagedRows.findIndex((row) => row.idx === idx) * columns.length + c
+                              const next = position + (e.key === 'Tab' ? step : step * columns.length)
+                              const nextRow = pagedRows[Math.floor(next / columns.length)]
+                              setCell(idx, c, e.currentTarget.value)
+                              setEditing(nextRow ? { row: nextRow.idx, col: next % columns.length } : null)
+                            } else if (e.key === 'Enter') {
                               setCell(idx, c, (e.target as HTMLInputElement).value)
                               setEditing(null)
                             } else if (e.key === 'Escape') {
+                              sheet.setDraft(undefined)
                               setEditing(null)
                             }
                           }}
@@ -901,7 +977,8 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         <button
                           type="button"
                           dir="auto"
-                          className={`hover:bg-contrast block w-full px-2 py-1 outline-none ${
+                          title={data.spreadsheet ? data.rows[idx][c] : undefined}
+                          className={`hover:bg-contrast block w-full px-2 py-1 outline-none ${data.spreadsheet && data.rows[idx][c]?.startsWith('=') ? 'bg-info-backdrop' : ''} ${
                             type === 'number' || type === 'currency' ? 'text-end tabular-nums' : 'text-start'
                           } ${raw.trim().length === 0 ? 'text-passive-2' : 'text-foreground'}`}
                           onClick={() => setEditing({ row: idx, col: c })}
@@ -927,7 +1004,10 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
             ))}
             {pagedRows.length === 0 && (
               <tr>
-                <td className="text-passive-1 px-2 py-3 text-center text-sm" colSpan={columns.length + 1}>
+                <td
+                  className="text-passive-1 px-2 py-3 text-center text-sm"
+                  colSpan={columns.length + (data.spreadsheet ? 2 : 1)}
+                >
                   {t('dataTableNoRows')}
                 </td>
               </tr>
@@ -1000,59 +1080,137 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
               <select
                 className="border-border bg-default rounded border px-1 py-px outline-none"
                 value={chart.type}
-                onChange={(e) => setChart({ ...chart, type: e.target.value as DataTableChartType })}
+                onChange={(e) => {
+                  const type = e.target.value as DataTableChartType
+                  if (type === 'sankey') setChart(sankeyConfig(effectiveTypes))
+                  else if (sankey?.tableId) setChart({ type, xColumn: 0, yColumns: [numericColumns[0] ?? 0] })
+                  else setChart({ type, xColumn: chart.xColumn, yColumns: chart.yColumns })
+                }}
               >
                 <option value="bar">{t('dataTableBar')}</option>
                 <option value="line">{t('dataTableLine')}</option>
                 <option value="pie">{t('dataTablePie')}</option>
+                <option value="sankey">Sankey</option>
               </select>
             </label>
-            <label className="flex items-center gap-1">
-              {t(chart.type === 'pie' ? 'dataTableLabels' : 'dataTableXAxis')}
-              <select
-                className="border-border bg-default rounded border px-1 py-px outline-none"
-                value={chart.xColumn}
-                onChange={(e) => setChart({ ...chart, xColumn: Number(e.target.value) })}
-              >
-                {columns.map((name, c) => (
-                  <option key={c} value={c}>
-                    {name || t('dataTableColumnName', { number: c + 1 })}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex items-center gap-1">
-              <span>{t(chart.type === 'pie' ? 'dataTableValue' : 'dataTableSeries')}</span>
-              {columns.map((name, c) => (
-                <label key={c} className="flex items-center gap-0.5">
-                  <input
-                    type={chart.type === 'pie' ? 'radio' : 'checkbox'}
-                    checked={chart.type === 'pie' ? chart.yColumns[0] === c : chart.yColumns.includes(c)}
-                    onChange={(e) => {
-                      if (chart.type === 'pie') {
-                        setChart({ ...chart, yColumns: [c] })
-                      } else {
-                        const set = new Set(chart.yColumns)
-                        if (e.target.checked) {
-                          set.add(c)
-                        } else {
-                          set.delete(c)
-                        }
-                        setChart({ ...chart, yColumns: Array.from(set).sort((a, b) => a - b) })
-                      }
+            {sankey ? (
+              <>
+                <label className="flex min-w-0 items-center gap-1">
+                  {t('dataTableSankeyTable')}
+                  <select
+                    className="border-border bg-default max-w-48 rounded border px-1 py-1"
+                    value={sankey.tableId ?? ''}
+                    onChange={(event) => {
+                      const table = otherTables.find((item) => item.id === event.target.value)
+                      setChart(sankeyConfig(chartTypes(table ?? data), table?.id))
                     }}
-                  />
-                  {name || t('dataTableColumnName', { number: c + 1 })}
+                  >
+                    <option value="">{t('dataTableSankeySelf')}</option>
+                    {!chartTable && (
+                      <option disabled value={sankey.tableId}>
+                        {t('dataTableSankeyMissing')}
+                      </option>
+                    )}
+                    {otherTables.map((table, i) => (
+                      <option key={table.id} value={table.id}>
+                        {i + 1} · {table.columns.map((name, c) => name || columnLetter(c)).join(' · ')}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-              ))}
-            </div>
+                {chartTable &&
+                  (
+                    [
+                      ['xColumn', t('dataTableSankeyFrom'), sankey.xColumn],
+                      ['targetColumn', t('dataTableSankeyTo'), sankey.targetColumn],
+                      ['yColumns', t('dataTableValue'), sankey.yColumns[0]],
+                    ] as const
+                  ).map(([field, label, index]) => (
+                    <label key={field} className="flex items-center gap-1">
+                      {label}
+                      <select
+                        className="border-border bg-default max-w-40 rounded border px-1 py-1"
+                        value={index !== undefined && index < chartColumns.length ? index : ''}
+                        onChange={(event) => {
+                          const column = Number(event.target.value)
+                          setChart({ ...sankey, [field]: field === 'yColumns' ? [column] : column })
+                        }}
+                      >
+                        <option disabled value="">
+                          —
+                        </option>
+                        {chartColumns.map((name, c) => (
+                          <option key={c} value={c}>
+                            {name || t('dataTableColumnName', { number: c + 1 })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+              </>
+            ) : (
+              <>
+                <label className="flex items-center gap-1">
+                  {t(chart.type === 'pie' ? 'dataTableLabels' : 'dataTableXAxis')}
+                  <select
+                    className="border-border bg-default rounded border px-1 py-px outline-none"
+                    value={chart.xColumn}
+                    onChange={(e) => setChart({ ...chart, xColumn: Number(e.target.value) })}
+                  >
+                    {columns.map((name, c) => (
+                      <option key={c} value={c}>
+                        {name || t('dataTableColumnName', { number: c + 1 })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="flex items-center gap-1">
+                  <span>{t(chart.type === 'pie' ? 'dataTableValue' : 'dataTableSeries')}</span>
+                  {columns.map((name, c) => (
+                    <label key={c} className="flex items-center gap-0.5">
+                      <input
+                        type={chart.type === 'pie' ? 'radio' : 'checkbox'}
+                        checked={chart.type === 'pie' ? chart.yColumns[0] === c : chart.yColumns.includes(c)}
+                        onChange={(e) => {
+                          if (chart.type === 'pie') {
+                            setChart({ ...chart, yColumns: [c] })
+                          } else {
+                            const set = new Set(chart.yColumns)
+                            if (e.target.checked) {
+                              set.add(c)
+                            } else {
+                              set.delete(c)
+                            }
+                            setChart({ ...chart, yColumns: Array.from(set).sort((a, b) => a - b) })
+                          }
+                        }}
+                      />
+                      {name || t('dataTableColumnName', { number: c + 1 })}
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
-          {chart.yColumns.length > 0 ? (
+          {!chartTable ? (
+            <div role="status">{t('dataTableSankeyMissing')}</div>
+          ) : chart.yColumns.length > 0 ? (
             <DataTableChart
-              columns={columns}
-              rows={sortedRows.map((r) => r.cells)}
-              types={effectiveTypes}
+              columns={chartColumns}
+              rows={chartTable === data ? sortedRows.map((r) => r.cells) : chartTable.rows}
+              types={chartTypes(chartTable)}
               config={chart}
+              onPoint={(index, series) => {
+                const row = chartTable === data ? sortedRows[index]?.idx : index
+                if (row === undefined) return
+                const cols = [chart.xColumn, chart.yColumns[series] ?? chart.yColumns[0]]
+                sheet.select({
+                  id: chartTable.id ?? id,
+                  columns: cols,
+                  first: { row, col: Math.min(...cols) },
+                  last: { row, col: Math.max(...cols) },
+                })
+              }}
             />
           ) : (
             <div className="text-passive-1 p-3 text-sm">{t('dataTableSelectSeries')}</div>

@@ -57,6 +57,7 @@ const OTHER_TABLE: IdentifiedTable = {
 }
 
 const mockEditor = {
+  isEditable: () => true,
   update: () => undefined,
   getEditorState: () => ({ read: () => [OTHER_TABLE] }),
   registerUpdateListener: () => () => undefined,
@@ -146,6 +147,24 @@ const one = (selector: string): HTMLElement => {
 const all = (selector: string): HTMLElement[] => Array.from(container.querySelectorAll<HTMLElement>(selector))
 
 /** An <svg> inside `element`, asserted to exist so later claims cannot pass over nothing. */
+it('selects a rectangle by dragging and previews a sum below the range', async () => {
+  await mount({ id: 'totals', spreadsheet: true, columns: ['Amount'], rows: [['2'], ['3'], ['']] })
+  const cell = (n: number) => one('[data-sheet-cell="A' + n + '"]')
+  const fire = (n: number, type: string) =>
+    act(() => {
+      cell(n).dispatchEvent(new MouseEvent(type, { bubbles: true, buttons: 1, button: 0 }))
+    })
+  fire(1, 'pointerdown')
+  fire(2, 'pointerover')
+  fire(2, 'pointerup')
+  expect(container.textContent).toContain('A1:A2')
+  act(() => one('button[title="Preview total in the cell below"]').click())
+  expect((one('[aria-label="Formula bar"]') as HTMLInputElement).value).toBe('=SUM(A1:A2)')
+  expect(one('output').textContent).toBe('5')
+  expect(cell(1).style.outline).toBeTruthy()
+  expect(cell(2).style.outline).toBe(cell(1).style.outline)
+})
+
 const glyphIn = (element: HTMLElement): SVGElement => {
   const svg = element.querySelector('svg')
   expect(svg).not.toBeNull()
@@ -199,6 +218,25 @@ describe('Data table block renders icons, not characters', () => {
     } finally {
       writes.mockRestore()
     }
+  })
+
+  it('shows calculated values, edits the original formula and moves one cell with Tab', async () => {
+    await mount({ columns: ['X', 'Y', 'Z'], spreadsheet: true, rows: [['12', '=A1+A1', '=SUM(A1:B1)']] })
+    const button = one('button[title="=A1+A1"]')
+    expect(button.textContent).toBe('24')
+    act(() => button.click())
+    const input = one('input[aria-label="B1"]') as HTMLInputElement
+    expect(input.value).toBe('=A1+A1')
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    })
+    expect((one('input[aria-label="C1"]') as HTMLInputElement).value).toBe('=SUM(A1:B1)')
+  })
+
+  it('never falls back to local rows after losing a referenced chart table', async () => {
+    await mount({ ...DATA, chart: { type: 'sankey', tableId: 'removed', xColumn: 0, targetColumn: 1, yColumns: [2] } })
+    expect(container.textContent).toContain('Source table unavailable')
+    expect(container.textContent).not.toContain('Could not load the charting library.')
   })
 
   it('updates a chart load error when the language changes', async () => {
