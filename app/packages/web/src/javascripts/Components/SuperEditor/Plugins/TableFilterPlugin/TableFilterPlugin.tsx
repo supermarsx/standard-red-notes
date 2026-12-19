@@ -478,8 +478,10 @@ export default function TableFilterPlugin(): React.JSX.Element | null {
     }
 
     const cleanup = mergeRegister(
-      editor.registerUpdateListener(() => {
-        apply()
+      editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
+        if (dirtyElements.size || dirtyLeaves.size) {
+          apply()
+        }
       }),
       editor.registerRootListener((nextRoot, prevRoot) => {
         prevRoot?.removeEventListener('click', onClick)

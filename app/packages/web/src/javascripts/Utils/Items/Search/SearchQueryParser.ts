@@ -415,34 +415,6 @@ function noteFlag(note: SearchableNote, flag: NoteFlag): boolean {
   return note[flag]
 }
 
-/** Does the free text (respecting any `in:` scope) appear in the note? */
-function freeTextMatches(
-  note: SearchableNote,
-  terms: FreeTextTerm[],
-  scope: SearchScope | undefined,
-  caseSensitive: boolean,
-): boolean {
-  if (terms.length === 0) {
-    return true
-  }
-
-  const normalize = (s: string) => (caseSensitive ? s : s.toLowerCase())
-  const haystacks: string[] = []
-  if (scope === 'title') {
-    haystacks.push(normalize(note.title))
-  } else if (scope === 'content') {
-    haystacks.push(normalize(note.text))
-  } else {
-    haystacks.push(normalize(note.title), normalize(note.text))
-  }
-
-  return terms.every((term) => {
-    const needle = normalize(term.value)
-    const present = haystacks.some((hay) => hay.includes(needle))
-    return term.negated ? !present : present
-  })
-}
-
 export interface PredicateOptions {
   /** When true, free-text matching is case sensitive. Default false. */
   caseSensitive?: boolean
@@ -471,6 +443,8 @@ export function buildSearchPredicate(
     }
   }
 
+  const normalize = (s: string) => (caseSensitive ? s : s.toLowerCase())
+  const terms = parsed.freeTextTerms.map(({ value, negated }) => ({ needle: normalize(value), negated }))
   return (note: SearchableNote): boolean => {
     for (const op of parsed.operators) {
       switch (op.kind) {
@@ -524,6 +498,13 @@ export function buildSearchPredicate(
       }
     }
 
-    return freeTextMatches(note, parsed.freeTextTerms, scope, caseSensitive)
+    let title: string | undefined
+    let body: string | undefined
+    return terms.every(({ needle, negated }) => {
+      const present =
+        (scope !== 'content' && (title ??= normalize(note.title)).includes(needle)) ||
+        (scope !== 'title' && (body ??= normalize(note.text)).includes(needle))
+      return negated ? !present : present
+    })
   }
 }

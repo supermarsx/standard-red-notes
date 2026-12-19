@@ -4,6 +4,7 @@ import {
   $getRoot,
   $getSelection,
   $insertNodes,
+  $nodesOfType,
   $isRangeSelection,
   COMMAND_PRIORITY_EDITOR,
   createCommand,
@@ -61,8 +62,13 @@ export default function FootnotePlugin(): null {
       // We first check (read-only) whether anything is out of sync, and only
       // open a write transaction when it is — otherwise the listener would
       // re-trigger itself in a loop on every keystroke.
-      editor.registerUpdateListener(({ editorState }) => {
-        const needsReconcile = editorState.read(() => $footnotesNeedReconcile())
+      editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
+        if (!dirtyElements.size && !dirtyLeaves.size) return
+        const needsReconcile = editorState.read(() => {
+          // Most documents have no footnotes. Use Lexical's shared type index before walking the tree.
+          if (!$nodesOfType(FootnoteReferenceNode).length && !$nodesOfType(FootnotesNode).length) return false
+          return $footnotesNeedReconcile()
+        })
         if (needsReconcile) {
           editor.update(() => {
             $reconcileFootnotes()

@@ -980,12 +980,20 @@ export class ItemManager extends Services.AbstractService implements Services.It
 
   public numberOfNotesWithConflicts(): number {
     const uuids = this.collection.uuidsOfItemsWithConflicts()
-    const items = this.navigationDisplayController.hasExclusiveVaultOptions()
-      ? this.navigationDisplayController
-          .items()
-          .filter((item) => Models.isNote(item) && this.collection.uuidsOfItemsWithConflicts().includes(item.uuid))
-      : this.findItems(uuids).filter(Models.isNote)
-    return items.length
+    if (!uuids.length) {
+      return 0
+    }
+    if (!this.navigationDisplayController.hasExclusiveVaultOptions()) {
+      return this.findItems(uuids).filter(Models.isNote).length
+    }
+    const conflicts = new Set(uuids)
+    let count = 0
+    for (const item of this.navigationDisplayController.items()) {
+      if (conflicts.has(item.uuid) && Models.isNote(item)) {
+        count++
+      }
+    }
+    return count
   }
 
   getItemLinkedFiles(item: Models.DecryptedItemInterface): Models.FileItem[] {

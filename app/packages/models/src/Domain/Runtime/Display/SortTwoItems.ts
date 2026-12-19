@@ -7,6 +7,13 @@ import {
 } from '../Collection/CollectionSort'
 import { DisplayItem } from './Types'
 
+// Constructing a numeric locale comparator per comparison dominates large title sorts.
+let titleCollator: Intl.Collator | undefined
+function compareTitles(left: string, right: string) {
+  titleCollator ??= new Intl.Collator('en', { numeric: true })
+  return titleCollator.compare(left, right)
+}
+
 export const SortLeftFirst = -1
 export const SortRightFirst = 1
 export const KeepSameOrder = 0
@@ -45,7 +52,7 @@ export function sortByCustomOrder(a: DisplayItem, b: DisplayItem, orderMap: Reco
   const aTitle = a.title || ''
   const bTitle = b.title || ''
   if (aTitle.length > 0 && bTitle.length > 0) {
-    const titleCompare = aTitle.localeCompare(bTitle, 'en', { numeric: true })
+    const titleCompare = compareTitles(aTitle, bTitle)
     if (titleCompare !== 0) {
       return titleCompare < 0 ? SortLeftFirst : SortRightFirst
     }
@@ -116,7 +123,7 @@ export function sortTwoItems(
     aValue.length > 0 &&
     bValue.length > 0
   ) {
-    compareResult = aValue.localeCompare(bValue, 'en', { numeric: true })
+    compareResult = compareTitles(aValue, bValue)
   } else if (aValue > bValue) {
     compareResult = SortRightFirst
   } else if (aValue < bValue) {
@@ -125,8 +132,8 @@ export function sortTwoItems(
     compareResult = KeepSameOrder
   }
 
-  const isLeftSmaller = compareResult === SortLeftFirst
-  const isLeftBigger = compareResult === SortRightFirst
+  const isLeftSmaller = compareResult < 0
+  const isLeftBigger = compareResult > 0
 
   if (isLeftSmaller) {
     if (smallerNaturallyComesFirst) {

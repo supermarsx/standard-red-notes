@@ -1068,21 +1068,10 @@ export class ItemListController
       trashed?: boolean
       locked?: boolean
     }
-    const pinProtected = this.protections.requiresPasscode(item)
-    const rawText = noteLike.text ?? ''
-    /**
-     * Only the real body can be Lexical editor-state JSON, so the plaintext extraction
-     * applies to it alone; the preview fallback is already plain text.
-     */
-    const text = pinProtected
-      ? ''
-      : rawText.length > 0
-        ? extractPlaintextFromNoteText(rawText, noteLike.noteType)
-        : (searchableBodyForItem({ uuid: item.uuid, ...noteLike }) ?? '')
-    const tagTitles = this.itemManager.getSortedTagsForItem(item).map((tag) => tag.title)
-    // A note "has files" when any item referencing it is a File. Files attached
-    // to a note reference the note, so we look at the inbound references.
-    const hasFiles = this.itemManager.itemsReferencingItem(item).some(isFile)
+    // Operators such as is:pinned and in:title need no body hydration, tags or file graph.
+    const { protections, itemManager } = this
+    let protectedByPin: boolean | undefined
+    const pinProtected = () => (protectedByPin ??= protections.requiresPasscode(item))
     // Prefer the editor identifier's trailing segment (e.g. "code" from
     // org.standardnotes.code) so `editor:code` works even when noteType is unset,
     // falling back to the structured NoteType.
@@ -1091,16 +1080,26 @@ export class ItemListController
 
     return {
       title: noteLike.title ?? '',
-      text,
+      get text() {
+        if (pinProtected()) return ''
+        const rawText = noteLike.text
+        return rawText ? extractPlaintextFromNoteText(rawText, noteLike.noteType) : (searchableBodyForItem(item) ?? '')
+      },
       noteType,
-      tagTitles,
-      protected: pinProtected || noteLike.protected === true,
+      get tagTitles() {
+        return itemManager.getSortedTagsForItem(item).map((tag) => tag.title)
+      },
+      get protected() {
+        return noteLike.protected === true || pinProtected()
+      },
       pinned: noteLike.pinned ?? false,
       archived: noteLike.archived ?? false,
       starred: noteLike.starred ?? false,
       trashed: noteLike.trashed ?? false,
       locked: noteLike.locked ?? false,
-      hasFiles,
+      get hasFiles() {
+        return itemManager.itemsReferencingItem(item).some(isFile)
+      },
       createdAt: item.created_at?.getTime() ?? 0,
       updatedAt: (item.userModifiedDate ?? item.created_at)?.getTime() ?? 0,
     }

@@ -2,7 +2,7 @@ import { DecryptedItem } from '../../Abstract/Item'
 import { SNTag } from '../../Syncable/Tag'
 import { CompoundPredicate } from '../Predicate/CompoundPredicate'
 import { ItemWithTags } from './Search/ItemWithTags'
-import { isItemPasscodeProtectedInCollection, itemMatchesQuery, itemPassesFilters } from './Search/SearchUtilities'
+import { isItemPasscodeProtectedInCollection, createSearchFilter, itemPassesFilters } from './Search/SearchUtilities'
 import { ItemFilter, ReferenceLookupCollection, SearchableDecryptedItem } from './Search/Types'
 import { NotesAndFilesDisplayOptions } from './DisplayOptions'
 import { SystemViewId } from '../../Syncable/SmartView'
@@ -51,8 +51,9 @@ export function computeFiltersForDisplayOptions(
     )
     viewsPredicate = compoundPredicate
 
+    const needsTags = compoundPredicate.keypathIncludesString('tags')
     filters.push((item) => {
-      if (compoundPredicate.keypathIncludesString('tags')) {
+      if (needsTags) {
         const noteWithTags = ItemWithTags.Create(
           item.payload,
           item,
@@ -94,8 +95,7 @@ export function computeFiltersForDisplayOptions(
   }
 
   if (options.searchQuery) {
-    const query = options.searchQuery
-    filters.push((item) => itemMatchesQuery(item, query, collection))
+    filters.push(createSearchFilter(options.searchQuery, collection))
   }
 
   /**

@@ -24,6 +24,17 @@ const baseNote = (overrides: Partial<SearchableNote> = {}): SearchableNote => ({
   ...overrides,
 })
 
+it('skips body extraction on title hits and reads the body at most once on misses', () => {
+  const note = baseNote({ title: 'Budget Report' })
+  const body = jest.fn(() => 'January 2026')
+  Object.defineProperty(note, 'text', { get: body })
+  expect(buildSearchPredicate(parseSearchQuery('report budget'))(note)).toBe(true)
+  expect(buildSearchPredicate(parseSearchQuery('in:title january'))(note)).toBe(false)
+  expect(body).not.toHaveBeenCalled()
+  expect(buildSearchPredicate(parseSearchQuery('report january 2026 -draft'))(note)).toBe(true)
+  expect(body).toHaveBeenCalledTimes(1)
+})
+
 describe('parseSearchQuery', () => {
   it('treats a plain query as free text only', () => {
     const parsed = parseSearchQuery('meeting notes')

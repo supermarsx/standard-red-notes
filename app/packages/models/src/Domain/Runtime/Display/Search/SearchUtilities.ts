@@ -4,14 +4,6 @@ import { FolderContentType, requiresItemPasscode } from '../../../Syncable/Folde
 import { SearchableItem } from './SearchableItem'
 import { ReferenceLookupCollection, ItemFilter, SearchQuery, SearchableDecryptedItem } from './Types'
 
-enum MatchResult {
-  None = 0,
-  Title = 1,
-  Text = 2,
-  TitleAndText = Title + Text,
-  Uuid = 5,
-}
-
 export function itemPassesFilters(item: SearchableDecryptedItem, filters: ItemFilter[]) {
   for (const filter of filters) {
     if (!filter(item)) {
@@ -33,66 +25,55 @@ export function isItemPasscodeProtectedInCollection(
 }
 
 export function itemMatchesQuery(
-  itemToMatch: SearchableDecryptedItem,
+  item: SearchableDecryptedItem,
   searchQuery: SearchQuery,
   collection: ReferenceLookupCollection,
 ): boolean {
-  const shouldCheckForSomeTagMatches = searchQuery.shouldCheckForSomeTagMatches ?? true
-  const itemTags = collection.elementsReferencingElement(itemToMatch, ContentType.TYPES.Tag) as SNTag[]
-  const someTagsMatches =
-    shouldCheckForSomeTagMatches &&
-    itemTags.some((tag) => matchResultForStringQuery(tag, searchQuery.query) !== MatchResult.None)
-
-  if (searchQuery.query && isItemPasscodeProtectedInCollection(itemToMatch, collection)) {
-    return (
-      matchResultForStringQuery({ uuid: itemToMatch.uuid, title: itemToMatch.title }, searchQuery.query) !==
-        MatchResult.None || someTagsMatches
-    )
-  }
-
-  if (itemToMatch.protected && !searchQuery.includeProtectedNoteText) {
-    const match = matchResultForStringQuery(itemToMatch, searchQuery.query)
-    return match === MatchResult.Title || match === MatchResult.TitleAndText || someTagsMatches
-  }
-
-  return matchResultForStringQuery(itemToMatch, searchQuery.query) !== MatchResult.None || someTagsMatches
+  return createSearchFilter(searchQuery, collection)(item)
 }
 
-function matchResultForStringQuery(item: SearchableItem, searchString: string): MatchResult {
-  if (searchString.length === 0) {
-    return MatchResult.TitleAndText
+/** Compile once per list refresh. Never retain decrypted bodies or protection decisions. */
+export function createSearchFilter(search: SearchQuery, collection: ReferenceLookupCollection): ItemFilter {
+  if (!search.query) {
+    return () => true
   }
-
-  const title = item.title?.toLowerCase()
-  const text = searchableBodyForItem(item)?.toLowerCase()
-  const lowercaseText = searchString.toLowerCase()
-  const words = lowercaseText.split(' ')
-  const quotedText = stringBetweenQuotes(lowercaseText)
-
-  if (quotedText) {
-    return (
-      (title?.includes(quotedText) ? MatchResult.Title : MatchResult.None) +
-      (text?.includes(quotedText) ? MatchResult.Text : MatchResult.None)
-    )
+  const query = search.query.toLowerCase()
+  const phrase = stringBetweenQuotes(query)
+  const uuid = !phrase && stringIsUuid(query)
+  const words = phrase ? [phrase] : query.split(' ').filter(Boolean)
+  const matches = (value: string | undefined) => {
+    if (!value) {
+      return false
+    }
+    const normalized = value.toLowerCase()
+    return words.every((word) => normalized.includes(word))
   }
+  const tagMatches = (tag: SNTag) =>
+    uuid ? tag.uuid === query : matches(tag.title) || matches(searchableBodyForItem(tag))
 
-  if (stringIsUuid(lowercaseText)) {
-    return item.uuid === lowercaseText ? MatchResult.Uuid : MatchResult.None
+  return (item) => {
+    if (uuid) {
+      // Preserve direct ID matching for passcode items and the existing protected-note policy.
+      if (
+        item.uuid === query &&
+        (!item.protected || search.includeProtectedNoteText || isItemPasscodeProtectedInCollection(item, collection))
+      ) {
+        return true
+      }
+    } else if (
+      matches(item.title) ||
+      ((!item.protected || search.includeProtectedNoteText) &&
+        !isItemPasscodeProtectedInCollection(item, collection) &&
+        matches(searchableBodyForItem(item)))
+    ) {
+      return true
+    }
+    if (search.shouldCheckForSomeTagMatches === false) {
+      return false
+    }
+    const tags = collection.elementsReferencingElement(item, ContentType.TYPES.Tag) as SNTag[]
+    return tags.some(tagMatches)
   }
-
-  const matchesTitle =
-    title &&
-    words.every((word) => {
-      return title.indexOf(word) >= 0
-    })
-
-  const matchesBody =
-    text &&
-    words.every((word) => {
-      return text.indexOf(word) >= 0
-    })
-
-  return (matchesTitle ? MatchResult.Title : 0) + (matchesBody ? MatchResult.Text : 0)
 }
 
 /**
