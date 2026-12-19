@@ -388,6 +388,12 @@ const Assistant = ({ application }: { application: WebApplication }) => {
     [creditPresentation.locale],
   )
   const tabState = useTabState({ defaultTab: 'connection' })
+  const request = application.preferencesController?.paneRequest
+  const requested = application.preferencesController?.requestedSubtab
+  const { setActiveTab } = tabState
+  useEffect(() => {
+    if (requested === 'behavior') setActiveTab(requested)
+  }, [request, requested, setActiveTab])
   const [assistantAccountScope, setAssistantAccountScope] = useState(() => getAssistantAccountScope(application))
   const assistantAccountScopeRef = useRef(assistantAccountScope)
 

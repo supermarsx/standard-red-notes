@@ -61,6 +61,12 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
   const hasUser = props.application.sessions.getUser() !== undefined
 
   const tabState = useTabState({ defaultTab: 'encryption' })
+  const request = props.application.preferencesController?.paneRequest
+  const requested = props.application.preferencesController?.requestedSubtab
+  const { setActiveTab } = tabState
+  useEffect(() => {
+    if (requested === 'tokens' && hasUser) setActiveTab('tokens')
+  }, [request, requested, hasUser, setActiveTab])
 
   const tabs: PreferencesSubtab[] = [
     {

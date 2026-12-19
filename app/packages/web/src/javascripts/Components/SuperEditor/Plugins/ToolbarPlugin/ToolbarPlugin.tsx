@@ -113,6 +113,8 @@ import { $isDecoratorBlockNode } from '@lexical/react/LexicalDecoratorBlockNode'
 import LinkViewer from './LinkViewer'
 import { OPEN_FILE_UPLOAD_MODAL_COMMAND } from '../EncryptedFilePlugin/FilePlugin'
 import { CREATE_NOTE_FROM_SELECTION_COMMAND } from '../NoteFromSelectionPlugin'
+import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
+import { focusAssistantWindowIfOpen } from '@/Assistant/assistantWindow'
 import SelectionTools from './SelectionTools'
 import AssistantChangesToolbar from './AssistantChangesToolbar'
 import {
@@ -3035,7 +3037,41 @@ const ToolbarPlugin = ({
       />
     ),
     [ToolbarButtonId.AI]: (
-      <SelectionTools editor={activeEditor} hasSelection={hasNonCollapsedSelection} noteUuid={activeNoteUuid} />
+      <>
+        <div className="border-border me-1 grid grid-flow-col grid-rows-2 gap-1 border-e pe-2">
+          {[
+            {
+              label: t('settings:openAssistant'),
+              icon: 'assistant',
+              run: () => {
+                if (!focusAssistantWindowIfOpen()) application.paneController.presentPane(AppPaneId.Assistant)
+              },
+            },
+            {
+              label: t('settings:assistantToolPermissions'),
+              icon: 'settings',
+              run: () => application.preferencesController.openPreferences('assistant', 'behavior'),
+            },
+            {
+              label: t('settings:mcpTokenTitle'),
+              icon: 'safe',
+              run: () => application.preferencesController.openPreferences('security', 'tokens'),
+            },
+            {
+              label: t('highlight'),
+              icon: 'draw',
+              run: () => activeEditor.dispatchCommand(FORMAT_TEXT_COMMAND, 'highlight'),
+              active: isHighlight,
+            },
+          ].map((command) => (
+            <ToolbarButton key={command.label} name={command.label} onSelect={command.run} active={command.active}>
+              <Icon type={command.icon} size="small" />
+              <span className="ms-1.5 text-xs whitespace-nowrap">{command.label}</span>
+            </ToolbarButton>
+          ))}
+        </div>
+        <SelectionTools editor={activeEditor} hasSelection={hasNonCollapsedSelection} noteUuid={activeNoteUuid} />
+      </>
     ),
     // Standard Red Notes — per-note page Layout controls. These set the active
     // note's persisted layout used when printing / exporting (see applyPrintLayout).

@@ -10,6 +10,7 @@ const DEFAULT_PANE: PreferencePaneId = 'account'
 
 export class PreferencesController extends AbstractViewController {
   currentPane: PreferencePaneId = DEFAULT_PANE
+  requestedSubtab?: string
   paneRequest = 0
   conflictReview: { request: number; copyUuid?: string } | undefined = undefined
 
@@ -22,6 +23,7 @@ export class PreferencesController extends AbstractViewController {
 
     makeObservable(this, {
       currentPane: observable,
+      requestedSubtab: observable,
       paneRequest: observable,
       conflictReview: observable,
       openPreferences: action,
@@ -35,6 +37,7 @@ export class PreferencesController extends AbstractViewController {
         (open) => {
           if (!open) {
             this.currentPane = DEFAULT_PANE
+            this.requestedSubtab = undefined
             this.paneRequest = 0
             this.conflictReview = undefined
             this.routeService.removeQueryParameterFromURL(RootQueryParam.Settings)
@@ -45,13 +48,15 @@ export class PreferencesController extends AbstractViewController {
   }
 
   setCurrentPane = (prefId: PreferencePaneId): void => {
+    this.requestedSubtab = undefined
     this.currentPane = prefId
     this.paneRequest += 1
   }
 
-  openPreferences = (prefId?: PreferencePaneId): void => {
+  openPreferences = (prefId?: PreferencePaneId, subtab?: string): void => {
     if (prefId) {
       this.setCurrentPane(prefId)
+      this.requestedSubtab = subtab
     }
     this.paneController.openSettingsTab()
   }
