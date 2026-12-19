@@ -29,7 +29,16 @@
 import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, useEffect } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { $createNodeSelection, $getRoot, $setSelection, LexicalEditor } from 'lexical'
+import { CREATE_NOTE_FROM_SELECTION_COMMAND } from '../NoteFromSelectionPlugin'
+import {
+  $createParagraphNode,
+  $createTextNode,
+  $getSelection,
+  $createNodeSelection,
+  $getRoot,
+  $setSelection,
+  LexicalEditor,
+} from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
@@ -818,7 +827,7 @@ describe('the Mermaid section can BUILD the diagram, not only configure it', () 
   })
 })
 
-describe('the Insert tab draws the Mermaid catalog entry with the diagram glyph', () => {
+describe('Insert and AI ribbon groups', () => {
   const activateTab = async (label: string) => {
     const tab = Array.from(container.querySelectorAll('[role="tablist"] [role="tab"]')).find(
       (candidate) => candidate.textContent === label,
@@ -844,30 +853,88 @@ describe('the Insert tab draws the Mermaid catalog entry with the diagram glyph'
     return (id ? (document.getElementById(id)?.textContent ?? '') : '') || ''
   }
 
-  const mermaidCatalogButton = () => {
+  const mermaidCatalogButton = async () => {
     const section = Array.from(container.querySelectorAll('[role="group"]')).find(
-      (group) => group.getAttribute('aria-label') === 'Diagrams & charts',
+      (group) => group.getAttribute('aria-label') === 'Data & visuals',
     )
     if (!section) {
-      throw new Error('the Insert tab has no "Diagrams & charts" section at all')
+      throw new Error('the Insert tab has no "Data & visuals" section at all')
     }
     const buttons = Array.from(section.querySelectorAll('button'))
     if (buttons.length === 0) {
-      throw new Error('the "Diagrams & charts" section rendered no buttons at all')
+      throw new Error('the "Data & visuals" section rendered no buttons at all')
     }
-    return buttons.find((button) => accessibleName(button).includes('Mermaid Diagram'))
+    const gallery = buttons.find((button) => accessibleName(button) === 'Diagrams & charts')
+    expect(gallery).toBeDefined()
+    await act(async () => {
+      gallery!.click()
+    })
+    return Array.from(document.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Mermaid Diagram',
+    )
   }
+
+  it('groups Insert commands and keeps the selected text for note creation, links and accordions', async () => {
+    await mount()
+    const active = editor as LexicalEditor
+    await act(async () => {
+      active.update(() => {
+        const text = $createTextNode('selected words')
+        $getRoot().clear().append($createParagraphNode().append(text))
+        text.select(0, 8)
+      })
+    })
+    await activateTab('Insert')
+    const find = (group: string, label: string) => {
+      const button = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(`[role="group"][aria-label="${group}"] button`),
+      ).find((b) => b.textContent?.trim() === label)
+      expect(button).toBeDefined()
+      return button!
+    }
+    const selected = () => active.getEditorState().read(() => $getSelection()?.getTextContent())
+    const dispatch = jest.spyOn(active, 'dispatchCommand')
+    try {
+      await act(async () => {
+        find('Links & notes', 'Note from selection').click()
+      })
+      expect(dispatch).toHaveBeenCalledWith(CREATE_NOTE_FROM_SELECTION_COMMAND, undefined)
+      expect(selected()).toBe('selected')
+      await act(async () => {
+        find('Links & notes', 'Link').click()
+      })
+      expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'TOGGLE_LINK_AND_EDIT_COMMAND' }), '')
+      expect(selected()).toBe('selected')
+      await act(async () => {
+        find('Text & structure', 'Accordion zone').click()
+      })
+      expect(find('Text & structure', 'Accordion zone').getAttribute('aria-expanded')).toBe('true')
+      expect(selected()).toBe('selected')
+    } finally {
+      dispatch.mockRestore()
+    }
+  })
+
+  it('separates the assistant, permissions and selection actions on AI', async () => {
+    await mount()
+    await activateTab('AI')
+    const group = (caption: string) => container.querySelector(`[role="group"][aria-label="${caption}"]`)
+    expect(group('Assistant')?.textContent).toContain('Open AI assistant')
+    expect(group('Agents & MCP')?.textContent).toContain('Assistant tool permissions')
+    expect(group('Agents & MCP')?.textContent).toContain('MCP tokens')
+    expect(group('Text actions')?.querySelectorAll('[role="tab"]')).toHaveLength(4)
+  })
 
   it('renders a real svg, never the icon name as text', async () => {
     await mount()
     await activateTab('Insert')
-    const button = mermaidCatalogButton()
+    const button = await mermaidCatalogButton()
     expect(button).toBeDefined()
     expect(button!.querySelector('svg')).not.toBeNull()
     expect(button!.querySelector('label')).toBeNull()
     // `<label>diagram</label>` is what a mapping miss renders instead of the glyph.
     expect(button!.textContent ?? '').not.toContain('diagram')
-    expect(button!.textContent ?? '').toBe('')
+    expect(button!.textContent?.trim()).toBe('Mermaid Diagram')
   })
 })
 

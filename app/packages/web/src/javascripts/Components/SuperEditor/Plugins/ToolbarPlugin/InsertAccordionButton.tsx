@@ -31,6 +31,7 @@ export default function InsertAccordionButton({ editor }: { editor: LexicalEdito
         name={t('accordionZone')}
         aria-label={t('accordionInsert')}
         iconName="details-block"
+        ribbonLabel={t('accordionZone')}
         aria-haspopup="dialog"
         aria-expanded={open}
         onSelect={() => {

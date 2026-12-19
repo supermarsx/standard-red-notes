@@ -896,6 +896,14 @@ const editor = {
   blockCategoryAdvanced: 'Advanced',
   // Trailing catch-all caption for the Insert tab's inline sections (folds the
   // Embeds + Advanced catalog categories plus the non-catalog Insert actions).
+  insertFromSelection: 'Note from selection',
+  insertStructure: 'Text & structure',
+  insertLinksNotes: 'Links & notes',
+  insertMediaVoice: 'Media & voice',
+  insertDataVisuals: 'Data & visuals',
+  insertReferences: 'Reference tools',
+  ribbonAgents: 'Agents & MCP',
+  ribbonTextActions: 'Text actions',
   blockSectionOthers: 'Others',
 }
 

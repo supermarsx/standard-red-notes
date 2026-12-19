@@ -428,12 +428,7 @@ const translateBlockCategory = (category: string, t: (key: string) => string): s
   return key ? t(key) : category
 }
 
-/**
- * Insert-tab section id -> the catalog category string that `translateBlockCategory`
- * already knows, so the six non-"others" section captions reuse the existing
- * `blockCategory*` i18n keys (no new keys). `others` is handled separately via
- * the one new `blockSectionOthers` key.
- */
+/** Gallery labels reuse the slash picker categories. Embeds and Advanced have separate menus. */
 const INSERT_SECTION_CAPTION_CATEGORY: Record<Exclude<InsertSectionId, 'others'>, string> = {
   basic: 'Basic',
   lists: 'Lists',
@@ -2509,6 +2504,7 @@ const ToolbarPlugin = ({
     [ToolbarButtonId.Link]: (
       <ToolbarButton
         name={t('link')}
+        ribbonLabel={t('link')}
         iconName="link"
         active={!!linkNode}
         onSelect={() => {
@@ -3030,6 +3026,8 @@ const ToolbarPlugin = ({
           </>
         }
         iconName="notes"
+        aria-label={t('createNoteFromSelectionTitle')}
+        ribbonLabel={t('insertFromSelection')}
         onSelect={() => {
           editor.dispatchCommand(CREATE_NOTE_FROM_SELECTION_COMMAND, undefined)
         }}
@@ -3037,41 +3035,78 @@ const ToolbarPlugin = ({
       />
     ),
     [ToolbarButtonId.AI]: (
-      <>
-        <div className="border-border me-1 grid grid-flow-col grid-rows-2 gap-1 border-e pe-2">
-          {[
-            {
-              label: t('settings:openAssistant'),
-              icon: 'assistant',
-              run: () => {
-                if (!focusAssistantWindowIfOpen()) application.paneController.presentPane(AppPaneId.Assistant)
-              },
-            },
-            {
-              label: t('settings:assistantToolPermissions'),
-              icon: 'settings',
-              run: () => application.preferencesController.openPreferences('assistant', 'behavior'),
-            },
-            {
-              label: t('settings:mcpTokenTitle'),
-              icon: 'safe',
-              run: () => application.preferencesController.openPreferences('security', 'tokens'),
-            },
-            {
-              label: t('highlight'),
-              icon: 'draw',
-              run: () => activeEditor.dispatchCommand(FORMAT_TEXT_COMMAND, 'highlight'),
-              active: isHighlight,
-            },
-          ].map((command) => (
-            <ToolbarButton key={command.label} name={command.label} onSelect={command.run} active={command.active}>
-              <Icon type={command.icon} size="small" />
-              <span className="ms-1.5 text-xs whitespace-nowrap">{command.label}</span>
-            </ToolbarButton>
-          ))}
-        </div>
-        <SelectionTools editor={activeEditor} hasSelection={hasNonCollapsedSelection} noteUuid={activeNoteUuid} />
-      </>
+      <InsertSectionsBar
+        sections={[
+          {
+            key: 'assistant',
+            caption: t('settings:assistant'),
+            fullHeight: true,
+            rows: [
+              [
+                <ToolbarButton
+                  key="launch"
+                  iconName="assistant"
+                  name={t('settings:openAssistant')}
+                  ribbonLabel={t('settings:openAssistant')}
+                  onSelect={() => {
+                    if (!focusAssistantWindowIfOpen()) {
+                      application.paneController.presentPane(AppPaneId.Assistant)
+                    }
+                  }}
+                />,
+              ],
+            ],
+          },
+          {
+            key: 'agents',
+            caption: t('ribbonAgents'),
+            fullHeight: true,
+            rows: [
+              [
+                <div key="access" className="flex flex-col items-start gap-1">
+                  <ToolbarButton
+                    name={t('assistantToolPermissions')}
+                    onSelect={() => application.preferencesController.openPreferences('assistant', 'behavior')}
+                  >
+                    <Icon type="settings" size="small" />
+                    <span className="ms-1.5 text-xs whitespace-nowrap">{t('assistantToolPermissions')}</span>
+                  </ToolbarButton>
+                  <ToolbarButton
+                    name={t('settings:mcpTokenTitle')}
+                    onSelect={() => application.preferencesController.openPreferences('security', 'tokens')}
+                  >
+                    <Icon type="safe" size="small" />
+                    <span className="ms-1.5 text-xs whitespace-nowrap">{t('settings:mcpTokenTitle')}</span>
+                  </ToolbarButton>
+                </div>,
+              ],
+            ],
+          },
+          {
+            key: 'actions',
+            caption: t('ribbonTextActions'),
+            fullHeight: true,
+            rows: [
+              [
+                <ToolbarButton
+                  key="highlight"
+                  name={t('highlight')}
+                  iconName="draw"
+                  ribbonLabel={t('highlight')}
+                  active={isHighlight}
+                  onSelect={() => activeEditor.dispatchCommand(FORMAT_TEXT_COMMAND, 'highlight')}
+                />,
+                <SelectionTools
+                  key="tools"
+                  editor={activeEditor}
+                  hasSelection={hasNonCollapsedSelection}
+                  noteUuid={activeNoteUuid}
+                />,
+              ],
+            ],
+          },
+        ]}
+      />
     ),
     // Standard Red Notes — per-note page Layout controls. These set the active
     // note's persisted layout used when printing / exporting (see applyPrintLayout).
@@ -4305,44 +4340,40 @@ const ToolbarPlugin = ({
                           </div>
                         )
                       }
-                      // Standard Red Notes: the Insert group renders as always-visible
-                      // captioned catalog sections (Basic / Lists / Media / Data &
-                      // tables / Diagrams & charts / Finance / Others) instead of a
-                      // single general dropdown. Sections are derived from the shared
-                      // blockCatalog (single source of truth, same list the slash
-                      // picker uses); each catalog entry becomes a ToolbarButton that
-                      // runs its `onSelect`. The three non-catalog Insert actions still
-                      // in this group's (hide-aware) config — Link, Create-note-from-
-                      // selection, Dictate — are appended, renderer-backed, to "Others".
+                      if (
+                        group.id === ToolbarGroupId.AI &&
+                        group.buttons.some((button) => button.id === ToolbarButtonId.AI)
+                      ) {
+                        return renderCommand(ToolbarButtonId.AI)
+                      }
                       if (group.id === ToolbarGroupId.Insert) {
                         const sections = buildInsertSections(getFullBlockCatalog(editor))
-                        const actionIds = new Set<ToolbarButtonId>([
-                          ToolbarButtonId.Link,
-                          ToolbarButtonId.NoteFromSelection,
-                          ToolbarButtonId.Dictation,
-                        ])
-                        // Preserve config order / respect hidden buttons by filtering
-                        // over the resolved group's own buttons, not a static list.
-                        const actionButtons: ReactNode[] = group.buttons
-                          .filter((button) => actionIds.has(button.id))
-                          .map((button) => <Fragment key={button.id}>{buttonRenderers[button.id]}</Fragment>)
-                        const rendered = sections.flatMap((section) => {
+                        const actions = (ids: ToolbarButtonId[]) =>
+                          group.buttons
+                            .filter((button) => ids.includes(button.id))
+                            .map((button) => <Fragment key={button.id}>{buttonRenderers[button.id]}</Fragment>)
+                        const galleries = new Map<InsertSectionId | 'embeds' | 'images' | 'accordion', ReactNode>()
+                        for (const section of sections) {
                           const caption =
                             section.id === 'others'
-                              ? t('blockSectionOthers')
+                              ? t('blockCategoryAdvanced')
                               : translateBlockCategory(INSERT_SECTION_CAPTION_CATEGORY[section.id], t)
                           const commands = section.entries
                             .filter((entry) => entry.key !== 'ImageFromUrl' && entry.key !== 'Collapsible')
                             .map((entry) => ({
+                              isEmbed: entry.category === 'Embeds',
                               name: translateBlockName(entry.name, t),
                               icon: entry.iconName,
                               keywords: entry.keywords,
                               run: () => {
-                                if (editor.isEditable()) entry.onSelect(editor, blockCatalogContext)
+                                if (editor.isEditable()) {
+                                  entry.onSelect(editor, blockCatalogContext)
+                                }
                               },
                             }))
                           if (section.id === 'dataTables') {
                             commands.splice(1, 0, {
+                              isEmbed: false,
                               name: t('notes:noteTypePickerSpreadsheet'),
                               icon: 'table',
                               keywords: ['spreadsheet', 'sum', 'formula'],
@@ -4351,6 +4382,7 @@ const ToolbarPlugin = ({
                           }
                           if (section.id === 'diagramsCharts') {
                             commands.unshift({
+                              isEmbed: false,
                               name: 'Sankey',
                               icon: 'table',
                               keywords: ['flow', 'sankey'],
@@ -4362,34 +4394,76 @@ const ToolbarPlugin = ({
                                 ]),
                             })
                           }
-                          const buttons: ReactNode[] = []
-                          if (commands.length)
-                            buttons.push(<InsertGallery key={section.id} label={caption} commands={commands} />)
-                          if (section.entries.some((entry) => entry.key === 'Collapsible'))
-                            buttons.push(<InsertAccordionButton key="accordion" editor={activeEditor} />)
-                          if (section.id === 'others') buttons.push(...actionButtons)
-                          const normal = { key: section.id, caption, fullHeight: true, rows: [buttons] }
+                          const primary = commands.filter((command) => !command.isEmbed)
+                          const embeds = commands.filter((command) => command.isEmbed)
+                          if (primary.length) {
+                            galleries.set(
+                              section.id,
+                              <InsertGallery key={section.id} label={caption} commands={primary} />,
+                            )
+                          }
+                          if (embeds.length) {
+                            galleries.set(
+                              'embeds',
+                              <InsertGallery key="embeds" label={t('blockCategoryEmbeds')} commands={embeds} />,
+                            )
+                          }
+                          if (section.entries.some((entry) => entry.key === 'Collapsible')) {
+                            galleries.set('accordion', <InsertAccordionButton key="accordion" editor={activeEditor} />)
+                          }
                           const imageFromUrl = section.entries.find((entry) => entry.key === 'ImageFromUrl')
-                          return imageFromUrl
-                            ? [
-                                {
-                                  key: 'images',
-                                  caption: t('insertSectionImages'),
-                                  fullHeight: true,
-                                  rows: [
-                                    [
-                                      <InsertImagesButton
-                                        key="images"
-                                        editor={activeEditor}
-                                        fromUrl={() => imageFromUrl.onSelect(editor, blockCatalogContext)}
-                                      />,
-                                    ],
-                                  ],
-                                },
-                                ...(buttons.length ? [normal] : []),
-                              ]
-                            : [normal]
-                        })
+                          if (imageFromUrl) {
+                            galleries.set(
+                              'images',
+                              <InsertImagesButton
+                                key="images"
+                                editor={activeEditor}
+                                fromUrl={() => imageFromUrl.onSelect(editor, blockCatalogContext)}
+                              />,
+                            )
+                          }
+                        }
+                        const rendered = [
+                          {
+                            key: 'structure',
+                            caption: t('insertStructure'),
+                            buttons: [galleries.get('basic'), galleries.get('lists'), galleries.get('accordion')],
+                          },
+                          {
+                            key: 'links',
+                            caption: t('insertLinksNotes'),
+                            buttons: [
+                              ...actions([ToolbarButtonId.Link, ToolbarButtonId.NoteFromSelection]),
+                              galleries.get('embeds'),
+                            ],
+                          },
+                          {
+                            key: 'media',
+                            caption: t('insertMediaVoice'),
+                            buttons: [
+                              galleries.get('images'),
+                              galleries.get('media'),
+                              ...actions([ToolbarButtonId.Dictation]),
+                            ],
+                          },
+                          {
+                            key: 'data',
+                            caption: t('insertDataVisuals'),
+                            buttons: [
+                              galleries.get('dataTables'),
+                              galleries.get('diagramsCharts'),
+                              galleries.get('finance'),
+                            ],
+                          },
+                          { key: 'tools', caption: t('insertReferences'), buttons: [galleries.get('others')] },
+                        ]
+                          .filter((section) => section.buttons.some(Boolean))
+                          .map(({ key, caption, buttons }) => ({
+                            key,
+                            caption,
+                            fullHeight: true,
+                            rows: [buttons.filter(Boolean)],
+                          }))
                         return (
                           <RibbonCommands key={group.id} disabled={!isEditable}>
                             <InsertSectionsBar sections={rendered} />

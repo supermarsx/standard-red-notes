@@ -10,13 +10,14 @@ export interface ToolbarButtonProps extends Omit<ComponentPropsWithoutRef<'butto
   name: NonNullable<ReactNode>
   active?: boolean
   iconName?: string
+  ribbonLabel?: string
   children?: ReactNode
   onSelect: () => void
 }
 
 const ToolbarButton = forwardRef(
   (
-    { name, active, iconName, children, onSelect, disabled, className, ...props }: ToolbarButtonProps,
+    { name, active, iconName, ribbonLabel, children, onSelect, disabled, className, ...props }: ToolbarButtonProps,
     ref: ForwardedRef<HTMLButtonElement>,
   ) => {
     const [editor] = useLexicalComposerContext()
@@ -42,6 +43,7 @@ const ToolbarButton = forwardRef(
             // stay hoverable and their tooltip still explains them; override the
             // interactive styling back so they read as greyed and inert.
             'aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent aria-disabled:hover:md:border-transparent',
+            ribbonLabel && 'h-20 min-w-16 md:h-(--super-ribbon-command-height) [&>div]:h-full',
             className,
           )}
           onClick={() => {
@@ -75,6 +77,11 @@ const ToolbarButton = forwardRef(
           >
             {children ? (
               children
+            ) : ribbonLabel && iconName ? (
+              <span className="flex max-w-24 flex-col items-center justify-center gap-1.5 px-1">
+                <Icon type={iconName} size="custom" className="h-7 w-7 !text-current [&>path]:!text-current" />
+                <span className="text-center text-xs leading-tight whitespace-normal">{ribbonLabel}</span>
+              </span>
             ) : iconName ? (
               <Icon
                 type={iconName}
