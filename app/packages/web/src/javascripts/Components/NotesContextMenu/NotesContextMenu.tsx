@@ -1,3 +1,5 @@
+import { hasTrashedSelection } from '../ContentListView/trashSelection'
+import TrashMenuOptions from '../ContentListView/TrashMenuOptions'
 import { observer } from 'mobx-react-lite'
 import NotesOptions from '@/Components/NotesOptions/NotesOptions'
 import { useCallback, useState } from 'react'
@@ -12,7 +14,7 @@ const NotesContextMenu = () => {
 
   const { contextMenuOpen, contextMenuClickLocation, setContextMenuOpen } = application.notesController
 
-  const closeMenu = () => setContextMenuOpen(!contextMenuOpen)
+  const closeMenu = () => setContextMenuOpen(false)
 
   const [disableClickOutside, setDisableClickOutside] = useState(false)
   const handleDisableClickOutsideRequest = useCallback((disabled: boolean) => {
@@ -33,11 +35,15 @@ const NotesContextMenu = () => {
       togglePopover={closeMenu}
     >
       <Menu className="select-none" a11yLabel={t('noteOptionsMenu')}>
-        <NotesOptions
-          notes={application.notesController.selectedNotes}
-          requestDisableClickOutside={handleDisableClickOutsideRequest}
-          closeMenu={closeMenu}
-        />
+        {hasTrashedSelection(application) ? (
+          <TrashMenuOptions closeMenu={closeMenu} />
+        ) : (
+          <NotesOptions
+            notes={application.notesController.selectedNotes}
+            requestDisableClickOutside={handleDisableClickOutsideRequest}
+            closeMenu={closeMenu}
+          />
+        )}
       </Menu>
     </Popover>
   )

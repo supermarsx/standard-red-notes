@@ -1,3 +1,6 @@
+import { hasTrashedSelection } from '../ContentListView/trashSelection'
+import { useApplication } from '../ApplicationProvider'
+import TrashMenuOptions from '../ContentListView/TrashMenuOptions'
 import { FilesController } from '@/Controllers/FilesController'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
@@ -13,6 +16,8 @@ type Props = {
 }
 
 const FileContextMenu: FunctionComponent<Props> = observer(({ filesController, itemListController }) => {
+  const application = useApplication()
+  const closeMenu = () => setShowFileContextMenu(false)
   const { t } = useTranslation('files')
   const { showFileContextMenu, setShowFileContextMenu, fileContextMenuLocation } = filesController
   const { selectedFiles } = itemListController
@@ -23,17 +28,21 @@ const FileContextMenu: FunctionComponent<Props> = observer(({ filesController, i
       title={t('fileOptions')}
       open={showFileContextMenu}
       anchorPoint={fileContextMenuLocation}
-      togglePopover={() => setShowFileContextMenu(!showFileContextMenu)}
+      togglePopover={closeMenu}
       align="start"
       className="md:pb-2"
     >
       <Menu a11yLabel={t('fileContextMenu')}>
-        <FileMenuOptions
-          selectedFiles={selectedFiles}
-          closeMenu={() => setShowFileContextMenu(false)}
-          shouldShowRenameOption={true}
-          shouldShowAttachOption={false}
-        />
+        {hasTrashedSelection(application) ? (
+          <TrashMenuOptions closeMenu={closeMenu} />
+        ) : (
+          <FileMenuOptions
+            selectedFiles={selectedFiles}
+            closeMenu={closeMenu}
+            shouldShowRenameOption={true}
+            shouldShowAttachOption={false}
+          />
+        )}
       </Menu>
     </Popover>
   )

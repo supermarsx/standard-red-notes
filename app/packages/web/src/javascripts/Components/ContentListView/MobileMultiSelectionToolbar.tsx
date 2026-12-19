@@ -1,7 +1,9 @@
+import { hasTrashedSelection } from './trashSelection'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import Icon from '../Icon/Icon'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import { observer } from 'mobx-react-lite'
+import { useApplication } from '../ApplicationProvider'
 import { SystemViewId, isSmartView } from '@standardnotes/snjs'
 
 type Props = {
@@ -13,40 +15,44 @@ const MobileMultiSelectionToolbar = ({ notesController, navigationController }: 
   const { selectedNotes } = notesController
   const { selected } = navigationController
 
+  const application = useApplication()
+  const files = application.itemListController.selectedFiles
+  const trash =
+    (selected && isSmartView(selected) && selected.uuid === SystemViewId.TrashedNotes) ||
+    hasTrashedSelection(application)
   const archived = selectedNotes.some((note) => note.archived)
 
   return (
     <div className="bg-contrast pb-safe-bottom flex w-full">
+      {!trash && (
+        <>
+          <button
+            className="active:bg-passive-3 flex-grow px-2 py-3"
+            onClick={() => notesController.togglePinSelectedNotes()}
+          >
+            <Icon type="pin" className="text-info mx-auto" size="large" />
+          </button>
+          <button
+            className="active:bg-passive-3 flex-grow px-2 py-3"
+            onClick={() => notesController.toggleArchiveSelectedNotes().catch(console.error)}
+          >
+            <Icon type={archived ? 'unarchive' : 'archive'} className="text-info mx-auto" size="large" />
+          </button>
+          <button
+            className="active:bg-passive-3 flex-grow px-2 py-3"
+            onClick={() => notesController.setTrashSelectedNotes(true).catch(console.error)}
+          >
+            <Icon type="trash" className="text-info mx-auto" size="large" />
+          </button>
+        </>
+      )}
       <button
         className="active:bg-passive-3 flex-grow px-2 py-3"
-        onClick={() => notesController.togglePinSelectedNotes()}
-      >
-        <Icon type="pin" className="text-info mx-auto" size="large" />
-      </button>
-      <button
-        className="active:bg-passive-3 flex-grow px-2 py-3"
-        onClick={() => notesController.toggleArchiveSelectedNotes().catch(console.error)}
-      >
-        <Icon type={archived ? 'unarchive' : 'archive'} className="text-info mx-auto" size="large" />
-      </button>
-      <button
-        className="active:bg-passive-3 flex-grow px-2 py-3"
-        onClick={() => {
-          const isInTrashView = selected && isSmartView(selected) && selected.uuid === SystemViewId.TrashedNotes
-          const allSelectedNotesAreTrashed = selectedNotes.every((note) => note.trashed)
-          const shouldDeletePermanently = isInTrashView || allSelectedNotesAreTrashed
-          if (shouldDeletePermanently) {
-            notesController.deleteNotesPermanently().catch(console.error)
-          } else {
-            notesController.setTrashSelectedNotes(true).catch(console.error)
-          }
-        }}
-      >
-        <Icon type="trash" className="text-info mx-auto" size="large" />
-      </button>
-      <button
-        className="active:bg-passive-3 flex-grow px-2 py-3"
-        onClick={() => notesController.setContextMenuOpen(true)}
+        onClick={() =>
+          trash && !selectedNotes.length && files.length
+            ? application.filesController.setShowFileContextMenu(true)
+            : notesController.setContextMenuOpen(true)
+        }
       >
         <Icon type="more" className="text-info mx-auto" size="large" />
       </button>

@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import TrashActionsBar from './TrashActionsBar'
-jest.mock('@standardnotes/snjs', () => ({ isNote: (item: { content_type: string }) => item.content_type === 'Note' }))
+jest.mock('@standardnotes/snjs', () => ({ ContentType: { TYPES: { File: 'File' } } }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement, root: Root
 beforeAll(() => {
@@ -26,7 +26,10 @@ const fixture = () => {
     application: {
       itemListController: {
         items: [note, { uuid: 'live', content_type: 'Note', trashed: false }],
-        selectUuids: jest.fn(async () => undefined),
+        setSelectedUuids: jest.fn(),
+        enableMultipleSelectionMode: jest.fn(),
+        selectedUuids: new Set([note.uuid]),
+        selectedFiles: [],
       },
       notesController: {
         selectedNotes: [note],
@@ -34,7 +37,8 @@ const fixture = () => {
         deleteNotesPermanently: jest.fn(async () => undefined),
         emptyTrash: jest.fn(async () => undefined),
       },
-      items: { trashedItems: [note] },
+      items: { trashedItems: [note], getItems: (): (typeof note)[] => [] },
+      protections: { requiresPasscode: () => false },
       vaults: { getItemVault: () => undefined },
       vaultUsers: { isCurrentUserReadonlyVaultMember: () => false },
       isAuthorizedToRenderItem: () => true,
@@ -51,7 +55,7 @@ it('selects only displayed trashed notes and uses the existing confirmed permane
   const { application } = fixture()
   await act(async () => root.render(createElement(TrashActionsBar, { application: application as never })))
   await click('Select all')
-  expect(application.itemListController.selectUuids).toHaveBeenCalledWith(['trash'], true)
+  expect(application.itemListController.setSelectedUuids).toHaveBeenCalledWith(new Set(['trash']))
   await click('Delete selected permanently')
   expect(application.notesController.deleteNotesPermanently).toHaveBeenCalledTimes(1)
   await click('Empty Trash')
@@ -104,4 +108,17 @@ it('keeps an in-progress action and its error across live language switches', as
   expect(empty?.textContent).toBe('Esvaziar o lixo')
   expect(application.notesController.emptyTrash).toHaveBeenCalledTimes(1)
   expect(application.notesController.selectedNotes.map(({ uuid }) => uuid)).toEqual(['trash'])
+})
+it('selects displayed files and protects locked files when emptying file-only Trash', async () => {
+  const { application, note } = fixture()
+  const file = { ...note, content_type: 'File', uuid: 'file' }
+  const locked = { ...file, uuid: 'hidden', locked: true }
+  application.itemListController.items = [file, { ...file, uuid: 'protected', protected: true }]
+  application.items.trashedItems = []
+  application.items.getItems = () => [file, locked]
+  await act(async () => root.render(createElement(TrashActionsBar, { application: application as never })))
+  await click('Select all')
+  expect(application.itemListController.setSelectedUuids).toHaveBeenCalledWith(new Set(['file']))
+  await click('Empty Trash')
+  expect(application.notesController.emptyTrash).not.toHaveBeenCalled()
 })
