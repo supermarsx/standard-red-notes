@@ -1,3 +1,5 @@
+import InsertGallery from './InsertGallery'
+import { insertSheet } from '../Blocks/Dataview'
 import ToolbarButton from './ToolbarButton'
 import editorLabels from '@/Internationalization/Resources/en/editor'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
@@ -4293,34 +4295,44 @@ const ToolbarPlugin = ({
                             section.id === 'others'
                               ? t('blockSectionOthers')
                               : translateBlockCategory(INSERT_SECTION_CAPTION_CATEGORY[section.id], t)
-                          const buttons: ReactNode[] = section.entries
-                            .filter((entry) => entry.key !== 'ImageFromUrl')
-                            .map((entry) => {
-                              if (entry.key === 'Collapsible') {
-                                return <InsertAccordionButton key={entry.key} editor={activeEditor} />
-                              }
-                              return (
-                                <ToolbarButton
-                                  key={entry.key}
-                                  name={translateBlockName(entry.name, t)}
-                                  iconName={entry.iconName}
-                                  onSelect={() => entry.onSelect(editor, blockCatalogContext)}
-                                >
-                                  {section.id === 'lists' && (
-                                    <>
-                                      <Icon type={entry.iconName} size="custom" className="super-toolbar-icon" />
-                                      <span className="ml-1.5 text-xs leading-none whitespace-nowrap">
-                                        {translateBlockName(entry.name, t)}
-                                      </span>
-                                    </>
-                                  )}
-                                </ToolbarButton>
-                              )
+                          const commands = section.entries
+                            .filter((entry) => entry.key !== 'ImageFromUrl' && entry.key !== 'Collapsible')
+                            .map((entry) => ({
+                              name: translateBlockName(entry.name, t),
+                              icon: entry.iconName,
+                              keywords: entry.keywords,
+                              run: () => {
+                                if (editor.isEditable()) entry.onSelect(editor, blockCatalogContext)
+                              },
+                            }))
+                          if (section.id === 'dataTables') {
+                            commands.splice(1, 0, {
+                              name: t('notes:noteTypePickerSpreadsheet'),
+                              icon: 'table',
+                              keywords: ['spreadsheet', 'sum', 'formula'],
+                              run: () => insertSheet(editor),
                             })
-                          if (section.id === 'others') {
-                            buttons.push(...actionButtons)
                           }
-                          const normal = { key: section.id, caption, rows: splitIntoRows(buttons, 3) }
+                          if (section.id === 'diagramsCharts') {
+                            commands.unshift({
+                              name: 'Sankey',
+                              icon: 'table',
+                              keywords: ['flow', 'sankey'],
+                              run: () =>
+                                insertSheet(editor, [
+                                  t('dataTableSankeyFrom'),
+                                  t('dataTableSankeyTo'),
+                                  t('dataTableValue'),
+                                ]),
+                            })
+                          }
+                          const buttons: ReactNode[] = []
+                          if (commands.length)
+                            buttons.push(<InsertGallery key={section.id} label={caption} commands={commands} />)
+                          if (section.entries.some((entry) => entry.key === 'Collapsible'))
+                            buttons.push(<InsertAccordionButton key="accordion" editor={activeEditor} />)
+                          if (section.id === 'others') buttons.push(...actionButtons)
+                          const normal = { key: section.id, caption, fullHeight: true, rows: [buttons] }
                           const imageFromUrl = section.entries.find((entry) => entry.key === 'ImageFromUrl')
                           return imageFromUrl
                             ? [

@@ -4,6 +4,7 @@ import { createRoot, Root } from 'react-dom/client'
 import type { LexicalEditor } from 'lexical'
 import { UPLOAD_AND_INSERT_FILE_COMMAND } from '../Commands'
 import { pasteAsImage } from './clipboardActions'
+import InsertGallery from './InsertGallery'
 import InsertImagesButton from './InsertImagesButton'
 import type { ToolbarButtonProps } from './ToolbarButton'
 import { MusicStaffBlock } from '../Blocks/MusicStaff'
@@ -68,6 +69,31 @@ async function click(label: string) {
       .click(),
   )
 }
+
+it('filters the gallery by keyword and runs only the selected insertion', async () => {
+  const insert = jest.fn()
+  await act(async () =>
+    root.render(
+      <InsertGallery
+        label="Data"
+        commands={[
+          { name: 'Spreadsheet', icon: 'table', keywords: ['formula'], run: insert },
+          { name: 'Table', icon: 'table', keywords: [], run: jest.fn() },
+        ]}
+      />,
+    ),
+  )
+  act(() => element.querySelector('button')!.click())
+  const input = element.querySelector('input')!
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'formula')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(element.textContent).not.toContain('Table')
+  act(() => element.querySelectorAll('button')[1].click())
+  expect(insert).toHaveBeenCalledTimes(1)
+  expect(element.querySelector('input')).toBeNull()
+})
 
 it('labels each image insertion option and reuses the URL and clipboard actions', async () => {
   await open()
