@@ -191,9 +191,10 @@ describe('the Build control is on the diagram itself, with nothing selected', ()
     expect(topBar().contains(button)).toBe(true)
     // The header keeps what it had.
     expect(topBar().textContent).toContain('Mermaid Diagram')
-    expect(topBar().querySelector('select[aria-label="Insert a template diagram"]')).not.toBeNull()
+    expect(topBar().querySelector('button[aria-label="Insert a template diagram"]')).not.toBeNull()
     expect(Array.from(topBar().querySelectorAll('button')).map((candidate) => candidate.textContent)).toEqual([
       'Build',
+      'Templates',
       'Reload',
     ])
   })

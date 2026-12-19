@@ -155,6 +155,18 @@ const mermaidUi = {
   mermaidUiKind_xychart: 'XY chart',
   mermaidUiKind_block: 'Block diagram',
   mermaidUiKind_c4: 'C4 diagram',
+  mermaidGalleryFlows: 'Processes',
+  mermaidGalleryHierarchy: 'Hierarchy',
+  mermaidGalleryPlanning: 'Planning',
+  mermaidGalleryCharts: 'Charts',
+  mermaidGallerySystems: 'Systems',
+  mermaidUiKind_radar: 'Radar chart',
+  mermaidUiKind_venn: 'Venn diagram',
+  mermaidUiKind_treeView: 'Tree view',
+  mermaidUiKind_cynefin: 'Cynefin',
+  mermaidTableInvalid: 'Check the linked columns, labels and numeric values.',
+  mermaidUiKind_treemap: 'Treemap',
+  mermaidUiKind_kanban: 'Kanban board',
   mermaidUiKind_unknown: 'Diagram',
 }
 

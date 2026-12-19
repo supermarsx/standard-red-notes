@@ -242,7 +242,7 @@ describe('the chart container offers no configuration surface at all', () => {
     const topBar = container.querySelector('[data-mermaid-top-bar="true"]')
     expect(topBar).not.toBeNull()
     expect(topBar!.textContent).toContain('Mermaid Diagram')
-    expect(topBar!.querySelector('select[aria-label="Insert a template diagram"]')).not.toBeNull()
+    expect(topBar!.querySelector('button[aria-label="Insert a template diagram"]')).not.toBeNull()
     expect(Array.from(topBar!.querySelectorAll('button')).some((button) => button.textContent === 'Reload')).toBe(true)
   })
 
@@ -347,9 +347,9 @@ describe('a click inside the block selects it, which is how the toolbar section 
       expect(selected()).toBe(false)
     })
 
-    it('does not select the block when the Templates select is clicked', async () => {
+    it('does not select the block when the Templates button is clicked', async () => {
       await settlePreview()
-      const select = container.querySelector('select[aria-label="Insert a template diagram"]')
+      const select = container.querySelector('button[aria-label="Insert a template diagram"]')
       expect(select).not.toBeNull()
       await clickOn(select)
       expect(selected()).toBe(false)
@@ -363,10 +363,10 @@ describe('a click inside the block selects it, which is how the toolbar section 
       expect(selected()).toBe(false)
     })
 
-    it('keeps the block selected when the Templates select is clicked while selected', async () => {
+    it('keeps the block selected when the Templates button is clicked while selected', async () => {
       await settlePreview()
       await selectDiagram()
-      const select = container.querySelector('select[aria-label="Insert a template diagram"]')
+      const select = container.querySelector('button[aria-label="Insert a template diagram"]')
       expect(select).not.toBeNull()
       await clickOn(select)
       // Still selected: the click was ignored rather than toggling it off.

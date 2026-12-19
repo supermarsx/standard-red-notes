@@ -157,6 +157,18 @@ const mermaidUi = {
   mermaidUiKind_xychart: 'Gráfico XY',
   mermaidUiKind_block: 'Diagrama de blocos',
   mermaidUiKind_c4: 'Diagrama C4',
+  mermaidGalleryFlows: 'Processos',
+  mermaidGalleryHierarchy: 'Hierarquia',
+  mermaidGalleryPlanning: 'Planeamento',
+  mermaidGalleryCharts: 'Gráficos',
+  mermaidGallerySystems: 'Sistemas',
+  mermaidUiKind_radar: 'Gráfico de radar',
+  mermaidUiKind_venn: 'Diagrama de Venn',
+  mermaidUiKind_treeView: 'Vista em árvore',
+  mermaidUiKind_cynefin: 'Cynefin',
+  mermaidTableInvalid: 'Verifique as colunas ligadas, os rótulos e os valores numéricos.',
+  mermaidUiKind_treemap: 'Mapa de árvore',
+  mermaidUiKind_kanban: 'Quadro Kanban',
   mermaidUiKind_unknown: 'Diagrama',
 }
 

@@ -32,6 +32,7 @@ import { $getNodeByKey, $getRoot, type LexicalEditor } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { $createDataTableNode, DataTableNode } from './DataTableNode'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './MermaidNode'
 import { MERMAID_FLOW_BRACKET_SHAPES } from './MermaidFlowEdits'
 import { COMPLEX_CORPORATE_FLOW } from './MermaidComplexFlow.fixture'
@@ -101,7 +102,7 @@ function Harness() {
     {
       initialConfig: {
         namespace: 'mermaid-visual-builder',
-        nodes: [MermaidNode],
+        nodes: [MermaidNode, DataTableNode],
         onError: (error: Error) => {
           throw error
         },
@@ -252,6 +253,78 @@ const typeInto = async (element: Element | null, value: string) => {
     await Promise.resolve()
   })
 }
+
+it('links a pie to computed spreadsheet cells, updates it and restores handwritten source', async () => {
+  const manual = 'pie title Original\n  "Old": 3'
+  await mountWith(manual)
+  const data = {
+    id: 'sales',
+    columns: ['Region', 'Sales'],
+    spreadsheet: true,
+    rows: [
+      ['North', '4'],
+      ['West', '=B1+B1'],
+    ],
+  }
+  await act(async () =>
+    editor!.update(
+      () => {
+        $getRoot().append($createDataTableNode(data))
+      },
+      { discrete: true },
+    ),
+  )
+  await choose(byLabel('Table'), 'sales')
+  expect(container.querySelector('pre')?.textContent).toContain('"West": 8')
+  expect(byLabel('Source B2')?.textContent).toContain('8')
+  await act(async () => {
+    ;(byLabel('Source B1') as HTMLButtonElement).click()
+  })
+  const value = byLabel('Edit B1') as HTMLInputElement
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(value, '6')
+    value.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => {
+    value.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  expect(byLabel('Source B2')?.textContent).toContain('12')
+  expect(container.querySelector('pre')?.textContent).toContain('"West": 12')
+  await settlePreview()
+  const diagram = container.querySelector('[data-mermaid-svg-host] svg')!
+  const slice = () => document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  const paths = [slice(), slice()]
+  paths.forEach((path) => {
+    path.setAttribute('class', 'pieCircle')
+    diagram.appendChild(path)
+  })
+  await act(async () => {
+    paths[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  expect(container.querySelector<HTMLElement>('[data-sheet-cell="B2"]')?.style.outline).toBeTruthy()
+  expect(container.querySelector<HTMLElement>('[data-sheet-cell="B1"]')?.style.outline).toBeFalsy()
+  const saved = editor!.getEditorState().toJSON().root.children[0]
+  expect(saved).toMatchObject({ code: manual, tableLink: { id: 'sales', label: 0, value: 1 } })
+  await act(async () =>
+    editor!.update(
+      () => {
+        const table = $getRoot().getLastChild() as DataTableNode
+        table.setData({
+          ...data,
+          rows: [
+            ['North', '9'],
+            ['West', '=B1+B1'],
+          ],
+        })
+      },
+      { discrete: true },
+    ),
+  )
+  expect(container.querySelector('pre')?.textContent).toContain('"West": 18')
+  await choose(byLabel('Table'), '')
+  expect(committedSource()).toBe(manual)
+  expect(editor!.getEditorState().toJSON().root.children[0]).not.toHaveProperty('tableLink')
+})
 
 it('relocalizes a blocked link edit with its source line and the selected node ID', async () => {
   const source = src('flowchart TB', '  subgraph plan', '    A --> B', '  end', '  Outside')
@@ -729,10 +802,31 @@ it('relocalizes a group removal diagnostic and preserves its source line and dia
 describe('a template does not replace somebody’s diagram without being asked twice', () => {
   const OWN = src('graph TD', '  X["My own diagram"] --> Y["Do not lose me"]')
   const templatePicker = () => byLabel('Insert a template diagram')
+  const pick = async (trigger: Element | null, id: string) => {
+    await click(trigger)
+    await click(
+      document.querySelector(
+        '[data-template-group="' + { 'org-chart': 'Hierarchy', sequence: 'Systems', flowchart: 'Flows' }[id] + '"]',
+      ),
+    )
+    await click(document.querySelector('[data-template="' + id + '"]'))
+  }
+
+  it('searches across categories and applies a radar chart without opening other groups', async () => {
+    await mountWith('')
+    await click(templatePicker())
+    expect(document.querySelectorAll('[data-template-group]')).toHaveLength(5)
+    expect(document.querySelector('[data-template="radar"]')).toBeNull()
+    const gallery = document.querySelector('[data-template-group="Charts"]')!.closest('[role="dialog"]')!
+    await typeInto(gallery.querySelector('input[type="search"]'), 'radar')
+    expect(document.querySelectorAll('[data-template]')).toHaveLength(1)
+    await click(document.querySelector('[data-template="radar"]'))
+    expect(committedSource()).toContain('radar-beta')
+  })
 
   it('asks first, and changes nothing until it is answered', async () => {
     await mountWith(OWN)
-    await choose(templatePicker(), 'org-chart')
+    await pick(templatePicker(), 'org-chart')
     expect(committedSource()).toBe(OWN)
     expect(templateConfirmation()?.textContent).toContain('Org chart')
     expect(templateConfirmation()?.textContent).toContain('discards the current source')
@@ -741,7 +835,7 @@ describe('a template does not replace somebody’s diagram without being asked t
   it('updates the visible template confirmation while keeping the pending template and authored source', async () => {
     await mountWith(OWN)
     const templatePickerElement = templatePicker()
-    await choose(templatePickerElement, 'org-chart')
+    await pick(templatePickerElement, 'org-chart')
     const confirmation = templateConfirmation()
     expect(confirmation?.querySelector('strong')?.textContent).toBe('Org chart')
     try {
@@ -760,14 +854,14 @@ describe('a template does not replace somebody’s diagram without being asked t
       await act(() => changeLanguage('en-US'))
     }
     expect(committedSource()).toContain('ENG["Engenharia"]')
-    await choose(templatePickerElement, 'sequence')
+    await pick(templatePickerElement, 'sequence')
     expect(templateConfirmation()).toBeNull()
     expect(committedSource()).toContain('U->>S: Request')
   })
 
   it('keeps the diagram on "Keep my diagram"', async () => {
     await mountWith(OWN)
-    await choose(templatePicker(), 'org-chart')
+    await pick(templatePicker(), 'org-chart')
     await click(buttonSaying('Keep my diagram'))
     expect(committedSource()).toBe(OWN)
     expect(templateConfirmation()).toBeNull()
@@ -775,7 +869,7 @@ describe('a template does not replace somebody’s diagram without being asked t
 
   it('replaces it on the confirmed second action', async () => {
     await mountWith(OWN)
-    await choose(templatePicker(), 'org-chart')
+    await pick(templatePicker(), 'org-chart')
     await click(buttonSaying('Replace my diagram'))
     expect(committedSource()).toContain('CEO["CEO"]')
     expect(committedSource()).not.toContain('Do not lose me')
@@ -785,18 +879,18 @@ describe('a template does not replace somebody’s diagram without being asked t
   it('does not ask over a starter diagram nobody has edited', async () => {
     // The source a freshly inserted block holds.
     await mountWith('graph TD\n  A[Start] --> B{Decision}\n  B -->|Yes| C[OK]\n  B -->|No| D[Rethink]')
-    await choose(templatePicker(), 'sequence')
+    await pick(templatePicker(), 'sequence')
     expect(templateConfirmation()).toBeNull()
     expect(committedSource()).toContain('sequenceDiagram')
     // Nor from one untouched template to another.
-    await choose(templatePicker(), 'org-chart')
+    await pick(templatePicker(), 'org-chart')
     expect(templateConfirmation()).toBeNull()
     expect(committedSource()).toContain('CEO["CEO"]')
   })
 
   it('does not ask over an empty diagram', async () => {
     await mountWith('')
-    await choose(templatePicker(), 'flowchart')
+    await pick(templatePicker(), 'flowchart')
     expect(templateConfirmation()).toBeNull()
     expect(committedSource()).toContain('B{"Decision"}')
   })

@@ -972,6 +972,7 @@ const fillTemplateLabels = (pattern: string, translate?: TemplateText): string =
 const TEMPLATE_DEFINITIONS = [
   {
     id: 'org-chart',
+    group: 'Hierarchy',
     labelKey: 'mermaidBlockOrgChart',
     source: [
       'graph TD',
@@ -988,6 +989,7 @@ const TEMPLATE_DEFINITIONS = [
   },
   {
     id: 'shareholders',
+    group: 'Hierarchy',
     labelKey: 'mermaidBlockShareholders',
     source: [
       'graph TD',
@@ -1004,6 +1006,7 @@ const TEMPLATE_DEFINITIONS = [
   },
   {
     id: 'process-workflow',
+    group: 'Flows',
     labelKey: 'mermaidBlockWorkflow',
     source: [
       'graph LR',
@@ -1021,6 +1024,7 @@ const TEMPLATE_DEFINITIONS = [
   },
   {
     id: 'flowchart',
+    group: 'Flows',
     labelKey: 'mermaidUiKind_flowchart',
     source: [
       'graph TD',
@@ -1035,6 +1039,7 @@ const TEMPLATE_DEFINITIONS = [
   },
   {
     id: 'sequence',
+    group: 'Systems',
     labelKey: 'mermaidUiKind_sequence',
     source: [
       'sequenceDiagram',
@@ -1043,6 +1048,303 @@ const TEMPLATE_DEFINITIONS = [
       '  U->>S: {{mermaidTemplateRequest}}',
       '  S-->>U: {{mermaidTemplateResponse}}',
     ].join('\n'),
+  },
+  {
+    id: 'state',
+    group: 'Flows',
+    labelKey: 'mermaidUiKind_state',
+    source: `stateDiagram-v2
+  [*] --> Draft
+  Draft --> Review : submit
+  Review --> Draft : revise
+  Review --> Published : approve
+  Published --> [*]`,
+  },
+  {
+    id: 'sankey',
+    group: 'Flows',
+    labelKey: 'mermaidUiKind_sankey',
+    source: `sankey-beta
+Budget,Operations,55
+Budget,Research,45
+Operations,People,35
+Operations,Equipment,20
+Research,People,15
+Research,Prototypes,30`,
+  },
+  {
+    id: 'mindmap',
+    group: 'Hierarchy',
+    labelKey: 'mermaidUiKind_mindmap',
+    source: `mindmap
+  root((Launch))
+    Product
+      Design
+      Testing
+    Marketing
+      Newsletter
+      Events
+    Support
+      Guides
+      Training`,
+  },
+  {
+    id: 'treeView',
+    group: 'Hierarchy',
+    labelKey: 'mermaidUiKind_treeView',
+    source: `treeView-beta
+  Project/
+    Design/
+      Logo.svg
+      Colors.md
+    Research/
+      Interviews.md
+      Findings.md
+    Roadmap.md`,
+  },
+  {
+    id: 'cynefin',
+    group: 'Planning',
+    labelKey: 'mermaidUiKind_cynefin',
+    source: `cynefin-beta
+  title Choose a response
+  complex
+    "Pilot a new service"
+  complicated
+    "Diagnose slow queries"
+  clear
+    "Follow the checklist"
+  chaotic
+    "Restore critical systems"
+  confusion
+    "Triage new requests"`,
+  },
+  {
+    id: 'treemap',
+    group: 'Hierarchy',
+    labelKey: 'mermaidUiKind_treemap',
+    source: `treemap-beta
+  "Workspace"
+    "Projects"
+      "Design": 32
+      "Engineering": 45
+    "Library"
+      "Books": 15
+      "Articles": 8`,
+  },
+  {
+    id: 'gantt',
+    group: 'Planning',
+    labelKey: 'mermaidUiKind_gantt',
+    source: `gantt
+  title Website launch
+  dateFormat YYYY-MM-DD
+  excludes weekends
+  section Design
+  Research :done, a, 2027-01-04, 4d
+  Wireframes :active, b, after a, 3d
+  section Delivery
+  Build :c, after b, 5d
+  Review :d, after c, 2d
+  Launch :milestone, after d, 0d`,
+  },
+  {
+    id: 'journey',
+    group: 'Planning',
+    labelKey: 'mermaidUiKind_journey',
+    source: `journey
+  title First purchase
+  section Discover
+    Find a product: 5: Customer
+    Compare options: 3: Customer
+  section Checkout
+    Enter address: 2: Customer
+    Pay: 4: Customer
+    Receive confirmation: 5: Customer, Store`,
+  },
+  {
+    id: 'timeline',
+    group: 'Planning',
+    labelKey: 'mermaidUiKind_timeline',
+    source: `timeline
+  title Release roadmap
+  January : Research : Design
+  February : Prototype
+  March : Pilot : Collect feedback
+  April : Launch`,
+  },
+  {
+    id: 'kanban',
+    group: 'Planning',
+    labelKey: 'mermaidUiKind_kanban',
+    source: `kanban
+  Backlog
+    [Interview users]
+    [Plan release]
+  Building
+    [Create prototype]
+  Done
+    [Write brief]`,
+  },
+  {
+    id: 'quadrant',
+    group: 'Planning',
+    labelKey: 'mermaidUiKind_quadrant',
+    source: `quadrantChart
+  title Project priorities
+  x-axis Low effort --> High effort
+  y-axis Low impact --> High impact
+  quadrant-1 Plan
+  quadrant-2 Do first
+  quadrant-3 Delegate
+  quadrant-4 Reconsider
+  Search: [0.23, 0.72]
+  Migration: [0.75, 0.65]
+  Cleanup: [0.28, 0.23]
+  Redesign: [0.8, 0.31]`,
+  },
+  {
+    id: 'pie',
+    group: 'Charts',
+    labelKey: 'mermaidUiKind_pie',
+    source: `pie showData
+  title Monthly spending
+  "Housing" : 42
+  "Food" : 24
+  "Transport" : 14
+  "Savings" : 20`,
+  },
+  {
+    id: 'xychart',
+    group: 'Charts',
+    labelKey: 'mermaidUiKind_xychart',
+    source: `xychart-beta
+  title "Orders and target"
+  x-axis [Jan, Feb, Mar, Apr, May, Jun]
+  y-axis "Orders" 0 --> 100
+  bar [28, 43, 38, 64, 72, 91]
+  line [30, 40, 50, 60, 70, 80]`,
+  },
+  {
+    id: 'bar',
+    group: 'Charts',
+    labelKey: 'dataTableBar',
+    source: `xychart-beta
+  title "Weekly visits"
+  x-axis [Mon, Tue, Wed, Thu, Fri]
+  bar [120, 85, 145, 180, 155]`,
+  },
+  {
+    id: 'line',
+    group: 'Charts',
+    labelKey: 'dataTableLine',
+    source: `xychart-beta
+  title "Temperature"
+  x-axis [Jan, Feb, Mar, Apr, May, Jun]
+  y-axis "Degrees" 0 --> 30
+  line [8, 11, 13, 17, 22, 26]`,
+  },
+  {
+    id: 'radar',
+    group: 'Charts',
+    labelKey: 'mermaidUiKind_radar',
+    source: `radar-beta
+  title Product comparison
+  axis speed["Speed"], cost["Value"], ease["Ease"], reach["Reach"], quality["Quality"]
+  curve current["Current"]{7, 8, 5, 6, 9}
+  curve proposed["Proposed"]{9, 6, 8, 7, 8}
+  max 10
+  ticks 5`,
+  },
+  {
+    id: 'venn',
+    group: 'Charts',
+    labelKey: 'mermaidUiKind_venn',
+    source: `venn-beta
+  set Design: 24
+  set Code: 28
+  set Research: 20
+  union Design, Code: 10
+  union Code, Research: 7
+  union Design, Research: 8
+  union Design, Code, Research: 4`,
+  },
+  {
+    id: 'class',
+    group: 'Systems',
+    labelKey: 'mermaidUiKind_class',
+    source: `classDiagram
+  class Document {
+    +String title
+    +save()
+  }
+  Document <|-- Note
+  Document <|-- Report
+  Folder "1" o-- "*" Document`,
+  },
+  {
+    id: 'er',
+    group: 'Systems',
+    labelKey: 'mermaidUiKind_er',
+    source: `erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE : contains
+  PRODUCT ||--o{ LINE : appears_in
+  CUSTOMER {
+    string id PK
+    string name
+  }`,
+  },
+  {
+    id: 'gitGraph',
+    group: 'Systems',
+    labelKey: 'mermaidUiKind_gitGraph',
+    source: `gitGraph
+  commit id: "Start"
+  branch feature
+  commit id: "Build"
+  commit id: "Test"
+  checkout main
+  merge feature
+  commit id: "Deploy"`,
+  },
+  {
+    id: 'block',
+    group: 'Systems',
+    labelKey: 'mermaidUiKind_block',
+    source: `block-beta
+  columns 3
+  ui["Web app"]:3
+  api["API"] cache["Cache"] queue["Queue"]
+  db[("Database")]:3`,
+  },
+  {
+    id: 'c4',
+    group: 'Systems',
+    labelKey: 'mermaidUiKind_c4',
+    source: `C4Context
+  title Note sharing
+  Person(author, "Author")
+  System(app, "Notes")
+  System_Ext(mail, "Email")
+  Rel(author, app, "Shares a note")
+  Rel(app, mail, "Sends invitation")`,
+  },
+  {
+    id: 'requirement',
+    group: 'Systems',
+    labelKey: 'mermaidUiKind_requirement',
+    source: `requirementDiagram
+  requirement Backup {
+    id: 1
+    text: Keep daily backups
+    risk: high
+    verifymethod: test
+  }
+  element RestoreTest {
+    type: automated
+  }
+  RestoreTest - verifies -> Backup`,
   },
 ] as const
 

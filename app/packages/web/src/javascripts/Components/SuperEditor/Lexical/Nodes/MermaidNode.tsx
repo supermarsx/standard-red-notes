@@ -20,6 +20,9 @@ import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection'
 import Icon from '@/Components/Icon/Icon'
 import { getTemplateSource, MERMAID_TEMPLATES, templateReplacesUserWork } from './MermaidGraphBuilder'
 const GraphicalBuilder = React.lazy(() => import('./MermaidGraphicalBuilder'))
+import { useMermaidTable } from './useMermaidTable'
+import { MermaidTableLink, validTableLink } from './MermaidTableSource'
+import MermaidTemplateGallery from './MermaidTemplateGallery'
 import MermaidSvgViewport from './MermaidSvgViewport'
 import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
 import { MermaidResizeHandle } from './MermaidBlockControls'
@@ -87,6 +90,7 @@ let renderSeq = 0
 
 function MermaidComponent({
   code,
+  tableLink,
   settings,
   viewMode,
   width,
@@ -94,6 +98,7 @@ function MermaidComponent({
   nodeKey,
 }: {
   code: string
+  tableLink?: MermaidTableLink
   settings: MermaidSettings
   viewMode: MermaidViewMode
   width: string | undefined
@@ -105,6 +110,20 @@ function MermaidComponent({
   // Local draft so typing in the textarea stays snappy; committed to the node
   // (and debounce-rendered) as it changes.
   const [draft, setDraft] = useState(code)
+  const isEditable = useLexicalEditable()
+  const { preview, controls, tracePoint, grid } = useMermaidTable(
+    editor,
+    nodeKey,
+    draft,
+    tableLink,
+    isEditable,
+    (link) => {
+      editor.update(() => {
+        const node = $getNodeByKey(nodeKey)
+        if ($isMermaidNode(node)) node.setTableLink(link)
+      })
+    },
+  )
   const [svg, setSvg] = useState<string>('')
   // The theme THAT svg was drawn in, when the diagram's own text chose one over
   // the block's. Set with the svg and only with it, so the page painted behind
@@ -226,11 +245,11 @@ function MermaidComponent({
   // cost of being measured wrong.
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      void render(draft, activeTheme, labelFontFamily)
+      void render(preview, activeTheme, labelFontFamily)
     }, RENDER_DEBOUNCE_MS)
     return () => window.clearTimeout(handle)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, activeThemeKey, labelFontFamily, fontFacesToken, reloadToken, render])
+  }, [preview, activeThemeKey, labelFontFamily, fontFacesToken, reloadToken, render])
 
   // Invalidate any in-flight render when the component unmounts.
   useEffect(() => {
@@ -390,7 +409,7 @@ function MermaidComponent({
   // Only in a note that can be edited: the builder is an editing surface, and
   // this button writes to the note. A locked note and the public share page
   // show the diagram and its text.
-  const isEditable = useLexicalEditable()
+
   const modeBeforeBuilderRef = useRef<MermaidViewMode>(DEFAULT_MERMAID_VIEW_MODE)
   useEffect(() => {
     if (viewMode !== 'graphical') {
@@ -407,14 +426,14 @@ function MermaidComponent({
     })
   }, [editor, nodeKey, viewMode])
 
-  const showCode = viewMode === 'split' || viewMode === 'code'
+  const showCode = viewMode === 'split' || viewMode === 'code' || (!!tableLink && viewMode === 'graphical')
   // The BUILDER SHOWS THE DIAGRAM. `graphical` used to be the one mode with no
   // preview at all, so the "visual" builder was a blind form: you edited nodes
   // and links and saw nothing until you switched modes. It is a two-pane layout
   // exactly as `split` is — the editing surface on one side, the live diagram on
   // the other.
   const showPreview = viewMode === 'split' || viewMode === 'preview' || viewMode === 'graphical'
-  const showGraphical = viewMode === 'graphical'
+  const showGraphical = !tableLink && viewMode === 'graphical'
   const isTwoPane = viewMode === 'split' || viewMode === 'graphical'
 
   return (
@@ -445,7 +464,7 @@ function MermaidComponent({
       >
         <span className="font-semibold">{t('blockMermaidDiagram')}</span>
         <div className="flex flex-wrap items-center gap-2">
-          {isEditable ? (
+          {isEditable && !tableLink ? (
             <button
               type="button"
               className={
@@ -461,28 +480,7 @@ function MermaidComponent({
               {t('mermaidUiBuild')}
             </button>
           ) : null}
-          <label className="flex items-center gap-1">
-            {t('mermaidBlockTemplates')}
-            <select
-              className="border-border bg-default text-foreground focus:border-info rounded border px-1 py-0.5 outline-none"
-              value=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  chooseTemplate(e.target.value)
-                }
-              }}
-              aria-label={t('mermaidBlockInsertTemplate')}
-            >
-              <option value="" disabled>
-                {t('mermaidBlockChooseTemplate')}
-              </option>
-              {MERMAID_TEMPLATES.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {t(template.labelKey)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isEditable && !tableLink && <MermaidTemplateGallery choose={chooseTemplate} />}
           <button
             type="button"
             className="hover:bg-contrast rounded px-2 py-0.5"
@@ -494,6 +492,13 @@ function MermaidComponent({
         </div>
       </div>
 
+      {controls}
+      {!showCode && grid && (
+        <details data-srn-print-exclude="true">
+          <summary className="cursor-pointer px-2 text-xs">Linked data</summary>
+          {grid}
+        </details>
+      )}
       {/* THE SECOND ACTION a template needs before it replaces somebody's
           diagram. Worded and styled as the builder's own confirmed replace is,
           because it is the same decision. Nothing is changed until "Replace" is
@@ -575,13 +580,25 @@ function MermaidComponent({
               without remounting the textarea, so the caret and the undo stack
               survive the switch.
             */}
-            <MermaidCodePane
-              value={draft}
-              onChange={onCodeChange}
-              highlight={highlightSource}
-              placeholder={t('mermaidBlockSourcePlaceholder')}
-              ariaLabel={t('mermaidBlockSource')}
-            />
+            {tableLink ? (
+              <>
+                {grid}
+                <details className="px-2 text-xs">
+                  <summary className="cursor-pointer">{t('mermaidBlockSource')}</summary>
+                  <pre dir="ltr" className="max-h-64 overflow-auto p-2 text-xs">
+                    {preview}
+                  </pre>
+                </details>
+              </>
+            ) : (
+              <MermaidCodePane
+                value={draft}
+                onChange={onCodeChange}
+                highlight={highlightSource}
+                placeholder={t('mermaidBlockSourcePlaceholder')}
+                ariaLabel={t('mermaidBlockSource')}
+              />
+            )}
           </div>
         ) : null}
 
@@ -591,7 +608,15 @@ function MermaidComponent({
               // An unpadded wrapper so its measured height IS the preview box's
               // height; the resize handle's live feedback and the persisted
               // `height` then refer to the same box.
-              <div ref={previewRef}>
+              <div
+                ref={previewRef}
+                onClickCapture={tableLink ? tracePoint : undefined}
+                className={
+                  tableLink
+                    ? '[&_.bar-plot-0_rect]:cursor-pointer [&_.bar-plot-0_rect]:fill-[#d97706] [&_.line-plot-0_path]:stroke-[#d97706] [&_.line-plot-1_path]:stroke-[#0d9488] [&_.pieCircle]:cursor-pointer'
+                    : undefined
+                }
+              >
                 <MermaidSvgViewport
                   svg={svg}
                   heightOverride={height}
@@ -678,6 +703,7 @@ function MermaidComponent({
 export type SerializedMermaidNode = Spread<
   {
     code: string
+    tableLink?: MermaidTableLink
     /**
      * The theme MODE. Versions 2-3 stored one of mermaid's own theme names here;
      * version 4 widened it to include `app` (follow the application's theme) and
@@ -712,6 +738,7 @@ export type MermaidExtraSettings = Partial<Omit<MermaidSettings, 'themeMode'>>
 
 export class MermaidNode extends DecoratorNode<React.JSX.Element> {
   __code: string
+  __tableLink?: MermaidTableLink
   __viewMode: MermaidViewMode
   /**
    * Every configurable setting, already resolved: the ONE place the block's own
@@ -738,6 +765,7 @@ export class MermaidNode extends DecoratorNode<React.JSX.Element> {
       node.__height,
       node.__settings,
       node.__key,
+      node.__tableLink,
     )
   }
 
@@ -749,9 +777,11 @@ export class MermaidNode extends DecoratorNode<React.JSX.Element> {
     height?: number,
     settings?: MermaidExtraSettings,
     key?: NodeKey,
+    tableLink?: MermaidTableLink,
   ) {
     super(key)
     this.__code = code
+    this.__tableLink = validTableLink(tableLink)
     this.__viewMode = viewMode
     // THE single validation point for the settings, for exactly the reason the
     // size has one: every creation path funnels through here, and each field is a
@@ -819,6 +849,7 @@ export class MermaidNode extends DecoratorNode<React.JSX.Element> {
         background: serializedNode.background,
         zoomPan: serializedNode.zoomPan,
       },
+      serializedNode.tableLink,
     )
   }
 
@@ -827,6 +858,7 @@ export class MermaidNode extends DecoratorNode<React.JSX.Element> {
       type: 'mermaid',
       version: MERMAID_VERSION,
       code: this.__code,
+      ...(this.__tableLink ? { tableLink: { ...this.__tableLink } } : {}),
       theme: this.__settings.themeMode,
       viewMode: this.__viewMode,
       width: this.__width,
@@ -864,6 +896,10 @@ export class MermaidNode extends DecoratorNode<React.JSX.Element> {
 
   getCode(): string {
     return this.getLatest().__code
+  }
+
+  setTableLink(link?: MermaidTableLink): void {
+    this.getWritable().__tableLink = validTableLink(link)
   }
 
   setCode(code: string): void {
@@ -932,6 +968,7 @@ export class MermaidNode extends DecoratorNode<React.JSX.Element> {
     return (
       <MermaidComponent
         code={this.__code}
+        tableLink={this.__tableLink}
         settings={this.__settings}
         viewMode={this.__viewMode}
         width={this.__width}
@@ -949,8 +986,9 @@ export function $createMermaidNode(
   width?: string,
   height?: number,
   settings?: MermaidExtraSettings,
+  tableLink?: MermaidTableLink,
 ): MermaidNode {
-  return new MermaidNode(code, themeMode, viewMode, width, height, settings)
+  return new MermaidNode(code, themeMode, viewMode, width, height, settings, undefined, tableLink)
 }
 
 export function $isMermaidNode(node: LexicalNode | null | undefined): node is MermaidNode {
