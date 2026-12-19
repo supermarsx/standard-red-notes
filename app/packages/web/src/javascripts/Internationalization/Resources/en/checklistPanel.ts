@@ -1,4 +1,12 @@
 const checklistPanel = {
+  checklistRibbonCompletion: 'Completion',
+  checklistRibbonCompleteAll: 'Complete all',
+  checklistRibbonCompleteSelected: 'Complete selected',
+  checklistRibbonReopenSelected: 'Reopen selected',
+  checklistRibbonIndent: 'Indent',
+  checklistRibbonOutdent: 'Outdent',
+  checklistRibbonTotal: 'Total',
+  checklistRibbonSettings: 'Settings',
   checklistPanelUntitled: 'Untitled task',
   checklistPanelTicksFor: 'Ticks for {{task}}',
   checklistPanelTickedBy: 'Ticked by {{people}}',

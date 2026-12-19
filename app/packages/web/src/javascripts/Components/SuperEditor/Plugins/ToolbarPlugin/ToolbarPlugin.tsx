@@ -2936,47 +2936,57 @@ const ToolbarPlugin = ({
             </div>
           </>
         }
-        iconName="list-check"
         disabled={!hasChecklistSelection}
         onSelect={completeAllChecklistItems}
-      />
+      >
+        <Icon type="list-check" size="custom" className="super-toolbar-icon !text-current" />
+        <span className="ms-1.5 text-xs whitespace-nowrap">{t('checklistRibbonCompleteAll')}</span>
+      </ToolbarButton>
     ),
     [ToolbarButtonId.CompleteSelectedChecklistItems]: (
       <ToolbarButton
         aria-label={t('completeSelectedChecklistItems')}
         name={hasChecklistSelection ? t('completeSelectedChecklistItems') : t('noChecklistItemsSelected')}
-        iconName="check-circle-filled"
         disabled={!hasChecklistSelection}
         onSelect={completeSelectedChecklistItems}
-      />
+      >
+        <Icon type="check-circle-filled" size="custom" className="super-toolbar-icon !text-current" />
+        <span className="ms-1.5 text-xs whitespace-nowrap">{t('checklistRibbonCompleteSelected')}</span>
+      </ToolbarButton>
     ),
     [ToolbarButtonId.UncompleteSelectedChecklistItems]: (
       <ToolbarButton
         aria-label={t('uncompleteSelectedChecklistItems')}
         name={hasChecklistSelection ? t('uncompleteSelectedChecklistItems') : t('noChecklistItemsSelected')}
-        iconName="check-circle"
         disabled={!hasChecklistSelection}
         onSelect={uncompleteSelectedChecklistItems}
-      />
+      >
+        <Icon type="check-circle" size="custom" className="super-toolbar-icon !text-current" />
+        <span className="ms-1.5 text-xs whitespace-nowrap">{t('checklistRibbonReopenSelected')}</span>
+      </ToolbarButton>
     ),
     [ToolbarButtonId.IndentChecklistItems]: (
       <ToolbarButton
         name={t('checklistIncreaseLevel', { defaultValue: 'Increase checklist level' })}
         aria-label={t('checklistIncreaseLevel', { defaultValue: 'Increase checklist level' })}
-        iconName={IndentBlock.iconName}
         disabled={!hasChecklistSelection}
         onSelect={() => IndentBlock.onSelect(activeEditor)}
-      />
+      >
+        <Icon type={IndentBlock.iconName} size="custom" className="super-toolbar-icon !text-current" />
+        <span className="ms-1.5 text-xs whitespace-nowrap">{t('checklistRibbonIndent')}</span>
+      </ToolbarButton>
     ),
-    [ToolbarButtonId.ChecklistTotal]: <InsertChecklistTotalButton />,
+    [ToolbarButtonId.ChecklistTotal]: <InsertChecklistTotalButton ribbonLabel={t('checklistRibbonTotal')} />,
     [ToolbarButtonId.OutdentChecklistItems]: (
       <ToolbarButton
         name={t('checklistDecreaseLevel', { defaultValue: 'Decrease checklist level' })}
         aria-label={t('checklistDecreaseLevel', { defaultValue: 'Decrease checklist level' })}
-        iconName={OutdentBlock.iconName}
         disabled={!hasChecklistSelection}
         onSelect={() => OutdentBlock.onSelect(activeEditor)}
-      />
+      >
+        <Icon type={OutdentBlock.iconName} size="custom" className="super-toolbar-icon !text-current" />
+        <span className="ms-1.5 text-xs whitespace-nowrap">{t('checklistRibbonOutdent')}</span>
+      </ToolbarButton>
     ),
     // Standard Red Notes — opens the Checklists subsection. Never disabled: most
     // of what it hosts (the two recurrence settings, Generate now, move-completed)
@@ -2990,11 +3000,13 @@ const ToolbarPlugin = ({
             <div className="max-w-[35ch] text-xs">{t('checklistSettingsTooltip')}</div>
           </>
         }
-        iconName="tune"
         onSelect={() => setIsChecklistSettingsMenuOpen(!isChecklistSettingsMenuOpen)}
         ref={checklistSettingsAnchorRef}
         className={isChecklistSettingsMenuOpen ? 'md:bg-default' : ''}
-      />
+      >
+        <Icon type="tune" size="custom" className="super-toolbar-icon !text-current" />
+        <span className="ms-1.5 text-xs whitespace-nowrap">{t('checklistRibbonSettings')}</span>
+      </ToolbarButton>
     ),
     // Standard Red Notes — one-click Mermaid diagram insert on the Home tab. The
     // label comes from the shared block catalog (same string, same 'editor'
@@ -4254,6 +4266,40 @@ const ToolbarPlugin = ({
               >
                 {canShowAllItems
                   ? activeRibbonGroups.map((group) => {
+                      if (group.id === ToolbarGroupId.Checklist) {
+                        // Keep one customizable group, with separate captions for each command stack.
+                        const sections = [
+                          {
+                            caption: t('checklistRibbonCompletion'),
+                            ids: [
+                              ToolbarButtonId.CompleteAllChecklistItems,
+                              ToolbarButtonId.CompleteSelectedChecklistItems,
+                              ToolbarButtonId.UncompleteSelectedChecklistItems,
+                            ],
+                          },
+                          {
+                            caption: t('checklistIndentation'),
+                            ids: [ToolbarButtonId.IndentChecklistItems, ToolbarButtonId.OutdentChecklistItems],
+                          },
+                          {
+                            caption: t('ribbonTab_tools'),
+                            ids: [ToolbarButtonId.ChecklistTotal, ToolbarButtonId.ChecklistSettings],
+                          },
+                        ]
+                          .map(({ caption, ids }) => ({
+                            key: ids[0],
+                            caption,
+                            rows: group.buttons
+                              .filter((button) => ids.includes(button.id))
+                              .map((button) => [renderCommand(button.id)]),
+                          }))
+                          .filter((section) => section.rows.length > 0)
+                        return (
+                          <div key={group.id} role="group" aria-label={groupLabel(group)} className="contents">
+                            <InsertSectionsBar sections={sections} />
+                          </div>
+                        )
+                      }
                       // Standard Red Notes: the Block-style group is a vertical stack.
                       // LINE 1 starts with Cut / Copy / Paste, followed by Smart
                       // checklist (a TOGGLE bound to autoMoveCompleted), Restore

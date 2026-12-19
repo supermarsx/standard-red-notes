@@ -219,18 +219,19 @@ export function ChecklistPanel({
                 </span>
               )}
             </div>
+            <ToolbarButton
+              className="justify-self-start"
+              name={<span>{completionLabel}</span>}
+              aria-label={completionLabel}
+              active={row.checked}
+              disabled={!editable || (row.perPerson && !selfUuid)}
+              onSelect={() => change(row.key, { checked: !row.checked })}
+              aria-pressed={row.checked}
+            >
+              <Icon type="list-check" size="small" />
+              <span className="ms-1.5 text-xs">{t('scheduleCompleted')}</span>
+            </ToolbarButton>
             <div className="flex items-center gap-0.5">
-              <ToolbarButton
-                name={<span>{completionLabel}</span>}
-                aria-label={completionLabel}
-                active={row.checked}
-                disabled={!editable || (row.perPerson && !selfUuid)}
-                onSelect={() => change(row.key, { checked: !row.checked })}
-                aria-pressed={row.checked}
-              >
-                <Icon type="list-check" size="small" />
-                <span className="ms-1.5 text-xs">{t('scheduleCompleted')}</span>
-              </ToolbarButton>
               <ToolbarButton
                 name={pinLabel}
                 aria-label={pinLabel}
@@ -243,12 +244,14 @@ export function ChecklistPanel({
               <ToolbarButton
                 name={itemCommentsLabel}
                 aria-label={itemCommentsLabel}
-                iconName="comment"
                 disabled={!row.todoId && !editable}
                 onSelect={() => showComments(row)}
-              />
+              >
+                <Icon type="comment" size="small" />
+                <span className="ms-1.5 text-xs whitespace-nowrap">{itemCommentsLabel}</span>
+              </ToolbarButton>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="row-span-3 grid grid-rows-3 items-center gap-0.5 self-stretch">
               {row.recurring && (
                 <Dropdown
                   portal
@@ -308,7 +311,7 @@ export function ChecklistPanel({
         aria-label={t('checklistPanelOrganization')}
         className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5 text-sm"
       >
-        <div className="flex flex-1 items-center justify-center">
+        <div className="super-ribbon-commands">
           <ChecklistOrganizeMenu flushChanges={flushChanges} />
         </div>
         <span aria-hidden className="text-passive-1 hidden text-center text-[10px] font-medium uppercase md:block">

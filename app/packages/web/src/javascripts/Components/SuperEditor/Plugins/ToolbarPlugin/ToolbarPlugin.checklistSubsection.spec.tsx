@@ -184,11 +184,7 @@ const mount = async () => {
 }
 
 const checklistGroup = () => document.querySelector('[role="group"][aria-label="Checklist"]')
-/** The subsection opener: the last button of the Checklist group's single row. */
-const settingsButton = () => {
-  const buttons = Array.from(checklistGroup()!.querySelectorAll('button'))
-  return buttons[buttons.length - 1]
-}
+const settingsButton = () => checklistGroup()!.querySelector<HTMLButtonElement>('[aria-label="Checklist settings"]')!
 const openSubsection = async () => {
   await act(async () => {
     settingsButton().click()

@@ -48,7 +48,7 @@ export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => v
     )
   }
   return (
-    <div className="flex flex-col items-start gap-0.5">
+    <>
       {(
         [
           {
@@ -82,6 +82,6 @@ export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => v
           <span className="ms-1.5 text-xs whitespace-nowrap">{label}</span>
         </ToolbarButton>
       ))}
-    </div>
+    </>
   )
 }

@@ -1,4 +1,12 @@
 const checklistPanel = {
+  checklistRibbonCompletion: 'Conclusão',
+  checklistRibbonCompleteAll: 'Concluir tudo',
+  checklistRibbonCompleteSelected: 'Concluir seleção',
+  checklistRibbonReopenSelected: 'Reabrir seleção',
+  checklistRibbonIndent: 'Aumentar avanço',
+  checklistRibbonOutdent: 'Diminuir avanço',
+  checklistRibbonTotal: 'Total',
+  checklistRibbonSettings: 'Definições',
   checklistPanelUntitled: 'Tarefa sem título',
   checklistPanelTicksFor: 'Marcações de {{task}}',
   checklistPanelTickedBy: 'Quem assinalou: {{people}}',

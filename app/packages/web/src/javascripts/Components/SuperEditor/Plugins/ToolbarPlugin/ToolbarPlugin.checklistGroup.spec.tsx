@@ -10,11 +10,7 @@
  * therefore NOT evidence that a toolbar button exists.
  *
  * This test mounts the REAL ToolbarPlugin (inside the real composer) and asserts
- * the Checklist group and its three buttons are actually in the DOM, after the
- * whole pipeline has run: applyToolbarConfig -> the renderable-group filter ->
- * groupsBySuperGroup tab partitioning -> the explicit `layout` row resolution
- * (a button missing from a group's `layout` array renders nowhere, even though
- * it is listed in `buttons`).
+ * all seven commands survive configuration, tab filtering and grouping.
  */
 import { act, useEffect } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -213,12 +209,22 @@ describe('checklist bulk-completion toolbar group renders', () => {
         .slice(0, 3)
         .map((button) => button.getAttribute('aria-label')),
     ).toEqual(['Mark all items completed', 'Mark selected items completed', 'Mark selected items not completed'])
-    expect(group!.querySelector('[role="separator"]')).not.toBeNull()
+    const stacks = group!.querySelectorAll('.super-ribbon-commands')
+    expect(
+      Array.from(stacks, (stack) => Array.from(stack.querySelectorAll('button'), (button) => button.textContent)),
+    ).toEqual([
+      ['Complete all', 'Complete selected', 'Reopen selected'],
+      ['Indent', 'Outdent'],
+      ['ΣTotal', 'Settings'],
+    ])
+    expect(group!.closest('.super-toolbar')?.classList.contains('overflow-x-auto')).toBe(true)
   })
 
   it('renders the group caption so the user can find it', async () => {
     await mount()
-    expect(checklistGroup()!.textContent).toContain('Checklist')
+    expect(
+      Array.from(checklistGroup()!.querySelectorAll('.super-toolbar-group > span'), (caption) => caption.textContent),
+    ).toEqual(['Completion', 'Indentation', 'Tools'])
   })
 
   it('renders the buttons as reachable toolbar items rather than inert markup', async () => {
@@ -392,32 +398,41 @@ it('places TOC insertion, navigation and formatting together in Review beside co
   expect(group.querySelectorAll('button')).toHaveLength(3)
 })
 
-it('shows concise visible labels beside list icons in the Insert Lists group', async () => {
+it('shows list labels beside icons in the Insert Lists gallery', async () => {
   await mount(false)
   await clickTab('Insert')
-  const groups = [...container.querySelectorAll<HTMLElement>('[role="group"]')]
-  const lists = groups.find((group) => group.getAttribute('aria-label') === 'Lists')!
-  expect(lists).toBeDefined()
-  const labels = [...lists.querySelectorAll('button span')].map((label) => label.textContent?.trim())
-  expect(labels.some((label) => /bulleted/i.test(label ?? ''))).toBe(true)
-  expect(labels.some((label) => /numbered/i.test(label ?? ''))).toBe(true)
-  expect(labels).toContain('Check List')
-  for (const button of lists.querySelectorAll('button')) {
-    expect(button.querySelector('svg')).not.toBeNull()
+  const structure = container.querySelector('[role="group"][aria-label="Text & structure"]')!
+  const lists = structure.querySelector<HTMLButtonElement>('button[aria-label="Lists"]')!
+  await act(async () => lists.click())
+  expect(lists.getAttribute('aria-expanded')).toBe('true')
+  const gallery = document.querySelector('input[type="search"]')!.parentElement!
+  const buttons = [...gallery.querySelectorAll('button')]
+  for (const label of ['Bulleted List', 'Numbered List', 'Check List']) {
+    const button = buttons.find((item) => item.textContent?.trim() === label)
+    expect(button).toBeDefined()
+    expect(button!.querySelector('svg')).not.toBeNull()
   }
 })
 
 it('gives images a dedicated large Insert control without duplicating URL insertion in Media', async () => {
   await mount(false)
   await clickTab('Insert')
-  const images = container.querySelector('[role="group"][aria-label="Images"]')!
-  expect(images).not.toBeNull()
-  const button = images.querySelector<HTMLButtonElement>('[aria-label="Insert image"]')!
-  expect(['true', 'menu']).toContain(button.getAttribute('aria-haspopup'))
+  const media = container.querySelector('[role="group"][aria-label="Media & voice"]')!
+  expect(media).not.toBeNull()
+  const button = media.querySelector<HTMLButtonElement>('[aria-label="Insert image"]')!
+  expect(button.getAttribute('aria-haspopup')).toBe('menu')
   expect(button.className).toContain('md:h-(--super-ribbon-command-height)')
   expect(container.querySelectorAll('[aria-label="Insert image"]')).toHaveLength(1)
-  const media = container.querySelector('[role="group"][aria-label="Media"]')!
-  expect(media.textContent).not.toContain('Image from URL')
+  await act(async () => button.click())
+  const options = document.querySelector('[aria-label="Image insertion options"]')!
+  for (const label of ['From URL', 'From file', 'From clipboard']) {
+    expect(options.textContent).toContain(label)
+  }
+  await act(async () => button.click())
+  const gallery = media.querySelector<HTMLButtonElement>('button[aria-label="Media"]')!
+  await act(async () => gallery.click())
+  expect(gallery.getAttribute('aria-expanded')).toBe('true')
+  expect(document.querySelector('input[type="search"]')!.parentElement!.textContent).not.toContain('Image from URL')
 })
 
 it('uses ribbon groups for per-item settings and Review, with no duplicate task or comment list', async () => {
@@ -449,6 +464,7 @@ it('uses ribbon groups for per-item settings and Review, with no duplicate task 
     await changeLanguage('pt-PT')
   })
   expect(findTab('Lista de verificação')?.getAttribute('aria-selected')).toBe('true')
+  expect(container.querySelector('[aria-label="Conclusão"]')?.textContent).toContain('Concluir seleção')
   expect(tasks.getAttribute('aria-label')).toBe('Tarefas da lista de verificação')
   expect(editor.getEditorState().toJSON()).toEqual(before)
   await act(async () => tasks.querySelector<HTMLButtonElement>('[aria-label="Comentários do item"]')!.click())

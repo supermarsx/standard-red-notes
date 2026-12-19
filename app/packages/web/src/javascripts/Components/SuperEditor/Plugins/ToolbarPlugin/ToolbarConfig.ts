@@ -418,26 +418,6 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
         group: ToolbarGroupId.Checklist,
       },
     ],
-    // One explicit row: without a `layout` the generic group renderer packs into
-    // three rows of one button each, which would read as a thin column. Every
-    // button declared above MUST appear here — a button in `buttons` but not in
-    // `layout` renders nowhere while Customize Toolbar still offers to hide it
-    // (the layout-coverage guard in ToolbarConfig.spec.ts holds this for every
-    // group; it is the half of the vanish bug that tsc and logic tests miss).
-    layout: [
-      [
-        ToolbarButtonId.CompleteAllChecklistItems,
-        ToolbarButtonId.Divider,
-        ToolbarButtonId.CompleteSelectedChecklistItems,
-        ToolbarButtonId.UncompleteSelectedChecklistItems,
-        ToolbarButtonId.Divider,
-        ToolbarButtonId.IndentChecklistItems,
-        ToolbarButtonId.OutdentChecklistItems,
-        ToolbarButtonId.Divider,
-        ToolbarButtonId.ChecklistTotal,
-        ToolbarButtonId.ChecklistSettings,
-      ],
-    ],
   },
   {
     // Standard Red Notes: diagram blocks reachable in one click from the default

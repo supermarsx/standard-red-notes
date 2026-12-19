@@ -43,7 +43,7 @@ export function ChecklistTotalsPlugin() {
   return null
 }
 
-export function InsertChecklistTotalButton() {
+export function InsertChecklistTotalButton({ ribbonLabel }: { ribbonLabel?: string }) {
   const { label } = useChecklistTotalTranslation()
   const [editor] = useLexicalComposerContext()
   const [open, setOpen] = useState(false)
@@ -76,6 +76,7 @@ export function InsertChecklistTotalButton() {
         <span className="font-semibold" aria-hidden="true">
           Σ
         </span>
+        {ribbonLabel && <span className="ms-1.5 text-xs whitespace-nowrap">{ribbonLabel}</span>}
       </ToolbarButton>
       <Popover
         title={label('checklistTotalInsert')}
