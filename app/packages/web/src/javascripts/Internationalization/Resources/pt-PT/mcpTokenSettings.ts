@@ -8,6 +8,9 @@ const mcpTokenSettings = {
   mcpTokenWarning:
     'Quem tiver o token completo pode decifrar e ler as notas abrangidas pelas suas permissões. Um token de leitura e escrita também permite alterar essas notas. Mantenha o token privado e revogue-o de imediato se for exposto ou deixar de ser necessário.',
   mcpTokenCreate: 'Criar um token MCP',
+  mcpTokenTools: 'Ferramentas MCP',
+  mcpTokenToolHelp:
+    'A ponte aplica os filtros de ferramentas e temas. Os tokens de cofre são só de leitura e incluem apenas as chaves desse cofre.',
   mcpTokenScope: 'Permissões de acesso',
   mcpTokenLimitTopics: 'Limitar a temas (opcional)',
   mcpTokenLimitTopicsHelp: 'Deixe todos os temas desmarcados para permitir o acesso a todas as notas.',

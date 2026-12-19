@@ -6547,6 +6547,8 @@
     "mcpTokenWarningTitle": "Chroń pełny token",
     "mcpTokenWarning": "Każdy, kto ma pełny token, może odszyfrować i czytać notatki w ramach przyznanego dostępu. Token z prawem zapisu pozwala też zmieniać te notatki. Zachowaj token w tajemnicy i unieważnij go natychmiast, jeśli zostanie ujawniony lub nie będzie już potrzebny.",
     "mcpTokenCreate": "Utwórz token MCP",
+    "mcpTokenTools": "Narzędzia MCP",
+    "mcpTokenToolHelp": "Most stosuje filtry narzędzi i tematów. Tokeny sejfu umożliwiają tylko odczyt i zawierają wyłącznie klucze tego sejfu.",
     "assistantDevicePair": "Zaloguj się kodem urządzenia ChatGPT",
     "assistantDeviceInstructions": "Otwórz link i wpisz kod, aby połączyć {{id}}. Pozostaw panel otwarty do zatwierdzenia. Nigdy nie udostępniaj kodu.",
     "mcpTokenScope": "Uprawnienia dostępu",

@@ -6459,6 +6459,8 @@
     "mcpTokenWarningTitle": "Bescherm het volledige token",
     "mcpTokenWarning": "Iedereen met het volledige token kan de notities binnen de verleende rechten ontsleutelen en lezen. Een token met schrijfrechten kan die notities ook wijzigen. Houd het token geheim en trek het onmiddellijk in als het uitlekt of niet meer nodig is.",
     "mcpTokenCreate": "Een MCP-token aanmaken",
+    "mcpTokenTools": "MCP-tools",
+    "mcpTokenToolHelp": "De bridge past de filters voor tools en onderwerpen toe. Kluistokens geven alleen leestoegang en bevatten uitsluitend de sleutels van die kluis.",
     "assistantDevicePair": "Aanmelden met een ChatGPT-apparaatcode",
     "assistantDeviceInstructions": "Open de link en voer de code in om {{id}} te verbinden. Laat dit paneel open tot de goedkeuring is voltooid. Deel de code nooit.",
     "mcpTokenScope": "Toegangsrechten",

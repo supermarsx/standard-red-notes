@@ -6503,6 +6503,8 @@
     "mcpTokenWarningTitle": "Proteggi il token completo",
     "mcpTokenWarning": "Chiunque abbia il token completo può decifrare e leggere le note comprese nelle sue autorizzazioni. Un token con accesso in scrittura può anche modificarle. Mantieni il token riservato e revocalo subito se viene divulgato o non serve più.",
     "mcpTokenCreate": "Crea un token MCP",
+    "mcpTokenTools": "Strumenti MCP",
+    "mcpTokenToolHelp": "Il bridge applica i filtri per strumenti e argomenti. I token della cassaforte sono di sola lettura e includono solo le chiavi della cassaforte selezionata.",
     "assistantDevicePair": "Accedi con un codice dispositivo ChatGPT",
     "assistantDeviceInstructions": "Apri il link e inserisci il codice per collegare {{id}}. Tieni aperto questo pannello fino alla conferma. Non condividere mai il codice.",
     "mcpTokenScope": "Autorizzazioni di accesso",

@@ -21,15 +21,153 @@ configuration gates below.
 | Tool | Access | Purpose |
 | --- | --- | --- |
 | `standard_red_notes_status` | Always callable | Report configuration, sign-in, transport, write mode, and background-sync health |
+| `workbook.inspect`, `workbook.format` | Read, write respectively | Inspect standalone Spreadsheet notes and style a rectangular range without changing formulas or values |
+| `format.inspect` | Read | Inspect Super note paths, text runs, settings and supported formatting options |
+| `format.apply`, `format.insert`, `format.move`, `format.delete` | Write | Style selections, insert blocks, reorder or remove individual blocks |
+| `spreadsheet.inspect`, `spreadsheet.readRange`, `spreadsheet.evaluate` | Read | Discover sheet IDs and revisions, read raw and calculated cells, preview formulas |
+| `spreadsheet.create`, `spreadsheet.updateRange`, `spreadsheet.setFormula` | Write | Append a sheet, replace a rectangle or set one formula |
+| `charts.inspect`, `charts.validate` | Read | Check Mermaid bindings and preview generated source |
+| `charts.create`, `charts.linkData`, `charts.update`, `charts.unlink` | Write | Create, bind, reconfigure or detach a numeric Mermaid chart |
 | `notes.list` | Read | List note IDs, titles, and update times with pagination |
 | `notes.search` | Read | Search decrypted title/body text locally |
 | `notes.read` | Read | Read one decrypted note, tags, vault, and timestamps |
+| `notes.filter` | Read | Combine title, topic, vault, date, pin and archive filters |
+| `notes.metadata` | Read | Inspect dates, flags, visible topics and vault without the note body |
+| `notes.range` | Read | Page through a long note using UTF-16 offsets |
+| `notes.links` | Read | Follow stored outgoing references or incoming backlinks |
+| `notes.rename` | Write | Change the title only |
+| `notes.pin`, `notes.archive` | Write | Set or clear the pin or archive flag |
 | `notes.create` | Write | Create a note, optionally in a vault |
 | `notes.update` | Write | Change title, body, or tags |
 | `notes.delete` | Write | Delete a note |
 | `tags.list` | Read | List account tags |
+| `tags.search` | Read | Find topic IDs by name |
+| `tags.apply`, `tags.add`, `tags.remove` | Write | Change topic links by UUID under the same grant |
+| `files.attach` | Write | Attach a file from a configured directory |
+| `export.create` | Read | Write an encrypted account backup in an approved directory |
+| `account.status`, `server.status` | Read | Inspect visible counts and server availability |
 | `vaults.list` | Read | List vaults and shared status |
 | `vaults.create` | Write | Create a vault |
+
+## Connect a client
+
+Open **Security → MCP tokens → Connect an MCP client**. Each key has its own setup panel.
+The panel uses your account’s API base URL. Save the full three-part key when it is issued.
+Reopening setup later shows a placeholder because the server only holds part of the key.
+Use a fresh private data directory for each bridge. Each process runs under one account and scope.
+
+- For local agents, build the bridge with Node 24+ and `yarn install` followed by `yarn build:mcp` at the repository root.
+  Enter the absolute path to `mcp/dist/index.cjs` and your private data directory. Copy the stdio entry for
+  your client’s configuration format. Substitute the saved key through the client’s secret store.
+- For a hosted chat, run the bridge on a trusted host. The setup panel can generate a second random
+  key for `MCP_HTTP_TOKEN`. Set the displayed environment variables and start `node mcp/dist/index.cjs`.
+  Publish the loopback listener through an HTTPS proxy that supports streaming and forwards Authorization
+  and MCP session headers. Supply the public URL ending in `/mcp` and the separate bearer header to your client.
+  Never send the three-part Red Notes key to the remote chat. Clients requiring OAuth need an additional gateway.
+- Check `standard_red_notes_status` and try an allowed read operation. If an older tool allowlist excludes
+  the new sheet or chart operations, issue a replacement key with the needed tools selected.
+
+## Formatting Super notes
+
+Call `format.inspect` with a note UUID. It returns paths, a revision and a catalog of settings. Use
+`offset` to page through 50 nodes at a time or `path` to inspect one subtree. Each index counts from zero.
+For example, `[0, 0]` selects the first child of the first top-level block. Check the returned type before editing.
+
+A `format.apply` request can contain up to 64 ordered edits. The entire batch is rejected on a validation
+error. Edits resolve against the result of earlier edits. When splitting multiple runs, start at the end.
+The following example assumes the first paragraph has a text run containing one occurrence of March.
+
+```json
+{
+  "uuid": "<note UUID>",
+  "revision": "<revision from format.inspect>",
+  "changeTitle": "Center the heading and highlight March",
+  "edits": [
+    {"path":[0],"settings":{"level":2,"alignment":"center","styles":{"line-height":"1.5"}}},
+    {"path":[0,0],"expectedText":"March","settings":{"addMarks":["bold","highlight"],"styles":{"color":"#24387a"}}}
+  ]
+}
+```
+
+Use `textRuns: true` alongside a block path and settings to style every text run in a paragraph,
+list or table. Use `marker` to change list numbering or bullet presets.
+Use `marks` to replace the full set, or `addMarks` and `removeMarks` to preserve other marks.
+Set one style property to null to remove it. Supply `replacement` together with `expectedText` to
+change text. For hyperlinks set `link` on a text run or `unlink: true` on a link node.
+
+Use `format.insert` with `blockType`, optional top-level `position`, and the appropriate
+`text`, `items`, `values` or `settings`. For example, a table takes a rectangular array of string
+values. Use `format.move` with a top-level path and final position. `format.delete` requires
+the exact block type and a separate tool grant, disabled by default.
+
+The catalog describes supported serialized note fields. Local preferences, credentials,
+file payloads, remote embed permissions and arbitrary executable content are outside the formatting API.
+Grant broad note editing tools only to trusted clients. In particular, `notes.update` can replace
+a complete note body even if a targeted formatting tool is disabled.
+
+## Standalone workbook formatting
+
+For a standalone Spreadsheet note, use `workbook.inspect` with the note UUID. Pass a zero-based
+`sheetIndex` and an A1 `range` to inspect values, formulas and formatting. Use `workbook.format` with
+the same arguments, a revision, a change title and settings such as
+`{"bold":true,"background":"#dceafa","textAlign":"center","format":"0.00"}`.
+Set individual fields to null to reset them. The 1,000-cell limit also applies to workbooks.
+These tools leave formulas and cell data intact. Live Mermaid bindings use tables in the same Super note.
+
+## Linked charts and spreadsheets
+
+In a Super note, drag across spreadsheet cells and choose **Link** in a numeric Mermaid block.
+Use **Highlight source** to trace the columns or **Trace data point** to find a row.
+In split or graphical mode, edit a chart’s linked data grid to change the source table directly. The formula bar previews A1 references, addition and SUM. Select a range and choose **Σ SUM ↓**
+to preview a total in the cell below. Check the target before applying it.
+
+For the assistant or MCP, start with an existing Super note UUID. MCP can also create a new one
+with `notes.create` and `superNote: true`. Each write requires a descriptive `changeTitle` and the current
+`revision` returned by inspection or the previous write. After a conflict, inspect again and review
+the target before retrying.
+
+1. Call `spreadsheet.inspect` with the note UUID. To append a sheet, call `spreadsheet.create` with
+   the following arguments, substituting your UUID and revision.
+
+   ```json
+   {
+     "uuid": "<note UUID>",
+     "revision": "<revision>",
+     "changeTitle": "Record March sales",
+     "sheetId": "march",
+     "columns": ["Product", "Units"],
+     "values": [["Paper", "5"], ["Ink", "=B1+B1"], ["Total", "=SUM(B1:B2)"]]
+   }
+   ```
+
+2. Use `spreadsheet.readRange` with the UUID, `sheetId` and `range` of `A1:B3`. Headers are separate.
+   Range operations are limited to 1,000 cells. Updates require a matching rectangle of strings.
+   Use `spreadsheet.evaluate` with a single cell and a `formula` to preview a change.
+3. Call `charts.validate` with the same UUID and sheet ID, `chartType` of `pie`, `label` 0, `value` 1
+   and `endRow` 2 to exclude the total. Send the same arguments plus revision and title to `charts.create`.
+   Data rows start at 1. Column indexes and the `chartIndex` from `charts.inspect` start at 0.
+4. Supported types are `pie`, `xychart`, `treemap`, `radar`, `venn`, `journey`, `quadrantChart` and `sankey`.
+   The optional `extra` column supplies a second XY series. It is required for quadrant Y coordinates
+   and Sankey destinations. Unlinking restores the stored Mermaid source. Newly generated charts
+   keep their initial generated source as the fallback.
+
+## Note activity
+
+Supply `changeTitle` on note creation, updates, renames, pin and archive changes,
+topic edits, and attachments. Use a short description of the specific change,
+such as "Recalculate March expenses". The limit is 120 characters. This field
+is separate from `title`, which changes the note's name.
+
+The encrypted note holds up to 50 MCP history entries for 90 days. The AI
+changes panel shows the time, tool and title. These entries do not contain
+undo snapshots. Deleting the note also deletes its history.
+
+While editing an existing note, the bridge sends the note ID and an activity
+flag to the gateway. A signed-in viewer on the same account checks for that
+activity while the note is visible. The viewer relays the MCP participant via
+existing collaboration awareness. The gateway needs Redis and expires the
+activity ten seconds after the last signal. No change title or note body is
+sent with presence. Older gateways can still sync the encrypted log.
 
 Write tools require `STANDARD_RED_NOTES_ALLOW_WRITES=1`. A read-only MCP token
 forcibly disables writes even if that environment variable is set.
@@ -41,6 +179,16 @@ forcibly disables writes even if that environment variable is set.
 %}
 
 ## Authentication choices
+
+In **Security → MCP tokens**, choose a vault to issue a read-only token containing
+only that vault’s items keys. The bridge can sync encrypted account data but can
+decrypt only items covered by those keys. Reissue the token after a key rotation
+to include new keys. Vault and topic restrictions disable account exports.
+
+Expand **MCP tools** to search and select individual operations. The updated
+bridge enforces these choices. Existing tokens retain their previous permissions.
+Tool filters govern bridge calls. For example, `notes.update` can still edit a
+title when the dedicated `notes.rename` tool is disabled.
 
 Prefer a dedicated MCP token in read-only mode:
 
@@ -75,16 +223,14 @@ isolation.
 
 ## Scope and revocation limits
 
-The current implementation has two effective write gates:
+Writing requires all applicable permissions.
 
-- `read` versus `write` mode is returned during token authentication; a
-  read-only session disables bridge writes.
-- `STANDARD_RED_NOTES_ALLOW_WRITES=1` must also be present before write tools
-  are registered.
+- Token authentication must grant `write` access.
+- The bridge must have `STANDARD_RED_NOTES_ALLOW_WRITES=1`.
+- When the token contains a tool list, it must include the requested operation.
 
-The token record can also contain selected tag UUIDs, but the bridge currently
-does not apply them when it lists, searches, reads, or synchronizes notes.
-Treat selected-tag scope as metadata, not an access-control boundary.
+The bridge filters visible notes and tags by selected topic UUIDs after sync.
+Topic filters are advisory because they share the underlying items keys.
 
 Deleting a token prevents it from authenticating again. It does **not**
 invalidate a session already minted from that token, stop a running bridge,

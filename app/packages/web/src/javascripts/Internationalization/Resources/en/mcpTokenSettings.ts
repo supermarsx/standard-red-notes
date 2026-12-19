@@ -8,6 +8,9 @@ const mcpTokenSettings = {
   mcpTokenWarning:
     'Anyone with the full token can decrypt and read notes within its scope. A read/write token can also change those notes. Keep the token private and revoke it immediately if it is exposed or no longer needed.',
   mcpTokenCreate: 'Create an MCP token',
+  mcpTokenTools: 'MCP tools',
+  mcpTokenToolHelp:
+    'The bridge enforces tool and topic filters. Vault tokens are read-only and contain only that vault’s keys.',
   mcpTokenScope: 'Access permissions',
   mcpTokenLimitTopics: 'Limit to topics (optional)',
   mcpTokenLimitTopicsHelp: 'Leave all topics unchecked to grant access to all notes.',

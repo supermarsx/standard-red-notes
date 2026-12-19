@@ -6503,6 +6503,8 @@
     "mcpTokenWarningTitle": "Protégez le jeton complet",
     "mcpTokenWarning": "Toute personne qui possède le jeton complet peut déchiffrer et lire les notes couvertes par ses autorisations. Un jeton de lecture et d’écriture permet aussi de les modifier. Gardez le jeton confidentiel et révoquez-le immédiatement s’il est divulgué ou devenu inutile.",
     "mcpTokenCreate": "Créer un jeton MCP",
+    "mcpTokenTools": "Outils MCP",
+    "mcpTokenToolHelp": "La passerelle applique les filtres d’outils et de sujets. Les jetons de coffre sont en lecture seule et contiennent uniquement les clés du coffre choisi.",
     "assistantDevicePair": "Se connecter avec un code d’appareil ChatGPT",
     "assistantDeviceInstructions": "Ouvrez le lien et saisissez le code pour connecter {{id}}. Gardez ce panneau ouvert jusqu’à la validation. Ne partagez jamais le code.",
     "mcpTokenScope": "Autorisations d’accès",
