@@ -1,10 +1,5 @@
 import { ServerSyncPushContextualPayload } from '@standardnotes/models'
-import {
-  arrayByDifference,
-  authoredLogMessage,
-  nonSecureRandomIdentifier,
-  subtractFromArray,
-} from '@standardnotes/utils'
+import { authoredLogMessage, nonSecureRandomIdentifier } from '@standardnotes/utils'
 import { ServerSyncResponse } from '@Lib/Services/Sync/Account/Response'
 import { ResponseSignalReceiver, SyncSignal } from '@Lib/Services/Sync/Signals'
 import { LegacyApiService } from '../../Api/ApiService'
@@ -103,8 +98,11 @@ export class AccountSyncPaginationGuardError extends Error {
 export class AccountSyncOperation {
   public readonly id = nonSecureRandomIdentifier()
 
-  private pendingPayloads: ServerSyncPushContextualPayload[]
-  private responses: ServerSyncResponse[] = []
+  private uploadSnapshot: ServerSyncPushContextualPayload[]
+  private uploadOffset = 0
+  private hasRepeatedReferences?: boolean
+  private involvedCount = 0
+  private acknowledged = false
   private readonly seenPaginationTokens = new Set<string>()
   private readonly paginationGuard: AccountSyncPaginationGuard
   private readonly now: () => number
@@ -122,7 +120,7 @@ export class AccountSyncOperation {
     private apiService: LegacyApiService,
     public readonly options: AccountSyncOperationOptions,
   ) {
-    this.pendingPayloads = payloads.slice()
+    this.uploadSnapshot = payloads.slice()
     this.paginationGuard = {
       maxPages: positiveFiniteIntegerOrDefault(
         options.paginationGuard?.maxPages,
@@ -148,7 +146,19 @@ export class AccountSyncOperation {
    * Read the payloads that have been saved, or are currently in flight.
    */
   get payloadsSavedOrSaving(): ServerSyncPushContextualPayload[] {
-    return arrayByDifference(this.payloads, this.pendingPayloads)
+    const sent = this.uploadSnapshot.slice(0, this.uploadOffset)
+    if (!sent.length || !this.pendingUploadCount) {
+      return sent
+    }
+
+    // The old identity difference excluded even sent entries while the same
+    // object was still pending. Check uniqueness once, only for split uploads.
+    this.hasRepeatedReferences ??= new Set(this.uploadSnapshot).size !== this.uploadSnapshot.length
+    if (this.hasRepeatedReferences) {
+      const pending = new Set(this.uploadSnapshot.slice(this.uploadOffset))
+      return sent.filter((payload) => !pending.has(payload))
+    }
+    return sent
   }
 
   /**
@@ -164,22 +174,36 @@ export class AccountSyncOperation {
    * would otherwise retry an all-or-nothing failure immediately and indefinitely.
    */
   get madeProgress(): boolean {
-    return this.responses.some((response) => {
-      if (response.savedPayloads.length > 0 || response.retrievedPayloads.length > 0) {
-        return true
-      }
+    return this.acknowledged
+  }
 
-      return Object.values(response.conflicts).some((entries) => (entries?.length ?? 0) > 0)
-    })
+  // Fold each page before notifying observers. Keeping the response itself
+  // would pin every downloaded ciphertext until the last checkpoint.
+  private recordResponse(response: ServerSyncResponse): void {
+    this.involvedCount += response.numberOfItemsInvolved
+    this.acknowledged ||=
+      response.savedPayloads.length > 0 ||
+      response.retrievedPayloads.length > 0 ||
+      Object.values(response.conflicts).some((entries) => (entries?.length ?? 0) > 0)
   }
 
   popPayloads(count: number) {
-    const payloads = this.pendingPayloads.slice(0, count)
-    subtractFromArray(this.pendingPayloads, payloads)
+    const payloads = this.uploadSnapshot.slice(this.uploadOffset, this.uploadOffset + count)
+    this.uploadOffset += payloads.length
     return payloads
   }
 
   async run(): Promise<void> {
+    // Even an empty upload needs an initial pull. Await each durable page
+    // separately so long downloads do not build a recursive promise chain.
+    do {
+      if (!(await this.runPage())) {
+        return
+      }
+    } while (!this.done)
+  }
+
+  private async runPage(): Promise<boolean> {
     this.assertPaginationWithinLimits()
 
     await this.receiver(SyncSignal.StatusChanged, undefined, {
@@ -208,7 +232,7 @@ export class AccountSyncOperation {
     const requestLatencyMs = Math.max(0, this.now() - requestStartedAt)
 
     const response = new ServerSyncResponse(rawResponse)
-    this.responses.push(response)
+    this.recordResponse(response)
     this.pageCount += 1
     const responseBytes = estimateResponseBytes(rawResponse, this.remainingResponseByteBudget())
     this.cumulativeResponseBytes += responseBytes
@@ -268,20 +292,14 @@ export class AccountSyncOperation {
      * RETURNED error response (network/server failure handled by
      * handleErrorServerResponse) leaves this batch's items dirty — good — but
      * carries no paginationToken, so `done` stays FALSE while later batches remain
-     * pending. Recursing here would upload the next batch against a now-stale
+     * pending. Continuing here would upload the next batch against a now-stale
      * syncToken; a later batch could commit while this one failed, and the failed
      * batch's items can be re-pulled as the server's older copy and clobber the
      * still-dirty local edit. Stop paginating on the FIRST failed batch; the dirty
      * items remain dirty and re-upload cleanly on the next sync. The normal
      * multi-page SUCCESS path is unaffected (hasError is false there).
      */
-    if (response.hasError) {
-      return
-    }
-
-    if (!this.done) {
-      return this.run()
-    }
+    return !response.hasError
   }
 
   /**
@@ -310,11 +328,13 @@ export class AccountSyncOperation {
 
       const recoveredPayloads = transportResult.request.items as ServerSyncPushContextualPayload[]
       this.payloads = recoveredPayloads
-      this.pendingPayloads = []
+      this.uploadSnapshot = recoveredPayloads
+      this.uploadOffset = recoveredPayloads.length
+      this.hasRepeatedReferences = undefined
       this.options.sharedVaultUuids = transportResult.request.shared_vault_uuids
 
       const response = new ServerSyncResponse(transportResult.response)
-      this.responses.push(response)
+      this.recordResponse(response)
       this.options.syncToken = response.lastSyncToken as string
       this.options.paginationToken = response.paginationToken
 
@@ -330,11 +350,11 @@ export class AccountSyncOperation {
   }
 
   get done() {
-    return this.pendingPayloads.length === 0 && !this.options.paginationToken
+    return this.pendingUploadCount === 0 && !this.options.paginationToken
   }
 
   private get pendingUploadCount() {
-    return this.pendingPayloads.length
+    return this.uploadSnapshot.length - this.uploadOffset
   }
 
   private get totalUploadCount() {
@@ -350,11 +370,7 @@ export class AccountSyncOperation {
   }
 
   get numberOfItemsInvolved() {
-    let total = 0
-    for (const response of this.responses) {
-      total += response.numberOfItemsInvolved
-    }
-    return total
+    return this.involvedCount
   }
 
   private assertPaginationWithinLimits(): void {
@@ -508,6 +524,11 @@ function estimateJsonUtf8Bytes(value: unknown, stopAfterBytes: number): number {
 }
 
 function utf8ByteLength(value: string): number {
+  // Encrypted content is normally ASCII. Let the engine scan long strings
+  // without a JS iteration per byte or allocating an encoded copy.
+  if (value.length >= 128 && !/[\u0080-\uffff]/.test(value)) {
+    return value.length
+  }
   let bytes = 0
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index)

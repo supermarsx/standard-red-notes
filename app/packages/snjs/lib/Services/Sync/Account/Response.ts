@@ -167,9 +167,7 @@ export class ServerSyncResponse {
   }
 
   public get numberOfItemsInvolved(): number {
-    const allPayloads = [...this.retrievedPayloads, ...this.rawConflictObjects]
-
-    return allPayloads.length
+    return this.retrievedPayloads.length + this.rawConflictObjects.length
   }
 
   public get hasError(): boolean {

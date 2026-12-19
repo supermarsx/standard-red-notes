@@ -4,6 +4,7 @@ import { Environment } from '@standardnotes/models'
 import type { AccountSyncHttpFallback } from '@standardnotes/services'
 import { LegacyApiService } from '../../Api/ApiService'
 import { AccountSyncOperation, AccountSyncPaginationGuardError, AccountSyncPaginationMetric } from './Operation'
+import { ServerSyncResponse } from './Response'
 import { SyncSignal } from '../Signals'
 
 /**
@@ -569,5 +570,106 @@ describe('AccountSyncOperation.madeProgress (t97 hot-loop fix)', () => {
 
     expect(apiService.sync).toHaveBeenCalledTimes(2)
     expect(operation.madeProgress).toBe(true)
+  })
+})
+
+describe('Account sync pagination work', () => {
+  it('reads only the snapshot, batches and sent prefixes, without shifting the pending tail', () => {
+    let reads = 0
+    let writes = 0
+    // slice preserves the array subclass, so this also instruments the private queue.
+    class CountedUploads extends Array<never> {
+      constructor(length: number) {
+        super(length)
+        return new Proxy(this, {
+          get(target, key, receiver) {
+            if (typeof key === 'string' && /^\d+$/.test(key)) {
+              reads++
+            }
+            return Reflect.get(target, key, receiver)
+          },
+          set(target, key, value, receiver) {
+            if (typeof key === 'string' && /^\d+$/.test(key)) {
+              writes++
+            }
+            return Reflect.set(target, key, value, receiver)
+          },
+        })
+      }
+    }
+
+    const size = 1500
+    const uploads = new CountedUploads(size)
+    for (let i = 0; i < size; i++) {
+      uploads[i] = { uuid: String(i) } as never
+    }
+    writes = 0
+    const operation = new AccountSyncOperation(uploads, jest.fn(), {} as never, {})
+    let prefixReads = 0
+    for (let sent = 150; sent <= size; sent += 150) {
+      expect(operation.popPayloads(150)).toHaveLength(150)
+      expect(operation.payloadsSavedOrSaving).toHaveLength(sent)
+      prefixReads += sent
+    }
+    // Snapshot, one identity check per entry, batch copies, then the requested prefixes.
+    expect(reads).toBeLessThanOrEqual(3 * size + prefixReads)
+    expect(writes).toBe(0)
+    expect(operation.done).toBe(true)
+  })
+
+  it('keeps reference-based pending exclusions and independent snapshots across batches', () => {
+    const repeated = { uuid: 'same' }
+    const distinct = { uuid: 'same' }
+    const operation = new AccountSyncOperation([repeated, distinct, repeated] as never, jest.fn(), {} as never, {})
+    operation.popPayloads(2)
+    const first = operation.payloadsSavedOrSaving
+    expect(first).toHaveLength(1)
+    expect(first[0]).toBe(distinct)
+    operation.popPayloads(1)
+    expect(operation.payloadsSavedOrSaving).toEqual([repeated, distinct, repeated])
+    expect(first).toHaveLength(1)
+  })
+
+  it('counts each response once even when progress is read every page', async () => {
+    const count = jest.spyOn(ServerSyncResponse.prototype, 'numberOfItemsInvolved', 'get')
+    let page = 0
+    const sync = async () => {
+      page++
+      const result = rawResponse(page < 100 ? String(page) : undefined)
+      return { ...result, data: { ...result.data, conflicts: [{ type: 'sync_conflict' }] } }
+    }
+    const receiver = async (signal: SyncSignal) => {
+      if (signal === SyncSignal.Response) {
+        expect(operation.numberOfItemsInvolved).toBe(page)
+        expect(operation.madeProgress).toBe(true)
+      }
+    }
+    const operation = new AccountSyncOperation([], receiver as never, { sync } as never, {})
+    try {
+      await operation.run()
+      expect(operation.numberOfItemsInvolved).toBe(100)
+      expect(count).toHaveBeenCalledTimes(100)
+    } finally {
+      count.mockRestore()
+    }
+  })
+
+  it('preserves UTF-8 byte accounting for long ASCII and mixed strings without content-length', async () => {
+    const metrics: AccountSyncPaginationMetric[] = []
+    const bytesFor = async (token: string) => {
+      const sync = async () => {
+        const result = rawResponse()
+        return { ...result, data: { ...result.data, sync_token: token } }
+      }
+      await new AccountSyncOperation([], jest.fn(), { sync } as never, {
+        onPaginationMetric: (metric) => metrics.push(metric),
+      }).run()
+      const metric = metrics.pop()
+      return metric?.type === 'page' ? metric.responseBytes : NaN
+    }
+    const base = await bytesFor('')
+    const ascii = 'a'.repeat(4096)
+    expect(await bytesFor(ascii)).toBe(base + 4096)
+    expect(await bytesFor(ascii + 'é水😀')).toBe(base + 4096 + 9)
   })
 })
