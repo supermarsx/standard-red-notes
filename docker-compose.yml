@@ -319,6 +319,10 @@ x-server-env: &server-env
   # Guided ChatGPT/Codex pairing. The key is intentionally unset by default;
   # generate 32 random bytes as 64 hex characters to enable it. Pairing state
   # and credentials live on the server-data volume, not the container layer.
+  SRN_MIN_WEB_VERSION: ${SRN_MIN_WEB_VERSION:-}
+  SRN_MIN_DESKTOP_VERSION: ${SRN_MIN_DESKTOP_VERSION:-}
+  SRN_MIN_MOBILE_VERSION: ${SRN_MIN_MOBILE_VERSION:-}
+  SRN_CLIENT_UPDATE_AFTER: ${SRN_CLIENT_UPDATE_AFTER:-}
   ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY: ${ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY:-}
   ASSISTANT_SUBSCRIPTION_TOKEN_PATH: ${ASSISTANT_SUBSCRIPTION_TOKEN_PATH:-/opt/server/packages/api-gateway/data/assistant-subscription.json}
   ASSISTANT_CHATGPT_OAUTH_AUTHORIZE_URL: ${ASSISTANT_CHATGPT_OAUTH_AUTHORIZE_URL:-}

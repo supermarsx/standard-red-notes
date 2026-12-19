@@ -800,12 +800,24 @@ export class WebApplication extends SNApplication implements WebApplicationInter
   }
 
   /** Sync control plane: one-use ticket. Same contract as the capability probe. */
+  private updateRequiredToast?: string
+
   private async syncControlPlaneTicket(
     deviceId: string,
   ): Promise<SyncTicketResponse | SyncControlPlaneRefusal | undefined> {
     const response = await this.observeSyncControlPlane('POST', '/v1/sockets/sync/ticket', () =>
       this.serverJsonRequest<SyncTicketResponse>('/v1/sockets/sync/ticket', { deviceId }),
     )
+    if (response.status === 426 && !this.updateRequiredToast) {
+      const error = (response.data as unknown as { error?: { code?: string; message?: string } })?.error
+      if (error?.code === 'CLIENT_UPDATE_REQUIRED' && typeof error.message === 'string') {
+        const message = error.message
+        this.updateRequiredToast = addLocalizedToast({ type: ToastType.Regular, autoClose: false }, () => ({ message }))
+      }
+    } else if (response.ok && this.updateRequiredToast) {
+      dismissToast(this.updateRequiredToast)
+      this.updateRequiredToast = undefined
+    }
     return response.ok ? response.data : this.syncControlPlaneRefusal(response)
   }
 
@@ -1833,6 +1845,9 @@ export class WebApplication extends SNApplication implements WebApplicationInter
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        ...(path === '/v1/sockets/sync/ticket'
+          ? { 'X-Application-Version': `${Environment[this.environment]}-${this.version}` }
+          : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
       body: JSON.stringify(body),

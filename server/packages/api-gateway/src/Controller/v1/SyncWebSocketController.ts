@@ -1,3 +1,4 @@
+import { rejectOutdatedClient } from '../../Service/Sync/ClientVersionPolicy'
 import { Request, Response } from 'express'
 import { inject, optional } from 'inversify'
 import { BaseHttpController, controller, httpGet, httpPost } from 'inversify-express-utils'
@@ -124,6 +125,7 @@ export class SyncWebSocketController extends BaseHttpController {
 
   @httpPost('/ticket', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
   async ticket(request: Request, response: Response): Promise<void> {
+    if (rejectOutdatedClient(request, response)) return
     const deviceId = request.body?.deviceId
     if (!isSyncDeviceId(deviceId)) {
       this.logRefusal('ticket', 'INVALID_DEVICE', false)

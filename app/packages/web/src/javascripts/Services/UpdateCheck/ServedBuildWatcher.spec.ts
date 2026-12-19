@@ -28,6 +28,7 @@ describe('automatic running-build update notice', () => {
   const stops: Array<() => void> = []
   beforeEach(() => {
     jest.useFakeTimers()
+    localStorage.removeItem('srn-stale-since-' + current)
     jest.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   })
   afterEach(() => {
@@ -35,6 +36,36 @@ describe('automatic running-build update notice', () => {
     jest.restoreAllMocks()
     jest.useRealTimers()
   })
+  it('requires a confirmed refresh after seven days and releases the gate offline or on rollback', async () => {
+    const fetcher = jest.fn().mockResolvedValue(response(newer))
+    const refresh = jest.fn()
+    const original = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: jest.fn() })
+    try {
+      const stop = watchServedBuild(current, fetcher, jest.fn(), refresh)
+      await jest.advanceTimersByTimeAsync(0)
+      stop()
+      jest.setSystemTime(Date.now() + 7 * 86400000 - 3600000)
+      stops.push(watchServedBuild(current, fetcher, jest.fn(), refresh))
+      await jest.advanceTimersByTimeAsync(0)
+      expect(document.querySelector('dialog')).toBeNull()
+      await jest.advanceTimersByTimeAsync(3600000)
+      const dialog = document.querySelector('dialog')!
+      expect(dialog.dispatchEvent(new Event('cancel', { cancelable: true }))).toBe(false)
+      expect(refresh).not.toHaveBeenCalled()
+      dialog.querySelector('button')!.click()
+      expect(refresh).toHaveBeenCalledTimes(1)
+      window.dispatchEvent(new Event('offline'))
+      expect(document.querySelector('dialog')).toBeNull()
+      fetcher.mockResolvedValue(response(current))
+      await jest.advanceTimersByTimeAsync(3600000)
+      expect(localStorage.getItem('srn-stale-since-' + current)).toBeNull()
+    } finally {
+      if (original) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', original)
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+    }
+  })
+
   it('detects deployment changes automatically and offers refresh without reloading', async () => {
     const fetcher = jest.fn().mockResolvedValueOnce(response(current)).mockResolvedValue(response(newer))
     const notify = jest.fn(),

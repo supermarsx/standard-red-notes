@@ -1,3 +1,4 @@
+import { rejectOutdatedClient } from '../../Service/Sync/ClientVersionPolicy'
 import { Request, Response } from 'express'
 import { inject } from 'inversify'
 import { BaseHttpController, controller, httpGet, httpPost } from 'inversify-express-utils'
@@ -19,6 +20,7 @@ export class ItemsController extends BaseHttpController {
 
   @httpPost('/')
   async sync(request: Request, response: Response): Promise<void> {
+    if (rejectOutdatedClient(request, response)) return
     const slot = this.admission.acquire((response.locals as ResponseLocals).user.uuid)
     if (typeof slot === 'number') {
       rejectHttpSync(response, slot)

@@ -71,6 +71,29 @@ export function showAppUpdateToast(refresh: () => void): void {
   }))
 }
 
+export const BUILD_GRACE_MS = 7 * 24 * 60 * 60 * 1000
+const BUILD_POLL_MS = 60 * 60 * 1000
+
+function requireRefresh(refresh: () => void): HTMLDialogElement {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'bg-default text-text m-auto max-w-sm rounded-lg p-6 shadow-lg backdrop:bg-black/50'
+  const heading = document.createElement('h2')
+  heading.className = 'mb-2 font-semibold'
+  heading.textContent = appUpdateNoticeText('staleBuildTitle')
+  dialog.setAttribute('aria-label', heading.textContent)
+  const detail = document.createElement('p')
+  detail.textContent = appUpdateNoticeText('servedBuildUpdateNotice')
+  const button = document.createElement('button')
+  button.className = 'bg-info mt-4 rounded px-4 py-2 text-white'
+  button.textContent = appUpdateNoticeText('servedBuildRefresh')
+  button.onclick = refresh
+  dialog.addEventListener('cancel', (event) => event.preventDefault())
+  dialog.append(heading, detail, button)
+  document.body.append(dialog)
+  dialog.showModal()
+  return dialog
+}
+
 /** Observe this deployment, independently of optional upstream release checks and admin diagnostics. */
 export function watchServedBuild(
   revision = WebBuildRevision,
@@ -82,18 +105,31 @@ export function watchServedBuild(
   resolveApplication: () => ServedBuildApplication | undefined = () =>
     window.mainApplicationGroup?.primaryApplication as WebApplication | undefined,
 ): () => void {
-  if (!REVISION.test(revision)) {
+  if (!REVISION.test(revision) || !['http:', 'https:'].includes(window.location.protocol)) {
     return () => undefined
   }
   let stopped = false
   let checking = false
   let notified = false
+  let dialog: HTMLDialogElement | undefined
+  const release = () => {
+    dialog?.remove()
+    dialog = undefined
+  }
+  const key = 'srn-stale-since-' + revision
+  let since = 0
+  try {
+    const saved = Number(localStorage.getItem(key))
+    if (saved > 0 && saved <= Date.now()) since = saved
+  } catch {
+    /* Private windows still get the session deadline. */
+  }
   let controller: AbortController | undefined
   let lastStarted = -Infinity
   let wakeTimer: ReturnType<typeof setTimeout> | undefined
   let pendingAnnouncement: string | undefined
   const check = async () => {
-    if (stopped || checking || notified || document.visibilityState === 'hidden' || navigator.onLine === false) {
+    if (stopped || checking || document.visibilityState === 'hidden' || navigator.onLine === false) {
       return
     }
     const delay = MIN_PROBE_INTERVAL_MS - (Date.now() - lastStarted)
@@ -119,7 +155,9 @@ export function watchServedBuild(
       // The watcher starts before the application. Resolve it anew for each
       // probe, and only ask this deployment's already-negotiated socket lane.
       // Confirm an announcement against the browser-facing origin during a rolling deployment.
-      const application = announcedRevision ? undefined : resolveApplication()
+      // Only the public browser-facing marker can confirm a mandatory update.
+      const overdue = since > 0 && Date.now() - since >= BUILD_GRACE_MS
+      const application = announcedRevision || overdue ? undefined : resolveApplication()
       if (canReadDeploymentThroughSocket(application)) {
         try {
           const response = await application.serverGetJsonRequest<unknown>('/v1/deployment/web', controller.signal)
@@ -142,11 +180,37 @@ export function watchServedBuild(
           served = servedRevision(await response.json())
         }
       }
-      if (!stopped && served && served !== revision) {
+      if (stopped || controller.signal.aborted || !served || !navigator.onLine) {
+        release()
+        return
+      }
+      if (served === revision) {
+        release()
+        since = 0
+        try {
+          localStorage.removeItem(key)
+        } catch {
+          /* optional storage */
+        }
+        return
+      }
+      if (!since) {
+        since = Date.now()
+        try {
+          localStorage.setItem(key, String(since))
+        } catch {
+          /* optional storage */
+        }
+      }
+      if (!notified) {
         notified = true
         notify(refresh)
       }
+      if (overdue && !dialog && document.visibilityState === 'visible') {
+        dialog = requireRefresh(refresh)
+      }
     } catch {
+      release()
       /* Offline and failed probes do not mean a newer deployment exists. */
     } finally {
       clearTimeout(timeout)
@@ -169,6 +233,8 @@ export function watchServedBuild(
     }
     wake()
   }
+  const poll = setInterval(wake, BUILD_POLL_MS)
+  window.addEventListener('offline', release)
   document.addEventListener('visibilitychange', wake)
   window.addEventListener('online', wake)
   window.addEventListener('focus', wake)
@@ -177,6 +243,9 @@ export function watchServedBuild(
   void check()
   return () => {
     stopped = true
+    clearInterval(poll)
+    window.removeEventListener('offline', release)
+    release()
     clearTimeout(wakeTimer)
     controller?.abort()
     document.removeEventListener('visibilitychange', wake)
