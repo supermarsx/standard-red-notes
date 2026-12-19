@@ -258,6 +258,27 @@ afterEach(() => {
 })
 
 describe('when collaboration does not apply', () => {
+  it('shows the signed-in MCP editor and clears it when its presence expires', async () => {
+    const request = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, data: { active: true } })
+      .mockResolvedValue({ ok: true, data: { active: false } })
+    Object.assign(mockApplication, { serverJsonRequest: request })
+    try {
+      await render()
+      expect(request).toHaveBeenCalledWith(
+        '/v1/mcp-tokens/presence',
+        { noteUuid: ROOM, editing: false },
+        expect.any(AbortSignal),
+      )
+      expect(container.querySelector('[data-assistant-presence]')?.textContent).toContain('MCP')
+      await advance(5000)
+      expect(container.querySelector('[data-assistant-presence]')).toBeNull()
+    } finally {
+      Reflect.deleteProperty(mockApplication, 'serverJsonRequest')
+    }
+  })
+
   it('renders nothing at all for a note no Super editor owns and nobody shares', async () => {
     await render()
 

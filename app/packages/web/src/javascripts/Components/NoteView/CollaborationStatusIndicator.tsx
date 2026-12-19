@@ -1,4 +1,5 @@
 import Spinner from '@/Components/Spinner/Spinner'
+import { useMcpPresence } from '@/Assistant/useMcpPresence'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
 import { FunctionComponent, KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -83,6 +84,7 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
   selfUuid,
 }) => {
   const { t, i18n } = useTranslation('sharing')
+  useMcpPresence(noteUuid, selfUuid)
   const read = useCallback(() => {
     const local = AssistantPresence.getLocal(noteUuid)
       .filter((activity) => !!selfUuid && activity.userUuid === selfUuid)
@@ -124,7 +126,9 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
   const activityRows = activities.map((activity) => ({
     key: activity.key,
     status: t(`collabRosterAssistantStatus_${activity.status}`),
-    name: activity.local ? t('account:you') : activity.ownerName || t('collabRosterAssistantCollaborator'),
+    name:
+      (activity.runId.startsWith('mcp:') ? 'MCP · ' : '') +
+      (activity.local ? t('account:you') : activity.ownerName || t('collabRosterAssistantCollaborator')),
   }))
   const description = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language).format(
     activityRows.map(({ name, status }) => t('collabRosterAssistantActivityBy', { name, status })),
@@ -143,6 +147,7 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
       >
         <Icon type="assistant" size="small" />
         <span className="truncate">
+          {activities.some((activity) => activity.runId.startsWith('mcp:')) && 'MCP · '}
           {t('collabRosterAssistantCompact', { status: t(`collabRosterAssistantStatus_${status}`) })}
         </span>
       </button>
