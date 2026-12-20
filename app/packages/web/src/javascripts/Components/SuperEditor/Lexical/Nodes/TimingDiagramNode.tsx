@@ -11,6 +11,8 @@ import {
   Spread,
 } from 'lexical'
 import { ChartExportActions } from './ChartExportActions'
+import { ObjectFrame, ObjectLayoutControls } from './ObjectLayout'
+import { chartLayoutFields, useChartLayout, type ChartNodeLayout } from './ChartNodeLayout'
 import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
@@ -38,7 +40,7 @@ import i18n from '@/Internationalization/i18n'
 
 export const TIMING_VERSION = 1
 
-export type TimingDiagramData = {
+export type TimingDiagramData = ChartNodeLayout & {
   version: number
   /** WaveJSON source as a string (parsed with JSON.parse before rendering). */
   source: string
@@ -62,6 +64,7 @@ function defaultTimingDiagramSource(): string {
  */
 export function normalize(data: Partial<TimingDiagramData> | undefined | null): TimingDiagramData {
   return {
+    ...chartLayoutFields(data?.layout),
     version: TIMING_VERSION,
     source: typeof data?.source === 'string' ? data.source : defaultTimingDiagramSource(),
   }
@@ -96,6 +99,7 @@ type TimingDiagramError =
 function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; nodeKey: NodeKey }): React.JSX.Element {
   const { t } = useTranslation(['editor', 'common'])
   const [editor] = useLexicalComposerContext()
+  const chart = useChartLayout(data, nodeKey, $isTimingDiagramNode)
   const headingId = useId()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(data.source)
@@ -149,7 +153,7 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
     editor.update(() => {
       const node = $getNodeByKey(nodeKey)
       if ($isTimingDiagramNode(node)) {
-        node.setData({ version: TIMING_VERSION, source: draft })
+        node.setData({ ...node.getData(), version: TIMING_VERSION, source: draft })
       }
     })
     void render(draft)
@@ -166,6 +170,7 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
       aria-labelledby={headingId}
     >
       <ObjectRibbon editor={editor} nodeKey={nodeKey}>
+        <ObjectLayoutControls {...chart} />
         <RibbonGroup label={t('mermaidUiSource')}>
           <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>
             {t('mermaidUiView_code')}
@@ -217,7 +222,12 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
       ) : null}
 
       <div className="overflow-auto p-2">
-        <div ref={outputRef} />
+        <ObjectFrame {...chart}>
+          <div
+            ref={outputRef}
+            className="h-full max-w-full overflow-auto [&_svg]:block [&_svg]:h-full [&_svg]:w-full [&>div]:h-full"
+          />
+        </ObjectFrame>
         {error ? (
           <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
             <p role="status">{t(error.key)}</p>

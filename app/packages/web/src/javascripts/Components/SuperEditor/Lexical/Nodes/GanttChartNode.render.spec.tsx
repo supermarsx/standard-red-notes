@@ -30,7 +30,11 @@ import { buildGanttSource, GanttChartComponent, GanttChartData } from './GanttCh
 const GANTT_SVG =
   '<svg id="gantt-1" width="100%" style="max-width: 600px;" viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg"><g><rect width="100" height="20"/></g></svg>'
 
-const mockEditor = { update: jest.fn((callback: () => void) => callback()) }
+const mockEditor = {
+  isEditable: () => true,
+  registerEditableListener: () => () => {},
+  update: jest.fn((callback: () => void) => callback()),
+}
 const mermaidRender = jest.fn(async () => ({ svg: GANTT_SVG }))
 
 jest.mock('@lexical/react/LexicalComposerContext', () => ({ useLexicalComposerContext: () => [mockEditor] }))

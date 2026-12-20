@@ -11,6 +11,8 @@ import {
   Spread,
 } from 'lexical'
 import { ChartExportActions } from './ChartExportActions'
+import { ObjectFrame, ObjectLayoutControls } from './ObjectLayout'
+import { chartLayoutFields, useChartLayout, type ChartNodeLayout } from './ChartNodeLayout'
 import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +20,7 @@ import Icon from '@/Components/Icon/Icon'
 import i18n from '@/Internationalization/i18n'
 import { getExportTranslator } from '../Utils/ExportLocale'
 import englishGanttCopy from '@/Internationalization/Resources/en/ganttChart'
-import MermaidSvgViewport from './MermaidSvgViewport'
+import MermaidSvgViewport, { parseSvgNaturalSize } from './MermaidSvgViewport'
 import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
 import {
   readMermaidMeasurementContainer,
@@ -58,7 +60,7 @@ export type GanttTask = {
   duration: string
 }
 
-export type GanttChartData = {
+export type GanttChartData = ChartNodeLayout & {
   version: number
   /** A null title uses the reader's localized default. */
   title: string | null
@@ -113,6 +115,7 @@ export function normalize(data: Partial<GanttChartData> | undefined | null): Gan
   }
   const tasks = Array.isArray(data.tasks) ? data.tasks.map(coerceTask) : []
   return {
+    ...chartLayoutFields(data?.layout),
     version: GANTT_VERSION,
     title: typeof data.title === 'string' ? data.title : null,
     tasks,
@@ -120,7 +123,12 @@ export function normalize(data: Partial<GanttChartData> | undefined | null): Gan
 }
 
 function cloneData(data: GanttChartData): GanttChartData {
-  return { version: data.version, title: data.title, tasks: data.tasks.map((t) => ({ ...t })) }
+  return {
+    ...chartLayoutFields(data.layout),
+    version: data.version,
+    title: data.title,
+    tasks: data.tasks.map((t) => ({ ...t })),
+  }
 }
 
 /** Mermaid task ids must be alphanumeric; derive a stable, safe id per task. */
@@ -280,6 +288,7 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewSource, activeThemeKey, labelFontFamily, fontFacesToken])
 
+  const chart = useChartLayout(data, nodeKey, $isGanttChartNode)
   const setTitle = (title: string) => mutate((d) => (d.title = title))
   const setTaskField = (index: number, field: keyof GanttTask, value: string) =>
     mutate((d) => {
@@ -307,6 +316,7 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
       data-super-widget-layout="canvas"
     >
       <ObjectRibbon editor={editor} nodeKey={nodeKey}>
+        <ObjectLayoutControls {...chart} />
         <RibbonGroup label={t('notes:title')}>
           <input
             aria-label={t('notes:title')}
@@ -423,11 +433,19 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
           // bands end at the chart's edge over a differently-coloured page.
           // The colour is the app's surface, resolved the same way the Mermaid
           // block resolves its own.
-          <MermaidSvgViewport
-            svg={svg}
-            background="themed"
-            backgroundColor={resolveMermaidSurfaceColor('themed', 'app', appTheme)}
-          />
+          <ObjectFrame
+            {...chart}
+            className="overflow-hidden"
+            contentClassName="max-w-full"
+            contentWidth={parseSvgNaturalSize(svg)?.width}
+          >
+            <MermaidSvgViewport
+              heightOverride={chart.layout?.height}
+              svg={svg}
+              background="themed"
+              backgroundColor={resolveMermaidSurfaceColor('themed', 'app', appTheme)}
+            />
+          </ObjectFrame>
         ) : (
           !error && (
             <div className="text-passive-1 text-sm" data-srn-print-exclude="true">

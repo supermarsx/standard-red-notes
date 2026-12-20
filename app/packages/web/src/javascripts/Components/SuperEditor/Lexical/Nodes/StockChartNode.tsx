@@ -10,6 +10,8 @@ import {
   SerializedLexicalNode,
   Spread,
 } from 'lexical'
+import { ObjectFrame, ObjectLayoutControls } from './ObjectLayout'
+import { chartLayoutFields, useChartLayout, type ChartNodeLayout } from './ChartNodeLayout'
 import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
@@ -51,7 +53,7 @@ const rangeUnits = {
 export const STOCK_CHART_DEFAULT_RANGE: StockChartRange = '12M'
 export const STOCK_CHART_VERSION = 1
 
-export type StockChartData = {
+export type StockChartData = ChartNodeLayout & {
   version: number
   symbol: string
   range: StockChartRange
@@ -77,6 +79,7 @@ export function normalize(data: Partial<StockChartData> | undefined | null): Sto
     return { ...DEFAULT_STOCK_CHART }
   }
   return {
+    ...chartLayoutFields(data?.layout),
     version: STOCK_CHART_VERSION,
     symbol: sanitizeSymbol(data.symbol),
     range: isRange(data.range) ? data.range : STOCK_CHART_DEFAULT_RANGE,
@@ -186,6 +189,7 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
     [mutate],
   )
 
+  const chart = useChartLayout(data, nodeKey, $isStockChartNode)
   const setRange = (range: StockChartRange) => mutate((d) => (d.range = range))
 
   const rangeOptions = useMemo(
@@ -215,6 +219,7 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
       data-super-widget-layout="media"
     >
       <ObjectRibbon editor={editor} nodeKey={nodeKey}>
+        <ObjectLayoutControls {...chart} />
         <RibbonGroup label={t('blockStockChart')}>
           <input
             value={symbolDraft}
@@ -287,12 +292,12 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
           </p>
         </div>
       ) : data.symbol ? (
-        <div className="h-80 w-full">
+        <ObjectFrame {...chart} defaultHeight={320} contentClassName="h-full max-w-full" contentWidth={640}>
           {/* Sandboxed WITHOUT allow-same-origin (opaque origin). allow-scripts is
               required for the widget; allow-popups for its "open on TradingView"
               links. no-referrer avoids leaking the note URL. */}
           <StockChartFrame key={reloadKey} data={data} dark={dark} />
-        </div>
+        </ObjectFrame>
       ) : (
         <div className="text-danger p-2 text-sm" data-srn-print-exclude="true">
           {t('tradingViewEmpty')}
