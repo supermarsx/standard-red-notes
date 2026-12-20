@@ -48,6 +48,13 @@ configuration gates below.
 | `account.status`, `server.status` | Read | Inspect visible counts and server availability |
 | `vaults.list` | Read | List vaults and shared status |
 | `vaults.create` | Write | Create a vault |
+| `research.list`, `templates.list` | Read | Inspect reference metadata and available templates |
+| `research.set`, `research.remove`, `templates.set`, `templates.apply` | Write | Manage references, designate templates or apply one to an empty note |
+| `todos.list`, `bookmarks.list`, `reminders.list` | Read | Inspect tasks, bookmarks and reminders |
+| `todos.add`, `todos.update`, `todos.remove` | Write | Manage checklist items |
+| `bookmarks.add`, `bookmarks.update`, `bookmarks.remove` | Write | Manage note bookmarks |
+| `reminders.set`, `reminders.snooze`, `reminders.remove` | Write | Schedule, defer or remove reminders |
+| `notifications.list`, `notifications.events` | Read | Check reminder notifications or recent sync events. Events require explicit account-wide access |
 
 ## Connect a client
 
@@ -180,11 +187,19 @@ forcibly disables writes even if that environment variable is set.
 
 ## Authentication choices
 
-In **Security → MCP tokens**, select a private vault, choose **Read/write**,
+In **Security → MCP tokens**, select a private vault, shared vault or folder, choose **Read/write**,
 and select the note tools to grant. The default is read-only. Enable writes
 on the bridge as well. Existing read-only tokens need to be replaced.
-Shared vaults remain read-only because the bridge does not receive your account
-signing key. Folder scopes are also read-only. A vault token contains only
+For shared vault and folder writes, update the server, web app and bridge together.
+Revoke old MCP sessions and issue a new key. Keep the issuing app online, unlocked
+and signed in. Redis carries short-lived encrypted requests. The app checks the
+grant and your current permissions before applying each edit with your local
+keys. The bridge never receives your signing key. If the device is unavailable,
+check the note before retrying a timed-out write.
+
+Folder access covers direct members. The bridge enforces folder boundaries
+within the keys it can decrypt, so run it only on a trusted host.
+A vault token contains only
 that vault’s items keys. The bridge can sync encrypted account data but can
 decrypt only items covered by those keys. Reissue the token after a key rotation
 to include new keys. Vault and topic restrictions disable account exports.
