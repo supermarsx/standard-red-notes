@@ -1,59 +1,90 @@
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { efforts, type PersonalModel, validPersonalModel } from '@/Assistant/personalChatGPT'
+import { resolvePersonalModel, type PersonalModel, type PersonalModelDiscovery } from '@/Assistant/personalChatGPT'
 
 type Props = {
+  discovery: PersonalModelDiscovery
   value: PersonalModel
   onChange: (selection: PersonalModel) => void
   disabled?: boolean
   reset?: () => void
 }
 
-export default function PersonalModelControls({ value, onChange, disabled, reset }: Props) {
+export default function PersonalModelControls({ discovery, value, onChange, disabled, reset }: Props) {
   const { t } = useTranslation('settings')
-  const models = useId()
-  const valid = validPersonalModel(value)
+  const { models, loading, error, retry } = discovery
+  if (loading) {
+    return <span role="status">{t('personalModelsLoading')}</span>
+  }
+  if (error) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span role="alert" className="text-danger">
+          {t('personalModelsFailed')}
+        </span>
+        <button type="button" className="text-info p-1 underline" disabled={disabled} onClick={retry}>
+          {t('personalModelsRetry')}
+        </button>
+      </div>
+    )
+  }
+  const selected = resolvePersonalModel(value, models)
+  const option = models.find((candidate) => candidate.model === selected?.model)
+  if (!selected || !option) {
+    return null
+  }
+  const stale = (value.model && value.model !== selected.model) || (value.effort && value.effort !== selected.effort)
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-wrap items-end gap-2 text-sm">
       <label className="min-w-0 flex-1">
         {t('adminProfilesModel')}
-        <input
-          className="border-border bg-default text-text block w-full min-w-32 rounded border p-1.5"
-          list={models}
-          autoComplete="off"
-          maxLength={96}
-          value={value.model}
-          aria-invalid={!valid}
-          onChange={(event) => onChange({ ...value, model: event.target.value })}
-        />
-        <datalist id={models}>
-          {['gpt-5.4', 'gpt-5.3-codex', 'gpt-5.2-codex', 'gpt-5-codex'].map((model) => (
-            <option key={model} value={model} />
-          ))}
-        </datalist>
-      </label>
-      <label>
-        {t('personalEffort')}
         <select
-          className="border-border bg-default text-text block rounded border p-1.5"
-          value={value.effort}
-          onChange={(event) => onChange({ ...value, effort: event.target.value })}
+          className="border-border bg-default text-text block w-full min-w-0 rounded border p-1.5"
+          value={selected.model}
+          onChange={(event) => {
+            const next = models.find((candidate) => candidate.model === event.currentTarget.value)
+            if (next) {
+              onChange({ model: next.model, effort: next.defaultEffort })
+            }
+          }}
         >
-          {efforts.map((effort) => (
-            <option key={effort} value={effort}>
-              {effort || t('personalAuto')}
+          {models.map(({ model, label, isDefault }) => (
+            <option key={model} value={model}>
+              {label}
+              {isDefault && ' · ' + t('personalPlanDefault')}
             </option>
           ))}
         </select>
       </label>
+      {option.efforts.length > 0 && (
+        <label>
+          {t('personalEffort')}
+          <select
+            className="border-border bg-default text-text block rounded border p-1.5"
+            value={selected.effort}
+            onChange={(event) => {
+              const effort = event.currentTarget.value
+              if (effort === option.defaultEffort || option.efforts.includes(effort)) {
+                onChange({ model: option.model, effort })
+              }
+            }}
+          >
+            {option.efforts.map((effort) => (
+              <option key={effort} value={effort}>
+                {effort}
+                {effort === option.defaultEffort && ' · ' + t('personalAuto')}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {reset && (
         <button type="button" className="text-info p-1 underline" onClick={reset}>
           {t('personalReset')}
         </button>
       )}
-      {!valid && (
-        <span role="alert" className="text-danger w-full">
-          {t('personalInvalid')}
+      {stale && (
+        <span role="status" className="text-passive-1 w-full">
+          {t('personalModelsChanged')}
         </span>
       )}
     </fieldset>

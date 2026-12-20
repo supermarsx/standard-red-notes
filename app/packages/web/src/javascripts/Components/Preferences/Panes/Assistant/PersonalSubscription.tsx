@@ -1,9 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { useTranslation } from 'react-i18next'
 import { PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
-import { personalPreferences, validPersonalModel, type PersonalModel } from '@/Assistant/personalChatGPT'
+import {
+  personalPreferences,
+  resolvePersonalModel,
+  usePersonalModels,
+  type PersonalModel,
+} from '@/Assistant/personalChatGPT'
 import PersonalModelControls from '@/Components/Assistant/PersonalModelControls'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -21,6 +26,10 @@ export default function PersonalSubscription({ application, onUse, active }: Pro
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [account] = useState(() => getAssistantAccountScope(application))
+  const [statusAttempt, setStatusAttempt] = useState(0)
+  const activateAfterPairing = useRef(false)
+  const discovery = usePersonalModels(application, paired === true && account === getAssistantAccountScope(application))
+  const resolved = resolvePersonalModel(selection, discovery.models)
   const endpoint = '/v1/assistant/personal'
   useEffect(() => {
     const controller = new AbortController()
@@ -36,47 +45,79 @@ export default function PersonalSubscription({ application, onUse, active }: Pro
         controller.signal,
       )
       .then(({ ok, data }) => {
-        if (controller.signal.aborted) return
-        if (!ok || typeof data?.paired !== 'boolean') throw new Error()
+        if (controller.signal.aborted || getAssistantAccountScope(application) !== account) {
+          return
+        }
+        if (!ok || typeof data?.paired !== 'boolean') {
+          throw new Error()
+        }
         setPaired(data.paired && !data.needsRepair)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true)
+        if (!controller.signal.aborted) {
+          setError(true)
+        }
       })
       .finally(() => window.clearTimeout(timeout))
     return () => {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [application])
+  }, [application, account, statusAttempt])
 
-  async function save(enabled: boolean, remove = false) {
-    if (getAssistantAccountScope(application) !== account) return
-    setError(false)
-    setBusy(true)
-    setSaved(false)
-    try {
-      if (remove) {
-        const response = await application.httpOnlyJsonRequest('POST', endpoint, { action: 'unpair' })
-        if (getAssistantAccountScope(application) !== account) return
-        if (!response.ok) throw new Error()
-        setPaired(false)
+  const save = useCallback(
+    async (enabled: boolean, remove = false) => {
+      if (getAssistantAccountScope(application) !== account) {
+        return
       }
-      const defaults = validPersonalModel(selection) ? selection : personalPreferences(application)
-      await application.setPreference(PrefKey.AssistantPersonalChatGPT, {
-        model: defaults.model,
-        effort: defaults.effort,
-        enabled,
-      })
-      if (getAssistantAccountScope(application) !== account) return
-      await onUse(enabled)
-      setSaved(true)
-    } catch {
-      setError(true)
-    } finally {
-      setBusy(false)
+      const defaults = enabled ? resolvePersonalModel(selection, discovery.models) : personalPreferences(application)
+      if (!defaults) {
+        return
+      }
+      activateAfterPairing.current = false
+      setError(false)
+      setBusy(true)
+      setSaved(false)
+      try {
+        if (remove) {
+          const response = await application.httpOnlyJsonRequest('POST', endpoint, { action: 'unpair' })
+          if (getAssistantAccountScope(application) !== account) {
+            return
+          }
+          if (!response.ok) {
+            throw new Error()
+          }
+          setPaired(false)
+        }
+        await application.setPreference(PrefKey.AssistantPersonalChatGPT, {
+          model: defaults.model,
+          effort: defaults.effort,
+          enabled,
+        })
+        if (getAssistantAccountScope(application) !== account) {
+          return
+        }
+        if (enabled) {
+          setSelection(defaults)
+        }
+        await onUse(enabled)
+        setSaved(true)
+      } catch {
+        setError(true)
+      } finally {
+        setBusy(false)
+      }
+    },
+    [account, application, discovery.models, onUse, selection],
+  )
+
+  // Pairing used to activate immediately. Wait for a supported model before
+  // enabling the subscription, including when discovery needs a retry.
+  useEffect(() => {
+    if (activateAfterPairing.current && resolved && !busy) {
+      void save(true)
     }
-  }
+  }, [resolved, busy, save])
 
   return (
     <PreferencesGroup>
@@ -86,6 +127,7 @@ export default function PersonalSubscription({ application, onUse, active }: Pro
         {paired ? (
           <div className="mt-3 space-y-3">
             <PersonalModelControls
+              discovery={discovery}
               value={selection}
               disabled={busy}
               onChange={(next) => {
@@ -94,12 +136,7 @@ export default function PersonalSubscription({ application, onUse, active }: Pro
               }}
             />
             <div className="flex flex-wrap gap-2">
-              <Button
-                primary
-                label={t('personalUse')}
-                disabled={busy || !validPersonalModel(selection)}
-                onClick={() => void save(true)}
-              />
+              <Button primary label={t('personalUse')} disabled={busy || !resolved} onClick={() => void save(true)} />
               <Button label={t('assistantPairRemove')} disabled={busy} onClick={() => void save(false, true)} />
             </div>
           </div>
@@ -110,8 +147,9 @@ export default function PersonalSubscription({ application, onUse, active }: Pro
             application={application}
             disabled={busy || (paired === undefined && !error)}
             onPaired={() => {
+              activateAfterPairing.current = true
+              setError(false)
               setPaired(true)
-              void save(true)
             }}
           />
         )}
@@ -120,6 +158,19 @@ export default function PersonalSubscription({ application, onUse, active }: Pro
         {error && (
           <p className="text-danger" role="alert">
             {t('assistantPairRequestFailed')}
+            {paired === undefined && (
+              <button
+                type="button"
+                className="text-info ms-2 underline"
+                disabled={busy}
+                onClick={() => {
+                  setError(false)
+                  setStatusAttempt((previous) => previous + 1)
+                }}
+              >
+                {t('personalModelsRetry')}
+              </button>
+            )}
           </p>
         )}
       </PreferencesSegment>

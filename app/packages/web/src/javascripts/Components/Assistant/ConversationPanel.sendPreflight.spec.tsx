@@ -17,7 +17,7 @@ import { TextEncoder } from 'util'
 import { AssistantTools } from '@/Assistant/tools'
 import { resolveContextNoteUuids } from '@/Assistant/assistantContextSource'
 import type { AssistantChatDirective } from '@/Assistant/assistantDirectives'
-import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
+import { buildAssistantProvider, getSelectionAIAvailability } from '@/Assistant/selectionActions'
 
 jest.mock('@/Assistant/attachments', () => ({
   ...jest.requireActual('@/Assistant/attachments'),
@@ -38,7 +38,7 @@ jest.mock('@/Assistant/tools', () => ({
 jest.mock('@/Assistant/selectionActions', () => ({
   getSelectionAIAvailability: jest.fn(() => ({ available: true })),
   resolveActiveProfileOverrides: () => ({ model: 'test', baseURL: 'https://provider.test' }),
-  buildAssistantProvider: () => ({ send: jest.fn() }),
+  buildAssistantProvider: jest.fn(),
 }))
 jest.mock('@/Assistant/assistantContextSource', () => ({
   ...jest.requireActual('@/Assistant/assistantContextSource'),
@@ -103,6 +103,7 @@ describe('Assistant immediate send feedback and preflight fences', () => {
   })
   const application = {
     identifier: 'preflight-test',
+    httpOnlyJsonRequest: jest.fn(),
     serverJsonRequest: jest.fn(),
     storage: {
       getValue: <T,>(key: string): T => values.get(key) as T,
@@ -177,13 +178,14 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     jest.mocked(AssistantPresence.start).mockImplementation(() => ({ update: jest.fn(), dispose: jest.fn() }))
     signedIn = false
     application.isAuthorizedToRenderItem.mockReturnValue(true)
-    application.items.findItem.mockImplementation((uuid: string) =>
-      uuid === 'context-note'
+    application.items.findItem.mockImplementation((uuid: string) => {
+      return uuid === 'context-note'
         ? { uuid, content_type: ContentType.TYPES.Note, title: 'Budget', text: 'Example', preview_plain: 'Example' }
-        : undefined,
-    )
+        : undefined
+    })
     jest.mocked(resolveContextNoteUuids).mockReturnValue(['context-note'])
     jest.mocked(getSelectionAIAvailability).mockReturnValue({ available: true })
+    jest.mocked(buildAssistantProvider).mockReturnValue({ id: 'test', send: jest.fn() })
     values.clear()
     localStorage.clear()
     container = document.createElement('div')
@@ -378,8 +380,11 @@ describe('Assistant immediate send feedback and preflight fences', () => {
         buttons.find((button) => button.textContent === (allow ? 'Allow once' : 'Deny once'))!.click(),
       )
       expect(await pending).toBe(allow)
-      if (allow) expect(presence.update).toHaveBeenLastCalledWith('context-note', 'editing')
-      else expect(presence.update).not.toHaveBeenCalled()
+      if (allow) {
+        expect(presence.update).toHaveBeenLastCalledWith('context-note', 'editing')
+      } else {
+        expect(presence.update).not.toHaveBeenCalled()
+      }
       await act(async () => callbacks.onToolResult?.(callId, '{}', allow ? 'succeeded' : 'denied'))
     }
     expect(presence.update).toHaveBeenLastCalledWith('context-note', 'working')
@@ -636,6 +641,51 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     expect(stop()).toBeNull()
     expect(runConversationMode).not.toHaveBeenCalled()
     expect(persist).not.toHaveBeenCalled()
+  })
+
+  it('uses the discovered default for both the personal chat summary and provider after retry', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const original = application.getPreference
+    application.getPreference = (key, fallback) => {
+      if (key === PrefKey.AssistantConnectionMode) {
+        return 'proxy'
+      }
+      if (key === PrefKey.AssistantPersonalChatGPT) {
+        return { enabled: true, model: 'retired', effort: 'high' }
+      }
+      return fallback
+    }
+    const request = application.httpOnlyJsonRequest.mockReset()
+    request.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({
+      ok: true,
+      data: {
+        models: [
+          { model: 'plan-model', label: 'Plan model', efforts: ['low', 'high'], defaultEffort: 'low', isDefault: true },
+        ],
+      },
+    })
+    try {
+      await act(async () => {
+        render(false)
+        await flush()
+      })
+      typeDraft('My personal request')
+      await sendDraft()
+      expect(buildAssistantProvider).not.toHaveBeenCalled()
+      await act(async () => {
+        Array.from(container.querySelectorAll('button'))
+          .find((button) => button.textContent === 'Retry')!
+          .click()
+        await flush()
+      })
+      expect(container.textContent).toContain('ChatGPT · Plan model low')
+      await sendDraft()
+      expect(jest.mocked(buildAssistantProvider).mock.calls[0]?.[3]).toEqual({ model: 'plan-model', effort: 'low' })
+      expect(request).toHaveBeenCalledTimes(2)
+    } finally {
+      application.getPreference = original
+    }
   })
 
   it('reserves an ordinary send synchronously against two same-tick button clicks', async () => {

@@ -7,7 +7,7 @@ import { DirectProvider } from './DirectProvider'
 import { directEndpointConfigurationError } from './OpenAICompatibleEndpoint'
 import type { AssistantProviderIssueCopy } from '@/Internationalization/Resources/en/assistantProviderIssues'
 import { localizeAssistantProviderIssue } from './assistantProviderIssueCopy'
-import { personalPreferences, validPersonalModel, type PersonalModel } from './personalChatGPT'
+import { personalPreferences, resolvePersonalDefaults, validPersonalModel, type PersonalModel } from './personalChatGPT'
 import { ProxyProvider } from './ProxyProvider'
 import type { AssistantChatRunProof } from './assistantChatRunLease'
 import { Provider } from './types'
@@ -583,13 +583,19 @@ export function buildAssistantProvider(
       model: '',
       signal,
       chatRunLease,
-      postStream: (body, sig) => personal.enabled
-        ? application.assistantStreamRequest('/v1/assistant/personal/stream', {
-          ...(body as object),
-          model: selection.model,
-          ...(selection.effort ? { effort: selection.effort } : {}),
-        }, sig)
-        : application.assistantStreamRequest('/v1/assistant/stream', body, sig),
+      postStream: (body, sig) => {
+        return personal.enabled
+          ? application.assistantStreamRequest(
+              '/v1/assistant/personal/stream',
+              {
+                ...(body as object),
+                model: selection.model,
+                ...(selection.effort ? { effort: selection.effort } : {}),
+              },
+              sig,
+            )
+          : application.assistantStreamRequest('/v1/assistant/stream', body, sig)
+      },
     })
   }
   const auth = resolveDirectAuth(application)
@@ -617,7 +623,14 @@ export async function runOneShotCompletion(
   user: string,
   options: { signal?: AbortSignal; onDelta?: (full: string) => void } = {},
 ): Promise<string> {
-  const provider = buildAssistantProvider(application, options.signal)
+  const personal =
+    application.getPreference(PrefKey.AssistantConnectionMode, 'direct') === 'proxy' &&
+    personalPreferences(application).enabled
+  const selection = personal ? await resolvePersonalDefaults(application, options.signal) : undefined
+  if (personal && application.getPreference(PrefKey.AssistantConnectionMode, 'direct') !== 'proxy') {
+    throw new Error('Assistant connection changed during model discovery.')
+  }
+  const provider = buildAssistantProvider(application, options.signal, undefined, selection)
   let text = ''
   for await (const event of provider.send({
     system,

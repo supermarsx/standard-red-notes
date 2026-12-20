@@ -1,10 +1,16 @@
 export default {
   personalSubscription: 'A minha subscrição do ChatGPT',
-  personalSubscriptionHelp: 'Associe a sua subscrição ao assistente. Este servidor guarda o token cifrado e envia as mensagens ao ChatGPT. Escolha um modelo e um nível de esforço compatíveis com o seu plano. Pode alterar estes valores em cada conversa.',
+  personalSubscriptionHelp:
+    'Associe a sua subscrição ao assistente. Este servidor guarda o token cifrado e envia as mensagens ao ChatGPT. Escolha um modelo e um nível de esforço compatíveis com o seu plano. Pode alterar estes valores em cada conversa.',
   personalEffort: 'Esforço de raciocínio',
   personalAuto: 'Predefinição do modelo',
   personalReset: 'Usar predefinições',
-  personalInvalid: 'Introduza um ID de modelo válido.',
+  personalPlanDefault: 'Predefinido',
+  personalModelUnavailable: 'O modelo guardado não está disponível para esta subscrição. Escolha outro modelo.',
+  personalModelsLoading: 'A carregar os modelos do ChatGPT…',
+  personalModelsFailed: 'Não foi possível carregar os modelos desta subscrição.',
+  personalModelsRetry: 'Tentar novamente',
+  personalModelsChanged: 'A escolha anterior já não está disponível. É apresentada a predefinição compatível.',
   personalUse: 'Usar a minha subscrição e guardar predefinições',
   personalManaged: 'Usar o perfil do servidor',
   personalSaved: 'Guardado',

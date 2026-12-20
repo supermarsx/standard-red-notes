@@ -39,7 +39,12 @@ import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
 import type { AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
 import AssistantComposer from './AssistantComposer'
 import PersonalModelControls from './PersonalModelControls'
-import { personalPreferences, validPersonalModel, type PersonalModel } from '@/Assistant/personalChatGPT'
+import {
+  personalPreferences,
+  usePersonalModels,
+  resolvePersonalModel,
+  type PersonalModel,
+} from '@/Assistant/personalChatGPT'
 import AssistantModeSelector from './AssistantModeSelector'
 import AssistantQuestionCard from './AssistantQuestionCard'
 import { useAssistantUserQuestion } from './useAssistantUserQuestion'
@@ -1401,11 +1406,18 @@ function ConversationPanelImpl({
   const connectionMode = application.getPreference(PrefKey.AssistantConnectionMode, 'direct')
   const personal = personalPreferences(application)
   const personalActive = connectionMode === 'proxy' && personal.enabled
+  const personalModels = usePersonalModels(application, personalActive)
   const [chatChoice, setChatChoice] = useState<{ accountScope: string; tabId: string; selection: PersonalModel }>()
-  const chatModel =
+  const chatSelection =
     personalActive && chatChoice?.accountScope === accountScope && chatChoice.tabId === tabId
       ? chatChoice.selection
-      : undefined
+      : personal
+  const { model: requestedModel, effort: requestedEffort } = chatSelection
+  const chatModel = useMemo(
+    () => resolvePersonalModel({ model: requestedModel, effort: requestedEffort }, personalModels.models),
+    [requestedModel, requestedEffort, personalModels.models],
+  )
+  const modelReady = !personalActive || !!chatModel
   const directAttachmentProfile = resolveActiveProfileOverrides(application)
   const imagesAllowed =
     connectionMode === 'proxy'
@@ -1556,6 +1568,10 @@ function ConversationPanelImpl({
         if (turnIds.length) {
           setMessagesSynced((current) => current.filter((message) => !turnIds.includes(message.id)))
         }
+      }
+      if (!modelReady) {
+        restoreSubmission()
+        return
       }
       if (request.attachments?.length) {
         try {
@@ -2436,6 +2452,7 @@ function ConversationPanelImpl({
       refreshUsage,
       proxyImagesAllowed,
       chatModel,
+      modelReady,
       requestConfirmation,
       requestUserAnswer,
       recordToolAuthorization,
@@ -2459,7 +2476,7 @@ function ConversationPanelImpl({
   )
 
   useEffect(() => {
-    if (!directive || consumedDirectiveIdsRef.current.has(directive.id)) {
+    if (!modelReady || !directive || consumedDirectiveIdsRef.current.has(directive.id)) {
       return
     }
     consumedDirectiveIdsRef.current.add(directive.id)
@@ -2492,7 +2509,7 @@ function ConversationPanelImpl({
       void runPromptRef.current?.({ providerPrompt: directive.providerPrompt, directive })
     }
     onDirectiveConsumed?.(directive.id)
-  }, [application, directive, isRunning, notifyFirstMessage, onDirectiveConsumed, setContextSelection])
+  }, [application, directive, isRunning, modelReady, notifyFirstMessage, onDirectiveConsumed, setContextSelection])
 
   const handleSend = useCallback(() => {
     const trimmed = input.trim()
@@ -2846,14 +2863,23 @@ function ConversationPanelImpl({
             <AssistantTranscriptCopyButton messages={messages} />
           </div>
         </div>
-        {personalActive && (
+        {personalActive && !chatModel && (
+          <PersonalModelControls
+            discovery={personalModels}
+            disabled={isRunning}
+            value={chatSelection}
+            onChange={(selection) => setChatChoice({ accountScope, tabId, selection })}
+          />
+        )}
+        {personalActive && chatModel && (
           <details className="mb-2 text-sm">
             <summary className="text-info cursor-pointer truncate">
-              ChatGPT · {chatModel?.model ?? personal.model} {(chatModel?.effort ?? personal.effort) || ''}
+              ChatGPT · {personalModels.models.find((item) => item.model === chatModel.model)?.label} {chatModel.effort}
             </summary>
             <PersonalModelControls
+              discovery={personalModels}
               disabled={isRunning}
-              value={chatModel ?? personal}
+              value={chatSelection}
               onChange={(selection) => setChatChoice({ accountScope, tabId, selection })}
               reset={() => setChatChoice(undefined)}
             />
@@ -2924,7 +2950,7 @@ function ConversationPanelImpl({
           input={input}
           running={isRunning}
           stopping={isRunning && isStopping}
-          configured={isConfigured && (!chatModel || validPersonalModel(chatModel))}
+          configured={isConfigured && modelReady}
           allowSteering={
             (isRunning ? activeRunModeRef.current : conversationMode) !== 'research' &&
             (isRunning ? activeRunModeRef.current : conversationMode) !== 'deep-research'

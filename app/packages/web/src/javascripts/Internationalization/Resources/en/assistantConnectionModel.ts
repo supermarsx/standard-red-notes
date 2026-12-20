@@ -1,10 +1,16 @@
 export default {
   personalSubscription: 'My ChatGPT subscription',
-  personalSubscriptionHelp: 'Pair your own subscription for Assistant. This server stores your encrypted token and relays messages to ChatGPT. Choose a model and effort supported by your plan. Chats can override these defaults.',
+  personalSubscriptionHelp:
+    'Pair your own subscription for Assistant. This server stores your encrypted token and relays messages to ChatGPT. Choose a model and effort supported by your plan. Chats can override these defaults.',
   personalEffort: 'Reasoning effort',
   personalAuto: 'Model default',
   personalReset: 'Use my defaults',
-  personalInvalid: 'Enter a valid model ID.',
+  personalPlanDefault: 'Default',
+  personalModelUnavailable: 'The saved model is unavailable for this subscription. Choose another model.',
+  personalModelsLoading: 'Loading ChatGPT models…',
+  personalModelsFailed: 'Could not load models for this subscription.',
+  personalModelsRetry: 'Retry',
+  personalModelsChanged: 'Your previous choice is unavailable. The supported default is shown.',
   personalUse: 'Use my subscription and save defaults',
   personalManaged: 'Use the server profile',
   personalSaved: 'Saved',
