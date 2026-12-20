@@ -62,6 +62,49 @@ describe('SQL collaboration save fence commit boundary', () => {
   const write = async (value: string) =>
     context.manager!.query('UPDATE test_notes SET content=? WHERE uuid=?', [value, ROOM])
 
+  it('bounds SQL calls for a sorted, deduplicated batch of note fences', async () => {
+    const rooms = Array.from({ length: 300 }, (_, i) => ROOM.slice(0, -4) + String(i + 1).padStart(4, '0'))
+    const queries = jest.spyOn(source.logger, 'logQuery')
+    const save = jest.fn(async () => 'saved')
+    await expect(fence.run(ALICE, [...rooms].reverse().concat(ROOM), undefined, save, rooms)).resolves.toBe('saved')
+    expect(save).toHaveBeenCalledTimes(1)
+    const statements = queries.mock.calls.filter(([sql]) => /collaboration_save_fences|FROM items/.test(sql))
+    // Two candidate reads, then insert, lock and read for each of two batches.
+    expect(statements.length).toBe(8)
+    const inserts = statements.filter(([sql]) => sql.startsWith('INSERT'))
+    expect(inserts.flatMap(([, params]) => params)).toEqual(rooms)
+    expect(await source.query('SELECT room_uuid FROM collaboration_save_fences ORDER BY room_uuid')).toEqual(
+      rooms.map((room_uuid) => ({ room_uuid })),
+    )
+  })
+
+  it('rolls back earlier batches when a later room has a competing claim', async () => {
+    const rooms = Array.from({ length: 257 }, (_, i) => ROOM.slice(0, -4) + String(i + 1).padStart(4, '0'))
+    const last = rooms[256]
+    await fence.request({ ...identity(BOB), room: last })
+    const save = jest.fn()
+    await expect(fence.run(ALICE, rooms, undefined, save, rooms.slice(0, -1))).rejects.toMatchObject({
+      code: 'collaboration_save_fence_lost',
+      itemUuid: last,
+    })
+    expect(save).not.toHaveBeenCalled()
+    expect(await source.query('SELECT room_uuid FROM collaboration_save_fences')).toEqual([{ room_uuid: last }])
+  })
+
+  it('keeps MySQL locking reads and checks proofs by room even with reversed results', async () => {
+    const mysql = new SQLCollaborationSaveFence({ options: { type: 'mysql' } } as DataSource, context, SECRET)
+    const query = jest.spyOn(source.manager, 'query').mockResolvedValueOnce([]).mockResolvedValueOnce([
+      { room_uuid: BOB, expires_at: 0 },
+      { room_uuid: ROOM, expires_at: now + 1000, owner_uuid: ALICE, owner_device_id: identity(ALICE).deviceId, token: 't' },
+    ])
+    await context.runInviteMutation(source.manager, () =>
+      mysql.run(ALICE, [BOB, ROOM], proof('t', ALICE), async () => undefined),
+    )
+    expect(query).toHaveBeenCalledTimes(2)
+    expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining('ON DUPLICATE KEY UPDATE'), [ROOM, BOB])
+    expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining('IN (?,?) FOR UPDATE'), [ROOM, BOB])
+  })
+
   it('reports the committed note revision with its claim and observes fenced saves before a replacement claim', async () => {
     await source.query(
       "INSERT INTO items (uuid,user_uuid,content_type,content,deleted,created_at,updated_at,created_at_timestamp,updated_at_timestamp) VALUES (?,?, 'Note','ciphertext',0,datetime('now'),datetime('now'),1,123)",

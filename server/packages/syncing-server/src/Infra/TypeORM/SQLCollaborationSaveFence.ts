@@ -27,6 +27,8 @@ type FenceRow = {
 }
 export const COLLABORATION_SAVE_FENCE_TTL_MS = 20_000
 
+const FENCE_BATCH_SIZE = 256
+
 const lost = (itemUuid?: string) =>
   new SyncCommandProtocolError(
     'collaboration_save_fence_lost',
@@ -104,7 +106,7 @@ export class SQLCollaborationSaveFence {
     request: CollaborationSaveFenceRequest,
   ): Promise<{ room: string; token?: string; expiresAt: number; serverUpdatedAtTimestamp?: number }> {
     return inSyncingTransaction(this.dataSource, async (manager) => {
-      const row = await this.lock(manager, request.room)
+      const [row] = await this.lockRooms(manager, [request.room])
       const now = Date.now()
       const sameOwner =
         row.owner_uuid === request.userUuid &&
@@ -186,21 +188,26 @@ export class SQLCollaborationSaveFence {
         ])
         guardedRooms = validRooms.filter((room) => candidates.has(room))
       }
-      for (const room of guardedRooms) {
-        const row = await this.lock(manager, room)
-        const supplied = proof?.proofs.find((candidate) => candidate.room === room)
-        if (supplied) {
-          if (
-            row.token !== supplied.token ||
-            row.owner_uuid !== userUuid ||
-            row.owner_device_id !== proof?.deviceId ||
-            Number(row.expires_at) <= Date.now()
-          ) {
+      // Keep the global lock and validation order across batches, regardless of SQL result order.
+      for (let offset = 0; offset < guardedRooms.length; offset += FENCE_BATCH_SIZE) {
+        const batch = guardedRooms.slice(offset, offset + FENCE_BATCH_SIZE)
+        const rows = await this.lockRooms(manager, batch)
+        for (const [index, room] of batch.entries()) {
+          const row = rows[index]
+          const supplied = proof?.proofs.find((candidate) => candidate.room === room)
+          if (supplied) {
+            if (
+              row.token !== supplied.token ||
+              row.owner_uuid !== userUuid ||
+              row.owner_device_id !== proof?.deviceId ||
+              Number(row.expires_at) <= Date.now()
+            ) {
+              throw lost(room)
+            }
+          } else if (Number(row.expires_at) > Date.now()) {
+            // Ordinary HTTP writes and other devices cannot bypass a live room.
             throw lost(room)
           }
-        } else if (Number(row.expires_at) > Date.now()) {
-          // Ordinary HTTP writes and other devices cannot bypass a live room.
-          throw lost(room)
         }
       }
       return execute()
@@ -224,27 +231,48 @@ export class SQLCollaborationSaveFence {
     return result
   }
 
-  private async lock(manager: EntityManager, room: string): Promise<FenceRow> {
+  private async lockRooms(manager: EntityManager, rooms: string[]): Promise<FenceRow[]> {
     const mysql = this.dataSource.options.type === 'mysql' || this.dataSource.options.type === 'mariadb'
-    // Inserting even an empty row is necessary: otherwise a save that found no
-    // row could race a first claim. SQLite's no-op UPDATE takes its write lock.
+    // Materialize missing rows before reading so even a first claim must wait.
+    // MySQL takes exclusive locks via the duplicate-key update in sorted VALUES order.
+    const values = rooms.map(() => "(?,'','','','','',0)").join(',')
+    const placeholders = rooms.map(() => '?').join(',')
     await manager.query(
-      mysql
-        ? "INSERT INTO collaboration_save_fences (room_uuid,owner_uuid,owner_device_id,lease_id,room_epoch,token,expires_at) VALUES (?,'','','','','',0) ON DUPLICATE KEY UPDATE room_uuid=room_uuid"
-        : "INSERT OR IGNORE INTO collaboration_save_fences (room_uuid,owner_uuid,owner_device_id,lease_id,room_epoch,token,expires_at) VALUES (?,'','','','','',0)",
-      [room],
+      `INSERT ${mysql ? '' : 'OR IGNORE '}INTO collaboration_save_fences
+       (room_uuid,owner_uuid,owner_device_id,lease_id,room_epoch,token,expires_at)
+       VALUES ${values}${mysql ? ' ON DUPLICATE KEY UPDATE room_uuid=room_uuid' : ''}`,
+      rooms,
     )
     if (!mysql) {
-      await manager.query('UPDATE collaboration_save_fences SET room_uuid=room_uuid WHERE room_uuid=?', [room])
+      // Retain SQLite's explicit write lock even when every insert was ignored.
+      await manager.query(
+        `UPDATE collaboration_save_fences SET room_uuid=room_uuid WHERE room_uuid IN (${placeholders})`,
+        rooms,
+      )
     }
     const rows = (await manager.query(
-      `SELECT * FROM collaboration_save_fences WHERE room_uuid=?${mysql ? ' FOR UPDATE' : ''}`,
-      [room],
+      `SELECT * FROM collaboration_save_fences WHERE room_uuid IN (${placeholders})${mysql ? ' FOR UPDATE' : ''}`,
+      rooms,
     )) as FenceRow[]
-    if (!rows[0]) {
-      throw lost()
+    const byRoom = new Map(rows.map((row) => [row.room_uuid, row]))
+    const ordered: FenceRow[] = []
+    for (const room of rooms) {
+      let row = byRoom.get(room)
+      // A case-insensitive MySQL key can retain a previous spelling. Let the
+      // database resolve that alias without conflating distinct binary keys.
+      if (!row && mysql) {
+        const matches = (await manager.query(
+          'SELECT * FROM collaboration_save_fences WHERE room_uuid=? FOR UPDATE',
+          [room],
+        )) as FenceRow[]
+        row = matches[0]
+      }
+      if (!row) {
+        throw lost(room)
+      }
+      ordered.push(row)
     }
-    return rows[0]
+    return ordered
   }
 
   private verify(prefix: string, body: unknown, timestamp: string, signature: string): void {
