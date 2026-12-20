@@ -48,6 +48,8 @@ export type WrapResult = {
   kdfParams: string
   /** NEVER sent to the server. Appended to the issued token client-side. */
   wrapSecret: string
+  /** Stored only by the originating web app and inside the encrypted v3 payload. */
+  relayKey?: string
 }
 
 /**
@@ -60,14 +62,22 @@ export async function wrapItemsKeys(
   crypto: WrapCrypto,
   tools?: string[],
   folderUuids: string[] = [],
+  relay = false,
 ): Promise<WrapResult> {
+  const relayKey = relay
+    ? btoa(String.fromCharCode(...globalThis.crypto.getRandomValues(new Uint8Array(32))))
+    : undefined
   const wrapSecret = crypto.generateRandomKey(256) // 64 hex chars, NEVER sent to server
   const kdfSalt = crypto.generateRandomKey(128) // 32 hex chars
   const wrapKey = crypto.argon2(wrapSecret, kdfSalt, ITERATIONS, MEMORY_BYTES, KEY_LENGTH) // 64 hex chars
 
-  // Older bridges must not find a v1 itemsKeys field and silently ignore the folder filter.
+  // Keep the existing read-only folder format for bridges that understand v2.
   const payload = JSON.stringify(
-    folderUuids.length ? { v: 2, folderItemsKeys: itemsKeys, folderUuids, tools } : { v: 1, itemsKeys, tools },
+    relayKey
+      ? { v: 3, relayKey, itemsKeys, folderUuids: folderUuids.length ? folderUuids : undefined, tools }
+      : folderUuids.length
+        ? { v: 2, folderItemsKeys: itemsKeys, folderUuids, tools }
+        : { v: 1, itemsKeys, tools },
   )
   const nonce = crypto.generateRandomKey(192) // 48 hex chars (24-byte xchacha nonce)
   const ciphertext = crypto.xchacha20Encrypt(payload, nonce, wrapKey)
@@ -76,6 +86,7 @@ export async function wrapItemsKeys(
   const wrappedKeys = JSON.stringify({
     nonce,
     ciphertext,
+    relay: relay || undefined,
     tools,
     folderScoped: folderUuids.length ? true : undefined,
     vaultUuid: vault?.uuid,
@@ -89,7 +100,7 @@ export async function wrapItemsKeys(
     length: KEY_LENGTH,
   })
 
-  return { wrappedKeys, kdfSalt, kdfParams, wrapSecret }
+  return { wrappedKeys, kdfSalt, kdfParams, wrapSecret, relayKey }
 }
 
 /**

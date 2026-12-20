@@ -107,8 +107,45 @@ describe('MCP token key wrapping', () => {
     },
   )
 
+  it.each([false, true])('wraps a fresh 32-byte relay key and v3 selection (folder %s)', async (folder) => {
+    const vault = { uuid: 'listing', systemIdentifier: 'system', name: 'Team', shared: true, sharedVaultUuid: 'shared' }
+    const itemsKeys = [{ uuid: 'key', itemsKey: 'c'.repeat(64), version: '004', vault }]
+    const tools = ['notes.read', 'notes.update']
+    const folderUuids = folder ? ['private-folder-id'] : []
+    const result = await wrapItemsKeys(itemsKeys, crypto, tools, folderUuids, true)
+    const { relayKey, wrappedKeys, kdfSalt, wrapSecret } = result
+    expect(relayKey).toMatch(/^[a-zA-Z0-9+/]{43}=$/)
+    expect(atob(relayKey!)).toHaveLength(32)
+    expect(wrappedKeys).not.toContain(relayKey)
+    expect(wrappedKeys).not.toContain('private-folder-id')
+    const envelope = JSON.parse(wrappedKeys)
+    expect(envelope).toMatchObject({
+      relay: true,
+      vaultUuid: 'listing',
+      vaultSystemIdentifier: 'system',
+      sharedVaultUuid: 'shared',
+      tools,
+    })
+    expect(envelope.folderScoped).toBe(folder || undefined)
+    const key = crypto.argon2(wrapSecret, kdfSalt, 5, 67108864, 32)
+    expect(JSON.parse(crypto.xchacha20Decrypt(envelope.ciphertext, envelope.nonce, key)!)).toStrictEqual({
+      v: 3,
+      relayKey,
+      itemsKeys,
+      ...(folder ? { folderUuids } : {}),
+      tools,
+    })
+    expect((await wrapItemsKeys(itemsKeys, crypto, tools, folderUuids, true)).relayKey).not.toBe(relayKey)
+  })
+
   it('exposes scope identifiers for sync enforcement and keeps key selection encrypted', async () => {
-    const vault = { uuid: 'listing', systemIdentifier: 'system', name: 'Private', shared: false, primaryKeyUuid: 'active' }
+    const vault = {
+      uuid: 'listing',
+      systemIdentifier: 'system',
+      name: 'Private',
+      shared: false,
+      primaryKeyUuid: 'active',
+    }
     const keys = [{ uuid: 'active', itemsKey: 'c'.repeat(64), version: '004', vault }]
     const { wrappedKeys, kdfSalt, kdfParams, wrapSecret } = await wrapItemsKeys(keys, crypto)
     expect(JSON.parse(wrappedKeys)).toMatchObject({ vaultUuid: 'listing', vaultSystemIdentifier: 'system' })

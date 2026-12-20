@@ -9,11 +9,21 @@ const mcpTokenSettings = {
     'Quem tiver o token completo pode decifrar e ler as notas abrangidas pelas suas permissões. Um token de leitura e escrita também permite alterar essas notas. Mantenha o token privado e revogue-o de imediato se for exposto ou deixar de ser necessário.',
   mcpTokenCreate: 'Criar um token MCP',
   mcpTokenTools: 'Ferramentas MCP',
-  mcpTokenToolHelp:
-    'A ponte aplica os filtros de ferramentas e temas. Pode editar notas em cofres privados. Os cofres partilhados e as pastas só permitem leitura.',
+  mcpScopedToolHelp:
+    'Escolha as ferramentas da ponte. Selecionar temas desativa a criação de notas. As edições em pastas e cofres partilhados usam a aplicação Web.',
   mcpTokenScope: 'Permissões de acesso',
   mcpTokenLimitTopics: 'Limitar a temas (opcional)',
-  mcpSharedReadOnly: 'Editar cofres partilhados exige a assinatura da sua conta. Os tokens MCP só permitem leitura.',
+  mcpRelayHelp:
+    'Para editar notas, mantenha a aplicação Web que criou este token aberta, online, com sessão iniciada e desbloqueada. Só este navegador guarda a autorização local. Para editar noutro dispositivo, crie lá um novo token. A sua chave de assinatura nunca é enviada à ponte.',
+  mcpTokenFolderHelp:
+    'Só são abrangidas as notas diretamente nas pastas selecionadas. Excluem-se as subpastas e a exportação. Também se aplicam os limites de temas e cofres.',
+  mcpRelayUnsupported:
+    'O servidor não confirmou a escrita delegada. O token foi revogado. Atualize o servidor e tente novamente.',
+  mcpRelaySaveFailed:
+    'Não foi possível guardar a autorização local. O token foi revogado. Verifique o armazenamento do navegador e tente novamente.',
+  mcpRelayCleanupFailed:
+    'Não foi possível configurar a escrita delegada. Verifique a lista de tokens e revogue o novo token se aparecer.',
+  mcpRelayForgetFailed: 'O token foi revogado, mas não foi possível remover a autorização local deste navegador.',
   mcpTokenLimitTopicsHelp: 'Deixe todos os temas desmarcados para permitir o acesso a todas as notas.',
   mcpTokenNoTopics: 'Não tem temas.',
   mcpTokenCopy: 'Copie agora o novo token MCP',

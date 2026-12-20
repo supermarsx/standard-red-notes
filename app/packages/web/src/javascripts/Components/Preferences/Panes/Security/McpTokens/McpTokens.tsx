@@ -11,6 +11,8 @@ import {
 import { SNWebCrypto } from '@standardrednotes/sncrypto-web'
 import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { forgetRelayGrant, saveRelayGrant } from '@/Services/McpRelay'
+import { productivityTools } from '@/Services/McpProductivity'
 import appI18n from '@/Internationalization/i18n'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -39,6 +41,7 @@ type McpToken = {
   label: string
   scope: McpTokenScope | 'read' | 'write'
   vaultUuid?: string
+  relay?: boolean
   tools?: string[]
   scopeTagUuids: string[] | null
   createdAt: string
@@ -57,8 +60,12 @@ const scopeLabelKeys = {
 
 const EXPIRY_DAYS = [7, 30, 90] as const
 
+const noteTools = [...sheetTools, ...productivityTools]
+const toolHelp = new Map(productivityTools.map((tool) => [tool.name, tool.description]))
+toolHelp.set('notifications.events', 'Recent shared vault activity received by this bridge. Only available for account-wide access.')
 const readTools = [
-  ...sheetTools.filter((tool) => !tool.mutating).map((tool) => tool.name),
+  'notifications.events',
+  ...noteTools.filter((tool) => !tool.mutating).map((tool) => tool.name),
   'notes.list',
   'notes.search',
   'notes.read',
@@ -71,18 +78,15 @@ const readTools = [
   'vaults.list',
   'export.create',
 ]
-const writeTools = [
-  ...sheetTools.filter((tool) => tool.mutating).map((tool) => tool.name),
+const relayWriteTools = [
+  ...noteTools.filter((tool) => tool.mutating).map((tool) => tool.name),
   'notes.create',
   'notes.update',
   'notes.rename',
   'notes.pin',
   'notes.archive',
-  'notes.delete',
-  'tags.apply',
-  'files.attach',
-  'vaults.create',
 ]
+const writeTools = [...relayWriteTools, 'notes.delete', 'tags.apply', 'files.attach', 'vaults.create']
 
 const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const { t, i18n } = useTranslation(['settings', 'common', 'sharing', 'navigation', 'files'])
@@ -152,9 +156,13 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
         }
         setMcpTokens((tokens) => tokens.filter((token) => token.uuid !== mcpTokenId))
         setView((current) => (typeof current === 'object' && current.id === mcpTokenId ? 'list' : current))
+        try {
+          await forgetRelayGrant(application, mcpTokenId)
+        } catch {
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpRelayForgetFailed') }))
+        }
         await loadMcpTokens()
-      } catch (error) {
-        console.error(error)
+      } catch {
         addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenRevokeFailed') }))
       }
     },
@@ -186,6 +194,7 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
               <div className="border-border rounded border p-3 text-sm">
                 <Subtitle>{t('mcpTokenScope')}</Subtitle>
                 {permissions(selected)}
+                {selected.relay && <Text>{t('mcpRelayHelp')}</Text>}
                 <Text className="mt-2">
                   {t('mcpTokenDates', {
                     created: formatDate(selected.createdAt),
@@ -290,6 +299,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
   const [topicSearch, setTopicSearch] = useState('')
   const [toolSearch, setToolSearch] = useState('')
   const [excludedTools, setExcludedTools] = useState<string[]>([
+    'notifications.events',
     'export.create',
     'notes.delete',
     'vaults.create',
@@ -299,15 +309,23 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
   const matches = (text: string, search: string) => text.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
   const visibleVaults = vaults.filter((vault) => matches(vault.name, vaultSearch))
   const sharedVault = vaults.find((vault) => vault.uuid === vaultUuid)?.isSharedVaultListing()
-  const readOnly = folderUuids.length > 0 || !!sharedVault
-  const tools = [...readTools, ...(scope === 'read-write' && !readOnly ? writeTools : [])].filter((tool) => {
+  const relayScope = folderUuids.length > 0 || !!sharedVault
+  const availableWrites = relayScope ? relayWriteTools : writeTools
+  const tools = [...readTools, ...(scope === 'read-write' ? availableWrites : [])].filter((tool) => {
+    if (tool === 'notifications.events' && (vaultUuid || relayScope || scopeTagUuids.length)) return false
     if (vaultUuid && ['files.attach', 'tags.apply', 'notes.delete'].includes(tool)) return false
     if (scopeTagUuids.length && tool === 'notes.create') return false
-    return !(vaultUuid || readOnly || scopeTagUuids.length) || (tool !== 'export.create' && tool !== 'vaults.create')
+    return !(vaultUuid || relayScope || scopeTagUuids.length) || (tool !== 'export.create' && tool !== 'vaults.create')
   })
   const allowedTools = tools.filter((tool) => !excludedTools.includes(tool))
   const toolGroups = [
     { title: t('navigation:notes'), prefix: 'notes.' },
+    { title: t('bookmarks'), prefix: 'bookmarks.' },
+    { title: t('reminders'), prefix: 'reminders.' },
+    { title: t('notifications'), prefix: 'notifications.' },
+    { title: t('todos'), prefix: 'todos.' },
+    { title: t('templates'), prefix: 'templates.' },
+    { title: t('research'), prefix: 'research.' },
     { title: 'Spreadsheets', prefix: 'spreadsheet.' },
     { title: 'Workbooks', prefix: 'workbook.' },
     { title: 'Charts', prefix: 'charts.' },
@@ -319,7 +337,9 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
   ]
     .map(({ title, prefix }) => ({
       title,
-      entries: tools.filter((tool) => tool.startsWith(prefix) && matches(title + ' ' + tool, toolSearch)),
+      entries: tools.filter(
+        (tool) => tool.startsWith(prefix) && matches(`${title} ${tool} ${toolHelp.get(tool) ?? ''}`, toolSearch),
+      ),
     }))
     .filter((group) => group.entries.length)
   const tags = application.items
@@ -358,9 +378,17 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
             .getItems<KeySystemItemsKeyInterface>(ContentType.TYPES.KeySystemItemsKey)
             .filter((key) => key.key_system_identifier === vault.systemIdentifier)
         : application.items.getDisplayableItemsKeys()
-      const writes = !readOnly && allowedTools.some((tool) => writeTools.includes(tool))
-      const primaryKeyUuid = vault && writes ? application.primaryVaultItemsKeyUuid(vault.systemIdentifier) : undefined
-      if (vault && writes && (!keys.some((key) => key.uuid === primaryKeyUuid) || vault.isSharedVaultListing())) {
+      const writes = allowedTools.some((tool) => writeTools.includes(tool))
+      const relay = writes && relayScope
+      const primaryKeyUuid =
+        vault && writes && !relay ? application.primaryVaultItemsKeyUuid(vault.systemIdentifier) : undefined
+      if (
+        (vault &&
+          writes &&
+          !relay &&
+          (!keys.some((key) => key.uuid === primaryKeyUuid) || vault.isSharedVaultListing())) ||
+        (relay && vault?.isSharedVaultListing() && !vault.sharing?.sharedVaultUuid)
+      ) {
         addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenKeysUnavailable') }))
         return
       }
@@ -391,7 +419,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
       await crypto.initialize()
       let wrapped
       try {
-        wrapped = await wrapItemsKeys(itemsKeys, crypto, allowedTools, folderUuids)
+        wrapped = await wrapItemsKeys(itemsKeys, crypto, allowedTools, folderUuids, relay)
       } finally {
         crypto.deinit()
       }
@@ -411,18 +439,41 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
         return
       }
 
-      const data = (response as { data?: { token?: string; mcpToken?: Pick<McpToken, 'expiresAt' | 'uuid'> } }).data
+      const data = (
+        response as { data?: { token?: string; mcpToken?: Pick<McpToken, 'expiresAt' | 'uuid' | 'relay'> } }
+      ).data
+      const created = data?.mcpToken
       const serverToken = data?.token
+      const discard = async () => {
+        let revoked = false
+        if (created?.uuid) {
+          try {
+            revoked = !isErrorResponse(await application.legacyApi.deleteMcpToken(created.uuid))
+          } catch {
+            // Never disclose a token if rollback cannot be confirmed.
+          }
+        }
+        await loadMcpTokens()
+        return revoked
+      }
+      if (relay && (created?.relay !== true || !created.uuid || !wrapped.relayKey || !serverToken)) {
+        const revoked = await discard()
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: revoked ? appI18n.t('settings:mcpRelayUnsupported') : appI18n.t('settings:mcpRelayCleanupFailed'),
+        }))
+        return
+      }
       if (!serverToken) {
         addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenMissingSecret') }))
         return
       }
 
       // Older servers ignore expiresInDays. Never hand out a permanent credential for a timed request.
-      if (expiresInDays !== null && !(Date.parse(data?.mcpToken?.expiresAt ?? '') > Date.now())) {
-        if (data?.mcpToken?.uuid) {
-          await application.legacyApi.deleteMcpToken(data.mcpToken.uuid)
-          await loadMcpTokens()
+      if (expiresInDays !== null && !(Date.parse(created?.expiresAt ?? '') > Date.now())) {
+        const revoked = await discard()
+        if (relay && !revoked) {
+          addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpRelayCleanupFailed') }))
+          return
         }
         addLocalizedToast({ type: ToastType.Error }, () => ({
           message: appI18n.t('settings:mcpTokenExpiryUnsupported', {
@@ -431,6 +482,28 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
           }),
         }))
         return
+      }
+
+      if (relay && created && wrapped.relayKey) {
+        try {
+          await saveRelayGrant(application, {
+            tokenUuid: created.uuid,
+            key: wrapped.relayKey,
+            vaultUuid: vault?.uuid,
+            sharedVaultUuid: vault?.sharing?.sharedVaultUuid,
+            folderUuids,
+            tagUuids: scopeTagUuids,
+            tools: allowedTools,
+            expiresAt: created.expiresAt ?? undefined,
+          })
+        } catch {
+          const revoked = await discard()
+          await forgetRelayGrant(application, created.uuid).catch(() => undefined)
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: revoked ? appI18n.t('settings:mcpRelaySaveFailed') : appI18n.t('settings:mcpRelayCleanupFailed'),
+          }))
+          return
+        }
       }
 
       // The full token is the server token plus the client-only wrap secret.
@@ -452,6 +525,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
     return (
       <CredentialPage key="secret" title={t('mcpTokenCopy')} onBack={onBack}>
         {createdExpiry && <Text>{expiryLabel(createdExpiry)}</Text>}
+        {createdWrites && relayScope && <Text>{t('mcpRelayHelp')}</Text>}
         <Text className="mb-2">
           <Trans
             t={t}
@@ -558,7 +632,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
           <legend>
             <Subtitle>{t('mcpTokenScope')}</Subtitle>
           </legend>
-          {sharedVault && <Text>{t('mcpSharedReadOnly')}</Text>}
+          {relayScope && <Text>{t('mcpRelayHelp')}</Text>}
           {(['read-only', 'read-write'] as const).map((value) => (
             <label key={value} className="mt-1 flex items-center gap-2 text-sm">
               <input
@@ -567,7 +641,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
                 value={value}
                 checked={scope === value}
                 onChange={() => setScope(value)}
-                disabled={creating || (readOnly && value === 'read-write')}
+                disabled={creating}
               />
               {t(scopeLabelKeys[value])}
             </label>
@@ -578,7 +652,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
           <summary className="cursor-pointer font-medium">
             {t('mcpTokenTools')} · {allowedTools.length}/{tools.length}
           </summary>
-          <Text className="my-2">{t('mcpTokenToolHelp')}</Text>
+          <Text className="my-2">{t('mcpScopedToolHelp')}</Text>
           <input
             type="search"
             aria-label={t('mcpTokenTools')}
@@ -593,18 +667,20 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
               <legend className="text-passive-0 pe-2 text-xs font-semibold">{title}</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {entries.map((tool) => (
-                  <Checkbox
-                    key={tool}
-                    name={'mcp-' + tool}
-                    label={tool === 'tags.apply' ? 'tags.apply / add / remove' : tool}
-                    checked={allowedTools.includes(tool)}
-                    disabled={creating}
-                    onChange={() =>
-                      setExcludedTools((previous) =>
-                        previous.includes(tool) ? previous.filter((item) => item !== tool) : [...previous, tool],
-                      )
-                    }
-                  />
+                  <div key={tool}>
+                    <Checkbox
+                      name={'mcp-' + tool}
+                      label={tool === 'tags.apply' ? 'tags.apply / add / remove' : tool}
+                      checked={allowedTools.includes(tool)}
+                      disabled={creating}
+                      onChange={() =>
+                        setExcludedTools((previous) =>
+                          previous.includes(tool) ? previous.filter((item) => item !== tool) : [...previous, tool],
+                        )
+                      }
+                    />
+                    {toolHelp.has(tool) && <Text className="text-passive-1 ms-5 text-xs">{toolHelp.get(tool)}</Text>}
+                  </div>
                 ))}
               </div>
             </fieldset>
@@ -614,12 +690,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
           <summary className="cursor-pointer font-medium">
             {t('navigation:folders')} · {folderUuids.length}
           </summary>
-          <Text className="my-2">
-            {t('mcpTokenFolderHelp', {
-              defaultValue:
-                'Select folders for read-only access without export. Only notes directly referenced by a selected folder qualify. Subfolders are excluded. Notes must also match any topic and vault restrictions.',
-            })}
-          </Text>
+          <Text className="my-2">{t('mcpTokenFolderHelp')}</Text>
           <input
             type="search"
             aria-label={t('navigation:folders')}
@@ -636,10 +707,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
                 name={`mcp-token-folder-${folder.uuid}`}
                 label={folder.title || folder.uuid}
                 checked={folderUuids.includes(folder.uuid)}
-                onChange={() => {
-                  setScope('read-only')
-                  setFolderUuids(toggleSelection(folder.uuid))
-                }}
+                onChange={() => setFolderUuids(toggleSelection(folder.uuid))}
                 disabled={creating}
               />
             ))}
@@ -658,7 +726,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
             className="bg-default border-border my-2 w-full rounded border p-2"
           />
           <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-            {!readOnly && <Text className="mb-2">{t('mcpTokenLimitTopicsHelp')}</Text>}
+            {!relayScope && <Text className="mb-2">{t('mcpTokenLimitTopicsHelp')}</Text>}
             {tags.length === 0 && <Text>{t('mcpTokenNoTopics')}</Text>}
             {!!tags.length && !visibleTags.length && <Text>{t('files:noResults')}</Text>}
             {visibleTags.map((tag) => (

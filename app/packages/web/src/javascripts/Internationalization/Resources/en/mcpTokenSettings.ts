@@ -9,11 +9,21 @@ const mcpTokenSettings = {
     'Anyone with the full token can decrypt and read notes within its scope. A read/write token can also change those notes. Keep the token private and revoke it immediately if it is exposed or no longer needed.',
   mcpTokenCreate: 'Create an MCP token',
   mcpTokenTools: 'MCP tools',
-  mcpTokenToolHelp:
-    'The bridge enforces tool and topic filters. Private vaults support note edits. Shared vaults and folders are read-only.',
+  mcpScopedToolHelp:
+    'Choose the tools the bridge can use. Selecting topics disables note creation. Folder and shared vault edits use the web app.',
   mcpTokenScope: 'Access permissions',
   mcpTokenLimitTopics: 'Limit to topics (optional)',
-  mcpSharedReadOnly: 'Shared vaults require your account signature for edits. MCP tokens can only read them.',
+  mcpRelayHelp:
+    'To edit notes, keep the web app that created this token open, online, signed in and unlocked. Only this browser stores the local grant. To enable writes on another device, issue a new token there. Your signing key never goes to the bridge.',
+  mcpTokenFolderHelp:
+    'Only notes directly in selected folders qualify. Subfolders and export are excluded. Topic and vault restrictions also apply.',
+  mcpRelayUnsupported:
+    'The server did not confirm delegated writes. The token was revoked. Update the server and try again.',
+  mcpRelaySaveFailed:
+    'This browser could not save the local grant. The token was revoked. Check browser storage and try again.',
+  mcpRelayCleanupFailed:
+    'Delegated writes could not be set up. Check the token list and revoke the new token if it appears.',
+  mcpRelayForgetFailed: 'The token was revoked, but this browser could not remove its local grant.',
   mcpTokenLimitTopicsHelp: 'Leave all topics unchecked to grant access to all notes.',
   mcpTokenNoTopics: 'You have no topics.',
   mcpTokenCopy: 'Copy your new MCP token now',

@@ -3,6 +3,8 @@ import { confirmDialog } from '@standardrednotes/ui-services'
 import { FolderContentType } from '@standardrednotes/snjs'
 import { toastStore } from '@standardrednotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
+import { forgetRelayGrant, saveRelayGrant } from '@/Services/McpRelay'
+import { productivityTools } from '@/Services/McpProductivity'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -25,12 +27,20 @@ jest.mock('./wrapKeys', () => ({
   wrapItemsKeys: jest.fn(),
 }))
 
+jest.mock('@/Services/McpRelay', () => ({
+  saveRelayGrant: jest.fn(),
+  forgetRelayGrant: jest.fn(),
+}))
+
 beforeEach(() => {
+  jest.mocked(saveRelayGrant).mockResolvedValue(undefined)
+  jest.mocked(forgetRelayGrant).mockResolvedValue(undefined)
   jest.mocked(wrapItemsKeys).mockResolvedValue({
     wrappedKeys: 'test-encrypted-keys',
     kdfSalt: 'test-salt',
     kdfParams: 'test-params',
     wrapSecret: 'client-side-secret',
+    relayKey: 'local-only-relay-key',
   })
 })
 
@@ -99,8 +109,15 @@ it.each(['read', 'write', 'shared'])('wraps only the chosen vault keys and reque
       select.click()
     })
     const write = container.querySelector<HTMLInputElement>('[value="read-write"]')!
-    expect(write.disabled).toBe(shared)
+    expect(write.disabled).toBe(false)
     expect(write.checked).toBe(false)
+    for (const tool of productivityTools) {
+      const checkbox = container.querySelector(`[name="mcp-${tool.name}"]`)
+      expect(Boolean(checkbox)).toBe(!tool.mutating)
+      if (!tool.mutating) {
+        expect(checkbox?.closest('fieldset')?.textContent).toContain(tool.description)
+      }
+    }
     if (access === 'write') {
       await act(async () => write.click())
       expect(container.querySelector('[name="mcp-notes.update"]')).not.toBeNull()
@@ -142,8 +159,14 @@ it.each(['read', 'write', 'shared'])('wraps only the chosen vault keys and reque
       expect.anything(),
       expect.arrayContaining(['notes.read']),
       [],
+      false,
     )
+    expect(saveRelayGrant).not.toHaveBeenCalled()
     expect(jest.mocked(wrapItemsKeys).mock.calls.at(-1)?.[2]).not.toContain('notes.range')
+    const grantedTools = jest.mocked(wrapItemsKeys).mock.calls.at(-1)![2]!
+    for (const tool of productivityTools) {
+      expect(grantedTools.includes(tool.name)).toBe(!tool.mutating || access === 'write')
+    }
     expect(createMcpToken).toHaveBeenCalledWith(expect.objectContaining({ scope: shared ? 'read' : access }))
   } finally {
     await act(async () => root.unmount())
@@ -201,10 +224,20 @@ it('preserves topic IDs, raw access permissions and the full token across langua
     const label = container.querySelector<HTMLInputElement>('input[type="text"]')!
     const topic = container.querySelector<HTMLInputElement>('[name="mcp-token-tag-opaque-topic-id"]')!
     const permission = container.querySelector<HTMLInputElement>('[value="read-write"]')!
+    await act(async () => permission.click())
+    // McpTokenHttpMapper omits the entire list if any entry exceeds these bounds.
+    const catalog = [...container.querySelectorAll<HTMLInputElement>('input[name^="mcp-"][name*="."]')].map((item) =>
+      item.name.slice(4),
+    )
+    expect(catalog).toEqual(expect.arrayContaining(productivityTools.map((tool) => tool.name)))
+    expect(new Set(catalog).size).toBe(catalog.length)
+    expect(catalog.length).toBeLessThanOrEqual(64)
+    for (const name of catalog) {
+      expect(name).toMatch(/^[a-z]{1,16}\.[a-zA-Z]{1,16}$/)
+    }
     await act(async () => {
       setValue.call(label, 'Integration fixture')
       label.dispatchEvent(new Event('input', { bubbles: true }))
-      permission.click()
       topic.click()
     })
 
@@ -311,10 +344,10 @@ it('searches vaults and folders, intersects topics and uses server expiry', asyn
     const folder = '[name="mcp-token-folder-chosen-folder"]'
     expect(input(folder)).toBeNull()
     await act(async () => input('[name="mcp-token-folder-outside"]').click())
-    expect(input('[value="read-write"]').disabled).toBe(true)
-    expect(input('[value="read-only"]').checked).toBe(true)
+    expect(input('[value="read-write"]').disabled).toBe(false)
+    expect(input('[value="read-write"]').checked).toBe(true)
     expect(input('[name="mcp-export.create"]')).toBeNull()
-    expect(input('[name="mcp-notes.update"]')).toBeNull()
+    expect(input('[name="mcp-notes.update"]')).not.toBeNull()
     expect(input('[value="locked"]').disabled).toBe(true)
     await fill(input('[name="mcp-vault"]').closest('details')!.querySelector('input[type="search"]')!, 'TEAM')
     expect(input('[value="locked"]')).toBeNull()
@@ -358,6 +391,137 @@ it('searches vaults and folders, intersects topics and uses server expiry', asyn
   }
 })
 
+it.each([
+  'folder',
+  'private-folder',
+  'shared',
+  'shared-folder',
+  'old-server',
+  'invalid-confirmation',
+  'storage-failure',
+])('delegates only confirmed note writes and waits for local persistence (%s)', async (scenario) => {
+  await changeLanguage('en-US')
+  const shared = scenario.startsWith('shared')
+  const scopedVault = shared || scenario === 'private-folder'
+  const folder = scenario !== 'shared'
+  const expiresAt = '2099-01-03T00:00:00Z'
+  const vault = {
+    uuid: 'listing',
+    name: 'Team',
+    systemIdentifier: 'chosen',
+    sharing: shared ? { sharedVaultUuid: 'shared-id' } : undefined,
+    isSharedVaultListing: () => shared,
+  }
+  const key = { uuid: 'key', key_system_identifier: 'chosen', itemsKey: 'key-material', keyVersion: '004' }
+  const createMcpToken = jest.fn().mockResolvedValue({
+    status: 200,
+    data: {
+      token: 'server-secret',
+      mcpToken: {
+        uuid: 'issued-id',
+        expiresAt,
+        ...(scenario === 'old-server' ? {} : { relay: scenario === 'invalid-confirmation' ? 'true' : true }),
+      },
+    },
+  })
+  const deleteMcpToken = jest.fn().mockResolvedValue({ status: 200 })
+  if (scenario === 'invalid-confirmation') {
+    deleteMcpToken.mockRejectedValueOnce(new Error('private cleanup detail'))
+  }
+  const application = {
+    vaults: { getVaults: () => [vault], getItemVault: () => (scopedVault ? vault : undefined) },
+    vaultLocks: { isVaultLocked: () => false },
+    items: {
+      getDisplayableTags: () => [{ uuid: 'tag', title: 'Topic' }],
+      getDisplayableItemsKeys: () => [key],
+      getItems: (type: string) => (type === FolderContentType ? [{ uuid: 'folder-id', title: 'Folder' }] : [key]),
+    },
+    legacyApi: {
+      getHost: () => 'https://api.example',
+      listMcpTokens: async () => ({ data: { mcpTokens: [] } }),
+      createMcpToken,
+      deleteMcpToken,
+    },
+  } as unknown as WebApplication
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  if (scenario === 'storage-failure') {
+    jest.mocked(saveRelayGrant).mockRejectedValueOnce(new Error('private storage detail'))
+  } else {
+    jest.mocked(saveRelayGrant).mockReturnValueOnce(pending)
+  }
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const input = (selector: string) => container.querySelector<HTMLInputElement>(selector)!
+  try {
+    await act(async () => root.render(<McpTokens application={application} />))
+    await clickButton(container, 'Create an MCP token')
+    await act(async () => {
+      const label = input('input[type="text"]')
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(label, 'Integration')
+      label.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    if (scopedVault) await act(async () => input('[value="listing"]').click())
+    if (folder) await act(async () => input('[name="mcp-token-folder-folder-id"]').click())
+    await act(async () => input('[value="read-write"]').click())
+    expect(container.textContent).toContain('open, online, signed in and unlocked')
+    expect(input('[name="mcp-notes.create"]')).not.toBeNull()
+    if (folder) await act(async () => input('[name="mcp-token-tag-tag"]').click())
+    expect(!!input('[name="mcp-notes.create"]')).toBe(!folder)
+    for (const tool of productivityTools) {
+      const checkbox = input(`[name="mcp-${tool.name}"]`)
+      expect(checkbox.checked).toBe(true)
+      expect(checkbox.closest('fieldset')?.textContent).toContain(tool.description)
+    }
+    await act(async () => input('[name="mcp-research.set"]').click())
+    for (const name of ['notes.delete', 'tags.apply', 'files.attach', 'export.create', 'vaults.create']) {
+      expect(input(`[name="mcp-${name}"]`)).toBeNull()
+    }
+    await clickButton(container, 'Create')
+    const [keys, , tools, folders, relay] = jest.mocked(wrapItemsKeys).mock.calls[0]
+    expect(relay).toBe(true)
+    expect(keys[0].vault?.primaryKeyUuid).toBeUndefined()
+    expect(folders).toEqual(folder ? ['folder-id'] : [])
+    expect(tools).toEqual(
+      expect.arrayContaining(['notes.update', 'notes.rename', 'notes.pin', 'notes.archive', 'workbook.format']),
+    )
+    expect(tools).toEqual(expect.arrayContaining(['research.list', 'todos.update', 'bookmarks.update']))
+    expect(tools).not.toContain('research.set')
+    expect(createMcpToken).toHaveBeenCalledWith(expect.objectContaining({ scope: 'write' }))
+    expect(JSON.stringify(createMcpToken.mock.calls)).not.toMatch(/local-only-relay-key|folder-id|client-side-secret/)
+    expect(container.innerHTML).not.toContain('server-secret')
+    if (scenario === 'old-server' || scenario === 'invalid-confirmation' || scenario === 'storage-failure') {
+      expect(deleteMcpToken).toHaveBeenCalledWith('issued-id')
+      expect(saveRelayGrant).toHaveBeenCalledTimes(scenario === 'storage-failure' ? 1 : 0)
+      expect(toastStore.get().at(-1)?.message).toContain(
+        scenario === 'invalid-confirmation' ? 'Check the token list' : 'The token was revoked',
+      )
+      if (scenario === 'storage-failure') expect(forgetRelayGrant).toHaveBeenCalledWith(application, 'issued-id')
+      return
+    }
+    expect(saveRelayGrant).toHaveBeenCalledWith(application, {
+      tokenUuid: 'issued-id',
+      key: 'local-only-relay-key',
+      vaultUuid: scopedVault ? 'listing' : undefined,
+      sharedVaultUuid: shared ? 'shared-id' : undefined,
+      folderUuids: folders,
+      tagUuids: folder ? ['tag'] : [],
+      tools,
+      expiresAt,
+    })
+    await act(async () => finish())
+    expect(container.textContent).toContain('server-secret.client-side-secret')
+    expect(container.textContent).toContain('issue a new token there')
+    expect(container.textContent).not.toContain('local-only-relay-key')
+    expect(deleteMcpToken).not.toHaveBeenCalled()
+  } finally {
+    await act(async () => root.unmount())
+    toastStore.set([])
+  }
+})
+
 it('manages and revokes only the chosen token and keeps the table filter', async () => {
   await changeLanguage('en-US')
   const first = { uuid: 'one', label: 'Personal', scope: 'write', tools: ['notes.update'], token: 'unexpected-secret' }
@@ -388,15 +552,24 @@ it('manages and revokes only the chosen token and keeps the table filter', async
     expect(container.textContent).toContain('Personal')
     expect(container.textContent).not.toContain('Team')
     expect(container.innerHTML).not.toContain('unexpected-secret')
-    jest.mocked(confirmDialog).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    jest.mocked(confirmDialog).mockResolvedValueOnce(false).mockResolvedValue(true)
     await clickButton(container, 'Revoke')
     expect(deleteMcpToken).not.toHaveBeenCalled()
+    expect(forgetRelayGrant).not.toHaveBeenCalled()
+    deleteMcpToken.mockRejectedValueOnce(new Error('network error'))
+    await clickButton(container, 'Revoke')
+    expect(forgetRelayGrant).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('Personal')
+    jest.mocked(forgetRelayGrant).mockRejectedValueOnce(new Error('private storage detail'))
     await clickButton(container, 'Revoke')
     expect(deleteMcpToken).toHaveBeenCalledWith('one')
+    expect(forgetRelayGrant).toHaveBeenCalledWith(application, 'one')
+    expect(toastStore.get().at(-1)?.message).toContain('could not remove its local grant')
     expect(listMcpTokens).toHaveBeenCalledTimes(2)
     expect(container.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('notes.update')
     expect(container.textContent).not.toContain('Personal')
   } finally {
     await act(async () => root.unmount())
+    toastStore.set([])
   }
 })

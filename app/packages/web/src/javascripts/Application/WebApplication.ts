@@ -104,6 +104,7 @@ import { RecentNotesState } from '@/Components/Preferences/Panes/RecentNotes/Rec
 import { SearchIndexRunner } from '@/Utils/Items/Search/SearchIndexRunner'
 import { DecryptionPool } from '@/Utils/Items/Decryption/DecryptionPool'
 import { AutoEmptyTrashService } from '@/Services/AutoEmptyTrash/AutoEmptyTrashService'
+import { observeMcpRelay } from '@/Services/McpRelay'
 import { observeTrashAlerts } from '@/Services/TrashAlerts'
 import { UpdateCheckService } from '@/Services/UpdateCheck/UpdateCheckService'
 import { WorkspaceStartupService } from '@/Services/WorkspaceStartup/WorkspaceStartupService'
@@ -310,7 +311,7 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     // subscribes to sync events from app start.
     void this.autoEmptyTrashService
     if (this.environment !== Environment.Clipper) {
-      this.disposers.push(observeTrashAlerts(this))
+      this.disposers.push(observeTrashAlerts(this), observeMcpRelay(this))
     }
 
     if (isDev) {
