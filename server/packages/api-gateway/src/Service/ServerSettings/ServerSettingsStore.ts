@@ -405,6 +405,8 @@ export interface PersistedServerSettings {
     allowContactDiscoveryAvatars?: boolean
     contactDiscovery?: 'off' | 'mutual' | 'approval' | 'open'
     interfaceLanguage?: string
+    trashAlertItems?: number
+    trashAlertMiB?: number
   }
   revisions?: RevisionPolicySettings
   ai?: PersistedAiSettings
@@ -905,6 +907,8 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
           allowContactDiscoveryAvatars: isBoolean,
           contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval' || value === 'open',
           interfaceLanguage: isInterfaceLanguagePolicy,
+          trashAlertItems: (value) => isIntegerBetween(value, 0, 1_000_000),
+          trashAlertMiB: (value) => isIntegerBetween(value, 0, 1_000_000),
         }),
       logging: (candidate) =>
         matchesFields(candidate, {
@@ -999,6 +1003,8 @@ export interface ServerSettingsPatch {
     allowContactDiscoveryAvatars?: boolean | null
     contactDiscovery?: 'off' | 'mutual' | 'approval' | 'open' | null
     interfaceLanguage?: string | null
+    trashAlertItems?: number | null
+    trashAlertMiB?: number | null
   }
   revisions?: RevisionPolicyPatch
   ai?: {
@@ -1192,6 +1198,8 @@ export class ServerSettingsStore {
         this.applyKey(data.editor, 'allowContactDiscoveryAvatars', patch.editor.allowContactDiscoveryAvatars)
         this.applyKey(data.editor, 'contactDiscovery', patch.editor.contactDiscovery)
         this.applyKey(data.editor, 'interfaceLanguage', patch.editor.interfaceLanguage)
+        this.applyKey(data.editor, 'trashAlertItems', patch.editor.trashAlertItems)
+        this.applyKey(data.editor, 'trashAlertMiB', patch.editor.trashAlertMiB)
       }
       if (patch.ai) {
         data.ai = data.ai ?? {}

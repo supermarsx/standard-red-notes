@@ -1447,7 +1447,9 @@ export class LegacyApiService
       showMissingSurvivorAlert?: boolean | null
       allowContactDiscoveryAvatars?: boolean | null
       interfaceLanguage?: string | null
-      contactDiscovery?: 'off' | 'mutual' | 'approval' | null
+      trashAlertItems?: number | null
+      trashAlertMiB?: number | null
+      contactDiscovery?: 'off' | 'mutual' | 'approval' | 'open' | null
     }
     revisions?: {
       retentionDays?: number | null

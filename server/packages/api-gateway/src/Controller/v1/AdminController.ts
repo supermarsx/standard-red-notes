@@ -1605,6 +1605,8 @@ export class AdminController extends BaseHttpController {
       formBuilderEnabled: policy.formBuilderEnabled,
       showMissingSurvivorAlert: policy.showMissingSurvivorAlert,
       contactDiscovery: policy.contactDiscovery,
+      trashAlertItems: server.trashAlertItems,
+      trashAlertMiB: server.trashAlertMiB,
       allowContactDiscoveryAvatars: policy.allowContactDiscoveryAvatars ?? false,
     })
   }
@@ -1969,6 +1971,20 @@ export class AdminController extends BaseHttpController {
           patch.editor[key] = value
           changedSettings.push(`editor.${key}`)
         }
+      }
+      for (const key of ['trashAlertItems', 'trashAlertMiB'] as const) {
+        const value = editor[key]
+        if (value === undefined) {
+          continue
+        }
+        if (
+          value !== null &&
+          (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 1_000_000)
+        ) {
+          return { error: `editor.${key} must be an integer from 0 to 1000000 or null.` }
+        }
+        patch.editor[key] = value
+        changedSettings.push(`editor.${key}`)
       }
       if (editor.contactDiscovery !== undefined) {
         const value = editor.contactDiscovery

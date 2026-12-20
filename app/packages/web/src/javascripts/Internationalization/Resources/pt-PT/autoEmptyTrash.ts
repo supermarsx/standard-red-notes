@@ -1,4 +1,14 @@
 const autoEmptyTrash = {
+  trashAlertTitle: 'Alertas do lixo',
+  trashAlertHelp: 'Avisar quando o lixo atingir um dos limites. O tamanho inclui títulos, texto e ficheiros. Use 0 para desativar um limite. Os alertas nunca eliminam itens.',
+  trashAlertAdminHelp: 'Limites de aviso predefinidos para todas as contas. As definições pessoais têm prioridade. Use 0 para desativar um limite. Os alertas nunca eliminam itens.',
+  trashAlertItems: 'Número de itens',
+  trashAlertMiB: 'Tamanho estimado (MiB)',
+  trashAlertInherited: 'Valor predefinido ({{value}})',
+  trashAlertReset: 'Usar predefinição ({{value}})',
+  trashAlertMessage:
+    'O lixo atingiu o limite de aviso. Reveja as notas e os ficheiros no lixo. Número de itens: {{items}}. Tamanho estimado: {{size}} MiB.',
+  trashAlertSaveError: 'Não foi possível guardar os alertas do lixo.',
   autoEmptyTrashTitle: 'Esvaziar o lixo automaticamente',
   autoEmptyTrashSubtitle: 'Eliminar definitivamente as notas que excedam o tempo selecionado no lixo',
   autoEmptyTrashSchedule:

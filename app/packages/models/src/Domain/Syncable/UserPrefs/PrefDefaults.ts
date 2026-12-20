@@ -184,6 +184,9 @@ export const PrefDefaults = {
   [PrefKey.LocalMultiCursorEnabled]: true,
   [PrefKey.UseSkeletonLoaders]: true,
   [PrefKey.ShowMissingSurvivorAlert]: false,
+  // -1 inherits the instance threshold, 0 explicitly disables that warning.
+  [PrefKey.TrashAlertItems]: -1,
+  [PrefKey.TrashAlertMiB]: -1,
   [PrefKey.ShowLegacyNoteTypes]: false,
   [PrefKey.FormBuilderEnabled]: false,
   [PrefKey.InterfaceLanguage]: 'auto',

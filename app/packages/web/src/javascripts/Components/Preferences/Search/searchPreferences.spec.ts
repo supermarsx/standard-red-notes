@@ -82,6 +82,36 @@ describe('searchPreferences', () => {
     }
   })
 
+  it.each(['Moments', 'photo journal', 'camera', 'hourly photos', 'automatic photo capture'])(
+    'finds Moments in General by %s',
+    (query) => {
+      expect(ids(query)[0]).toBe('general')
+    },
+  )
+
+  it('finds the trash alert heading in General in both bundled languages', () => {
+    initializeI18n()
+    for (const [locale, title] of [['en-US', 'Trash alerts'], ['pt-PT', 'Alertas do lixo']]) {
+      const t = i18n.getFixedT(locale, 'settings')
+      const localizedKeywords = PREFERENCES_SEARCH_LABEL_KEYS.general?.map((key) => t(key))
+      expect(localizedKeywords).toContain(title)
+      expect(searchPreferences(title, [{ id: 'general', label: 'General', localizedKeywords }])[0]?.id).toBe('general')
+    }
+  })
+
+  it('finds the translated Moments heading and capture action', () => {
+    initializeI18n()
+    const t = i18n.getFixedT('pt-PT', 'settings')
+    const general: SearchablePane = {
+      id: 'general',
+      label: t('preferences:general'),
+      localizedKeywords: PREFERENCES_SEARCH_LABEL_KEYS.general?.map((key) => t(key)),
+    }
+    for (const phrase of ['Diário fotográfico', 'Captar este momento']) {
+      expect(searchPreferences(phrase, [general], 'pt-PT')[0]?.matchedKeyword).toContain(phrase)
+    }
+  })
+
   it('routes "passcode" and "encryption" to the security pane', () => {
     expect(ids('passcode')).toContain('security')
     expect(ids('encryption')).toContain('security')

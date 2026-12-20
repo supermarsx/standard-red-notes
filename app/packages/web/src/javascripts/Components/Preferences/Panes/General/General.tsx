@@ -13,6 +13,7 @@ import Moments from './Moments'
 import NewNoteDefaults from './NewNoteDefaults'
 import Language from './Language'
 import AutoEmptyTrash from './AutoEmptyTrash'
+import TrashAlerts from './TrashAlerts'
 import DiaryMode from './DiaryMode'
 import TimezonePreference from './TimezonePreference'
 import FileUploadPrivacy from './FileUploadPrivacy'
@@ -91,18 +92,19 @@ const General: FunctionComponent = () => {
       content: (
         <>
           <FileUploadPrivacy />
+          <TrashAlerts application={application} />
           <AutoEmptyTrash application={application} />
         </>
       ),
     },
-    {
-      id: 'updates',
     {
       id: 'moments',
       title: t('momentsTitle'),
       icon: 'camera',
       content: <Moments application={application} />,
     },
+    {
+      id: 'updates',
       title: t('updates'),
       icon: 'sync',
       content: <Updates />,

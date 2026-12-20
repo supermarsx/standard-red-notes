@@ -311,6 +311,8 @@ export enum PrefKey {
   LocalMultiCursorEnabled = 'localMultiCursorEnabled',
   UseSkeletonLoaders = 'useSkeletonLoaders',
   ShowMissingSurvivorAlert = 'showMissingSurvivorAlert',
+  TrashAlertItems = 'trashAlertItems',
+  TrashAlertMiB = 'trashAlertMiB',
   ShowLegacyNoteTypes = 'showLegacyNoteTypes',
   FormBuilderEnabled = 'formBuilderEnabled',
   InterfaceLanguage = 'interfaceLanguage',
@@ -501,9 +503,9 @@ export type PrefValue = {
   [PrefKey.AssistantWebAccessMode]: 'allow' | 'safe' | 'strict'
   [PrefKey.AssistantConfirmBeforeWrite]: boolean
   [PrefKey.AssistantToolPermissionMode]: 'ask' | 'allow-read' | 'allow-safe' | 'allow-all' | 'bypass'
+  [PrefKey.AssistantPersonalChatGPT]: { enabled: boolean; model: string; effort: string }
   [PrefKey.AssistantConnectionMode]: 'direct' | 'proxy'
   [PrefKey.AssistantBaseUrl]: string
-  [PrefKey.AssistantPersonalChatGPT]: { enabled: boolean; model: string; effort: string }
   [PrefKey.AssistantApiKey]: string
   [PrefKey.AssistantAuthMode]: 'api-key' | 'subscription'
   [PrefKey.AssistantSubscriptionToken]: string
@@ -586,6 +588,8 @@ export type PrefValue = {
   [PrefKey.LocalMultiCursorEnabled]: boolean
   [PrefKey.UseSkeletonLoaders]: boolean
   [PrefKey.ShowMissingSurvivorAlert]: boolean
+  [PrefKey.TrashAlertItems]: number
+  [PrefKey.TrashAlertMiB]: number
   [PrefKey.ShowLegacyNoteTypes]: boolean
   [PrefKey.FormBuilderEnabled]: boolean
   [PrefKey.InterfaceLanguage]: string

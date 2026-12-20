@@ -104,6 +104,7 @@ import { RecentNotesState } from '@/Components/Preferences/Panes/RecentNotes/Rec
 import { SearchIndexRunner } from '@/Utils/Items/Search/SearchIndexRunner'
 import { DecryptionPool } from '@/Utils/Items/Decryption/DecryptionPool'
 import { AutoEmptyTrashService } from '@/Services/AutoEmptyTrash/AutoEmptyTrashService'
+import { observeTrashAlerts } from '@/Services/TrashAlerts'
 import { UpdateCheckService } from '@/Services/UpdateCheck/UpdateCheckService'
 import { WorkspaceStartupService } from '@/Services/WorkspaceStartup/WorkspaceStartupService'
 import { SessionActivityService } from '@/Services/SessionActivity/SessionActivityService'
@@ -308,6 +309,9 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     // Standard Red Notes: eagerly create the auto-empty-trash service so it
     // subscribes to sync events from app start.
     void this.autoEmptyTrashService
+    if (this.environment !== Environment.Clipper) {
+      this.disposers.push(observeTrashAlerts(this))
+    }
 
     if (isDev) {
       this.devMode = new DevMode(this)

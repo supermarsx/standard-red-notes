@@ -20,6 +20,11 @@ import { PrefKey } from './PrefKey'
  * therefore a storage migration, not a rename.
  */
 describe('PrefDefaults', () => {
+  it('inherits both trash alert thresholds until the account overrides them', () => {
+    expect(PrefDefaults[PrefKey.TrashAlertItems]).toBe(-1)
+    expect(PrefDefaults[PrefKey.TrashAlertMiB]).toBe(-1)
+  })
+
   it('defaults assistant web access to Allow under its stable synced key', () => {
     expect(PrefKey.AssistantWebAccessMode).toBe('assistantWebAccessMode')
     expect(PrefDefaults[PrefKey.AssistantWebAccessMode]).toBe('allow')

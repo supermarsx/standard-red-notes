@@ -1,4 +1,5 @@
 import { AdminNotice } from './AdminNotice'
+import TrashAlerts from '../General/TrashAlerts'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -28,6 +29,8 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     contactDiscovery?: ContactDiscoveryMode
     allowContactDiscoveryAvatars?: boolean
     interfaceLanguage?: string | null
+    trashAlertItems?: number | null
+    trashAlertMiB?: number | null
   }) {
     setSaving(true)
     setError(false)
@@ -188,16 +191,17 @@ export default function AdminEditorBehavior({ application }: { application: WebA
             <option value="off">{t('common:off')}</option>
             <option value="mutual">{t('contactDiscoveryMutualOnly')}</option>
             <option value="approval">{t('contactDiscoveryApprovalAndMutual')}</option>
+            <option value="open">{t('contactDiscoveryAllowOpen')}</option>
           </select>
         </label>
         <Switch
-            <option value="open">{t('contactDiscoveryAllowOpen')}</option>
           checked={policy.allowContactDiscoveryAvatars === true}
           disabled={saving || !policy.contactDiscovery || policy.contactDiscovery === 'off'}
           onChange={(value) => void save({ allowContactDiscoveryAvatars: value })}
         >
           {t('sharing:allowContactDiscoveryAvatars')}
         </Switch>
+        <TrashAlerts application={application} save={save} disabled={saving} />
         {error && <AdminNotice message={t('editorPolicySaveError')} />}
       </PreferencesSegment>
     </PreferencesGroup>

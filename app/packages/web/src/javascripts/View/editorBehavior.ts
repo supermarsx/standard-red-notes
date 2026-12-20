@@ -21,6 +21,8 @@ export type UserEditorPolicy = {
 }
 type EditorPolicy = UserEditorPolicy & {
   instanceAppearance?: UserEditorPolicy
+  trashAlertItems?: number
+  trashAlertMiB?: number
   allowRecurringSubtasks?: boolean
   localMultiCursorEnabled?: boolean
   contactDiscovery?: ContactDiscoveryMode
@@ -29,7 +31,7 @@ type EditorPolicy = UserEditorPolicy & {
 const POLICY_FRESH_MS = 30_000
 const policies = new WeakMap<WebApplication, { value: EditorPolicy; userId: string; checkedAt: number }>()
 const requests = new WeakMap<WebApplication, { userId: string; promise: Promise<void> }>()
-const POLICY_CHANGED = 'srn-editor-behavior-policy-changed'
+export const POLICY_CHANGED = 'srn-editor-behavior-policy-changed'
 
 export function refreshEditorBehavior(application: WebApplication, force = false): Promise<void> {
   const userId = application.sessions?.getUser?.()?.uuid
@@ -72,7 +74,7 @@ export function refreshEditorBehavior(application: WebApplication, force = false
   return request
 }
 
-function policyFor(application?: WebApplication | null): EditorPolicy | undefined {
+export function policyFor(application?: WebApplication | null): EditorPolicy | undefined {
   if (!application) {
     return undefined
   }
