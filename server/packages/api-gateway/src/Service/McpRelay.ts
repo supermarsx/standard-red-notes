@@ -6,17 +6,19 @@ const uuid = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 
 const validCiphertext = (value: unknown): value is string => {
-  if (typeof value !== 'string' || value.length > 1.5 * 1024 * 1024 || value.length < 40) return false
+  if (typeof value !== 'string' || value.length > 1.5 * 1024 * 1024 || value.length < 40) {
+    return false
+  }
   const bytes = Buffer.from(value, 'base64')
   // 12-byte IV, nonempty plaintext and 16-byte authentication tag.
   return bytes.length > 28 && bytes.toString('base64') === value
 }
 
 // All keys share an account hash slot. Redis time controls the deadline, including
-// for claimed jobs. Expired entries cannot be claimed, finished or polled. Retain
-// only IDs and payload fingerprints after expiry to prevent resubmission.
+// for claimed jobs. The 45s execution window never slides. A terminal receipt
+// has its own 45s read window, and the 24h replay guard stores only IDs and hashes.
 const script = `
-local jobs, deadlines, seen = KEYS[1], KEYS[2], KEYS[3]
+local jobs, deadlines, seen, receipt = KEYS[1], KEYS[2], KEYS[3], KEYS[4]
 local action, id, token, session = ARGV[1], ARGV[2], ARGV[3], ARGV[4]
 local clock = redis.call('TIME')
 local now = tonumber(clock[1]) * 1000 + math.floor(tonumber(clock[2]) / 1000)
@@ -27,7 +29,7 @@ redis.call('ZREMRANGEBYSCORE', deadlines, '-inf', now)
 if action == 'submit' then
   redis.call('ZREMRANGEBYSCORE', seen, '-inf', now)
   if redis.call('ZSCORE', seen, id) or redis.call('ZSCORE', seen, ARGV[6]) or
-     redis.call('HEXISTS', jobs, id) == 1 then return {'conflict'} end
+     redis.call('HEXISTS', jobs, id) == 1 or redis.call('EXISTS', receipt) == 1 then return {'conflict'} end
   if redis.call('ZCARD', deadlines) >= 16 or redis.call('ZCARD', seen) >= 8192 then return {'full'} end
   redis.call('ZADD', seen, now + 86400000, id, now + 86400000, ARGV[6])
   redis.call('PEXPIRE', seen, 86400000)
@@ -53,13 +55,24 @@ if action == 'take' then
   end
   return {'empty'}
 end
+local result = redis.call('HMGET', receipt, 'token', 'session', 'status', 'note')
+if result[1] then
+  if result[1] ~= token then return {'expired'} end
+  if action == 'finish' and (result[2] ~= session or result[3] ~= ARGV[5] or result[4] ~= ARGV[6]) then
+    return {'conflict'}
+  end
+  return {result[3], result[4]}
+end
 if redis.call('HGET', jobs, id) ~= token or not redis.call('ZSCORE', deadlines, id) then
   return {'expired'}
 end
 if action == 'finish' then
   if redis.call('HGET', jobs, id..':claim') ~= session then return {'conflict'} end
-  redis.call('HDEL', jobs, id..':claim')
-  redis.call('HSET', jobs, id..':status', ARGV[5], id..':note', ARGV[6])
+  redis.call('HSET', receipt, 'token', token, 'session', session, 'status', ARGV[5], 'note', ARGV[6])
+  redis.call('PEXPIRE', receipt, 45000)
+  redis.call('HDEL', jobs, id, id..':claim', id..':status', id..':note')
+  redis.call('ZREM', deadlines, id)
+  return {ARGV[5], ARGV[6]}
 end
 return {redis.call('HGET', jobs, id..':status'), redis.call('HGET', jobs, id..':note') or ''}
 `
@@ -70,7 +83,9 @@ export async function relayMcpJob(redis: Redis | undefined, locals: ResponseLoca
   const error = (code: number, reason: string) => ({ code, data: { error: { code: reason } } })
   const forbidden = error(403, 'FORBIDDEN')
   const invalid = error(400, 'INVALID_RELAY_REQUEST')
-  if (!uuid(user?.uuid) || !uuid(session?.uuid) || locals.sharedVaultOwnerContext) return forbidden
+  if (!uuid(user?.uuid) || !uuid(session?.uuid) || locals.sharedVaultOwnerContext) {
+    return forbidden
+  }
   let token = ''
   let args: string[] = []
   if (action === 'submit' || action === 'status') {
@@ -80,13 +95,20 @@ export async function relayMcpJob(redis: Redis | undefined, locals: ResponseLoca
       !session.readonly_access ||
       !readOnlyAccess ||
       (!mcpScope.folderScoped && !mcpScope.sharedVaultUuid)
-    )
+    ) {
       return forbidden
+    }
     token = mcpScope.relayTokenUuid
-    if (tokenUuid !== undefined && tokenUuid !== token) return forbidden
-    if (!uuid(id)) return invalid
+    if (tokenUuid !== undefined && tokenUuid !== token) {
+      return forbidden
+    }
+    if (!uuid(id)) {
+      return invalid
+    }
     if (action === 'submit') {
-      if (!validCiphertext(ciphertext)) return invalid
+      if (!validCiphertext(ciphertext)) {
+        return invalid
+      }
       args = [ciphertext, createHash('sha256').update(ciphertext).digest('hex')]
     }
   } else if (action === 'take' || action === 'finish') {
@@ -95,8 +117,9 @@ export async function relayMcpJob(redis: Redis | undefined, locals: ResponseLoca
     }
     const owned = new Set(mcpRelayTokens)
     if (action === 'take') {
-      if (!Array.isArray(tokenUuids) || !tokenUuids.length || tokenUuids.length > 32 || !tokenUuids.every(uuid))
+      if (!Array.isArray(tokenUuids) || !tokenUuids.length || tokenUuids.length > 32 || !tokenUuids.every(uuid)) {
         return invalid
+      }
       args = tokenUuids.filter((candidate) => owned.has(candidate))
     } else {
       if (
@@ -104,9 +127,12 @@ export async function relayMcpJob(redis: Redis | undefined, locals: ResponseLoca
         !uuid(tokenUuid) ||
         (status !== 'applied' && status !== 'rejected') ||
         (noteUuid !== undefined && (status !== 'applied' || !uuid(noteUuid)))
-      )
+      ) {
         return invalid
-      if (!owned.has(tokenUuid)) return forbidden
+      }
+      if (!owned.has(tokenUuid)) {
+        return forbidden
+      }
       token = tokenUuid
       args = [status, noteUuid ?? '']
     }
@@ -114,23 +140,31 @@ export async function relayMcpJob(redis: Redis | undefined, locals: ResponseLoca
     return invalid
   }
   const unavailable = error(503, 'RELAY_UNAVAILABLE')
-  if (!redis || (redis.status && redis.status !== 'ready')) return unavailable
+  if (!redis || (redis.status && redis.status !== 'ready')) {
+    return unavailable
+  }
   const key = 'mcp:relay:{' + user.uuid + '}:'
+  const jobId = action === 'take' ? '' : String(id).toLowerCase()
   try {
     const [state, value, owner, payload] = (await redis.eval(
       script,
-      3,
+      4,
       key + 'jobs',
       key + 'deadlines',
       key + 'seen',
+      key + 'receipt:' + jobId,
       action,
-      action === 'take' ? '' : String(id).toLowerCase(),
+      jobId,
       token,
       session.uuid,
       ...args,
     )) as string[]
-    if (state === 'full') return error(429, 'RELAY_FULL')
-    if (state === 'conflict' || (state === 'expired' && action === 'finish')) return error(409, 'RELAY_CONFLICT')
+    if (state === 'full') {
+      return error(429, 'RELAY_FULL')
+    }
+    if (state === 'conflict' || (state === 'expired' && action === 'finish')) {
+      return error(409, 'RELAY_CONFLICT')
+    }
     if (action === 'take') {
       return { code: 200, data: { job: state === 'job' ? { id: value, tokenUuid: owner, ciphertext: payload } : null } }
     }

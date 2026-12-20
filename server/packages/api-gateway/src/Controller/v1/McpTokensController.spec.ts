@@ -3,6 +3,41 @@ import type { Request, Response } from 'express'
 import { McpTokensController } from './McpTokensController'
 
 const noteUuid = 'b72140cf-3e91-4f66-87c2-66c8240c1456'
+it.each(['take', 'submit'])('does not %s on a connection lost during authentication', async (action) => {
+  const { response } = fixture()
+  const redis = { eval: jest.fn().mockResolvedValue(['empty']) }
+  const controller = new McpTokensController({} as never, {} as never, redis as never)
+  const submitting = action === 'submit'
+  Object.assign(response.locals, {
+    user: { uuid: noteUuid },
+    session: { uuid: noteUuid, readonly_access: submitting },
+    readOnlyAccess: submitting,
+    mcpScope: submitting ? { access: 'read', relayTokenUuid: noteUuid, folderScoped: true } : undefined,
+    mcpRelayTokens: submitting ? undefined : [noteUuid],
+  })
+  Object.assign(response, { destroyed: !submitting })
+  const body = { action, tokenUuids: [noteUuid], id: noteUuid, ciphertext: Buffer.alloc(40).toString('base64') }
+  await controller.relay({ aborted: submitting, body } as Request, response as unknown as Response)
+  expect(redis.eval).not.toHaveBeenCalled()
+  expect(response.send).not.toHaveBeenCalled()
+})
+
+it('records a completed edit even if the worker has disconnected before receiving its acknowledgment', async () => {
+  const { response } = fixture()
+  const redis = { eval: jest.fn().mockResolvedValue(['applied', noteUuid]) }
+  const controller = new McpTokensController({} as never, {} as never, redis as never)
+  Object.assign(response.locals, {
+    user: { uuid: noteUuid },
+    session: { uuid: noteUuid, readonly_access: false },
+    mcpRelayTokens: [noteUuid],
+  })
+  Object.assign(response, { destroyed: true })
+  const body = { action: 'finish', id: noteUuid, tokenUuid: noteUuid, status: 'applied', noteUuid }
+  await controller.relay({ body } as Request, response as unknown as Response)
+  expect(redis.eval).toHaveBeenCalledTimes(1)
+  expect(response.send).not.toHaveBeenCalled()
+})
+
 it('refuses relay creation without Redis and forbids a scoped client from minting another token', async () => {
   const service = { callAuthServer: jest.fn() }
   const controller = new McpTokensController(service as never, {} as never)

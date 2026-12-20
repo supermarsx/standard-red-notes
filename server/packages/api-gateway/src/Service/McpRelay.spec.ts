@@ -57,7 +57,7 @@ it('bounds worker requests and accepts a list of exactly 32 token UUIDs', async 
   evaluate.mockResolvedValue(['empty'])
   const tokenUuids = [...Array.from({ length: 31 }, () => randomUUID()), tokenUuid]
   expect((await relayMcpJob(fake, worker, { ...take, tokenUuids })).data).toEqual({ job: null })
-  expect(evaluate.mock.calls[0].slice(9)).toEqual([tokenUuid])
+  expect(evaluate.mock.calls[0].slice(10)).toEqual([tokenUuid])
   expect((await relayMcpJob(fake, worker, { ...take, tokenUuids: [...tokenUuids, randomUUID()] })).code).toBe(400)
   expect(evaluate).toHaveBeenCalledTimes(1)
 })
@@ -83,7 +83,7 @@ integration('atomic relay on Redis', () => {
     await redis.ping()
   })
   afterEach(async () => {
-    await redis.del(prefix + 'jobs', prefix + 'deadlines', prefix + 'seen')
+    await redis.del(prefix + 'jobs', prefix + 'deadlines', prefix + 'seen', prefix + 'receipt:' + id)
   })
   afterAll(() => redis.disconnect())
 
@@ -110,6 +110,45 @@ integration('atomic relay on Redis', () => {
     expect((await run(client, status)).data).toEqual({ status: 'applied', noteUuid: finish.noteUuid })
   })
 
+  it('keeps a timely result readable after the original job expires, without making it claimable again', async () => {
+    await run(client, submit)
+    await run(worker, take)
+    expect((await run(worker, finish)).code).toBe(200)
+    // Simulate the jobs key reaching its deadline before the next status poll.
+    await redis.del(prefix + 'jobs', prefix + 'deadlines')
+    expect((await run(client, status)).data).toEqual({ status: 'applied', noteUuid: finish.noteUuid })
+    expect((await run(worker, take)).data).toEqual({ job: null })
+    expect((await run(client, submit)).code).toBe(409)
+    const receipt = prefix + 'receipt:' + id
+    const ttl = await redis.pttl(receipt)
+    expect(ttl).toBeGreaterThan(0)
+    expect(ttl).toBeLessThanOrEqual(45000)
+    await redis.del(receipt)
+    expect((await run(client, status)).data).toEqual({ status: 'expired' })
+  })
+
+  it('binds a lost finish acknowledgment to the original worker, token and exact result', async () => {
+    await run(client, submit)
+    await run(worker, take)
+    const result = await run(worker, finish)
+    expect(result.code).toBe(200)
+    const receipt = prefix + 'receipt:' + id
+    await redis.pexpire(receipt, 10000)
+    expect(await run(worker, finish)).toEqual(result)
+    expect(await redis.pttl(receipt)).toBeLessThanOrEqual(10000)
+    expect(await redis.hget(receipt, 'body')).toBeNull()
+    const other = randomUUID()
+    const stranger = { ...worker, session: { ...worker.session!, uuid: other } }
+    expect((await run(stranger, finish)).code).toBe(409)
+    expect((await run(worker, { ...finish, noteUuid: other })).code).toBe(409)
+    expect((await run({ ...worker, mcpRelayTokens: [other] }, { ...finish, tokenUuid: other })).code).toBe(409)
+    expect((await run({ ...client, mcpScope: { ...client.mcpScope!, relayTokenUuid: other } }, status)).data).toEqual({
+      status: 'expired',
+    })
+    expect((await run({ ...client, user: { ...client.user, uuid: other } }, status)).data).toEqual({ status: 'expired' })
+    expect((await run(client, status)).data).toEqual({ status: 'applied', noteUuid: finish.noteUuid })
+  })
+
   it('isolates accounts, tokens and expired jobs even after claiming', async () => {
     await run(client, submit)
     const other = randomUUID()
@@ -133,7 +172,11 @@ integration('atomic relay on Redis', () => {
     await run(worker, { ...finish, status: 'rejected', noteUuid: undefined })
     expect((await run(client, status)).data).toEqual({ status: 'rejected' })
     const another = (n: number) => ({ ...submit, id: randomUUID(), ciphertext: Buffer.alloc(40, n).toString('base64') })
-    for (let i = 2; i <= 16; i++) expect((await run(client, another(i))).code).toBe(200)
-    expect((await run(client, another(17))).code).toBe(429)
+    // The completed job consumes no pending queue capacity.
+    for (let i = 2; i <= 17; i++) {
+      expect((await run(client, another(i))).code).toBe(200)
+    }
+    expect((await run(client, another(18))).code).toBe(429)
+    expect((await run(client, status)).data).toEqual({ status: 'rejected' })
   })
 })

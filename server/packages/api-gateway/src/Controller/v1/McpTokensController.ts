@@ -32,8 +32,18 @@ export class McpTokensController extends BaseHttpController {
 
   @httpPost('/relay', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
   async relay(request: Request, response: Response): Promise<void> {
-    response.setHeader('Cache-Control', 'no-store')
+    // Authentication can outlast the poll. Taking a job destroys its ciphertext,
+    // so never claim for a worker we already know cannot receive the response.
+    // A finish reports a completed edit and must still be recorded.
+    const disconnected = () => request.aborted || response.destroyed || response.writableEnded
+    if (disconnected() && request.body?.action !== 'finish') {
+      return
+    }
     const result = await relayMcpJob(this.redis, response.locals as ResponseLocals, request.body ?? {})
+    if (disconnected()) {
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
     response.status(result.code).send(result.data)
   }
 
