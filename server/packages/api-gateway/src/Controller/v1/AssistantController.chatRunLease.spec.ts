@@ -162,8 +162,13 @@ it.each(['complete', 'disconnect'] as const)('keeps silent SSE alive and stops c
   await jest.advanceTimersByTimeAsync(1)
   expect(res.write).toHaveBeenCalledWith(': keepalive\n\n')
   expect(signal?.aborted).toBe(false)
+  Object.assign(res, { writableNeedDrain: true })
+  await jest.advanceTimersByTimeAsync(15_000)
+  expect(res.write).toHaveBeenCalledTimes(1)
+  Object.assign(res, { writableNeedDrain: false })
   await jest.advanceTimersByTimeAsync(15_000)
   expect(res.write.mock.calls.filter(([value]) => value === ': keepalive\n\n')).toHaveLength(2)
+  expect(send).toHaveBeenCalledTimes(1)
   if (cause === 'disconnect') {
     res.emit('close')
   } else {
@@ -213,7 +218,11 @@ it.each(['timeout', 'disconnect', 'timeout-after-finish', 'cleanup-throws'] as c
     }
     expect(send).toHaveBeenCalledTimes(1)
     await jest.advanceTimersByTimeAsync(15_000)
-    expect(res.write).toHaveBeenCalledWith(': keepalive\n\n')
+    if (cause === 'timeout-after-finish') {
+      expect(res.write).not.toHaveBeenCalledWith(': keepalive\n\n')
+    } else {
+      expect(res.write).toHaveBeenCalledWith(': keepalive\n\n')
+    }
     if (cause !== 'disconnect') {
       await jest.advanceTimersByTimeAsync(CHAT_RUN_STREAM_MAX_MS - 15_001)
       expect(signal?.aborted).toBe(false)

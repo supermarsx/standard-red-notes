@@ -1514,8 +1514,13 @@ export class AssistantController extends BaseHttpController {
       // SSE comments keep an idle reverse proxy awake during provider reasoning.
       // They carry no model event, lease renewal, or extension of the total deadline.
       sseKeepalive = setInterval(() => {
-        if (streamCancelled || response.writableEnded || response.destroyed) {
+        if (streamCancelled || terminalEventWritten || response.writableEnded || response.destroyed) {
           clearInterval(sseKeepalive)
+          return
+        }
+        // A slow reader already has bytes queued. Skip this optional comment
+        // until the transport drains, without pausing or replaying the provider.
+        if (response.writableNeedDrain) {
           return
         }
         try {

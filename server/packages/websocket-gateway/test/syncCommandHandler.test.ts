@@ -2276,6 +2276,38 @@ describe('SyncCommandHandler', () => {
     handler.disconnect()
   })
 
+  it.each(['/v1/assistant/stream', '/v1/assistant/personal/stream'])(
+    'forwards SSE comments and completion bytes on one assistant RPC for %s',
+    async (path) => {
+      const chunks = [': keepalive\n\n', 'data: {"kind":"finish","stopReason":"end_turn"}\n\n']
+      const apiRpc: SyncApiRpcAdapter = {
+        idempotencyScope: 'shared-durable',
+        ready: () => true,
+        operations: () => ['API_RPC', 'STREAM_ASSISTANT'],
+        execute: vi.fn(async () => ({
+          status: 200,
+          stream: (async function* () {
+            for (const chunk of chunks) {
+              yield Buffer.from(chunk)
+            }
+          })(),
+        })),
+      }
+      const { handler, socket } = await authenticatedHandler({ apiRpc })
+      enqueue(handler, rpcFrame(1, { method: 'POST', path, stream: true, idempotencyKey: 'assistant-stream' }))
+      await vi.waitFor(() => expect(socket.frames.at(-1)?.type).toBe('RPC_END'))
+      expect(socket.frames.filter((frame) => frame.type === 'RPC_CHUNK').map((frame) => frame.payload)).toEqual(
+        chunks.map((chunk, index) => ({
+          index,
+          bytes: Buffer.from(chunk).toString('base64'),
+          byteLength: Buffer.byteLength(chunk),
+        })),
+      )
+      expect(apiRpc.execute).toHaveBeenCalledTimes(1)
+      handler.disconnect()
+    },
+  )
+
   it('rejects arbitrary mutating RPC routes even when they carry an idempotency key', async () => {
     const apiRpc: SyncApiRpcAdapter = {
       idempotencyScope: 'shared-durable',
