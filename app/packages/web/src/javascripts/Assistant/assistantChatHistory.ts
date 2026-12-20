@@ -206,6 +206,9 @@ const MAX_NOTE_CHANGE_TRANSCRIPT_BYTES = 384 * 1_024
 const MAX_NOTE_UUID_CHARS = 128
 const MAX_NOTE_TITLE_CHARS = 512
 const MAX_NOTE_TEXT_CHARS = 48_000
+// A checklist stores full Lexical nodes for every row. One large Super edit
+// can use the existing journal budget without raising the transcript ceiling.
+export const MAX_SUPER_SNAPSHOT_CHARS = 128_000
 const MAX_NOTE_PREVIEW_PLAIN_CHARS = 8_000
 const MAX_NOTE_PREVIEW_HTML_CHARS = 16_000
 const MAX_NOTE_EDITOR_IDENTIFIER_CHARS = 256
@@ -322,7 +325,8 @@ const sanitizeNoteSnapshot = (value: unknown): PersistedAssistantNoteSnapshot | 
   }
   const snapshot = value as Record<string, unknown>
   const title = sanitizeBoundedString(snapshot.title, MAX_NOTE_TITLE_CHARS, { allowEmpty: true })
-  const text = sanitizeBoundedString(snapshot.text, MAX_NOTE_TEXT_CHARS, {
+  const maxChars = snapshot.noteType === 'super' ? MAX_SUPER_SNAPSHOT_CHARS : MAX_NOTE_TEXT_CHARS
+  const text = sanitizeBoundedString(snapshot.text, maxChars, {
     allowEmpty: true,
     allowTextControls: true,
   })
@@ -408,7 +412,9 @@ export const sanitizeAssistantNoteChange = (value: unknown): PersistedAssistantN
     truncated: change.truncated,
     position: change.position,
   }
-  return approximateUtf8Bytes(JSON.stringify(sanitized)) <= MAX_NOTE_CHANGE_BYTES ? sanitized : undefined
+  const budget =
+    before.noteType === 'super' && after.noteType === 'super' ? MAX_NOTE_CHANGE_TRANSCRIPT_BYTES : MAX_NOTE_CHANGE_BYTES
+  return approximateUtf8Bytes(JSON.stringify(sanitized)) <= budget ? sanitized : undefined
 }
 
 const sanitizeActivity = (value: unknown, includeNoteChanges: boolean): PersistedAssistantToolActivity | undefined => {

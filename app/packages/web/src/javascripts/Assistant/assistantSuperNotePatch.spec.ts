@@ -155,6 +155,20 @@ describe('assistant Super-note structural patches', () => {
     expect(after.root.children[4]).toEqual(beforeDocument.root.children[4])
   })
 
+  it('pages past 100 checklist items without losing the target or revision', async () => {
+    const list = fixture().root.children[2]
+    const children = Array.from({ length: 121 }, (_, i) => checklistItem('Task ' + i, 'todo-' + i))
+    const text = JSON.stringify({ root: { ...fixture().root, children: [{ ...list, children }] } })
+    const first = await readAssistantSuperStructure(text, { view: 'blocks', limit: 100 })
+    expect(first.nextOffset).toBe(100)
+    const last = await readAssistantSuperStructure(text, { view: 'blocks', offset: first.nextOffset })
+    expect(last.revision).toEqual(first.revision)
+    expect(last.blocks).toHaveLength(21)
+    expect(last.blocks?.[20]).toMatchObject({ locator: { todoId: 'todo-120' } })
+    expect(last.truncated).toBe(false)
+    expect(last.nextOffset).toBeUndefined()
+  })
+
   it('returns a bounded outline/section read with exact checklist locators instead of loading the whole body', async () => {
     const text = JSON.stringify(fixture())
 

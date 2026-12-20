@@ -162,6 +162,7 @@ export type AssistantStructureRead = {
   revision: AssistantSuperRevision
   outline: AssistantStructureOutlineEntry[]
   blocks?: AssistantStructureBlock[]
+  nextOffset?: number
   truncated: boolean
   supportedSchema: typeof ASSISTANT_SUPER_SUPPORTED_SCHEMA
 }
@@ -1085,6 +1086,7 @@ export async function readAssistantSuperStructure(
     view: 'outline' | 'section' | 'blocks'
     section?: AssistantBlockLocator
     limit?: number
+    offset?: number
     updatedAt?: string
   },
 ): Promise<AssistantStructureRead> {
@@ -1093,6 +1095,10 @@ export async function readAssistantSuperStructure(
   const outline = outlineFor(root)
   if (options.view === 'outline') {
     return { revision, outline, truncated: false, supportedSchema: ASSISTANT_SUPER_SUPPORTED_SCHEMA }
+  }
+  const offset = options.offset ?? 0
+  if (!Number.isSafeInteger(offset) || offset < 0) {
+    throw new RefusedPatchError('Block offset must be a nonnegative integer.')
   }
   const limit = Math.min(
     MAX_ASSISTANT_STRUCTURE_BLOCKS,
@@ -1123,8 +1129,9 @@ export async function readAssistantSuperStructure(
   return {
     revision,
     outline,
-    blocks: records.slice(0, limit).map(safeBlock),
-    truncated: records.length > limit,
+    blocks: records.slice(offset, offset + limit).map(safeBlock),
+    truncated: records.length > offset + limit,
+    ...(records.length > offset + limit ? { nextOffset: offset + limit } : {}),
     supportedSchema: ASSISTANT_SUPER_SUPPORTED_SCHEMA,
   }
 }

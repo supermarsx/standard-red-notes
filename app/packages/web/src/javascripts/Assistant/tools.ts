@@ -79,7 +79,7 @@ import {
 import { extractPlaintextFromNoteText } from '@/Utils/NoteStats'
 import { projectNoteChecklist, checklistForNote, checklistForPassage } from './noteChecklistContext'
 import { assertSuperNoteMarkdownRewriteSafe } from './superNoteMarkdownRewriteGuard'
-import { sanitizeAssistantNoteChange } from './assistantChatHistory'
+import { MAX_SUPER_SNAPSHOT_CHARS, sanitizeAssistantNoteChange } from './assistantChatHistory'
 import {
   readPrivateNoteComments,
   mutatePrivateNoteComments,
@@ -1079,13 +1079,17 @@ export class AssistantTools implements ToolSession {
     }
   }
 
+  private reversibleTextLimit(type: string | undefined): number {
+    return type === NoteType.Super ? MAX_SUPER_SNAPSHOT_CHARS : MAX_REVERSIBLE_ASSISTANT_NOTE_CHARS
+  }
+
   /** Flush an open editor before taking the before-snapshot for an assistant edit. */
   private async latestReadableNote(uuid: unknown): Promise<SNNote> {
     const note = this.requireReadableNote(uuid)
     await flushAssistantNoteEditors(this.application, note.uuid)
     const latest = this.requireReadableNote(uuid)
     this.assertNoteMutationAuthorized(latest)
-    if (latest.text.length > MAX_REVERSIBLE_ASSISTANT_NOTE_CHARS) {
+    if (latest.text.length > this.reversibleTextLimit(latest.noteType)) {
       throw new Error('This note is too large for a safely reversible assistant edit.')
     }
     return latest
@@ -1109,7 +1113,7 @@ export class AssistantTools implements ToolSession {
       return
     }
     if (
-      after.text.length > MAX_REVERSIBLE_ASSISTANT_NOTE_CHARS ||
+      after.text.length > this.reversibleTextLimit(after.noteType) ||
       !sanitizeAssistantNoteChange({ ...change, position: 'after' })
     ) {
       throw new Error('This edit is too large or complex to retain a safe encrypted undo record.')
@@ -1485,6 +1489,7 @@ export class AssistantTools implements ToolSession {
     const section = isAssistantBlockLocator(args.section) ? args.section : undefined
     const readOptions = {
       view,
+      ...(typeof args.offset === 'number' ? { offset: args.offset } : {}),
       ...(section ? { section } : {}),
       ...(typeof args.limit === 'number' ? { limit: args.limit } : {}),
       updatedAt: note.userModifiedDate?.toISOString?.(),
@@ -1508,7 +1513,7 @@ export class AssistantTools implements ToolSession {
     await flushAssistantNoteEditors(this.application, initial.uuid)
     const note = this.requireReadableNote(args.uuid)
     this.assertNoteMutationAuthorized(note, false)
-    if (note.text.length > MAX_REVERSIBLE_ASSISTANT_NOTE_CHARS) {
+    if (note.text.length > this.reversibleTextLimit(note.noteType)) {
       throw new Error('This note is too large for a safely reversible assistant edit.')
     }
     if (note.noteType !== NoteType.Super) {
@@ -2884,7 +2889,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'notes.readBlocks',
     description:
-      'Read a bounded structural projection of a Super/Lexical note. Start with view:"outline"; then read only the target section. Returns a contentHash revision, live Lexical node locators, native block/list/check metadata, inline marks/styles/links, and the supported patch schema without loading the whole body.',
+      'Read a bounded structural projection of a Super/Lexical note. Start with view:"outline"; then read only the target section. For long lists use blocks or section and pass nextOffset as offset until you find the item. Restart if contentHash changes. Returns a contentHash revision, live Lexical node locators, native block/list/check metadata, inline marks/styles/links, and the supported patch schema without loading the whole body.',
     mutating: false,
     inputSchema: {
       type: 'object',
@@ -2892,6 +2897,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
         uuid: { type: 'string' },
         view: { type: 'string', enum: ['outline', 'section', 'blocks'] },
         section: ASSISTANT_BLOCK_LOCATOR_SCHEMA,
+        offset: { type: 'integer', minimum: 0 },
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
       required: ['uuid', 'view'],

@@ -335,6 +335,13 @@ describe('AssistantTools note change presentation', () => {
                 $: { srnChecklistTodoId: 'todo-scanner', future: { opaque: true } },
                 children: [{ type: 'text', version: 1, text: 'Configure scanner', format: 2 }],
               },
+              ...Array.from({ length: 300 }, (_, index) => ({
+                type: 'listitem',
+                version: 1,
+                checked: false,
+                $: { srnChecklistTodoId: 'other-' + index },
+                children: [{ type: 'text', version: 1, text: 'Unchanged task ' + index }],
+              })),
             ],
           },
           { type: 'future-embed', version: 9, uuid: 'embed-stable', opaque: { keep: true } },
@@ -443,7 +450,9 @@ describe('AssistantTools note change presentation', () => {
 
     expect(result).toMatchObject({ ok: true, status: 'applied', note: { uuid: 'note-1', title: 'Office setup' } })
     const updatedDocument = JSON.parse(live.text)
-    expect(updatedDocument.root.children[1].children).toHaveLength(2)
+    expect(originalText.length).toBeGreaterThan(40_000)
+    expect(updatedDocument.root.children[1].children).toHaveLength(302)
+    expect(updatedDocument.root.children[1].children.slice(2)).toEqual(superDocument.root.children[1].children?.slice(1))
     expect(updatedDocument.root.children[1].children[0]).toEqual(
       (superDocument.root.children[1] as { children: unknown[] }).children[0],
     )

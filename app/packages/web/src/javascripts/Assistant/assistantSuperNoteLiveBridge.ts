@@ -21,6 +21,7 @@ export type AssistantLiveSuperReadOptions = {
   view: 'outline' | 'section' | 'blocks'
   section?: AssistantBlockLocator
   limit?: number
+  offset?: number
   updatedAt?: string
 }
 
