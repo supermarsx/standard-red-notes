@@ -10,9 +10,10 @@ const mcpTokenSettings = {
   mcpTokenCreate: 'Criar um token MCP',
   mcpTokenTools: 'Ferramentas MCP',
   mcpTokenToolHelp:
-    'A ponte aplica os filtros de ferramentas e temas. Os tokens de cofre são só de leitura e incluem apenas as chaves desse cofre.',
+    'A ponte aplica os filtros de ferramentas e temas. Pode editar notas em cofres privados. Os cofres partilhados e as pastas só permitem leitura.',
   mcpTokenScope: 'Permissões de acesso',
   mcpTokenLimitTopics: 'Limitar a temas (opcional)',
+  mcpSharedReadOnly: 'Editar cofres partilhados exige a assinatura da sua conta. Os tokens MCP só permitem leitura.',
   mcpTokenLimitTopicsHelp: 'Deixe todos os temas desmarcados para permitir o acesso a todas as notas.',
   mcpTokenNoTopics: 'Não tem temas.',
   mcpTokenCopy: 'Copie agora o novo token MCP',

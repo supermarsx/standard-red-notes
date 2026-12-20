@@ -6384,7 +6384,7 @@
     "mcpTokenWarning": "Quem tiver o token completo pode descriptografar e ler as notas dentro do escopo de acesso. Um token de leitura e gravação também permite alterar essas notas. Mantenha o token em segredo e revogue-o imediatamente se for exposto ou não for mais necessário.",
     "mcpTokenCreate": "Criar um token MCP",
     "mcpTokenTools": "Ferramentas MCP",
-    "mcpTokenToolHelp": "A ponte aplica os filtros de ferramentas e tópicos. Tokens de cofre são somente leitura e contêm apenas as chaves do cofre escolhido.",
+    "mcpTokenToolHelp": "Você pode editar notas em cofres privados. Cofres compartilhados e pastas permitem apenas leitura.",
     "assistantDevicePair": "Entrar com um código de dispositivo do ChatGPT",
     "assistantDeviceInstructions": "Abra o link e digite o código para conectar {{id}}. Mantenha este painel aberto até a aprovação. Nunca compartilhe o código.",
     "mcpTokenScope": "Permissões de acesso",

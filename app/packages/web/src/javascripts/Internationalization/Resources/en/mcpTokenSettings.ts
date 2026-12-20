@@ -10,9 +10,10 @@ const mcpTokenSettings = {
   mcpTokenCreate: 'Create an MCP token',
   mcpTokenTools: 'MCP tools',
   mcpTokenToolHelp:
-    'The bridge enforces tool and topic filters. Vault tokens are read-only and contain only that vault’s keys.',
+    'The bridge enforces tool and topic filters. Private vaults support note edits. Shared vaults and folders are read-only.',
   mcpTokenScope: 'Access permissions',
   mcpTokenLimitTopics: 'Limit to topics (optional)',
+  mcpSharedReadOnly: 'Shared vaults require your account signature for edits. MCP tokens can only read them.',
   mcpTokenLimitTopicsHelp: 'Leave all topics unchecked to grant access to all notes.',
   mcpTokenNoTopics: 'You have no topics.',
   mcpTokenCopy: 'Copy your new MCP token now',

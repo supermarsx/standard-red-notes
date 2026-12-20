@@ -7021,7 +7021,7 @@
     "mcpTokenWarning": "持有完整令牌的人可以解密和读取授权范围内的笔记。具有写入权限的令牌还可以修改这些笔记。请勿分享令牌，如果令牌泄露或不再需要，请立即撤销。",
     "mcpTokenCreate": "创建 MCP 令牌",
     "mcpTokenTools": "MCP 工具",
-    "mcpTokenToolHelp": "桥接程序会应用工具和主题筛选条件。保险库令牌为只读令牌，仅包含所选保险库的密钥。",
+    "mcpTokenToolHelp": "可以编辑私人保险库中的笔记。共享保险库和文件夹仅供读取。",
     "assistantDevicePair": "使用 ChatGPT 设备代码登录",
     "assistantDeviceInstructions": "打开链接并输入代码以连接 {{id}}。请保持此面板打开，直到授权完成。切勿与他人分享代码。",
     "mcpTokenScope": "访问权限",

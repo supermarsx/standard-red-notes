@@ -67,6 +67,7 @@ import {
   VaultUserServiceInterface,
   VaultInviteServiceInterface,
   VaultLockServiceInterface,
+  KeySystemKeyManager,
   ApplicationConstructorOptions,
   FullyResolvedApplicationOptions,
   ApplicationOptionsDefaults,
@@ -1132,6 +1133,12 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
 
   public get vaults(): VaultServiceInterface {
     return this.dependencies.get<VaultServiceInterface>(TYPES.VaultService)
+  }
+
+  public primaryVaultItemsKeyUuid(systemIdentifier: string): string {
+    return this.dependencies
+      .get<KeySystemKeyManager>(TYPES.KeySystemKeyManager)
+      .getPrimaryKeySystemItemsKey(systemIdentifier).uuid
   }
 
   public get vaultLocks(): VaultLockServiceInterface {

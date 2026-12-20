@@ -6479,7 +6479,7 @@
     "mcpTokenWarning": "Jeder, der das vollständige Token besitzt, kann die freigegebenen Notizen entschlüsseln und lesen. Mit Schreibzugriff lassen sie sich auch ändern. Halten Sie das Token geheim und widerrufen Sie es sofort, wenn es offengelegt oder nicht mehr benötigt wird.",
     "mcpTokenCreate": "MCP-Token erstellen",
     "mcpTokenTools": "MCP-Werkzeuge",
-    "mcpTokenToolHelp": "Die Bridge setzt die Werkzeug- und Themenfilter durch. Tresor-Token gewähren nur Lesezugriff und enthalten ausschließlich die Schlüssel dieses Tresors.",
+    "mcpTokenToolHelp": "Notizen in privaten Tresoren können bearbeitet werden. Gemeinsame Tresore und Ordner sind schreibgeschützt.",
     "assistantDevicePair": "Mit einem ChatGPT-Gerätecode anmelden",
     "assistantDeviceInstructions": "Öffnen Sie den Link und geben Sie den Code ein, um {{id}} zu verbinden. Lassen Sie dieses Fenster bis zur Bestätigung geöffnet. Geben Sie den Code niemals weiter.",
     "mcpTokenScope": "Zugriffsberechtigungen",

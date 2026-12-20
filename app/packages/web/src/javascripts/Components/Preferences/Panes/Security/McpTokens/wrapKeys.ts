@@ -32,7 +32,14 @@ export type WrappableItemsKey = {
   uuid: string
   itemsKey: string
   version: string
-  vault?: { uuid: string; systemIdentifier: string; name: string; shared: boolean }
+  vault?: {
+    uuid: string
+    systemIdentifier: string
+    name: string
+    shared: boolean
+    sharedVaultUuid?: string
+    primaryKeyUuid?: string
+  }
 }
 
 export type WrapResult = {
@@ -65,7 +72,16 @@ export async function wrapItemsKeys(
   const nonce = crypto.generateRandomKey(192) // 48 hex chars (24-byte xchacha nonce)
   const ciphertext = crypto.xchacha20Encrypt(payload, nonce, wrapKey)
 
-  const wrappedKeys = JSON.stringify({ nonce, ciphertext, tools, vaultUuid: itemsKeys[0]?.vault?.uuid })
+  const vault = itemsKeys[0]?.vault
+  const wrappedKeys = JSON.stringify({
+    nonce,
+    ciphertext,
+    tools,
+    folderScoped: folderUuids.length ? true : undefined,
+    vaultUuid: vault?.uuid,
+    vaultSystemIdentifier: vault?.systemIdentifier,
+    sharedVaultUuid: vault?.sharedVaultUuid,
+  })
   const kdfParams = JSON.stringify({
     alg: 'argon2id',
     iterations: ITERATIONS,

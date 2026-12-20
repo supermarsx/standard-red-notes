@@ -214,7 +214,7 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
               )}
               <McpSetup
                 host={application.legacyApi.getHost()}
-                writes={!selected.vaultUuid && ['write', 'read-write'].includes(selected.scope)}
+                writes={['write', 'read-write'].includes(selected.scope)}
               />
               <div>
                 <Button label={t('sessionRevoke')} onClick={() => handleDelete(selected.uuid)} />
@@ -298,10 +298,13 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
   const vaults = application.vaults.getVaults()
   const matches = (text: string, search: string) => text.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
   const visibleVaults = vaults.filter((vault) => matches(vault.name, vaultSearch))
-  const readOnly = !!vaultUuid || folderUuids.length > 0
-  const tools = [...readTools, ...(scope === 'read-write' && !readOnly ? writeTools : [])].filter(
-    (tool) => !(readOnly || scopeTagUuids.length) || (tool !== 'export.create' && tool !== 'vaults.create'),
-  )
+  const sharedVault = vaults.find((vault) => vault.uuid === vaultUuid)?.isSharedVaultListing()
+  const readOnly = folderUuids.length > 0 || !!sharedVault
+  const tools = [...readTools, ...(scope === 'read-write' && !readOnly ? writeTools : [])].filter((tool) => {
+    if (vaultUuid && ['files.attach', 'tags.apply', 'notes.delete'].includes(tool)) return false
+    if (scopeTagUuids.length && tool === 'notes.create') return false
+    return !(vaultUuid || readOnly || scopeTagUuids.length) || (tool !== 'export.create' && tool !== 'vaults.create')
+  })
   const allowedTools = tools.filter((tool) => !excludedTools.includes(tool))
   const toolGroups = [
     { title: t('navigation:notes'), prefix: 'notes.' },
@@ -355,6 +358,12 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
             .getItems<KeySystemItemsKeyInterface>(ContentType.TYPES.KeySystemItemsKey)
             .filter((key) => key.key_system_identifier === vault.systemIdentifier)
         : application.items.getDisplayableItemsKeys()
+      const writes = !readOnly && allowedTools.some((tool) => writeTools.includes(tool))
+      const primaryKeyUuid = vault && writes ? application.primaryVaultItemsKeyUuid(vault.systemIdentifier) : undefined
+      if (vault && writes && (!keys.some((key) => key.uuid === primaryKeyUuid) || vault.isSharedVaultListing())) {
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: appI18n.t('settings:mcpTokenKeysUnavailable') }))
+        return
+      }
       const itemsKeys: WrappableItemsKey[] = keys.map((key) => ({
         ...(vault && {
           vault: {
@@ -362,6 +371,8 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
             systemIdentifier: vault.systemIdentifier,
             name: vault.name,
             shared: vault.isSharedVaultListing(),
+            sharedVaultUuid: vault.sharing?.sharedVaultUuid,
+            primaryKeyUuid,
           },
         }),
         uuid: key.uuid,
@@ -385,7 +396,6 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
         crypto.deinit()
       }
 
-      const writes = !readOnly && allowedTools.some((tool) => writeTools.includes(tool))
       const response = await application.legacyApi.createMcpToken({
         label: trimmed,
         ...(expiresInDays !== null && { expiresInDays }),
@@ -533,9 +543,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
                         setVaultUuid(uuid)
                         setScopeTagUuids([])
                         setFolderUuids([])
-                        if (uuid) {
-                          setScope('read-only')
-                        }
+                        setScope('read-only')
                       }}
                     />
                     {vault?.name ?? t('navigation:allNotes')}
@@ -550,6 +558,7 @@ const CreateMcpToken = observer(({ application, onBack, loadMcpTokens, expiryLab
           <legend>
             <Subtitle>{t('mcpTokenScope')}</Subtitle>
           </legend>
+          {sharedVault && <Text>{t('mcpSharedReadOnly')}</Text>}
           {(['read-only', 'read-write'] as const).map((value) => (
             <label key={value} className="mt-1 flex items-center gap-2 text-sm">
               <input

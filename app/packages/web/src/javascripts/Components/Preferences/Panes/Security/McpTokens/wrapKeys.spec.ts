@@ -96,6 +96,7 @@ describe('MCP token key wrapping', () => {
       const keys = [{ uuid: 'key', itemsKey: 'c'.repeat(64), version: '004' }]
       const tools = ['notes.read']
       const { wrappedKeys, kdfSalt, kdfParams, wrapSecret } = await wrapItemsKeys(keys, crypto, tools, folderUuids)
+      expect(JSON.parse(wrappedKeys).folderScoped).toBe(folderUuids.length ? true : undefined)
       expect(wrappedKeys).not.toContain('private-folder-id')
       const { nonce, ciphertext } = JSON.parse(wrappedKeys)
       const { iterations, bytes, length } = JSON.parse(kdfParams)
@@ -105,6 +106,16 @@ describe('MCP token key wrapping', () => {
       )
     },
   )
+
+  it('exposes scope identifiers for sync enforcement and keeps key selection encrypted', async () => {
+    const vault = { uuid: 'listing', systemIdentifier: 'system', name: 'Private', shared: false, primaryKeyUuid: 'active' }
+    const keys = [{ uuid: 'active', itemsKey: 'c'.repeat(64), version: '004', vault }]
+    const { wrappedKeys, kdfSalt, kdfParams, wrapSecret } = await wrapItemsKeys(keys, crypto)
+    expect(JSON.parse(wrappedKeys)).toMatchObject({ vaultUuid: 'listing', vaultSystemIdentifier: 'system' })
+    expect(wrappedKeys).not.toContain('Private')
+    expect(wrappedKeys).not.toContain('primaryKeyUuid')
+    expect(unwrapItemsKeys(wrappedKeys, kdfSalt, kdfParams, wrapSecret, crypto)).toEqual(keys)
+  })
 
   it('produces an opaque envelope that does not leak plaintext key material', async () => {
     const itemsKeys: WrappableItemsKey[] = [

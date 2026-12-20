@@ -6479,7 +6479,7 @@
     "mcpTokenWarning": "Tam belirteci elinde bulunduran herkes izin kapsamındaki notların şifresini çözüp okuyabilir. Yazma izni olan belirteç bu notları değiştirebilir. Belirteci paylaşmayın. Açığa çıkarsa veya artık gerekmiyorsa hemen iptal edin.",
     "mcpTokenCreate": "MCP belirteci oluştur",
     "mcpTokenTools": "MCP araçları",
-    "mcpTokenToolHelp": "Köprü, araç ve konu filtrelerini uygular. Kasa belirteçleri salt okunurdur ve yalnızca seçilen kasanın anahtarlarını içerir.",
+    "mcpTokenToolHelp": "Özel kasalarda notları düzenleyebilirsiniz. Paylaşılan kasalar ve klasörler salt okunurdur.",
     "assistantDevicePair": "ChatGPT cihaz koduyla oturum aç",
     "assistantDeviceInstructions": "{{id}} bağlantısı için bağlantıyı açıp kodu girin. Onay tamamlanana kadar paneli açık tutun. Kodu asla paylaşmayın.",
     "mcpTokenScope": "Erişim izinleri",

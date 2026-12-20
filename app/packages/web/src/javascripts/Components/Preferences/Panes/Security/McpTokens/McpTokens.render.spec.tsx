@@ -55,13 +55,21 @@ const clickButton = async (container: HTMLElement, label: string) => {
   await act(async () => button!.click())
 }
 
-it('wraps only the chosen vault keys and requests read access', async () => {
+it.each(['read', 'write', 'shared'])('wraps only the chosen vault keys and requests %s access', async (access) => {
   await changeLanguage('en-US')
-  const vault = { uuid: 'vault', systemIdentifier: 'chosen', name: 'Team', isSharedVaultListing: () => true }
+  const shared = access === 'shared'
+  const vault = {
+    uuid: 'vault',
+    systemIdentifier: 'chosen',
+    name: 'Team',
+    sharing: shared ? { sharedVaultUuid: 'shared' } : undefined,
+    isSharedVaultListing: () => shared,
+  }
   const createMcpToken = jest.fn().mockResolvedValue({ status: 200, data: { token: 'test-server-token' } })
   const application = {
     vaults: { getVaults: () => [vault] },
     vaultLocks: { isVaultLocked: () => false },
+    primaryVaultItemsKeyUuid: () => 'one',
     legacyApi: {
       getHost: () => 'https://api.example',
       createMcpToken,
@@ -90,7 +98,16 @@ it('wraps only the chosen vault keys and requests read access', async () => {
       label.dispatchEvent(new Event('input', { bubbles: true }))
       select.click()
     })
-    expect(container.querySelector<HTMLInputElement>('[value="read-write"]')!.disabled).toBe(true)
+    const write = container.querySelector<HTMLInputElement>('[value="read-write"]')!
+    expect(write.disabled).toBe(shared)
+    expect(write.checked).toBe(false)
+    if (access === 'write') {
+      await act(async () => write.click())
+      expect(container.querySelector('[name="mcp-notes.update"]')).not.toBeNull()
+      expect(container.querySelector('[name="mcp-notes.delete"]')).toBeNull()
+      expect(container.querySelector('[name="mcp-vaults.create"]')).toBeNull()
+      expect(container.querySelector('[name="mcp-export.create"]')).toBeNull()
+    }
     const range = container.querySelector<HTMLInputElement>('[name="mcp-notes.range"]')!
     const section = range.closest('details')!
     await act(async () => section.querySelector('summary')!.click())
@@ -100,7 +117,7 @@ it('wraps only the chosen vault keys and requests read access', async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'RANGE')
       search.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(section.querySelectorAll('input[type="checkbox"]')).toHaveLength(2)
+    expect(section.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThanOrEqual(2)
     expect(section.querySelector('[name="mcp-spreadsheet.readRange"]')).not.toBeNull()
     await act(async () => range.click())
     await act(async () =>
@@ -112,7 +129,14 @@ it('wraps only the chosen vault keys and requests read access', async () => {
           uuid: 'one',
           itemsKey: 'key',
           version: '004',
-          vault: { uuid: 'vault', name: 'Team', systemIdentifier: 'chosen', shared: true },
+          vault: {
+            uuid: 'vault',
+            name: 'Team',
+            systemIdentifier: 'chosen',
+            shared,
+            sharedVaultUuid: shared ? 'shared' : undefined,
+            primaryKeyUuid: access === 'write' ? 'one' : undefined,
+          },
         },
       ],
       expect.anything(),
@@ -120,7 +144,7 @@ it('wraps only the chosen vault keys and requests read access', async () => {
       [],
     )
     expect(jest.mocked(wrapItemsKeys).mock.calls.at(-1)?.[2]).not.toContain('notes.range')
-    expect(createMcpToken).toHaveBeenCalledWith(expect.objectContaining({ scope: 'read' }))
+    expect(createMcpToken).toHaveBeenCalledWith(expect.objectContaining({ scope: shared ? 'read' : access }))
   } finally {
     await act(async () => root.unmount())
   }

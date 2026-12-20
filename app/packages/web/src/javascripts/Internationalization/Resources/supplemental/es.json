@@ -6523,7 +6523,7 @@
     "mcpTokenWarning": "Quien tenga el token completo puede descifrar y leer las notas que abarcan sus permisos. Un token de lectura y escritura también permite modificar esas notas. Mantén el token en secreto y revócalo de inmediato si se expone o deja de ser necesario.",
     "mcpTokenCreate": "Crear un token MCP",
     "mcpTokenTools": "Herramientas MCP",
-    "mcpTokenToolHelp": "El puente aplica los filtros de herramientas y temas. Los tokens de bóveda son de solo lectura y solo incluyen las claves de esa bóveda.",
+    "mcpTokenToolHelp": "Puedes editar notas en bóvedas privadas. Las bóvedas compartidas y las carpetas son de solo lectura.",
     "assistantDevicePair": "Iniciar sesión con un código de dispositivo de ChatGPT",
     "assistantDeviceInstructions": "Abre el enlace e introduce el código para conectar {{id}}. Mantén abierto este panel hasta la aprobación. Nunca compartas el código.",
     "mcpTokenScope": "Permisos de acceso",
