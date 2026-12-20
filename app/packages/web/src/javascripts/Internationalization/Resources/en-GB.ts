@@ -344,6 +344,7 @@ const enGB: typeof en = {
     editingBehavior: 'Editing behaviour',
     brandingDescription: 'Customise this deployment’s web identity for light and dark mode.',
     brandingAccent: 'Accent colour',
+    brandingPickColor: 'Choose accent colour',
     brandingAssetHelp:
       'Use an HTTPS image URL or a path starting with /. For the installed web app, use a square 512 px PNG or a scalable SVG. Enter colours as #RRGGBB. Blank fields use the default branding.',
     brandingSaveError: 'Could not save branding. Check the image URLs and accent colours and try again.',
