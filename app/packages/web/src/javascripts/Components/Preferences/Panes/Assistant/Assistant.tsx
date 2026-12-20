@@ -1,10 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import PersonalSubscription from './PersonalSubscription'
 import { personalPreferences } from '@/Assistant/personalChatGPT'
-import DevicePairing from './DevicePairing'
 import AssistantBehaviorSettings from './AssistantBehaviorSettings'
 import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
-import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import TelegramBridgeSetting from './TelegramBridgeSetting'
 import AssistantWebAccessSetting from './AssistantWebAccessSetting'
 import DeepResearchLimitsSetting from '@/Components/Assistant/DeepResearchLimitsSetting'
@@ -16,7 +14,7 @@ import {
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent, isErrorResponse, PrefKey, VectorIconNameOrEmoji } from '@standardrednotes/snjs'
-import { AssistantSubscriptionStatus, WebApplication } from '@/Application/WebApplication'
+import { WebApplication } from '@/Application/WebApplication'
 import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -53,14 +51,6 @@ import { loadDictationSettings, saveDictationSettings, DictationSettings } from 
 import { getSttAvailability, getSpeechRecognitionCtor } from '@/Assistant/transcription'
 import { loadContextualSearchSettings, saveContextualSearchSettings } from '@/Assistant/contextualSearchSettings'
 import { AssistantToolPermissionMode, legacyConfirmBeforeWriteForMode } from '@/Assistant/assistantActionReview'
-import {
-  DEFAULT_ASSISTANT_SUBSCRIPTION_ID,
-  isValidAssistantPairingState,
-  safeAssistantAuthorizeUrl,
-  formatSubscriptionExpiry,
-  subscriptionStatusTranslationKey,
-} from '@/Assistant/subscriptionPairing'
-import { confirmDialog } from '@standardrednotes/ui-services'
 import {
   createPersonaProfile,
   getAssistantAccountScope,
@@ -106,292 +96,6 @@ const PRESETS: { label: string; baseURL: string }[] = [
   { label: 'OpenRouter', baseURL: 'https://openrouter.ai/api/v1' },
   { label: 'OpenAI', baseURL: 'https://api.openai.com/v1' },
 ]
-
-// Poll cadence + ceiling for the pairing popup. Polling /status is the PRIMARY
-// signal that the OAuth round-trip finished. The external tab has no opener.
-const PAIR_POLL_INTERVAL_MS = 2000
-const PAIR_POLL_TIMEOUT_MS = 120000
-
-/**
- * Admin-only "Pair ChatGPT / Codex subscription" section. Kept as a self-contained
- * component (own hooks/state) so it drops into exactly one <PreferencesGroup> and is
- * trivial to merge. Talks only to the server /v1/assistant/subscription/* endpoints;
- * the OAuth tokens live server-side and are never seen here.
- */
-export const SubscriptionPairing = ({
-  application,
-  onUseServerProxy,
-}: {
-  application: WebApplication
-  onUseServerProxy: () => void
-}) => {
-  const { t, i18n } = useTranslation('settings')
-  const locale = i18n.resolvedLanguage ?? i18n.language
-  const [status, setStatus] = useState<AssistantSubscriptionStatus | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [pairing, setPairing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const pollRef = useRef<number | null>(null)
-  const timeoutRef = useRef<number | null>(null)
-  const mountedRef = useRef(true)
-
-  const refreshStatus = useCallback(async () => {
-    const result = await application.assistantSubscriptionStatus(DEFAULT_ASSISTANT_SUBSCRIPTION_ID)
-    if (mountedRef.current) {
-      setStatus(result)
-    }
-    return result
-  }, [application])
-
-  const stopPolling = useCallback(() => {
-    if (pollRef.current !== null) {
-      window.clearInterval(pollRef.current)
-      pollRef.current = null
-    }
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current)
-      timeoutRef.current = null
-    }
-    if (mountedRef.current) {
-      setPairing(false)
-    }
-  }, [])
-
-  // Initial status load + teardown of any live interval/timeout on unmount.
-  useEffect(() => {
-    mountedRef.current = true
-    setLoading(true)
-    void refreshStatus().finally(() => {
-      if (mountedRef.current) {
-        setLoading(false)
-      }
-    })
-    return () => {
-      mountedRef.current = false
-      if (pollRef.current !== null) {
-        window.clearInterval(pollRef.current)
-      }
-      if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current)
-      }
-    }
-  }, [refreshStatus])
-
-  const handlePair = useCallback(async () => {
-    setError(null)
-    setPairing(true)
-    try {
-      const {
-        ok,
-        data,
-        status: httpStatus,
-      } = await application.assistantSubscriptionStart(DEFAULT_ASSISTANT_SUBSCRIPTION_ID)
-      if (!mountedRef.current) {
-        return
-      }
-      if (!ok) {
-        stopPolling()
-        const current = httpStatus === 503 ? await refreshStatus() : undefined
-        if (mountedRef.current && !current?.reason) {
-          setError('assistantPairRequestFailed')
-        }
-        return
-      }
-      if (
-        !data?.authorizeUrl ||
-        !isValidAssistantPairingState(data.state) ||
-        data.subscriptionId !== DEFAULT_ASSISTANT_SUBSCRIPTION_ID
-      ) {
-        stopPolling()
-        setError('assistantPairInvalid')
-        return
-      }
-      const authorizeUrl = safeAssistantAuthorizeUrl(data.authorizeUrl, data.state)
-      if (!authorizeUrl) {
-        stopPolling()
-        setError('assistantPairUnsafe')
-        return
-      }
-      window.open(authorizeUrl, '_blank', 'noopener,noreferrer,width=520,height=720')
-      let checking = false
-      const timer = window.setInterval(() => {
-        if (checking) return
-        checking = true
-        void refreshStatus()
-          .then((result) => {
-            if (pollRef.current !== timer || !mountedRef.current) return
-            if (result.reason && !result.paired) {
-              stopPolling()
-              setError('assistantPairRequestFailed')
-            } else if (result.paired) {
-              stopPolling()
-              onUseServerProxy()
-            }
-          })
-          .catch(() => {
-            if (pollRef.current === timer && mountedRef.current) {
-              stopPolling()
-              setError('assistantPairRequestFailed')
-            }
-          })
-          .finally(() => {
-            checking = false
-          })
-      }, PAIR_POLL_INTERVAL_MS)
-      pollRef.current = timer
-      timeoutRef.current = window.setTimeout(() => {
-        stopPolling()
-        if (mountedRef.current) {
-          setError('assistantPairTimeout')
-        }
-      }, PAIR_POLL_TIMEOUT_MS)
-    } catch {
-      stopPolling()
-      if (mountedRef.current) {
-        setError('assistantPairRequestFailed')
-      }
-    }
-  }, [application, onUseServerProxy, refreshStatus, stopPolling])
-
-  const handleUnpair = useCallback(async () => {
-    setError(null)
-    if (status?.profileReferencesKnown === false) {
-      setError('assistantPairReferences')
-      return
-    }
-    const total = status?.referencedByProfiles?.length ?? 0
-    if (
-      !(await confirmDialog({
-        title: () => i18n.t('settings:assistantPairConfirm'),
-        text:
-          total > 0
-            ? () => i18n.t('settings:assistantPairConfirmReferences', { total })
-            : () => i18n.t('settings:assistantPairConfirmHelp'),
-        confirmButtonText: () => i18n.t('settings:assistantPairRemove'),
-        confirmButtonStyle: 'danger',
-      }))
-    ) {
-      return
-    }
-    setLoading(true)
-    try {
-      const { ok } = await application.assistantSubscriptionUnpair(DEFAULT_ASSISTANT_SUBSCRIPTION_ID, total > 0)
-      if (!ok) {
-        if (mountedRef.current) {
-          setError('assistantPairRejected')
-        }
-        return
-      }
-      await refreshStatus()
-    } catch {
-      if (mountedRef.current) {
-        setError('assistantPairRequestFailed')
-      }
-    } finally {
-      if (mountedRef.current) {
-        setLoading(false)
-      }
-    }
-  }, [application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles, i18n])
-
-  const deviceOnly = status?.deviceOnly === true
-  const paired = status?.paired === true
-  const expiry = formatSubscriptionExpiry(locale, status?.expiresAt)
-  const account = status?.accountLabel || status?.accountId
-  const reasonKey = status?.reason ? subscriptionStatusTranslationKey(status.reason) : undefined
-
-  return (
-    <PreferencesGroup>
-      <PreferencesSegment>
-        <Title>{t('assistantPairTitle')}</Title>
-        <Text>{t('assistantPairHelp')}</Text>
-
-        <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-          <Subtitle className="text-warning">{t('assistantPairNotice')}</Subtitle>
-          <Text className="mt-1">{t('assistantPairNoticeHelp')}</Text>
-          {!deviceOnly && (
-            <Text className="mt-1">
-              {t('assistantPairRedirect', {
-                client: 'ASSISTANT_CHATGPT_OAUTH_CLIENT_ID',
-                redirect: 'ASSISTANT_CHATGPT_OAUTH_REDIRECT_URI',
-              })}
-            </Text>
-          )}
-        </div>
-
-        <HorizontalSeparator classes="my-4" />
-
-        <Subtitle>{t('adminSignupStatus')}</Subtitle>
-        {loading && !status ? (
-          <SkeletonList count={3} label={t('assistantPairLoading')} />
-        ) : paired ? (
-          <>
-            <Text>{account ? t('assistantPairAccount', { account }) : t('assistantPairPaired')}</Text>
-            {expiry && <Text className="text-passive-1 mt-1">{t('assistantPairExpiry', { date: expiry })}</Text>}
-            {status?.needsRepair && <Text className="text-warning mt-1">{t('assistantPairRepair')}</Text>}
-            {!status?.needsRepair && status?.refreshRetryAt && status.refreshRetryAt > Date.now() && (
-              <Text className="text-warning mt-1">
-                {t('assistantPairRetry', { date: new Date(status.refreshRetryAt).toLocaleString(locale) })}
-              </Text>
-            )}
-            {status?.profileReferencesKnown === false && (
-              <Text className="text-danger mt-1">{t('assistantPairReferences')}</Text>
-            )}
-            {status?.usingEnvFallback && <Text className="text-passive-1 mt-1">{t('assistantPairFallback')}</Text>}
-          </>
-        ) : (
-          <>
-            {!reasonKey && <Text>{t('assistantPairNone')}</Text>}
-            {status?.usingEnvFallback && <Text className="text-passive-1 mt-1">{t('assistantPairFallback')}</Text>}
-            {reasonKey && <Text className="text-passive-1 mt-1">{t(reasonKey)}</Text>}
-          </>
-        )}
-
-        {error && <Text className="text-danger mt-2">{t(error)}</Text>}
-
-        <HorizontalSeparator classes="my-4" />
-
-        <DevicePairing
-          application={application}
-          subscriptionId={DEFAULT_ASSISTANT_SUBSCRIPTION_ID}
-          disabled={pairing || loading || reasonKey === 'assistantPairStorage'}
-          onPaired={() => {
-            setError(null)
-            void refreshStatus()
-            onUseServerProxy()
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {!deviceOnly && (
-            <Button
-              label={t(pairing ? 'assistantPairWaiting' : paired ? 'assistantPairAgain' : 'assistantPairStart')}
-              onClick={() => void handlePair()}
-              disabled={pairing || loading || reasonKey === 'assistantPairStorage'}
-            />
-          )}
-          {pairing && <Button label={t('common:cancel')} onClick={stopPolling} />}
-          <Button
-            label={t('assistantPairRefresh')}
-            onClick={() => {
-              setError(null)
-              void refreshStatus()
-            }}
-            disabled={loading}
-          />
-          {paired && <Button label={t('assistantPairUse')} onClick={onUseServerProxy} disabled={loading || pairing} />}
-          {paired && (
-            <Button
-              label={t('assistantPairRemove')}
-              onClick={() => void handleUnpair()}
-              disabled={loading || pairing}
-            />
-          )}
-        </div>
-      </PreferencesSegment>
-    </PreferencesGroup>
-  )
-}
 
 // 2nd-level sub-tabs for the Assistant pane, mirroring the Admin pane's sticky
 // sub-tab bar. Each long stacked section below is wrapped in a TabPanel with the
@@ -1102,22 +806,6 @@ const Assistant = ({ application }: { application: WebApplication }) => {
         )}
         {connectionMode === 'proxy' && !personalActive && (
           <ServerManagedAssistantConfiguration config={config} loadError={loadError} />
-        )}
-
-        {application.featuresController.isAdminUser() && (
-          <SubscriptionPairing
-            application={application}
-            onUseServerProxy={() => {
-              if (personalEnabled) {
-                setPersonalEnabled(false)
-                void application.setPreference(PrefKey.AssistantPersonalChatGPT, {
-                  ...personalPreferences(application),
-                  enabled: false,
-                })
-              }
-              useAutomaticServerProxy()
-            }}
-          />
         )}
       </TabPanel>
 

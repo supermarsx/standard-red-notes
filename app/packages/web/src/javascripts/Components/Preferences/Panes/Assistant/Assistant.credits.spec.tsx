@@ -44,7 +44,8 @@ jest.mock('@/Components/Icon/Icon', () => ({
 }))
 
 import PersonalSubscription from './PersonalSubscription'
-import Assistant, { SubscriptionPairing } from './Assistant'
+import Assistant from './Assistant'
+import DevicePairing from './DevicePairing'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -177,12 +178,16 @@ it('offers only device sign-in for the built-in client and resets a stalled requ
   jest.useFakeTimers()
   const application = {
     httpOnlyJsonRequest: jest.fn().mockImplementation(() => new Promise(() => {})),
-    assistantSubscriptionStatus: jest.fn().mockResolvedValue({ paired: false, deviceOnly: true }),
   }
   try {
     await act(async () =>
       root.render(
-        createElement(SubscriptionPairing, { application: application as never, onUseServerProxy: jest.fn() }),
+        createElement(DevicePairing, {
+          application: application as never,
+          subscriptionId: 'default',
+          disabled: false,
+          onPaired: jest.fn(),
+        }),
       ),
     )
     expect(findButton('Pair with ChatGPT')).toBeFalsy()
@@ -214,11 +219,17 @@ it('shows a device code and waits for approval of the same pairing before using 
     .mockResolvedValueOnce({ ok: true, data: { subscriptionId: 'default', paired: true, state } })
   const application = {
     httpOnlyJsonRequest,
-    assistantSubscriptionStatus: jest.fn().mockResolvedValue({ paired: false }),
   }
   try {
     await act(async () =>
-      root.render(createElement(SubscriptionPairing, { application: application as never, onUseServerProxy })),
+      root.render(
+        createElement(DevicePairing, {
+          application: application as never,
+          subscriptionId: 'default',
+          disabled: false,
+          onPaired: onUseServerProxy,
+        }),
+      ),
     )
     await act(async () => findButton('Sign in with a ChatGPT device code')!.click())
     expect(container.textContent).toContain('TEST-CODE')
@@ -233,46 +244,45 @@ it('shows a device code and waits for approval of the same pairing before using 
   }
 })
 
-it('reports missing pairing storage and enables pairing after recovery', async () => {
+it('shows only personal device pairing for admins in Assistant', async () => {
   initializeI18n()
   await changeLanguage('en-US')
   const application = {
-    assistantSubscriptionStatus: jest
-      .fn()
-      .mockResolvedValueOnce({
-        paired: false,
-        reason:
-          'Pairing storage is unavailable on this deployment. Rerun or update the supported installer; restore the original installation secrets when pairing data already exists.',
-      })
-      .mockResolvedValue({ paired: false }),
-    assistantSubscriptionStart: jest.fn().mockResolvedValue({ ok: false, status: 503 }),
+    ...makeApplication(OPENROUTER_PREFS),
+    featuresController: { isAdminUser: () => true },
+    hasAccount: () => true,
+    httpOnlyJsonRequest: jest.fn().mockResolvedValue({ ok: true, data: { paired: false } }),
+    assistantSubscriptionStatus: jest.fn(),
   }
-  await act(async () =>
-    root.render(createElement(SubscriptionPairing, { application: application as never, onUseServerProxy: jest.fn() })),
-  )
-  expect(findButton('Pair with ChatGPT')!.disabled).toBe(true)
-  expect(container.textContent).toContain('Pairing storage is unavailable')
-  await act(async () => findButton('Refresh status')!.click())
-  expect(findButton('Pair with ChatGPT')!.disabled).toBe(false)
-  await act(async () => findButton('Pair with ChatGPT')!.click())
-  expect(container.textContent).toContain('The subscription request could not be completed')
-  expect(container.textContent).not.toContain('valid authorization URL')
+  await act(async () => root.render(createElement(Assistant, { application: application as never })))
+  expect(container.textContent).toContain('My ChatGPT subscription')
+  expect(
+    Array.from(container.querySelectorAll('button')).filter(
+      (button) => button.textContent?.trim() === 'Sign in with a ChatGPT device code',
+    ),
+  ).toHaveLength(1)
+  expect(application.assistantSubscriptionStatus).not.toHaveBeenCalled()
+  expect(application.httpOnlyJsonRequest.mock.calls[0][1]).toBe('/v1/assistant/personal')
 })
 
 it('updates the subscription request error when the interface language changes', async () => {
   initializeI18n()
   await changeLanguage('en-US')
   const application = {
-    assistantSubscriptionStatus: jest.fn().mockResolvedValue({ paired: false }),
-    assistantSubscriptionStart: jest.fn().mockRejectedValue(new Error('Failed to fetch')),
+    httpOnlyJsonRequest: jest.fn().mockRejectedValue(new Error('Failed to fetch')),
   }
   try {
     await act(async () =>
       root.render(
-        createElement(SubscriptionPairing, { application: application as never, onUseServerProxy: jest.fn() }),
+        createElement(DevicePairing, {
+          application: application as never,
+          subscriptionId: 'default',
+          disabled: false,
+          onPaired: jest.fn(),
+        }),
       ),
     )
-    await act(async () => findButton('Pair with ChatGPT')!.click())
+    await act(async () => findButton('Sign in with a ChatGPT device code')!.click())
     expect(container.textContent).toContain('The subscription request could not be completed. Try again.')
     expect(container.textContent).not.toContain('Failed to fetch')
 
@@ -280,8 +290,7 @@ it('updates the subscription request error when the interface language changes',
     expect(container.textContent).toContain(
       'Não foi possível concluir o pedido relativo à subscrição. Tente novamente.',
     )
-    expect(application.assistantSubscriptionStart).toHaveBeenCalledTimes(1)
-    expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(1)
+    expect(application.httpOnlyJsonRequest).toHaveBeenCalledTimes(1)
   } finally {
     await act(() => changeLanguage('en-US'))
   }
