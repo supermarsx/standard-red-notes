@@ -35,7 +35,7 @@ export function selectionRects(rects: Iterable<DOMRect>, markSelectedNewlines = 
     })
 }
 
-function sharedNodeKey(binding: Binding, position: Y.RelativePosition): string | undefined {
+export function sharedNodeKey(binding: Binding, position: Y.RelativePosition): string | undefined {
   const absolute = Y.createAbsolutePositionFromRelativePosition(position, binding.doc)
   if (!absolute) {
     return

@@ -144,6 +144,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
 }) => {
   const [editor] = useLexicalComposerContext()
   const syncResumeCursors = useCallback<SyncCursorPositionsFn>((binding, provider, options) => {
+    cursorTrackingRef.current?.observeBinding?.(binding)
     trackEditorResumeCollaboration(binding, provider)
     syncCollaborationSelectionGeometry(binding, provider, options)
   }, [])

@@ -2825,6 +2825,7 @@ describe('EncryptedYjsProvider convergence', () => {
     awareness.on('destroy', awarenessDestroyed)
     awareness.setLocalState({
       name: 'Alice',
+      chartPointer: { client: 1, clock: 0, kind: 'chart', x: 0, y: 1, part: 'frame', width: 0, height: 0, anchor: 0 },
       color: '#ff0000',
       awarenessData: { userUuid: 'user-1' },
     })
@@ -2837,6 +2838,7 @@ describe('EncryptedYjsProvider convergence', () => {
       color: '#ff0000',
       awarenessData: { userUuid: 'user-1' },
     })
+    expect(awareness.getLocalState()).toHaveProperty('chartPointer')
     provider.disconnect()
     expect(initialRelease).toHaveBeenCalledTimes(1)
     expect(awarenessDestroyed).not.toHaveBeenCalled()
@@ -2846,6 +2848,7 @@ describe('EncryptedYjsProvider convergence', () => {
     await settle(provider)
 
     expect(reactivate).toHaveBeenCalledTimes(1)
+    expect(awareness.getLocalState()).not.toHaveProperty('chartPointer')
     expect(awareness.getLocalState()).toMatchObject({
       name: 'Alice',
       color: '#ff0000',
@@ -4669,6 +4672,91 @@ describe('EncryptedYjsProvider presence between people who are both here', () =>
 })
 
 describe('Encrypted selection region metadata', () => {
+  const frame = { client: 0, clock: 0, kind: 'chart', x: 0, y: 10000, part: 'frame', width: 0, height: 0, anchor: 0 }
+  const resize = { ...frame, part: 'resize', width: 1, height: 32768, anchor: 2 }
+
+  it('accepts chart and Mermaid pointers and clears the remote pointer when omitted', async () => {
+    const room = 'chart-awareness'
+    const { provider, inbound } = createPresenceProvider(room)
+    const awareness = provider.awareness as unknown as Awareness
+    const remote = provider.doc.clientID === 9988 ? 9989 : 9988
+    const svg = {
+      ...frame,
+      client: Number.MAX_SAFE_INTEGER,
+      clock: Number.MAX_SAFE_INTEGER,
+      kind: 'mermaid',
+      part: 'svg',
+      x: 10000,
+      y: 0,
+      anchor: 1,
+    }
+    try {
+      provider.connect()
+      await flushMicrotasksUntil(() => provider.isRoomJoined())
+      let clock = 0
+      for (const chartPointer of [frame, svg, resize, undefined]) {
+        const state = chartPointer ? { ...PEER_STATE, chartPointer } : PEER_STATE
+        inbound.deliver(rawAwarenessFrame(room, [{ clientId: remote, clock: ++clock, state }]))
+        await provider.flush()
+        expect(awareness.getStates().get(remote)).toMatchObject(state)
+        if (!chartPointer) {
+          expect(awareness.getStates().get(remote)).not.toHaveProperty('chartPointer')
+        }
+      }
+    } finally {
+      provider.destroy()
+    }
+  })
+
+  it('requires an exact data-only chart pointer with bounded integers and resize-only dimensions', () => {
+    const { provider } = createPresenceProvider('invalid-chart-awareness')
+    const getter = jest.fn(() => 0)
+    const reject = (chartPointer: unknown) =>
+      expect(() => normalize(provider, { ...PEER_STATE, chartPointer })).toThrow('invalid-awareness-chart-pointer')
+    try {
+      for (const invalid of [
+        null,
+        undefined,
+        { ...frame, kind: 'svg' },
+        { ...frame, part: 'chart' },
+        { ...frame, width: 1 },
+        { ...frame, part: 'svg', height: 1 },
+        { ...frame, data: 'private' },
+        { ...frame, [Symbol('extra')]: true },
+        Object.defineProperty({ ...frame }, 'extra', { value: true }),
+        Object.defineProperty({ ...frame }, 'x', { get: getter }),
+        Object.assign(Object.create({ extra: true }), frame),
+      ]) {
+        reject(invalid)
+      }
+      for (const key of Object.keys(frame)) {
+        const missing: Record<string, unknown> = { ...frame }
+        delete missing[key]
+        reject(missing)
+      }
+      for (const [key, max] of Object.entries({
+        client: Number.MAX_SAFE_INTEGER,
+        clock: Number.MAX_SAFE_INTEGER,
+        x: 10000,
+        y: 10000,
+        width: 32768,
+        height: 32768,
+        anchor: 2,
+      })) {
+        for (const value of [-1, 1.5, max + 1, NaN, Infinity, '1', null]) {
+          reject({ ...resize, [key]: value })
+        }
+      }
+      reject({ ...resize, width: 0 })
+      reject({ ...resize, height: 0 })
+      const state = Object.defineProperty({ ...PEER_STATE }, 'chartPointer', { enumerable: true, get: getter })
+      expect(() => normalize(provider, state)).toThrow('invalid-awareness-chart-pointer')
+      expect(getter).not.toHaveBeenCalled()
+    } finally {
+      provider.destroy()
+    }
+  })
+
   it('accepts a bounded sheet cursor, rejects embedded cell data and clears on departure', async () => {
     const room = 'sheet-awareness'
     const { provider, inbound } = createPresenceProvider(room)

@@ -1641,11 +1641,19 @@ export class EncryptedYjsProvider implements Provider {
       'saver',
       'selectionRegions',
       'sheetSelection',
+      'chartPointer',
     ])
     if (Object.keys(value).some((key) => !allowed.has(key))) {
       throw new Error('invalid-awareness-field')
     }
     const normalized: Record<string, unknown> = {}
+    const pointer = Object.getOwnPropertyDescriptor(value, 'chartPointer')
+    if (pointer) {
+      if (!pointer.enumerable || !('value' in pointer)) {
+        throw new Error('invalid-awareness-chart-pointer')
+      }
+      normalized.chartPointer = this.normalizeChartPointer(pointer.value)
+    }
     if (Object.prototype.hasOwnProperty.call(value, 'sheetSelection')) {
       if (!validSheetCursor(value.sheetSelection)) {
         throw new Error('invalid-awareness-sheet-selection')
@@ -1762,6 +1770,31 @@ export class EncryptedYjsProvider implements Provider {
       const descriptor = Object.getOwnPropertyDescriptor(value, key)
       return typeof key === 'string' && fields.includes(key) && descriptor?.enumerable === true && 'value' in descriptor
     })
+  }
+
+  private normalizeChartPointer(value: unknown): Record<string, unknown> {
+    const fields = ['client', 'clock', 'kind', 'x', 'y', 'part', 'width', 'height', 'anchor']
+    if (!this.isClosedAwarenessRecord(value, fields) || Object.keys(value).length !== fields.length) {
+      throw new Error('invalid-awareness-chart-pointer')
+    }
+    const { client, clock, kind, x, y, part, width, height, anchor } = value
+    const inRange = (n: unknown, max: number, min = 0) =>
+      typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max
+    const resizing = part === 'resize'
+    if (
+      !inRange(client, Number.MAX_SAFE_INTEGER) ||
+      !inRange(clock, Number.MAX_SAFE_INTEGER) ||
+      (kind !== 'chart' && kind !== 'mermaid') ||
+      !inRange(x, 10000) ||
+      !inRange(y, 10000) ||
+      (part !== 'frame' && part !== 'svg' && !resizing) ||
+      !inRange(width, resizing ? 32768 : 0, resizing ? 1 : 0) ||
+      !inRange(height, resizing ? 32768 : 0, resizing ? 1 : 0) ||
+      !inRange(anchor, 2)
+    ) {
+      throw new Error('invalid-awareness-chart-pointer')
+    }
+    return { client, clock, kind, x, y, part, width, height, anchor }
   }
 
   private normalizeSelectionRegions(value: unknown): Record<string, unknown> {
@@ -2813,6 +2846,7 @@ export class EncryptedYjsProvider implements Provider {
             : {},
       }
       delete this.retainedLocalAwarenessState.sheetSelection
+      delete this.retainedLocalAwarenessState.chartPointer
     }
   }
 

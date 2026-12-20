@@ -143,6 +143,7 @@ export function ObjectFrame(
   props: LayoutProps & {
     children: ReactNode
     className?: string
+    chart?: boolean
     defaultHeight?: number
     contentClassName?: string
     contentRef?: Ref<HTMLDivElement>
@@ -213,6 +214,7 @@ export function ObjectFrame(
     <div
       ref={frame}
       data-object-frame={label}
+      data-chart-frame={props.chart ? 'true' : undefined}
       className={'relative max-w-full min-w-0 ' + (className ?? '')}
       style={{
         width: fit === 'content' ? 'fit-content' : fit === 'fixed' ? (width ?? 640) : '100%',
@@ -235,6 +237,7 @@ export function ObjectFrame(
       {!disabled && (
         <button
           type="button"
+          data-chart-resize={props.chart ? 'true' : undefined}
           title={title}
           aria-label={title}
           data-srn-print-exclude="true"

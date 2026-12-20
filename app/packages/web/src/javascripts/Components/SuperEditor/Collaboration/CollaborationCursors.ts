@@ -4,6 +4,7 @@ import { $isTableSelection } from '@lexical/table'
 import i18n from 'i18next'
 import type * as Y from 'yjs'
 import { syncCollaborationSelectionGeometry } from './CollaborationSelectionGeometry'
+import { trackChartPointers } from './ChartAwareness'
 import { createCollaborationViewportIndicators } from './CollaborationViewportIndicators'
 
 /** Keep the body portal inside the visible editor, including nested scroll panes. */
@@ -53,7 +54,7 @@ export function createCollaborationCursorTracking(
   editor: LexicalEditor,
   overlay: () => HTMLElement | null,
   selfUserUuid?: string,
-): { provider: Provider; dispose(): void } {
+): { provider: Provider; dispose(): void; observeBinding(binding: Parameters<SyncCursorPositionsFn>[0]): void } {
   const awareness = actualProvider.awareness
   const cursorListeners = new Set<() => void>()
   const root = editor.getRootElement()
@@ -84,6 +85,7 @@ export function createCollaborationCursorTracking(
       schedule()
     }
   }
+  const charts = trackChartPointers(editor, awareness, doc, () => binding)
   const paint = () => {
     const currentRoot = editor.getRootElement()
     const container = overlay()
@@ -117,6 +119,7 @@ export function createCollaborationCursorTracking(
     if (binding) {
       syncCollaborationSelectionGeometry(binding, provider)
     }
+    charts.paint(binding, container, provider.awareness.getStates())
     if (binding && viewport) {
       indicators.update(binding, provider.awareness, viewport)
     } else {
@@ -143,7 +146,7 @@ export function createCollaborationCursorTracking(
               return
             }
             const name = cursorLabel(state.name, clientId, peerUserUuid, selfUserUuid)
-            states.set(clientId, { ...state, name })
+            states.set(clientId, { ...state, name, ...(state.chartPointer ? { focusing: false } : {}) })
           })
           return states
         }
@@ -169,11 +172,13 @@ export function createCollaborationCursorTracking(
           // advertisement installed by the room lifetime; null still leaves.
           const saver = target.getLocalState()?.saver
           const previousData = target.getLocalState()?.awarenessData
+          const chartPointer = target.getLocalState()?.chartPointer
           const previousRegions = target.getLocalState()?.selectionRegions
           target.setLocalState(
             state
               ? {
                   ...state,
+                  ...(chartPointer ? { chartPointer } : {}),
                   ...(saver !== undefined ? { saver } : {}),
                   ...(state.focusing && state.selectionRegions === undefined && previousRegions !== undefined
                     ? { selectionRegions: previousRegions }
@@ -229,6 +234,12 @@ export function createCollaborationCursorTracking(
 
   return {
     provider,
+    observeBinding(next) {
+      if (!disposed && next.editor === editor && next.doc === ydoc && next !== binding) {
+        binding = next
+        schedule()
+      }
+    },
     dispose: () => {
       disposed = true
       doc.removeEventListener('scroll', schedule, true)
@@ -245,6 +256,7 @@ export function createCollaborationCursorTracking(
       i18n.off('languageChanged', schedule)
       ydoc?.off('afterTransaction', observeBinding)
       binding = undefined
+      charts.dispose()
       indicators.dispose()
       doc.fonts?.removeEventListener('loadingdone', schedule)
       resize?.disconnect()

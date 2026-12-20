@@ -40,6 +40,7 @@ export function useChartLayout<T extends ChartNodeLayout>(
   const editable = useLexicalEditable()
   return {
     ...chartLayoutFields(data.layout),
+    chart: true,
     label: t('dataTableChartLayout'),
     minHeight: 160,
     disabled: !editable,
