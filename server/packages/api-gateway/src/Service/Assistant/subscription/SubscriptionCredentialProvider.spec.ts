@@ -108,6 +108,12 @@ describe('SubscriptionCredentialProvider', () => {
     jest.restoreAllMocks()
   })
 
+  it('selects device-only pairing for the built-in client on the OpenAI endpoint', () => {
+    const defaults = { ...config, authorizeUrl: 'https://auth.openai.com/oauth/authorize', clientId: 'app_EMoamEEZ73f0CkXaXp7hrann' }
+    expect(new SubscriptionCredentialProvider(store, defaults).deviceOnly).toBe(true)
+    expect(new SubscriptionCredentialProvider(store, { ...defaults, clientId: 'custom' }).deviceOnly).toBe(false)
+  })
+
   it('binds device approval to its administrator and slot across restarts', async () => {
     const deviceConfig = {
       ...config,

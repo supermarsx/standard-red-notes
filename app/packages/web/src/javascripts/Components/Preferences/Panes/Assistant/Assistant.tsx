@@ -212,14 +212,32 @@ export const SubscriptionPairing = ({
         return
       }
       window.open(authorizeUrl, '_blank', 'noopener,noreferrer,width=520,height=720')
-      pollRef.current = window.setInterval(() => {
-        void refreshStatus().then((result) => {
-          if (result.paired) {
-            stopPolling()
-            onUseServerProxy()
-          }
-        })
+      let checking = false
+      const timer = window.setInterval(() => {
+        if (checking) return
+        checking = true
+        void refreshStatus()
+          .then((result) => {
+            if (pollRef.current !== timer || !mountedRef.current) return
+            if (result.reason && !result.paired) {
+              stopPolling()
+              setError('assistantPairRequestFailed')
+            } else if (result.paired) {
+              stopPolling()
+              onUseServerProxy()
+            }
+          })
+          .catch(() => {
+            if (pollRef.current === timer && mountedRef.current) {
+              stopPolling()
+              setError('assistantPairRequestFailed')
+            }
+          })
+          .finally(() => {
+            checking = false
+          })
       }, PAIR_POLL_INTERVAL_MS)
+      pollRef.current = timer
       timeoutRef.current = window.setTimeout(() => {
         stopPolling()
         if (mountedRef.current) {
@@ -275,6 +293,7 @@ export const SubscriptionPairing = ({
     }
   }, [application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles, i18n])
 
+  const deviceOnly = status?.deviceOnly === true
   const paired = status?.paired === true
   const expiry = formatSubscriptionExpiry(locale, status?.expiresAt)
   const account = status?.accountLabel || status?.accountId
@@ -289,12 +308,14 @@ export const SubscriptionPairing = ({
         <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
           <Subtitle className="text-warning">{t('assistantPairNotice')}</Subtitle>
           <Text className="mt-1">{t('assistantPairNoticeHelp')}</Text>
-          <Text className="mt-1">
-            {t('assistantPairRedirect', {
-              client: 'ASSISTANT_CHATGPT_OAUTH_CLIENT_ID',
-              redirect: 'ASSISTANT_CHATGPT_OAUTH_REDIRECT_URI',
-            })}
-          </Text>
+          {!deviceOnly && (
+            <Text className="mt-1">
+              {t('assistantPairRedirect', {
+                client: 'ASSISTANT_CHATGPT_OAUTH_CLIENT_ID',
+                redirect: 'ASSISTANT_CHATGPT_OAUTH_REDIRECT_URI',
+              })}
+            </Text>
+          )}
         </div>
 
         <HorizontalSeparator classes="my-4" />
@@ -340,11 +361,14 @@ export const SubscriptionPairing = ({
           }}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            label={t(pairing ? 'assistantPairWaiting' : paired ? 'assistantPairAgain' : 'assistantPairStart')}
-            onClick={() => void handlePair()}
-            disabled={pairing || loading || reasonKey === 'assistantPairStorage'}
-          />
+          {!deviceOnly && (
+            <Button
+              label={t(pairing ? 'assistantPairWaiting' : paired ? 'assistantPairAgain' : 'assistantPairStart')}
+              onClick={() => void handlePair()}
+              disabled={pairing || loading || reasonKey === 'assistantPairStorage'}
+            />
+          )}
+          {pairing && <Button label={t('common:cancel')} onClick={stopPolling} />}
           <Button
             label={t('assistantPairRefresh')}
             onClick={() => {

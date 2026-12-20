@@ -117,7 +117,7 @@ const DEFAULT_AUTHORIZE_URL = 'https://auth.openai.com/oauth/authorize'
 const DEFAULT_TOKEN_URL = 'https://auth.openai.com/oauth/token'
 // UNVERIFIED: publicly-observed Codex CLI client id; env-overridable via
 // ASSISTANT_CHATGPT_OAUTH_CLIENT_ID. See the localhost-redirect caveat above.
-const DEFAULT_CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann'
+export const DEFAULT_CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann'
 // UNVERIFIED: OpenID + offline_access to obtain a refresh token; env-overridable
 // via ASSISTANT_CHATGPT_OAUTH_SCOPES.
 const DEFAULT_SCOPES = 'openid profile email offline_access'

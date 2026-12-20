@@ -150,6 +150,34 @@ const OPENROUTER_PREFS = {
   assistantAuthMode: 'api-key',
 }
 
+it('offers only device sign-in for the built-in client and resets a stalled request', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  jest.useFakeTimers()
+  const application = {
+    httpOnlyJsonRequest: jest.fn().mockImplementation(() => new Promise(() => {})),
+    assistantSubscriptionStatus: jest.fn().mockResolvedValue({ paired: false, deviceOnly: true }),
+  }
+  try {
+    await act(async () =>
+      root.render(
+        createElement(SubscriptionPairing, { application: application as never, onUseServerProxy: jest.fn() }),
+      ),
+    )
+    expect(findButton('Pair with ChatGPT')).toBeFalsy()
+    await act(async () => findButton('Sign in with a ChatGPT device code')!.click())
+    await act(async () => jest.advanceTimersByTimeAsync(45001))
+    expect(application.httpOnlyJsonRequest.mock.calls[0][3].aborted).toBe(true)
+    expect(findButton('Sign in with a ChatGPT device code')!.disabled).toBe(false)
+    await act(async () => findButton('Sign in with a ChatGPT device code')!.click())
+    expect(application.httpOnlyJsonRequest).toHaveBeenCalledTimes(2)
+    await act(async () => findButton('Cancel')!.click())
+    expect(application.httpOnlyJsonRequest.mock.calls[1][3].aborted).toBe(true)
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
 it('shows a device code and waits for approval of the same pairing before using the proxy', async () => {
   initializeI18n()
   await changeLanguage('en-US')

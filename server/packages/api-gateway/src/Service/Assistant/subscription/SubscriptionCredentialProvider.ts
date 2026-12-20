@@ -1,6 +1,6 @@
 import { injectable } from 'inversify'
 
-import { ChatGptOAuthConfig, buildAuthorizeUrl } from './oauthConfig'
+import { ChatGptOAuthConfig, DEFAULT_CLIENT_ID, buildAuthorizeUrl } from './oauthConfig'
 import {
   isValidAdminUuid,
   isValidAuthorizationCode,
@@ -46,6 +46,7 @@ export interface BeginPairingResult {
 }
 
 export interface SubscriptionCredentialProviderInterface {
+  readonly deviceOnly?: boolean
   devicePairing?(
     adminUuid: string,
     subscriptionId: string,
@@ -165,6 +166,11 @@ export class SubscriptionCredentialProvider implements SubscriptionCredentialPro
     private readonly now: () => number = () => Date.now(),
   ) {
     this.pairingState = pairingState ?? new PairingStateStore(store, 10 * 60 * 1000, 2 * 60 * 1000, now)
+  }
+
+  // The built-in public client cannot register a self-hosted callback origin.
+  get deviceOnly(): boolean {
+    return this.config.clientId === DEFAULT_CLIENT_ID && this.config.authorizeUrl === 'https://auth.openai.com/oauth/authorize'
   }
 
   async devicePairing(adminUuid: string, subscriptionId: string, state?: string) {

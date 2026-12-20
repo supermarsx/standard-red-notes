@@ -2110,6 +2110,7 @@ export class WebApplication extends SNApplication implements WebApplicationInter
  * frozen /v1/assistant/subscription/status contract — it NEVER carries a token.
  */
 export type AssistantSubscriptionStatus = {
+  deviceOnly?: boolean
   paired: boolean
   subscriptionId?: string
   legacyInvalidId?: boolean

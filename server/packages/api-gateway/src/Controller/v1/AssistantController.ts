@@ -123,7 +123,7 @@ const ASSISTANT_ATTEMPT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u
 type PairingPageResult = 'notConfigured' | 'providerDeclined' | 'missingParameters' | 'completed' | 'pairingInvalid'
 
 /**
- * Stateless LLM streaming proxy. Standard Notes notes are end-to-end encrypted,
+ * Stateless LLM streaming proxy. Standard Red Notes notes are end-to-end encrypted,
  * so the agent loop and ALL tools run in the browser. This controller only holds
  * the provider API key and forwards ONE model turn at a time as Server-Sent
  * Events. Tool execution never happens here.
@@ -700,6 +700,7 @@ export class AssistantController extends BaseHttpController {
       const payload = {
         subscriptionId,
         paired: status.paired,
+        deviceOnly: this.subscriptionCredentialProvider.deviceOnly,
         storeUnreadable: status.storeUnreadable,
         mode: config.openaiAuthMode ?? undefined,
         accountId: status.accountId,
@@ -776,6 +777,10 @@ export class AssistantController extends BaseHttpController {
           return
         }
         response.json({ ...result, subscriptionId })
+        return
+      }
+      if (this.subscriptionCredentialProvider.deviceOnly) {
+        response.status(400).json({ error: { message: 'Use device-code sign-in for the built-in ChatGPT client.' } })
         return
       }
       const { authorizeUrl, state } = await this.subscriptionCredentialProvider.beginPairing(adminUuid, subscriptionId)

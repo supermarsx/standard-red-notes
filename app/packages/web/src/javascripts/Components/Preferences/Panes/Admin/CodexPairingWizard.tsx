@@ -144,13 +144,31 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   const startPolling = useCallback(() => {
     stopPolling()
     setPolling(true)
-    pollRef.current = window.setInterval(() => {
-      void refreshStatus().then((result) => {
-        if (result.paired) {
-          stopPolling()
-        }
-      })
+    let checking = false
+    const timer = window.setInterval(() => {
+      if (checking) return
+      checking = true
+      void refreshStatus()
+        .then((result) => {
+          if (pollRef.current !== timer || !mountedRef.current) return
+          if (result.reason && !result.paired) {
+            stopPolling()
+            setError('assistantPairRequestFailed')
+          } else if (result.paired) {
+            stopPolling()
+          }
+        })
+        .catch(() => {
+          if (pollRef.current === timer && mountedRef.current) {
+            stopPolling()
+            setError('assistantPairRequestFailed')
+          }
+        })
+        .finally(() => {
+          checking = false
+        })
     }, POLL_INTERVAL_MS)
+    pollRef.current = timer
     timeoutRef.current = window.setTimeout(() => {
       stopPolling()
       if (mountedRef.current) {
@@ -161,6 +179,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
 
   const handleGenerate = useCallback(async () => {
     setError(null)
+    stopPolling()
     const targetId = subscriptionId === '' ? DEFAULT_ASSISTANT_SUBSCRIPTION_ID : subscriptionId
     if (!isValidAssistantSubscriptionId(targetId)) {
       setError('codexPairInvalidId')
@@ -203,7 +222,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         setLoading(false)
       }
     }
-  }, [application, subscriptionId, i18n])
+  }, [application, subscriptionId, i18n, stopPolling])
 
   const handleOpenAuthorize = useCallback(() => {
     const safeUrl = safeAssistantAuthorizeUrl(authorizeUrl, state)
@@ -303,6 +322,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     status?.referencedByProfiles,
   ])
 
+  const deviceOnly = status?.deviceOnly === true
   const paired = status?.paired === true
   const expiry = formatSubscriptionExpiry(locale, status?.expiresAt)
   const account = status?.accountLabel || status?.accountId
@@ -315,15 +335,15 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     <PreferencesSegment>
       <Title>{t('assistantPairTitle')}</Title>
       <Text className="mt-1">{t('assistantPairHelp')}</Text>
-
       <div className="border-warning bg-warning-faded mt-3 rounded border border-solid p-3">
         <Subtitle className="text-warning">{t('assistantPairNotice')}</Subtitle>
         <Text className="mt-1">{t('assistantPairNoticeHelp')}</Text>
-        <Text className="mt-1">
-          <Trans t={t} i18nKey="codexPairRedirect" components={{ loopback: <code dir="ltr">localhost</code> }} />
-        </Text>
+        {!deviceOnly && (
+          <Text className="mt-1">
+            <Trans t={t} i18nKey="codexPairRedirect" components={{ loopback: <code dir="ltr">localhost</code> }} />
+          </Text>
+        )}
       </div>
-
       <div className="border-danger bg-danger-faded mt-3 rounded border border-solid p-3">
         <Subtitle className="text-danger">{t('codexPairSecurity')}</Subtitle>
         <Text className="mt-1">
@@ -334,9 +354,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
           />
         </Text>
       </div>
-
       <HorizontalSeparator classes="my-4" />
-
       {/* Current status */}
       <div className="mb-4 flex items-center justify-between gap-2">
         <Subtitle>{t('codexPairStatus', { id: activeSubscriptionId })}</Subtitle>
@@ -370,13 +388,16 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
       )}
       {!paired && status?.usingEnvFallback && <Text className="text-passive-1 mb-3">{t('assistantPairFallback')}</Text>}
       <AdminNotice message={error ? t(error) : !paired && reasonKey ? t(reasonKey) : null} />
-
       {/* Step 1 */}
       <div className="mb-4 flex items-start gap-3">
-        <StepBadge n={stepNumber.format(1)} active={step === 'idle'} done={step !== 'idle'} />
+        {!deviceOnly && <StepBadge n={stepNumber.format(1)} active={step === 'idle'} done={step !== 'idle'} />}
         <div className="flex-1">
-          <Subtitle>{t('codexPairGenerateHeading')}</Subtitle>
-          <Text className="mt-1">{t('codexPairGenerateHelp')}</Text>
+          {!deviceOnly && (
+            <>
+              <Subtitle>{t('codexPairGenerateHeading')}</Subtitle>
+              <Text className="mt-1">{t('codexPairGenerateHelp')}</Text>
+            </>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <DecoratedInput
               className={{ container: 'w-64' }}
@@ -386,12 +407,14 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
               onChange={setSubscriptionId}
               disabled={loading}
             />
-            <Button
-              label={t(loading && step === 'idle' ? 'codexPairGenerating' : 'codexPairGenerate')}
-              primary
-              onClick={() => void handleGenerate()}
-              disabled={loading}
-            />
+            {!deviceOnly && (
+              <Button
+                label={t(loading && step === 'idle' ? 'codexPairGenerating' : 'codexPairGenerate')}
+                primary
+                onClick={() => void handleGenerate()}
+                disabled={loading}
+              />
+            )}
           </div>
           <DevicePairing
             key={subscriptionId}
@@ -410,71 +433,79 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
           </Text>
         </div>
       </div>
-
-      {/* Step 2 */}
-      <div className="mb-4 flex items-start gap-3">
-        <StepBadge n={stepNumber.format(2)} active={step === 'authorize'} done={step === 'done'} />
-        <div className="flex-1">
-          <Subtitle>{t('codexPairOpenHeading')}</Subtitle>
-          <Text className="mt-1">{t('codexPairOpenHelp')}</Text>
-          {step === 'authorize' && authorizeUrl && (
-            <>
-              <Text className="text-passive-1 mt-2">{t('codexPairLinkPrivate')}</Text>
-              {authorizeOrigin && (
-                <Text className="text-warning mt-1">
-                  <Trans
-                    t={t}
-                    i18nKey="codexPairOrigin"
-                    components={{ providerOrigin: <code dir="ltr">{authorizeOrigin}</code> }}
-                  />
-                </Text>
+      {!deviceOnly && (
+        <>
+          {/* Step 2 */}
+          <div className="mb-4 flex items-start gap-3">
+            <StepBadge n={stepNumber.format(2)} active={step === 'authorize'} done={step === 'done'} />
+            <div className="flex-1">
+              <Subtitle>{t('codexPairOpenHeading')}</Subtitle>
+              <Text className="mt-1">{t('codexPairOpenHelp')}</Text>
+              {step === 'authorize' && authorizeUrl && (
+                <>
+                  <Text className="text-passive-1 mt-2">{t('codexPairLinkPrivate')}</Text>
+                  {authorizeOrigin && (
+                    <Text className="text-warning mt-1">
+                      <Trans
+                        t={t}
+                        i18nKey="codexPairOrigin"
+                        components={{ providerOrigin: <code dir="ltr">{authorizeOrigin}</code> }}
+                      />
+                    </Text>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Button label={t('codexPairOpen')} primary onClick={handleOpenAuthorize} disabled={loading} />
+                    <Button label={t('codexPairCheck')} onClick={() => void refreshStatus()} disabled={loading} />
+                    {polling && (
+                      <>
+                        <Text className="text-passive-1">{t('assistantPairWaiting')}</Text>
+                        <Button label={t('common:cancel')} onClick={stopPolling} />
+                      </>
+                    )}
+                  </div>
+                </>
               )}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Button label={t('codexPairOpen')} primary onClick={handleOpenAuthorize} disabled={loading} />
-                <Button label={t('codexPairCheck')} onClick={() => void refreshStatus()} disabled={loading} />
-                {polling && <Text className="text-passive-1">{t('assistantPairWaiting')}</Text>}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Step 3 */}
-      <div className="mb-2 flex items-start gap-3">
-        <StepBadge n={stepNumber.format(3)} active={step === 'authorize'} done={step === 'done'} />
-        <div className="flex-1">
-          <Subtitle>{t('codexPairFinishHeading')}</Subtitle>
-          <Text className="mt-1">{t('codexPairFinishHelp')}</Text>
-          {step === 'authorize' && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <DecoratedInput
-                className={{ container: 'w-80' }}
-                type="password"
-                autocomplete={false}
-                spellcheck={false}
-                aria-label={t('codexPairPaste')}
-                placeholder={t('codexPairPaste')}
-                value={pastedCode}
-                onChange={setPastedCode}
-                onEnter={() => void handlePasteComplete()}
-                disabled={loading}
-              />
-              <Button
-                label={t(loading ? 'codexPairCompleting' : 'codexPairComplete')}
-                primary
-                onClick={() => void handlePasteComplete()}
-                disabled={loading || pastedCode.trim() === ''}
-              />
             </div>
-          )}
-        </div>
-      </div>
-
+          </div>
+          {/* Step 3 */}
+          <div className="mb-2 flex items-start gap-3">
+            <StepBadge n={stepNumber.format(3)} active={step === 'authorize'} done={step === 'done'} />
+            <div className="flex-1">
+              <Subtitle>{t('codexPairFinishHeading')}</Subtitle>
+              <Text className="mt-1">{t('codexPairFinishHelp')}</Text>
+              {step === 'authorize' && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <DecoratedInput
+                    className={{ container: 'w-80' }}
+                    type="password"
+                    autocomplete={false}
+                    spellcheck={false}
+                    aria-label={t('codexPairPaste')}
+                    placeholder={t('codexPairPaste')}
+                    value={pastedCode}
+                    onChange={setPastedCode}
+                    onEnter={() => void handlePasteComplete()}
+                    disabled={loading}
+                  />
+                  <Button
+                    label={t(loading ? 'codexPairCompleting' : 'codexPairComplete')}
+                    primary
+                    onClick={() => void handlePasteComplete()}
+                    disabled={loading || pastedCode.trim() === ''}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
       {(paired || step === 'done') && (
         <>
           <HorizontalSeparator classes="my-4" />
           <div className="flex flex-wrap items-center gap-2">
-            <Button label={t('assistantPairAgain')} onClick={() => void handleGenerate()} disabled={loading} />
+            {!deviceOnly && (
+              <Button label={t('assistantPairAgain')} onClick={() => void handleGenerate()} disabled={loading} />
+            )}
             <Button
               label={t('assistantPairRemove')}
               colorStyle="danger"

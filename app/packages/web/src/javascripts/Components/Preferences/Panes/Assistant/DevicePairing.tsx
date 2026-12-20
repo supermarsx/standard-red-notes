@@ -41,13 +41,27 @@ export default function DevicePairing({ application, subscriptionId, disabled, o
     setBusy(true)
     setError('')
     const expires = Date.now() + 15 * 60_000
+    let deadline: number | undefined
+    const clearDeadline = () => window.clearTimeout(deadline)
+    signal.addEventListener('abort', clearDeadline, { once: true })
     async function request(state?: string) {
+      // Reset the controls even when a transport never settles after abort.
+      deadline = window.setTimeout(
+        () => {
+          if (active.current === controller) {
+            stop()
+            setError('assistantPairTimeout')
+          }
+        },
+        Math.min(45_000, Math.max(0, expires - Date.now())),
+      )
       const { ok, data } = await application.httpOnlyJsonRequest<DeviceResult>(
         'POST',
         '/v1/assistant/subscription/start',
         { flow: 'device', subscriptionId, state },
         signal,
       )
+      clearDeadline()
       if (
         !ok ||
         data?.subscriptionId !== subscriptionId ||

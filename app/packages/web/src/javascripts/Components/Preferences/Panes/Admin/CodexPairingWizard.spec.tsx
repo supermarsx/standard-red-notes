@@ -65,6 +65,18 @@ afterEach(() => {
 })
 
 describe('CodexPairingWizard security and per-id lifecycle', () => {
+  it('does not offer an unregistered callback link for device-only clients', async () => {
+    const application = {
+      assistantSubscriptionStatus: jest.fn().mockResolvedValue({ paired: false, deviceOnly: true }),
+    }
+    await act(async () => {
+      root.render(createElement(CodexPairingWizard, { application: application as never }))
+    })
+    await flush()
+    expect(button('Generate authorization link')).toBeFalsy()
+    expect(button('Sign in with a ChatGPT device code')).toBeDefined()
+  })
+
   it('polls the requested id, displays only the sanitized provider origin, and opens without an opener', async () => {
     const application = {
       assistantSubscriptionStatus: jest.fn().mockResolvedValue({
