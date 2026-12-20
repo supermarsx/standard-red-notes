@@ -83,11 +83,12 @@ function parseRetryAfter(response: Response, now: () => number): number | undefi
   return Math.min(Math.max(0, date - now()), MAX_RETRY_AFTER_MS)
 }
 
-export async function readBoundedJson(response: Response): Promise<unknown> {
+export async function readBoundedJson(response: Response, maxBytes = MAX_OAUTH_TOKEN_RESPONSE_BYTES): Promise<unknown> {
   const contentLength = response.headers.get('content-length')
   if (contentLength !== null) {
     const parsedLength = Number(contentLength)
-    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > MAX_OAUTH_TOKEN_RESPONSE_BYTES) {
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) {
+      await response.body?.cancel().catch(() => undefined)
       throw new OAuthTokenRequestError(response.status, undefined, undefined)
     }
   }
@@ -105,7 +106,7 @@ export async function readBoundedJson(response: Response): Promise<unknown> {
         break
       }
       bytes += value.byteLength
-      if (bytes > MAX_OAUTH_TOKEN_RESPONSE_BYTES) {
+      if (bytes > maxBytes) {
         await reader.cancel().catch(() => undefined)
         throw new OAuthTokenRequestError(response.status, undefined, undefined)
       }

@@ -39,6 +39,7 @@ import {
   resolveProfileProvider,
 } from '../../Service/Assistant/profiles'
 import { SubscriptionCredentialProviderInterface } from '../../Service/Assistant/subscription/SubscriptionCredentialProvider'
+import { discoverCodexModels, isCodexModelId } from '../../Service/Assistant/subscription/CodexModels'
 import {
   isLegacyCompatibleSubscriptionId,
   isValidAdminUuid,
@@ -681,30 +682,76 @@ export class AssistantController extends BaseHttpController {
       response.status(403).json({ error: { message: 'A full account with Assistant access is required.' } })
       return
     }
-    if (!this.personalSubscriptions) {
+    const personal = this.personalSubscriptions
+    if (!personal) {
       response.status(503).json({ error: { message: 'Personal pairing storage is unavailable.' } })
       return
     }
+    if (action === 'models') {
+      return this.sendSubscriptionModels(response, personal, owner)
+    }
     try {
       if (action === 'status') {
-        const status = await this.personalSubscriptions.getStatus(owner)
-        if (status.storeUnreadable) throw new Error('Unavailable')
+        const status = await personal.getStatus(owner)
+        if (status.storeUnreadable) {
+          throw new Error('Unavailable')
+        }
         response.json({ paired: status.paired, needsRepair: status.needsRepair, expiresAt: status.expiresAt })
         return
       }
       if (action === 'device' && (state === undefined || isValidPairingState(state))) {
-        const result = await this.personalSubscriptions.devicePairing(owner, state)
+        const result = await personal.devicePairing(owner, state)
         response.json({ ...result, subscriptionId: 'personal' })
         return
       }
       if (action === 'unpair') {
-        await this.personalSubscriptions.unpair(owner)
+        await personal.unpair(owner)
         response.json({ paired: false })
         return
       }
       response.status(400).json({ error: { message: 'Invalid personal pairing request.' } })
     } catch {
       response.status(503).json({ error: { message: 'Personal pairing failed. Try signing in again.' } })
+    }
+  }
+
+  @httpPost(
+    '/subscription/models',
+    TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware,
+    TYPES.ApiGateway_UserRateLimitMiddleware,
+  )
+  async subscriptionModels(request: Request, response: Response): Promise<void> {
+    this.setPrivateAuthenticatedResponseHeaders(response)
+    if (
+      !this.requestorIsAdmin(response) ||
+      !this.personalOwner(response) ||
+      this.resolveUserLimits(response).aiEnabled === false
+    ) {
+      response.status(403).json({ error: { message: 'An administrator session with Assistant access is required.' } })
+      return
+    }
+    const subscriptionId = request.body?.subscriptionId
+    if (!isValidSubscriptionId(subscriptionId)) {
+      response.status(400).json({ error: { message: 'A valid subscriptionId is required.' } })
+      return
+    }
+    if (!this.subscriptionCredentialProvider) {
+      response.status(503).json({ error: { message: 'Subscription pairing storage is unavailable.' } })
+      return
+    }
+    return this.sendSubscriptionModels(response, this.subscriptionCredentialProvider, subscriptionId)
+  }
+
+  private async sendSubscriptionModels(
+    response: Response,
+    provider: Pick<UserSubscriptionCredentialProviderInterface, 'getFreshCredential'>,
+    id: string,
+  ): Promise<void> {
+    try {
+      const models = await discoverCodexModels(() => provider.getFreshCredential(id))
+      response.json({ models })
+    } catch {
+      response.status(503).json({ error: { message: 'ChatGPT models are unavailable. Check your pairing and retry.' } })
     }
   }
 
@@ -1815,9 +1862,9 @@ export class AssistantController extends BaseHttpController {
     generation: { temperature?: number; topP?: number; maxOutputTokens?: number }
   }> {
     if (personalOwner) {
-      const { model, effort } = _body
-      if (typeof model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/.test(model) ||
-          (effort !== undefined && !isCodexReasoningEffort(effort))) {
+      const { model } = _body
+      const effort = _body.effort === '' ? undefined : _body.effort
+      if (!isCodexModelId(model) || (effort !== undefined && !isCodexReasoningEffort(effort))) {
         throw new Error('Invalid personal ChatGPT model or reasoning effort.')
       }
       const credential = await this.personalSubscriptions?.getFreshCredential(personalOwner).catch(() => null)
@@ -1830,7 +1877,7 @@ export class AssistantController extends BaseHttpController {
         openaiSubscriptionBaseURL: DEFAULT_CODEX_SUBSCRIPTION_BASE_URL,
         openaiSubscriptionToken: credential.token,
         openaiAccountId: credential.accountId,
-        openaiReasoningEffort: effort,
+        ...(effort !== undefined && { openaiReasoningEffort: effort }),
       })
       // Only charge the authenticated account, never the shared subscription meter.
       return { provider, isSubscription: false, supportsImageInputs: true, generation: {} }

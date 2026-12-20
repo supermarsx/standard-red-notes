@@ -121,6 +121,14 @@ describe('AssistantController', () => {
       expect(statusMock).toHaveBeenCalledWith(403)
       expect(personal.devicePairing).toHaveBeenCalledTimes(1)
     })
+    it('omits reasoning when the model catalog has no supported effort', async () => {
+      const { controller, response } = make()
+      const request = streamRequest()
+      request.body = { model: 'gpt-test', effort: '', messages: [] }
+      await controller.personalStream(request, response)
+      expect(resolveProvider).toHaveBeenCalledTimes(1)
+      expect(jest.mocked(resolveProvider).mock.calls[0][2]).not.toHaveProperty('openaiReasoningEffort')
+    })
     it('keeps the personal grant on the Codex endpoint and rejects arbitrary effort', async () => {
       const { controller, response, personal } = make()
       const request = streamRequest()
