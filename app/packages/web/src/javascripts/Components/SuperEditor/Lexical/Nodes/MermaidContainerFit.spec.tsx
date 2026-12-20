@@ -241,14 +241,14 @@ describe('a mermaid block never sizes the note column from its own contents', ()
 
   it('contains the block in the inline axis, in the same scope that gives it a width', () => {
     // Why a stylesheet assertion: the defect is invisible to every other gate.
-    // `inline-size: min(100%, 72rem)` is definite during layout but resolves to
+    // `inline-size: 100%` is definite during layout but resolves to
     // auto under INTRINSIC sizing, so the block reported its contents'
     // min-content width to the editor's flex wrapper and stretched it. Size
     // containment is the fix; with no definite inline size it would instead
     // COLLAPSE the block, so the two rules must share a scope.
     expect(editorScss).toMatch(/\.ContentEditable__root \[data-mermaid-block\]\s*\{[^}]*contain:\s*inline-size/s)
     expect(editorScss).toMatch(
-      /\.ContentEditable__root \[data-super-widget-layout='canvas'\]\s*\{[^}]*inline-size:\s*min\(100%, 72rem\)/s,
+      /\.ContentEditable__root \[data-mermaid-block\][^{]*\{\s*inline-size:\s*100%;\s*max-inline-size:\s*100%;/s,
     )
   })
 

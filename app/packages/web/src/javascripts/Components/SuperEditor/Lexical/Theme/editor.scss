@@ -179,7 +179,7 @@
  * Standard Red Notes — bug fix: a mermaid block's inline size comes from the
  * note column, NEVER from its contents.
  *
- * `inline-size: min(100%, 72rem)` above is a definite width during normal
+ * The chart's `inline-size: 100%` is a definite width during normal
  * layout, but under INTRINSIC sizing that `100%` resolves against an indefinite
  * width and is treated as auto — so the block still reports its contents'
  * min-content width to whatever is sizing it. The editor's own
@@ -365,6 +365,19 @@
 
 .ContentEditable__root [data-super-widget-layout='media'] {
   inline-size: min(100%, 64rem);
+}
+
+// Chart frames resolve percentages against their widget, so the widget itself
+// must span the editing column. Keep plain tables and other media compact.
+// Mermaid's inline width still takes precedence for explicitly sized diagrams.
+.ContentEditable__root [data-mermaid-block],
+.ContentEditable__root [data-gantt-block],
+.ContentEditable__root [data-timing-block],
+.ContentEditable__root [data-stock-chart-block],
+.ContentEditable__root [data-tradingview-block],
+.ContentEditable__root [data-datatable-block]:has([data-chart-frame]) {
+  inline-size: 100%;
+  max-inline-size: 100%;
 }
 
 .ContentEditable__root iframe[data-super-widget-layout='media'] {
