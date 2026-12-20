@@ -90,6 +90,34 @@ function fixture(relay?: (edit: RelayEdit) => Promise<string>) {
 }
 afterEach(() => vi.useRealTimers());
 
+test("the bridge previews and persists a grouped Sankey with category column zero", async () => {
+  const f = fixture();
+  const doc = JSON.parse(original);
+  doc.root.children[0].data.columns = ["Group", "From", "To", "Amount"];
+  doc.root.children[0].data.rows = [["Home", "Income", "Rent", "500"]];
+  f.note.text = JSON.stringify(doc);
+  const args = {
+    ...createArgs,
+    chartType: "sankey",
+    categoryColumn: 0,
+    label: 1,
+    extra: 2,
+    value: 3,
+  };
+  const preview = await f.client.sheetOperation("charts.validate", args);
+  expect(preview.source).toBe("sankey-beta\nIncome,Home,500\nHome,Rent,500");
+  f.sync.mockImplementation(async () => {
+    f.note.dirty = false;
+  });
+  await f.client.sheetOperation("charts.create", {
+    ...args,
+    revision: preview.revision,
+  });
+  expect(await f.inspect()).toMatchObject({
+    charts: [{ valid: true, tableLink: { categoryColumn: 0 } }],
+  });
+});
+
 test("a successful direct expense chart is clean and has the revision returned by both inspect tools", async () => {
   const f = fixture();
   const { revision } = await f.inspect();

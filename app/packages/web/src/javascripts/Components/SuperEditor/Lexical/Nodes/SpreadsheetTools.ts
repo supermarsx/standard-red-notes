@@ -15,9 +15,9 @@ function tool(name: string, description: string, mutating = false, required: str
   }
 }
 const axes = ['sheetId', 'label', 'value']
-const extra = ['extra', 'startRow', 'endRow']
+const extra = ['extra', 'categoryColumn', 'startRow', 'endRow']
 const mapping =
-  ' Use zero-based label and value columns. extra is target for sankey, Y for quadrantChart or second series for xychart. Row bounds are inclusive from 1.'
+  ' Use zero-based label and value columns. extra is target for sankey, Y for quadrantChart or second series for xychart. For sankey only, optional categoryColumn (zero-based integer, distinct from label, extra and value) groups flows from label through category to extra. Row bounds are inclusive from 1.'
 export const sheetTools = [
   tool(
     'workbook.inspect',
@@ -234,12 +234,14 @@ export function runSheetTool(
     }
     const kind = name === 'charts.linkData' ? numericDiagram(existing!.code!) : args.chartType
     check(typeof kind === 'string' && chartKinds.includes(kind), 'Unsupported chartType.')
+    check(args.categoryColumn === undefined || kind === 'sankey', 'categoryColumn is only supported for sankey.')
     const code = existing?.code && numericDiagram(existing.code) === kind ? existing.code : kind
     const link = validTableLink({
       id: args.sheetId,
       label: args.label,
       value: args.value,
       extra: args.extra,
+      categoryColumn: args.categoryColumn,
       startRow: args.startRow,
       endRow: args.endRow,
     } as MermaidTableLink)

@@ -26,6 +26,35 @@ it('rejects cycles, invalid references, huge ranges and unsupported expressions'
 })
 
 const types = ['text', 'text', 'number'] as const
+it('groups flows in category appearance order, summing repeats and ignoring zeros', () => {
+  const columns = ['text', 'text', 'number', 'text'] as const
+  const grouped = { ...sankeyConfig([...columns]), categoryColumn: 3 }
+  const graph = buildSankey(
+    [
+      ['Account', 'Rent', '10', 'Housing'],
+      ['Account', 'Groceries', '100', 'Food'],
+      ['Account', 'Rent', '5', 'Housing'],
+      ['Account', 'Unused', '0', ''],
+    ],
+    [...columns],
+    grouped,
+  )
+  expect(graph).toEqual({
+    data: ['Account', 'Housing', 'Food', 'Rent', 'Groceries'].map((name) => ({ name })),
+    links: [
+      { source: 'Account', target: 'Housing', value: 15 },
+      { source: 'Account', target: 'Food', value: 100 },
+      { source: 'Housing', target: 'Rent', value: 15 },
+      { source: 'Food', target: 'Groceries', value: 100 },
+    ],
+  })
+  expect(buildSankey([['A', 'B', '1', '']], [...columns], grouped)).toBe('dataTableSankeyCategoryMissing')
+  expect(buildSankey([], [...columns], { ...grouped, categoryColumn: 1 })).toBe('dataTableSankeyCategoryColumn')
+  expect(buildSankey([['A', 'A', '1', 'A']], [...columns], grouped)).toMatchObject({
+    data: [{ name: 'A' }, { name: 'A (2)' }, { name: 'A (3)' }],
+  })
+})
+
 const config = sankeyConfig([...types], 'other')
 it('groups duplicate routes, ignores empty rows and uses recalculated values', () => {
   const rows = calculatedRows([

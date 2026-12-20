@@ -751,6 +751,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                 ['xColumn', t('dataTableSankeyFrom'), sankey.xColumn],
                 ['targetColumn', t('dataTableSankeyTo'), sankey.targetColumn],
                 ['yColumns', t('dataTableValue'), sankey.yColumns[0]],
+                ['categoryColumn', t('dataTableSankeyCategory'), sankey.categoryColumn],
               ] as const
             ).map(([field, label, index]) => (
               <label key={field} className="flex items-center gap-1">
@@ -759,15 +760,27 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                   className="border-border bg-default max-w-40 rounded border px-1 py-1"
                   value={index !== undefined && index < chartColumns.length ? index : ''}
                   onChange={(event) => {
+                    if (field === 'categoryColumn' && !event.target.value) {
+                      const next = { ...sankey }
+                      delete next.categoryColumn
+                      setChart(next)
+                      return
+                    }
                     const column = Number(event.target.value)
                     setChart({ ...sankey, [field]: field === 'yColumns' ? [column] : column })
                   }}
                 >
-                  <option disabled value="">
-                    —
+                  <option disabled={field !== 'categoryColumn'} value="">
+                    {field === 'categoryColumn' ? t('dataTableSankeyUngrouped') : '—'}
                   </option>
                   {chartColumns.map((name, c) => (
-                    <option key={c} value={c}>
+                    <option
+                      key={c}
+                      value={c}
+                      disabled={
+                        field === 'categoryColumn' && [sankey.xColumn, sankey.targetColumn, sankey.yColumns[0]].includes(c)
+                      }
+                    >
                       {name || t('dataTableColumnName', { number: c + 1 })}
                     </option>
                   ))}
@@ -1506,6 +1519,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           ) : chart.yColumns.length > 0 ? (
             <ObjectFrame
               {...chartLayout}
+              chart
               defaultHeight={320}
               contentRef={chartRef}
               contentClassName="h-full max-w-full"

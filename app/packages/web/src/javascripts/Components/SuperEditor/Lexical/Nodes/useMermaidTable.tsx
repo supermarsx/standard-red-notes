@@ -45,12 +45,13 @@ export function useMermaidTable(
     return { preview, controls: null, grid: null, tracePoint: undefined }
   }
   const flow = kind === 'sankey'
-  const fields: ['label' | 'extra' | 'value', string][] = [
+  const fields: ['label' | 'extra' | 'value' | 'categoryColumn', string][] = [
     ['label', t(flow ? 'dataTableSankeyFrom' : 'dataTableLabels')],
     ['value', kind === 'quadrantChart' ? 'X' : t('dataTableValue')],
   ]
   if (flow) {
     fields.splice(1, 0, ['extra', t('dataTableSankeyTo')])
+    fields.push(['categoryColumn', t('dataTableSankeyCategory')])
   }
   if (kind === 'quadrantChart') {
     fields.push(['extra', 'Y'])
@@ -59,6 +60,9 @@ export function useMermaidTable(
     fields.push(['extra', t('dataTableLine')])
   }
   const mapped = link ? [link.label, link.value, ...(link.extra === undefined ? [] : [link.extra])] : []
+  if (flow && link?.categoryColumn !== undefined) {
+    mapped.push(link.categoryColumn)
+  }
   const points =
     table && link
       ? table.rows
@@ -244,9 +248,9 @@ export function useMermaidTable(
         <details className="w-full">
           <summary className="cursor-pointer">Linking guide</summary>
           Drag across spreadsheet cells, then choose Link here. Use the first column for labels and the next for values.
-          Sankey uses source, destination and weight. Quadrants use a label and X and Y between 0 and 1. Leave the last
-          row blank to include new rows. Choose Highlight source to check the mapping. The preview follows
-          recalculation.
+          Sankey uses source, destination and weight. Optionally select a category column to group flows between source
+          and destination. Quadrants use a label and X and Y between 0 and 1. Leave the last row blank to include new
+          rows. Choose Highlight source to check the mapping. The preview follows recalculation.
         </details>
       )}
       {link && !preview && <span role="status">{t(table ? 'mermaidTableInvalid' : 'dataTableSankeyMissing')}</span>}

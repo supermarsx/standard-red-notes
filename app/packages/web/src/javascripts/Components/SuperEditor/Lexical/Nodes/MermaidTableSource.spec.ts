@@ -8,6 +8,28 @@ const table = {
   ],
 }
 const link = { id: 'budget', label: 0, value: 1 }
+it('round trips category column zero and validates grouped Sankey labels and distinct columns', () => {
+  const mapping = { ...link, categoryColumn: 0, label: 1, extra: 2, value: 3, hideGrid: true }
+  const flows = {
+    columns: ['Category', 'From', 'To', 'Amount'],
+    rows: [
+      ['Home', 'Income', 'Rent', '4'],
+      ['Home', 'Income', 'Rent', '6'],
+      ['', 'Income', 'Skip', '0'],
+    ],
+  }
+  expect(validTableLink(JSON.parse(JSON.stringify(mapping)))).toEqual(mapping)
+  expect(linkedMermaidSource('sankey-beta', flows, mapping)).toBe('sankey-beta\nIncome,Home,10\nHome,Rent,10')
+  expect(linkedMermaidSource('xychart', flows, mapping)).toBeUndefined()
+  for (const categoryColumn of [1, 2, 3, 4, -1, 0.5]) {
+    expect(linkedMermaidSource('sankey', flows, { ...mapping, categoryColumn })).toBeUndefined()
+  }
+  for (const category of ['', 'A,B', 'A\n%% directive', 'x'.repeat(101)]) {
+    expect(
+      linkedMermaidSource('sankey', { ...flows, rows: [[category, 'Income', 'Rent', '5']] }, mapping),
+    ).toBeUndefined()
+  }
+})
 it('maps a primary and optional line series and ignores unused columns', () => {
   expect(linkedMermaidSource('xychart-beta', table, { ...link, extra: 2 })).toContain('bar [4, 5, 6]\n  line [7, 9, 8]')
   expect(linkedMermaidSource('radar-beta', table, link)).toContain('curve c0["Units"]{4, 5, 6}')

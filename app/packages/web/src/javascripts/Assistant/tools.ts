@@ -2660,7 +2660,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       columns: { type: 'array', items: string },
       values: { type: 'array', items: { type: 'array', items: string } },
     }
-    for (const field of ['label', 'value', 'extra', 'chartIndex', 'startRow', 'endRow']) {
+    for (const field of ['label', 'value', 'extra', 'categoryColumn', 'chartIndex', 'startRow', 'endRow']) {
       fields[field] = { type: 'integer', minimum: 0 }
     }
     const properties = Object.fromEntries([...required, ...optional].map((key) => [key, fields[key] ?? string]))

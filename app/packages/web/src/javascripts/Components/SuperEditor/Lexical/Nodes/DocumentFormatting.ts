@@ -454,16 +454,17 @@ function configure(node: Block, props: Json, parent?: Block) {
       if (Array.isArray(props[key])) check(props[key].length === width, 'Match existing column count.')
     if ('keyColumn' in props) check(index(props.keyColumn, width - 1), 'Missing key column.')
     if (object(props.chart)) {
-      const { type, xColumn, yColumns, targetColumn } = props.chart
+      const { type, xColumn, yColumns, targetColumn, categoryColumn } = props.chart
       check(
-        Object.keys(props.chart).every((k) => ['type', 'xColumn', 'yColumns', 'targetColumn'].includes(k)) &&
+        Object.keys(props.chart).every((k) => ['type', 'xColumn', 'yColumns', 'targetColumn', 'categoryColumn'].includes(k)) &&
           valid('bar|line|pie|sankey', type) &&
           index(xColumn, width - 1) &&
           Array.isArray(yColumns) &&
           yColumns.length > 0 &&
           yColumns.every((c) => index(c, width - 1)) &&
-          (type !== 'sankey' || index(targetColumn, width - 1)),
-        'Use a chart type, xColumn, yColumns and a targetColumn for sankey.',
+          (type !== 'sankey' || index(targetColumn, width - 1)) &&
+          (categoryColumn === undefined || (type === 'sankey' && index(categoryColumn,width-1) && ![xColumn,targetColumn,...yColumns].includes(categoryColumn))),
+        'Use a chart type, xColumn, yColumns and a targetColumn for sankey. Use a separate categoryColumn to group flows.',
       )
     }
   }
@@ -691,7 +692,7 @@ function inspect(root: Block, args: Json) {
       unlink: 'Use {unlink:true} on a link node to keep its text.',
       layout:
         'Use sectionLayout on section breaks. Supports pageSizeId, orientation, marginId, columns, columnSizing, pageNumbering, header and footer.',
-      chart: 'Use {type:bar|line|pie|sankey, xColumn, yColumns, targetColumn?} or null.',
+      chart: 'Use {type:bar|line|pie|sankey, xColumn, yColumns, targetColumn?, categoryColumn?} or null. Sankey supports From → Category → To.',
       types: 'One of auto, text, number, currency, date or boolean per column.',
     },
     settingsByType: rules,

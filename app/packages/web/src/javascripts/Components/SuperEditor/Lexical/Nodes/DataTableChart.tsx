@@ -13,6 +13,7 @@ export type DataTableChartConfig = {
   type: DataTableChartType
   tableId?: string
   targetColumn?: number
+  categoryColumn?: number
   xColumn: number
   yColumns: number[]
 }
@@ -49,6 +50,7 @@ const buildOption = (
       series: [
         {
           type: 'sankey',
+          ...(config.categoryColumn !== undefined && { layoutIterations: 0 }),
           links: graph.links,
           data: graph.data.map((node) => {
             return sources.has(node.name) ? node : { ...node, label: { position: 'left' as const } }

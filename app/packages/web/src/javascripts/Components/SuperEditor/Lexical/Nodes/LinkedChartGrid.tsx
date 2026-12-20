@@ -1,5 +1,6 @@
 import { $getNodeByKey, HISTORY_PUSH_TAG, type LexicalEditor } from 'lexical'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { columnLetter } from './DataTableFormulas'
 import { $isDataTableNode, type SourceTable } from './DataTableNode'
 import type { MermaidTableLink } from './MermaidTableSource'
@@ -7,7 +8,8 @@ import { rectangle, seriesColors, useSheetSelection } from './SheetSelection'
 import { sheetClipboard } from './SheetClipboard'
 import { useSheetPresence } from './SheetPresence'
 
-type Field = 'label' | 'value' | 'extra'
+const fieldColors = { label: 0, value: 1, extra: 2, categoryColumn: 3 }
+type Field = keyof typeof fieldColors
 type Edit = { row: number; col: number; draft: string; original: SourceTable }
 
 export function LinkedChartGrid({
@@ -29,6 +31,7 @@ export function LinkedChartGrid({
   highlight: (row: number) => void
   editable: boolean
 }) {
+  const { t } = useTranslation('editor')
   const [active] = useSheetSelection(editor)
   const presence = useSheetPresence(editor, table.raw.id, table.rows.length, table.columns.length)
   const [edit, setEdit] = useState<Edit>()
@@ -126,7 +129,7 @@ export function LinkedChartGrid({
                     key={field}
                     className="border-border border-s p-1 text-start"
                     style={{
-                      borderTop: '3px solid ' + seriesColors[field === 'label' ? 0 : field === 'value' ? 1 : 2],
+                      borderTop: '3px solid ' + seriesColors[fieldColors[field]],
                     }}
                   >
                     <span className="block px-1">{name}</span>
@@ -142,11 +145,18 @@ export function LinkedChartGrid({
                           })
                         }
                       >
-                        <option value="" disabled={field !== 'extra' || !optionalExtra}>
-                          —
+                        <option
+                          value=""
+                          disabled={field !== 'categoryColumn' && (field !== 'extra' || !optionalExtra)}
+                        >
+                          {field === 'categoryColumn' ? t('dataTableSankeyUngrouped') : '—'}
                         </option>
                         {table.columns.map((label, i) => (
-                          <option key={i} value={i}>
+                          <option
+                            key={i}
+                            value={i}
+                            disabled={field === 'categoryColumn' && [link.label, link.value, link.extra].includes(i)}
+                          >
                             {columnLetter(i)} {label}
                           </option>
                         ))}

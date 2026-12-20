@@ -521,6 +521,7 @@ function buildServer(): McpServer {
     "label",
     "value",
     "extra",
+    "categoryColumn",
     "chartIndex",
     "startRow",
     "endRow",

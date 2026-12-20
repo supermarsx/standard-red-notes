@@ -297,6 +297,37 @@ it('reports the source address while editing a linked chart grid and clears it o
   }
 })
 
+it('groups linked Sankey flows, persists the mapping and returns to direct flows', async () => {
+  const manual = 'sankey-beta\nOld,New,1'
+  await mountWith(manual)
+  await act(async () =>
+    editor!.update(
+      () => {
+        $getRoot().append(
+          $createDataTableNode({
+            id: 'flows',
+            columns: ['From', 'To', 'Weight', 'Category'],
+            rows: [['Income', 'Rent', '9', 'Home']],
+          }),
+        )
+      },
+      { discrete: true },
+    ),
+  )
+  await choose(byLabel('Table'), 'flows')
+  const category = byLabel('Group by category') as HTMLSelectElement
+  expect(category.options[0].textContent).toBe('No grouping')
+  expect(category.options[1].disabled).toBe(true)
+  await choose(category, '3')
+  expect(container.querySelector('pre')?.textContent).toContain('Income,Home,9\nHome,Rent,9')
+  expect(byLabel('Source D1')?.textContent).toContain('Home')
+  const saved = () => editor!.getEditorState().toJSON().root.children[0]
+  expect(saved()).toMatchObject({ code: manual, tableLink: { categoryColumn: 3 } })
+  await choose(byLabel('Group by category'), '')
+  expect(saved()).not.toHaveProperty('tableLink.categoryColumn')
+  expect(container.querySelector('pre')?.textContent).toContain('Income,Rent,9')
+})
+
 it('links a pie to computed spreadsheet cells, updates it and restores handwritten source', async () => {
   const manual = 'pie title Original\n  "Old": 3'
   await mountWith(manual)
@@ -318,6 +349,7 @@ it('links a pie to computed spreadsheet cells, updates it and restores handwritt
     ),
   )
   await choose(byLabel('Table'), 'sales')
+  expect(byLabel('Group by category')).toBeNull()
   expect(container.querySelector('pre')?.textContent).toContain('"West": 8')
   expect(byLabel('Source B2')?.textContent).toContain('8')
   await act(async () => {

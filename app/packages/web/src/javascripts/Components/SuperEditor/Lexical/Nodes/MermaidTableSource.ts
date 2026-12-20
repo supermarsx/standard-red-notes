@@ -7,6 +7,7 @@ export type MermaidTableLink = {
   label: number
   value: number
   extra?: number
+  categoryColumn?: number
   startRow?: number
   endRow?: number
   hideGrid?: boolean
@@ -24,7 +25,8 @@ export function validTableLink(link?: MermaidTableLink): MermaidTableLink | unde
     !valid((link.endRow ?? 1) - 1) ||
     (link.endRow !== undefined && link.endRow < (link.startRow ?? 1)) ||
     !valid(link.value) ||
-    (link.extra !== undefined && !valid(link.extra))
+    (link.extra !== undefined && !valid(link.extra)) ||
+    (link.categoryColumn !== undefined && !valid(link.categoryColumn))
   ) {
     return
   }
@@ -33,6 +35,7 @@ export function validTableLink(link?: MermaidTableLink): MermaidTableLink | unde
     label: link.label,
     value: link.value,
     extra: link.extra,
+    ...(link.categoryColumn !== undefined && { categoryColumn: link.categoryColumn }),
     startRow: link.startRow,
     endRow: link.endRow,
     ...(link.hideGrid === true && { hideGrid: true }),
@@ -65,8 +68,14 @@ export function zeroChartRow(row: string[], link: MermaidTableLink, kind?: strin
 const safeLabel = (s: string) => s.length <= 100 && /^[\p{L}\p{M}\p{N} ._()%'’+\-/]+$/u.test(s)
 export function linkedMermaidSource(source: string, table: DataTableData, link: MermaidTableLink): string | undefined {
   const kind = numericDiagram(source)
-  const { label, value, extra } = link
+  const { label, value, extra, categoryColumn } = link
   const indices = extra === undefined ? [label, value] : [label, value, extra]
+  if (categoryColumn !== undefined) {
+    if (kind !== 'sankey' || !Number.isSafeInteger(categoryColumn) || categoryColumn < 0) {
+      return
+    }
+    indices.push(categoryColumn)
+  }
   if (!kind || indices.some((i) => i >= table.columns.length) || new Set(indices).size !== indices.length) {
     return
   }
@@ -122,10 +131,23 @@ export function linkedMermaidSource(source: string, table: DataTableData, link: 
     return
   }
   if (kind === 'sankey') {
-    if (extra === undefined || !rows.every((row) => safeLabel(row[extra]?.trim() ?? ''))) {
+    if (
+      extra === undefined ||
+      !rows.every(
+        (row) =>
+          safeLabel(row[extra]?.trim() ?? '') &&
+          (categoryColumn === undefined || safeLabel(row[categoryColumn]?.trim() ?? '')),
+      )
+    ) {
       return
     }
-    const graph = buildSankey(rows, types, { type: 'sankey', xColumn: label, targetColumn: extra, yColumns: [value] })
+    const graph = buildSankey(rows, types, {
+      type: 'sankey',
+      xColumn: label,
+      targetColumn: extra,
+      yColumns: [value],
+      categoryColumn: link.categoryColumn,
+    })
     if (typeof graph === 'string') {
       return
     }
