@@ -28,6 +28,8 @@ import {
 } from './DataTableCellTypes'
 import { ChartExportActions } from './ChartExportActions'
 import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
+import { ObjectFrame, ObjectLayoutControls, type ObjectLayout } from './ObjectLayout'
+import './DataTableLayout.scss'
 import { SheetFill, fillRange } from './SheetFill'
 import { useSheetBar } from './SheetSelection'
 import { sheetClipboard } from './SheetClipboard'
@@ -62,6 +64,9 @@ export type DataTableData = {
   rows: string[][]
   spreadsheet?: boolean
   hideSource?: boolean
+  tableLayout?: ObjectLayout
+  chartLayout?: ObjectLayout
+  tableStyle?: Partial<Record<'banded' | 'compact' | 'wrap' | 'freeze' | 'noGrid', boolean>>
   /** Per-column type override; 'auto' (or missing) means infer from the data. */
   columnTypes?: ColumnTypeSetting[]
   /** Index of the primary/label column for this table; defaults to 0. */
@@ -91,6 +96,9 @@ function clone(data: DataTableData): DataTableData {
     id: data.id,
     spreadsheet: data.spreadsheet,
     ...(data.hideSource && { hideSource: true }),
+    ...(data.tableLayout && { tableLayout: { ...data.tableLayout } }),
+    ...(data.chartLayout && { chartLayout: { ...data.chartLayout } }),
+    ...(data.tableStyle && { tableStyle: { ...data.tableStyle } }),
     columns: [...data.columns],
     rows: data.rows.map((r) => [...r]),
     columnTypes: data.columnTypes ? [...data.columnTypes] : undefined,
@@ -817,6 +825,50 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
     </button>
   )
   const hidden = !!data.hideSource
+  const [editable, setEditable] = useState(() => editor.isEditable())
+  useEffect(() => editor.registerEditableListener?.(setEditable), [editor])
+  function changeAppearance(change: (draft: DataTableData) => void) {
+    if (!editor.isEditable()) {
+      return
+    }
+    editor.update(
+      () => {
+        const node = $getNodeByKey(nodeKey)
+        if (!$isDataTableNode(node)) {
+          return
+        }
+        const draft = { ...node.getData() }
+        change(draft)
+        node.setData(draft)
+      },
+      { tag: HISTORY_PUSH_TAG },
+    )
+  }
+  function layoutProps(key: 'tableLayout' | 'chartLayout') {
+    return {
+      label: t(key === 'tableLayout' ? 'dataTableLayout' : 'dataTableChartLayout'),
+      layout: data[key],
+      disabled: !editable,
+      minHeight: key === 'chartLayout' ? 160 : 96,
+      onChange: (layout: ObjectLayout) =>
+        changeAppearance((draft) => {
+          if (Object.keys(layout).length) {
+            draft[key] = layout
+          } else {
+            delete draft[key]
+          }
+        }),
+    }
+  }
+  const tableLayout = layoutProps('tableLayout')
+  const chartLayout = layoutProps('chartLayout')
+  const styleOptions = [
+    ['banded', t('dataTableBanded')],
+    ['compact', t('dataTableCompact')],
+    ['wrap', t('dataTableWrap')],
+    ['freeze', t('dataTableFreeze')],
+    ['noGrid', t('dataTableGridlines')],
+  ] as const
   const chartRibbon = chart && <RibbonGroup label={t('dataTableChartType')}>{chartControls}</RibbonGroup>
   return (
     <div
@@ -851,6 +903,39 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
             {t('notes:noteTypePickerSpreadsheet')}
           </button>
         </RibbonGroup>
+        {!hidden && (
+          <>
+            <ObjectLayoutControls {...tableLayout} />
+            <RibbonGroup label={t('dataTableFormat')}>
+              {styleOptions.map(([key, name]) => (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={!editable}
+                  aria-pressed={key === 'noGrid' ? !data.tableStyle?.[key] : !!data.tableStyle?.[key]}
+                  onClick={() =>
+                    changeAppearance((draft) => {
+                      draft.tableStyle = { ...draft.tableStyle, [key]: !draft.tableStyle?.[key] }
+                    })
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={!editable || !data.tableStyle}
+                onClick={() =>
+                  changeAppearance((draft) => {
+                    delete draft.tableStyle
+                  })
+                }
+              >
+                {t('dataTableResetStyle')}
+              </button>
+            </RibbonGroup>
+          </>
+        )}
         <RibbonGroup label={t('search:filters')}>
           <input
             type="search"
@@ -886,6 +971,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           </button>
           {sourceButton}
         </RibbonGroup>
+        {chart && <ObjectLayoutControls {...chartLayout} />}
         {chartRibbon}
         {chartExport}
       </ObjectRibbon>
@@ -972,8 +1058,14 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
 
       {!hidden && (
         <>
-          <div className="overflow-x-auto p-1">
-            <table className="border-collapse text-sm">
+          <ObjectFrame {...tableLayout} contentClassName="h-full overflow-auto p-1">
+            <table
+              className="srn-data-grid w-full border-collapse text-sm"
+              data-format={styleOptions
+                .filter(([key]) => data.tableStyle?.[key])
+                .map(([key]) => key)
+                .join(' ')}
+            >
               <thead>
                 <tr>
                   {data.spreadsheet && <th className="bg-contrast border-border border">#</th>}
@@ -1336,7 +1428,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                 )}
               </tbody>
             </table>
-          </div>
+          </ObjectFrame>
 
           <div className="border-border text-passive-1 flex flex-wrap items-center gap-2 border-t px-2 py-1 text-xs">
             <span>
@@ -1402,7 +1494,13 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           {!chartTable ? (
             <div role="status">{t('dataTableSankeyMissing')}</div>
           ) : chart.yColumns.length > 0 ? (
-            <div ref={chartRef}>
+            <ObjectFrame
+              {...chartLayout}
+              defaultHeight={320}
+              contentRef={chartRef}
+              contentClassName="h-full max-w-full"
+              contentWidth={640}
+            >
               <DataTableChart
                 columns={chartColumns}
                 rows={chartTable === data ? sortedRows.map((r) => r.cells) : chartTable.rows}
@@ -1422,7 +1520,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                   })
                 }}
               />
-            </div>
+            </ObjectFrame>
           ) : (
             <div className="text-passive-1 p-3 text-sm">{t('dataTableSelectSeries')}</div>
           )}

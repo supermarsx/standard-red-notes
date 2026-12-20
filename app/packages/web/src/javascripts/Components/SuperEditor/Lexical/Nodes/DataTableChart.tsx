@@ -204,13 +204,13 @@ export default function DataTableChart({ columns, rows, types, config, onPoint }
   }
 
   return (
-    <div className="relative w-full">
+    <div className="relative h-full w-full">
       {!lib && (
-        <div data-srn-print-exclude="true">
+        <div className="absolute inset-0" data-srn-print-exclude="true">
           <SkeletonList count={3} className="p-3" rowClassName="h-9" label={t('dataTableChartLoading')} />
         </div>
       )}
-      <div ref={containerRef} className="text-text h-80 w-full" />
+      <div ref={containerRef} className="text-text h-full w-full" />
     </div>
   )
 }

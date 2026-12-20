@@ -1,0 +1,27 @@
+.srn-data-grid {
+  &[data-format~='freeze'] > thead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  &[data-format~='noGrid'] > :is(thead, tbody) > tr > :is(td, th) {
+    border-color: transparent;
+  }
+
+  &[data-format~='banded'] > tbody > tr:nth-child(even) {
+    background-color: var(--sn-stylekit-contrast-background-color);
+  }
+
+  &[data-format~='compact'] > tbody > tr > td > :is(button, input, select) {
+    padding-block: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  &[data-format~='wrap'] > tbody > tr > [data-sheet-cell] > button:not(.srn-sheet-fill) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 32rem;
+  }
+}
