@@ -13,7 +13,9 @@ const lifetime = 45_000
 // a suitable place to store another token's relay secret or permissions.
 function storageKey(app: WebApplication) {
   const account = app.sessions.getUser()?.uuid
-  if (!account || !app.isLaunched() || !app.sessions.isSignedIn()) return
+  if (!account || !app.isLaunched() || !app.sessions.isSignedIn()) {
+    return
+  }
   return 'mcp-relay-v1:' + JSON.stringify([app.getHost.execute().getValue(), account])
 }
 
@@ -27,10 +29,13 @@ function grants(app: WebApplication, key: string) {
 
 async function changeGrant(app: WebApplication, tokenUuid: string, grant?: RelayGrant) {
   const key = storageKey(app)
-  if (!key || !(await app.storage.isStorageContextCurrent()) || storageKey(app) !== key)
+  if (!key || !(await app.storage.isStorageContextCurrent()) || storageKey(app) !== key) {
     throw new Error('Account changed')
+  }
   const remaining = grants(app, key).filter((entry) => entry.tokenUuid !== tokenUuid)
-  if (grant) remaining.push(grant)
+  if (grant) {
+    remaining.push(grant)
+  }
   await app.storage.setValuesAtomicallyAndAwaitPersist({ [key]: remaining.length ? remaining : undefined })
   wake.get(app)?.()
 }
@@ -44,7 +49,9 @@ function bytes(value: string) {
 
 async function open(job: Job, grant: RelayGrant) {
   const secret = bytes(grant.key)
-  if (secret.length !== 32 || typeof job.ciphertext !== 'string' || job.ciphertext.length > 2_100_000) throw new Error()
+  if (secret.length !== 32 || typeof job.ciphertext !== 'string' || job.ciphertext.length > 2_100_000) {
+    throw new Error()
+  }
   const key = await crypto.subtle.importKey('raw', secret, 'AES-GCM', false, ['decrypt'])
   const payload = bytes(job.ciphertext)
   const plaintext = await crypto.subtle.decrypt(
@@ -59,8 +66,9 @@ async function open(job: Job, grant: RelayGrant) {
     !Number.isSafeInteger(edit.issuedAt) ||
     edit.issuedAt > Date.now() + 5000 ||
     !grant.tools.includes(edit.tool)
-  )
+  ) {
     throw new Error()
+  }
   return edit
 }
 
@@ -75,8 +83,9 @@ async function processJob(app: WebApplication, job: Job, grant: RelayGrant, key:
     token.scope !== 'write' ||
     token.vaultUuid !== grant.vaultUuid ||
     !(await app.storage.isStorageContextCurrent())
-  )
+  ) {
     throw new Error()
+  }
   const assertActive = () => {
     if (
       signal.aborted ||
@@ -84,8 +93,9 @@ async function processJob(app: WebApplication, job: Job, grant: RelayGrant, key:
       Date.now() >= edit.issuedAt + lifetime ||
       !current(token.expiresAt) ||
       !grants(app, key).some((entry) => entry.tokenUuid === grant.tokenUuid && entry.key === grant.key)
-    )
+    ) {
       throw new Error()
+    }
   }
   // Record before mutation. A lost acknowledgement must never repeat an edit.
   assertActive()
@@ -93,7 +103,9 @@ async function processJob(app: WebApplication, job: Job, grant: RelayGrant, key:
   const seen = (app.storage.getValue<{ id: string; until: number }[]>(seenKey) ?? []).filter(
     ({ until }) => until > Date.now(),
   )
-  if (seen.some(({ id }) => id === job.id)) throw new Error()
+  if (seen.some(({ id }) => id === job.id)) {
+    throw new Error()
+  }
   await app.storage.setValueAndAwaitPersist(seenKey, [...seen, { id: job.id, until: edit.issuedAt + lifetime }])
   const { applyRelayEdit } = await import('./McpRelayEdits')
   assertActive()
@@ -109,11 +121,15 @@ export function observeMcpRelay(app: WebApplication) {
 
   function schedule(ms = 0) {
     window.clearTimeout(timer)
-    if (!active && !stopped) timer = window.setTimeout(poll, ms)
+    if (!active && !stopped) {
+      timer = window.setTimeout(poll, ms)
+    }
   }
 
   async function poll() {
-    if (active || stopped) return
+    if (active || stopped) {
+      return
+    }
     const controller = new AbortController()
     active = controller
     const { signal } = controller
@@ -121,28 +137,44 @@ export function observeMcpRelay(app: WebApplication) {
     let next = false
     try {
       const key = storageKey(app)
-      if (!key) return
+      if (!key) {
+        return
+      }
       const entries = grants(app, key)
-      if (!entries.length) return
+      if (!entries.length) {
+        return
+      }
       next = true
-      if (navigator.onLine === false) return
+      if (navigator.onLine === false) {
+        return
+      }
       const tokenUuids = entries.slice(offset, offset + 32).map((g) => g.tokenUuid)
       offset = offset + 32 >= entries.length ? 0 : offset + 32
-      if (!tokenUuids.length) return
+      if (!tokenUuids.length) {
+        return
+      }
       const result = await app.httpOnlyJsonRequest<{ job: Job | null }>(
         'POST',
         endpoint,
         { action: 'take', tokenUuids },
         signal,
       )
-      if (!result.ok) throw new Error()
+      if (!result.ok) {
+        throw new Error()
+      }
       delay = 4000
       const job = result.data.job
-      if (!job || signal.aborted || storageKey(app) !== key) return
+      if (!job || signal.aborted || storageKey(app) !== key) {
+        return
+      }
       const grant = entries.find((entry) => entry.tokenUuid === job.tokenUuid)
-      if (!grant || !tokenUuids.includes(job.tokenUuid)) return
+      if (!grant || !tokenUuids.includes(job.tokenUuid)) {
+        return
+      }
       const noteUuid = await processJob(app, job, grant, key, signal).catch(() => undefined)
-      if (signal.aborted || storageKey(app) !== key) return
+      if (signal.aborted || storageKey(app) !== key) {
+        return
+      }
       await app.httpOnlyJsonRequest(
         'POST',
         endpoint,
@@ -156,7 +188,9 @@ export function observeMcpRelay(app: WebApplication) {
       window.clearTimeout(timeout)
       if (controller === active) {
         active = undefined
-        if (next) schedule(delay)
+        if (next) {
+          schedule(delay)
+        }
       }
     }
   }
@@ -167,13 +201,16 @@ export function observeMcpRelay(app: WebApplication) {
     active = undefined
   }
   const remove = app.addEventObserver(async (event) => {
-    if (event === ApplicationEvent.PreparingForSignOut || event === ApplicationEvent.SignedOut) cancel()
+    if (event === ApplicationEvent.PreparingForSignOut || event === ApplicationEvent.SignedOut) {
+      cancel()
+    }
     if (
       event === ApplicationEvent.Launched ||
       event === ApplicationEvent.SignedIn ||
       event === ApplicationEvent.CompletedInitialSync
-    )
+    ) {
       schedule()
+    }
   })
   wake.set(app, () => schedule())
   return () => {

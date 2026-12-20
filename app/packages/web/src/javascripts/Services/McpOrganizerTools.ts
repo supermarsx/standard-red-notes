@@ -22,14 +22,19 @@ export const organizerTools: ProductivityTool[] = Object.entries(descriptions).m
 }))
 
 function field(value: unknown, max = 256) {
-  if (typeof value !== 'string' || !value.trim() || value.length > max)
+  if (typeof value !== 'string' || !value.trim() || value.length > max) {
     throw new Error('Missing or invalid organizer field')
+  }
   return value.trim()
 }
 function date(value: unknown) {
   const s = field(value, 64)
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(s) || !Number.isFinite(Date.parse(s)))
+  if (
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(s) ||
+    !Number.isFinite(Date.parse(s))
+  ) {
     throw new Error('Use an ISO timestamp with time zone')
+  }
   return new Date(s).toISOString()
 }
 
@@ -39,8 +44,12 @@ function moveAnchor(text: string, id: string, offset?: number) {
   let found = false
   let position = 0
   function walk(node: Node, depth: number) {
-    if (depth > 100) throw new Error('Document too deep')
-    if (!node.children || found) return
+    if (depth > 100) {
+      throw new Error('Document too deep')
+    }
+    if (!node.children || found) {
+      return
+    }
     const children = node.children
     for (let i = 0; i < children.length && !found; i++) {
       const child = children[i]
@@ -48,7 +57,9 @@ function moveAnchor(text: string, id: string, offset?: number) {
         if (child.type === 'bookmark-anchor' && child.bookmarkId === id) {
           children.splice(i, 1)
           found = true
-        } else walk(child, depth + 1)
+        } else {
+          walk(child, depth + 1)
+        }
         continue
       }
       if (child.type !== 'text' || typeof child.text !== 'string') {
@@ -57,9 +68,12 @@ function moveAnchor(text: string, id: string, offset?: number) {
       }
       const index = offset - position
       position += child.text.length
-      if (index > child.text.length) continue
-      if ((child.mode && child.mode !== 'normal') || /[\uD800-\uDBFF]/.test(child.text.charAt(index - 1)))
+      if (index > child.text.length) {
+        continue
+      }
+      if ((child.mode && child.mode !== 'normal') || /[\uD800-\uDBFF]/.test(child.text.charAt(index - 1))) {
         throw new Error('Choose a plain text boundary')
+      }
       children.splice(
         i,
         1,
@@ -71,18 +85,24 @@ function moveAnchor(text: string, id: string, offset?: number) {
     }
   }
   walk(document.root, 0)
-  if (!found && offset !== undefined) throw new Error('Choose an offset within Super text')
+  if (!found && offset !== undefined) {
+    throw new Error('Choose an offset within Super text')
+  }
   return found ? JSON.stringify(document) : text
 }
 
 export function runOrganizerTool(name: string, note: ProductivityNote, args: Row): ProductivityResult {
   const tool = organizerTools.find((t) => t.name === name)
-  if (!tool) throw new Error('Unknown organizer tool')
+  if (!tool) {
+    throw new Error('Unknown organizer tool')
+  }
   const bookmarks = name.startsWith('bookmarks.')
   const key = bookmarks ? 'bookmarks' : 'reminders'
   const raw = note.data[key] ?? []
   if (!Array.isArray(raw)) {
-    if (!tool.mutating) return { rows: [] }
+    if (!tool.mutating) {
+      return { rows: [] }
+    }
     throw new Error('Unexpected note metadata')
   }
   const rows: Row[] = raw.filter(
@@ -93,8 +113,9 @@ export function runOrganizerTool(name: string, note: ProductivityNote, args: Row
   )
   if (!tool.mutating) {
     if (name === 'notifications.list') {
-      if (args.status !== undefined && !['due', 'fired'].includes(String(args.status)))
+      if (args.status !== undefined && !['due', 'fired'].includes(String(args.status))) {
         throw new Error('Unknown notification status')
+      }
       return {
         rows: rows
           .filter((r) => r.notified || Date.parse(String(r.dueAt)) <= Date.now())
@@ -108,52 +129,75 @@ export function runOrganizerTool(name: string, note: ProductivityNote, args: Row
     }
     return { rows }
   }
-  if (rows.length !== raw.length) throw new Error('Repair invalid metadata before editing')
+  if (rows.length !== raw.length) {
+    throw new Error('Repair invalid metadata before editing')
+  }
   const create = name === 'bookmarks.add' || (name === 'reminders.set' && args.id === undefined)
   const id = create ? globalThis.crypto.randomUUID() : field(args.id)
   const matches = rows.filter((row) => row.id === id)
-  if (!create && matches.length !== 1) throw new Error('No unique matching entry')
+  if (!create && matches.length !== 1) {
+    throw new Error('No unique matching entry')
+  }
   const old = matches[0]
-  if (!bookmarks && old?.emailReminderId) throw new Error('Manage email reminders in Red Notes')
+  if (!bookmarks && old?.emailReminderId) {
+    throw new Error('Manage email reminders in Red Notes')
+  }
   let text: string | undefined
   if (name.endsWith('.remove')) {
-    if (bookmarks && (old.anchor as Row)?.kind === 'super' && note.noteType === 'super')
+    if (bookmarks && (old.anchor as Row)?.kind === 'super' && note.noteType === 'super') {
       text = moveAnchor(note.text, id)
+    }
     return { data: { [key]: rows.filter((row) => row.id !== id) }, ...(text !== undefined && { text }) }
   }
   const row: Row = { ...old, id }
   if (bookmarks) {
-    if (create || args.label !== undefined) row.label = field(args.label)
-    if (args.icon !== undefined) row.icon = field(args.icon, 48)
+    if (create || args.label !== undefined) {
+      row.label = field(args.label)
+    }
+    if (args.icon !== undefined) {
+      row.icon = field(args.icon, 48)
+    }
     if (args.color !== undefined) {
       const color = field(args.color, 7)
-      if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Use #RRGGBB')
+      if (!/^#[0-9a-f]{6}$/i.test(color)) {
+        throw new Error('Use #RRGGBB')
+      }
       row.color = color
     }
     if (create) {
       const offset = args.offset ?? 0
-      if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0 || offset > note.text.length)
+      if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0 || offset > note.text.length) {
         throw new Error('Invalid bookmark offset')
+      }
       row.createdAt = new Date().toISOString()
       if (note.noteType === 'super') {
         text = moveAnchor(note.text, id, offset)
         row.anchor = { kind: 'super', bookmarkId: id }
       } else {
-        if (!['plain-text', 'plain', 'markdown'].includes(note.noteType)) throw new Error('Unsupported bookmark editor')
+        if (!['plain-text', 'plain', 'markdown'].includes(note.noteType)) {
+          throw new Error('Unsupported bookmark editor')
+        }
         row.anchor = { kind: 'plain', offset, snippet: note.text.slice(Math.max(0, offset - 24), offset + 24) }
       }
-    } else if (args.label === undefined && args.icon === undefined && args.color === undefined)
+    } else if (args.label === undefined && args.icon === undefined && args.color === undefined) {
       throw new Error('Specify a bookmark change')
+    }
   } else {
     const dueAt = date(args.dueAt)
-    if (Date.parse(dueAt) <= Date.now()) throw new Error('Choose a future reminder time')
+    if (Date.parse(dueAt) <= Date.now()) {
+      throw new Error('Choose a future reminder time')
+    }
     row.dueAt = dueAt
     row.notified = false
     if (name === 'reminders.set') {
-      if (args.message !== undefined) row.message = field(args.message, 2000)
+      if (args.message !== undefined) {
+        row.message = field(args.message, 2000)
+      }
       if (args.frequency !== undefined) {
         const frequency = field(args.frequency)
-        if (!['none', 'daily', 'weekly', 'monthly', 'yearly'].includes(frequency)) throw new Error('Invalid recurrence')
+        if (!['none', 'daily', 'weekly', 'monthly', 'yearly'].includes(frequency)) {
+          throw new Error('Invalid recurrence')
+        }
         row.recurrence = { frequency }
       }
     }
