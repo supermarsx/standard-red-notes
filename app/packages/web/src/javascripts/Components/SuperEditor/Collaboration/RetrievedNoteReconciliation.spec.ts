@@ -16,6 +16,7 @@ import {
   buildRetrievedEditorFallbackContent,
   commitRetrievedEditorSurfaceForLifetime,
   flushAuthorizedRetrievedEditorSurfaceBeforeTransition,
+  freshMcpChange,
   isExactLocalDatabasePayload,
   ownsRetrievedEditorBody,
   persistAndVerifyRetrievedPayloadPair,
@@ -36,6 +37,100 @@ const flushMicrotasks = async (count = 8) => {
     await Promise.resolve()
   }
 }
+
+describe('retrieved MCP body changes', () => {
+  const row = { id: 'new', tool: 'notes.update', createdAt: new Date(5000).toISOString() }
+  const old = { ...row, id: 'old' }
+  it('requires a new body-editing ledger head from the same mutation and continuity with prior history', () => {
+    expect(freshMcpChange([], [row], 5001)).toEqual({ body: true, title: true })
+    expect(freshMcpChange([old], [{ ...row, tool: 'spreadsheet.updateRange' }, old], 5001)).toEqual({
+      body: true,
+      title: false,
+    })
+    expect(freshMcpChange([old], [row], 5001)).toBeUndefined()
+    expect(freshMcpChange([old, row], [row, old], 5001)).toBeUndefined()
+    expect(freshMcpChange([], [], 5001)).toBeUndefined()
+    expect(freshMcpChange([], [row], 10000)).toBeUndefined()
+    expect(freshMcpChange([], [row], 4999)).toEqual({ body: true, title: true })
+    expect(freshMcpChange([], [{ ...row, tool: 'notes.rename' }], 5001)).toEqual({ body: false, title: true })
+    expect(freshMcpChange([], [{ ...row, tool: 'notes.pin' }], 5001)).toBeUndefined()
+  })
+
+  it.each(['saver', 'peer', 'concurrent', 'cleared', 'stale'])('guards room title publication for %s', (scenario) => {
+    const doc = new Y.Doc()
+    const titles = doc.getMap<string>('sn-note-title')
+    const before = scenario === 'concurrent' ? 'typed' : scenario === 'cleared' ? '' : 'original'
+    titles.set('value', before)
+    const changeEditor = jest.fn()
+    const title = {
+      previous: 'original',
+      next: 'renamed',
+      binding: () => ({
+        read: () => titles.get('value'),
+        write: (value: string) => {
+          titles.set('value', value)
+          return true
+        },
+      }),
+    }
+    reconcileRetrievedNoteContent({
+      text: 'base',
+      serverUpdatedAtTimestamp: scenario === 'stale' ? 9 : 11,
+      durableState: { serverUpdatedAtTimestamp: 10, text: 'base' },
+      collaboration: { isAttached: () => true },
+      mcpChange: {
+        body: false,
+        previousText: 'base',
+        title,
+        role: () => (scenario === 'peer' ? 'peer' : 'saver'),
+        matchesLiveBody: () => true,
+      },
+      currentCollaborativeText: () => 'base',
+      editorHasPendingChanges: () => false,
+      flushEditorSerialize: () => undefined,
+      changeEditor,
+      ignoreNextChangeRef: { current: undefined },
+    })
+    expect(titles.get('value')).toBe(scenario === 'saver' ? 'renamed' : before)
+    expect(changeEditor).not.toHaveBeenCalled()
+    doc.destroy()
+  })
+
+  it.each(['pending', 'diverged', 'detached', 'no fence', 'live mismatch', 'prior mismatch', 'invalid body'])(
+    'keeps conflict preservation for %s',
+    async (reason) => {
+      let current = reason === 'diverged' ? 'typed' : 'base'
+      const preserve = jest.fn(async () => true)
+      const changeEditor = jest.fn(() => {
+        if (reason === 'invalid body') throw new Error('invalid')
+      })
+      const outcome = reconcileRetrievedNoteContent({
+        text: 'incoming',
+        serverUpdatedAtTimestamp: 11,
+        durableState: { serverUpdatedAtTimestamp: 10, text: 'base' },
+        collaboration: { isAttached: () => reason !== 'detached' },
+        mcpChange: {
+          body: true,
+          previousText: reason === 'prior mismatch' ? 'other' : 'base',
+          role: () => (reason === 'no fence' ? undefined : 'saver'),
+          matchesLiveBody: () => reason !== 'live mismatch',
+        },
+        currentCollaborativeText: () => current,
+        changeEditor,
+        editorHasPendingChanges: () => reason === 'pending',
+        flushEditorSerialize: () => {
+          current = 'typed'
+        },
+        ignoreNextChangeRef: { current: undefined },
+        preserveDivergentRetrieved: preserve,
+      })
+      expect(outcome).toBe('preserved-conflict')
+      await flushMicrotasks()
+      expect(changeEditor).toHaveBeenCalledTimes(reason === 'invalid body' ? 1 : 0)
+      expect(preserve).toHaveBeenCalledWith(expect.objectContaining({ collaborativeText: current }))
+    },
+  )
+})
 
 const persistencePayload = (uuid: string, text: string, source = PayloadSource.Constructor) =>
   new DecryptedPayload<NoteContent>(

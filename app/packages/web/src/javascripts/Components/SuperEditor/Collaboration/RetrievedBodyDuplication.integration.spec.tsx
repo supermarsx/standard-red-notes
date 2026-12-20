@@ -282,6 +282,63 @@ const occurrences = (lines: string[], line: string): number => lines.filter((can
 describe('a retrieved body never duplicates the lines of a mounted collaborative editor', () => {
   jest.setTimeout(30000)
 
+  it('originates a durable MCP edit only on the saver and converges without a duplicate on replay', async () => {
+    const hub = new LoopbackHub()
+    const room = 'retrieved-mcp'
+    const saver = await mountPeer(hub, room, true, ['Base'])
+    const peer = await mountPeer(hub, room, false)
+    try {
+      await flush(saver, peer)
+      const base = bodyOf(saver)
+      const next = JSON.parse(base)
+      next.root.children.push(JSON.parse(JSON.stringify(next.root.children[0])))
+      next.root.children[1].children[0].text = 'MCP'
+      const text = JSON.stringify(next)
+      const preserve = jest.fn()
+      const receive = (editor: Peer, role: 'saver' | 'peer') => {
+        const durableState = { serverUpdatedAtTimestamp: 10, text: base }
+        return () =>
+          reconcileRetrievedNoteContent({
+            text,
+            serverUpdatedAtTimestamp: 11,
+            durableState,
+            collaboration: { isAttached: () => true },
+            mcpChange: {
+              body: true,
+              previousText: base,
+              role: () => role,
+              matchesLiveBody: (body) => bodyOf(editor) === body,
+            },
+            currentCollaborativeText: () => bodyOf(editor),
+            changeEditor: editor.changeEditor,
+            editorHasPendingChanges: () => false,
+            flushEditorSerialize: () => undefined,
+            ignoreNextChangeRef: { current: undefined },
+            preserveDivergentRetrieved: preserve,
+          })
+      }
+      const receiveSaver = receive(saver, 'saver')
+      const receivePeer = receive(peer, 'peer')
+      act(() => {
+        expect(receivePeer()).toBe('preserved-collaboration')
+        expect(receiveSaver()).toBe('applied')
+      })
+      await flush(saver, peer)
+      appendLine(peer, 'After')
+      await flush(saver, peer)
+      act(() => {
+        expect(receiveSaver()).toBe('preserved-collaboration')
+        expect(receivePeer()).toBe('preserved-collaboration')
+      })
+      await flush(saver, peer)
+      expect(linesOf(saver)).toEqual(['Base', 'MCP', 'After'])
+      expect(linesOf(peer)).toEqual(linesOf(saver))
+      expect(preserve).not.toHaveBeenCalled()
+    } finally {
+      await unmount(saver, peer)
+    }
+  })
+
   it('keeps a peer edit once when its saved body arrives over sync while this editor is detached', async () => {
     const hub = new LoopbackHub()
     const room = 'retrieved-duplication-detached'

@@ -300,6 +300,17 @@ test("SNJS encrypts notes directly in the granted private vault", async () => {
       vault: scope.uuid,
       superNote: true,
     });
+    const currentSuper = () => app.items.findItem(superNote.uuid);
+    const stamp = { epoch: "old", v: 1 };
+    const stampBody = () =>
+      app.mutator.changeItem(currentSuper(), (mutator: any) => {
+        mutator.setAppDataItem("collaborationRevision", stamp);
+      });
+    await stampBody();
+    await client.updateNote(superNote.uuid, { title: "Title only" });
+    expect(currentSuper().getAppDomainValue("collaborationRevision")).toEqual(
+      stamp,
+    );
     const inspection = await client.sheetOperation("spreadsheet.inspect", {
       uuid: superNote.uuid,
     });
@@ -312,6 +323,22 @@ test("SNJS encrypts notes directly in the granted private vault", async () => {
       changeTitle: "Add sheet",
     });
     expect(app.items.findItem(superNote.uuid).text).toContain("demo");
+    expect(
+      currentSuper().getAppDomainValue("collaborationRevision"),
+    ).toBeUndefined();
+    await stampBody();
+    await client.updateNote(superNote.uuid, {
+      body: currentSuper().text.replace("test", "edited"),
+    });
+    expect(
+      currentSuper().getAppDomainValue("collaborationRevision"),
+    ).toBeUndefined();
+    const [entry] = currentSuper().getAppDomainValue("mcpChanges:v1");
+    expect(
+      Math.abs(
+        currentSuper().userModifiedDate.getTime() - Date.parse(entry.createdAt),
+      ),
+    ).toBeLessThan(2000);
     await app.mutator.changeItem(
       app.items.findItem(superNote.uuid),
       (mutator: any) => {

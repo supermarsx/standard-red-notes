@@ -1,5 +1,6 @@
 import type { ChangeEditorFunction } from '../Plugins/ChangeContentCallback/ChangeContentCallback'
 import type { NoteEncryptionIdentity } from './CollaborationKeyDerivation'
+import { STAMP_SAVE_WINDOW_MS } from './CollaborationRevisionStamp'
 import { persistedJsonValuesEqual } from '@standardrednotes/utils'
 import {
   isLitePayload,
@@ -11,6 +12,50 @@ import {
 
 type AttachedCollaboration = {
   isAttached(): boolean
+}
+
+// Only operations that can change a Super body qualify. A rename, reminder
+// or other metadata edit must never turn a stale snapshot into room content.
+const mcpBodyTools = new Set([
+  'notes.update',
+  'format.apply',
+  'format.insert',
+  'format.move',
+  'format.delete',
+  'spreadsheet.create',
+  'spreadsheet.updateRange',
+  'spreadsheet.setFormula',
+  'charts.create',
+  'charts.linkData',
+  'charts.update',
+  'charts.unlink',
+  'todos.add',
+  'todos.update',
+  'todos.remove',
+  'bookmarks.add',
+  'bookmarks.remove',
+  'templates.apply',
+])
+
+type LedgerEntry = { id: string; tool: string; createdAt: string }
+
+/** Both clocks are written by the MCP mutator on the same device. */
+export function freshMcpChange(previous: LedgerEntry[], incoming: LedgerEntry[], modifiedAt: number) {
+  const head = incoming[0]
+  if (!head || previous.some((entry) => entry.id === head.id)) {
+    return undefined
+  }
+  const difference = Math.abs(modifiedAt - Date.parse(head.createdAt))
+  if (
+    !Number.isFinite(difference) ||
+    difference > STAMP_SAVE_WINDOW_MS ||
+    (previous.length && !incoming.slice(1).some((entry) => entry.id === previous[0].id))
+  ) {
+    return undefined
+  }
+  const body = mcpBodyTools.has(head.tool)
+  const title = head.tool === 'notes.rename' || head.tool === 'notes.update'
+  return body || title ? { body, title } : undefined
 }
 
 export type RetrievedEditorUpdateToken = object
@@ -610,7 +655,9 @@ function isCollaborationBindingMounted(input: {
  * That holds for a joining editor still waiting for the room's document as well:
  * a seed written from HTTP would be merged with the room's copy. Such an editor
  * is filled by the room, or by bootstrap failover, which remounts from the
- * latest durable note. Metadata still advances in the caller.
+ * latest durable note. Metadata still advances in the caller. The single
+ * exception is an independently authored MCP edit with no live document
+ * stamp. Only the fenced saver may originate its operations in a clean room.
  */
 export function reconcileRetrievedNoteContent(input: {
   text: string
@@ -622,6 +669,17 @@ export function reconcileRetrievedNoteContent(input: {
    * any lease is treated as mounted, which fails closed against duplication.
    */
   collaborationBindingMounted?(): boolean
+  mcpChange?: {
+    body: boolean
+    previousText: string
+    title?: {
+      previous: string
+      next: string
+      binding(): { read(): string | undefined; write(title: string): boolean } | undefined
+    }
+    role(): 'saver' | 'peer' | undefined
+    matchesLiveBody(text: string): boolean
+  }
   collaborationHasLocalDivergence?(): boolean
   currentCollaborativeText?: () => string
   currentEditorText?: () => string
@@ -650,6 +708,58 @@ export function reconcileRetrievedNoteContent(input: {
     }
     if (revision <= durableState.serverUpdatedAtTimestamp) {
       return 'preserved-collaboration'
+    }
+    const mcp = input.mcpChange
+    if (mcp && input.collaboration?.isAttached() && isCollaborationBindingMounted(input)) {
+      const role = mcp.role()
+      if (role === 'peer' && !durableState.pending) {
+        // The saver will publish the operations or preserve a conflict.
+        // A second replacement or conflict copy here would duplicate it.
+        durableState.serverUpdatedAtTimestamp = revision
+        durableState.text = input.text
+        return 'preserved-collaboration'
+      }
+      if (
+        role === 'saver' &&
+        !durableState.pending &&
+        collaborativeText === durableState.text &&
+        collaborativeText === mcp.previousText &&
+        mcp.matchesLiveBody(collaborativeText)
+      ) {
+        const publishTitle = () => {
+          const title = mcp.title
+          if (!title || mcp.role() !== 'saver') return
+          const binding = title.binding()
+          // An absent title map inherits the durable title. An explicit
+          // empty string is a collaborator's edit and must be respected.
+          if (binding && (binding.read() ?? title.previous) === title.previous) {
+            binding.write(title.next)
+          }
+        }
+        if (input.text === collaborativeText) {
+          publishTitle()
+        } else if (mcp.body && input.changeEditor) {
+          // Let normal serialization checkpoint the new Yjs revision. The
+          // ordinary retrieved path suppresses onChange and cannot do that.
+          try {
+            input.changeEditor(
+              input.text,
+              () => {
+                publishTitle()
+                input.flushEditorSerialize()
+              },
+              { history: 'push' },
+            )
+            if (revision > durableState.serverUpdatedAtTimestamp) {
+              durableState.serverUpdatedAtTimestamp = revision
+              durableState.text = input.text
+            }
+            return 'applied'
+          } catch {
+            // A body the editor cannot load still needs conflict preservation.
+          }
+        }
+      }
     }
     if (input.text === collaborativeText) {
       durableState.serverUpdatedAtTimestamp = revision

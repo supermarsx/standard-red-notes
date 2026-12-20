@@ -13,6 +13,10 @@
  *    does not contain yet is waited for, and one it never comes to contain still is.
  */
 import { act, createElement } from 'react'
+import * as Y from 'yjs'
+import { registerAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuperNoteLiveBridge'
+import { bindRoomTitle } from './Collaboration/CollaborationTitle'
+import type { ChangeEditorFunction } from './Plugins/ChangeContentCallback/ChangeContentCallback'
 import { createRoot, Root } from 'react-dom/client'
 import { FeatureStatus, PayloadEmitSource } from '@standardrednotes/snjs'
 import type { CollaborationRoomAccessState } from './Collaboration/useCollaborationRoomAccess'
@@ -23,6 +27,7 @@ const nullPlugin = () => null
 let mockCollaborationAccess: CollaborationRoomAccessState
 let mockEditorOnChange: ((value: string, preview: string, bypassDebounce?: boolean) => void | Promise<void>) | undefined
 let mockEditorPreparingRoom: boolean | undefined
+let mockChangeEditor: ChangeEditorFunction | undefined
 let mockEditorReadonly: boolean | undefined
 let mockGatewayConfigured = true
 let mockCollaborationKeyAvailable = true
@@ -50,10 +55,12 @@ jest.mock('./BlocksEditorComposer', () => ({
 }))
 jest.mock('./BlocksEditor', () => ({
   BlocksEditor: ({
+    children,
     onChange,
     readonly,
     preparingRoom,
   }: {
+    children?: React.ReactNode
     onChange?: typeof mockEditorOnChange
     readonly?: boolean
     preparingRoom?: boolean
@@ -61,7 +68,7 @@ jest.mock('./BlocksEditor', () => ({
     mockEditorPreparingRoom = preparingRoom
     mockEditorOnChange = onChange
     mockEditorReadonly = readonly
-    return null
+    return mockChangeEditor ? children : null
   },
 }))
 jest.mock('./Plugins/ItemSelectionPlugin/ItemSelectionPlugin', () => ({ ItemSelectionPlugin: nullPlugin }))
@@ -69,8 +76,16 @@ jest.mock('./Plugins/EncryptedFilePlugin/FilePlugin', () => ({ __esModule: true,
 jest.mock('./Plugins/ItemBubblePlugin/ItemBubblePlugin', () => ({ __esModule: true, default: nullPlugin }))
 jest.mock('./Plugins/NodeObserverPlugin/NodeObserverPlugin', () => ({ NodeObserverPlugin: nullPlugin }))
 jest.mock('./Plugins/ChangeContentCallback/ChangeContentCallback', () => ({
-  ChangeContentCallbackPlugin: nullPlugin,
-  registerLatestChangeEditorFunction: () => undefined,
+  ...jest.requireActual('./Plugins/ChangeContentCallback/ChangeContentCallback'),
+  ChangeContentCallbackPlugin: ({
+    providerCallback,
+  }: {
+    providerCallback: (change: ChangeEditorFunction) => () => void
+  }) => {
+    const React = jest.requireActual('react')
+    React.useEffect(() => mockChangeEditor && providerCallback(mockChangeEditor), [providerCallback])
+    return null
+  },
 }))
 jest.mock('./Plugins/GetMarkdownPlugin/GetMarkdownPlugin', () => ({ __esModule: true, default: nullPlugin }))
 jest.mock('./Plugins/ReadonlyPlugin/ReadonlyPlugin', () => ({ __esModule: true, default: nullPlugin }))
@@ -572,6 +587,57 @@ describe('a save from a collaborative editor says which state of the shared docu
 })
 
 describe('a retrieved revision of a note that is open in a live shared document', () => {
+  it('uses the fenced saver to publish a fresh MCP edit and rename once despite writer clock offset', async () => {
+    registerLiveDocument()
+    const doc = new Y.Doc()
+    const binding = bindRoomTitle(
+      application as never,
+      NOTE_UUID,
+      () => 'lease-1',
+      doc,
+      () => true,
+      () => true,
+      jest.fn(),
+    )
+    const unregister = registerAssistantSuperNoteLiveBridge(NOTE_UUID, {
+      matchesBody: (text) => text === 'existing body',
+      read: jest.fn(),
+      preparePatch: jest.fn(),
+    })
+    const replace = jest.fn((text: string, done?: () => void) => {
+      done?.()
+      void mockEditorOnChange?.(text, 'preview', true)
+    })
+    mockChangeEditor = replace
+    try {
+      await renderEditor()
+      const writerTime = new Date(Date.now() - 3_600_000)
+      const entry = {
+        id: 'mcp-operation',
+        tool: 'notes.update',
+        changeTitle: 'Edit note',
+        createdAt: writerTime.toISOString(),
+      }
+      const incoming = {
+        ...revision('from MCP', 2),
+        title: 'Renamed',
+        userModifiedDate: writerTime,
+        getAppDomainValue: (key: string) => (key === 'mcpChanges:v1' ? [entry] : undefined),
+      }
+      await retrieve(incoming)
+      await retrieve(incoming)
+      expect(replace).toHaveBeenCalledTimes(1)
+      expect(doc.getMap('sn-note-title').get('value')).toBe('Renamed')
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ text: 'from MCP', title: 'Renamed' }))
+      expect(duplicateItem).not.toHaveBeenCalled()
+    } finally {
+      mockChangeEditor = undefined
+      binding.dispose()
+      doc.destroy()
+      unregister()
+    }
+  })
+
   const stampAt = (
     vector: Array<[number, number]>,
     text: string,

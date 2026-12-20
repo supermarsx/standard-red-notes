@@ -453,6 +453,15 @@ export class SnjsBackedClient {
     }
   }
 
+  private setDirectBody(note: any, mutator: any, text: string) {
+    // Pinned SNJS only assigns mutableContent.text. A direct edit has no
+    // corresponding Yjs state vector, even if its predecessor had one.
+    if ((mutator.immutableItem ?? note).text !== text) {
+      mutator.setAppDataItem("collaborationRevision", undefined);
+    }
+    mutator.text = text;
+  }
+
   private logChange(
     note: any,
     mutator: any,
@@ -1058,7 +1067,7 @@ export class SnjsBackedClient {
         mutator.title = patch.title;
       }
       if (patch.body !== undefined) {
-        mutator.text = patch.body;
+        this.setDirectBody(note, mutator, patch.body);
       }
       if (patch.title !== undefined || patch.body !== undefined)
         this.logChange(
@@ -1235,7 +1244,8 @@ export class SnjsBackedClient {
           (template && resolve(template.uuid) !== template)
         )
           throw new Error("Note or template changed during edit.");
-        if (result.text !== undefined) mutator.text = result.text;
+        if (result.text !== undefined)
+          this.setDirectBody(note, mutator, result.text);
         for (const [key, value] of Object.entries(result.data ?? {}))
           mutator.setAppDataItem(key, value);
         this.logChange(note, mutator, name, changeTitle);
@@ -1291,7 +1301,7 @@ export class SnjsBackedClient {
         this.checkVaultEdit(note);
         if (this.noteByUuid(uuid).text !== note.text)
           throw new Error("Note changed during edit.");
-        mutator.text = nextText;
+        this.setDirectBody(note, mutator, nextText);
         this.logChange(note, mutator, name, String(args.changeTitle));
       });
       await this.headless.sync();

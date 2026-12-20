@@ -1,4 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
+import { getMcpChanges } from '@/Assistant/assistantChangeLedger'
+import { getAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuperNoteLiveBridge'
 import {
   ApplicationEvent,
   isLitePayload,
@@ -82,6 +84,7 @@ import {
   buildRetrievedEditorFallbackContent,
   commitRetrievedEditorSurfaceForLifetime,
   flushAuthorizedRetrievedEditorSurfaceBeforeTransition,
+  freshMcpChange,
   ownsRetrievedEditorBody,
   reconcileRetrievedNoteContent,
   persistAndVerifyRetrievedPayloadPair,
@@ -291,6 +294,9 @@ export const SuperEditor: FunctionComponent<Props> = ({
   })
   const committedEditorSurface = useRef(initialEditorSurface)
   const note = useRef(initialEditorSurface.note)
+  // React can publish the new controller item before the retrieved observer
+  // runs. Retain the last receipt independently of that render-time ref.
+  const previousReceipt = useRef(initialEditorSurface.note)
   const surfaceOwner = useRef(initialEditorSurface.owner)
   const surfaceGeneration = useRef(initialEditorSurface.generation)
   const retrievedLifetimeRef = useRef<RetrievedReconciliationLifetime>(initialEditorSurface.lifetime)
@@ -385,6 +391,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
       return
     }
     if (resetEditorSurface) {
+      previousReceipt.current = plannedEditorSurface.note
       getMarkdownPlugin.current = null
     }
   }, [committedSurfaceAtRender, plannedEditorSurface, resetEditorSurface])
@@ -847,6 +854,22 @@ export const SuperEditor: FunctionComponent<Props> = ({
         throw Error('Editor received changes for non-current note')
       }
 
+      const previous = previousReceipt.current
+      const revision = updatedNote.serverUpdatedAtTimestamp ?? 0
+      const previousRevision = previous.serverUpdatedAtTimestamp ?? 0
+      if (source !== PayloadEmitSource.InitialObserverRegistrationPush && revision >= previousRevision) {
+        previousReceipt.current = updatedNote
+      }
+      if (
+        source === PayloadEmitSource.RemoteSaved &&
+        !updatedNote.dirty &&
+        revision > retrievedDurableState.serverUpdatedAtTimestamp &&
+        updatedNote.text === latestEditorText.current
+      ) {
+        retrievedDurableState.serverUpdatedAtTimestamp = revision
+        retrievedDurableState.text = updatedNote.text
+      }
+
       if (
         (source === PayloadEmitSource.AssistantChanged || source === PayloadEmitSource.NoteBodyReplaced) &&
         updatedNote.text !== note.current.text
@@ -877,6 +900,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
           ? application.items.findItem<SNNote>(expectedIdentity.noteUuid)
           : undefined
         let incomingContentSnapshot: NoteContent | undefined
+        let mcpEdit: ReturnType<typeof freshMcpChange>
         try {
           const receiptIsValid = Boolean(
             expectedIdentity &&
@@ -902,9 +926,34 @@ export const SuperEditor: FunctionComponent<Props> = ({
             // Eject and deep-copy only after proving this is the full payload
             // from the exact mounted session/root-key identity.
             incomingContentSnapshot = cloneJsonValue(updatedNote.payload.ejected().content)
+            if (
+              source === PayloadEmitSource.RemoteRetrieved &&
+              authoritativeIncoming === updatedNote &&
+              !updatedNote.dirty &&
+              !previous.dirty &&
+              !isLitePayload(previous.payload) &&
+              updatedNote.userModifiedDate instanceof Date &&
+              revision > previousRevision
+            ) {
+              const modifiedAt = updatedNote.userModifiedDate.getTime()
+              // Evaluate ledger retention on the writer's clock. A server
+              // timestamp or this receiver's Date.now() may be offset.
+              const proof = freshMcpChange(
+                getMcpChanges(previous, modifiedAt),
+                getMcpChanges(updatedNote, modifiedAt),
+                modifiedAt,
+              )
+              if (
+                proof &&
+                (previous.text === updatedNote.text ||
+                  (proof.body && !readCollaborationRevisionStamp(incomingContentSnapshot)))
+              ) {
+                mcpEdit = proof
+              }
+            }
           }
         } catch {
-          incomingContentSnapshot = undefined
+          mcpEdit = undefined
         }
         /**
          * Standard Red Notes (last-edit-loss fix): a retrieved sync payload is about
@@ -920,6 +969,55 @@ export const SuperEditor: FunctionComponent<Props> = ({
           serverUpdatedAtTimestamp: updatedNote.serverUpdatedAtTimestamp,
           collaboration: receiptLease,
           collaborationBindingMounted,
+          mcpChange:
+            mcpEdit && receiptLease && expectedIdentity
+              ? {
+                  body: mcpEdit.body,
+                  previousText: previous.text,
+                  title:
+                    mcpEdit.title && previous.title !== updatedNote.title
+                      ? {
+                          previous: previous.title,
+                          next: updatedNote.title,
+                          binding: () => roomTitle(application, expectedIdentity.noteUuid),
+                        }
+                      : undefined,
+                  role: () => {
+                    // Recheck the live lease and account item after flushing any
+                    // pending keystroke. A retained or joining document cannot seed.
+                    const uuid = expectedIdentity.noteUuid
+                    const saver = CollaborationSaverRegistry.get(uuid)
+                    const binding = roomTitle(application, uuid)
+                    const document = CollaborativeDocumentRegistry.get(uuid)
+                    if (
+                      surfaceOwner.current !== expectedSurfaceOwner ||
+                      retrievedLifetimeRef.current !== retrievedLifetime ||
+                      previousReceipt.current !== updatedNote ||
+                      application.items.findItem(uuid) !== updatedNote ||
+                      !receiptLease.validateAttachment() ||
+                      !saver?.saverLeaseId ||
+                      saver.paused ||
+                      !binding?.ready() ||
+                      binding.leaseId !== saver.leaseId ||
+                      document?.epoch !== receiptLease.roomEpoch ||
+                      !document.state()
+                    ) {
+                      return undefined
+                    }
+                    if (!saver.isSaver) {
+                      return 'peer'
+                    }
+                    return saver.saverLeaseId === saver.leaseId &&
+                      saver.saveFence?.room === uuid &&
+                      mayPersistEditorBody(uuid) &&
+                      binding.editable()
+                      ? 'saver'
+                      : undefined
+                  },
+                  matchesLiveBody: (text) =>
+                    getAssistantSuperNoteLiveBridge(expectedIdentity.noteUuid)?.matchesBody?.(text) === true,
+                }
+              : undefined,
           collaborationHasLocalDivergence: () =>
             Boolean(receiptLease && latestEditorText.current !== retrievedDurableState.text),
           currentCollaborativeText: () => latestEditorText.current,
@@ -1162,6 +1260,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
     editorLease,
     latestEditorPreview,
     latestEditorText,
+    mayPersistEditorBody,
     nextSurfaceOwner,
     retrievedDurableState,
     retrievedLifetime,
