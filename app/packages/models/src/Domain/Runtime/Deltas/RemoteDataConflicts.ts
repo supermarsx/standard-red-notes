@@ -1,6 +1,7 @@
 import { isEqual } from 'lodash'
 import { ContentType } from '@standardnotes/domain-core'
 import { isDecryptedPayload } from '../../Abstract/Payload/Interfaces/TypeCheck'
+import { isStaleSelfEchoOfBase } from './Utilities/StaleSelfEcho'
 import { ConflictDelta, type SyncConflictPolicy } from './Conflict'
 import { FullyFormedPayloadInterface, PayloadEmitSource } from '../../Abstract/Payload'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
@@ -60,6 +61,31 @@ export class DeltaRemoteDataConflicts implements SyncDeltaInterface {
         result.emits.push(payloadByFinalizingSyncState(conflict.server_item, this.baseCollection))
 
         continue
+      }
+
+      // A server revision can be repeated as an explicit conflict after a
+      // retry. Give it the same monotonicity check as an ordinary retrieval.
+      if (
+        incoming.content_type === ContentType.TYPES.Note &&
+        base.content_type === incoming.content_type &&
+        isDecryptedPayload(base) &&
+        isDecryptedPayload(incoming) &&
+        base.shared_vault_uuid === incoming.shared_vault_uuid &&
+        base.key_system_identifier === incoming.key_system_identifier &&
+        Number.isSafeInteger(incoming.updated_at_timestamp) &&
+        Number.isSafeInteger(base.updated_at_timestamp) &&
+        incoming.updated_at_timestamp > 0 &&
+        base.updated_at_timestamp > 0
+      ) {
+        if (isStaleSelfEchoOfBase(incoming, base)) {
+          continue
+        }
+        // A delayed rejection can arrive after this client has already saved
+        // the edit. The newer remote note then has no local branch to preserve.
+        if (base.dirty === false) {
+          result.emits.push(payloadByFinalizingSyncState(incoming, this.baseCollection))
+          continue
+        }
       }
 
       const delta = new ConflictDelta(
