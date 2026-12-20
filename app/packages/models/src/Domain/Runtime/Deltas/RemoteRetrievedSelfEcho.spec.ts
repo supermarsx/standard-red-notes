@@ -11,7 +11,10 @@ import {
   createLitePayloadFromDecrypted,
   PayloadTimestampDefaults,
 } from '../../Abstract/Payload'
-import { NoteContent } from '../../Syncable/Note'
+import { ItemMutator } from '../../Abstract/Item/Mutator/ItemMutator'
+import { MutationType } from '../../Abstract/Item/Types/MutationType'
+import { linkAcknowledgedNote } from './NoteRevisionTree'
+import { NoteContent, NoteMutator, SNNote } from '../../Syncable/Note'
 import { PayloadCollection } from '../Collection/Payload/PayloadCollection'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
 import { ServerSyncPushContextualPayload } from '../../Abstract/Contextual/ServerSyncPush'
@@ -133,6 +136,71 @@ describe('remote retrieved self-echo', () => {
 
   const textOf = (payload: FullyFormedPayloadInterface | undefined): string | undefined =>
     (payload as DecryptedPayloadInterface<NoteContent> | undefined)?.content.text
+
+  describe('edits sharing a known server revision', () => {
+    const revision = (text: string, offset = 0) =>
+      notePayload({
+        text,
+        dirty: false,
+        updatedAtTimestamp: ACKNOWLEDGED_TS + offset,
+        userModifiedMsAgo: SETTLED,
+      })
+    const edit = (before: DecryptedPayloadInterface<NoteContent>, text: string) => {
+      const mutator = new NoteMutator(new SNNote(before), MutationType.UpdateUserTimestamps)
+      mutator.text = text
+      return mutator.getResult()
+    }
+
+    it('takes the peer edit after several local edits were undone', () => {
+      const root = revision(SERVER_TEXT)
+      const local = edit(edit(edit(root, LOCAL_EDIT), ''), SERVER_TEXT)
+      const presync = new ItemMutator<DecryptedPayloadInterface<NoteContent>>(
+        new SNNote(local),
+        MutationType.NonDirtying,
+      )
+      presync.setBeginSync(new Date(), 17)
+      const result = run(presync.getResult(), revision(PEER_TEXT, 1))
+      expect(result.copies).toHaveLength(0)
+      expect(textOf(result.atOriginalUuid)).toBe(PEER_TEXT)
+      expect(result.atOriginalUuid?.dirty).toBe(false)
+    })
+
+    it('keeps a local clear when the server only re-saved the parent', () => {
+      const local = edit(revision(SERVER_TEXT), '')
+      const result = run(local, revision(SERVER_TEXT, 1))
+      expect(result.copies).toHaveLength(0)
+      expect(textOf(result.atOriginalUuid)).toBe('')
+      expect(result.atOriginalUuid?.dirty).toBe(true)
+      const replay = run(result.atOriginalUuid, revision(SERVER_TEXT, 2))
+      expect(replay.copies).toHaveLength(0)
+      expect(textOf(replay.atOriginalUuid)).toBe('')
+      expect(replay.atOriginalUuid?.dirty).toBe(true)
+    })
+
+    it('preserves both branches when only an unconfirmed draft matches the peer after restart', () => {
+      const local = revision(LOCAL_EDIT).copy({ dirty: true })
+      const peer = revision(PEER_TEXT, 1)
+      const result = run(local, peer, { historyMap: historyMatching(peer.copy({ dirty: true })) })
+      expect(result.emits.map(textOf).sort()).toEqual([LOCAL_EDIT, PEER_TEXT].sort())
+    })
+
+    it('does not mistake an intermediate local history entry for the shared parent', () => {
+      const local = edit(edit(revision(SERVER_TEXT), PEER_TEXT), LOCAL_EDIT)
+      const peer = revision(PEER_TEXT, 1)
+      const result = run(local, peer, { historyMap: historyMatching(peer) })
+      expect(result.emits.map(textOf).sort()).toEqual([LOCAL_EDIT, PEER_TEXT].sort())
+    })
+
+    it('rebases on the actual uploaded text after an edit during a save', () => {
+      const uploaded = edit(revision(SERVER_TEXT), LOCAL_EDIT)
+      const current = edit(uploaded, PEER_TEXT).copy({ updated_at_timestamp: ACKNOWLEDGED_TS + 1 })
+      linkAcknowledgedNote(uploaded, current, ACKNOWLEDGED_TS + 1)
+      const result = run(current, revision(LOCAL_EDIT, 2))
+      expect(result.copies).toHaveLength(0)
+      expect(textOf(result.atOriginalUuid)).toBe(PEER_TEXT)
+      expect(run(current, revision(SERVER_TEXT, 2)).copies).toHaveLength(1)
+    })
+  })
 
   describe('the predicate itself', () => {
     const at = (updatedAtTimestamp: number) =>

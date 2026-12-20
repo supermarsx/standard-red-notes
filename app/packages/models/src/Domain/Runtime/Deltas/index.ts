@@ -1,4 +1,5 @@
 export * from './Conflict'
+export { linkAcknowledgedNote } from './NoteRevisionTree'
 export * from './FileImport'
 export * from './OutOfSync'
 export * from './RemoteDataConflicts'

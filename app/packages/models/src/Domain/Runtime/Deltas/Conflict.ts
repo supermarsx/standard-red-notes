@@ -1,3 +1,4 @@
+import { linkAcknowledgedNote, matchesParent, noteForkParent } from './NoteRevisionTree'
 import { ContentReference } from '../../Abstract/Reference/ContentReference'
 import { ContentType } from '@standardnotes/domain-core'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
@@ -90,6 +91,19 @@ export class ConflictDelta {
           return override
         }
       }
+      const parent = isDecryptedPayload(this.applyPayload)
+        ? noteForkParent(this.basePayload, this.applyPayload)
+        : undefined
+      if (parent && isDecryptedPayload(this.applyPayload)) {
+        // Three-way comparison. A local undo is a clean branch. A remote
+        // metadata-only save leaves the local branch as the sole edit.
+        if (matchesParent(parent, this.basePayload)) {
+          return ConflictStrategy.KeepApply
+        }
+        if (matchesParent(parent, this.applyPayload)) {
+          return ConflictStrategy.KeepBase
+        }
+      }
       /**
        * Ensure no conflict has already been created with the incoming content.
        * This can occur in a multi-page sync request where in the middle of the request,
@@ -118,7 +132,11 @@ export class ConflictDelta {
         const tmpBaseItem = CreateDecryptedItemFromPayload(this.basePayload)
         const tmpApplyItem = CreateItemFromPayload(this.applyPayload)
         const historyEntries = this.historyMap[this.basePayload.uuid] || []
-        const previousRevision = historyMapFunctions.getNewestRevision(historyEntries)
+        // A later local checkpoint is not a shared ancestor. A peer may
+        // intentionally revert to that value after the branches diverged.
+        const newest = historyMapFunctions.getNewestRevision(historyEntries)
+        const unconfirmedDraft = this.basePayload.content_type === ContentType.TYPES.Note && newest?.payload.dirty
+        const previousRevision = parent || unconfirmedDraft ? undefined : newest
 
         return tmpBaseItem.strategyWhenConflictingWithItem(tmpApplyItem, previousRevision)
       }
@@ -175,6 +193,16 @@ export class ConflictDelta {
       this.applyPayload.source,
     )
 
+    // Keep the new fork point across repeated metadata-only server saves.
+    // The local body is still pending, so it cannot serve as its own parent.
+    if (
+      isDecryptedPayload(this.applyPayload) &&
+      isDecryptedPayload(leftPayload) &&
+      isDecryptedPayload(this.basePayload) &&
+      noteForkParent(this.basePayload, this.applyPayload)
+    ) {
+      linkAcknowledgedNote(this.applyPayload, leftPayload, updatedAtTimestamp)
+    }
     return [leftPayload]
   }
 

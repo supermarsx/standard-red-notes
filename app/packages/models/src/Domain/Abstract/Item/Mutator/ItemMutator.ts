@@ -1,3 +1,5 @@
+import { linkNoteEdit } from '../../../Runtime/Deltas/NoteRevisionTree'
+import { isDecryptedPayload } from '../../Payload/Interfaces/TypeCheck'
 import { MutationType } from '../Types/MutationType'
 import { PayloadInterface } from '../../Payload'
 import { assertNotLitePayload } from '../../Payload/Lite/LiteSafetyGuard'
@@ -36,7 +38,13 @@ export class ItemMutator<
 
   public getResult(): P {
     if (this.type === MutationType.NonDirtying) {
-      return this.immutablePayload.copy()
+      const result = this.immutablePayload.copy()
+      // Pre-sync stamps produce fresh objects even though the edit is unchanged.
+      const original = this.immutableItem.payload
+      if (original.dirty && isDecryptedPayload(original) && isDecryptedPayload(result)) {
+        linkNoteEdit(original, result)
+      }
+      return result
     }
 
     /**

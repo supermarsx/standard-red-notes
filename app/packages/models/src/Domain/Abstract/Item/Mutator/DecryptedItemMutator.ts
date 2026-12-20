@@ -1,4 +1,5 @@
 import { DecryptedItemInterface } from './../Interfaces/DecryptedItem'
+import { linkNoteEdit } from '../../../Runtime/Deltas/NoteRevisionTree'
 import { Copy } from '@standardnotes/utils'
 import { MutationType } from '../Types/MutationType'
 import { PrefKey } from '../../../Syncable/UserPrefs/PrefKey'
@@ -26,9 +27,9 @@ export class DecryptedItemMutator<
 
   public override getResult(): DecryptedPayloadInterface<C> {
     if (this.type === MutationType.NonDirtying) {
-      return this.immutablePayload.copy({
-        content: this.mutableContent,
-      })
+      const result = this.immutablePayload.copy({ content: this.mutableContent })
+      linkNoteEdit(this.immutableItem.payload, result)
+      return result
     }
 
     /**
@@ -55,6 +56,7 @@ export class DecryptedItemMutator<
       last_edited_by_uuid: undefined,
     })
 
+    linkNoteEdit(this.immutableItem.payload, result)
     return result
   }
 
