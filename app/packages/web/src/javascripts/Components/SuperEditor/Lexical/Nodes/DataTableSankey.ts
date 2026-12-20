@@ -30,17 +30,30 @@ export function buildSankey(rows: string[][], types: ColumnType[], config: DataT
     const source = row[xColumn]?.trim()
     const target = row[targetColumn]?.trim()
     const raw = row[weight]?.trim()
-    if (!source && !target && !raw) continue
+    if (!source && !target && !raw) {
+      continue
+    }
     const value = numericValue(raw ?? '', types[weight] === 'currency' ? 'currency' : 'number')
+    if (value === 0) {
+      continue
+    }
     total += value
-    if (!source || !target || !Number.isFinite(total) || value <= 0) return 'dataTableSankeyRows' as const
+    if (!source || !target || !Number.isFinite(total) || value <= 0) {
+      return 'dataTableSankeyRows' as const
+    }
     const edges = outgoing.get(source) ?? new Map<string, number>()
-    if (!incoming.has(source)) incoming.set(source, 0)
-    if (!edges.has(target)) incoming.set(target, (incoming.get(target) ?? 0) + 1)
+    if (!incoming.has(source)) {
+      incoming.set(source, 0)
+    }
+    if (!edges.has(target)) {
+      incoming.set(target, (incoming.get(target) ?? 0) + 1)
+    }
     edges.set(target, (edges.get(target) ?? 0) + value)
     outgoing.set(source, edges)
   }
-  if (!total) return 'dataTableSankeyRows' as const
+  if (!total) {
+    return 'dataTableNoRows' as const
+  }
 
   // ECharts throws on cycles. Visit every node in topological order before rendering.
   const queue = [...incoming.keys()].filter((name) => !incoming.get(name))
@@ -51,9 +64,13 @@ export function buildSankey(rows: string[][], types: ColumnType[], config: DataT
       links.push({ source, target, value })
       const remaining = (incoming.get(target) ?? 0) - 1
       incoming.set(target, remaining)
-      if (!remaining) queue.push(target)
+      if (!remaining) {
+        queue.push(target)
+      }
     })
   }
-  if (queue.length !== incoming.size) return 'dataTableSankeyCycle' as const
+  if (queue.length !== incoming.size) {
+    return 'dataTableSankeyCycle' as const
+  }
   return { data: queue.map((name) => ({ name })), links }
 }

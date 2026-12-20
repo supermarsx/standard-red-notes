@@ -50,6 +50,26 @@ it('relabels unnamed series in the same live chart and preserves authored series
     expect(option.tooltip.valueFormatter(1234.5)).toBe(numbers.format(1234.5))
     expect(mockInit).toHaveBeenCalledTimes(1)
     expect(mockChart.dispose).not.toHaveBeenCalled()
+    for (const type of ['pie', 'bar', 'line'] as const) {
+      await act(async () =>
+        root.render(
+          <DataTableChart
+            columns={['Month', 'Sales']}
+            rows={[
+              ['June', '-0'],
+              ['July', '4'],
+            ]}
+            types={['text', 'number']}
+            config={{ type, xColumn: 0, yColumns: [1] }}
+          />,
+        ),
+      )
+      const filtered = mockChart.setOption.mock.lastCall?.[0]
+      expect(filtered.series[0].data).toMatchObject([{ rowIndex: 1, value: 4 }])
+      if (type !== 'pie') {
+        expect(filtered.xAxis.data).toEqual(['July'])
+      }
+    }
   } finally {
     await act(async () => root.unmount())
     await changeLanguage('en-US')

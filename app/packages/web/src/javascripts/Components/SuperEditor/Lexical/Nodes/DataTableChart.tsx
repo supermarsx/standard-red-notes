@@ -50,9 +50,9 @@ const buildOption = (
         {
           type: 'sankey',
           links: graph.links,
-          data: graph.data.map((node) =>
-            sources.has(node.name) ? node : { ...node, label: { position: 'left' as const } },
-          ),
+          data: graph.data.map((node) => {
+            return sources.has(node.name) ? node : { ...node, label: { position: 'left' as const } }
+          }),
           left: 8,
           right: 12,
           top: 16,
@@ -76,7 +76,7 @@ const buildOption = (
         name: row[xColumn] ?? '',
         value: numericValue(row[valueCol] ?? '', types[valueCol] ?? 'number'),
       }))
-      .filter((d) => Number.isFinite(d.value))
+      .filter((d) => Number.isFinite(d.value) && d.value !== 0)
     return {
       textStyle: baseText,
       tooltip: { trigger: 'item', valueFormatter },
@@ -85,14 +85,21 @@ const buildOption = (
     }
   }
 
-  const categories = rows.map((row) => row[xColumn] ?? '')
+  const visible = rows.flatMap((row, rowIndex) => {
+    const values = yColumns.map((col) => {
+      const value = numericValue(row[col] ?? '', types[col] ?? 'number')
+      return Number.isFinite(value) && value !== 0 ? value : null
+    })
+    return values.some((value) => value !== null) ? [{ rowIndex, label: row[xColumn] ?? '', values }] : []
+  })
+  const categories = visible.map(({ label }) => label)
   const series = yColumns.map((col, i) => ({
     itemStyle: { color: seriesColors[(i + 1) % seriesColors.length] },
     name: columns[col] || t('dataTableSeriesNumber', { number: col + 1 }),
     type,
-    data: rows.map((row) => {
-      const value = numericValue(row[col] ?? '', types[col] ?? 'number')
-      return Number.isFinite(value) ? value : null
+    data: visible.map(({ rowIndex, values }, index) => {
+      const value = values[i]
+      return value === null || index === rowIndex ? value : { value, rowIndex }
     }),
   }))
 
@@ -173,9 +180,13 @@ export default function DataTableChart({ columns, rows, types, config, onPoint }
 
   useEffect(() => {
     const chart = chartRef.current
-    if (!chart || !onPoint || config.type === 'sankey') return
+    if (!chart || !onPoint || config.type === 'sankey') {
+      return
+    }
     const click = (event: import('echarts').ECElementEvent) => {
-      if (event.componentType !== 'series') return
+      if (event.componentType !== 'series') {
+        return
+      }
       onPoint((event.data as { rowIndex?: number })?.rowIndex ?? event.dataIndex, event.seriesIndex ?? 0)
     }
     chart.on('click', click)
