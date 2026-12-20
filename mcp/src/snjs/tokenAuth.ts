@@ -1,6 +1,8 @@
 import snjs from "@standardnotes/snjs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { SNWebCrypto } from "@standardnotes/sncrypto-web";
-import type { HeadlessApp } from "./bootstrap.js";
+import { installVaultWrites } from "./vaultWrites.js";
 
 /**
  * Standard Red Notes: MCP scoped-token sign-in for the headless bridge.
@@ -35,6 +37,8 @@ const MEMORY_BYTES = 67108864;
 const KEY_LENGTH = 32;
 
 export interface VaultScope {
+  primaryKeyUuid?: string;
+  sharedVaultUuid?: string;
   uuid: string;
   systemIdentifier: string;
   name: string;
@@ -82,6 +86,18 @@ interface UnwrappedItemsKey {
   uuid: string;
   itemsKey: string;
   version: string;
+}
+
+/** SNJS restores its keychain and pending writes at launch, before token authentication. */
+export function tokenDataDir(
+  base: string,
+  serverUrl: string,
+  token: string,
+): string {
+  const id = createHash("sha256")
+    .update(JSON.stringify([serverUrl, token]))
+    .digest("hex");
+  return join(base, "token-" + id);
 }
 
 /** Split `<tokenUuid>.<authSecret>.<wrapSecret>` into its parts. */
@@ -193,10 +209,15 @@ export function unwrapGrant(
     length,
   );
 
-  const { nonce, ciphertext } = JSON.parse(keyMaterial.wrappedKeys) as {
+  const envelope = JSON.parse(keyMaterial.wrappedKeys) as {
     nonce: string;
     ciphertext: string;
+    vaultUuid?: string;
+    vaultSystemIdentifier?: string;
+    sharedVaultUuid?: string;
+    folderScoped?: boolean;
   };
+  const { nonce, ciphertext } = envelope;
   const plaintext: string | null = crypto.xchacha20Decrypt(
     ciphertext,
     nonce,
@@ -242,14 +263,31 @@ export function unwrapGrant(
   }
   const vault = itemsKeys[0].vault;
   if (
+    (envelope.folderScoped === true && !folderUuids) ||
+    (envelope.vaultUuid !== undefined && envelope.vaultUuid !== vault?.uuid) ||
+    (envelope.vaultSystemIdentifier !== undefined &&
+      envelope.vaultSystemIdentifier !== vault?.systemIdentifier) ||
+    (envelope.sharedVaultUuid !== undefined &&
+      envelope.sharedVaultUuid !== vault?.sharedVaultUuid) ||
     itemsKeys.some(
       (key) =>
         (key.vault === undefined) !== (vault === undefined) ||
         key.vault?.uuid !== vault?.uuid ||
+        key.vault?.primaryKeyUuid !== vault?.primaryKeyUuid ||
+        key.vault?.shared !== vault?.shared ||
+        key.vault?.sharedVaultUuid !== vault?.sharedVaultUuid ||
         key.vault?.systemIdentifier !== vault?.systemIdentifier,
     ) ||
     (vault !== undefined &&
-      (!nonBlank(vault?.uuid) || !nonBlank(vault.systemIdentifier)))
+      (!nonBlank(vault?.uuid) ||
+        !nonBlank(vault.systemIdentifier) ||
+        typeof vault.shared !== "boolean" ||
+        (vault.sharedVaultUuid !== undefined &&
+          (!vault.shared || !nonBlank(vault.sharedVaultUuid))) ||
+        (vault.primaryKeyUuid !== undefined &&
+          (!nonBlank(vault.primaryKeyUuid) ||
+            !itemsKeys.some((key) => key.uuid === vault.primaryKeyUuid))) ||
+        new Set(itemsKeys.map((key) => key.uuid)).size !== itemsKeys.length))
   ) {
     throw new Error("Inconsistent vault scope in MCP key material.");
   }
@@ -269,9 +307,8 @@ export function unwrapGrant(
  * inserts and re-runs decryptErroredItemPayloads(), so any note that arrived
  * before the keys were injected is decrypted automatically.
  *
- * The first injected key is marked isDefault so snjs has a default items key
- * (needed by some code paths); we never mark these dirty, so they are not
- * re-uploaded.
+ * Only account keys use the first-key default. Vault writes require an
+ * explicitly designated key. Injected keys are never dirty or re-uploaded.
  */
 async function injectItemsKeys(
   app: any,
@@ -288,7 +325,9 @@ async function injectItemsKeys(
         content: {
           itemsKey: key.itemsKey,
           version: key.version,
-          isDefault: index === 0,
+          isDefault: key.vault
+            ? key.uuid === key.vault.primaryKeyUuid
+            : index === 0,
         },
         // Not dirty: these mirror the server's existing items keys; do not re-upload.
         dirty: false,
@@ -310,6 +349,7 @@ export async function signInWithMcpToken(
   app: any,
   serverUrl: string,
   fullToken: string,
+  allowWrites = true,
 ): Promise<McpTokenSignInResult> {
   const { authToken, wrapSecret } = parseFullToken(fullToken);
 
@@ -363,11 +403,21 @@ export async function signInWithMcpToken(
       "Could not construct session tokens from MCP authenticate response.",
     );
   }
+  const vault = grant.itemsKeys[0].vault;
+  const primary =
+    vault && grant.itemsKeys.find((key) => key.uuid === vault.primaryKeyUuid);
   const readOnly =
+    !allowWrites ||
     auth.session.readonly_access === true ||
     scope.access === "read" ||
     !!grant.folderUuids ||
-    !!grant.itemsKeys[0].vault;
+    // Shared payloads require the account signing key. Never strip the
+    // shared-vault UUID or use an account key to make such an upload succeed.
+    (!!vault &&
+      (vault.shared ||
+        !primary ||
+        primary.version !== "004" ||
+        !/^[0-9a-f]{64}$/i.test(primary.itemsKey)));
   const sessionOrError = Session.create(
     accessTokenOrError.getValue(),
     refreshTokenOrError.getValue(),
@@ -379,6 +429,10 @@ export async function signInWithMcpToken(
     );
   }
   const session = sessionOrError.getValue();
+  if (!readOnly && vault && primary) {
+    Object.freeze(vault);
+    installVaultWrites(app, vault, primary, () => assertUnexpired(expiresAt));
+  }
 
   // Point the app at the host and remember the user, then set the session.
   await app.sessions.apiService.setHost(serverUrl);

@@ -18,7 +18,7 @@ import {
 } from "./snjs/bootstrap.js";
 import { sheetTools, chartKinds } from "./sheetTools.js";
 import { SnjsBackedClient } from "./snjs/SnjsBackedClient.js";
-import type { McpScope } from "./snjs/tokenAuth.js";
+import { tokenDataDir, type McpScope } from "./snjs/tokenAuth.js";
 import { rootsFromEnvironment } from "./security/filesystem.js";
 import {
   assertSafeHttpBinding,
@@ -182,7 +182,9 @@ function getClient(): Promise<SnjsBackedClient> {
       let created: HeadlessApp | undefined;
       created = await bootstrapHeadlessApp({
         serverUrl,
-        dataDir,
+        dataDir: mcpToken
+          ? tokenDataDir(dataDir, serverUrl, mcpToken)
+          : dataDir,
         mfaCode,
         password,
         syncIntervalMs,
@@ -203,7 +205,10 @@ function getClient(): Promise<SnjsBackedClient> {
         // A read-only token forcibly disables writes regardless of the
         // STANDARD_RED_NOTES_ALLOW_WRITES env, so the bridge never attempts a
         // write the server would reject.
-        const result = await created.signInWithToken(mcpToken);
+        const result = await created.signInWithToken(
+          mcpToken,
+          configuredAllowWrites,
+        );
         activeScope = result.scope;
         if (result.readOnly) {
           effectiveWrites = false;
@@ -713,7 +718,7 @@ function buildServer(): McpServer {
     {
       title: "Create Note",
       description:
-        "Create a new note. Requires STANDARD_RED_NOTES_ALLOW_WRITES=1.",
+        "Create a new note. Private vault grants automatically target the granted vault and cannot add tags. Requires STANDARD_RED_NOTES_ALLOW_WRITES=1.",
       inputSchema: {
         changeTitle,
         title: z.string().min(1),
@@ -757,7 +762,7 @@ function buildServer(): McpServer {
     {
       title: "Update Note",
       description:
-        "Update an existing note by UUID. Requires STANDARD_RED_NOTES_ALLOW_WRITES=1.",
+        "Update an existing note by UUID. Omit tags for private vault grants. Requires STANDARD_RED_NOTES_ALLOW_WRITES=1.",
       inputSchema: {
         uuid: z.string().uuid(),
         changeTitle,

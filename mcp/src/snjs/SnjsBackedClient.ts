@@ -1,4 +1,5 @@
-import { assertUnexpired } from "./tokenAuth.js";
+import { assertUnexpired, type VaultScope } from "./tokenAuth.js";
+import { assertVaultWrite } from "./vaultWrites.js";
 import snjs from "@standardnotes/snjs";
 import { sheetTools, runSheetTool } from "../sheetTools.js";
 import { createHash, randomUUID } from "node:crypto";
@@ -51,7 +52,7 @@ export interface SnjsBackedClientOptions {
   expiresAt?: number;
   allowedFolderUuids?: readonly string[];
   allowedTools?: readonly string[];
-  vaultScope?: VaultSummary & { systemIdentifier: string };
+  vaultScope?: VaultScope;
   allowWrites: boolean;
   baseUrl: string;
   /**
@@ -148,7 +149,10 @@ export class SnjsBackedClient {
         ? undefined
         : new Set(opts.allowedFolderUuids);
     this.allowWrites =
-      opts.allowWrites && !this.vaultScope && !this.allowedFolderUuids;
+      opts.allowWrites &&
+      !this.allowedFolderUuids &&
+      (!this.vaultScope ||
+        (!this.vaultScope.shared && !!this.vaultScope.primaryKeyUuid));
     this.baseUrl = opts.baseUrl;
     this.allowedTagUuids =
       opts.allowedTagUuids === undefined
@@ -203,10 +207,16 @@ export class SnjsBackedClient {
       .filter((note: any) => this.inVault(note));
   }
 
-  private inVault(item: { key_system_identifier?: string }): boolean {
+  private inVault(item: {
+    key_system_identifier?: string;
+    shared_vault_uuid?: string;
+  }): boolean {
     return (
       !this.vaultScope ||
-      item.key_system_identifier === this.vaultScope.systemIdentifier
+      (item.key_system_identifier === this.vaultScope.systemIdentifier &&
+        ((this.vaultScope.shared && !this.vaultScope.sharedVaultUuid) ||
+          (item.shared_vault_uuid ?? undefined) ===
+            this.vaultScope.sharedVaultUuid))
     );
   }
 
@@ -306,6 +316,27 @@ export class SnjsBackedClient {
         `Writes are disabled. Set STANDARD_RED_NOTES_ALLOW_WRITES=1 to enable ${tool}.`,
       );
     }
+    if (this.vaultScope) {
+      if (
+        ![
+          "notes.create",
+          "notes.update",
+          "notes.rename",
+          "notes.pin",
+          "notes.archive",
+        ].includes(tool) &&
+        !sheetTools.some((spec) => spec.name === tool && spec.mutating)
+      )
+        throw new Error("Unavailable to a vault-scoped MCP token: " + tool);
+      assertVaultWrite(this.app, this.vaultScope);
+    }
+  }
+
+  private checkVaultEdit(note: any) {
+    if (!this.vaultScope) return;
+    if (this.noteByUuid(note.uuid) !== note)
+      throw new Error("Vault note changed during edit.");
+    assertVaultWrite(this.app, this.vaultScope, note);
   }
 
   async withEditingPresence<T>(
@@ -314,7 +345,7 @@ export class SnjsBackedClient {
     action: () => Promise<T>,
   ): Promise<T> {
     this.requireWrites(tool);
-    this.noteByUuid(uuid);
+    this.checkVaultEdit(this.noteByUuid(uuid));
     const pulse = async () => {
       try {
         this.assertActive();
@@ -382,9 +413,10 @@ export class SnjsBackedClient {
     changeTitle: string,
   ) {
     const note = this.rawNoteByUuid(uuid);
-    await this.app.mutator.changeItem(note, (mutator: any) =>
-      this.logChange(note, mutator, tool, changeTitle),
-    );
+    await this.app.mutator.changeItem(note, (mutator: any) => {
+      this.checkVaultEdit(note);
+      this.logChange(note, mutator, tool, changeTitle);
+    });
   }
 
   async listNotes(
@@ -604,6 +636,7 @@ export class SnjsBackedClient {
     await this.headless.sync();
     const note = this.noteByUuid(uuid);
     await this.app.mutator.changeItem(note, (mutator: any) => {
+      this.checkVaultEdit(note);
       if (change.tool === "notes.rename") mutator.title = change.title;
       else if (change.tool === "notes.pin") mutator.pinned = change.value;
       else mutator.archived = change.value;
@@ -733,18 +766,30 @@ export class SnjsBackedClient {
     vault?: string;
   }): Promise<{ uuid: string; title: string }> {
     this.requireWrites("notes.create");
+    const scope = this.vaultScope;
+    if (
+      scope &&
+      (input.tags.length ||
+        this.allowedTagUuids ||
+        (input.vault !== undefined && input.vault !== scope.uuid))
+    )
+      throw new Error(
+        "Vault-scoped note creation requires the granted vault and no tags.",
+      );
     if (this.allowedTagUuids !== undefined && input.tags.length === 0) {
       throw new Error(
         "a tag-scoped token must create notes with at least one allowed tag",
       );
     }
-    const vault = input.vault ? this.vaultByUuid(input.vault) : undefined;
+    const vault =
+      !scope && input.vault ? this.vaultByUuid(input.vault) : undefined;
     const resolvedTags = await Promise.all(
       [...new Set(input.tags)].map((title) => this.resolveTag(title, vault)),
     );
     // needsSync MUST be true so the note is marked dirty and actually uploaded
     // on sync; otherwise it stays local-only (never persisted server-side, and
     // never triggers the items-changed realtime event).
+    if (scope) assertVaultWrite(this.app, scope);
     const note = await this.app.mutator.createItem(
       ContentType.TYPES.Note,
       {
@@ -790,7 +835,14 @@ export class SnjsBackedClient {
           : {}),
       },
       true,
+      // SNJS applies these overrides before the first dirty payload is emitted.
+      scope && {
+        systemIdentifier: scope.systemIdentifier,
+        isSharedVaultListing: () => scope.shared,
+        sharing: { sharedVaultUuid: scope.sharedVaultUuid },
+      },
     );
+    if (scope) this.checkVaultEdit(note);
 
     // A vault item may only link to items in the same vault, so move the note
     // into the vault BEFORE linking tags, and co-locate each tag in that vault.
@@ -841,7 +893,10 @@ export class SnjsBackedClient {
     },
   ): Promise<{ uuid: string; updatedAt: string }> {
     this.requireWrites("notes.update");
+    if (this.vaultScope && patch.tags !== undefined)
+      throw new Error("Vault-scoped updates cannot change tags.");
     const note = this.noteByUuid(uuid);
+    this.checkVaultEdit(note);
     let desired: any[] | undefined;
     let current: any[] | undefined;
     let mutableCurrent: any[] | undefined;
@@ -870,6 +925,7 @@ export class SnjsBackedClient {
       this.ensureRetainsScopedTag(retained);
     }
     await this.app.mutator.changeItem(note, (mutator: any) => {
+      this.checkVaultEdit(note);
       if (patch.title !== undefined) {
         mutator.title = patch.title;
       }
@@ -943,6 +999,7 @@ export class SnjsBackedClient {
       if (!nextText) return result;
       this.requireWrites(name);
       await this.app.mutator.changeItem(note, (mutator: any) => {
+        this.checkVaultEdit(note);
         if (this.noteByUuid(uuid).text !== note.text)
           throw new Error("Note changed during edit.");
         mutator.text = nextText;

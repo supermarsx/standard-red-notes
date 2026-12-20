@@ -13,6 +13,24 @@ Folder grants disable writes and account exports. Lists, counts and links
 use visible notes, and tag and vault listings include only related metadata.
 Reads that normally use cached data refresh folder membership before answering.
 
+## Private vault writes
+
+Enable `STANDARD_RED_NOTES_ALLOW_WRITES=1` and grant write access to a private
+vault. Each wrapped vault key must identify the same `vault.primaryKeyUuid`
+and key system. Reissue older grants to enable writes. A missing or mismatched
+primary key never falls back to another vault key or the account default.
+
+The bridge supports note creation, title and body edits, rename, pin, archive,
+and in-note formatting, spreadsheet, workbook and chart edits. Creation targets
+the granted vault automatically. Omit tags. A tag restriction also blocks
+creation. The bridge rejects deletion, tag changes, file attachments, exports
+and vault creation. Shared vaults remain read-only because SNJS requires a
+signing key that scoped tokens do not carry. Folder grants are always read-only.
+
+Token sessions use a separate cache per server and token under the configured
+data directory. The first launch resyncs without importing an earlier account's
+keychain or pending writes. Existing cache files are left untouched.
+
 ## Trust limits
 
 Run the bridge only on a trusted host. A folder grant still supplies the

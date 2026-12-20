@@ -113,7 +113,10 @@ export interface HeadlessApp {
    * Standard Red Notes: sign in with an MCP scoped token (no email/password/MFA).
    * Establishes a session and injects the account's items keys so notes decrypt.
    */
-  signInWithToken(fullToken: string): Promise<McpTokenSignInResult>;
+  signInWithToken(
+    fullToken: string,
+    allowWrites?: boolean,
+  ): Promise<McpTokenSignInResult>;
   isSignedIn(): boolean;
   sync(): Promise<void>;
   /** Begin continuous background sync (idempotent). Call after sign-in. */
@@ -368,8 +371,16 @@ export async function bootstrapHeadlessApp(
       }
     },
 
-    async signInWithToken(fullToken: string): Promise<McpTokenSignInResult> {
-      const res = await signInWithMcpToken(app, options.serverUrl, fullToken);
+    async signInWithToken(
+      fullToken: string,
+      allowWrites = true,
+    ): Promise<McpTokenSignInResult> {
+      const res = await signInWithMcpToken(
+        app,
+        options.serverUrl,
+        fullToken,
+        allowWrites,
+      );
       tokenExpiresAt = res.scope.expiresAt;
       consecutiveSyncFailures = 0;
       lastSyncError = undefined;
