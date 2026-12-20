@@ -391,6 +391,48 @@ describe('measureContainerWidth — the percentage base skips boxless ancestors'
 })
 
 describe('MermaidResizeHandle', () => {
+  it('ignores other pointers and restores both targets without committing a cancelled drag', () => {
+    const block = document.createElement('div')
+    const preview = document.createElement('div')
+    block.style.width = '300px'
+    block.getBoundingClientRect = () => ({ width: 300 }) as DOMRect
+    preview.getBoundingClientRect = () => ({ height: 120 }) as DOMRect
+    const onResizeEnd = jest.fn()
+    const onPreviewHeightChange = jest.fn()
+    act(() => {
+      root.render(
+        createElement(MermaidResizeHandle, {
+          active: true,
+          widthTargetRef: { current: block },
+          heightTargetRef: { current: preview },
+          unit: 'px',
+          onResizeEnd,
+          onPreviewHeightChange,
+        }),
+      )
+    })
+    const pointer = (type: string, pointerId: number, delta = 0) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX: delta, clientY: delta })
+      container.querySelector('[data-chart-resize]')!.dispatchEvent(Object.assign(event, { pointerId }))
+    }
+    pointer('pointerdown', 1)
+    pointer('pointerdown', 2)
+    pointer('pointermove', 2, 60)
+    pointer('pointercancel', 2)
+    pointer('pointerup', 2)
+    expect(block.style.width).toBe('300px')
+    expect(onPreviewHeightChange).not.toHaveBeenCalled()
+    pointer('pointermove', 1, 25)
+    expect(block.style.width).toBe('325px')
+    expect(preview.style.height).toBe('145px')
+    pointer('pointercancel', 1)
+    pointer('pointerup', 1)
+    expect(block.style.width).toBe('300px')
+    expect(preview.style.height).toBe('')
+    expect(onPreviewHeightChange).toHaveBeenLastCalledWith(undefined)
+    expect(onResizeEnd).not.toHaveBeenCalled()
+  })
+
   const renderHandle = (active: boolean) => {
     const widthTargetRef = createRef<HTMLElement>()
     const heightTargetRef = createRef<HTMLElement>()

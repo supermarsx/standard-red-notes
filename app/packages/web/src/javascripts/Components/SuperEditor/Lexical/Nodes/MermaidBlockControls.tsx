@@ -2,11 +2,10 @@ import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
+import type { MermaidAlignment } from './MermaidSettings'
 import {
   formatMermaidWidth,
-  MAX_MERMAID_HEIGHT_PX,
   MAX_MERMAID_WIDTH_PX,
-  MIN_MERMAID_HEIGHT_PX,
   MIN_MERMAID_WIDTH_PX,
   MermaidWidthUnit,
   normalizeMermaidHeight,
@@ -198,6 +197,8 @@ export type MermaidResizeHandleProps = {
   heightTargetRef: React.RefObject<HTMLElement | null>
   /** Unit the block is currently sized in, so a `%` block stays responsive. */
   unit: MermaidWidthUnit
+  alignment?: MermaidAlignment
+  onPreviewHeightChange?: (height: number | undefined) => void
   /** Called once on drag end with the values to persist. */
   onResizeEnd: (width: string | undefined, height: number | undefined) => void
 }
@@ -217,12 +218,14 @@ const CONTAINER_SEARCH_DEPTH = 6
  * zero — which would quietly turn every percentage drag into a pixel one.
  * Exported so the arithmetic is testable without a layout engine.
  */
-export function measureContainerWidth(element: HTMLElement | null, fallback: number): number {
+export function measureContainerWidth(element: HTMLElement | null, fallback: number, scale = 1): number {
   let candidate = element?.parentElement ?? null
   for (let depth = 0; candidate && depth < CONTAINER_SEARCH_DEPTH; depth++) {
     const width = candidate.getBoundingClientRect().width
     if (width > 0) {
-      return width
+      const style = getComputedStyle(candidate)
+      const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+      return (candidate.clientWidth || width * scale) - padding
     }
     candidate = candidate.parentElement
   }
@@ -230,7 +233,7 @@ export function measureContainerWidth(element: HTMLElement | null, fallback: num
 }
 
 /**
- * A bottom-right corner drag handle that resizes the diagram block: the block's
+ * A bottom corner drag handle that resizes the diagram block: the block's
  * width and the preview box's height. Those are the two values the node
  * persists, so the drag and the width field write the same state.
  *
@@ -246,94 +249,83 @@ export function MermaidResizeHandle({
   widthTargetRef,
   heightTargetRef,
   unit,
+  alignment = 'left',
+  onPreviewHeightChange,
   onResizeEnd,
 }: MermaidResizeHandleProps): React.JSX.Element | null {
   const { t } = useTranslation('editor')
-  const drag = useRef<{
-    startX: number
-    startY: number
-    startWidth: number
-    startHeight: number
-    containerWidth: number
-  } | null>(null)
+  const cancelDrag = useRef<(() => void) | null>(null)
+  useEffect(() => () => cancelDrag.current?.(), [active])
 
-  const sizeAt = (state: NonNullable<typeof drag.current>, event: PointerEvent) => ({
-    width: clampPx(state.startWidth + (event.clientX - state.startX), MIN_MERMAID_WIDTH_PX, MAX_MERMAID_WIDTH_PX),
-    height: clampPx(state.startHeight + (event.clientY - state.startY), MIN_MERMAID_HEIGHT_PX, MAX_MERMAID_HEIGHT_PX),
-  })
+  const beginDrag = (event: React.PointerEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const block = widthTargetRef.current
+    const preview = heightTargetRef.current
+    if (!block || !preview || cancelDrag.current || event.button !== 0) {
+      return
+    }
 
-  const onPointerMove = useCallback(
-    (event: PointerEvent) => {
-      const state = drag.current
-      if (!state) {
+    const { pointerId, clientX, clientY } = event
+    const originalWidth = block.style.width
+    const originalHeight = preview.style.height
+    const rect = block.getBoundingClientRect()
+    const previewRect = preview.getBoundingClientRect()
+    // Pointer deltas include editor zoom. Persist and preview in layout pixels.
+    const scaleX = rect.width && block.offsetWidth ? block.offsetWidth / rect.width : 1
+    const scaleY = previewRect.height && preview.offsetHeight ? preview.offsetHeight / previewRect.height : scaleX
+    const startWidth = rect.width * scaleX
+    const startHeight = previewRect.height * scaleY
+    const basis = measureContainerWidth(block, startWidth, scaleX)
+    const factor = alignment === 'right' ? -1 : alignment === 'center' ? 2 : 1
+
+    const sizeAt = (pointer: PointerEvent) => {
+      const width = clampPx(
+        startWidth + (pointer.clientX - clientX) * scaleX * factor,
+        MIN_MERMAID_WIDTH_PX,
+        MAX_MERMAID_WIDTH_PX,
+      )
+      return {
+        width: widthFromDrag(width, basis, unit),
+        height: normalizeMermaidHeight(startHeight + (pointer.clientY - clientY) * scaleY),
+      }
+    }
+
+    const move = (pointer: PointerEvent) => {
+      if (pointer.pointerId !== pointerId) {
         return
       }
-      const { width, height } = sizeAt(state, event)
-      if (widthTargetRef.current) {
-        widthTargetRef.current.style.width = `${Math.round(width)}px`
-      }
-      if (heightTargetRef.current) {
-        heightTargetRef.current.style.height = `${Math.round(height)}px`
-      }
-    },
-    [widthTargetRef, heightTargetRef],
-  )
+      const { width, height } = sizeAt(pointer)
+      // Publish geometry synchronously for chart presence, then refit the SVG.
+      block.style.width = width ?? ''
+      preview.style.height = `${height}px`
+      onPreviewHeightChange?.(height)
+    }
 
-  const onPointerUp = useCallback(
-    (event: PointerEvent) => {
-      const state = drag.current
-      if (!state) {
+    const finish = (pointer?: PointerEvent) => {
+      if (pointer && pointer.pointerId !== pointerId) {
         return
       }
-      drag.current = null
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerup', onPointerUp)
-      window.removeEventListener('pointercancel', onPointerUp)
-
-      const { width, height } = sizeAt(state, event)
-      const committedWidth = widthFromDrag(width, state.containerWidth, unit)
-
-      // Land the live inline styles on exactly what is being persisted, rather
-      // than clearing them: if the drag ends on the width the node already had,
-      // React's next render is a no-op and a cleared style.width would leave the
-      // block at its CSS default while the node still said otherwise.
-      if (widthTargetRef.current) {
-        widthTargetRef.current.style.width = committedWidth ?? ''
-      }
-      // The height, by contrast, is owned by the viewport's own box (via
-      // `heightOverride`), so this wrapper's live height must be given back.
-      if (heightTargetRef.current) {
-        heightTargetRef.current.style.height = ''
-      }
-
-      onResizeEnd(committedWidth, normalizeMermaidHeight(height))
-    },
-    [onPointerMove, onResizeEnd, widthTargetRef, heightTargetRef, unit],
-  )
-
-  const beginDrag = useCallback(
-    (event: React.PointerEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      const widthTarget = widthTargetRef.current
-      if (!widthTarget) {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+      cancelDrag.current = null
+      preview.style.height = originalHeight
+      onPreviewHeightChange?.(undefined)
+      if (!pointer || pointer.type === 'pointercancel') {
+        block.style.width = originalWidth
         return
       }
-      const widthRect = widthTarget.getBoundingClientRect()
-      const heightRect = heightTargetRef.current?.getBoundingClientRect()
-      drag.current = {
-        startX: event.clientX,
-        startY: event.clientY,
-        startWidth: Math.max(widthRect.width, MIN_MERMAID_WIDTH_PX),
-        startHeight: Math.max(heightRect?.height ?? MIN_MERMAID_HEIGHT_PX, MIN_MERMAID_HEIGHT_PX),
-        containerWidth: measureContainerWidth(widthTarget, widthRect.width),
-      }
-      window.addEventListener('pointermove', onPointerMove)
-      window.addEventListener('pointerup', onPointerUp)
-      window.addEventListener('pointercancel', onPointerUp)
-    },
-    [onPointerMove, onPointerUp, widthTargetRef, heightTargetRef],
-  )
+      const { width, height } = sizeAt(pointer)
+      block.style.width = width ?? ''
+      onResizeEnd(width, height)
+    }
+
+    cancelDrag.current = finish
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
+  }
 
   if (!active) {
     return null
@@ -344,9 +336,10 @@ export function MermaidResizeHandle({
       role="presentation"
       aria-label={t('mermaidUiResize')}
       data-mermaid-resize-handle="true"
+      data-chart-resize="true"
       data-srn-print-exclude="true"
-      className="border-info bg-default absolute -right-1 -bottom-1 z-20 h-3.5 w-3.5 rounded-full border-2"
-      style={{ cursor: 'nwse-resize', touchAction: 'none' }}
+      className={`border-info bg-default absolute -bottom-1 z-20 h-3.5 w-3.5 rounded-full border-2 ${alignment === 'right' ? '-left-1' : '-right-1'}`}
+      style={{ cursor: alignment === 'right' ? 'nesw-resize' : 'nwse-resize', touchAction: 'none' }}
       onPointerDown={beginDrag}
       onClick={(event) => {
         event.preventDefault()

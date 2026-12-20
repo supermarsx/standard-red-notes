@@ -292,6 +292,7 @@ function MermaidComponent({
   // the handler below. (`blockRef` itself is declared with the render state
   // above, because the render reads the label font off that element.)
   const previewRef = useRef<HTMLDivElement>(null)
+  const [previewHeight, setPreviewHeight] = useState<number>()
   const [isSelected, setSelected] = useLexicalNodeSelection(nodeKey)
 
   useEffect(() => {
@@ -612,6 +613,7 @@ function MermaidComponent({
               // `height` then refer to the same box.
               <div
                 ref={previewRef}
+                data-chart-preview="true"
                 onClickCapture={tableLink ? tracePoint : undefined}
                 className={
                   tableLink
@@ -621,7 +623,7 @@ function MermaidComponent({
               >
                 <MermaidSvgViewport
                   svg={svg}
-                  heightOverride={height}
+                  heightOverride={previewHeight ?? height}
                   fitMode={settings.fitMode}
                   // THE configurable maximum that replaced the hardcoded 480:
                   // resolved from the node's own setting, `null` when the user
@@ -654,6 +656,8 @@ function MermaidComponent({
                     active={isSelected}
                     widthTargetRef={blockRef}
                     heightTargetRef={previewRef}
+                    alignment={settings.alignment}
+                    onPreviewHeightChange={setPreviewHeight}
                     unit={widthUnit}
                     onResizeEnd={onResizeEnd}
                   />

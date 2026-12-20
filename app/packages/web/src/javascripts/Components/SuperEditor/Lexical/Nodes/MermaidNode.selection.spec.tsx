@@ -407,6 +407,49 @@ describe('a width on the node reaches the DOM, with no control on the chart to s
 
   const commitWidth = (value: string | undefined) => setOnNode((node) => node.setWidth(value))
 
+  it.each([
+    ['left', '55%'],
+    ['center', '60%'],
+    ['right', '45%'],
+  ] as const)('resizes a %s-aligned diagram at double zoom with a live viewport', async (alignment, expected) => {
+    await settlePreview()
+    await setOnNode((node) => {
+      node.setSettings({ alignment })
+      node.setWidth('50%')
+      node.setHeight(200)
+    })
+    await selectDiagram()
+    const handle = resizeHandle() as HTMLElement
+    expect(handle.dataset.chartResize).toBe('true')
+    expect(handle.style.cursor).toBe(alignment === 'right' ? 'nesw-resize' : 'nwse-resize')
+    const preview = handle.closest<HTMLElement>('[data-chart-preview="true"]')!
+    const viewport = preview.querySelector<HTMLElement>('[data-mermaid-viewport] > div')!
+    Object.defineProperty(block(), 'offsetWidth', { value: 400 })
+    Object.defineProperty(preview, 'offsetHeight', { value: 200 })
+    block().getBoundingClientRect = () => ({ width: 800 }) as DOMRect
+    preview.getBoundingClientRect = () => ({ height: 400 }) as DOMRect
+    block().parentElement!.getBoundingClientRect = () => ({ width: 1600 }) as DOMRect
+
+    const pointer = async (type: string, clientX: number, clientY: number) => {
+      await act(async () => {
+        handle.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, clientY }))
+      })
+    }
+    await pointer('pointerdown', 100, 100)
+    await pointer('pointermove', 180, 140)
+    expect(block().style.width).toBe(expected)
+    expect(preview.style.height).toBe('220px')
+    expect(viewport.style.height).toBe('220px')
+    await pointer('pointerup', 180, 140)
+    expect(preview.style.height).toBe('')
+    expect(viewport.style.height).toBe('220px')
+    editor!.getEditorState().read(() => {
+      const node = $getNodeByKey(mermaidKey) as MermaidNode
+      expect(node.getWidth()).toBe(expected)
+      expect(node.getHeight()).toBe(220)
+    })
+  })
+
   it('starts with NO inline width and NO stored width — fitting is the default', () => {
     expect(block().style.width).toBe('')
     // Node getters call getLatest(), which needs an active editor state, so the
