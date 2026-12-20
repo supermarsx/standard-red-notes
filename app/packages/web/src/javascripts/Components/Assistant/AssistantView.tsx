@@ -39,6 +39,7 @@ import {
   type AssistantChatStorageFailureCode,
 } from '@/Assistant/assistantSyncedChats'
 import { AssistantHistoryPanel, AssistantRecentChats, assistantWorkTabIcon } from './AssistantHistoryPanel'
+import { AssistantChatMenu } from './AssistantChatMenu'
 import {
   clearAssistantChatHistoryDeletionTombstone,
   deleteAssistantChatHistory,
@@ -1574,12 +1575,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         )}
 
       {menu && (
-        <div
-          role="menu"
-          className="srn-compact-menu-surface border-border bg-default fixed z-[10000] min-w-[10rem] rounded border py-1 text-sm shadow-md"
-          style={{ top: menu.y, left: menu.x }}
-          onClick={(event) => event.stopPropagation()}
-        >
+        <AssistantChatMenu x={menu.x} y={menu.y}>
           <button
             role="menuitem"
             className="text-text hover:bg-contrast flex w-full items-center gap-2 px-3 py-1.5 text-left"
@@ -1621,7 +1617,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
               {copy('assistantCloseKeepRunning')}
             </button>
           )}
-        </div>
+        </AssistantChatMenu>
       )}
 
       <div className={classNames('min-h-0 flex-1', historyOpen && activeTabId === historyTabId && 'hidden')}>
