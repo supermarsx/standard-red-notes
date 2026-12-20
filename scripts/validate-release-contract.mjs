@@ -2313,7 +2313,7 @@ export function validateReleaseContract(files) {
       "supported release-policy parser loader",
     ],
     ['name: "@babel/parser"', "pinned public semantic parser"],
-    ['version: "8.1.3"', "exact semantic parser version"],
+    ['version: "8.1.9"', "exact semantic parser version"],
     ["parseNativeExecutorAst(source)", "module-aware native AST parser"],
     ["canonicalNativeAst(value)", "canonical semantic AST normalizer"],
     [
@@ -7531,22 +7531,22 @@ export function validateReleaseContract(files) {
   if (
     scriptRuntimePackage.private !== true ||
     JSON.stringify(scriptRuntimePackage.dependencies) !==
-      JSON.stringify({ "@babel/parser": "8.1.3" })
+      JSON.stringify({ "@babel/parser": "8.1.9" })
   ) {
     errors.push(
-      "scripts/package.json: release-policy runtime must contain only exact @babel/parser@8.1.3",
+      "scripts/package.json: release-policy runtime must contain only exact @babel/parser@8.1.9",
     );
   }
   if (
     scriptRuntimeLock.lockfileVersion !== 3 ||
     scriptRuntimeLock.packages?.[""]?.dependencies?.["@babel/parser"] !==
-      "8.1.3" ||
+      "8.1.9" ||
     scriptRuntimeLock.packages?.["node_modules/@babel/parser"]?.version !==
-      "8.1.3" ||
+      "8.1.9" ||
     !scriptRuntimeLock.packages?.["node_modules/@babel/parser"]?.integrity
   ) {
     errors.push(
-      "scripts/package-lock.json: exact @babel/parser@8.1.3 resolution and integrity are required",
+      "scripts/package-lock.json: exact @babel/parser@8.1.9 resolution and integrity are required",
     );
   }
 
