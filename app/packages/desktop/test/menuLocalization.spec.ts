@@ -105,6 +105,7 @@ test('localises every part of the Linux password service prompt', async (t) => {
   const copyKeys = Array.from(html.matchAll(/data-copy="(\w+)"/g), ([, key]) => key).sort()
   t.true(copyKeys.includes('title'))
   t.true(copyKeys.includes('alternateNames'))
+  t.true(html.includes('<span id="snap-name">standard-red-notes</span>:password-manager-service'))
   t.deepEqual(
     Object.keys(linuxPasswordAccessCatalogs).sort(),
     SUPPORTED_LOCALE_CODES.filter((locale) => !locale.startsWith('en-')).sort(),

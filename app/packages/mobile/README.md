@@ -1,26 +1,14 @@
-# Standard Notes
-
-<div align="center">
-
-[![Latest release version](https://img.shields.io/github/v/release/standardnotes/mobile)](https://github.com/standardnotes/mobile/releases)
-[![License](https://img.shields.io/github/license/standardnotes/mobile?color=blue)](https://github.com/standardnotes/mobile/blob/master/LICENSE)
-[![Twitter Follow](https://img.shields.io/badge/follow-%40standardnotes-blue.svg?style=flat&logo=twitter)](https://twitter.com/standardnotes)
-
-</div>
+# Standard Red Notes
 
 ## iOS & Android App
 
-[Standard Notes](https://standardnotes.com) is a safe place for your notes, thoughts, and life's work. It focuses on being simple, so you don't have to fight with endless features that slow you down. It encrypts your notes to protect your privacy. And, it's extensible, so you can backup your notes to Dropbox, Google Drive, and other services, as well as install themes, editors, and more.
+Standard Red Notes is a self-hosted, end-to-end encrypted notes app based on [Standard Notes](https://standardnotes.com).
 
-### Download Options:
-
-- [iOS App Store](https://itunes.apple.com/us/app/standard-notes/id1285392450?mt=8) (iOS 10+)
-- [Google Play](https://play.google.com/store/apps/details?id=com.standardnotes) (Android 5.0+)
-- [Direct APK](https://github.com/standardnotes/mobile/releases)
+Check the [Standard Red Notes releases](https://github.com/supermarsx/standard-red-notes/releases) for available builds.
 
 ## The Code
 
-This is a React Native implementation of Standard Notes. React Native allows us to build native mobile applications using JavaScript. This allows us to develop faster, as well as have a more reliable and consistent cross-platform experience.
+The React Native app keeps the original `StandardNotes` module name and Xcode schemes for build compatibility.
 
 ### Building from source
 
@@ -42,4 +30,4 @@ If you would like to run the application on your iOS device, you'll need to do s
 
 ## Contributing
 
-Before contributing, please read our [Longevity Statement](https://standardnotes.com/longevity) to better understand how we approach adding new features. Unlike other projects, adding new features is something we prefer _not_ to do, so if you have a feature which you think is absolutely essential, please create a discussion issue first before coding.
+Discuss proposed features in the [Standard Red Notes issue tracker](https://github.com/supermarsx/standard-red-notes/issues). For background on the original project, see the [Standard Notes Longevity Statement](https://standardnotes.com/longevity).

@@ -58,9 +58,9 @@ function fakeComponent({ deleted = false, modifier = '' } = {}) {
       package_info: {
         version,
         identifier: identifier + modifier,
-        download_url: 'https://standardnotes.com',
-        url: 'https://standardnotes.com',
-        latest_url: 'https://standardnotes.com',
+        download_url: 'https://components.example/download',
+        url: 'https://components.example',
+        latest_url: 'https://components.example/latest',
       },
     },
   }

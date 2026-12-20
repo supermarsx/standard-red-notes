@@ -368,10 +368,15 @@ test("selectDesktopProcesses matches the app and electron binaries only", () => 
       { pid: 2, name: "standard-red-notes.exe" },
       { pid: 3, name: "chrome.exe" },
       { pid: 4, name: "node.exe" },
+      { pid: 5, name: "StandardRedNotes.exe" },
+      { pid: 6, name: "StandardNotes.exe" },
+      { pid: 7, name: "StandardRedNotesHelper.exe" },
     ]),
     [
       { pid: 1, name: "electron.exe" },
       { pid: 2, name: "standard-red-notes.exe" },
+      { pid: 5, name: "StandardRedNotes.exe" },
+      { pid: 6, name: "StandardNotes.exe" },
     ],
   );
 });

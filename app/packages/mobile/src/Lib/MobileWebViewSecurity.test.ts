@@ -60,13 +60,13 @@ describe('MobileWebViewSecurity', () => {
     expect(
       decideMobileNavigation({ url: 'javascript:alert(1)', isTopFrame: true }, iosConfiguredSource, iosResolvedSource),
     ).toBe('block')
-    expect(
-      decideMobileNavigation(
-        { url: 'standardnotes://auth/callback?token=test', isTopFrame: true },
-        iosConfiguredSource,
-        iosResolvedSource,
-      ),
-    ).toBe('open-external')
+  })
+
+  it.each(['standardrednotes', 'standardnotes'])('opens %s callbacks outside the WebView', (scheme) => {
+    const url = scheme + '://auth/callback?token=test'
+    expect(decideMobileNavigation({ url, isTopFrame: true }, iosConfiguredSource, iosResolvedSource)).toBe(
+      'open-external',
+    )
   })
 
   it('rejects forged and native-only bridge methods', () => {

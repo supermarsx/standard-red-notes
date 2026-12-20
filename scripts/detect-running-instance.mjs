@@ -447,7 +447,7 @@ export function describeListeners({ port, platform = process.platform }) {
 // ---------------------------------------------------------------------------
 
 const desktopProcessPattern =
-  /^(electron|standard-red-notes|standard red notes|standardnotes)(\.exe)?$/i;
+  /^(electron|standard-red-notes|standard red notes|standardrednotes|standardnotes)(\.exe)?$/i;
 
 export function selectDesktopProcesses(rows) {
   return rows.filter((row) => desktopProcessPattern.test(row.name));

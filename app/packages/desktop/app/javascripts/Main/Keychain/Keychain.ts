@@ -74,6 +74,11 @@ function askForKeychainAccess(store: Store): Promise<BrowserWindow> {
 
   const promptUrl = new URL(Urls.grantLinuxPasswordsAccessHtml)
   promptUrl.searchParams.set('locale', getDesktopInterfaceLanguage())
+  // Existing Snap installations may still use the original package name.
+  const snapName = process.env.SNAP_INSTANCE_NAME || process.env.SNAP_NAME
+  if (snapName && /^[a-z0-9][a-z0-9-]*(?:_[a-z0-9]+)?$/.test(snapName)) {
+    promptUrl.searchParams.set('snap', snapName)
+  }
   void window.loadURL(promptUrl.href)
 
   const quit = () => {

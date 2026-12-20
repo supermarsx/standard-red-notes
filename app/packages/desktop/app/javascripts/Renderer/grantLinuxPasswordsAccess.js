@@ -5,7 +5,11 @@ import { getLocaleDescriptor } from '@web/Internationalization/Locales'
 import catalogs from './linuxPasswordAccessCatalogs.json'
 
 document.addEventListener('DOMContentLoaded', () => {
-  const requestedLocale = new URL(document.URL).searchParams.get('locale') ?? undefined
+  const params = new URL(document.URL).searchParams
+  const requestedLocale = params.get('locale') ?? undefined
+  if (params.has('snap')) {
+    document.getElementById('snap-name').textContent = params.get('snap')
+  }
   const { code, dir } = getLocaleDescriptor(requestedLocale)
   document.documentElement.lang = code
   document.documentElement.dir = dir

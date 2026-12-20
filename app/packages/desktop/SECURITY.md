@@ -1,3 +1,9 @@
+# Standard Red Notes desktop security
+
+See the [application security policy](../../SECURITY.md) for reporting guidance. The policy below is retained for the upstream Standard Notes project. Its contact address and scope apply to upstream releases.
+
+## Upstream Standard Notes policy
+
 Thank you for your work in helping keep Standard Notes safe and secure. If you believe you've found a security issue in our product, we encourage you to notify us. We welcome working with you to resolve the issue promptly.
 
 # Disclosure Policy

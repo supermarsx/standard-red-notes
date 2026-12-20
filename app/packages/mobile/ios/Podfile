@@ -16,7 +16,7 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
-# Standard Notes Specific
+# Standard Red Notes targets
 pod 'TrustKit', '1.6.5'
 
 target 'StandardNotes' do

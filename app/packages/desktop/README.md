@@ -1,4 +1,4 @@
-# Standard Notes Desktop App
+# Standard Red Notes Desktop App
 
 ## Running Locally
 
@@ -31,6 +31,6 @@ Snap releases also require a working snapcraft / `snapd` installation.
 
 ## Installation
 
-On Linux, download the latest AppImage from the [Releases](https://github.com/standardnotes/app/releases/latest) page, and give it executable permission:
+On Linux, download the Standard Red Notes AppImage for your architecture from [Releases](https://github.com/supermarsx/standard-red-notes/releases) and give it executable permission.
 
-`chmod u+x standard-notes*.AppImage`
+`chmod u+x standard-red-notes-*-linux-*.AppImage`
