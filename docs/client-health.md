@@ -4,7 +4,7 @@ Open **Preferences → Admin → Client health** on a server with Redis. The pan
 
 ## Reporting
 
-Each signed-in user can enable **Preferences → Sync → Share client health with this server** for the current account and workspace on this device. Reporting is off by default. The web client, desktop renderer and mobile web view collect counts only while running. They cannot detect a native process kill or report a failure before the reporter starts. An empty dashboard means there is no evidence about client health.
+Reporting is on by default. A signed-in user can disable **Preferences → Sync → Share client health with this server** for the current account and workspace on this device. The choice is stored locally. Clearing local storage restores the default. The web client, desktop renderer and mobile web view collect counts only while running. They cannot detect a native process kill or report a failure before the reporter starts. An empty dashboard means there is no evidence about client health.
 
 Reports use the authenticated session. The gateway accepts only a platform, numeric version, short build revision and predefined counters. No note IDs, note content, stack traces, error messages, URLs or keys are included in the report body. Normal server authentication and access logging still apply. Administrators receive aggregates. Small cohorts can reveal the activity of one session.
 

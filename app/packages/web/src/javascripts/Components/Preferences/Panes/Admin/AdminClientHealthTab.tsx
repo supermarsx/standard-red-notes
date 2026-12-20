@@ -154,7 +154,7 @@ export function AdminClientHealthTab({ health }: { health: ReturnType<typeof use
         </button>
       </div>
       <p className="text-passive-0">
-        Opt-in reports only. Sessions are daily estimates, including multiple sign-ins on the same device. Times are
+        Reporting is on by default for signed-in accounts. Sessions are daily estimates, including multiple sign-ins on the same device. Times are
         UTC.{' '}
         {snapshot &&
           (error ? 'Stale · last successful refresh ' : 'Updated ') +
@@ -169,7 +169,7 @@ export function AdminClientHealthTab({ health }: { health: ReturnType<typeof use
         />
       )}
       {snapshot && !names.length && (
-        <p>No reports in seven days. Clients can opt in under Preferences → Sync. Health is unknown.</p>
+        <p>No reports in seven days. Users can turn reporting off under Preferences → Sync. Health is unknown.</p>
       )}
       {names.length > 0 && (
         <>

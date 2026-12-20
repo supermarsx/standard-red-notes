@@ -2,9 +2,9 @@
 import { ApplicationEvent, Environment } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { ClientSyncDiagnostics } from './ClientSyncDiagnostics'
-import { reportRenderError, setReporting, startReporting } from './ClientHealth'
+import { reportRenderError, reportingEnabled, setReporting, startReporting } from './ClientHealth'
 
-it('only sends opt-in counts, scopes consent to the account and discards pending errors on opt-out', async () => {
+it('reports by default, scopes opt-outs to the account and discards pending errors on opt-out', async () => {
   jest.useFakeTimers()
   const diagnostics = new ClientSyncDiagnostics()
   const http = jest.fn().mockResolvedValue({ ok: true })
@@ -20,10 +20,7 @@ it('only sends opt-in counts, scopes consent to the account and discards pending
   } as unknown as WebApplication
   const stop = startReporting(app)
   try {
-    reportRenderError('editor', new TypeError('secret'))
-    await jest.advanceTimersByTimeAsync(60000)
-    expect(http).not.toHaveBeenCalled()
-    expect(setReporting(app, true)).toBe(true)
+    expect(reportingEnabled(app)).toBe(true)
     await jest.advanceTimersByTimeAsync(10000)
     expect(http.mock.calls[0][2].counts).toEqual({})
     reportRenderError('editor', new TypeError('secret'))
@@ -53,11 +50,20 @@ it('only sends opt-in counts, scopes consent to the account and discards pending
     setReporting(app, true)
     await jest.advanceTimersByTimeAsync(1)
     expect(http.mock.calls[2][2].counts).toEqual({})
+    setReporting(app, false)
     await diagnostics.observe(ApplicationEvent.SignedOut)
+    uuid = ''
+    expect(reportingEnabled(app)).toBe(false)
     uuid = 'second'
+    expect(reportingEnabled(app)).toBe(true)
+    reportRenderError('editor', new Error())
+    await jest.advanceTimersByTimeAsync(3000)
+    expect(http.mock.calls[3][2].counts).toEqual({ 'error-editor-other': 1 })
+    uuid = 'first'
+    expect(reportingEnabled(app)).toBe(false)
     reportRenderError('editor', new Error())
     await jest.advanceTimersByTimeAsync(1000000)
-    expect(http).toHaveBeenCalledTimes(3)
+    expect(http).toHaveBeenCalledTimes(4)
   } finally {
     stop()
     localStorage.clear()

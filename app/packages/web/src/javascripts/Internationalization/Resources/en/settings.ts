@@ -357,7 +357,7 @@ const settings = {
   adminLogs: 'Logs',
   adminClientHealth: 'Client health',
   healthShare: 'Share client health with this server',
-  healthHelp: 'Optional for this account on this device. Send platform, version, build and counts of activity, errors and sync conflicts. The server estimates affected sessions by day and keeps seven days of summaries. Reports exclude note content, error messages and stack traces.',
+  healthHelp: 'On by default. Turn off for this account on this device to stop sending platform, version, build and counts of activity, errors and sync conflicts. The server estimates affected sessions by day and keeps seven days of summaries. Reports exclude note content, error messages and stack traces.',
   healthStorage: 'Could not save your choice. Check local storage access.',
   adminDiagnostics: 'Diagnostics',
   administrator: 'Administrator',

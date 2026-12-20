@@ -59,7 +59,11 @@ function preference(app: WebApplication) {
 export function reportingEnabled(app: WebApplication) {
   try {
     const key = preference(app)
-    return !!key && localStorage.getItem(key) === 'yes'
+    if (!key) {
+      return false
+    }
+    const value = localStorage.getItem(key)
+    return value === null || value === 'yes'
   } catch {
     return false
   }
@@ -70,11 +74,7 @@ export function setReporting(app: WebApplication, enabled: boolean) {
     if (!key) {
       return false
     }
-    if (enabled) {
-      localStorage.setItem(key, 'yes')
-    } else {
-      localStorage.removeItem(key)
-    }
+    localStorage.setItem(key, enabled ? 'yes' : 'no')
     window.dispatchEvent(new Event(change))
     return true
   } catch {

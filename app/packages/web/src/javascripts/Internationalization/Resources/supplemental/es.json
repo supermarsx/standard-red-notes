@@ -8724,7 +8724,7 @@
     "adminLogs": "Logos",
     "adminClientHealth": "Estado del cliente",
     "healthShare": "Compartir el estado del cliente con este servidor",
-    "healthHelp": "Opcional para esta cuenta y dispositivo. Envía plataforma, versión, compilación y recuentos de actividad, errores y conflictos. El servidor estima las sesiones afectadas por día y guarda resúmenes siete días sin notas, mensajes de error ni trazas.",
+    "healthHelp": "Activado de forma predeterminada. Puedes desactivarlo para esta cuenta en este dispositivo. Envía plataforma, versión, compilación y recuentos de actividad, errores y conflictos. El servidor estima las sesiones afectadas por día y guarda resúmenes siete días sin notas, mensajes de error ni trazas.",
     "healthStorage": "No se pudo guardar. Comprueba el almacenamiento local.",
     "adminDiagnostics": "Diagnóstico",
     "administrator": "administrador",

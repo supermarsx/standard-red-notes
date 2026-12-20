@@ -8680,7 +8680,7 @@
     "adminLogs": "Logs",
     "adminClientHealth": "Clientstatus",
     "healthShare": "Clientstatus mit diesem Server teilen",
-    "healthHelp": "Optional für dieses Konto und Gerät. Sendet Plattform, Version, Build und Zähler für Aktivität, Fehler und Konflikte. Der Server schätzt täglich betroffene Sitzungen und speichert sieben Tage lang Zusammenfassungen ohne Notizen, Fehlermeldungen oder Stacktraces.",
+    "healthHelp": "Standardmäßig aktiviert. Du kannst die Berichte für dieses Konto auf diesem Gerät deaktivieren. Sendet Plattform, Version, Build und Zähler für Aktivität, Fehler und Konflikte. Der Server schätzt täglich betroffene Sitzungen und speichert sieben Tage lang Zusammenfassungen ohne Notizen, Fehlermeldungen oder Stacktraces.",
     "healthStorage": "Speichern fehlgeschlagen. Lokalen Speicher prüfen.",
     "adminDiagnostics": "Diagnose",
     "administrator": "Administrator",

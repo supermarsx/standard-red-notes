@@ -8680,7 +8680,7 @@
     "adminLogs": "Logs",
     "adminClientHealth": "Clientstatus",
     "healthShare": "Clientstatus met deze server delen",
-    "healthHelp": "Optioneel voor dit account en apparaat. Verstuurt platform, versie, build en aantallen activiteiten, fouten en conflicten. De server schat dagelijks het aantal getroffen sessies en bewaart zeven dagen aan overzichten zonder notities, foutmeldingen of stacktraces.",
+    "healthHelp": "Standaard ingeschakeld. Je kunt dit uitschakelen voor dit account op dit apparaat. Verstuurt platform, versie, build en aantallen activiteiten, fouten en conflicten. De server schat dagelijks het aantal getroffen sessies en bewaart zeven dagen aan overzichten zonder notities, foutmeldingen of stacktraces.",
     "healthStorage": "Opslaan mislukt. Controleer de lokale opslag.",
     "adminDiagnostics": "Diagnose",
     "administrator": "Administrator",

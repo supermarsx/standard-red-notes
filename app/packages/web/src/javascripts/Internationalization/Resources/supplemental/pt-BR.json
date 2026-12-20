@@ -8585,7 +8585,7 @@
     "adminLogs": "Logs",
     "adminClientHealth": "Saúde do cliente",
     "healthShare": "Compartilhar a saúde do cliente com este servidor",
-    "healthHelp": "Opcional nesta conta e dispositivo. Envia plataforma, versão, compilação e contagens de atividade, erros e conflitos. O servidor estima sessões afetadas por dia e mantém resumos por sete dias, sem notas, mensagens de erro ou rastreamentos de pilha.",
+    "healthHelp": "Ativado por padrão. Você pode desativar para esta conta neste dispositivo. Envia plataforma, versão, compilação e contagens de atividade, erros e conflitos. O servidor estima sessões afetadas por dia e mantém resumos por sete dias, sem notas, mensagens de erro ou rastreamentos de pilha.",
     "healthStorage": "Não foi possível salvar. Verifique o armazenamento local.",
     "adminDiagnostics": "Diagnóstico",
     "administrator": "Administrador",

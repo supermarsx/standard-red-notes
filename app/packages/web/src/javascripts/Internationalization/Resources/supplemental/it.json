@@ -8724,7 +8724,7 @@
     "adminLogs": "Il Log",
     "adminClientHealth": "Stato dei client",
     "healthShare": "Condividi lo stato del client con questo server",
-    "healthHelp": "Facoltativo per questo account e dispositivo. Invia piattaforma, versione, build e conteggi di attività, errori e conflitti. Il server stima le sessioni interessate ogni giorno e conserva sette giorni di riepiloghi senza note, messaggi di errore o tracce dello stack.",
+    "healthHelp": "Attivo per impostazione predefinita. Puoi disattivarlo per questo account su questo dispositivo. Invia piattaforma, versione, build e conteggi di attività, errori e conflitti. Il server stima le sessioni interessate ogni giorno e conserva sette giorni di riepiloghi senza note, messaggi di errore o tracce dello stack.",
     "healthStorage": "Salvataggio non riuscito. Controlla lo spazio di archiviazione locale.",
     "adminDiagnostics": "Diagnosi",
     "administrator": "amministratore",
