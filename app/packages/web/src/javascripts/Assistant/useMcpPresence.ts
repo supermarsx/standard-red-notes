@@ -1,14 +1,16 @@
 import { useEffect } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { AssistantPresence } from './assistantPresence'
+import { startMcpLease } from './assistantPresence'
 
 /** One account-scoped MCP participant per note, shared over the existing collaboration awareness channel. */
 export function useMcpPresence(noteUuid: string, userUuid?: string) {
   const app = useApplication()
   useEffect(() => {
-    if (!userUuid || !noteUuid || !app.serverJsonRequest) return
+    if (!userUuid || !noteUuid || !app.serverJsonRequest) {
+      return
+    }
     let disposed = false
-    let activity: ReturnType<typeof AssistantPresence.start> | undefined
+    let activity: ReturnType<typeof startMcpLease> | undefined
     let controller: AbortController | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     const clear = () => {
@@ -22,7 +24,9 @@ export function useMcpPresence(noteUuid: string, userUuid?: string) {
         clear()
         return
       }
-      if (controller) return
+      if (controller) {
+        return
+      }
       controller = new AbortController()
       const timeout = setTimeout(() => controller?.abort(), 4000)
       let retry = 5000
@@ -32,12 +36,18 @@ export function useMcpPresence(noteUuid: string, userUuid?: string) {
           { noteUuid, editing: false },
           controller.signal,
         )
-        if (disposed || controller.signal.aborted || app.sessions.getUser()?.uuid !== userUuid) return
+        if (disposed || controller.signal.aborted || app.sessions.getUser()?.uuid !== userUuid) {
+          return
+        }
         if (result.ok && result.data?.active === true) {
-          activity ??= AssistantPresence.start({ noteUuid, userUuid, runId: 'mcp:' + noteUuid, status: 'editing' })
+          const previous = activity
+          activity = startMcpLease(noteUuid, userUuid)
+          previous?.dispose()
         } else {
           clear()
-          if (!result.ok) retry = 60000
+          if (!result.ok) {
+            retry = 60000
+          }
         }
       } catch {
         clear()
@@ -45,7 +55,9 @@ export function useMcpPresence(noteUuid: string, userUuid?: string) {
       } finally {
         clearTimeout(timeout)
         controller = undefined
-        if (!disposed) timer = setTimeout(check, retry)
+        if (!disposed) {
+          timer = setTimeout(check, retry)
+        }
       }
     }
     const wake = () => void check()

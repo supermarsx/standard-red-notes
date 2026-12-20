@@ -106,7 +106,7 @@ jest.mock('../SuperEditor/Collaboration/useCollaborationRoomAccess', () => ({
   },
 }))
 
-import { AssistantPresence } from '@/Assistant/assistantPresence'
+import { AssistantPresence, beginMcpPresence } from '@/Assistant/assistantPresence'
 import { CollaborationStatusRegistry } from '../SuperEditor/Collaboration/CollaborationStatusRegistry'
 import { PresenceRegistry, PresentPeer } from '../SuperEditor/Collaboration/PresenceRegistry'
 import { collaboratorColor } from '../SuperEditor/Collaboration/collaboratorColor'
@@ -271,9 +271,10 @@ describe('when collaboration does not apply', () => {
         { noteUuid: ROOM, editing: false },
         expect.any(AbortSignal),
       )
-      expect(container.querySelector('[data-assistant-presence]')?.textContent).toContain('MCP')
-      await advance(5000)
+      expect(container.querySelector('[data-mcp-presence]')?.textContent).toBe('MCP editing')
       expect(container.querySelector('[data-assistant-presence]')).toBeNull()
+      await advance(5000)
+      expect(container.querySelector('[data-mcp-presence]')).toBeNull()
     } finally {
       Reflect.deleteProperty(mockApplication, 'serverJsonRequest')
     }
@@ -1524,6 +1525,50 @@ describe('bounded presentation grace for established rooms', () => {
 })
 
 describe('AI activity separate from human collaboration', () => {
+  it('distinguishes MCP agents from AI and people and deduplicates the local poll and relay', async () => {
+    const request = jest.fn().mockResolvedValue({ ok: true, data: { active: true } })
+    Object.assign(mockApplication, { serverJsonRequest: request })
+    const source = Symbol()
+    const ai = AssistantPresence.start({ noteUuid: ROOM, userUuid: 'self-uuid', runId: 'mcp', status: 'reading' })
+    const finish = beginMcpPresence(mockApplication as never, ROOM, 'secret-edit-id')
+    AssistantPresence.setRemote(ROOM, source, [
+      {
+        noteUuid: ROOM,
+        userUuid: 'peer',
+        runId: 'mcp',
+        agent: 'mcp',
+        expiresAt: Date.now() + 10000,
+        clientId: 6,
+        status: 'editing',
+        ownerName: 'Ada',
+      },
+    ])
+    try {
+      await render()
+      const badge = container.querySelector('[data-mcp-presence] button')
+      expect(badge?.getAttribute('aria-label')).toBe('MCP agent editing · You and MCP agent editing · Ada')
+      expect(container.querySelector('[data-assistant-presence] button')?.textContent).toBe('AI reading')
+      expect(chip()).toBeNull()
+      await click(badge)
+      expect(container.querySelectorAll('[data-mcp-presence] li')).toHaveLength(2)
+      expect(container.innerHTML).not.toContain('secret-edit-id')
+      expect(container.querySelector('[data-collaborator]')).toBeNull()
+      await act(async () => {
+        await changeLanguage('pt-PT')
+      })
+      expect(badge?.textContent).toBe('MCP a editar')
+      expect(container.querySelector('[aria-label="Atividade do agente MCP"]')?.textContent).toContain('Ada')
+    } finally {
+      Reflect.deleteProperty(mockApplication, 'serverJsonRequest')
+      await act(async () => {
+        finish()
+        ai.dispose()
+        AssistantPresence.clearRemote(ROOM, source)
+        await changeLanguage('en-US')
+      })
+      await advance(2000)
+    }
+  })
   it('shows local solo activity, updates without animation, and disappears on completion', async () => {
     const activity = AssistantPresence.start({
       runId: 'run-local',

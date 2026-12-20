@@ -1,6 +1,6 @@
 import Spinner from '@/Components/Spinner/Spinner'
 import { useMcpPresence } from '@/Assistant/useMcpPresence'
-import { AssistantPresence } from '@/Assistant/assistantPresence'
+import { activityIdentity, AssistantPresence } from '@/Assistant/assistantPresence'
 import { FunctionComponent, KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardrednotes/utils'
@@ -83,15 +83,28 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
   noteUuid,
   selfUuid,
 }) => {
-  const { t, i18n } = useTranslation('sharing')
   useMcpPresence(noteUuid, selfUuid)
+  return (
+    <>
+      <AgentBadge noteUuid={noteUuid} selfUuid={selfUuid} mcp={false} />
+      <AgentBadge noteUuid={noteUuid} selfUuid={selfUuid} mcp />
+    </>
+  )
+}
+
+const AgentBadge: FunctionComponent<{ noteUuid: string; selfUuid?: string; mcp: boolean }> = ({
+  noteUuid,
+  selfUuid,
+  mcp,
+}) => {
+  const { t, i18n } = useTranslation('sharing')
   const read = useCallback(() => {
-    const local = AssistantPresence.getLocal(noteUuid)
-      .filter((activity) => !!selfUuid && activity.userUuid === selfUuid)
+    const local = AssistantPresence.getLocal(noteUuid, selfUuid)
+      .filter((activity) => !!selfUuid && (activity.agent === 'mcp') === mcp)
       .map((activity) => ({ ...activity, local: true, ownerName: undefined, key: `local:${activity.runId}` }))
-    const localRuns = new Set(local.map((activity) => JSON.stringify([activity.userUuid, activity.runId])))
+    const localRuns = new Set(local.map(activityIdentity))
     const remote = AssistantPresence.getRemote(noteUuid)
-      .filter((activity) => !localRuns.has(JSON.stringify([activity.userUuid, activity.runId])))
+      .filter((activity) => (activity.agent === 'mcp') === mcp && !localRuns.has(activityIdentity(activity)))
       .map((activity) => ({
         ...activity,
         local: false,
@@ -99,7 +112,7 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
         key: `remote:${activity.clientId}:${activity.runId}`,
       }))
     return [...local, ...remote]
-  }, [noteUuid, selfUuid])
+  }, [noteUuid, selfUuid, mcp])
   const [activities, setActivities] = useState(read)
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
@@ -122,19 +135,23 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
     : activities.some((activity) => activity.status === 'reading')
       ? 'reading'
       : 'working'
-  const title = t('collabRosterAssistantActivity')
+  const title = t(mcp ? 'collabRosterMcpActivity' : 'collabRosterAssistantActivity')
   const activityRows = activities.map((activity) => ({
     key: activity.key,
     status: t(`collabRosterAssistantStatus_${activity.status}`),
-    name:
-      (activity.runId.startsWith('mcp:') ? 'MCP · ' : '') +
-      (activity.local ? t('account:you') : activity.ownerName || t('collabRosterAssistantCollaborator')),
+    name: activity.local ? t('account:you') : activity.ownerName || t('collabRosterAssistantCollaborator'),
   }))
   const description = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language).format(
-    activityRows.map(({ name, status }) => t('collabRosterAssistantActivityBy', { name, status })),
+    activityRows.map(({ name, status }) =>
+      t(mcp ? 'collabRosterMcpActivityBy' : 'collabRosterAssistantActivityBy', { name, status }),
+    ),
   )
   return (
-    <div className="mr-2 flex-shrink-0" data-assistant-presence>
+    <div
+      className="mr-2 flex-shrink-0"
+      data-assistant-presence={mcp ? undefined : true}
+      data-mcp-presence={mcp ? true : undefined}
+    >
       <button
         ref={anchor}
         type="button"
@@ -145,10 +162,11 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
         aria-controls={open ? id : undefined}
         className="bg-contrast text-default flex h-5 max-w-36 min-w-0 items-center justify-center gap-1 rounded-full px-1 text-xs"
       >
-        <Icon type="assistant" size="small" />
+        <Icon type={mcp ? 'code' : 'assistant'} size="small" />
         <span className="truncate">
-          {activities.some((activity) => activity.runId.startsWith('mcp:')) && 'MCP · '}
-          {t('collabRosterAssistantCompact', { status: t(`collabRosterAssistantStatus_${status}`) })}
+          {t(mcp ? 'collabRosterMcpCompact' : 'collabRosterAssistantCompact', {
+            status: t(`collabRosterAssistantStatus_${status}`),
+          })}
         </span>
       </button>
       <Popover
@@ -165,7 +183,7 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
         disableApplyingMobileWidth
       >
         <div id={id} role="dialog" aria-label={title} className="text-default text-xs">
-          <div className="mb-1 font-semibold">{t('collabRosterAssistant')}</div>
+          <div className="mb-1 font-semibold">{t(mcp ? 'collabRosterMcp' : 'collabRosterAssistant')}</div>
           <ul>
             {activityRows.map((activity) => (
               <li key={activity.key} className="flex max-w-64 items-center gap-2 py-0.5">

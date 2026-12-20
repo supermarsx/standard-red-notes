@@ -1,9 +1,13 @@
+import type { WebApplication } from '@/Application/WebApplication'
+
 export type AssistantActivityStatus = 'working' | 'reading' | 'editing'
 export type AssistantActivity = {
   runId: string
   noteUuid: string
   userUuid?: string
   status: AssistantActivityStatus
+  agent?: 'mcp'
+  expiresAt?: number
 }
 export type RemoteAssistantActivity = AssistantActivity & { clientId: number; ownerName?: string }
 
@@ -11,11 +15,26 @@ const validId = (value: unknown): value is string => typeof value === 'string' &
 const validStatus = (value: unknown): value is AssistantActivityStatus =>
   value === 'working' || value === 'reading' || value === 'editing'
 const MAX_ACTIVITIES = 8
+const MCP_LEASE_MS = 30_000
+const MCP_MIN_VISIBLE_MS = 2_000
+
+export function validMcpExpiry(value: unknown): value is number {
+  const now = Date.now()
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > now && value <= now + MCP_LEASE_MS + 5_000
+}
+
+export function activityIdentity(entry: AssistantActivity): string {
+  return JSON.stringify([entry.userUuid, entry.agent, entry.runId])
+}
 
 class AssistantPresenceRegistry {
   private local = new Map<symbol, AssistantActivity>()
   private remote = new Map<string, Map<symbol, RemoteAssistantActivity[]>>()
   private listeners = new Map<string, Set<() => void>>()
+
+  hasCapacity(): boolean {
+    return this.local.size < 64
+  }
 
   start(activity: AssistantActivity): {
     update(noteUuid: string, status: AssistantActivityStatus): void
@@ -27,7 +46,7 @@ class AssistantPresenceRegistry {
       validId(activity.noteUuid) &&
       validStatus(activity.status) &&
       (activity.userUuid === undefined || validId(activity.userUuid)) &&
-      this.local.size < 64
+      this.hasCapacity()
     ) {
       this.local.set(key, { ...activity })
       this.emit(activity.noteUuid)
@@ -57,18 +76,25 @@ class AssistantPresenceRegistry {
     }
   }
 
-  getLocal(noteUuid: string): AssistantActivity[] {
-    return [...this.local.values()]
-      .filter((entry) => entry.noteUuid === noteUuid)
-      .slice(0, MAX_ACTIVITIES)
-      .map((entry) => ({ ...entry }))
+  getLocal(noteUuid: string, userUuid?: string): AssistantActivity[] {
+    const entries = new Map<string, AssistantActivity>()
+    for (const entry of this.local.values()) {
+      if (entry.noteUuid !== noteUuid || (userUuid && entry.userUuid !== userUuid)) {
+        continue
+      }
+      if (entry.agent === 'mcp' && !validMcpExpiry(entry.expiresAt)) {
+        continue
+      }
+      entries.set(activityIdentity(entry), { ...entry })
+    }
+    return [...entries.values()].slice(0, MAX_ACTIVITIES)
   }
 
   getRemote(noteUuid: string): RemoteAssistantActivity[] {
     const unique = new Map<string, RemoteAssistantActivity>()
     for (const entries of this.remote.get(noteUuid)?.values() ?? []) {
       for (const entry of entries) {
-        const key = `${entry.userUuid}:${entry.runId}`
+        const key = activityIdentity(entry)
         if (unique.size < 64 && !unique.has(key)) {
           unique.set(key, { ...entry })
         }
@@ -125,6 +151,55 @@ class AssistantPresenceRegistry {
 
 export const AssistantPresence = new AssistantPresenceRegistry()
 
+// Each edit holds its own lease. The poller and concurrent relay edits share
+// one visible participant per account without sharing disposal ownership.
+export function startMcpLease(noteUuid: string, userUuid: string) {
+  if (!validId(noteUuid) || !validId(userUuid) || !AssistantPresence.hasCapacity()) {
+    return { dispose: () => undefined, complete: () => undefined }
+  }
+  const started = Date.now()
+  const activity = AssistantPresence.start({
+    noteUuid,
+    userUuid,
+    runId: 'mcp',
+    agent: 'mcp',
+    status: 'editing',
+    expiresAt: started + MCP_LEASE_MS,
+  })
+  let completed = false
+  let timer = setTimeout(dispose, MCP_LEASE_MS)
+  function dispose() {
+    completed = true
+    clearTimeout(timer)
+    activity.dispose()
+  }
+  return {
+    dispose,
+    complete() {
+      if (completed) {
+        return
+      }
+      completed = true
+      const remaining = Math.min(MCP_MIN_VISIBLE_MS, started + MCP_MIN_VISIBLE_MS - Date.now())
+      if (remaining <= 0) {
+        dispose()
+      } else {
+        clearTimeout(timer)
+        timer = setTimeout(dispose, remaining)
+      }
+    },
+  }
+}
+
+/** The relay's run identifier is never retained, rendered or put on the wire. */
+export function beginMcpPresence(application: WebApplication, noteUuid: string, runId: string): () => void {
+  const userUuid = application.sessions.getUser()?.uuid
+  if (!validId(userUuid) || !validId(noteUuid) || !validId(runId)) {
+    return () => undefined
+  }
+  return startMcpLease(noteUuid, userUuid).complete
+}
+
 type State = Record<string, unknown>
 export type AssistantActivityAwareness = {
   clientID: number
@@ -144,6 +219,7 @@ export function bridgeAssistantPresence(
   const source = Symbol()
   let publishing = false
   let disposed = false
+  let expiry: ReturnType<typeof setTimeout> | undefined
   const publish = () => {
     if (publishing || disposed) {
       return
@@ -153,14 +229,15 @@ export function bridgeAssistantPresence(
       const local = awareness.getLocalState()
       const metadata = local?.awarenessData as State | undefined
       if (metadata?.userUuid === userUuid) {
-        const activity = AssistantPresence.getLocal(noteUuid)
-          .filter((entry) => entry.userUuid === userUuid)
-          .map(({ runId, status }) => ({ runId, status }))
+        const activity = AssistantPresence.getLocal(noteUuid, userUuid).map(({ runId, status, agent, expiresAt }) => {
+          return agent === 'mcp' ? { agent, status, expiresAt } : { runId, status }
+        })
         if (JSON.stringify(metadata.assistantActivity ?? []) !== JSON.stringify(activity)) {
           awareness.setLocalStateField('awarenessData', { ...metadata, assistantActivity: activity })
         }
       }
       const entries: RemoteAssistantActivity[] = []
+      let nextExpiry = Infinity
       awareness.getStates().forEach((state, clientId) => {
         if (clientId === awareness.clientID || !Number.isSafeInteger(clientId) || clientId < 0) {
           return
@@ -170,19 +247,32 @@ export function bridgeAssistantPresence(
           return
         }
         for (const entry of data.assistantActivity.slice(0, MAX_ACTIVITIES)) {
-          if (!entry || !validId(entry.runId) || !validStatus(entry.status) || entries.length >= 64) {
+          if (!entry || !validStatus(entry.status) || entries.length >= 64) {
+            continue
+          }
+          if (entry.agent === 'mcp') {
+            if (entry.status !== 'editing' || !validMcpExpiry(entry.expiresAt)) {
+              continue
+            }
+            nextExpiry = Math.min(nextExpiry, entry.expiresAt)
+          } else if (entry.agent !== undefined || !validId(entry.runId)) {
             continue
           }
           entries.push({
             noteUuid,
             userUuid: data.userUuid,
             clientId,
-            runId: entry.runId,
+            runId: entry.agent === 'mcp' ? 'mcp' : entry.runId,
+            ...(entry.agent === 'mcp' ? { agent: 'mcp' as const, expiresAt: entry.expiresAt } : {}),
             status: entry.status,
             ...(typeof state.name === 'string' ? { ownerName: state.name.slice(0, 128) } : {}),
           })
         }
       })
+      clearTimeout(expiry)
+      if (Number.isFinite(nextExpiry)) {
+        expiry = setTimeout(publish, Math.max(0, nextExpiry - Date.now()))
+      }
       AssistantPresence.setRemote(noteUuid, source, entries)
     } finally {
       publishing = false
@@ -193,6 +283,7 @@ export function bridgeAssistantPresence(
   publish()
   return () => {
     disposed = true
+    clearTimeout(expiry)
     unsubscribe()
     awareness.off('change', publish)
     const metadata = awareness.getLocalState()?.awarenessData as State | undefined

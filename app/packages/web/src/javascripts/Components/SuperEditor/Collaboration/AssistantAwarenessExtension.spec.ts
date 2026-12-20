@@ -55,3 +55,35 @@ it('ignores malformed, oversized and unknown activity while preserving human pre
   expect(split.extension).toBeUndefined()
   expect(stateOf(split.human).awarenessData).toEqual({ userUuid: 'user' })
 })
+
+it('separates MCP from ordinary AI and excludes all run, title and key fields from the MCP envelope', () => {
+  const human = { name: 'Human', awarenessData: { userUuid: 'owner' } }
+  const mcp = { agent: 'mcp', status: 'editing', expiresAt: Date.now() + 10000 }
+  const ai = { runId: 'chat', status: 'reading' }
+  const original = { ...human, awarenessData: { ...human.awarenessData, assistantActivity: [ai, mcp] } }
+  const split = splitAssistantAwareness(update(original))
+  expect(stateOf(split.human)).toEqual(human)
+  expect(JSON.parse(new TextDecoder().decode(split.extension))).toEqual({ clientId: 7, activities: [ai, mcp] })
+  expect(stateOf(mergeAssistantAwareness(split.human, split.extension!))).toEqual(original)
+  for (const extra of [
+    { title: 'secret' },
+    { key: 'secret' },
+    { content: 'secret' },
+    { runId: 'secret' },
+    { agent: 'bot' },
+    { status: 'working' },
+    { expiresAt: 'forever' },
+  ]) {
+    const activities = [{ ...mcp, ...extra }]
+    const bad = new TextEncoder().encode(JSON.stringify({ clientId: 7, activities }))
+    expect(mergeAssistantAwareness(split.human, bad)).toBe(split.human)
+    expect(
+      splitAssistantAwareness(update({ awarenessData: { ...human.awarenessData, assistantActivity: activities } }))
+        .extension,
+    ).toBeUndefined()
+  }
+  for (const expiresAt of [Date.now() - 1, Date.now() + 600000]) {
+    const stale = new TextEncoder().encode(JSON.stringify({ clientId: 7, activities: [ai, { ...mcp, expiresAt }] }))
+    expect(stateOf(mergeAssistantAwareness(split.human, stale)).awarenessData.assistantActivity).toEqual([ai])
+  }
+})

@@ -1,7 +1,9 @@
 import { modifyAwarenessUpdate } from 'y-protocols/awareness'
 import * as decoding from 'lib0/decoding'
+import { validMcpExpiry } from '../../../Assistant/assistantPresence'
 
-type Activity = { runId: string; status: 'working' | 'reading' | 'editing' }
+type Activity =
+  { runId: string; status: 'working' | 'reading' | 'editing' } | { agent: 'mcp'; status: 'editing'; expiresAt: number }
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 function activities(value: unknown): Activity[] | undefined {
@@ -10,6 +12,19 @@ function activities(value: unknown): Activity[] | undefined {
   }
   const result: Activity[] = []
   for (const entry of value) {
+    if (record(entry) && entry.agent === 'mcp') {
+      if (
+        Object.keys(entry).some((key) => !['agent', 'status', 'expiresAt'].includes(key)) ||
+        entry.status !== 'editing' ||
+        !Number.isSafeInteger(entry.expiresAt)
+      ) {
+        return undefined
+      }
+      if (validMcpExpiry(entry.expiresAt)) {
+        result.push({ agent: 'mcp', status: 'editing', expiresAt: entry.expiresAt })
+      }
+      continue
+    }
     if (
       !record(entry) ||
       Object.keys(entry).some((key) => !['runId', 'status'].includes(key)) ||

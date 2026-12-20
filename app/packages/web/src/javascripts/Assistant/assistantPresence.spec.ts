@@ -1,4 +1,11 @@
-import { AssistantPresence, bridgeAssistantPresence, AssistantActivityAwareness } from './assistantPresence'
+import {
+  AssistantPresence,
+  beginMcpPresence,
+  bridgeAssistantPresence,
+  AssistantActivityAwareness,
+} from './assistantPresence'
+import { Awareness } from 'y-protocols/awareness'
+import * as Y from 'yjs'
 
 it('does not notify on unchanged remote activity and isolates sibling bridge cleanup', () => {
   const one = Symbol()
@@ -69,4 +76,97 @@ it('never manufactures human awareness and only publishes matching account bound
   own.dispose()
   other.dispose()
   expect(state?.awarenessData).toEqual({ userUuid: 'user', deviceId: 'device' })
+})
+
+describe('MCP agent activity', () => {
+  const application = { sessions: { getUser: () => ({ uuid: 'owner' }) } } as Parameters<typeof beginMcpPresence>[0]
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('bounds local expiry timers and ignores missing or invalid identities', () => {
+    const signedOut = { sessions: { getUser: () => undefined } } as unknown as typeof application
+    beginMcpPresence(signedOut, 'note', 'run')()
+    beginMcpPresence(application, 'note', '')()
+    beginMcpPresence(application, 'invalid note', 'run')()
+    expect(jest.getTimerCount()).toBe(0)
+    const runs = Array.from({ length: 100 }, (_, i) => beginMcpPresence(application, 'burst', 'run-' + i))
+    expect(jest.getTimerCount()).toBeLessThanOrEqual(64)
+    expect(AssistantPresence.getLocal('burst')).toHaveLength(1)
+    runs.forEach((finish) => finish())
+    jest.advanceTimersByTime(2000)
+    expect(jest.getTimerCount()).toBe(0)
+    expect(AssistantPresence.getLocal('burst')).toEqual([])
+  })
+
+  it('keeps quick edits visible briefly, isolates concurrent leases and expires abandoned edits', () => {
+    const first = beginMcpPresence(application, 'quick', 'first')
+    first()
+    first()
+    jest.advanceTimersByTime(1999)
+    expect(AssistantPresence.getLocal('quick')).toHaveLength(1)
+    jest.advanceTimersByTime(1)
+    expect(AssistantPresence.getLocal('quick')).toEqual([])
+    const next = beginMcpPresence(application, 'quick', 'second')
+    const last = beginMcpPresence(application, 'quick', 'third')
+    expect(AssistantPresence.getLocal('quick')).toHaveLength(1)
+    jest.advanceTimersByTime(2500)
+    next()
+    expect(AssistantPresence.getLocal('quick')).toHaveLength(1)
+    last()
+    expect(AssistantPresence.getLocal('quick')).toEqual([])
+    beginMcpPresence(application, 'abandoned', 'run')
+    jest.advanceTimersByTime(30000)
+    expect(AssistantPresence.getLocal('abandoned')).toEqual([])
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it('publishes only MCP status and expiry on the existing account and cleans up without clearing AI', () => {
+    const doc = new Y.Doc()
+    const awareness = new Awareness(doc)
+    awareness.setLocalState({ name: 'Human', awarenessData: { userUuid: 'owner', deviceId: 'device' } })
+    const stop = bridgeAssistantPresence(awareness, 'private-note', 'owner')
+    const ai = AssistantPresence.start({ noteUuid: 'private-note', runId: 'a', status: 'working', userUuid: 'owner' })
+    const finish = beginMcpPresence(application, 'private-note', 'private-key')
+    try {
+      expect(awareness.getLocalState()?.awarenessData.assistantActivity).toEqual([
+        { runId: 'a', status: 'working' },
+        { agent: 'mcp', status: 'editing', expiresAt: Date.now() + 30000 },
+      ])
+      expect(awareness.getStates().size).toBe(1)
+      finish()
+      jest.advanceTimersByTime(2000)
+      expect(awareness.getLocalState()?.awarenessData.assistantActivity).toEqual([{ runId: 'a', status: 'working' }])
+    } finally {
+      stop()
+      ai.dispose()
+      doc.destroy()
+    }
+  })
+
+  it('expires remote metadata even when the human stays online, cancels deadlines on teardown', () => {
+    const doc = new Y.Doc()
+    const awareness = new Awareness(doc)
+    const remote = doc.clientID + 1
+    const entries = [{ agent: 'mcp', status: 'editing', expiresAt: Date.now() + 3000 }]
+    awareness.getStates().set(remote, { name: 'Ada', awarenessData: { userUuid: 'peer', assistantActivity: entries } })
+    const stop = bridgeAssistantPresence(awareness, 'remote-note', 'owner')
+    try {
+      expect(AssistantPresence.getRemote('remote-note')).toMatchObject([{ agent: 'mcp', ownerName: 'Ada' }])
+      jest.advanceTimersByTime(3000)
+      expect(AssistantPresence.getRemote('remote-note')).toEqual([])
+      expect(awareness.getStates().has(remote)).toBe(true)
+      entries[0].expiresAt = Date.now() + 10000
+      awareness.setLocalStateField('name', 'Human')
+      expect(AssistantPresence.getRemote('remote-note')).toHaveLength(1)
+    } finally {
+      stop()
+      doc.destroy()
+    }
+    expect(AssistantPresence.getRemote('remote-note')).toEqual([])
+    expect(jest.getTimerCount()).toBe(0)
+  })
 })
