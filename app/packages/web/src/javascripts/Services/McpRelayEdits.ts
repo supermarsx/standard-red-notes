@@ -1,6 +1,7 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { beginMcpPresence } from '@/Assistant/assistantPresence'
 import { getAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuperNoteLiveBridge'
+import { removeCollaborationRevisionStamp } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { roomTitle } from '@/Components/SuperEditor/Collaboration/CollaborationTitle'
 import { getMcpChanges } from '@/Assistant/assistantChangeLedger'
 import { flushAssistantNoteEditors } from '@/Assistant/assistantNoteChanges'
@@ -126,12 +127,18 @@ function validate(grant: RelayGrant, edit: RelayEdit) {
   }
 }
 
-function logChange(note: SNNote, mutator: NoteMutator, edit: RelayEdit) {
+function logChange(note: SNNote, mutator: NoteMutator, edit: RelayEdit, roomEdit = false) {
   const now = Date.now()
   const previous = getMcpChanges(note, now)
   requireEdit(!previous.some((row) => row.id === edit.id))
   mutator.setAppDataItem(historyKey, [
-    { id: edit.id, tool: edit.tool, changeTitle: edit.changeTitle.trim(), createdAt: new Date(now).toISOString() },
+    {
+      id: edit.id,
+      tool: edit.tool,
+      changeTitle: edit.changeTitle.trim(),
+      createdAt: new Date(now).toISOString(),
+      ...(roomEdit && { roomEdit: true }),
+    },
     ...previous.slice(0, 49),
   ])
 }
@@ -174,8 +181,13 @@ function applyPatch(note: SNNote, mutator: NoteMutator, edit: RelayEdit, target:
   if (patch.archived !== undefined) {
     mutator.archived = patch.archived
   }
-  logChange(note, mutator, edit)
-  return body !== undefined && body !== note.text
+  if (body !== undefined && body !== note.text) {
+    // A previous Yjs vector cannot describe a replacement body. A live room
+    // will stamp its own checkpoint after receiving the editor update.
+    removeCollaborationRevisionStamp(mutator)
+    return true
+  }
+  return false
 }
 
 export async function applyRelayEdit(
@@ -324,6 +336,7 @@ export async function applyRelayEdit(
               requireEdit(live?.matchesBody?.(base.text))
             }
           }
+          logChange(current, mutator, edit, !!binding && (changesBody || rename))
           finishPresence = beginMcpPresence(application, id, edit.id)
         },
         MutationType.UpdateUserTimestamps,

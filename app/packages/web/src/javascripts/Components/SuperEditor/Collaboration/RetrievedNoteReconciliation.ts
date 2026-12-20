@@ -37,12 +37,14 @@ const mcpBodyTools = new Set([
   'templates.apply',
 ])
 
-type LedgerEntry = { id: string; tool: string; createdAt: string }
+type LedgerEntry = { id: string; tool: string; createdAt: string; roomEdit?: true }
 
 /** Both clocks are written by the MCP mutator on the same device. */
 export function freshMcpChange(previous: LedgerEntry[], incoming: LedgerEntry[], modifiedAt: number) {
   const head = incoming[0]
-  if (!head || previous.some((entry) => entry.id === head.id)) {
+  // A relay worker with an attached editor already originated the Yjs
+  // transaction. Replaying its durable receipt would insert the body twice.
+  if (!head || head.roomEdit || previous.some((entry) => entry.id === head.id)) {
     return undefined
   }
   const difference = Math.abs(modifiedAt - Date.parse(head.createdAt))

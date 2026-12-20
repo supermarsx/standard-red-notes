@@ -42,6 +42,7 @@ describe('retrieved MCP body changes', () => {
   const row = { id: 'new', tool: 'notes.update', createdAt: new Date(5000).toISOString() }
   const old = { ...row, id: 'old' }
   it('requires a new body-editing ledger head from the same mutation and continuity with prior history', () => {
+    expect(freshMcpChange([], [{ ...row, roomEdit: true }], 5001)).toBeUndefined()
     expect(freshMcpChange([], [row], 5001)).toEqual({ body: true, title: true })
     expect(freshMcpChange([old], [{ ...row, tool: 'spreadsheet.updateRange' }, old], 5001)).toEqual({
       body: true,

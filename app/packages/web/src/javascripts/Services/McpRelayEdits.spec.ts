@@ -210,12 +210,29 @@ describe('applyRelayEdit', () => {
       expect(latest().title).toBe(note.title)
       doc.getMap(TitleMapName).set('value', note.title)
       await apply(rename)
+      expect(getMcpChanges(latest())[0].roomEdit).toBe(true)
       expect(peer.getMap(TitleMapName).get('value')).toBe('Revised')
     } finally {
       room.dispose()
       doc.destroy()
       peer.destroy()
     }
+  })
+
+  it('clears the previous room stamp when editing a closed note so the saver can import it', async () => {
+    const { apply, note, put, makeNote, latest } = fixture(true)
+    const stamp = 'collaborationRevision' as AppDataField
+    put(
+      makeNote(note.uuid, {
+        title: note.title,
+        text: note.text,
+        appData: { [DefaultAppDomain]: { [stamp]: { at: 1 } } },
+      }),
+    )
+    expect(latest().getAppDomainValue(stamp)).toEqual({ at: 1 })
+    await apply()
+    expect(latest().getAppDomainValue(stamp)).toBeUndefined()
+    expect(getMcpChanges(latest())[0].roomEdit).toBeUndefined()
   })
 
   it('rejects a stale Super editor snapshot even when the item has not been saved yet', async () => {

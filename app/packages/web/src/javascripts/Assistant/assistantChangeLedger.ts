@@ -216,7 +216,7 @@ const historyTitle = (value: unknown): string | undefined =>
     ? value.trim()
     : undefined
 
-export type McpChange = { id: string; changeTitle: string; tool: string; createdAt: string }
+export type McpChange = { id: string; changeTitle: string; tool: string; createdAt: string; roomEdit?: true }
 
 export function getMcpChanges(note: SNNote, now = Date.now()): McpChange[] {
   const rows: unknown = note.getAppDomainValue?.('mcpChanges:v1' as unknown as AppDataField)
@@ -231,7 +231,17 @@ export function getMcpChanges(note: SNNote, now = Date.now()): McpChange[] {
     )
       return []
     const changeTitle = historyTitle(row.changeTitle)
-    return changeTitle ? [{ id: row.id, changeTitle, tool: row.tool, createdAt: row.createdAt }] : []
+    return changeTitle
+      ? [
+          {
+            id: row.id,
+            changeTitle,
+            tool: row.tool,
+            createdAt: row.createdAt,
+            ...(row.roomEdit === true && { roomEdit: true as const }),
+          },
+        ]
+      : []
   })
 }
 
