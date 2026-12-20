@@ -24,6 +24,9 @@
  * jsdom has no layout engine, so nothing here asserts geometry.
  */
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
+import { bindSheetAwareness } from '../../Collaboration/SheetAwareness'
+import * as Y from 'yjs'
+import { Awareness } from 'y-protocols/awareness'
 import { LexicalComposer } from '@lexical/react/LexicalComposer'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
@@ -253,6 +256,46 @@ const typeInto = async (element: Element | null, value: string) => {
     await Promise.resolve()
   })
 }
+
+it('reports the source address while editing a linked chart grid and clears it on Escape', async () => {
+  await mountWith('pie title Original\n  "Old": 3')
+  await act(async () =>
+    editor!.update(
+      () => {
+        $getRoot().append(
+          $createDataTableNode({
+            id: 'sales',
+            columns: ['Region', 'Sales'],
+            spreadsheet: true,
+            rows: [
+              ['East', '42'],
+              ['West', '=B1+B1'],
+            ],
+          }),
+        )
+      },
+      { discrete: true },
+    ),
+  )
+  await choose(byLabel('Table'), 'sales')
+  const doc = new Y.Doc()
+  const awareness = new Awareness(doc)
+  const stop = bindSheetAwareness(editor!, awareness)
+  try {
+    await act(async () => {
+      ;(byLabel('Source B2') as HTMLButtonElement).click()
+    })
+    const cell = { row: 1, col: 1 }
+    expect(awareness.getLocalState()?.sheetSelection).toEqual({ id: 'sales', first: cell, last: cell, editing: true })
+    await act(async () => {
+      byLabel('Edit B2')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(awareness.getLocalState()?.sheetSelection).toBeUndefined()
+  } finally {
+    stop()
+    doc.destroy()
+  }
+})
 
 it('links a pie to computed spreadsheet cells, updates it and restores handwritten source', async () => {
   const manual = 'pie title Original\n  "Old": 3'
