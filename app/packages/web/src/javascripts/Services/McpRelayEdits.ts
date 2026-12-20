@@ -388,7 +388,9 @@ export async function applyRelayEdit(
     }
     await application.sync.sync({
       queueStrategy: SyncQueueStrategy.ForceSpawnNew,
-      awaitAll: true,
+      // Wait for this upload, not unrelated queued work from other notes.
+      // The exact receipt and dirty checks below still gate acknowledgement.
+      awaitAll: false,
       isUserInitiated: true,
     })
     guard()

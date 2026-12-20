@@ -133,7 +133,16 @@ export function observeMcpRelay(app: WebApplication) {
     const controller = new AbortController()
     active = controller
     const { signal } = controller
-    const timeout = window.setTimeout(() => controller.abort(), lifetime)
+    // Token refresh, editor flushes and sync don't necessarily observe AbortSignal.
+    // Retire this poll even when one of those promises never settles. All writes
+    // and acknowledgements check the original signal before proceeding.
+    const timeout = window.setTimeout(() => {
+      if (active === controller) {
+        controller.abort()
+        active = undefined
+        schedule()
+      }
+    }, lifetime)
     let next = false
     try {
       const key = storageKey(app)
@@ -175,12 +184,27 @@ export function observeMcpRelay(app: WebApplication) {
       if (signal.aborted || storageKey(app) !== key) {
         return
       }
-      await app.httpOnlyJsonRequest(
-        'POST',
-        endpoint,
-        { action: 'finish', id: job.id, tokenUuid: job.tokenUuid, status: noteUuid ? 'applied' : 'rejected', noteUuid },
-        signal,
-      )
+      // Re-send only the acknowledgement after a transport failure. A second
+      // take or mutation here could duplicate a chart that was already saved.
+      const receipt = {
+        action: 'finish',
+        id: job.id,
+        tokenUuid: job.tokenUuid,
+        status: noteUuid ? 'applied' : 'rejected',
+        noteUuid,
+      }
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (signal.aborted || storageKey(app) !== key) {
+          return
+        }
+        const reply = await app.httpOnlyJsonRequest('POST', endpoint, receipt, signal).catch(() => undefined)
+        if (reply?.ok || (reply?.status && reply.status < 500)) {
+          break
+        }
+        if (attempt < 2 && !signal.aborted) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 250 * (attempt + 1)))
+        }
+      }
       delay = 100
     } catch {
       delay = Math.min(20_000, Math.max(4000, delay * 2))
@@ -212,10 +236,23 @@ export function observeMcpRelay(app: WebApplication) {
       schedule()
     }
   })
-  wake.set(app, () => schedule())
+  const resume = () => schedule()
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      resume()
+    }
+  }
+  window.addEventListener('online', resume)
+  window.addEventListener('pageshow', resume)
+  document.addEventListener('visibilitychange', onVisibility)
+  wake.set(app, resume)
+  schedule()
   return () => {
     stopped = true
     cancel()
+    window.removeEventListener('online', resume)
+    window.removeEventListener('pageshow', resume)
+    document.removeEventListener('visibilitychange', onVisibility)
     wake.delete(app)
     remove()
   }

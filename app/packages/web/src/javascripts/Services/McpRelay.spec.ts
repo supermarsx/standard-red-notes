@@ -114,3 +114,61 @@ it.each(['expired', 'revoked', 'tool', 'substituted', 'wrong key'])('rejects %s 
   expect(applyRelayEdit).not.toHaveBeenCalled()
   f.stop()
 })
+
+it('retries a transient failure to report a saved edit without running it again', async () => {
+  const f = fixture()
+  try {
+    await saveRelayGrant(f.application, f.grant)
+    let retry!: () => void
+    const receipt = new Promise<void>((resolve) => { retry = resolve })
+    f.httpOnlyJsonRequest.mockResolvedValueOnce({ok:true,data:{job:f.job}}).mockImplementationOnce(async () => {
+      retry()
+      throw new Error('network interrupted')
+    })
+    const applied = f.submit()
+    await receipt
+    await jest.advanceTimersByTimeAsync(250)
+    await applied
+    expect(f.httpOnlyJsonRequest.mock.calls[2][2]).toEqual(f.httpOnlyJsonRequest.mock.calls[1][2])
+    expect(f.finish).toHaveBeenCalledWith(expect.objectContaining({status:'applied'}))
+    expect(applyRelayEdit).toHaveBeenCalledTimes(1)
+  } finally {
+    f.stop()
+  }
+})
+
+it('recovers polling when an operation ignores cancellation and discards a late result', async () => {
+  const f = fixture()
+  try {
+    await saveRelayGrant(f.application, f.grant)
+    let release!: () => void
+    const blocked = new Promise<void>((resolve) => { release = resolve })
+    f.httpOnlyJsonRequest.mockImplementationOnce(async () => {
+      await blocked
+      return {ok:true,data:{job:f.job}}
+    }).mockResolvedValueOnce({ok:true})
+    await jest.advanceTimersByTimeAsync(45_001)
+    expect(f.httpOnlyJsonRequest).toHaveBeenCalledTimes(2)
+    release()
+    await jest.advanceTimersByTimeAsync(1)
+    expect(applyRelayEdit).not.toHaveBeenCalled()
+    expect(f.finish).not.toHaveBeenCalled()
+  } finally {
+    f.stop()
+  }
+})
+
+it('resumes immediately on reconnect, single-flights wakeups and stops listening on disposal', async () => {
+  const f = fixture()
+  await saveRelayGrant(f.application,f.grant)
+  f.httpOnlyJsonRequest.mockRejectedValueOnce(new Error('offline'))
+  await jest.advanceTimersByTimeAsync(0)
+  window.dispatchEvent(new Event('online'))
+  window.dispatchEvent(new Event('pageshow'))
+  await f.submit()
+  expect(f.httpOnlyJsonRequest).toHaveBeenCalledTimes(3)
+  f.stop()
+  window.dispatchEvent(new Event('online'))
+  await jest.advanceTimersByTimeAsync(5000)
+  expect(f.httpOnlyJsonRequest).toHaveBeenCalledTimes(3)
+})

@@ -270,6 +270,7 @@ describe('applyRelayEdit', () => {
     expect(getMcpChanges(latest())).toMatchObject([{ id: edit.id, changeTitle: edit.changeTitle, tool }])
     expect(app.sync.sync).toHaveBeenNthCalledWith(1, expect.objectContaining({ downloadOnly: true }))
     expect(app.sync.sync).toHaveBeenCalledTimes(2)
+    expect(app.sync.sync).toHaveBeenLastCalledWith(expect.objectContaining({ awaitAll: false }))
   })
 
   it.each([false, true])('creates and links in the first folder in one batch (shared=%s)', async (shared) => {
