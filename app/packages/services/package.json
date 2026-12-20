@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "description": "Services for Standard Notes SNJS library",
+  "description": "Services for Standard Red Notes SNJS library",
   "main": "./src/index.ts",
   "author": "Standard Notes",
   "private": true,
@@ -17,7 +17,6 @@
   },
   "dependencies": {
     "@notifee/react-native": "^9.1.8",
-    "@standardnotes/api": "workspace:*",
     "@standardnotes/common": "^1.52.4",
     "@standardnotes/domain-core": "^1.41.9",
     "@standardrednotes/api": "workspace:*",

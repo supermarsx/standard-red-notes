@@ -22,7 +22,7 @@ if (g.navigator === undefined) {
   g.navigator = { userAgent: "node" };
 }
 
-// Cookie jar around fetch. The Standard Notes server uses COOKIE-BASED sessions
+// Cookie jar around fetch. The Standard Red Notes server uses COOKIE-BASED sessions
 // (HttpOnly access/refresh cookies set on sign-in). A browser persists these
 // automatically; Node's fetch does not, so authenticated requests (e.g. sync to
 // /v1/items) would fail with "No cookies provided for cookie-based session

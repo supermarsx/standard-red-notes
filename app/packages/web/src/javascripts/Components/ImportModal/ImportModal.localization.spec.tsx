@@ -10,9 +10,18 @@ import type { ModalAction } from '../Modal/Modal'
 import ImportModal from './ImportModal'
 import { ImportModalController, type ImportModalFile } from './ImportModalController'
 import ImportModalFileItem from './ImportModalFileItem'
+import { describeImportFailure } from './importFailureCopy'
 import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+it.each(['Standard Red Notes', 'Standard Notes'])('recognizes %s backup errors for translation', (product) => {
+  const translate = (key: string) => key
+  expect(describeImportFailure(`Content is not a ${product} backup`, translate)).toBe('importUiInvalidBackup')
+  expect(describeImportFailure(`${product} backup import is not available`, translate)).toBe(
+    'importUiBackupUnavailable',
+  )
+})
 
 jest.mock('../Modal/ModalOverlay', () => ({
   __esModule: true,

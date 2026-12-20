@@ -56,7 +56,7 @@ it('updates an open export dialog and gives each backup a consistent language', 
     const [decryptedFlag, decryptedFileName, getEntryNames] = downloadBackup.mock.calls[1]
     expect(decryptedFlag).toBe(false)
     expect(getEntryNames?.()).toEqual({
-      importFileTitle: 'Ficheiro de cópia de segurança e importação do Standard Notes',
+      importFileTitle: 'Ficheiro de cópia de segurança e importação do Standard Red Notes',
       untitledNoteTitle: 'Nota sem título',
       unknownDate: 'data-desconhecida',
     })

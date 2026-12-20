@@ -11,6 +11,7 @@ const failureKeys = new Map([
   ['Note is too large to import', 'importUiTooLarge'],
   ['Import file is too large', 'importUiTooLarge'],
   ['Content is not a Standard Red Notes backup', 'importUiInvalidBackup'],
+  ['Content is not a Standard Notes backup', 'importUiInvalidBackup'],
   ['Invalid backup file.', 'importUiInvalidBackup'],
   ['Unsupported backup file version', 'importBackupUnsupportedVersion'],
   [
@@ -24,6 +25,7 @@ const failureKeys = new Map([
   ['Import aborted', 'importBackupCancelled'],
   ['Import aborted due to canceled password prompt', 'importBackupCancelled'],
   ['Import session changed', 'importUiSessionChanged'],
+  ['Standard Red Notes backup import is not available', 'importUiBackupUnavailable'],
   ['Standard Notes backup import is not available', 'importUiBackupUnavailable'],
   ['Importing Super notes requires a subscription', 'importUiRequiresEditor'],
   ['Importing a CSV as a spreadsheet requires the Super editor', 'importUiRequiresEditor'],

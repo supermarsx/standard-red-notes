@@ -12,7 +12,7 @@ export class SNLog {
   }
   static error<T extends Error>(error: T): T {
     const metadata = safeErrorLogMetadata(error)
-    const safeError = Object.assign(new Error('A Standard Notes operation failed.'), metadata)
+    const safeError = Object.assign(new Error('A Standard Red Notes operation failed.'), metadata)
     safeError.name = String(metadata.errorType)
     this.onError(safeError)
     return error

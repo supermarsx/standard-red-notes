@@ -7,7 +7,7 @@
  * exercised exactly as a user would hit them.
  *
  * NOT covered here, deliberately: the authenticated happy paths. They require a
- * live Standard Notes server and a real end-to-end-encrypted account; faking one
+ * live Standard Red Notes server and a real end-to-end-encrypted account; faking one
  * convincingly enough would leave the test asserting nothing about encryption.
  * Those are listed in the package README/report as untestable offline.
  */

@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { brandComponentMessages } from './brandComponentMessages.mjs'
 import { cleanThemeCss } from './standard-sheets-patch/cleanThemeCss.mjs'
 import { localizeVendorMessages } from './standard-sheets-patch/localizeVendorMessages.mjs'
 import { readSheetCultures } from './standard-sheets-patch/readSheetCultures.mjs'
@@ -55,7 +56,20 @@ for (const packageName of Object.keys(components)) {
   const assetsPath = `src/components/assets/${identifier}`
   fs.mkdirSync(assetsPath, { recursive: true })
 
-  await copyComponentAssets(packagePath, assetsPath, '**/package.json')
+  if (await copyComponentAssets(packagePath, assetsPath, '**/package.json')) {
+    // Each extraction restores the upstream editor alerts and embedded source text.
+    for (const file of fs.readdirSync(assetsPath, { recursive: true })) {
+      if (!/\.js(?:\.map)?$/.test(file)) {
+        continue
+      }
+      const target = path.join(assetsPath, file)
+      const original = fs.readFileSync(target, 'utf8')
+      const branded = brandComponentMessages(original)
+      if (branded !== original) {
+        fs.writeFileSync(target, branded)
+      }
+    }
+  }
 }
 
 // Standard Red Notes: re-apply the region-aware date patch to the freshly-extracted

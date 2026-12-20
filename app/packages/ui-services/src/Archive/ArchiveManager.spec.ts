@@ -36,7 +36,7 @@ describe('ArchiveManager.downloadBackup', () => {
       false,
       () => 'Cópia.zip',
       () => ({
-        importFileTitle: 'Ficheiro de cópia de segurança e importação do Standard Notes',
+        importFileTitle: 'Ficheiro de cópia de segurança e importação do Standard Red Notes',
         untitledNoteTitle: 'Nota sem título',
         unknownDate: 'data-desconhecida',
       }),
@@ -48,7 +48,7 @@ describe('ArchiveManager.downloadBackup', () => {
     try {
       const entries = await zip.getEntries()
       expect(entries.map((entry) => entry.filename)).toEqual([
-        'Ficheiro de cópia de segurança e importação do Standard Notes.txt',
+        'Ficheiro de cópia de segurança e importação do Standard Red Notes.txt',
         'Items/Note/Nota sem título - data-desconhecida.txt',
         'Items/Note/Nota sem título - data-desconhecida-second.txt',
       ])

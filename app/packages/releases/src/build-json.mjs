@@ -3,11 +3,9 @@ import Mobile from '../../mobile/package.json' with { type: 'json' }
 import Web from '../../web/package.json' with { type: 'json' }
 import { writeJson, ensureDirExists } from '../../../scripts/ScriptUtils.mjs'
 
-const CdnUrl = 'https://github.com/standardnotes/app/releases/download/'
-const DesktopPackageName = '@standardrednotes/desktop'
-const DesktopVersion = Web.version
-const BaseFileName = `standard-notes-${DesktopVersion}`
-const ReleaseUrl = `${CdnUrl}${DesktopPackageName}@${DesktopVersion}/${BaseFileName}`.replaceAll('@', '%40')
+// Desktop artifacts are published under independent rolling tags. Link to the
+// platform release list instead of guessing asset names from the web version.
+const Releases = 'https://github.com/supermarsx/standard-red-notes/releases'
 
 const Versions = {
   [Desktop.name]: Web.version,
@@ -16,23 +14,23 @@ const Versions = {
 }
 
 const Downloads = {
-  LinuxAmd64Snap: `${ReleaseUrl}-linux-amd64.snap`,
-  LinuxAmd64Deb: `${ReleaseUrl}-linux-amd64.deb`,
-  LinuxArm64AppImage: `${ReleaseUrl}-linux-arm64.AppImage`,
-  LinuxArm64Deb: `${ReleaseUrl}-linux-arm64.deb`,
-  LinuxI386AppImage: `${ReleaseUrl}-linux-i386.AppImage`,
-  LinuxI386Deb: `${ReleaseUrl}-linux-i386.deb`,
-  LinuxX86_64AppImage: `${ReleaseUrl}-linux-x86_64.AppImage`,
-  MacArm64Dmg: `${ReleaseUrl}-mac-arm64.dmg`,
-  MacArm64Zip: `${ReleaseUrl}-mac-arm64.zip`,
-  MacX64Dmg: `${ReleaseUrl}-mac-x64.dmg`,
-  MacX64Zip: `${ReleaseUrl}-mac-x64.zip`,
-  WinIa32Exe: `${ReleaseUrl}-win-ia32.exe`,
-  WinX64Exe: `${ReleaseUrl}-win-x64.exe`,
-  WinExe: `${ReleaseUrl}-win.exe`,
-  AppStoreiOS: 'https://itunes.apple.com/us/app/standard-notes/id1285392450?mt=8',
-  GooglePlay: 'https://play.google.com/store/apps/details?id=com.standardnotes',
-  WebApp: 'https://app.standardnotes.com',
+  LinuxAmd64Snap: Releases + '?q=srn-desktop-v',
+  LinuxAmd64Deb: Releases + '?q=srn-desktop-v',
+  LinuxArm64AppImage: Releases + '?q=srn-desktop-v',
+  LinuxArm64Deb: Releases + '?q=srn-desktop-v',
+  LinuxI386AppImage: Releases + '?q=srn-desktop-v',
+  LinuxI386Deb: Releases + '?q=srn-desktop-v',
+  LinuxX86_64AppImage: Releases + '?q=srn-desktop-v',
+  MacArm64Dmg: Releases + '?q=srn-desktop-v',
+  MacArm64Zip: Releases + '?q=srn-desktop-v',
+  MacX64Dmg: Releases + '?q=srn-desktop-v',
+  MacX64Zip: Releases + '?q=srn-desktop-v',
+  WinIa32Exe: Releases + '?q=srn-desktop-v',
+  WinX64Exe: Releases + '?q=srn-desktop-v',
+  WinExe: Releases + '?q=srn-desktop-v',
+  AppStoreiOS: Releases + '?q=mobile',
+  GooglePlay: Releases + '?q=mobile',
+  WebApp: 'https://supermarsx.github.io/standard-red-notes/self-hosting.html',
 }
 
 ensureDirExists('dist')

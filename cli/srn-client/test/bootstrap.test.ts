@@ -11,7 +11,7 @@ import '../src/polyfill.ts'
  * the returned HeadlessApp and the two authentication error paths.
  *
  * NOT covered, and not fakeable honestly: everything past a successful
- * register/signIn. Those need a live Standard Notes server and a real
+ * register/signIn. Those need a live Standard Red Notes server and a real
  * end-to-end-encrypted account.
  */
 import test from 'node:test'

@@ -33,7 +33,7 @@ const frequencyLabels = {
 } as const satisfies Record<NextcloudFrequency, string>
 
 const nextcloudUrlExample = 'https://cloud.example.com'
-const nextcloudFolderExample = 'Backups/StandardNotes'
+const nextcloudFolderExample = 'Backups/StandardRedNotes'
 
 type LoadError = 'nextcloudBackupSignIn' | 'nextcloudBackupLoadFailed'
 

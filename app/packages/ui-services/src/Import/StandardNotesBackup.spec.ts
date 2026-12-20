@@ -1,7 +1,7 @@
 import { isStandardNotesBackupContent } from './Importer'
 
 describe('isStandardNotesBackupContent', () => {
-  it('detects a decrypted Standard Notes backup', () => {
+  it('detects a decrypted Standard Red Notes backup', () => {
     const backup = JSON.stringify({
       version: '004',
       items: [
@@ -12,7 +12,7 @@ describe('isStandardNotesBackupContent', () => {
     expect(isStandardNotesBackupContent(backup)).toBe(true)
   })
 
-  it('detects an encrypted Standard Notes backup', () => {
+  it('detects an encrypted Standard Red Notes backup', () => {
     const backup = JSON.stringify({
       version: '004',
       keyParams: { version: '004', identifier: 'u@x.com' },

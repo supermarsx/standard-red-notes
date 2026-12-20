@@ -1,3 +1,13 @@
+# Standard Red Notes security reports
+
+Report security issues privately to the maintainers of [Standard Red Notes](https://github.com/supermarsx/standard-red-notes). Use the repository's private vulnerability reporting option if available. Avoid publishing details in public issues or attaching credentials, keys, or decrypted user data.
+
+Include the app and server versions, the commit hash, the affected platform, and reproduction steps using a test account.
+
+## Upstream policy
+
+The original Standard Notes disclosure policy below applies to the upstream project and its infrastructure.
+
 Thank you for your work in helping keep Standard Notes safe and secure. If you believe you've found a security issue in our product, we encourage you to notify us. We welcome working with you to resolve the issue promptly.
 
 # Disclosure Policy

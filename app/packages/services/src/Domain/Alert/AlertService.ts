@@ -181,12 +181,12 @@ export abstract class AlertService {
         )
       case 'unreachable':
         return this.alert(
-          `Standard Notes is trying to communicate with ${notice.name}, ` +
+          `Standard Red Notes is trying to communicate with ${notice.name}, ` +
             'but an error is occurring. Please restart this extension and try again.',
         )
       case 'bridgeUnavailable':
         return this.alert(
-          'A component is trying to communicate with Standard Notes, ' +
+          'A component is trying to communicate with Standard Red Notes, ' +
             'but there is an error establishing a bridge. Please restart the app and try again.',
         )
       case 'readOnly':

@@ -35,6 +35,10 @@ const invitationFailureKeys = new Map([
     'auth:subscriptionInviteAccountMissing',
   ],
   [
+    'The person that invited you does not have a running subscription with Standard Red Notes anymore.',
+    'auth:subscriptionInviteInactive',
+  ],
+  [
     'The person that invited you does not have a running subscription with Standard Notes anymore.',
     'auth:subscriptionInviteInactive',
   ],

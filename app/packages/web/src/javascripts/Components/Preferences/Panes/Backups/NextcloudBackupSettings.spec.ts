@@ -10,7 +10,7 @@ const completeDraft: NextcloudBackupDraft = {
   frequency: NextcloudBackupFrequency.Daily,
   persistedFrequency: NextcloudBackupFrequency.Disabled,
   url: 'https://cloud.example',
-  folder: 'Backups/Standard Notes',
+  folder: 'Backups/Standard Red Notes',
   appPassword: 'new app password',
   appPasswordIsSet: false,
 }
@@ -81,7 +81,7 @@ describe('saveNextcloudBackupSettings', () => {
     })
     expect(update.mock.calls).toEqual([
       [NextcloudBackupSettingName.Url, 'https://cloud.example'],
-      [NextcloudBackupSettingName.Folder, 'Backups/Standard Notes'],
+      [NextcloudBackupSettingName.Folder, 'Backups/Standard Red Notes'],
       [NextcloudBackupSettingName.AppPassword, 'new app password', true],
       [NextcloudBackupSettingName.Frequency, NextcloudBackupFrequency.Daily],
     ])
@@ -94,7 +94,7 @@ describe('saveNextcloudBackupSettings', () => {
 
     expect(update.mock.calls).toEqual([
       [NextcloudBackupSettingName.Url, 'https://cloud.example'],
-      [NextcloudBackupSettingName.Folder, 'Backups/Standard Notes'],
+      [NextcloudBackupSettingName.Folder, 'Backups/Standard Red Notes'],
       [NextcloudBackupSettingName.Frequency, NextcloudBackupFrequency.Daily],
     ])
   })
@@ -115,7 +115,7 @@ describe('saveNextcloudBackupSettings', () => {
     expect(update.mock.calls).toEqual([
       [NextcloudBackupSettingName.Frequency, NextcloudBackupFrequency.Disabled],
       [NextcloudBackupSettingName.Url, 'https://cloud.example'],
-      [NextcloudBackupSettingName.Folder, 'Backups/Standard Notes'],
+      [NextcloudBackupSettingName.Folder, 'Backups/Standard Red Notes'],
       [NextcloudBackupSettingName.AppPassword, 'new app password', true],
       [NextcloudBackupSettingName.Frequency, NextcloudBackupFrequency.Weekly],
     ])

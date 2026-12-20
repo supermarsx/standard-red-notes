@@ -47,7 +47,7 @@ import { ContentType } from '@standardnotes/domain-core'
 const BytesInOneMegabyte = 1_000_000
 const NoteSizeThreshold = 3 * BytesInOneMegabyte
 
-/** Import-type id for a native Standard Notes backup file (decrypted or encrypted). */
+/** Import-type id for a native Standard Red Notes backup file (decrypted or encrypted). */
 export const StandardNotesBackupImportType = 'standard-notes-backup'
 
 export type BackupImportPreview = {
@@ -60,7 +60,7 @@ export type ConversionPreview = ConversionResult & {
   links: { item: DecryptedItemInterface; target: DecryptedItemInterface }[]
 }
 
-/** True if the text content is a native Standard Notes backup file (has an items array). */
+/** True if the text content is a native Standard Red Notes backup file (has an items array). */
 export function isStandardNotesBackupContent(content: string): boolean {
   try {
     const parsed = JSON.parse(content) as { items?: unknown }
@@ -105,7 +105,7 @@ export class Importer {
     private _generateUuid: GenerateUuid,
     private files: FilesClientInterface,
     /**
-     * Imports a native Standard Notes backup file via the app's ImportData use
+     * Imports a native Standard Red Notes backup file via the app's ImportData use
      * case (handles decrypted + encrypted backups, prompting for the password
      * when needed). Injected by the host app since it needs the full application.
      */
@@ -371,7 +371,7 @@ export class Importer {
     assertCanWrite()
     if (type === StandardNotesBackupImportType) {
       if (!this.importStandardNotesBackup) {
-        throw new Error('Standard Notes backup import is not available')
+        throw new Error('Standard Red Notes backup import is not available')
       }
       assertImportFileWithinSizeLimit(file)
       return this.importStandardNotesBackup(file)

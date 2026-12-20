@@ -339,7 +339,7 @@ export class GoogleKeepConverter implements Converter {
 
   /**
    * Parses a Takeout file that is either a single Keep note object or an array
-   * of note objects. Each valid note becomes a Standard Notes note; labels
+   * of note objects. Each valid note becomes a Standard Red Notes note; labels
    * become tags (deduplicated by name across the file). Malformed/partial
    * entries are skipped and surfaced via the `errored` list.
    *

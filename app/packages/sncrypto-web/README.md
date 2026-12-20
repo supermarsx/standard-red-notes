@@ -2,7 +2,7 @@
 
 [![lerna](https://img.shields.io/badge/maintained%20with-lerna-cc00ff.svg)](https://lerna.js.org/)
 
-Cryptographic primitives as a web library (UMD) - used by [SNJS](https://github.com/standardnotes/snjs).
+Cryptographic primitives as a web library (UMD) - used by [SNJS](../snjs).
 
 ## Installing
 

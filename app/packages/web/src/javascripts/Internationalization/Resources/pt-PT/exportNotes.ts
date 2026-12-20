@@ -24,7 +24,7 @@ export default {
   exportNotesFailed: 'Não foi possível exportar as notas. Tente novamente.',
   exportTimedOut: 'A exportação demorou demasiado tempo. Tente novamente.',
   exportUntitledNote: 'Nota sem título',
-  exportBackupImportEntryName: 'Ficheiro de cópia de segurança e importação do Standard Notes',
+  exportBackupImportEntryName: 'Ficheiro de cópia de segurança e importação do Standard Red Notes',
   exportBackupUnknownDate: 'data-desconhecida',
   exportOdtStyleQuotation: 'Citação',
   exportOdtStylePreformatted: 'Texto pré-formatado',

@@ -3,8 +3,8 @@
   "version": "1.4.894",
   "repository": {
     "type": "git",
-    "url": "https://github.com/standardnotes/app",
-    "directory": "packages/releases"
+    "url": "https://github.com/supermarsx/standard-red-notes",
+    "directory": "app/packages/releases"
   },
   "license": "AGPL-3.0",
   "main": "dist/releases.json",
@@ -13,7 +13,7 @@
     "access": "public"
   },
   "author": "Standard Notes.",
-  "description": "Standard Notes client release versions",
+  "description": "Standard Red Notes client release versions",
   "engines": {
     "node": ">=22.0.0"
   },

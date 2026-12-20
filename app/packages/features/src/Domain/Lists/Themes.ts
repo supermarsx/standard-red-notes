@@ -190,7 +190,7 @@ export function themes(): ThemeFeatureDescription[] {
   // offered as a theme since the default base is now the dark "Standard Red".
   const standardNotesBlue: ThemeFeatureDescription = FillThemeComponentDefaults({
     availableInRoles: allRoles,
-    name: 'Standard Notes Blue',
+    name: 'Standard Red Notes Blue',
     identifier: NativeFeatureIdentifier.TYPES.StandardNotesBlueTheme,
     permission_name: PermissionName.StandardNotesBlueTheme,
     isDark: false,

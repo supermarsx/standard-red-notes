@@ -5,8 +5,25 @@ import { ChangelogLastReadVersionListener, ChangelogServiceInterface } from './C
 import { LegacyWebToDesktopVersionMapping } from './LegacyDesktopMapping'
 import { LegacyWebToMobileVersionMapping } from './LegacyMobileMapping'
 
-const WebChangelogUrl = 'https://raw.githubusercontent.com/standardnotes/app/main/packages/web/CHANGELOG.md.json'
-const DesktopDownloadsUrlBase = 'https://github.com/standardnotes/app/releases/tag/%40standardnotes%2Fdesktop%40'
+// Package release notes with the client so offline users see the notes for their build.
+const releaseNotes: Changelog = {
+  title: 'Standard Red Notes',
+  description: 'Release notes',
+  versions: [
+    {
+      version: '1.26.1',
+      title: 'Standard Red Notes 1.26.1',
+      date: null,
+      body: '',
+      parsed: {
+        Features: [
+          'Find Moments photo journal in General settings.',
+          'See the app and server versions and their commit hashes in Updates.',
+        ],
+      },
+    },
+  ],
+}
 
 export class ChangelogService implements ChangelogServiceInterface {
   private changeLog?: Changelog
@@ -25,19 +42,12 @@ export class ChangelogService implements ChangelogServiceInterface {
     }
   }
 
-  private async performDownloadChangelog(): Promise<Changelog> {
-    const response = await fetch(WebChangelogUrl)
-    const changelog = await response.text()
-    const parsedData = JSON.parse(changelog)
-    return parsedData
-  }
-
   public async getChangelog(): Promise<Changelog> {
     if (this.changeLog) {
       return this.changeLog
     }
 
-    this.changeLog = await this.performDownloadChangelog()
+    this.changeLog = { ...releaseNotes }
 
     if (this.environment !== Environment.Web) {
       const legacyMapping = this.getLegacyMapping()
@@ -84,8 +94,8 @@ export class ChangelogService implements ChangelogServiceInterface {
         : {}
   }
 
-  public getDesktopDownloadsUrl(version: string): string {
-    return DesktopDownloadsUrlBase + version
+  public getDesktopDownloadsUrl(_version: string): string {
+    return 'https://github.com/supermarsx/standard-red-notes/releases?q=srn-desktop-v'
   }
 
   public getDesktopVersionForWebVersion(webVersion: string): string {

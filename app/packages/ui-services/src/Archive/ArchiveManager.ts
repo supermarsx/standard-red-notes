@@ -50,13 +50,13 @@ export class ArchiveManager {
     if (encrypted) {
       this.downloadData(
         blobData,
-        getFileName?.() ?? `Standard Notes Encrypted Backup and Import File - ${this.formattedDateForExports()}.txt`,
+        getFileName?.() ?? `Standard Red Notes Encrypted Backup and Import File - ${this.formattedDateForExports()}.txt`,
       )
     } else {
       const zippedDecryptedItemsBlob = await this.getZippedDecryptedItemsBlob(data, getEntryNames?.())
       this.downloadData(
         zippedDecryptedItemsBlob,
-        getFileName?.() ?? `Standard Notes Backup - ${this.formattedDateForExports()}.zip`,
+        getFileName?.() ?? `Standard Red Notes Backup - ${this.formattedDateForExports()}.zip`,
       )
     }
   }
@@ -80,7 +80,7 @@ export class ArchiveManager {
       type: 'text/plain',
     })
 
-    const fileName = createZippableFileName(entryNames?.importFileTitle || 'Standard Notes Backup and Import File')
+    const fileName = createZippableFileName(entryNames?.importFileTitle || 'Standard Red Notes Backup and Import File')
     await zipWriter.add(fileName, new zip.BlobReader(blob))
 
     // Track the FINAL (sanitized) zip entry paths we've used so two items that
@@ -166,7 +166,7 @@ export class ArchiveManager {
 
   async downloadDataAsZip(data: ZippableData) {
     const zipFileAsBlob = await this.zipData(data)
-    this.downloadData(zipFileAsBlob, `Standard Notes Export - ${this.formattedDateForExports()}.zip`)
+    this.downloadData(zipFileAsBlob, `Standard Red Notes Export - ${this.formattedDateForExports()}.zip`)
   }
 
   private hrefForData(data: Blob) {

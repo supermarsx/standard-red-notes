@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "description": "Web filepicker for Standard Notes projects",
+  "description": "Web filepicker for Standard Red Notes projects",
   "main": "./src/index.ts",
   "author": "Standard Notes",
   "types": "./src/index.ts",

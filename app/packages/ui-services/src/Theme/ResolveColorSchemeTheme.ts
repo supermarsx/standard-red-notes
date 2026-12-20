@@ -5,7 +5,7 @@ import { ColorSchemeMode } from '@standardrednotes/services'
 export const StandardRedThemeIdentifier = NativeFeatureIdentifier.TYPES.StandardRedTheme
 
 /**
- * Standard Red Notes: identifier for the light theme, "Standard Notes Blue".
+ * Standard Red Notes: identifier for the light theme, "Standard Red Notes Blue".
  */
 export const StandardBlueThemeIdentifier = NativeFeatureIdentifier.TYPES.StandardNotesBlueTheme
 

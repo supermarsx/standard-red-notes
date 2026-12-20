@@ -88,7 +88,7 @@ describe('local authenticator QR enrollment', () => {
       expect(container.querySelector('button[aria-label="Télécharger"]')).toBe(download)
       await act(() => download.click())
 
-      expect(downloads).toEqual(['standardnotes_2fa_key.txt', 'standardnotes_clé_2fa.txt'])
+      expect(downloads).toEqual(['standardrednotes_2fa_key.txt', 'standardrednotes_clé_2fa.txt'])
       expect(revokeObjectURL).toHaveBeenCalledTimes(2)
       for (const [blob] of createObjectURL.mock.calls) {
         const content = await new Promise<string>((resolve, reject) => {

@@ -50,7 +50,7 @@ describe('SNLog', () => {
 
     const forwarded = (SNLog.onError as jest.Mock).mock.calls[0][0] as Error & Record<string, unknown>
     expect(forwarded).not.toBe(original)
-    expect(forwarded.message).toBe('A Standard Notes operation failed.')
+    expect(forwarded.message).toBe('A Standard Red Notes operation failed.')
     expect(forwarded.name).toBe('Error')
     expect(forwarded.errorCode).toBe('ERR_NETWORK')
     expect(JSON.stringify(forwarded)).not.toContain('opaque-upstream-secret')

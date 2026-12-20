@@ -3,8 +3,8 @@
   "version": "2.211.7",
   "repository": {
     "type": "git",
-    "url": "https://github.com/standardnotes/app",
-    "directory": "packages/snjs"
+    "url": "https://github.com/supermarsx/standard-red-notes",
+    "directory": "app/packages/snjs"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -41,16 +41,9 @@
   "devDependencies": {
     "@babel/core": "^8.1.9",
     "@babel/preset-env": "^8.1.5",
-    "@standardnotes/api": "workspace:*",
     "@standardnotes/common": "^1.52.4",
     "@standardnotes/domain-core": "^1.41.9",
     "@standardnotes/domain-events": "^2.141.1",
-    "@standardnotes/encryption": "workspace:*",
-    "@standardnotes/features": "workspace:*",
-    "@standardnotes/files": "workspace:*",
-    "@standardnotes/models": "workspace:*",
-    "@standardnotes/responses": "workspace:*",
-    "@standardnotes/services": "workspace:*",
     "@standardnotes/settings": "^1.23.10",
     "@standardrednotes/api": "workspace:*",
     "@standardrednotes/encryption": "workspace:*",

@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "description": "Common utilities for Standard Notes projects",
+  "description": "Common utilities for Standard Red Notes projects",
   "main": "dist/index.js",
   "author": "Standard Notes",
   "types": "dist/index.d.ts",

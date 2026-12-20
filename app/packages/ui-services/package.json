@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "description": "UI Services for Standard Notes clients",
+  "description": "UI Services for Standard Red Notes clients",
   "main": "./src/index.ts",
   "author": "Standard Notes",
   "private": true,

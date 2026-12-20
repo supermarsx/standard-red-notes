@@ -194,6 +194,23 @@ describe('ApplicationEventObserver', () => {
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.AcceptSubscriptionInvite)
     })
 
+    it.each(['Standard Red Notes', 'Standard Notes'])('localizes inactive invitations from %s', async (product) => {
+      subscriptionManager.acceptInvitation = jest.fn().mockResolvedValue({
+        success: false,
+        message: `The person that invited you does not have a running subscription with ${product} anymore.`,
+      })
+      routeService.getRoute = jest.fn().mockReturnValue({
+        type: RouteType.AcceptSubscriptionInvite,
+        subscriptionInviteParams: { inviteUuid: '1-2-3' },
+      } as jest.Mocked<RouteParserInterface>)
+
+      await createObserver().handle(ApplicationEvent.Launched)
+
+      expect(activeToasts()).toMatchObject([
+        { type: ToastType.Error, message: 'The person who invited you no longer has an active subscription.' },
+      ])
+    })
+
     it('updates a pending invitation and localizes the known failure when it completes', async () => {
       type Acceptance = Awaited<ReturnType<SubscriptionManagerInterface['acceptInvitation']>>
       let finish!: (result: Acceptance) => void
