@@ -24,45 +24,26 @@ describe('the Layout group is wired into the table action menu', () => {
     expect(menuSource).toContain('<TableLayoutMenuSection editor={editor} tableCellNode={tableCellNode} />')
   })
 
-  it('leaves the selection-scoped container that other widgets mirror untouched', () => {
-    // The positioning/portal shell is the pattern the mermaid controls copy; the
-    // layout group is added to the menu BODY only.
-    expect(menuSource).toContain('createPortal(')
-    expect(menuSource).toContain('const setMenuButtonPosition = useCallback(')
+  it('opens from the cell with no floating trigger', () => {
+    expect(menuSource).toContain('registerCellContextMenu(')
+    expect(menuSource).toContain('anchorPoint={menu.point}')
+    expect(menuSource).not.toContain('RoundIconButton')
   })
 })
 
-describe('the action menu nests only its rarer actions', () => {
-  const submenuStart = menuSource.indexOf('<TableActionSubmenu')
-  const submenuEnd = menuSource.indexOf('</TableActionSubmenu>')
-
-  it('uses the in-place submenu', () => {
-    expect(menuSource).toContain("import { TableActionSubmenu } from './TableActionSubmenu'")
-    expect(submenuStart).toBeGreaterThan(-1)
-    expect(submenuEnd).toBeGreaterThan(submenuStart)
-  })
-
-  it('keeps every frequently used row and column action at the top level', () => {
-    // A submenu costs a hover/click step on every use, so these must NOT be nested.
-    for (const action of [
-      'insertTableRowAtSelection(false)',
-      'insertTableRowAtSelection(true)',
-      'insertTableColumnAtSelection(false)',
-      'insertTableColumnAtSelection(true)',
-      'deleteTableRowAtSelection',
-      'deleteTableColumnAtSelection',
-    ]) {
-      const at = menuSource.indexOf(action)
-      expect(at).toBeGreaterThan(-1)
-      expect(at).toBeLessThan(submenuStart)
-    }
-  })
-
-  it('nests the header toggles and the destructive whole-table delete', () => {
-    for (const action of ['toggleTableRowIsHeader(', 'toggleTableColumnIsHeader(', 'deleteTableAtSelection}']) {
-      const at = menuSource.indexOf(action, submenuStart)
-      expect(at).toBeGreaterThan(submenuStart)
-      expect(at).toBeLessThan(submenuEnd)
-    }
-  })
+it('keeps frequent actions above the disclosure and whole-table deletion inside it', () => {
+  const [main, disclosure] = menuSource.split('<TableActionSubmenu')
+  for (const action of [
+    'insertRowAbove',
+    'insertRowBelow',
+    'insertColumnLeft',
+    'insertColumnRight',
+    'deleteRow',
+    'deleteColumn',
+  ]) {
+    expect(main).toContain("type: '" + action + "'")
+  }
+  for (const action of ['toggleRowHeader', 'toggleColumnHeader', 'deleteTable']) {
+    expect(disclosure.split('</TableActionSubmenu>')[0]).toContain("type: '" + action + "'")
+  }
 })

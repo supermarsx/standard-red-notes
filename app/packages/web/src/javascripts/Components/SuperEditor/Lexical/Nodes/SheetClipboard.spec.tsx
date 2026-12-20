@@ -55,6 +55,17 @@ it('maps sorted filtered rows, preserves links and formulas outside the patch, a
 })
 
 let mockEditor: LexicalEditor
+jest.mock(
+  '@/Components/Popover/Popover',
+  () =>
+    ({ children, open }: { children: React.ReactNode; open: boolean }) =>
+      open ? <div>{children}</div> : null,
+)
+jest.mock('@/Hooks/useMediaQuery', () => ({
+  useMediaQuery: () => false,
+  MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md' },
+  MediaQueryBreakpoints: { md: 'md' },
+}))
 jest.mock('@lexical/react/LexicalComposerContext', () => ({ useLexicalComposerContext: () => [mockEditor] }))
 let container: HTMLDivElement, root: Root, stop: () => void
 const data: DataTableData = {
@@ -133,6 +144,84 @@ async function clipboard(target: Element, text?: string) {
   })
   return { handled: event.defaultPrevented, setData }
 }
+
+describe('embedded sheet context menu', () => {
+  async function open(address: string, keyboard = false) {
+    const event = keyboard
+      ? new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true })
+      : new MouseEvent('contextmenu', { button: 2, clientX: 35, clientY: 45, bubbles: true, cancelable: true })
+    await act(async () => {
+      cell(address).dispatchEvent(event)
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(container.querySelector('menu')).not.toBeNull()
+  }
+  async function choose(label: string) {
+    const button = [...container.querySelectorAll<HTMLButtonElement>('menu button')].find(
+      (item) => item.textContent === label,
+    )
+    expect(button).toBeDefined()
+    await act(async () => button!.click())
+  }
+  it('copies a sorted rectangle in display order through the context menu', async () => {
+    await mount()
+    const sort = container.querySelector<HTMLButtonElement>('button[aria-label^="Sort by this column"]')!
+    act(() => sort.click())
+    act(() => sort.click())
+    pointer('A2', 'pointerdown')
+    pointer('B1', 'pointerover')
+    pointer('B1', 'pointerup')
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const writeText = jest.fn()
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    try {
+      await open('A1')
+      await choose('Copy')
+      expect(writeText).toHaveBeenCalledWith('4\t6\r\n2\t')
+    } finally {
+      if (original) {
+        Object.defineProperty(navigator, 'clipboard', original)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+  it('keeps the active range for a context click inside and clears it as one undoable change', async () => {
+    await mount()
+    pointer('B2', 'pointerdown')
+    pointer('A1', 'pointerover')
+    pointer('A1', 'pointerup')
+    await open('A2')
+    await choose('Clear')
+    expect(read().rows).toEqual([
+      ['', ''],
+      ['', ''],
+    ])
+    await act(async () => {
+      mockEditor.dispatchCommand(UNDO_COMMAND, undefined)
+    })
+    expect(read()).toEqual(data)
+  })
+  it('retargets outside the selection, honors keyboard access and leaves input context menus native', async () => {
+    await mount()
+    pointer('B2', 'pointerdown')
+    pointer('B2', 'pointerup')
+    await open('A1')
+    await choose('Select row')
+    expect((await clipboard(cell('A1'))).setData).toHaveBeenCalledWith('text/plain', '2\t')
+    await open('A2', true)
+    await choose('Clear')
+    expect(read().rows).toEqual([
+      ['2', ''],
+      ['', '=A1+A2'],
+    ])
+    act(() => cell('A1').querySelector('button')!.click())
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    cell('A1').querySelector('input')!.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    expect(container.querySelector('menu')).toBeNull()
+  })
+})
 
 it.each([false, true])(
   'copies a reverse drag and pastes from the focused grid in one undo (chart %s)',

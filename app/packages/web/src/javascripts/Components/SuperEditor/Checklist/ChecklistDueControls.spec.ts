@@ -17,6 +17,11 @@ import {
 } from './checklistDueDate'
 
 describe('checklist due controls', () => {
+  it('keeps schedule access without a second menu trigger on the row', () => {
+    const shell = createChecklistDueShell()
+    expect(shell.querySelector('[aria-haspopup="menu"]')).toBeNull()
+    expect(shell.querySelector('[aria-haspopup="dialog"]')).not.toBeNull()
+  })
   it('keeps the calendar trailing through actual Lexical italic text splitting and reconciliation', () => {
     const root = document.createElement('div')
     document.body.append(root)

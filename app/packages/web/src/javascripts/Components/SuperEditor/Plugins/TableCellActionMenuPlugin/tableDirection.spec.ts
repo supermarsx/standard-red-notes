@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { $getRoot, createEditor } from 'lexical'
 import { $createTableNodeWithDimensions, TableCellNode, TableNode, TableRowNode } from '@lexical/table'
-import { $insertTableColumnOnPhysicalSide, tableCellMenuPosition } from './tableDirection'
+import { $insertTableColumnOnPhysicalSide } from './tableDirection'
 
 it.each([
   ['ltr', 'left', 1],
@@ -38,27 +38,5 @@ it.each([
   } finally {
     editor.setRootElement(null)
     root.remove()
-  }
-})
-
-it.each([
-  ['ltr', 132],
-  ['rtl', 28],
-] as const)('anchors the menu inside a zoomed %s cell at its inline end', (direction, expectedLeft) => {
-  const anchor = document.createElement('div'),
-    table = document.createElement('table'),
-    button = document.createElement('div')
-  const cell = table.insertRow().insertCell()
-  table.style.direction = direction
-  anchor.append(table, button)
-  document.body.append(anchor)
-  try {
-    Object.defineProperty(button, 'offsetWidth', { value: 20 })
-    jest.spyOn(button, 'getBoundingClientRect').mockReturnValue({ width: 10, height: 10 } as DOMRect)
-    jest.spyOn(cell, 'getBoundingClientRect').mockReturnValue({ left: 110, right: 180, top: 55 } as DOMRect)
-    jest.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 50 } as DOMRect)
-    expect(tableCellMenuPosition(cell, anchor, button)).toEqual({ left: expectedLeft, top: 18 })
-  } finally {
-    anchor.remove()
   }
 })

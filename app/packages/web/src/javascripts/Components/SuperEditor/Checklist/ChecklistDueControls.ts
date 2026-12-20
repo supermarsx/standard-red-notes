@@ -25,7 +25,6 @@ import {
 
 export const CHECKLIST_DUE_SHELL_ATTR = 'data-checklist-due-shell'
 export const CHECKLIST_DUE_ACTION_ATTR = 'data-checklist-due-action'
-export const CHECKLIST_ITEM_MENU_ATTR = 'data-checklist-item-menu'
 export const CHECKLIST_DUE_INPUT_ATTR = 'data-checklist-due-input'
 export const CHECKLIST_DUE_TIME_INPUT_ATTR = 'data-checklist-due-time-input'
 export const CHECKLIST_SCHEDULE_PANEL_ATTR = 'data-checklist-schedule-panel'
@@ -124,7 +123,6 @@ function localizeSchedule(shell: HTMLElement): void {
       prefix.textContent = scheduleLabel(key) + ' '
     }
   }
-  setLabel(`[${CHECKLIST_ITEM_MENU_ATTR}]`, 'checklistItemActions', true)
   setLabel(`[${CHECKLIST_DUE_ACTION_ATTR}="edit-schedule"]`, 'scheduleAdd', true)
   setLabel(`[${CHECKLIST_SCHEDULE_PANEL_ATTR}]`, 'scheduleDialog')
   setLabel(`[${CHECKLIST_DUE_INPUT_ATTR}]`, 'scheduleDueDate')
@@ -190,13 +188,6 @@ export function createChecklistDueShell(): HTMLSpanElement {
   edit.setAttribute('aria-haspopup', 'dialog')
   edit.setAttribute('aria-expanded', 'false')
   controls.appendChild(edit)
-  const menu = document.createElement('button')
-  menu.type = 'button'
-  menu.className = 'checklist-due-button checklist-due-icon-button'
-  menu.setAttribute(CHECKLIST_ITEM_MENU_ATTR, '')
-  menu.setAttribute('aria-haspopup', 'menu')
-  menu.textContent = '⋯'
-  controls.appendChild(menu)
 
   const panel = document.createElement('span')
   panel.id = `srn-checklist-schedule-${++schedulePanelSequence}`

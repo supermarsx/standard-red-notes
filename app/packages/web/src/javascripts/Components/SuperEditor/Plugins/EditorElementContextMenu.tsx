@@ -18,7 +18,6 @@ import MenuItemSeparator from '@/Components/Menu/MenuItemSeparator'
 import Popover from '@/Components/Popover/Popover'
 import { useApplicationOrNull } from '@/Components/ApplicationProvider'
 import ChecklistItemMenu from '../Checklist/ChecklistItemMenu'
-import { CHECKLIST_ITEM_MENU_ATTR } from '../Checklist/ChecklistDueControls'
 import EditorContextEditActions, { useEditorContextHistory } from './EditorContextEditActions'
 import HeadingContextActions from './HeadingContextActions'
 import ListItemContextActions from './ListItemContextActions'
@@ -31,7 +30,6 @@ type OpenMenu = (Target | { kind: 'text'; key: NodeKey }) & {
   point: { x: number; y: number }
   selection: BaseSelection | null
   text: string
-  trigger?: HTMLElement
 }
 
 function $targetFromNode(node: LexicalNode | null): Target | undefined {
@@ -64,7 +62,7 @@ export default function EditorElementContextMenu({
   const [dialog, showDialog] = useModal()
 
   useEffect(() => {
-    const open = (event: MouseEvent | KeyboardEvent, button?: HTMLElement) => {
+    const open = (event: MouseEvent | KeyboardEvent) => {
       if (event.defaultPrevented || !editor.isEditable()) {
         return
       }
@@ -74,7 +72,7 @@ export default function EditorElementContextMenu({
         return
       }
       const control = target.closest('input, textarea, select, button, a[href], [contenteditable="false"]')
-      if (!button && control && root.contains(control)) {
+      if (control && root.contains(control)) {
         setMenu(undefined)
         return
       }
@@ -83,9 +81,8 @@ export default function EditorElementContextMenu({
         const node =
           event instanceof KeyboardEvent && $isRangeSelection(selection)
             ? selection.anchor.getNode()
-            : $getNearestNodeFromDOMNode(button ?? target)
+            : $getNearestNodeFromDOMNode(target)
         const selectedText =
-          !button &&
           $isRangeSelection(selection) &&
           !selection.isCollapsed() &&
           node &&
@@ -95,30 +92,21 @@ export default function EditorElementContextMenu({
         const element =
           $targetFromNode(node) ??
           (application && noteUuid && selectedText && node ? { kind: 'text' as const, key: node.getKey() } : undefined)
-        if (!element || (button && (element.kind !== 'list' || element.listType !== 'check'))) {
-          if (!button) {
-            setMenu(undefined)
-          }
+        if (!element) {
+          setMenu(undefined)
           return
         }
         event.preventDefault()
         event.stopPropagation()
-        const rect = (button ?? editor.getElementByKey(element.key))?.getBoundingClientRect()
+        const rect = editor.getElementByKey(element.key)?.getBoundingClientRect()
         const point =
-          event instanceof MouseEvent && !button && (event.clientX || event.clientY)
+          event instanceof MouseEvent && (event.clientX || event.clientY)
             ? { x: event.clientX, y: event.clientY }
             : { x: rect?.left ?? 0, y: rect?.bottom ?? 0 }
-        setMenu({ ...element, point, selection: selection?.clone() ?? null, text: selectedText, trigger: button })
+        setMenu({ ...element, point, selection: selection?.clone() ?? null, text: selectedText })
       })
     }
     const context = (event: MouseEvent) => open(event)
-    const click = (event: MouseEvent) => {
-      const target =
-        event.target instanceof Element ? event.target.closest<HTMLElement>(`[${CHECKLIST_ITEM_MENU_ATTR}]`) : null
-      if (target) {
-        open(event, target)
-      }
-    }
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
         open(event)
@@ -126,10 +114,8 @@ export default function EditorElementContextMenu({
     }
     const stopRoot = editor.registerRootListener((root, previous) => {
       previous?.removeEventListener('contextmenu', context)
-      previous?.removeEventListener('click', click)
       previous?.removeEventListener('keydown', keydown)
       root?.addEventListener('contextmenu', context)
-      root?.addEventListener('click', click)
       root?.addEventListener('keydown', keydown)
     })
     const stopEditable = editor.registerEditableListener((editable) => {
@@ -207,12 +193,7 @@ export default function EditorElementContextMenu({
           if (event.key === 'Escape') {
             event.preventDefault()
             event.stopPropagation()
-            if (menu.trigger?.isConnected) {
-              close()
-              menu.trigger.focus({ preventScroll: true })
-            } else {
-              closeAndFocusEditor()
-            }
+            closeAndFocusEditor()
           }
         }}
       >

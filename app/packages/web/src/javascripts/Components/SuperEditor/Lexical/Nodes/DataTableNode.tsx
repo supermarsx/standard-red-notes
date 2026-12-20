@@ -33,6 +33,7 @@ import './DataTableLayout.scss'
 import { SheetFill, fillRange } from './SheetFill'
 import { useSheetBar } from './SheetSelection'
 import { sheetClipboard } from './SheetClipboard'
+import { useSheetCellContextMenu } from './SheetCellContextMenu'
 import { calculatedRows, columnLetter } from './DataTableFormulas'
 import { sankeyConfig } from './DataTableSankey'
 import DataTableChart, { DataTableChartConfig, DataTableChartType } from './DataTableChart'
@@ -543,27 +544,32 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       setCell(row, col, input.value)
     }
   }
+  const commitGrid = (next: DataTableData) => {
+    setEditing(null)
+    sheet.setDraft(undefined)
+    editor.update(
+      () => {
+        if (!editor.isEditable()) {
+          return
+        }
+        const node = $getNodeByKey(nodeKey)
+        if (!$isDataTableNode(node) || node.getData() !== data) {
+          setPasteError('Source changed. Review the current values and paste again.')
+          return
+        }
+        node.setData(next)
+      },
+      { tag: HISTORY_PUSH_TAG },
+    )
+  }
+  const cellContext = useSheetCellContextMenu(editor, id, data, rows, order, sheet, commitGrid, setPasteError)
   const clipboard = sheetClipboard(
     data,
     rows,
     focus,
     { order, columnName: (index) => t('dataTableColumnName', { number: index + 1 }) },
     () => editor.isEditable(),
-    (next) => {
-      setEditing(null)
-      sheet.setDraft(undefined)
-      editor.update(
-        () => {
-          const node = $getNodeByKey(nodeKey)
-          if (!$isDataTableNode(node) || node.getData() !== data) {
-            setPasteError('Source changed. Review the current values and paste again.')
-            return
-          }
-          node.setData(next)
-        },
-        { tag: HISTORY_PUSH_TAG },
-      )
-    },
+    commitGrid,
     setPasteError,
   )
   useEffect(() => {
@@ -1060,6 +1066,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
         <>
           <ObjectFrame {...tableLayout} contentClassName="h-full overflow-auto p-1">
             <table
+              ref={cellContext.ref}
               className="srn-data-grid w-full border-collapse text-sm"
               data-format={styleOptions
                 .filter(([key]) => data.tableStyle?.[key])
@@ -1270,6 +1277,8 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                       return (
                         <td
                           {...sheet.props(idx, c)}
+                          data-sheet-row={idx}
+                          data-sheet-column={c}
                           {...clipboard(idx, c)}
                           key={`c-${idx}-${c}`}
                           className="border-border relative border p-0 align-top"
@@ -1429,6 +1438,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
               </tbody>
             </table>
           </ObjectFrame>
+          {cellContext.menu}
 
           <div className="border-border text-passive-1 flex flex-wrap items-center gap-2 border-t px-2 py-1 text-xs">
             <span>
