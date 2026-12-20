@@ -53,7 +53,7 @@ import type { AssistantConversationMode } from '@/Assistant/conversationModes'
 import { runConversationMode } from '@/Assistant/conversationModeRunner'
 import { ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { ApplicationEvent, ContentType, PrefKey, SNNote, isNote } from '@standardrednotes/snjs'
+import { ApplicationEvent, ContentType, PrefKey, SNNote, isNote, isLitePayload } from '@standardrednotes/snjs'
 import { classNames } from '@standardrednotes/utils'
 import { confirmAssistantWebRequest } from './confirmAssistantWebRequest'
 import { ToastType } from '@standardrednotes/toast'
@@ -64,7 +64,7 @@ import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
-import { ChatMessage as AgentChatMessage, Provider, ToolExecutionOutcome } from '@/Assistant/types'
+import { AssistantToolCall, ChatMessage as AgentChatMessage, Provider, ToolExecutionOutcome } from '@/Assistant/types'
 import { run } from '@/Assistant/agent'
 import { achievements, METRICS } from '@/Achievements'
 import { AssistantTools, AssistantToolContext, TodoItem, TOOL_DEFINITIONS } from '@/Assistant/tools'
@@ -138,6 +138,7 @@ import {
 import {
   AssistantNoteChange,
   AssistantNoteChangeDirection,
+  assistantNoteSnapshotMatches,
   captureAssistantNoteSnapshot,
   flushAssistantNoteEditors,
 } from '@/Assistant/assistantNoteChanges'
@@ -273,6 +274,74 @@ type ConversationPrompt = {
 
 const KNOWN_ASSISTANT_TOOL_NAMES = new Set([...TOOL_DEFINITIONS.map((tool) => tool.name), 'delegate'])
 const MAX_LIVE_ASSISTANT_NOTE_CHANGES = 6
+
+// Only fields declared by a real tool can identify a target. Extra UUIDs on
+// searches, creation requests or web calls confer no presence.
+function toolPresenceTarget(
+  application: WebApplication,
+  call: AssistantToolCall,
+  scope: ReadonlySet<string>,
+  snapshots: ReadonlyMap<string, ReturnType<typeof captureAssistantNoteSnapshot>>,
+) {
+  const tool = TOOL_DEFINITIONS.find((entry) => entry.name === call.name)
+  const schema = tool?.inputSchema as { properties?: Record<string, unknown> } | undefined
+  if (!tool || !schema?.properties || !call.args || typeof call.args !== 'object' || Array.isArray(call.args)) {
+    return
+  }
+  const args = call.args as Record<string, unknown>
+  const field = schema.properties.noteUuid ? 'noteUuid' : schema.properties.uuid ? 'uuid' : undefined
+  if (!field || (args.uuid !== undefined && args.noteUuid !== undefined)) {
+    return
+  }
+  const readable = (uuid: string) => {
+    const note = application.items.findItem<SNNote>(uuid)
+    if (
+      note &&
+      isNote(note) &&
+      note.uuid === uuid &&
+      !note.locked &&
+      !isLitePayload(note.payload) &&
+      application.isAuthorizedToRenderItem(note)
+    ) {
+      return note
+    }
+    return undefined
+  }
+  const uuid = args[field]
+  let note: SNNote | undefined
+  if (typeof uuid === 'string' && scope.has(uuid)) {
+    note = readable(uuid)
+  } else if (uuid === undefined && call.name.startsWith('reminders.') && typeof args.title === 'string') {
+    const title = args.title.trim().toLowerCase()
+    if (!title) {
+      return
+    }
+    for (const id of scope) {
+      const candidate = readable(id)
+      if (candidate && !candidate.trashed && candidate.title.trim().toLowerCase() === title) {
+        if (note) {
+          return
+        }
+        note = candidate
+      }
+    }
+  }
+  if (!note) {
+    return
+  }
+  if (tool.mutating) {
+    const expected = snapshots.get(note.uuid)
+    const vault = application.vaults?.getItemVault?.(note)
+    if (
+      application.sessions?.isCurrentSessionReadOnly?.() ||
+      (vault?.isSharedVaultListing() && application.vaultUsers?.isCurrentUserReadonlyVaultMember?.(vault)) ||
+      (expected && call.name !== 'notes.patchBlocks' && !assistantNoteSnapshotMatches(note, expected))
+    ) {
+      return
+    }
+  }
+  return { noteUuid: note.uuid, status: tool.mutating ? ('editing' as const) : ('reading' as const) }
+}
 
 const retainNewestAssistantNoteChanges = (messages: UIMessage[]): UIMessage[] => {
   let retained = 0
@@ -1332,9 +1401,11 @@ function ConversationPanelImpl({
   const connectionMode = application.getPreference(PrefKey.AssistantConnectionMode, 'direct')
   const personal = personalPreferences(application)
   const personalActive = connectionMode === 'proxy' && personal.enabled
-  const [chatChoice, setChatChoice] = useState<{accountScope: string; tabId: string; selection: PersonalModel}>()
-  const chatModel = personalActive && chatChoice?.accountScope === accountScope && chatChoice.tabId === tabId
-    ? chatChoice.selection : undefined
+  const [chatChoice, setChatChoice] = useState<{ accountScope: string; tabId: string; selection: PersonalModel }>()
+  const chatModel =
+    personalActive && chatChoice?.accountScope === accountScope && chatChoice.tabId === tabId
+      ? chatChoice.selection
+      : undefined
   const directAttachmentProfile = resolveActiveProfileOverrides(application)
   const imagesAllowed =
     connectionMode === 'proxy'
@@ -1886,12 +1957,14 @@ function ConversationPanelImpl({
       // Sub-agent runner backing the "delegate" tool: a focused nested run that
       // shares the provider and tools but cannot itself delegate (recursion guard).
       const runSubAgent = async (task: string, contextText?: string): Promise<string> => {
+        const childPresence = trackToolPresence(false, selectedNoteUuids)
         // Sub-agents share the tools but report neither todos nor delegation to the
         // UI (the top-level run owns the visible plan).
         const subContext: AssistantToolContext = {
           ...toolContext,
           allowMutatingTools: false,
-          onAuthorization: undefined,
+          requestConfirmation: childPresence.confirm,
+          onAuthorization: (id, authorization) => childPresence.authorize(id, authorization.decision === 'allow'),
           onTodosChanged: undefined,
           requestUserAnswer: undefined,
           onNoteChange: undefined,
@@ -1901,10 +1974,12 @@ function ConversationPanelImpl({
         const sub = await run([{ role: 'user', content: subPrompt }], {
           provider: agentProvider,
           session: subTools,
+          onToolCall: childPresence.prepare,
+          onToolResult: childPresence.finish,
           systemPrompt: composeSystemPromptWithPersona(SUB_AGENT_SYSTEM_PROMPT, runPersona),
           maxSteps: 6,
           signal: controller.signal,
-        })
+        }).finally(childPresence.reset)
         if (sub.errorCode === 'ACTION_NOT_ALLOWED') {
           throw new AssistantActionNotAllowedError(sub.finalText, sub.describeError)
         }
@@ -1917,46 +1992,100 @@ function ConversationPanelImpl({
         activeContextSelection.scope === 'current-note' ||
         activeContextSelection.scope === 'selection' ||
         (activeContextSelection.scope === 'collection' && activeContextSelection.collection?.type === 'notes')
-      let presenceNoteUuid =
+      const presenceNoteUuid =
         hasExplicitNoteContext && resolvedNoteUuids.size === 1 ? [...resolvedNoteUuids][0] : undefined
-      const presenceTools = new Map<string, { noteUuid: string; status: 'reading' | 'editing' }>()
-      const activateToolPresence = (callId?: string) => {
-        const activity = callId ? presenceTools.get(callId) : undefined
-        if (!activity || !isSessionCurrent() || controller.signal.aborted) {
-          return
+      const allowMutatingTools = runMode !== 'plan' && runMode !== 'chat'
+      let presenceClosed = false
+      // The agent dispatches serially. Each delegate has its own call-id namespace.
+      const trackToolPresence = (canWrite: boolean, scope: ReadonlySet<string>) => {
+        let pending: AssistantToolCall | undefined
+        let activeId: string | undefined
+        const reset = () => {
+          pending = undefined
+          if (!activeId) {
+            return
+          }
+          activeId = undefined
+          if (presenceNoteUuid && !presenceClosed && isSessionCurrent()) {
+            assistantPresence?.update(presenceNoteUuid, 'working')
+          } else {
+            assistantPresence?.dispose()
+            assistantPresence = undefined
+          }
         }
-        presenceNoteUuid = activity.noteUuid
-        if (!assistantPresence) {
-          assistantPresence = AssistantPresence.start({
-            runId: newId(),
-            noteUuid: activity.noteUuid,
-            userUuid: runPrincipal.userUuid,
-            status: activity.status,
-          })
-        } else {
-          assistantPresence.update(activity.noteUuid, activity.status)
+        const authorize = (id: string | undefined, approved: boolean) => {
+          if (!id || pending?.id !== id) {
+            return
+          }
+          const call = pending
+          pending = undefined
+          if (!approved || presenceClosed || !isSessionCurrent()) {
+            return
+          }
+          try {
+            const activity = toolPresenceTarget(application, call, scope, expectedNoteSnapshots)
+            if (!activity || (!canWrite && activity.status === 'editing')) {
+              return
+            }
+            activeId = id
+            if (!assistantPresence) {
+              assistantPresence = AssistantPresence.start({
+                runId: newId(),
+                userUuid: runPrincipal.userUuid,
+                ...activity,
+              })
+            } else {
+              assistantPresence.update(activity.noteUuid, activity.status)
+            }
+          } catch {
+            // Presence is optional. A failed lookup must never interrupt the tool.
+          }
+        }
+        return {
+          prepare(call: AssistantToolCall) {
+            reset()
+            pending = call
+          },
+          authorize,
+          async confirm(confirmation: AssistantToolConfirmation, signal?: AbortSignal) {
+            const call = pending
+            const approved = await requestConfirmation(confirmation, signal)
+            if (call && pending === call && call.name === confirmation.name) {
+              const args = call.args as Record<string, unknown> | null
+              const sameTarget =
+                args?.uuid === confirmation.args.uuid &&
+                args?.noteUuid === confirmation.args.noteUuid &&
+                args?.title === confirmation.args.title
+              authorize(confirmation.callId, approved && !signal?.aborted && sameTarget)
+            }
+            return approved
+          },
+          finish(id: string) {
+            if (pending?.id === id || activeId === id) {
+              reset()
+            }
+          },
+          reset,
         }
       }
+      const presenceScope = new Set(selectedNoteUuids)
+      let snapshotCount = expectedNoteSnapshots.size
+      const toolPresence = trackToolPresence(allowMutatingTools, presenceScope)
       const disposeAssistantPresence = () => {
+        presenceClosed = true
         assistantPresence?.dispose()
         assistantPresence = undefined
-        presenceTools.clear()
+        toolPresence.reset()
       }
       const toolContext: AssistantToolContext = {
-        allowMutatingTools: runMode !== 'plan' && runMode !== 'chat',
+        allowMutatingTools,
         selectedNoteUuids,
         expectedNoteSnapshots,
         getAssistantMessageId: () => activeAssistantId,
         assistantRunId: assistantId,
         isSessionCurrent,
         confirmBeforeWrite,
-        requestConfirmation: async (confirmation, signal) => {
-          const approved = await requestConfirmation(confirmation, signal)
-          if (approved && !signal?.aborted) {
-            activateToolPresence(confirmation.callId)
-          }
-          return approved
-        },
+        requestConfirmation: toolPresence.confirm,
         requestUserAnswer: async (question, signal) => {
           if (!isSessionCurrent()) {
             return null
@@ -1990,9 +2119,7 @@ function ConversationPanelImpl({
         shouldRequestConfirmation,
         onAuthorization: (callId, authorization) => {
           recordToolAuthorization(callId, authorization)
-          if (authorization.decision === 'allow') {
-            activateToolPresence(callId)
-          }
+          toolPresence.authorize(callId, authorization.decision === 'allow')
         },
         presentPane: (paneId: AppPaneId) => presentPane(paneId),
         runSubAgent,
@@ -2121,17 +2248,7 @@ function ConversationPanelImpl({
               if (!isSessionCurrent()) {
                 return
               }
-              const definition = TOOL_DEFINITIONS.find((tool) => tool.name === call.name)
-              const args = call.args as Record<string, unknown> | null
-              const noteUuid = call.name.startsWith('comments.') ? args?.noteUuid : args?.uuid
-              if (
-                definition &&
-                (call.name.startsWith('notes.') || call.name.startsWith('comments.')) &&
-                typeof noteUuid === 'string' &&
-                selectedNoteUuids.has(noteUuid)
-              ) {
-                presenceTools.set(call.id, { noteUuid, status: definition.mutating ? 'editing' : 'reading' })
-              }
+              toolPresence.prepare(call)
               hasRunTool = true
               waitingForSteeredResponse = false
               textDeltas.flush()
@@ -2146,12 +2263,19 @@ function ConversationPanelImpl({
               })
             },
             onToolResult: (callId, _toolResult, outcome, describeFailure) => {
-              presenceTools.delete(callId)
-              if (presenceNoteUuid && isSessionCurrent() && !controller.signal.aborted) {
-                assistantPresence?.update(presenceNoteUuid, 'working')
-              }
+              toolPresence.finish(callId)
               if (!isSessionCurrent()) {
                 return
+              }
+              // The tool session records application-issued IDs on successful
+              // creation. Never expand actual tool permissions or excerpt scope.
+              if (outcome === 'succeeded' && expectedNoteSnapshots.size > snapshotCount) {
+                snapshotCount = expectedNoteSnapshots.size
+                for (const uuid of expectedNoteSnapshots.keys()) {
+                  if (!resolvedNoteUuids.has(uuid)) {
+                    presenceScope.add(uuid)
+                  }
+                }
               }
               const activityId = activeToolActivityIdsRef.current.get(callId)
               if (activityId) {
@@ -2727,9 +2851,12 @@ function ConversationPanelImpl({
             <summary className="text-info cursor-pointer truncate">
               ChatGPT · {chatModel?.model ?? personal.model} {(chatModel?.effort ?? personal.effort) || ''}
             </summary>
-            <PersonalModelControls disabled={isRunning} value={chatModel ?? personal}
-              onChange={(selection) => setChatChoice({accountScope,tabId,selection})}
-              reset={() => setChatChoice(undefined)}/>
+            <PersonalModelControls
+              disabled={isRunning}
+              value={chatModel ?? personal}
+              onChange={(selection) => setChatChoice({ accountScope, tabId, selection })}
+              reset={() => setChatChoice(undefined)}
+            />
           </details>
         )}
         {Boolean(composerSync.error) && (

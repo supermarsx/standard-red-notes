@@ -3,9 +3,9 @@ import { AssistantPresence } from '@/Assistant/assistantPresence'
 import { AssistantChatStorageError, type AssistantSharedChatBinding } from '@/Assistant/assistantSyncedChats'
 import { act, type RefObject, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { ApplicationEvent, PrefKey } from '@standardrednotes/snjs'
+import { ApplicationEvent, ContentType, PrefKey } from '@standardrednotes/snjs'
 import { runConversationMode } from '@/Assistant/conversationModeRunner'
-import { type AgentResult } from '@/Assistant/agent'
+import { run, type AgentResult } from '@/Assistant/agent'
 import ConversationPanel from './ConversationPanel'
 import { flushAssistantNoteEditors } from '@/Assistant/assistantNoteChanges'
 import { acquireAssistantChatRun } from '@/Assistant/assistantChatRunLease'
@@ -30,10 +30,7 @@ jest.mock('@/Assistant/assistantPresence', () => ({
   AssistantPresence: { start: jest.fn(() => ({ update: jest.fn(), dispose: jest.fn() })) },
 }))
 jest.mock('@/Assistant/tools', () => ({
-  TOOL_DEFINITIONS: [
-    { name: 'notes.read', mutating: false },
-    { name: 'notes.update', mutating: true },
-  ],
+  TOOL_DEFINITIONS: jest.requireActual('@/Assistant/tools').TOOL_DEFINITIONS,
   AssistantTools: jest.fn().mockImplementation(() => {
     return { tools: () => [], setAbortSignal: () => undefined }
   }),
@@ -124,7 +121,8 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       eventObserver = callback
       return () => undefined
     },
-    items: { addObserver: () => () => undefined, findItem: () => undefined },
+    isAuthorizedToRenderItem: jest.fn(),
+    items: { addObserver: () => () => undefined, findItem: jest.fn() },
     itemListController: { selectedItemsCount: 0 },
     itemControllerGroup: { itemControllers: [], addActiveControllerChangeObserver: () => () => undefined },
   }
@@ -178,6 +176,12 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     jest.clearAllMocks()
     jest.mocked(AssistantPresence.start).mockImplementation(() => ({ update: jest.fn(), dispose: jest.fn() }))
     signedIn = false
+    application.isAuthorizedToRenderItem.mockReturnValue(true)
+    application.items.findItem.mockImplementation((uuid: string) =>
+      uuid === 'context-note'
+        ? { uuid, content_type: ContentType.TYPES.Note, title: 'Budget', text: 'Example', preview_plain: 'Example' }
+        : undefined,
+    )
     jest.mocked(resolveContextNoteUuids).mockReturnValue(['context-note'])
     jest.mocked(getSelectionAIAvailability).mockReturnValue({ available: true })
     values.clear()
@@ -267,6 +271,139 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     expect(presence.dispose).toHaveBeenCalledTimes(1)
     await act(async () => context.onAuthorization?.('edit', { decision: 'allow', source: 'policy' }))
     expect(AssistantPresence.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('derives targets and read/write status from real tool schemas only after policy authorization', async () => {
+    await act(async () => {
+      render('tools', undefined, { noteUuid: 'context-note', contextKind: 'note' })
+      await flush()
+    })
+    const presence = jest.mocked(AssistantPresence.start).mock.results[0].value
+    const callbacks = jest.mocked(runConversationMode).mock.calls[0][2]
+    const context = jest.mocked(AssistantTools).mock.calls.at(-1)![1]
+    const uuid = 'context-note'
+    const cases = [
+      ['spreadsheet.inspect', { uuid }, 'reading'],
+      ['spreadsheet.setFormula', { uuid }, 'editing'],
+      ['workbook.inspect', { uuid }, 'reading'],
+      ['workbook.format', { uuid }, 'editing'],
+      ['charts.validate', { uuid }, 'reading'],
+      ['charts.linkData', { uuid }, 'editing'],
+      ['format.inspect', { uuid }, 'reading'],
+      ['format.apply', { uuid }, 'editing'],
+      ['format.insert', { uuid }, 'editing'],
+      ['notes.readBlocks', { uuid }, 'reading'],
+      ['notes.patchBlocks', { uuid }, 'editing'],
+      ['tags.assign', { noteUuid: uuid }, 'editing'],
+      ['comments.list', { noteUuid: uuid }, 'reading'],
+      ['comments.manage', { noteUuid: uuid }, 'editing'],
+      ['reminders.clear', { uuid }, 'editing'],
+      ['reminders.list', { title: ' budget ' }, 'reading'],
+      ['app.openNote', { uuid }, 'reading'],
+      ['app.noteAction', { uuid }, 'editing'],
+    ] as const
+    await act(async () => {
+      for (const [name, args, status] of cases) {
+        jest.mocked(presence.update).mockClear()
+        callbacks.onToolCall?.({ id: name, name, args })
+        expect(presence.update).not.toHaveBeenCalled()
+        context.onAuthorization?.(name, { decision: 'allow', source: 'policy' })
+        expect(presence.update).toHaveBeenLastCalledWith(uuid, status)
+        callbacks.onToolResult?.(name, '{}', 'succeeded')
+        expect(presence.update).toHaveBeenLastCalledWith(uuid, 'working')
+      }
+    })
+  })
+
+  it('ignores denied, stale, spoofed, unscoped and inaccessible targets', async () => {
+    await act(async () => {
+      render('denied', undefined, { noteUuid: 'context-note', contextKind: 'note' })
+      await flush()
+    })
+    const presence = jest.mocked(AssistantPresence.start).mock.results[0].value
+    const callbacks = jest.mocked(runConversationMode).mock.calls[0][2]
+    const context = jest.mocked(AssistantTools).mock.calls.at(-1)![1]
+    const uuid = 'context-note'
+    await act(async () => {
+      callbacks.onToolCall?.({ id: 'deny', name: 'format.apply', args: { uuid } })
+      context.onAuthorization?.('deny', { decision: 'deny', source: 'user-once' })
+      context.onAuthorization?.('deny', { decision: 'allow', source: 'policy' })
+      for (const [name, args] of [
+        ['notes.list', { uuid }],
+        ['notes.create', { uuid }],
+        ['tags.create', { noteUuid: uuid }],
+        ['web.search', { uuid }],
+        ['format.fake', { uuid }],
+        ['charts.update', { uuid: 'outside' }],
+        ['tags.assign', { uuid }],
+        ['comments.manage', { uuid: 'other', noteUuid: uuid }],
+        ['reminders.list', {}],
+      ] as const) {
+        callbacks.onToolCall?.({ id: 'reused', name, args })
+        context.onAuthorization?.('reused', { decision: 'allow', source: 'policy' })
+        callbacks.onToolResult?.('reused', '{}', 'denied')
+      }
+      callbacks.onToolCall?.({ id: 'lost', name: 'spreadsheet.inspect', args: { uuid } })
+      application.isAuthorizedToRenderItem.mockReturnValue(false)
+      context.onAuthorization?.('lost', { decision: 'allow', source: 'policy' })
+    })
+    expect(presence.update).not.toHaveBeenCalled()
+  })
+
+  it('waits for the actual approval button and never announces a declined edit', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    await act(async () => {
+      render('approval-presence', undefined, { noteUuid: 'context-note', contextKind: 'note' })
+      await flush()
+    })
+    const presence = jest.mocked(AssistantPresence.start).mock.results[0].value
+    const callbacks = jest.mocked(runConversationMode).mock.calls[0][2]
+    const context = jest.mocked(AssistantTools).mock.calls.at(-1)![1]
+    for (const allow of [false, true]) {
+      const callId = allow ? 'approved' : 'declined'
+      const name = 'notes.update'
+      const args = { uuid: 'context-note', text: 'Proposed' }
+      let pending!: Promise<boolean>
+      await act(async () => {
+        callbacks.onToolCall?.({ id: callId, name, args })
+        pending = context.requestConfirmation({ name, args, callId })
+        await flush()
+      })
+      expect(presence.update).not.toHaveBeenCalled()
+      const buttons = [
+        ...container.querySelectorAll<HTMLButtonElement>('[aria-label="Assistant action approval"] button'),
+      ]
+      await act(async () =>
+        buttons.find((button) => button.textContent === (allow ? 'Allow once' : 'Deny once'))!.click(),
+      )
+      expect(await pending).toBe(allow)
+      if (allow) expect(presence.update).toHaveBeenLastCalledWith('context-note', 'editing')
+      else expect(presence.update).not.toHaveBeenCalled()
+      await act(async () => callbacks.onToolResult?.(callId, '{}', allow ? 'succeeded' : 'denied'))
+    }
+    expect(presence.update).toHaveBeenLastCalledWith('context-note', 'working')
+  })
+
+  it('tracks delegated reads independently and clears them when the child exits without a result callback', async () => {
+    await act(async () => {
+      render('child', undefined, { noteUuid: 'context-note', contextKind: 'note' })
+      await flush()
+    })
+    const presence = jest.mocked(AssistantPresence.start).mock.results[0].value
+    const context = jest.mocked(AssistantTools).mock.calls.at(-1)![1]
+    jest.mocked(run).mockImplementationOnce(async (_history, options) => {
+      const child = jest.mocked(AssistantTools).mock.calls.at(-1)![1]
+      options.onToolCall?.({ id: 'read', name: 'format.inspect', args: { uuid: 'context-note' } })
+      expect(presence.update).not.toHaveBeenCalled()
+      child.onAuthorization?.('read', { decision: 'allow', source: 'policy' })
+      expect(presence.update).toHaveBeenLastCalledWith('context-note', 'reading')
+      return { finalText: 'done', steps: 1, stopReason: 'end_turn' }
+    })
+    await act(async () => {
+      expect(await context.runSubAgent?.('Inspect')).toBe('done')
+    })
+    expect(presence.update).toHaveBeenLastCalledWith('context-note', 'working')
   })
 
   it.each(['finish', 'error'] as const)('clears assistant presence on provider %s', async (outcome) => {

@@ -1,5 +1,6 @@
 import {
   AssistantPresence,
+  beginAssistantEdit,
   beginMcpPresence,
   bridgeAssistantPresence,
   AssistantActivityAwareness,
@@ -167,6 +168,95 @@ describe('MCP agent activity', () => {
       doc.destroy()
     }
     expect(AssistantPresence.getRemote('remote-note')).toEqual([])
+    expect(jest.getTimerCount()).toBe(0)
+  })
+})
+
+describe('authorized assistant mutation presence', () => {
+  type App = Parameters<typeof beginAssistantEdit>[0]
+  const app = { sessions: { getUser: () => ({ uuid: 'owner' }) } } as App
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('skips missing sessions, missing users and invalid note identities without allocating timers', () => {
+    for (const application of [
+      {},
+      { sessions: {} },
+      { sessions: { getUser: () => null } },
+      { sessions: { getUser: () => ({}) } },
+    ]) {
+      beginAssistantEdit(application as App, 'target')()
+    }
+    beginAssistantEdit(app, 'bad note')()
+    expect(AssistantPresence.getLocal('target')).toEqual([])
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it('retains the chat identity, restores the latest status and keeps other accounts and MCP independent', () => {
+    const chat = AssistantPresence.start({ noteUuid: 'target', userUuid: 'owner', runId: 'chat', status: 'working' })
+    const other = AssistantPresence.start({ noteUuid: 'target', userUuid: 'peer', runId: 'another', status: 'reading' })
+    const mcp = beginMcpPresence(app, 'target', 'relay')
+    try {
+      const first = beginAssistantEdit(app, 'target')
+      const second = beginAssistantEdit(app, 'target')
+      chat.update('target', 'reading')
+      first()
+      first()
+      expect(AssistantPresence.getLocal('target', 'owner')).toMatchObject([
+        { runId: 'chat', status: 'editing' },
+        { agent: 'mcp', status: 'editing' },
+      ])
+      expect(AssistantPresence.getLocal('target', 'peer')).toMatchObject([{ status: 'reading' }])
+      second()
+      expect(AssistantPresence.getLocal('target', 'owner')[0].status).toBe('reading')
+    } finally {
+      chat.dispose()
+      other.dispose()
+      mcp()
+      jest.advanceTimersByTime(30000)
+    }
+  })
+
+  it('keeps ongoing edits after chat movement or disposal and clears the encrypted field on the final release', () => {
+    const doc = new Y.Doc()
+    const awareness = new Awareness(doc)
+    awareness.setLocalState({ name: 'Human', awarenessData: { userUuid: 'owner' } })
+    const stop = bridgeAssistantPresence(awareness, 'target', 'owner')
+    const edits = () => awareness.getLocalState()?.awarenessData.assistantActivity
+    const release = beginAssistantEdit(app, 'target')
+    const chat = AssistantPresence.start({ noteUuid: 'target', userUuid: 'owner', runId: 'chat', status: 'editing' })
+    try {
+      expect(edits()).toEqual([{ runId: 'chat', status: 'editing' }])
+      chat.update('different', 'working')
+      expect(edits()).toEqual([{ runId: 'direct-edit', status: 'editing' }])
+      chat.update('target', 'editing')
+      chat.dispose()
+      expect(edits()).toHaveLength(1)
+      release()
+      expect(edits()).toEqual([])
+    } finally {
+      release()
+      chat.dispose()
+      stop()
+      doc.destroy()
+    }
+  })
+
+  it('bounds resources and expires only the old edit when direct runs overlap', () => {
+    const old = beginAssistantEdit(app, 'target')
+    jest.advanceTimersByTime(10000)
+    const releases = Array.from({ length: 100 }, () => beginAssistantEdit(app, 'target'))
+    expect(jest.getTimerCount()).toBeLessThanOrEqual(64)
+    jest.advanceTimersByTime(20000)
+    old()
+    expect(AssistantPresence.getLocal('target')).toHaveLength(1)
+    jest.advanceTimersByTime(10000)
+    expect(AssistantPresence.getLocal('target')).toEqual([])
+    releases.forEach((release) => release())
     expect(jest.getTimerCount()).toBe(0)
   })
 })

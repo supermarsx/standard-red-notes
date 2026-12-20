@@ -29,6 +29,7 @@ export function activityIdentity(entry: AssistantActivity): string {
 
 class AssistantPresenceRegistry {
   private local = new Map<symbol, AssistantActivity>()
+  private edits = new Map<symbol, { noteUuid: string; userUuid: string }>()
   private remote = new Map<string, Map<symbol, RemoteAssistantActivity[]>>()
   private listeners = new Map<string, Set<() => void>>()
 
@@ -76,6 +77,23 @@ class AssistantPresenceRegistry {
     }
   }
 
+  beginEdit(noteUuid: string, userUuid: string): () => void {
+    if (this.edits.size >= 64) {
+      return () => undefined
+    }
+    const key = Symbol()
+    this.edits.set(key, { noteUuid, userUuid })
+    const finish = () => {
+      if (this.edits.delete(key)) {
+        clearTimeout(timer)
+        this.emit(noteUuid)
+      }
+    }
+    const timer = setTimeout(finish, 30_000)
+    this.emit(noteUuid)
+    return finish
+  }
+
   getLocal(noteUuid: string, userUuid?: string): AssistantActivity[] {
     const entries = new Map<string, AssistantActivity>()
     for (const entry of this.local.values()) {
@@ -87,7 +105,21 @@ class AssistantPresenceRegistry {
       }
       entries.set(activityIdentity(entry), { ...entry })
     }
-    return [...entries.values()].slice(0, MAX_ACTIVITIES)
+    // Project live mutations onto a matching chat without taking ownership of
+    // its lifetime. Either side can finish or switch notes independently.
+    const result = [...entries.values()]
+    for (const edit of this.edits.values()) {
+      if (edit.noteUuid !== noteUuid || (userUuid && edit.userUuid !== userUuid)) {
+        continue
+      }
+      const matches = result.filter((entry) => !entry.agent && entry.userUuid === edit.userUuid)
+      if (!matches.length) {
+        result.unshift({ ...edit, runId: 'direct-edit', status: 'editing' })
+      } else if (!matches.some((entry) => entry.status === 'editing')) {
+        matches[0].status = 'editing'
+      }
+    }
+    return result.slice(0, MAX_ACTIVITIES)
   }
 
   getRemote(noteUuid: string): RemoteAssistantActivity[] {
@@ -150,6 +182,15 @@ class AssistantPresenceRegistry {
 }
 
 export const AssistantPresence = new AssistantPresenceRegistry()
+
+/** Call only at an authorized mutation boundary and release in finally. */
+export function beginAssistantEdit(application: WebApplication, noteUuid: string): () => void {
+  const userUuid = application.sessions?.getUser?.()?.uuid
+  if (!validId(userUuid) || !validId(noteUuid)) {
+    return () => undefined
+  }
+  return AssistantPresence.beginEdit(noteUuid, userUuid)
+}
 
 // Each edit holds its own lease. The poller and concurrent relay edits share
 // one visible participant per account without sharing disposal ownership.
