@@ -864,7 +864,7 @@ describe('SyncTransportWorkerRuntime', () => {
     },
   )
 
-  it('keeps an assistant stream alive beyond two minutes without replacing its socket', async () => {
+  const startAssistantStream = async (path = '/v1/assistant/stream') => {
     const harness = setup()
     const socket = await authorize(harness, body(), 't'.repeat(40), SESSION_A, ['SYNC_ITEMS', 'API_RPC'])
     const initialSync = socket.sent.map((entry) => JSON.parse(entry)).find((frame) => frame.type === 'COMMAND')!
@@ -876,7 +876,7 @@ describe('SyncTransportWorkerRuntime', () => {
       sessionScope: SESSION_A,
       request: {
         method: 'POST',
-        path: '/v1/assistant/stream',
+        path,
         idempotencyKey: 'one-model-attempt',
         deadlineMs: 330_000,
         initialCreditBytes: 4096,
@@ -886,6 +886,51 @@ describe('SyncTransportWorkerRuntime', () => {
     await flush()
     const rpc = socket.sent.map((entry) => JSON.parse(entry)).find((frame) => frame.type === 'RPC_REQUEST')!
     expect(rpc.payload.deadlineMs).toBe(330_000)
+    return { harness, socket, rpc }
+  }
+
+  it('never retries a sent assistant attempt over HTTP on gateway refusal', async () => {
+    const { harness, socket, rpc } = await startAssistantStream()
+    socket.receive(serverFrame('ERROR', rpc.commandId, { code: 'BUSY', retryable: true }))
+    await flush()
+    expect(harness.messages).toContainEqual(
+      expect.objectContaining({ type: 'RPC_ERROR', code: 'BUSY', safeToFallback: false }),
+    )
+  })
+
+  it.each(['stall', 'deadline'])('counts SSE keepalives during delayed PONGs but bounds a %s', async (ending) => {
+    const { harness, socket, rpc } = await startAssistantStream('/v1/assistant/personal/stream?api=20240226')
+    socket.receive(serverFrame('RPC_ACCEPTED', rpc.commandId, { accepted: true }))
+    socket.receive(serverFrame('RPC_RESPONSE', rpc.commandId, { status: 200, headers: {}, stream: true }))
+    const keepalive = Buffer.from(': keepalive\n\n')
+    const count = ending === 'stall' ? 12 : 21
+    for (let index = 0; index < count; index++) {
+      await jest.advanceTimersByTimeAsync(15_000)
+      socket.receive(
+        serverFrame('RPC_CHUNK', rpc.commandId, {
+          index,
+          bytes: keepalive.toString('base64'),
+          byteLength: keepalive.length,
+        }),
+      )
+      await flush()
+    }
+    expect(socket.closes).toEqual([])
+    expect(harness.messages.filter((message) => message.type === 'RPC_CHUNK')).toHaveLength(count)
+    await jest.advanceTimersByTimeAsync(ending === 'stall' ? 90_001 : 15_001)
+    expect(socket.closes).toEqual(ending === 'stall' ? [{ code: 4000, reason: 'pong-timeout' }] : [])
+    expect(harness.messages).toContainEqual(
+      expect.objectContaining({
+        type: 'RPC_ERROR',
+        code: ending === 'stall' ? 'SOCKET_CLOSED' : 'DEADLINE_EXCEEDED',
+        safeToFallback: false,
+      }),
+    )
+    expect(socket.sent.filter((entry) => JSON.parse(entry).type === 'RPC_REQUEST')).toHaveLength(1)
+  })
+
+  it('keeps an assistant stream alive beyond two minutes without replacing its socket', async () => {
+    const { harness, socket, rpc } = await startAssistantStream()
     socket.receive(serverFrame('RPC_ACCEPTED', rpc.commandId, { accepted: true }))
     socket.receive(
       serverFrame('RPC_RESPONSE', rpc.commandId, {

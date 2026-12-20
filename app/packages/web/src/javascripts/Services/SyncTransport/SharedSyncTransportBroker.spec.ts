@@ -37,6 +37,33 @@ describe('shared authenticated socket broker', () => {
     await broker.receive('b', b, { type: 'BROKER_ATTACH', sessionScope: scope, revision: 'build' })
   })
 
+  it('keeps only the throttled tab receiving assistant bytes alive and expires it after a stall', async () => {
+    await send('a', {
+      type: 'OPEN_RPC',
+      clientRequestId: 'generation',
+      sessionScope: scope,
+      request: {
+        method: 'POST',
+        path: '/v1/assistant/stream',
+        idempotencyKey: 'once',
+        initialCreditBytes: 4096,
+        deadlineMs: 330_000,
+        stream: true,
+      },
+    })
+    await send('a', { type: 'RPC_CREDIT', clientRequestId: 'generation', creditBytes: 1 })
+    now = 110_000
+    broker.publish({ type: 'RPC_CHUNK', clientRequestId: 'a:generation', byteLength: 1, bytes: 'YQ==' })
+    now = 120_001
+    await broker.expireInactivePorts()
+    expect(last(a).type).toBe('RPC_CHUNK')
+    expect(last(b).type).toBe('SHUTDOWN_COMPLETE')
+    expect(broker.nextExpiryDelay).toBe(110_000)
+    now = 230_001
+    await broker.expireInactivePorts()
+    expect(last(a).type).toBe('SHUTDOWN_COMPLETE')
+  })
+
   it('avoids idle scans, wakes for blocked FIFO work and expires only the silent port', async () => {
     jest.useFakeTimers()
     try {

@@ -26,6 +26,7 @@ import {
   WorkerFileDownloadRequest,
   WorkerFileUploadRequest,
   frameByteLength,
+  isAssistantStream,
   isSyncServerFrame,
   MainToSyncWorkerMessage,
   MAX_SYNC_BUFFERED_BYTES,
@@ -4099,6 +4100,18 @@ export class SyncTransportWorkerRuntime {
           return
         }
         rpc.expectedChunkIndex += 1
+        // A validated SSE chunk (including the server's 15s keepalive) proves
+        // inbound liveness even when a PONG is delayed. Keep probing and leave
+        // the RPC deadline and the blocked-writer watchdog intact.
+        if (
+          Number(byteLength) > 0 &&
+          this.pongTimeout !== undefined &&
+          this.socket &&
+          this.socket.bufferedAmount <= MAX_SYNC_BUFFERED_BYTES &&
+          isAssistantStream(rpc.request)
+        ) {
+          this.clearPongDeadline()
+        }
         this.dependencies.postMessage({
           type: 'RPC_CHUNK',
           clientRequestId: rpc.clientRequestId,
@@ -4139,6 +4152,10 @@ export class SyncTransportWorkerRuntime {
    * carries a keyless request when it is a GET.
    */
   private rpcRefusalIsSafeToFallback(rpc: ActiveRpcRequest, code: string): boolean {
+    // An assistant attempt is single-send even if the gateway reports BUSY.
+    if (isAssistantStream(rpc.request)) {
+      return false
+    }
     if (rpc.responseStarted) {
       // Bytes already crossed to the main thread; a second answer is not a fallback.
       return false

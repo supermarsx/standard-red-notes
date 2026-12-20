@@ -1777,6 +1777,7 @@ describe('WebSocketSyncTransport', () => {
           MainToSyncWorkerMessage,
           { type: 'OPEN_RPC' }
         >
+        expect(open.request.deadlineMs).toBe(330_000)
         worker.emit({
           type: 'RPC_RESPONSE',
           clientRequestId: open.clientRequestId,

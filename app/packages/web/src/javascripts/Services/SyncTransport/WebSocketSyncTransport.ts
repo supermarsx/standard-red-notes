@@ -24,6 +24,8 @@ import {
   MAX_FILE_TRANSFER_BYTES,
   DEFAULT_RPC_CREDIT_BYTES,
   DEFAULT_RPC_DEADLINE_MS,
+  isAssistantStream,
+  MAX_ASSISTANT_STREAM_DEADLINE_MS,
   isSocketFileResourceReference,
   isSyncCommandRefusalCode,
   type SyncCommandRefusalCode,
@@ -3298,7 +3300,8 @@ function normalizeAuthenticatedRpcRequest(request: AuthenticatedRpcStreamRequest
   ) {
     throw new AuthenticatedRpcError('IDEMPOTENCY_KEY_REQUIRED', false, true)
   }
-  const deadlineMs = request.deadlineMs ?? DEFAULT_RPC_DEADLINE_MS
+  const deadlineMs =
+    request.deadlineMs ?? (isAssistantStream(request) ? MAX_ASSISTANT_STREAM_DEADLINE_MS : DEFAULT_RPC_DEADLINE_MS)
   const initialCreditBytes = request.initialCreditBytes ?? DEFAULT_RPC_CREDIT_BYTES
   if (
     !Number.isSafeInteger(deadlineMs) ||

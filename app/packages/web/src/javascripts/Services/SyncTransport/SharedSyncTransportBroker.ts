@@ -1,4 +1,4 @@
-import type { MainToSyncWorkerMessage, SyncWorkerToMainMessage } from './syncTransportProtocol'
+import { isAssistantStream, type MainToSyncWorkerMessage, type SyncWorkerToMainMessage } from './syncTransportProtocol'
 
 export type BrokerInbound =
   | { type: 'BROKER_ATTACH'; sessionScope: string; revision: string }
@@ -43,7 +43,7 @@ const BROADCAST = new Set([
 /** One authenticated session, one runtime, one durable journal/socket owner. */
 export class SharedSyncTransportBroker {
   private readonly clients = new Map<string, Client>()
-  private readonly owners = new Map<string, { clientId: string; externalId: string }>()
+  private readonly owners = new Map<string, { clientId: string; externalId: string; assistant?: boolean }>()
   private readonly queue: Array<{ clientId: string; message: MainToSyncWorkerMessage }> = []
   private readonly health = new Map<string, SyncWorkerToMainMessage>()
   private sessionScope?: string
@@ -228,7 +228,13 @@ export class SharedSyncTransportBroker {
         }
         const internal = existing ?? `${clientId}:${input.clientRequestId}`
         client.requests.set(input.clientRequestId, internal)
-        this.owners.set(internal, { clientId, externalId: input.clientRequestId })
+        if (!existing) {
+          this.owners.set(internal, {
+            clientId,
+            externalId: input.clientRequestId,
+            assistant: input.type === 'OPEN_RPC' && isAssistantStream(input.request),
+          })
+        }
         message = { ...input, clientRequestId: internal }
       }
     } else if ('requestId' in input) {
@@ -389,6 +395,11 @@ export class SharedSyncTransportBroker {
       return
     }
     if ('clientRequestId' in message) {
+      // Background tabs can have their heartbeat timer suspended. Only the
+      // owning port gets credit for progress on this deadline-bounded stream.
+      if (owner.assistant && message.type === 'RPC_CHUNK' && message.byteLength > 0) {
+        client.lastSeen = this.now()
+      }
       client.port.postMessage({ ...message, clientRequestId: owner.externalId })
     } else if ('requestId' in message) {
       client.port.postMessage({ ...message, requestId: owner.externalId })
