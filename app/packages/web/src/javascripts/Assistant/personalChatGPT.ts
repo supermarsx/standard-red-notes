@@ -6,7 +6,11 @@ export const efforts = ['', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh',
 export const defaultPersonal = { enabled: false, model: 'gpt-5.4', effort: '' }
 
 export function validPersonalModel(value: PersonalModel): boolean {
-  return typeof value.model === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/.test(value.model) && efforts.includes(value.effort)
+  return (
+    typeof value.model === 'string' &&
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/.test(value.model) &&
+    efforts.includes(value.effort)
+  )
 }
 
 export function personalPreferences(application: WebApplication) {

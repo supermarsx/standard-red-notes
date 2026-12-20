@@ -430,7 +430,10 @@ const Assistant = ({ application }: { application: WebApplication }) => {
   )
   const [personalEnabled, setPersonalEnabled] = useState(() => personalPreferences(application).enabled)
   const personalActive = personalEnabled && connectionMode === 'proxy'
-  const { config, loadError } = useServerManagedAssistantConfig(application, connectionMode === 'proxy' && !personalActive)
+  const { config, loadError } = useServerManagedAssistantConfig(
+    application,
+    connectionMode === 'proxy' && !personalActive,
+  )
   const [baseURL, setBaseURL] = useState(() => application.getPreference(PrefKey.AssistantBaseUrl, ''))
   const [apiKey, setApiKey] = useState(() => application.getPreference(PrefKey.AssistantApiKey, ''))
   const [authMode, setAuthMode] = useState<'api-key' | 'subscription'>(() =>
@@ -519,7 +522,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
     setConnectionMode('proxy')
     setAvailableModels([])
     setModelsError(null)
-    void Promise.all([
+    return Promise.all([
       application.setPreference(PrefKey.AssistantConnectionMode, 'proxy'),
       application.setPreference(PrefKey.AssistantProvider, ''),
     ])
@@ -1087,22 +1090,34 @@ const Assistant = ({ application }: { application: WebApplication }) => {
         )}
 
         {application.hasAccount?.() && (
-          <PersonalSubscription key={assistantAccountScope} application={application} active={personalActive}
-            onUse={(enabled) => {
+          <PersonalSubscription
+            key={assistantAccountScope}
+            application={application}
+            active={personalActive}
+            onUse={async (enabled) => {
               setPersonalEnabled(enabled)
-              if (enabled) useAutomaticServerProxy()
-            }}/>
+              if (enabled) await useAutomaticServerProxy()
+            }}
+          />
         )}
-        {connectionMode === 'proxy' && !personalActive && <ServerManagedAssistantConfiguration config={config} loadError={loadError} />}
+        {connectionMode === 'proxy' && !personalActive && (
+          <ServerManagedAssistantConfiguration config={config} loadError={loadError} />
+        )}
 
         {application.featuresController.isAdminUser() && (
-          <SubscriptionPairing application={application} onUseServerProxy={() => {
-            if (personalEnabled) {
-              setPersonalEnabled(false)
-              void application.setPreference(PrefKey.AssistantPersonalChatGPT, { ...personalPreferences(application), enabled: false })
-            }
-            useAutomaticServerProxy()
-          }} />
+          <SubscriptionPairing
+            application={application}
+            onUseServerProxy={() => {
+              if (personalEnabled) {
+                setPersonalEnabled(false)
+                void application.setPreference(PrefKey.AssistantPersonalChatGPT, {
+                  ...personalPreferences(application),
+                  enabled: false,
+                })
+              }
+              useAutomaticServerProxy()
+            }}
+          />
         )}
       </TabPanel>
 

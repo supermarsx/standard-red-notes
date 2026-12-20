@@ -43,6 +43,7 @@ jest.mock('@/Components/Icon/Icon', () => ({
   default: () => null,
 }))
 
+import PersonalSubscription from './PersonalSubscription'
 import Assistant, { SubscriptionPairing } from './Assistant'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -113,6 +114,26 @@ const settle = async () => {
     await Promise.resolve()
   })
 }
+
+it('lets the user switch away from a personal proxy even when its status is unavailable', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const application = {
+    ...makeApplication({}),
+    httpOnlyJsonRequest: jest.fn().mockResolvedValue({ ok: false }),
+  }
+  const onUse = jest.fn().mockResolvedValue(undefined)
+  await act(async () => {
+    root.render(createElement(PersonalSubscription, { application: application as never, onUse, active: true }))
+  })
+  const fallback = [...container.querySelectorAll('button')].find((button) =>
+    button.textContent?.includes('Use the server profile'),
+  )
+  expect(fallback).toBeDefined()
+  await act(async () => fallback!.click())
+  expect(onUse).toHaveBeenCalledWith(false)
+  expect(application.httpOnlyJsonRequest).toHaveBeenCalledTimes(1)
+})
 
 const renderPane = async (preferences: Record<string, unknown>): Promise<string> => {
   const application = makeApplication(preferences)
