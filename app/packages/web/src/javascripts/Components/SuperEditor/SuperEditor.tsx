@@ -99,6 +99,7 @@ import {
   scheduleRetrievedSyncAfterPreservation,
   serializeRetrievedConflictPreservation,
 } from './Collaboration/RetrievedNoteReconciliation'
+import { retrievedNoteBodiesEqual } from './Collaboration/RetrievedNoteBody'
 
 export const SuperNotePreviewCharLimit = 160
 
@@ -1132,6 +1133,11 @@ export const SuperEditor: FunctionComponent<Props> = ({
                     validateBeforeDuplicate: () => {
                       return originalIsWritable() && stillOwnsCollaborativeBody()
                     },
+                    // Relay operations may arrive while waiting for coverage or an earlier save.
+                    // Recompare at the mutation boundary, even if the state vectors still differ.
+                    isAlreadyPreserved: () =>
+                      latestEditorText.current !== undefined &&
+                      retrievedNoteBodiesEqual(latestEditorText.current, capturedIncomingContent.text),
                     duplicate: async () => {
                       const current = currentOriginal()
                       if (!isRetrievedConflictWriteAuthorized(application, expectedIdentity, current)) {

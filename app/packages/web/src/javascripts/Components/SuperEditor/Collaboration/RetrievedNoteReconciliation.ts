@@ -1,6 +1,7 @@
 import type { ChangeEditorFunction } from '../Plugins/ChangeContentCallback/ChangeContentCallback'
 import type { NoteEncryptionIdentity } from './CollaborationKeyDerivation'
 import { STAMP_SAVE_WINDOW_MS } from './CollaborationRevisionStamp'
+import { retrievedNoteBodiesEqual } from './RetrievedNoteBody'
 import { persistedJsonValuesEqual } from '@standardrednotes/utils'
 import {
   isLitePayload,
@@ -9,6 +10,8 @@ import {
   type FullyFormedPayloadInterface,
   type NoteContent,
 } from '@standardrednotes/snjs'
+
+export { retrievedNoteBodiesEqual }
 
 type AttachedCollaboration = {
   isAttached(): boolean
@@ -566,6 +569,8 @@ export function retrievedEditorComposerLifetimeKey(input: {
 export function serializeRetrievedConflictPreservation<Value>(input: {
   previous: Promise<void>
   validateBeforeDuplicate(): boolean
+  /** Recheck after waiting for earlier writes, while this lifetime still owns the body. */
+  isAlreadyPreserved?(): boolean
   duplicate(): Promise<void>
   validateBeforeSave(): boolean
   getLatestValue(): Value
@@ -578,6 +583,9 @@ export function serializeRetrievedConflictPreservation<Value>(input: {
       try {
         if (!input.validateBeforeDuplicate()) {
           return false
+        }
+        if (input.isAlreadyPreserved?.()) {
+          return true
         }
         await input.duplicate()
         for (let attempt = 0; attempt < MAX_RETRIEVED_EDITOR_RESTORE_ATTEMPTS; attempt += 1) {
@@ -629,7 +637,12 @@ function runRetrievedConflictTask(
         return false
       }
       const currentCollaborativeText = task.currentCollaborativeText?.() ?? task.collaborativeText
-      if (currentCollaborativeText === task.incomingText) {
+      // An earlier queued write may just have secured this same branch under
+      // a lower revision. A failed write leaves the old baseline, so we retry.
+      if (
+        retrievedNoteBodiesEqual(currentCollaborativeText, task.incomingText) ||
+        retrievedNoteBodiesEqual(durableState.text, task.incomingText)
+      ) {
         return true
       }
       return task.preserve({
@@ -667,7 +680,7 @@ function enqueueRetrievedConflict(durableState: RetrievedDurableState, task: Ret
     runRetrievedConflictTask(durableState, queue, task)
     return
   }
-  if (active.revision === task.revision && active.incomingText === task.incomingText) {
+  if (active.revision === task.revision && retrievedNoteBodiesEqual(active.incomingText, task.incomingText)) {
     return
   }
   // Durable server history is monotonic. While one revision is being secured,
@@ -760,6 +773,7 @@ export function reconcileRetrievedNoteContent(input: {
     if (revision <= durableState.serverUpdatedAtTimestamp) {
       return 'preserved-collaboration'
     }
+    const matchesRoom = retrievedNoteBodiesEqual(input.text, collaborativeText)
     const external = input.externalChange
     if (external && input.collaboration?.isAttached() && isCollaborationBindingMounted(input)) {
       const role = external.role()
@@ -773,8 +787,11 @@ export function reconcileRetrievedNoteContent(input: {
       if (
         role === 'saver' &&
         !durableState.pending &&
-        collaborativeText === durableState.text &&
-        collaborativeText === external.previousText &&
+        // A prior HTTP echo can use compact JSON. The live bridge must still
+        // confirm the exact current editor snapshot before any replacement.
+        retrievedNoteBodiesEqual(collaborativeText, durableState.text) &&
+        (durableState.text === external.previousText ||
+          retrievedNoteBodiesEqual(collaborativeText, external.previousText)) &&
         external.matchesLiveBody(collaborativeText)
       ) {
         const publishTitle = () => {
@@ -789,7 +806,7 @@ export function reconcileRetrievedNoteContent(input: {
             binding.write(title.next)
           }
         }
-        if (input.text === collaborativeText) {
+        if (matchesRoom) {
           publishTitle()
         } else if (external.body && input.changeEditor) {
           // Let normal serialization checkpoint the new Yjs revision. The
@@ -814,7 +831,9 @@ export function reconcileRetrievedNoteContent(input: {
         }
       }
     }
-    if (input.text === collaborativeText) {
+    // A metadata-only revision of the last durable body adds no new branch,
+    // even if the room has moved on. Do not jump ahead of an active write.
+    if (matchesRoom || (!durableState.pending && retrievedNoteBodiesEqual(input.text, durableState.text))) {
       durableState.serverUpdatedAtTimestamp = revision
       durableState.text = input.text
       return 'preserved-collaboration'
@@ -843,7 +862,8 @@ export function reconcileRetrievedNoteContent(input: {
     // Read after flushing pending serialization so an equal saved snapshot cannot
     // hide a newer local keystroke. Metadata still advances above. No Lexical
     // replacement means selection, node identity and undo history stay intact.
-    if (input.currentEditorText?.() === input.text) {
+    const currentText = input.currentEditorText?.()
+    if (currentText !== undefined && retrievedNoteBodiesEqual(currentText, input.text)) {
       return 'unchanged'
     }
     return applyRetrievedEditorContent({

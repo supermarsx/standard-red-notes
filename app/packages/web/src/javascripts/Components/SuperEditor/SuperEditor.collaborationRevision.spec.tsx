@@ -801,6 +801,18 @@ describe('a retrieved revision of a note that is open in a live shared document'
     expect(duplicateItem).not.toHaveBeenCalled()
   })
 
+  it('skips the conflict when the live body catches up during the relay wait despite distinct Yjs histories', async () => {
+    registerLiveDocument()
+    await renderEditor()
+    await typeIntoEditor('old body')
+    const body = 'same content'
+    await retrieve(revision(body, 2, stampAt([[1, 12], [2, 7]], body)))
+    await typeIntoEditor(body)
+    act(() => { jest.advanceTimersByTime(RETRIEVED_REVISION_MERGE_WAIT_MS) })
+    await settle()
+    expect(duplicateItem).not.toHaveBeenCalled()
+  })
+
   it('IS kept as a conflicted copy when the operations never arrive', async () => {
     registerLiveDocument()
     await renderEditor()
