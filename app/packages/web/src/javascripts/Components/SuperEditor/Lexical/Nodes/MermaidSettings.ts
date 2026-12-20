@@ -49,8 +49,7 @@ export const DEFAULT_MERMAID_THEME_MODE: MermaidThemeMode = 'app'
  *
  *  - `fitWidth`  — scale so the diagram spans the box's full WIDTH (what the
  *                  container actually offers), and let the box be as tall as that
- *                  needs, up to the configured maximum height. Upscales a small
- *                  diagram up to `MAX_FIT_UPSCALE`, which is why it is a
+ *                  needs, up to the configured maximum height. Upscaling is a
  *                  deliberate choice rather than the default.
  *  - `fitBoth`   — scale so the whole diagram is visible inside the box in both
  *                  axes, never enlarging it past its natural size

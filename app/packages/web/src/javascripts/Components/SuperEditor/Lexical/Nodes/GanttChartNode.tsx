@@ -440,6 +440,7 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
             contentWidth={parseSvgNaturalSize(svg)?.width}
           >
             <MermaidSvgViewport
+              fitMode={chart.layout?.fit === 'content' ? 'fitBoth' : 'fitWidth'}
               heightOverride={chart.layout?.height}
               svg={svg}
               background="themed"

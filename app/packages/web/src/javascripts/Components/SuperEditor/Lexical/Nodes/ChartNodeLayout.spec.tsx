@@ -125,6 +125,15 @@ it.each(['gantt', 'timing', 'stock'])(
       expect(frame.style.width).toBe('450px')
       const fit = one(group + ' select') as HTMLSelectElement
       await act(async () => {
+        fit.value = 'full'
+        fit.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      await render()
+      expect(frame.style.width).toBe('100%')
+      if (kind === 'gantt') {
+        expect(one('[data-mermaid-viewport]').getAttribute('data-mermaid-fit-mode')).toBe('fitWidth')
+      }
+      await act(async () => {
         fit.value = 'content'
         fit.dispatchEvent(new Event('change', { bubbles: true }))
       })

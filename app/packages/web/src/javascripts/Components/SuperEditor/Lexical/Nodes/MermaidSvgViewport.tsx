@@ -57,8 +57,7 @@ import {
  *  1. `fitTransform`'s `Math.min(..., 1)` — correct for photos (upscaling
  *     blurs), wrong for vector SVG — refused to scale a diagram UP, so any
  *     diagram narrower than its column sat at mermaid's intrinsic size. Replaced
- *     here by `diagramFitTransform` / `computeFitScale`, which upscale up to
- *     MAX_FIT_UPSCALE. `imageZoomTransform.fitTransform` is left alone: the
+ *     here by `diagramFitTransform` / `computeFitScale`, which allow an explicit width fit. `imageZoomTransform.fitTransform` is left alone: the
  *     image lightbox still wants the 1:1 ceiling.
  *  2. mermaid stamps `width="100%"` + `style="max-width:<natural>px"` on the
  *     root `<svg>`, and this host was absolutely positioned with no width —
@@ -87,14 +86,7 @@ import {
  * preview) and for the pure-arithmetic tests; nothing in the mermaid block reads
  * it any more.
  *
- * The `overflow` rule is deliberately UNCHANGED — still a function of `hasSize`
- * alone — because making it depend on whether the fitted diagram overflows its
- * box would reintroduce exactly the measurement the fix above removes: a
- * scrollbar whose presence depends on the fit, and a fit measured from a
- * `clientWidth` that the scrollbar has already narrowed. `fitWidth` therefore
- * reaches content past the box's bottom through pan/zoom, and degrades to
- * `fitBoth` when pan/zoom is switched off (see `effectiveFitMode`), rather than
- * ever growing a scrollbar.
+ * With pan disabled, a tall width-fitted drawing scrolls in the outer box.
  */
 
 type Props = {
@@ -187,18 +179,6 @@ export function parseSvgNaturalSize(svgMarkup: string): { width: number; height:
 }
 
 /**
- * How far a diagram is allowed to be scaled UP when the user has EXPLICITLY
- * asked for `fitWidth` — "span the box's full width, whatever that costs".
- *
- * Unlike the image lightbox this math came from, a mermaid diagram is vector
- * art, so upscaling costs no sharpness and `fitTransform`'s "never exceed 1:1"
- * rule is too strict for a deliberate "fill the column" request. There is still
- * a ceiling, because mermaid bakes its label font sizes into the SVG: past
- * roughly 3x the labels dwarf the note's body text.
- */
-export const MAX_FIT_UPSCALE = 3
-
-/**
  * How far a diagram is allowed to be scaled UP when NOBODY asked — the ceiling
  * for `fitBoth`, which is the default mode.
  *
@@ -230,19 +210,9 @@ export const MAX_FIT_UPSCALE = 3
  * the thing that sets a normal diagram's scale.
  *
  * A user who does want the diagram to span the column still has `fitWidth`,
- * which still upscales up to MAX_FIT_UPSCALE.
+ * which uses the actual width ratio.
  */
 export const AUTO_FIT_MAX_UPSCALE = 1
-
-/**
- * The upscale ceiling for a mode. `fitWidth` is a deliberate request to fill the
- * width; `fitBoth` is what an un-configured diagram gets. Exported as one
- * function so `computeFitScale` and `computeFitBoxHeight` cannot disagree about
- * it — if they did, the box would be taller than the diagram drawn inside it.
- */
-export function fitUpscaleCeiling(fitMode: MermaidFitMode): number {
-  return fitMode === 'fitWidth' ? MAX_FIT_UPSCALE : AUTO_FIT_MAX_UPSCALE
-}
 
 /**
  * The scale the diagram is drawn at.
@@ -250,8 +220,7 @@ export function fitUpscaleCeiling(fitMode: MermaidFitMode): number {
  *  - `fitBoth`  (the default, and what every caller got before fit modes existed)
  *    — the largest scale at which the WHOLE diagram is inside the box. A diagram
  *    taller than it is wide therefore leaves the box's width partly empty.
- *  - `fitWidth` — spans the box's full WIDTH, whatever that costs in height. This
- *    is "fit the parent container", and it is what the default now is.
+ *  - `fitWidth` — spans the full width, independent of the height limit.
  *  - `actual`   — mermaid's own intrinsic size, 1:1.
  */
 export function computeFitScale(
@@ -268,11 +237,9 @@ export function computeFitScale(
     return 1
   }
   if (fitMode === 'fitWidth') {
-    return clampScale(Math.min(viewportWidth / naturalWidth, fitUpscaleCeiling('fitWidth')))
+    return viewportWidth / naturalWidth
   }
-  return clampScale(
-    Math.min(viewportWidth / naturalWidth, viewportHeight / naturalHeight, fitUpscaleCeiling('fitBoth')),
-  )
+  return clampScale(Math.min(viewportWidth / naturalWidth, viewportHeight / naturalHeight, AUTO_FIT_MAX_UPSCALE))
 }
 
 /**
@@ -304,7 +271,7 @@ export function diagramFitTransform(
  * scaled to fit the viewport's width, capped at `maxHeight` (`null` = uncapped).
  *
  * The width-fit scale is taken with the SAME ceiling `computeFitScale` applies
- * (`fitUpscaleCeiling`), so the box is exactly as tall as the diagram drawn in
+ * so the box is exactly as tall as the diagram drawn in
  * it. Before that ceiling was per-mode, the default `fitBoth` box was sized for
  * an upscale it would then refuse to perform, which is what left a 263x363
  * flowchart in an 897px-tall box.
@@ -322,22 +289,12 @@ export function computeFitBoxHeight(
   const candidate =
     fitMode === 'actual'
       ? naturalHeight
-      : naturalHeight * Math.min(viewportWidth / naturalWidth, fitUpscaleCeiling(fitMode))
+      : naturalHeight *
+        (fitMode === 'fitWidth'
+          ? viewportWidth / naturalWidth
+          : Math.min(viewportWidth / naturalWidth, AUTO_FIT_MAX_UPSCALE))
   const capped = maxHeight === null ? candidate : Math.min(candidate, maxHeight)
   return Math.max(MIN_PREVIEW_HEIGHT, capped)
-}
-
-/**
- * The fit mode actually applied.
- *
- * `fitWidth` spans the box's width and reaches anything past the box's bottom
- * through pan/zoom (never through a scrollbar — see the header). With pan/zoom
- * switched off there is no way to reach it, so the mode degrades to `fitBoth`,
- * which keeps the whole diagram inside the box. Exported so the one rule is
- * asserted once rather than restated by each caller.
- */
-export function effectiveFitMode(fitMode: MermaidFitMode, zoomPan: boolean): MermaidFitMode {
-  return fitMode === 'fitWidth' && !zoomPan ? 'fitBoth' : fitMode
 }
 
 /**
@@ -436,7 +393,11 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
   const { t, i18n } = useTranslation('files')
   const locale = i18n.resolvedLanguage
   const percentFormat = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent' }), [locale])
-  const appliedFitMode = effectiveFitMode(fitMode, zoomPan)
+  const [widthRequested, setWidthRequested] = useState(false)
+  const appliedFitMode = widthRequested ? 'fitWidth' : fitMode
+  useLayoutEffect(() => {
+    setWidthRequested(false)
+  }, [fitMode, svg])
   const viewportRef = useRef<HTMLDivElement>(null)
   const contentHostRef = useRef<HTMLDivElement>(null)
   const naturalSize = useRef<{ width: number; height: number }>({ width: 0, height: 0 })
@@ -477,6 +438,7 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
   // Explicit "Fit" button: refit and resume auto-fit-on-resize.
   const fitAndResume = useCallback(() => {
     hasInteracted.current = false
+    setWidthRequested(true)
     fitToViewport()
   }, [fitToViewport])
 
@@ -666,10 +628,19 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
   }, [])
 
   const percent = percentFormat.format(transform.scale)
+  const scrollHeight =
+    !zoomPan && appliedFitMode === 'fitWidth' && hasSize
+      ? Math.max(boxHeight, naturalSize.current.height * transform.scale)
+      : undefined
 
   return (
     <div
       className="group/mermaid-viewport relative"
+      style={
+        scrollHeight
+          ? { maxHeight: boxHeight, overflowY: 'auto', overflowX: 'hidden', scrollbarGutter: 'stable' }
+          : undefined
+      }
       data-mermaid-viewport="true"
       data-mermaid-fit-mode={appliedFitMode}
       data-mermaid-zoom-pan={zoomPan ? 'true' : 'false'}
@@ -679,7 +650,7 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
         ref={viewportRef}
         className={(zoomPan ? 'touch-none ' : '') + 'relative overflow-hidden select-none'}
         style={{
-          height: `${boxHeight}px`,
+          height: `${scrollHeight ?? boxHeight}px`,
           overflow: viewportOverflowFor(hasSize),
           cursor: hasSize && zoomPan ? (isPanning ? 'grabbing' : 'grab') : 'default',
           // `themed` paints the surface the diagram belongs on, which is what

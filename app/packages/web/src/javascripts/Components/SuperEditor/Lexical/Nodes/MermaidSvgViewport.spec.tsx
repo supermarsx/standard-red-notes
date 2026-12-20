@@ -25,8 +25,6 @@ import MermaidSvgViewport, {
   computeFitScale,
   diagramFitTransform,
   AUTO_FIT_MAX_UPSCALE,
-  fitUpscaleCeiling,
-  MAX_FIT_UPSCALE,
   MAX_PREVIEW_HEIGHT,
   MIN_PREVIEW_HEIGHT,
   parseSvgNaturalSize,
@@ -323,17 +321,10 @@ describe('computeFitScale (pure) — WHO is allowed to scale a diagram UP', () =
     expect(computeFitScale(400, 200, 800, 400, 'fitWidth')).toBe(0.5)
   })
 
-  it('is bounded by MAX_FIT_UPSCALE so a two-box fitWidth cannot fill a screen', () => {
-    expect(computeFitScale(700, 480, 10, 10, 'fitWidth')).toBe(MAX_FIT_UPSCALE)
-    // The default's ceiling is the tighter one, and they are different numbers.
+  it('fills the requested width independently of manual zoom limits', () => {
+    expect(computeFitScale(700, 480, 10, 10, 'fitWidth')).toBe(70)
+    expect(computeFitScale(700, 480, 14000, 10, 'fitWidth')).toBe(0.05)
     expect(computeFitScale(700, 480, 10, 10)).toBe(AUTO_FIT_MAX_UPSCALE)
-    expect(AUTO_FIT_MAX_UPSCALE).toBeLessThan(MAX_FIT_UPSCALE)
-  })
-
-  it('reports its ceiling per mode, so the scale and the box height agree', () => {
-    expect(fitUpscaleCeiling('fitWidth')).toBe(MAX_FIT_UPSCALE)
-    expect(fitUpscaleCeiling('fitBoth')).toBe(AUTO_FIT_MAX_UPSCALE)
-    expect(fitUpscaleCeiling('actual')).toBe(AUTO_FIT_MAX_UPSCALE)
   })
 
   it('fits the more constrained axis', () => {
@@ -360,13 +351,10 @@ describe('diagramFitTransform (pure)', () => {
   })
 
   it('centres an upscaled diagram too', () => {
-    // Upscaling is fitWidth's job now, so this asks for it explicitly. 100x50 in
-    // a 400x400 box wants 4x and gets the 3x ceiling: drawn 300x150, with real
-    // slack on both axes.
     const { scale, offsetX, offsetY } = diagramFitTransform(400, 400, 100, 50, 'fitWidth')
-    expect(scale).toBe(3)
-    expect(offsetX).toBe(50)
-    expect(offsetY).toBe(125)
+    expect(scale).toBe(4)
+    expect(offsetX).toBe(0)
+    expect(offsetY).toBe(100)
   })
 
   it('centres a diagram the DEFAULT fit leaves at its natural size', () => {
@@ -389,10 +377,9 @@ describe('computeFitBoxHeight — the box is allowed to grow for an upscaled dia
     expect(computeFitBoxHeight(400, 200, 100, MAX_PREVIEW_HEIGHT, 'fitWidth')).toBe(200)
   })
 
-  it('does not let the upscale cap be exceeded when sizing the box', () => {
-    // 10 wide in a 700 box would be 70x, capped at MAX_FIT_UPSCALE.
-    expect(computeFitBoxHeight(700, 10, 10, MAX_PREVIEW_HEIGHT, 'fitWidth')).toBe(MIN_PREVIEW_HEIGHT)
-    expect(computeFitBoxHeight(700, 10, 100, MAX_PREVIEW_HEIGHT, 'fitWidth')).toBe(100 * MAX_FIT_UPSCALE)
+  it('caps the box height independently of the requested width', () => {
+    expect(computeFitBoxHeight(700, 10, 10, null, 'fitWidth')).toBe(700)
+    expect(computeFitBoxHeight(700, 10, 100, MAX_PREVIEW_HEIGHT, 'fitWidth')).toBe(MAX_PREVIEW_HEIGHT)
   })
 
   it('sizes the DEFAULT box to the diagram, not to the room on offer', () => {

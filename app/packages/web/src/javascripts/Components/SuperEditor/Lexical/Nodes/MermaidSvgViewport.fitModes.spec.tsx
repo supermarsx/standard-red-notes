@@ -17,8 +17,6 @@ import MermaidSvgViewport, {
   computeFitBoxHeight,
   computeFitScale,
   diagramFitTransform,
-  effectiveFitMode,
-  MAX_FIT_UPSCALE,
   MAX_PREVIEW_HEIGHT,
   MIN_PREVIEW_HEIGHT,
 } from './MermaidSvgViewport'
@@ -159,8 +157,8 @@ describe('computeFitScale — each mode is a different, observable scale', () =>
     expect(computeFitScale(700, 180, 263, 363)).toBe(computeFitScale(700, 180, 263, 363, 'fitBoth'))
   })
 
-  it('still respects the upscale ceiling in fitWidth', () => {
-    expect(computeFitScale(700, 480, 10, 10, 'fitWidth')).toBe(MAX_FIT_UPSCALE)
+  it('fills the viewport even for compact diagrams', () => {
+    expect(computeFitScale(700, 480, 10, 10, 'fitWidth')).toBe(70)
   })
 
   it('returns 1 for degenerate inputs in every mode', () => {
@@ -225,23 +223,6 @@ describe('diagramFitTransform — a diagram larger than its box is anchored, not
   })
 })
 
-describe('effectiveFitMode — fitWidth needs a way to reach what overflows', () => {
-  it('keeps fitWidth while pan/zoom is available', () => {
-    expect(effectiveFitMode('fitWidth', true)).toBe('fitWidth')
-  })
-
-  it('degrades fitWidth to fitBoth when pan/zoom is off, so nothing is unreachable', () => {
-    expect(effectiveFitMode('fitWidth', false)).toBe('fitBoth')
-  })
-
-  it('leaves the other modes alone either way', () => {
-    for (const zoomPan of [true, false]) {
-      expect(effectiveFitMode('fitBoth', zoomPan)).toBe('fitBoth')
-      expect(effectiveFitMode('actual', zoomPan)).toBe('actual')
-    }
-  })
-})
-
 describe('the mounted viewport applies the configured mode and cap', () => {
   it('fills the declared width in fitWidth, where fitBoth filled only half of it', () => {
     declaredHeight = VIEWPORT_HEIGHT
@@ -266,6 +247,13 @@ describe('the mounted viewport applies the configured mode and cap', () => {
     expect(widthScale).toBeGreaterThan(bothScale)
   })
 
+  it('uses the entire preview when the Fit width button is clicked in automatic mode', () => {
+    act(() => root.render(createElement(MermaidSvgViewport, { svg: TALL_SVG, zoomPan: true })))
+    const buttons = controlsPill()!.querySelectorAll('button')
+    act(() => buttons[buttons.length - 1].click())
+    expect(scaleOf(svgHost()) * 263).toBeCloseTo(VIEWPORT_WIDTH)
+  })
+
   it('publishes the applied mode, so the two surfaces can be checked against the DOM', () => {
     act(() => {
       root.render(createElement(MermaidSvgViewport, { svg: TALL_SVG, fitMode: 'fitWidth', zoomPan: true }))
@@ -274,8 +262,9 @@ describe('the mounted viewport applies the configured mode and cap', () => {
     act(() => {
       root.render(createElement(MermaidSvgViewport, { svg: TALL_SVG, fitMode: 'fitWidth', zoomPan: false }))
     })
-    // The degradation is visible, not silent.
-    expect(viewportBox().getAttribute('data-mermaid-fit-mode')).toBe('fitBoth')
+    expect(viewportBox().getAttribute('data-mermaid-fit-mode')).toBe('fitWidth')
+    expect(viewportBox().style.overflowY).toBe('auto')
+    expect(scaleOf(svgHost()) * 263).toBeCloseTo(VIEWPORT_WIDTH)
     expect(viewportBox().getAttribute('data-mermaid-zoom-pan')).toBe('false')
   })
 
