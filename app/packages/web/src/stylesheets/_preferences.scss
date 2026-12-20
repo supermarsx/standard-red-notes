@@ -2,6 +2,30 @@
   background-color: var(--preferences-navigation-selected-background-color);
 }
 
+@keyframes preferences-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .preferences-menu-item,
+  .preferences-pane nav button,
+  .preferences-pane [role='tab'] {
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      color 140ms ease-out;
+  }
+
+  .preferences-pane,
+  .preferences-pane > nav,
+  .preferences-pane .achievement-grid,
+  .preferences-pane [role='tabpanel'] {
+    animation: preferences-enter 160ms ease-out;
+  }
+}
+
 .preferences-extension-pane {
   iframe {
     height: 60vh;

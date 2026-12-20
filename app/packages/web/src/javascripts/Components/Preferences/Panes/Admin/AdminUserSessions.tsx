@@ -82,7 +82,9 @@ const AdminUserSessions = ({
   return (
     <section aria-label={t('sessionTitle')} className="border-border my-4 border-b pb-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-semibold">{t('sessionTitle')}</h3>
+        <h3 data-settings-section="" className="font-semibold">
+          {t('sessionTitle')}
+        </h3>
         <Button small label={t('sessionRefresh')} disabled={loading} onClick={() => setRefresh((value) => value + 1)} />
       </div>
       <p className="text-passive-1 mt-1 text-xs">{t('sessionActivityHelp')}</p>

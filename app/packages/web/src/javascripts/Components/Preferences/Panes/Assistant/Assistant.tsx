@@ -19,7 +19,7 @@ import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { Title, Subtitle, Text } from '../../PreferencesComponents/Content'
-import TabList from '@/Components/Tabs/TabList'
+import SettingsTabBar from '../../PreferencesComponents/SettingsTabBar'
 import Tab from '@/Components/Tabs/Tab'
 import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
@@ -392,7 +392,9 @@ const Assistant = ({ application }: { application: WebApplication }) => {
   const requested = application.preferencesController?.requestedSubtab
   const { setActiveTab } = tabState
   useEffect(() => {
-    if (requested === 'behavior') setActiveTab(requested)
+    if (requested === 'behavior') {
+      setActiveTab(requested)
+    }
   }, [request, requested, setActiveTab])
   const [assistantAccountScope, setAssistantAccountScope] = useState(() => getAssistantAccountScope(application))
   const assistantAccountScopeRef = useRef(assistantAccountScope)
@@ -823,16 +825,14 @@ const Assistant = ({ application }: { application: WebApplication }) => {
       {/* Sticky 2nd-level sub-tab bar, built from the raw TabList/Tab primitives so
           `position: sticky` is not trapped by an overflow-hidden wrapper — same
           pattern as the Admin pane. */}
-      <div className="border-border bg-default sticky top-0 z-20 mb-4 overflow-x-auto rounded-md border shadow-sm">
-        <TabList state={tabState} className="flex min-w-max">
-          {ASSISTANT_TABS.map(({ id, titleKey, icon }) => (
-            <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
-              <Icon type={icon} size="medium" />
-              {t(titleKey)}
-            </Tab>
-          ))}
-        </TabList>
-      </div>
+      <SettingsTabBar state={tabState}>
+        {ASSISTANT_TABS.map(({ id, titleKey, icon }) => (
+          <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
+            <Icon type={icon} size="medium" />
+            {t(titleKey)}
+          </Tab>
+        ))}
+      </SettingsTabBar>
 
       <TabPanel state={tabState} id="connection">
         <PreferencesGroup>

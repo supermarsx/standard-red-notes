@@ -18,7 +18,7 @@ const PreferencesPane: FunctionComponent<{ className?: string; children?: ReactN
     <div
       ref={pane}
       className={classNames(
-        'text-foreground flex h-full min-h-0 flex-grow flex-col overflow-y-auto md:flex-row',
+        'preferences-pane text-foreground flex h-full min-h-0 flex-grow flex-col overflow-y-auto md:flex-row',
         className,
       )}
     >

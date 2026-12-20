@@ -1,5 +1,6 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { revealSettingsItem, settingsScrollBehavior } from './settingsScroll'
 
 type Props = { pane: RefObject<HTMLDivElement | null>; content: RefObject<HTMLDivElement | null>; wide: boolean }
 
@@ -7,6 +8,14 @@ export default function SettingsSections({ pane, content, wide }: Props) {
   const { t } = useTranslation('editor')
   const [sections, setSections] = useState<{ target: HTMLElement; label: string }[]>([])
   const [active, setActive] = useState(0)
+  const navigation = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = navigation.current
+    const current = nav?.querySelector<HTMLElement>('[aria-current="location"]')
+    if (nav && current) {
+      revealSettingsItem(nav, current, 'y')
+    }
+  }, [active, sections])
   useEffect(() => {
     const root = pane.current
     const body = content.current
@@ -40,18 +49,18 @@ export default function SettingsSections({ pane, content, wide }: Props) {
               .filter(
                 (node) => node.getClientRects().length && !node.closest('[hidden],[aria-hidden=true],[role=dialog]'),
               )
-              .map((target) => ({ target, label: target.textContent?.trim() ?? '' }))
+              .map((target) => ({ target, label: target.dataset.settingsSection || target.textContent?.trim() || '' }))
               .filter((row) => row.label)
           : []
       if (entries.length < 3) {
         entries = []
       }
-      setSections((current) =>
-        current.length === entries.length &&
-        current.every((entry, i) => entry.target === entries[i].target && entry.label === entries[i].label)
-          ? current
-          : entries,
-      )
+      setSections((current) => {
+        const unchanged =
+          current.length === entries.length &&
+          current.every((entry, i) => entry.target === entries[i].target && entry.label === entries[i].label)
+        return unchanged ? current : entries
+      })
       update()
     }
     const schedule = () => {
@@ -79,9 +88,12 @@ export default function SettingsSections({ pane, content, wide }: Props) {
       root.removeEventListener('scroll', update)
     }
   }, [pane, content, wide])
-  if (!sections.length) return null
+  if (!sections.length) {
+    return null
+  }
   return (
     <nav
+      ref={navigation}
       aria-label={t('tableOfContents')}
       className="border-border bg-default sticky top-6 ms-4 max-h-[calc(100%-3rem)] w-48 shrink-0 self-start overflow-y-auto rounded-lg border p-2 text-sm shadow-sm"
     >
@@ -91,14 +103,17 @@ export default function SettingsSections({ pane, content, wide }: Props) {
           type="button"
           key={index}
           aria-current={index === active ? 'location' : undefined}
-          className="hover:bg-contrast aria-current:bg-info-backdrop aria-current:text-info block w-full rounded px-2 py-1.5 text-start break-words"
+          className="aria-current:bg-info-backdrop aria-current:text-info hover:bg-contrast block w-full rounded px-2 py-1.5 text-start break-words"
           onClick={() => {
             const root = pane.current
             if (!root || !target.isConnected) {
               return
             }
-            root.scrollTop += target.getBoundingClientRect().top - root.getBoundingClientRect().top - 60
-            target.tabIndex = -1
+            const top = root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 60
+            root.scrollTo({ top: Math.max(0, top), behavior: settingsScrollBehavior() })
+            if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
+              target.tabIndex = -1
+            }
             target.focus({ preventScroll: true })
           }}
         >

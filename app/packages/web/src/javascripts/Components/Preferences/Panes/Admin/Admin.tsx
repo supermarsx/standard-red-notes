@@ -9,7 +9,7 @@ import { Text, Title } from '@/Components/Preferences/PreferencesComponents/Cont
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesPane from '@/Components/Preferences/PreferencesComponents/PreferencesPane'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
-import TabList from '@/Components/Tabs/TabList'
+import SettingsTabBar from '../../PreferencesComponents/SettingsTabBar'
 import Tab from '@/Components/Tabs/Tab'
 import { AdminClientHealthTab, useHealthSummary } from './AdminClientHealthTab'
 import './AdminSelect.scss'
@@ -119,16 +119,14 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
           the PreferencesPane's `overflow-y-auto` column, with no overflow-hidden
           box in between. It stays pinned to the top of that scroll container as
           the tab content scrolls under it. */}
-      <div className="border-border bg-default sticky top-0 z-20 mb-4 overflow-x-auto rounded-md border shadow-sm">
-        <TabList state={tabState} className="flex min-w-max">
-          {ADMIN_TABS.map(({ id, titleKey, icon }) => (
-            <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
-              <Icon type={icon} size="medium" />
-              {t(titleKey)}
-            </Tab>
-          ))}
-        </TabList>
-      </div>
+      <SettingsTabBar state={tabState}>
+        {ADMIN_TABS.map(({ id, titleKey, icon }) => (
+          <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
+            <Icon type={icon} size="medium" />
+            {t(titleKey)}
+          </Tab>
+        ))}
+      </SettingsTabBar>
 
       <div className="bg-default">
         <TabPanel state={tabState} id="users" className="p-6">

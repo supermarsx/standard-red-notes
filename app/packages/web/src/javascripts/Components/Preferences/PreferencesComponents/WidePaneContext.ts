@@ -6,7 +6,7 @@ import { createContext, useContext } from 'react'
  * the pane's content column renders at double the standard width (62.5rem instead
  * of 31.25rem), still capped to the available space so it never forces horizontal
  * page scroll. Set per pane via the `wide` flag on its PreferencesMenuItem
- * (currently only 'admin', which hosts big tables).
+ * (for example, Admin tables and the Achievements grid).
  *
  * Lives in its own module (rather than in PreferencesCanvas or PreferencesPane)
  * to avoid an import cycle: Canvas → PaneSelector → panes → PreferencesPane.

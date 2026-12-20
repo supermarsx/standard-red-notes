@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import Achievements from './Achievements'
+import { WidePaneContext } from '../../PreferencesComponents/WidePaneContext'
 
 jest.mock('@/Components/Icon/Icon', () => () => null)
 jest.mock('@/Achievements', () => {
@@ -29,6 +30,39 @@ jest.mock('@/Achievements', () => {
 })
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+it('uses the available pane width and exposes localized category buttons for section navigation', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  try {
+    await act(() =>
+      root.render(
+        <WidePaneContext.Provider value>
+          <Achievements application={{} as never} />
+        </WidePaneContext.Provider>,
+      ),
+    )
+    const pane = container.querySelector('[class~="@container/settings-pane"]')
+    expect(pane?.classList.contains('max-w-[62.5rem]')).toBe(true)
+    const grid = pane?.querySelector('.achievement-grid')
+    expect(Array.from(grid!.classList)).toEqual(
+      expect.arrayContaining([
+        'grid-cols-1',
+        '@min-[38rem]/settings-pane:grid-cols-2',
+        '@min-[56rem]/settings-pane:grid-cols-3',
+      ]),
+    )
+    const category = container.querySelector<HTMLButtonElement>('button[data-settings-section]')!
+    expect(category.dataset.settingsSection).toBe('Time in the app')
+    await act(() => category.click())
+    expect(category.getAttribute('aria-expanded')).toBe('false')
+    expect(container.contains(grid!)).toBe(false)
+  } finally {
+    await act(() => root.unmount())
+  }
+})
 
 it('relabels the pane, counts and dates while keeping the filter and category disclosure state', async () => {
   initializeI18n()

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import ConfirmCustomPlugin from './ConfirmCustomPlugin'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
+import { settingsScrollBehavior } from '../../../PreferencesComponents/settingsScroll'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { ThirdPartyFeatureDescription } from '@standardrednotes/snjs'
 import { alertDialog } from '@standardrednotes/ui-services'
@@ -25,7 +26,7 @@ const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
 
   useEffect(() => {
     if (confirmablePlugin) {
-      confirmableEnd.current?.scrollIntoView({ behavior: 'smooth' })
+      confirmableEnd.current?.scrollIntoView({ behavior: settingsScrollBehavior() })
     }
   }, [confirmablePlugin, confirmableEnd])
 

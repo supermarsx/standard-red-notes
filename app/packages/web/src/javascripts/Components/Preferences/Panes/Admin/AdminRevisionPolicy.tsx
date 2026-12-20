@@ -211,7 +211,9 @@ export function AdminUserRevisionPolicy(props: Parameters<typeof AdminRevisionPo
   const [open, setOpen] = useState(false)
   return (
     <details className="border-border rounded-lg border p-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer text-sm font-semibold">{t('adminRevisionPolicyTitle')}</summary>
+      <summary data-settings-section="" className="cursor-pointer text-sm font-semibold">
+        {t('adminRevisionPolicyTitle')}
+      </summary>
       {open && (
         <div className="mt-3">
           <AdminRevisionPolicy {...props} />

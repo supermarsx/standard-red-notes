@@ -1,7 +1,7 @@
 import { FunctionComponent, ReactNode } from 'react'
 import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 
-import TabList from '@/Components/Tabs/TabList'
+import SettingsTabBar from './SettingsTabBar'
 import Tab from '@/Components/Tabs/Tab'
 import { TabState } from '@/Components/Tabs/useTabState'
 import Icon from '@/Components/Icon/Icon'
@@ -45,19 +45,17 @@ const PreferencesSubtabs: FunctionComponent<{ state: TabState; tabs: Preferences
 
   return (
     <>
-      <div className="border-border bg-default sticky top-0 z-20 mb-4 overflow-x-auto rounded-md border shadow-sm">
-        <TabList state={state} className="flex min-w-max">
-          {visibleTabs.map(({ id, title, icon }) => (
-            <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
-              <Icon type={icon} size="medium" />
-              {title}
-            </Tab>
-          ))}
-        </TabList>
-      </div>
+      <SettingsTabBar state={state}>
+        {visibleTabs.map(({ id, title, icon }) => (
+          <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
+            <Icon type={icon} size="medium" />
+            {title}
+          </Tab>
+        ))}
+      </SettingsTabBar>
 
       {active && (
-        <div role="tabpanel" id={`tab-panel-${active.id}`} aria-labelledby={`tab-control-${active.id}`}>
+        <div key={active.id} role="tabpanel" id={`tab-panel-${active.id}`} aria-labelledby={`tab-control-${active.id}`}>
           {active.content}
         </div>
       )}

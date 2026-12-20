@@ -17,6 +17,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { toastStore, ToastType } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { storageBytes } from '@/Components/StorageUsage/storageUsage'
+import SettingsSections from '../../PreferencesComponents/SettingsSections'
 
 jest.mock('@standardrednotes/toast', () => ({
   ...jest.requireActual('@standardrednotes/toast/src/index'),
@@ -125,7 +126,7 @@ const makeApplication = () => ({
   sessions: { getUser: () => ({ uuid: 'current-admin-uuid' }) },
 })
 
-let container: HTMLElement
+let container: HTMLDivElement
 let root: Root
 
 beforeAll(() => {
@@ -362,6 +363,107 @@ it('returns from the editor to the same filtered page, selection and focused use
   expect(container.textContent).toContain('Page 2 of 2')
   expect(select().checked).toBe(true)
   expect(document.activeElement).toBe(edit())
+})
+
+it('indexes the selected user’s visible subsections, follows translations and clears them on return', async () => {
+  const application = makeApplication()
+  await renderTab(application, false)
+  // Keep the real observer, navigation and user page. Supply only the layout missing from jsdom.
+  const pane = document.createElement('div')
+  const host = document.createElement('div')
+  document.body.append(pane)
+  pane.append(host, container)
+  const navigation = createRoot(host)
+  const originalResizeObserver = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  Object.defineProperties(pane, {
+    clientWidth: { value: 1300 },
+    clientHeight: { value: 500 },
+    scrollHeight: { value: 5000 },
+  })
+  Object.defineProperty(container, 'scrollHeight', { value: 5000 })
+  pane.scrollTo = jest.fn()
+  const bounds = new DOMRect()
+  const rects = jest.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue({
+    0: bounds,
+    length: 1,
+    item: (index) => (index === 0 ? bounds : null),
+    [Symbol.iterator]: () => [bounds].values(),
+  })
+  const buttons = () => [...host.querySelectorAll<HTMLButtonElement>('nav button')]
+  const labels = () => buttons().map((button) => button.textContent)
+  const measure = () => act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  try {
+    await act(async () =>
+      navigation.render(<SettingsSections pane={{ current: pane }} content={{ current: container }} wide />),
+    )
+    expect(labels()).toEqual([])
+    await renderTab(application)
+    await measure()
+    expect(labels()).toEqual([
+      TARGET_EMAIL,
+      'Account editor and display policies',
+      'Open sessions and devices',
+      'Two-factor authentication and sign-in factors',
+      'AI access',
+      'Daily AI request limit',
+      'Per-user AI token limits',
+      'AI token usage',
+      'Collaboration',
+      'Live sync (LIVE_SYNC_ENABLED)',
+      'Server-side OCR',
+      'Workflows',
+      'Nextcloud backups',
+      'Storage',
+      'Revision history limits',
+      'File upload allowance',
+      'Account ban',
+      'Account suspension',
+      'Roles & permissions',
+      'Administrator access',
+      'Recalculate storage quota',
+      'Delete account',
+    ])
+    const heading = [...container.querySelectorAll<HTMLElement>('h2,h3,h4')].find(
+      (node) => node.textContent === 'Delete account',
+    )!
+    jest.spyOn(heading, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 3200, 200, 30))
+    const deleteLink = buttons().find((button) => button.textContent === 'Delete account')!
+    await act(async () => deleteLink.click())
+    expect(pane.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 3140 }))
+    expect(document.activeElement).toBe(heading)
+    expect(application.legacyApi.adminDeleteUser).not.toHaveBeenCalled()
+
+    await act(() => changeLanguage('pt-PT'))
+    await measure()
+    expect(labels()).toContain('Funções e permissões')
+    expect(labels()).toContain('Eliminar conta')
+    expect(labels()).not.toContain('Delete account')
+    await renderTab(application, false)
+    await measure()
+    expect(labels()).toEqual([])
+  } finally {
+    await act(async () => navigation.unmount())
+    rects.mockRestore()
+    globalThis.ResizeObserver = originalResizeObserver
+    document.body.append(container)
+    pane.remove()
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('omits self-protected actions from the administrator’s own subsection targets', async () => {
+  const application = makeApplication()
+  application.sessions.getUser = () => ({ uuid: TARGET_UUID })
+  await renderTab(application)
+  const labels = [...container.querySelectorAll('[data-settings-section]')].map((node) => node.textContent)
+  expect(labels).toContain('Roles & permissions')
+  expect(labels).not.toContain('Account suspension')
+  expect(labels).not.toContain('Delete account')
 })
 
 const aiAccessCheckbox = (): HTMLInputElement => {

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
 import { refreshEditorBehavior, type UserEditorPolicy } from '@/View/editorBehavior'
-import { Subtitle, Text } from '../../PreferencesComponents/Content'
+import { Text } from '../../PreferencesComponents/Content'
+import AdminUserSubheading from './AdminUserSubheading'
 
 export default function AdminUserEditorPolicies({
   application,
@@ -71,7 +72,7 @@ export default function AdminUserEditorPolicies({
 
   return (
     <section aria-label={t('accountEditorPolicies')} className="border-border my-3 rounded border p-3">
-      <Subtitle>{t('accountEditorPolicies')}</Subtitle>
+      <AdminUserSubheading>{t('accountEditorPolicies')}</AdminUserSubheading>
       <Text>{t('accountEditorPoliciesHelp')}</Text>
       {fields.map(([key, label, off, on]) => (
         <label key={key} className="my-2 flex flex-wrap items-center gap-2">

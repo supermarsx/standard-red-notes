@@ -75,7 +75,7 @@ export class PreferencesSessionController {
     menuItems.push({ id: 'searchIndexing', labelKey: 'settings:searchIndexing', icon: 'search', order: 9 })
 
     // Standard Red Notes: gamified Achievements pane (badges derived from usage).
-    menuItems.push({ id: 'achievements', labelKey: 'settings:achievements', icon: 'star', order: 9 })
+    menuItems.push({ id: 'achievements', labelKey: 'settings:achievements', icon: 'star', order: 9, wide: true })
 
     // Standard Red Notes: Storage pane — where local disk space is going, sized
     // off the main thread by a progressive IndexedDB-scanning worker.

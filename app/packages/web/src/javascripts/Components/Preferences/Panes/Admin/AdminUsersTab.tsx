@@ -48,6 +48,7 @@ import AdminUserEditorPolicies from './AdminUserEditorPolicies'
 import AdminUserMfa from './AdminUserMfa'
 import StorageUsagePanel from '@/Components/StorageUsage/StorageUsagePanel'
 import { AdminUserRevisionPolicy } from './AdminRevisionPolicy'
+import AdminUserSubheading from './AdminUserSubheading'
 import {
   BulkItemResult,
   excludeSelfTarget,
@@ -2416,7 +2417,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             <>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>{t('adminUserBulkAiAccess')}</Subtitle>
+                  <AdminUserSubheading>{t('adminUserBulkAiAccess')}</AdminUserSubheading>
                   <Text>{t('adminUserUsageAccessHelp')}</Text>
                 </div>
                 <Switch
@@ -2430,7 +2431,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-2">
-                <Subtitle>{t('adminUserUsageDailyTitle')}</Subtitle>
+                <AdminUserSubheading>{t('adminUserUsageDailyTitle')}</AdminUserSubheading>
                 <Text>{t('adminUserUsageDailyHelp')}</Text>
                 <div className="mt-1 flex items-center gap-3">
                   <DecoratedInput
@@ -2452,7 +2453,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-3">
-                <Subtitle>{t('adminUserUsageTokenLimits')}</Subtitle>
+                <AdminUserSubheading>{t('adminUserUsageTokenLimits')}</AdminUserSubheading>
                 <Text>{t('adminUserUsageTokenLimitsHelp')}</Text>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex flex-col gap-2">
@@ -2502,7 +2503,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col">
-                    <Subtitle>{t('adminUserUsageTitle')}</Subtitle>
+                    <AdminUserSubheading>{t('adminUserUsageTitle')}</AdminUserSubheading>
                     <Text>{t('adminUserUsageDetail', TOKEN_USAGE_WINDOW_LENGTHS)}</Text>
                   </div>
                   <Button
@@ -2573,7 +2574,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>{t('adminUserBulkCollaboration')}</Subtitle>
+                  <AdminUserSubheading>{t('adminUserBulkCollaboration')}</AdminUserSubheading>
                   <Text>{t('adminUserFeatureCollaborationHelp')}</Text>
                 </div>
                 <Switch
@@ -2595,7 +2596,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>{t('adminUserBulkLiveSync')}</Subtitle>
+                  <AdminUserSubheading>{t('adminUserBulkLiveSync')}</AdminUserSubheading>
                   <Text>{t('adminUserFeatureLiveSyncHelp')}</Text>
                 </div>
                 <Switch
@@ -2617,7 +2618,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>{t('adminUserBulkOcr')}</Subtitle>
+                  <AdminUserSubheading>{t('adminUserBulkOcr')}</AdminUserSubheading>
                   <Text>{t('adminUserFeatureOcrHelp')}</Text>
                 </div>
                 <Switch
@@ -2639,7 +2640,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>{t('workflows')}</Subtitle>
+                  <AdminUserSubheading>{t('workflows')}</AdminUserSubheading>
                   <Text>{t('adminUserFeatureWorkflowsHelp')}</Text>
                 </div>
                 <Switch
@@ -2661,7 +2662,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>{t('adminUserBulkNextcloud')}</Subtitle>
+                  <AdminUserSubheading>{t('adminUserBulkNextcloud')}</AdminUserSubheading>
                   <Text>{t('adminUserFeatureNextcloudHelp')}</Text>
                   <Text className="mt-1">
                     {t('adminUserFeatureNextcloudStatus', {
@@ -2708,7 +2709,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 <HorizontalSeparator classes="my-3" />
 
                 <div className="flex flex-col gap-2">
-                  <Subtitle>{t('adminUserFeatureAllowance')}</Subtitle>
+                  <AdminUserSubheading>{t('adminUserFeatureAllowance')}</AdminUserSubheading>
                   <div data-test-id="admin-storage-readout">
                     <Text>
                       {t('adminUserFeatureReadout', {
@@ -2796,7 +2797,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-2">
-                <Subtitle>{t('adminUserRestrictionBan')}</Subtitle>
+                <AdminUserSubheading>{t('adminUserRestrictionBan')}</AdminUserSubheading>
                 {banned && currentBan ? (
                   <div>
                     <Text>
@@ -2898,7 +2899,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <HorizontalSeparator classes="my-3" />
 
                   <div className="flex flex-col gap-2">
-                    <Subtitle>{t('adminUserRestrictionSuspension')}</Subtitle>
+                    <AdminUserSubheading>{t('adminUserRestrictionSuspension')}</AdminUserSubheading>
                     {suspended && currentSuspension ? (
                       <div>
                         <Text>{t('adminUserRestrictionSuspensionActive')}</Text>
@@ -2954,7 +2955,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-2">
-                <Subtitle>{t('adminUserAccessRoles')}</Subtitle>
+                <AdminUserSubheading>{t('adminUserAccessRoles')}</AdminUserSubheading>
                 {permissions ? (
                   <>
                     <Text>
@@ -2990,7 +2991,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-col">
-                    <Subtitle>{t('adminUserAccessAccess')}</Subtitle>
+                    <AdminUserSubheading>{t('adminUserAccessAccess')}</AdminUserSubheading>
                     <Text>{t(userIsAdmin ? 'adminUserAccessHasAccess' : 'adminUserAccessOfferAccess')}</Text>
                   </div>
                   <Button
@@ -3009,7 +3010,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-col">
-                  <Subtitle>{t('adminUserUsageQuotaTitle')}</Subtitle>
+                  <AdminUserSubheading>{t('adminUserUsageQuotaTitle')}</AdminUserSubheading>
                   <Text>
                     {t('adminUserUsageQuotaHelp', { seconds: countFormat.format(ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS) })}
                   </Text>
@@ -3044,7 +3045,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <HorizontalSeparator classes="my-3" />
 
                   <div className="border-danger flex flex-col gap-2 rounded-md border p-3">
-                    <Subtitle>{t('adminUserAccessDelete')}</Subtitle>
+                    <AdminUserSubheading>{t('adminUserAccessDelete')}</AdminUserSubheading>
                     <Text>{t('adminUserAccessDeleteWarning')}</Text>
                     <Text>{t('adminUserAccessDeleteEnterEmail', { email: user.email })}</Text>
                     <div className="mt-1 flex flex-wrap items-center gap-3">
