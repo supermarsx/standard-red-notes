@@ -242,6 +242,7 @@ export async function bootstrapHeadlessApp(
   await app.launch(true);
 
   const syncIntervalMs = options.syncIntervalMs ?? 10_000;
+  let tokenAuthenticated = false;
   let tokenExpiresAt: number | undefined;
   let syncTimer: NodeJS.Timeout | undefined;
   let syncing = false;
@@ -281,6 +282,11 @@ export async function bootstrapHeadlessApp(
         return;
       }
       syncTimer = setInterval(() => {
+        if (tokenExpiresAt !== undefined && Date.now() >= tokenExpiresAt) {
+          clearInterval(syncTimer);
+          syncTimer = undefined;
+          return;
+        }
         // Skip if a sync is already in flight or we aren't signed in yet.
         if (syncing || !result.isSignedIn()) {
           return;
@@ -381,6 +387,7 @@ export async function bootstrapHeadlessApp(
       fullToken: string,
       allowWrites?: boolean,
     ): Promise<McpTokenSignInResult> {
+      tokenAuthenticated = false;
       const res = await signInWithMcpToken(
         app,
         options.serverUrl,
@@ -389,6 +396,7 @@ export async function bootstrapHeadlessApp(
         notificationEvents,
       );
       tokenExpiresAt = res.scope.expiresAt;
+      tokenAuthenticated = true;
       consecutiveSyncFailures = 0;
       lastSyncError = undefined;
       lastSuccessfulSyncAt = new Date().toISOString();
@@ -396,11 +404,18 @@ export async function bootstrapHeadlessApp(
     },
 
     isSignedIn(): boolean {
-      // The token path establishes a session without app.hasAccount() (no root
-      // key), so also treat an authenticated session layer as signed in.
-      return Boolean(
-        app.hasAccount?.() ?? app.getUser?.() ?? app.sessions?.isSignedIn?.(),
-      );
+      if (authorizationLost || wiping || deinitialized) {
+        return false;
+      }
+      // Only a completed token login may rely on the session without a root
+      // key. A cached user alone does not establish authentication.
+      if (tokenAuthenticated) {
+        return (
+          (tokenExpiresAt === undefined || Date.now() < tokenExpiresAt) &&
+          app.sessions.isSignedIn()
+        );
+      }
+      return Boolean(app.hasAccount?.() ?? app.sessions?.isSignedIn?.());
     },
 
     getMfaChallengeCount(): number {

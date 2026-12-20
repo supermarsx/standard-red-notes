@@ -33,7 +33,7 @@ test("pinned SNJS emits notification hashes on initial and subsequent sync; tear
   const headless = await bootstrapHeadlessApp({
     serverUrl,
     dataDir,
-    syncIntervalMs: 0,
+    syncIntervalMs: 50,
   });
   try {
     const key = {
@@ -96,20 +96,32 @@ test("pinned SNJS emits notification hashes on initial and subsequent sync; tear
       ...opts,
       allowedTools: login.scope.tools,
     });
+    // Scoped logins have an authenticated session but no account root key.
+    expect(headless.app.hasAccount()).toBe(false);
+    expect(headless.app.sessions.isSignedIn()).toBe(true);
+    expect(headless.isSignedIn()).toBe(true);
+    expect(client.accountStatus().signedIn).toBe(true);
     expect(headless.notificationEvents.snapshot()).toEqual([
       { uuid: first.uuid, type },
     ]);
     notifications = [second];
+    headless.startSyncLoop();
+    await vi.waitFor(() => {
+      expect(headless.notificationEvents.snapshot()[0]?.uuid).toBe(second.uuid);
+    });
     await expect(client.notificationEvents()).resolves.toEqual({
       events: [
         { uuid: second.uuid, type },
         { uuid: first.uuid, type },
       ],
     });
+    vi.spyOn(headless.app.sessions, "isSignedIn").mockReturnValue(false);
+    expect(client.accountStatus().signedIn).toBe(false);
   } finally {
     await headless.deinit();
     await rm(dataDir, { recursive: true, force: true });
   }
+  expect(headless.isSignedIn()).toBe(false);
   expect(headless.notificationEvents.snapshot()).toEqual([]);
   expect(headless.notificationEvents.active).toBe(false);
 }, 15000);
