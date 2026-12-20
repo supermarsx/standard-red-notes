@@ -633,6 +633,11 @@ export class SQLItemRepository implements ItemRepositoryInterface {
       }
     }
 
+    if (query.keySystemIdentifier !== undefined) {
+      queryBuilder.andWhere('item.key_system_identifier = :keySystemIdentifier', {
+        keySystemIdentifier: query.keySystemIdentifier,
+      })
+    }
     if (query.uuids && query.uuids.length > 0) {
       queryBuilder.andWhere('item.uuid IN (:...uuids)', { uuids: query.uuids })
     }

@@ -4,7 +4,11 @@ import { Session } from './Session'
 import { SessionCreationResult } from './SessionCreationResult'
 import { ApiVersion } from '../Api/ApiVersion'
 
-export type McpSessionScope = { expiresAt: number | null; tagUuids: string[] | null }
+export type McpSessionScope = {
+  expiresAt: number | null
+  tagUuids: string[] | null
+  resource?: import('@standardrednotes/security').McpResourceScope
+}
 
 export type SessionDeviceInfo = { description: string; client?: string; os?: string }
 

@@ -18,10 +18,7 @@ export interface ResponseLocals {
     refresh_expiration: string
   }
   readOnlyAccess: boolean
-  mcpScope?: {
-    access: 'read' | 'write'
-    tagUuids?: string[]
-  }
+  mcpScope?: import('@standardrednotes/security').CrossServiceTokenData['mcp_scope']
   // Standard Red Notes: per-user gating. Default true when the token omits them.
   collaborationEnabled: boolean
   liveSyncEnabled: boolean

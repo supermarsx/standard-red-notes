@@ -30,6 +30,13 @@ export class InversifyExpressAuthMiddleware extends BaseMiddleware {
       // enforced as read-only server-side (writes are rejected at SaveItems).
       // Tag-scope is carried for the client-side bridge only; not enforced here.
       const mcpScope = decodedToken.mcp_scope
+      if (
+        (mcpScope?.vaultUuid || mcpScope?.folderScoped) &&
+        (request.method !== 'POST' || !/^\/items\/sync\/?$/.test(request.originalUrl?.split('?')[0]))
+      ) {
+        response.status(403).send({ error: { code: 'FORBIDDEN' } })
+        return
+      }
       const readOnlyAccess = (decodedToken.session?.readonly_access ?? false) || mcpScope?.access === 'read'
 
       // Standard Red Notes: per-user collaboration + live-sync gating. The flags

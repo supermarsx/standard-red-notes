@@ -35,6 +35,30 @@ describe('InversifyExpressAuthMiddleware', () => {
     next = jest.fn()
   })
 
+  it.each(['/items/sync', '/items/check-integrity', '/items/other/revisions'])(
+    'restricts a vault grant on %s',
+    async (originalUrl) => {
+      const mcp_scope = {
+        access: 'write',
+        vaultUuid: '11111111-1111-4111-8111-111111111111',
+        vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
+      }
+      request.method = 'POST'
+      request.originalUrl = originalUrl
+      request.header = jest
+        .fn()
+        .mockReturnValue(sign({ user: { uuid: 'u' }, roles: [], session: { uuid: 's' }, mcp_scope }, jwtSecret))
+      await createMiddleware().handler(request, response, next)
+      if (originalUrl === '/items/sync') {
+        expect(next).toHaveBeenCalledTimes(1)
+        expect(response.locals.mcpScope).toEqual(mcp_scope)
+      } else {
+        expect(response.status).toHaveBeenCalledWith(403)
+        expect(next).not.toHaveBeenCalled()
+      }
+    },
+  )
+
   it('should authorize a paid user from an auth JWT token if present', async () => {
     const authToken = sign(
       {

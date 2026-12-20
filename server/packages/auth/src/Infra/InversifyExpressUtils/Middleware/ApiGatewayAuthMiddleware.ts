@@ -35,6 +35,11 @@ export abstract class ApiGatewayAuthMiddleware extends BaseMiddleware {
         return
       }
 
+      if (token.mcp_scope?.vaultUuid || token.mcp_scope?.folderScoped) {
+        response.status(403).send({ error: { code: 'FORBIDDEN' } })
+        return
+      }
+
       Object.assign(response.locals, {
         user: token.user,
         roles: token.roles,

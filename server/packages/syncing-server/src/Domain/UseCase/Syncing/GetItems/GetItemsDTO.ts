@@ -1,4 +1,6 @@
 export interface GetItemsDTO {
+  mcpVault?: import('@standardrednotes/security').McpVaultScope
+  mcpAccess?: 'read' | 'write'
   userUuid: string
   syncToken?: string | null
   cursorToken?: string | null

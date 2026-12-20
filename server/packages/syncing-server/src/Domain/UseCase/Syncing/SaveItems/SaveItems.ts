@@ -12,6 +12,7 @@ import { SaveItemsDTO } from './SaveItemsDTO'
 import { Item } from '../../../Item/Item'
 import { ItemConflict } from '../../../Item/ItemConflict'
 import { ItemHash } from '../../../Item/ItemHash'
+import { belongsToMcpVault, writableVaultType } from '../McpVault'
 import { ConflictType } from '@standardnotes/responses'
 import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
@@ -119,6 +120,32 @@ export class SaveItems implements UseCaseInterface<SaveItemsResult> {
   }
 
   private async executeUnfenced(dto: SaveItemsDTO): Promise<Result<SaveItemsResult>> {
+    const vault = dto.mcpVault
+    if (vault) {
+      // Check the entire batch before the first mutation. A matching destination
+      // never grants permission to move an unrelated existing UUID into scope.
+      for (const { props } of dto.itemHashes) {
+        const uuid = Uuid.create(props.uuid)
+        if (
+          dto.readOnlyAccess ||
+          vault.sharedVaultUuid ||
+          uuid.isFailed() ||
+          props.user_uuid !== dto.userUuid ||
+          props.key_system_identifier !== vault.vaultSystemIdentifier ||
+          props.shared_vault_uuid !== (vault.sharedVaultUuid ?? null) ||
+          !(writableVaultType(props.content_type) || (props.deleted === true && props.content_type === null))
+        ) {
+          return Result.fail('Vault access denied')
+        }
+        const stored = await this.itemRepository.findByUuid(uuid.getValue(), { requireCurrentVisibility: true })
+        if (
+          stored &&
+          (!belongsToMcpVault(stored, dto.userUuid, vault) || !writableVaultType(stored.props.contentType.value))
+        ) {
+          return Result.fail('Vault access denied')
+        }
+      }
+    }
     const savedItems: Array<Item> = []
     const conflicts: Array<ItemConflict> = []
 
@@ -152,6 +179,14 @@ export class SaveItems implements UseCaseInterface<SaveItemsResult> {
       const itemUuid = itemUuidOrError.getValue()
 
       const existingItem = await this.itemRepository.findByUuid(itemUuid, { requireCurrentVisibility: true })
+      if (
+        vault &&
+        existingItem &&
+        (!belongsToMcpVault(existingItem, dto.userUuid, vault) ||
+          !writableVaultType(existingItem.props.contentType.value))
+      ) {
+        return Result.fail('Vault access denied')
+      }
 
       if (dto.readOnlyAccess) {
         conflicts.push({

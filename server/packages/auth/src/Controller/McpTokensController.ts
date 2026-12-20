@@ -222,7 +222,7 @@ export class McpTokensController {
       ephemeralSession: false,
       // scope=read is enforced server-side by reusing the session's readonly flag.
       readonlyAccess: auth.scope === 'read',
-      mcp: { expiresAt: auth.expiresAt?.getTime() ?? null, tagUuids: auth.scopeTagUuids },
+      mcp: { expiresAt: auth.expiresAt?.getTime() ?? null, tagUuids: auth.scopeTagUuids, resource: auth.resource },
       snjs: undefined,
       application: undefined,
     })
@@ -258,7 +258,8 @@ export class McpTokensController {
         key_params: creationResult.response.keyParams,
         user: creationResult.response.user,
         mcp_scope: {
-          access: auth.scope,
+          access: creationResult.session.readonlyAccess ? 'read' : auth.scope,
+          ...auth.resource,
           expiresAt: auth.expiresAt?.getTime() ?? null,
           tagUuids: auth.scopeTagUuids ?? undefined,
         },

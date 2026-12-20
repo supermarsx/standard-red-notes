@@ -1,4 +1,4 @@
-import { Role } from '@standardrednotes/security'
+import { CrossServiceTokenData, Role } from '@standardrednotes/security'
 
 export interface ResponseLocals {
   authToken: string
@@ -18,10 +18,7 @@ export interface ResponseLocals {
     refresh_expiration: string
   }
   readOnlyAccess: boolean
-  mcpScope?: {
-    access: 'read' | 'write'
-    tagUuids?: string[]
-  }
+  mcpScope?: CrossServiceTokenData['mcp_scope']
   isFreeUser: boolean
   belongsToSharedVaults?: Array<{
     shared_vault_uuid: string

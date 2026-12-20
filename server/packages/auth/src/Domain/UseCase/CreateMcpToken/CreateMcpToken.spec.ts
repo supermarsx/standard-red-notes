@@ -46,6 +46,44 @@ describe('CreateMcpToken', () => {
     expect(result.getValue().expiresAt).toEqual(saved.props.expiresAt)
   })
 
+  const vault = {
+    vaultUuid: '11111111-1111-4111-8111-111111111111',
+    vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
+  }
+  const sharedVaultUuid = '33333333-3333-4333-8333-333333333333'
+
+  it.each([{}, { legacyVaultRead: true }])('never issues listing-only read grants %#', async (changes) => {
+    const wrappedKeys = JSON.stringify({ nonce: 'n', ciphertext: 'c', vaultUuid: vault.vaultUuid, ...changes })
+    expect((await createUseCase().execute({ ...validDto, wrappedKeys, scope: 'read' })).isFailed()).toBe(true)
+    expect(mcpTokenRepository.save).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { vaultUuid: vault.vaultUuid },
+    { vaultSystemIdentifier: vault.vaultSystemIdentifier },
+    { ...vault, sharedVaultUuid },
+    { ...vault, sharedVaultUuid: '' },
+    { ...vault, folderScoped: true },
+    { folderScoped: true },
+    { ...vault, vaultSystemIdentifier: 'not-an-identifier' },
+  ])('refuses incomplete or read-only write grants %#', async (envelope) => {
+    const useCase = new CreateMcpToken(mcpTokenRepository, userRepository, async () => [
+      { sharedVaultUuid, permission: 'admin' },
+    ])
+    const result = await useCase.execute({ ...validDto, scope: 'write', wrappedKeys: JSON.stringify(envelope) })
+    expect(result.isFailed()).toBe(true)
+    expect(mcpTokenRepository.save).not.toHaveBeenCalled()
+  })
+
+  it('issues a private vault writer without changing the wrapped envelope', async () => {
+    const wrappedKeys = JSON.stringify({ ...vault, nonce: 'nonce', ciphertext: 'encrypted' })
+    const result = await createUseCase().execute({ ...validDto, wrappedKeys, scope: 'write' })
+    expect(result.getValue().scope).toBe('write')
+    expect(mcpTokenRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ props: expect.objectContaining({ wrappedKeys }) }),
+    )
+  })
+
   it('should fail if the user uuid is invalid', async () => {
     const result = await createUseCase().execute({ ...validDto, userUuid: 'invalid' })
 

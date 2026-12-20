@@ -74,6 +74,40 @@ describe('AuthMiddleware settings projection', () => {
     logger = { debug: jest.fn(), error: jest.fn() }
   })
 
+  it.each([
+    ['POST', '/v1/items', true],
+    ['GET', '/v1/items/note-id', false],
+    ['POST', '/v1/items/check-integrity', false],
+    ['GET', '/v1/items/sync-command/previous', false],
+    ['POST', '/v1/mcp-tokens', false],
+    ['GET', '/v1/mcp-tokens/keys/other-token', false],
+    ['POST', '/v1/sockets/tokens', false],
+    ['POST', '/v1/files', false],
+  ] as const)('limits MCP vault credentials to ordinary sync (%s %s)', async (method, originalUrl, allowed) => {
+    const mcp_scope = {
+      access: 'write',
+      vaultUuid: '11111111-1111-4111-8111-111111111111',
+      vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
+    }
+    mockedVerify.mockReturnValue({ ...baseToken(), mcp_scope })
+    const request = {
+      method,
+      originalUrl,
+      headers: { authorization: 'Bearer token' },
+      socket: {},
+    } as unknown as Request
+    const response = { locals: {}, status: jest.fn().mockReturnThis(), send: jest.fn() }
+    const next = jest.fn()
+    await createMiddleware().handler(request, response as unknown as Response, next)
+    if (allowed) {
+      expect(next).toHaveBeenCalledTimes(1)
+      expect(response.locals).toMatchObject({ mcpScope: mcp_scope })
+    } else {
+      expect(next).not.toHaveBeenCalled()
+      expect(response.status).toHaveBeenCalledWith(403)
+    }
+  })
+
   it('projects ocr_server_allowed onto locals.settings when the token carries it', async () => {
     const settings = await runWith({ ...baseToken(), ocr_server_allowed: true })
     expect(settings[SettingName.NAMES.OcrServerAllowed]).toBe('true')

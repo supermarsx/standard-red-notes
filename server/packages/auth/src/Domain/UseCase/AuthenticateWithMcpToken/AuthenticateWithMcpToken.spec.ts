@@ -40,6 +40,64 @@ describe('AuthenticateWithMcpToken', () => {
     mcpTokenRepository.updateLastUsedAt = jest.fn().mockResolvedValue(undefined)
   })
 
+  const vault = {
+    vaultUuid: '11111111-1111-4111-8111-111111111111',
+    vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
+  }
+  const sharedVaultUuid = '33333333-3333-4333-8333-333333333333'
+
+  it('accepts a stored listing-only vault envelope solely for legacy read sync', async () => {
+    const wrappedKeys = JSON.stringify({
+      nonce: 'n',
+      ciphertext: 'c',
+      tools: ['list_notes'],
+      vaultUuid: vault.vaultUuid,
+    })
+    const dto = { token: `${tokenUuid}.${secret}` }
+    mcpTokenRepository.findById = jest
+      .fn()
+      .mockResolvedValueOnce(await buildToken({ wrappedKeys }))
+      .mockResolvedValueOnce(await buildToken({ wrappedKeys, scope: 'write' }))
+    expect((await createUseCase().execute(dto)).getValue()).toMatchObject({
+      scope: 'read',
+      resource: { legacyVaultRead: true, vaultUuid: vault.vaultUuid },
+    })
+    expect((await createUseCase().execute(dto)).isFailed()).toBe(true)
+    expect(mcpTokenRepository.updateLastUsedAt).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([{ sharedVaultUuid }, { vaultSystemIdentifier: null }, { legacyVaultRead: true }, { vaultUuid: '' }])(
+    'does not treat a damaged grant as a legacy read %#',
+    async (changes) => {
+      const wrappedKeys = JSON.stringify({ vaultUuid: vault.vaultUuid, ...changes })
+      mcpTokenRepository.findById = jest.fn().mockResolvedValue(await buildToken({ wrappedKeys }))
+      expect((await createUseCase().execute({ token: `${tokenUuid}.${secret}` })).isFailed()).toBe(true)
+    },
+  )
+
+  it.each(['read', 'write', 'admin'])('refuses persisted shared writers even for %s members', async (permission) => {
+    const wrappedKeys = JSON.stringify({ ...vault, sharedVaultUuid })
+    mcpTokenRepository.findById = jest.fn().mockResolvedValue(await buildToken({ scope: 'write', wrappedKeys }))
+    const auth = new AuthenticateWithMcpToken(mcpTokenRepository, async () => [{ sharedVaultUuid, permission }])
+    expect((await auth.execute({ token: `${tokenUuid}.${secret}` })).isFailed()).toBe(true)
+    expect(mcpTokenRepository.updateLastUsedAt).not.toHaveBeenCalled()
+  })
+
+  it('allows shared reads only while membership remains current', async () => {
+    const resource = { ...vault, sharedVaultUuid }
+    mcpTokenRepository.findById = jest
+      .fn()
+      .mockResolvedValue(await buildToken({ wrappedKeys: JSON.stringify(resource) }))
+    const memberships = jest
+      .fn()
+      .mockResolvedValueOnce([{ sharedVaultUuid, permission: 'read' }])
+      .mockResolvedValue([])
+    const auth = new AuthenticateWithMcpToken(mcpTokenRepository, memberships)
+    const dto = { token: `${tokenUuid}.${secret}` }
+    expect((await auth.execute(dto)).getValue()).toMatchObject({ resource, scope: 'read' })
+    expect((await auth.execute(dto)).isFailed()).toBe(true)
+  })
+
   it('should fail for an empty token', async () => {
     mcpTokenRepository.findById = jest.fn()
     const result = await createUseCase().execute({ token: '' })

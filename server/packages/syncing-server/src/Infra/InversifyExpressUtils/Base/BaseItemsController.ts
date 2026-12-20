@@ -23,6 +23,7 @@ import { CheckForTrafficAbuse } from '../../../Domain/UseCase/Syncing/CheckForTr
 import { Metric } from '../../../Domain/Metrics/Metric'
 import { Logger } from 'winston'
 import { ResponseLocals } from '../ResponseLocals'
+import { mcpResourceScope } from '@standardrednotes/security'
 import { ExecuteSyncCommand } from '../../../Domain/SyncCommand/ExecuteSyncCommand'
 import { GetSyncCommandStatus } from '../../../Domain/SyncCommand/GetSyncCommandStatus'
 import { GetUserStorageUsage } from '../../../Domain/UseCase/Syncing/GetUserStorageUsage/GetUserStorageUsage'
@@ -146,6 +147,22 @@ export class BaseItemsController extends BaseHttpController {
   async sync(request: Request, response: Response): Promise<results.JsonResult> {
     const locals = response.locals as ResponseLocals
     const commandMetadata = this.resolveSyncCommandMetadata(request)
+    let resource
+    try {
+      resource = locals.mcpScope && mcpResourceScope(locals.mcpScope)
+    } catch {
+      return this.json({ error: { message: 'Invalid MCP scope' } }, 403)
+    }
+    // Stored command responses predate scope checks and must not be replayed.
+    if (
+      resource &&
+      (!locals.session ||
+        ('legacyVaultRead' in resource && locals.mcpScope?.access !== 'read') ||
+        commandMetadata !== undefined ||
+        request.body.collaboration_save_fences !== undefined)
+    ) {
+      return this.json({ error: { message: 'Scoped MCP sessions require ordinary item sync' } }, 403)
+    }
     if (commandMetadata instanceof SyncCommandProtocolError) {
       return this.syncCommandError(response, commandMetadata)
     }
@@ -173,6 +190,24 @@ export class BaseItemsController extends BaseHttpController {
     }
 
     const itemHashes: ItemHash[] = []
+    if (
+      resource &&
+      (('items' in request.body && !Array.isArray(request.body.items)) ||
+        ('shared_vault_uuids' in request.body && !Array.isArray(request.body.shared_vault_uuids)))
+    ) {
+      return this.json({ error: { message: 'Invalid scoped sync request' } }, 400)
+    }
+    if (
+      resource &&
+      request.body.items?.length &&
+      (resource.folderScoped ||
+        locals.mcpScope?.sharedVaultUuid ||
+        locals.mcpScope?.access !== 'write' ||
+        locals.readOnlyAccess ||
+        locals.session?.readonly_access)
+    ) {
+      return this.json({ error: { message: 'Scoped MCP write denied' } }, 403)
+    }
     if ('items' in request.body) {
       for (const itemHashInput of request.body.items) {
         const itemHashOrError = ItemHash.create({
@@ -199,6 +234,7 @@ export class BaseItemsController extends BaseHttpController {
     }
 
     const syncDto = {
+      ...(resource?.vaultSystemIdentifier && { mcpVault: resource }),
       userUuid: locals.user.uuid,
       itemHashes,
       computeIntegrityHash: request.body.compute_integrity === true,
@@ -208,7 +244,12 @@ export class BaseItemsController extends BaseHttpController {
       contentType: request.body.content_type,
       apiVersion: request.body.api ?? ApiVersion.v20161215,
       snjsVersion: request.headers['x-snjs-version'] as string,
-      readOnlyAccess: locals.readOnlyAccess,
+      readOnlyAccess:
+        locals.readOnlyAccess ||
+        !!(
+          resource &&
+          (resource.folderScoped || locals.mcpScope?.access !== 'write' || locals.session?.readonly_access)
+        ),
       sessionUuid: locals.session ? locals.session.uuid : null,
       sharedVaultUuids,
       isFreeUser: locals.isFreeUser,

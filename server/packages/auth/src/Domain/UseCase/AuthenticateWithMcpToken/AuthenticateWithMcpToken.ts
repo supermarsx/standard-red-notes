@@ -1,7 +1,9 @@
 import * as bcrypt from 'bcryptjs'
+import { mcpResourceScope } from '@standardrednotes/security'
 import { Result, UniqueEntityId, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
+import { ReadMemberships, resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
 
 import { AuthenticateWithMcpTokenDTO } from './AuthenticateWithMcpTokenDTO'
 import { AuthenticateWithMcpTokenResult } from './AuthenticateWithMcpTokenResult'
@@ -19,7 +21,10 @@ import { AuthenticateWithMcpTokenResult } from './AuthenticateWithMcpTokenResult
  * expired token returns Result.fail and grants no access.
  */
 export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWithMcpTokenResult> {
-  constructor(private mcpTokenRepository: McpTokenRepositoryInterface) {}
+  constructor(
+    private mcpTokenRepository: McpTokenRepositoryInterface,
+    private readMemberships?: ReadMemberships,
+  ) {}
 
   async execute(dto: AuthenticateWithMcpTokenDTO): Promise<Result<AuthenticateWithMcpTokenResult>> {
     if (typeof dto.token !== 'string' || dto.token.length === 0) {
@@ -48,6 +53,25 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
       return Result.fail('MCP token has expired')
     }
 
+    let resource
+    try {
+      const { wrappedKeys, userUuid, scope } = mcpToken.props
+      // Old vault grants have only a listing ID. Preserve bridge-filtered read-only
+      // sync for that exact stored format. Never accept it at issuance.
+      const envelope = scope === 'read' && wrappedKeys.trimStart().startsWith('{') ? JSON.parse(wrappedKeys) : null
+      if (
+        envelope &&
+        'vaultUuid' in envelope &&
+        Object.keys(envelope).every((key) => ['nonce', 'ciphertext', 'tools', 'vaultUuid'].includes(key))
+      ) {
+        resource = mcpResourceScope({ legacyVaultRead: true, vaultUuid: envelope.vaultUuid })
+      } else {
+        resource = await resolveMcpResourceGrant(wrappedKeys, userUuid, scope, this.readMemberships)
+      }
+    } catch {
+      return Result.fail('Invalid MCP token')
+    }
+
     // Best-effort bookkeeping; never let it affect the auth decision.
     try {
       await this.mcpTokenRepository.updateLastUsedAt(mcpToken.id, new Date())
@@ -60,6 +84,7 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
       scope: mcpToken.props.scope,
       expiresAt: mcpToken.props.expiresAt,
       scopeTagUuids: mcpToken.props.scopeTagUuids,
+      ...(resource && { resource }),
     })
   }
 }

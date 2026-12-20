@@ -15,6 +15,7 @@ import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'
 import { GetItemsResult } from '../GetItems/GetItemsResult'
 import { SaveItemsResult } from '../SaveItems/SaveItemsResult'
 import { decodeSyncTokenPosition, encodeSyncToken } from '../SyncToken'
+import { belongsToMcpVault } from '../McpVault'
 
 export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
   constructor(
@@ -35,7 +36,16 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
 
   async execute(dto: SyncItemsDTO): Promise<Result<SyncItemsResponse>> {
     try {
+      const vault = dto.mcpVault
+      if (
+        vault &&
+        (dto.sharedVaultUuids?.some((uuid) => uuid !== vault.sharedVaultUuid) ||
+          (dto.readOnlyAccess && dto.itemHashes.length > 0))
+      ) {
+        return Result.fail('Vault access denied')
+      }
       const getItemsResultOrError = await this.getItemsUseCase.execute({
+        ...(vault && { mcpVault: vault, mcpAccess: dto.readOnlyAccess ? ('read' as const) : ('write' as const) }),
         userUuid: dto.userUuid,
         syncToken: dto.syncToken,
         cursorToken: dto.cursorToken,
@@ -51,6 +61,7 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
       const getItemsResult = getItemsResultOrError.getValue()
 
       const saveItemsResultOrError = await this.saveItemsUseCase.execute({
+        ...(vault && { mcpVault: vault }),
         itemHashes: dto.itemHashes,
         userUuid: dto.userUuid,
         apiVersion: dto.apiVersion,
@@ -75,6 +86,28 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
         saveItemsResult.conflicts,
       )
       const isSharedVaultExclusiveSync = dto.sharedVaultUuids && dto.sharedVaultUuids.length > 0
+      if (vault) {
+        // Never front-load account keys or attach account-wide side channels to a scoped page.
+        const visible = (item: Item) => belongsToMcpVault(item, dto.userUuid, vault)
+        if (
+          !retrievedItems.every(visible) ||
+          !saveItemsResult.savedItems.every(visible) ||
+          saveItemsResult.conflicts.some(({ serverItem }) => serverItem && !visible(serverItem))
+        ) {
+          return Result.fail('Vault access denied')
+        }
+        return Result.ok<SyncItemsResponse>({
+          retrievedItems,
+          savedItems: saveItemsResult.savedItems,
+          conflicts: saveItemsResult.conflicts,
+          cursorToken: getItemsResult.cursorToken,
+          syncToken: this.responseSyncToken(dto, getItemsResult, saveItemsResult),
+          sharedVaults: [],
+          sharedVaultInvites: [],
+          messages: [],
+          notifications: [],
+        })
+      }
       if (this.isFirstSync(dto) && !isSharedVaultExclusiveSync) {
         retrievedItems = await this.frontLoadHighLoadingPriorityItemsToTop(dto.userUuid, retrievedItems)
       }

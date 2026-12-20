@@ -33,7 +33,7 @@ export type FileAuthorizationCrossServiceToken = {
   user: { uuid: string }
   roles: unknown[]
   session?: { uuid: string; readonly_access?: boolean }
-  mcp_scope?: { access?: string }
+  mcp_scope?: { access?: string; vaultUuid?: string; folderScoped?: boolean }
   belongs_to_shared_vaults?: SharedVaultAssociation[]
   shared_vault_owner_context?: { upload_bytes_limit: number }
   hasContentLimit?: boolean
@@ -226,7 +226,12 @@ export class ValetTokenFileResourceAuthorizer implements MultiContainerFileResou
       // the shared classification always reads as stale.
       throw new FileSessionCredentialError('File session token is unreadable.', { reached: true, status: 200 })
     }
-    if (token.user.uuid !== input.identity.userUuid || token.session.uuid !== input.identity.sessionUuid) {
+    if (
+      token.mcp_scope?.vaultUuid ||
+      token.mcp_scope?.folderScoped ||
+      token.user.uuid !== input.identity.userUuid ||
+      token.session.uuid !== input.identity.sessionUuid
+    ) {
       // Auth accepted the credential for ANOTHER identity: never a stale token.
       throw new FileSessionCredentialError('File session identity changed.', {
         reached: true,

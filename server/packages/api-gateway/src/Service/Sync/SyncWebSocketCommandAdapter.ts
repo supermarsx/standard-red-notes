@@ -601,7 +601,12 @@ export class SyncWebSocketCommandAdapter
       ...token.session,
       readonly_access: token.session.readonly_access === true || (token.session.readonly_access as unknown) === 1,
     }
-    if (token.user.uuid !== identity.userUuid || session?.uuid !== identity.sessionUuid) {
+    if (
+      token.mcp_scope?.vaultUuid ||
+      token.mcp_scope?.folderScoped ||
+      token.user.uuid !== identity.userUuid ||
+      session?.uuid !== identity.sessionUuid
+    ) {
       throw new SessionValidationError(
         'Sync session identity changed.',
         'stale',

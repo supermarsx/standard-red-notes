@@ -312,9 +312,13 @@ export class SessionService implements SessionServiceInterface {
     const userIsReadonly = this.readonlyUsers.includes(dto.user.email)
     if (dto.mcp) {
       session.mcpExpiresAt = dto.mcp.expiresAt
-      session.mcpScopeTagUuids = dto.mcp.tagUuids?.length ? JSON.stringify(dto.mcp.tagUuids) : null
+      session.mcpScopeTagUuids = dto.mcp.resource
+        ? JSON.stringify({ resource: dto.mcp.resource, tagUuids: dto.mcp.tagUuids })
+        : dto.mcp.tagUuids?.length
+          ? JSON.stringify(dto.mcp.tagUuids)
+          : null
     }
-    session.readonlyAccess = userIsReadonly || dto.readonlyAccess
+    session.readonlyAccess = userIsReadonly || dto.readonlyAccess || dto.mcp?.resource?.folderScoped === true
 
     return session
   }

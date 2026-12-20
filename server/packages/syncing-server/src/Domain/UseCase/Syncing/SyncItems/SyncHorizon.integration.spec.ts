@@ -74,7 +74,10 @@ type Harness = {
 
 const makeLogger = () => ({ debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() }) as unknown as Logger
 
-const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise<Harness> => {
+const buildHarness = async (options?: {
+  vaultUuidsForUser?: string[]
+  realMemberships?: boolean
+}): Promise<Harness> => {
   const dataSource = new DataSource({
     type: 'better-sqlite3',
     database: ':memory:',
@@ -99,10 +102,15 @@ const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise
       updatedAtTimestamp: 1,
     })
   }
-  const sharedVaultUserRepository = {
-    findByUserUuid: jest.fn().mockResolvedValue(sharedVaultUsers),
-    findByUserUuidAndSharedVaultUuid: jest.fn().mockResolvedValue(null),
-  } as any
+  const sharedVaultUserRepository = options?.realMemberships
+    ? new TypeORMSharedVaultUserRepository(
+        dataSource.getRepository(TypeORMSharedVaultUser),
+        new SharedVaultUserPersistenceMapper(),
+      )
+    : ({
+        findByUserUuid: jest.fn().mockResolvedValue(sharedVaultUsers),
+        findByUserUuidAndSharedVaultUuid: jest.fn().mockResolvedValue(null),
+      } as any)
 
   // Wrap the retrieval's FIRST read of rows so a test can commit a peer write in
   // the sliver between that read and the horizon capture. If the horizon were
@@ -182,6 +190,9 @@ const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise
   const saveItems = new SaveItems(
     new ItemSaveValidator([
       new OwnershipFilter(),
+      ...(options?.realMemberships
+        ? [new SharedVaultFilter(new DetermineSharedVaultOperationOnItem(), sharedVaultUserRepository)]
+        : []),
       new TimeDifferenceFilter(timer),
       new ContentTypeFilter(),
       new ContentFilter(),
@@ -339,6 +350,116 @@ const pullToExhaustion = async (
 
   return { uuids, sawCursor, lastResponse: lastResponse as SyncItemsResponse }
 }
+
+describe('MCP vault isolation on the SQL sync path', () => {
+  const key = '10000000-0000-4000-8000-000000000001'
+  const otherKey = '10000000-0000-4000-8000-000000000002'
+  const vault = { vaultUuid: '10000000-0000-4000-8000-000000000003', vaultSystemIdentifier: key }
+  const ids = Array.from({ length: 7 }, (_, i) => `20000000-0000-4000-8000-00000000000${i}`)
+  let harness: Harness
+  const run = (input: Partial<SyncItemsDTO> = {}) => harness.syncItems.execute(syncDto({ mcpVault: vault, ...input }))
+  const write = (uuid: string, changes: Partial<ItemHash['props']> = {}) =>
+    ItemHash.create({
+      ...itemHashFor(uuid, USER_A, 'changed', 1_000_000).props,
+      key_system_identifier: key,
+      ...changes,
+    }).getValue()
+
+  beforeEach(async () => {
+    harness = await buildHarness({ vaultUuidsForUser: [VAULT_V], realMemberships: true })
+    for (const [index, system] of [key, otherKey, null, key, key, key].entries()) {
+      await seedItem(
+        harness,
+        ids[index],
+        index === 4 ? USER_B : USER_A,
+        1_000_000 + index,
+        index === 3 ? { sharedVaultUuid: VAULT_V } : undefined,
+      )
+      await harness.dataSource.query('UPDATE items SET key_system_identifier = ? WHERE uuid = ?', [system, ids[index]])
+    }
+  })
+  afterEach(async () => harness.destroy())
+
+  it('scopes every page, including first sync, without leaking shared or foreign rows under the same key', async () => {
+    const first = (await run({ limit: 1 })).getValue()
+    expect(first.retrievedItems.map((item) => item.id.toString())).toEqual([ids[0]])
+    expect(first.cursorToken).toBeDefined()
+    expect(first).toMatchObject({ sharedVaults: [], sharedVaultInvites: [], notifications: [], messages: [] })
+    const last = (await run({ limit: 1, cursorToken: first.cursorToken })).getValue()
+    expect(last.retrievedItems.map((item) => item.id.toString())).toEqual([ids[5]])
+    expect(last.cursorToken).toBeUndefined()
+    expect((await run({ sharedVaultUuids: [VAULT_V] })).isFailed()).toBe(true)
+  })
+
+  it('rejects a cursor from another key system and keeps vault sync positions scoped', async () => {
+    const first = (await run({ limit: 1 })).getValue()
+    const mcpVault = { ...vault, vaultSystemIdentifier: otherKey }
+    expect((await run({ mcpVault, cursorToken: first.cursorToken })).isFailed()).toBe(true)
+    expect((await run({ mcpVault, syncToken: first.syncToken })).isFailed()).toBe(true)
+    expect((await run({ syncToken: first.syncToken })).isFailed()).toBe(false)
+  })
+
+  it('saves private notes and refuses an explicitly read-only session', async () => {
+    const itemHashes = [write(ids[0]), write(ids[6])]
+    expect((await run({ readOnlyAccess: true, itemHashes })).isFailed()).toBe(true)
+    const result = (await run({ itemHashes })).getValue()
+    expect(result.conflicts).toEqual([])
+    expect(result.savedItems.map((item) => item.id.toString())).toEqual([ids[0], ids[6]])
+    expect(
+      await harness.dataSource.query(
+        'SELECT content, key_system_identifier, shared_vault_uuid FROM items WHERE uuid = ?',
+        [ids[6]],
+      ),
+    ).toEqual([{ content: 'changed', key_system_identifier: key, shared_vault_uuid: null }])
+  })
+
+  it.each([1, 2, 3, 4])(
+    'rejects a forged destination or delete for existing row %i before saving any of the batch',
+    async (index) => {
+      for (const deleted of [false, true]) {
+        const result = await run({ itemHashes: [write(ids[6]), write(ids[index], { deleted })] })
+        expect(result.isFailed()).toBe(true)
+        expect(result.getError()).toBe('Vault access denied')
+      }
+      expect(
+        await harness.dataSource.query('SELECT content, deleted FROM items WHERE uuid IN (?, ?)', [ids[6], ids[index]]),
+      ).toEqual([{ content: 'seeded', deleted: 0 }])
+    },
+  )
+
+  it('refuses to overwrite or delete a stored tag disguised as a note', async () => {
+    await harness.dataSource.query('UPDATE items SET content_type = ? WHERE uuid = ?', ['Tag', ids[0]])
+    for (const deleted of [false, true]) {
+      expect((await run({ itemHashes: [write(ids[0], { deleted })] })).isFailed()).toBe(true)
+    }
+  })
+
+  it.each([
+    { shared_vault_uuid: VAULT_V },
+    { key_system_identifier: null },
+    { key_system_identifier: otherKey },
+    { content_type: 'SN|ItemsKey' },
+    { content_type: 'Tag' },
+  ])('rejects out-of-scope creates and moves %#', async (changes) => {
+    for (const uuid of [ids[0], ids[6]]) {
+      expect((await run({ itemHashes: [write(uuid, changes)] })).isFailed()).toBe(true)
+    }
+  })
+
+  it.each(['admin', 'write', 'read'])(
+    'allows only shared reads for a current %s member and denies a removed creator',
+    async (permission) => {
+      const mcpVault = { ...vault, sharedVaultUuid: VAULT_V }
+      await harness.dataSource.query('UPDATE shared_vault_users SET permission = ?', [permission])
+      const allowed = await run({ mcpVault, readOnlyAccess: true })
+      expect(allowed.getValue().retrievedItems.map((item) => item.id.toString())).toEqual([ids[3]])
+      const itemHashes = [write(ids[3], { shared_vault_uuid: VAULT_V })]
+      expect((await run({ mcpVault, itemHashes })).isFailed()).toBe(true)
+      await harness.dataSource.query('DELETE FROM shared_vault_users')
+      expect((await run({ mcpVault, readOnlyAccess: true })).isFailed()).toBe(true)
+    },
+  )
+})
 
 describe('account sync transfer budget', () => {
   const ids = Array.from({ length: 5 }, (_, i) => `00000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`)

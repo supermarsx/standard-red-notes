@@ -126,7 +126,7 @@ export class Session {
 
   /**
    * Standard Red Notes: when a session is minted by an MCP token, this carries
-   * the optional tag-scope (JSON array of tag UUIDs) so it can be threaded into
+   * either a legacy tag UUID array or { resource, tagUuids } for restricted sessions in
    * the cross-service token's `mcp_scope`. Tag-scope is enforced client-side by
    * the bridge; the read/write scope reuses `readonlyAccess`.
    */

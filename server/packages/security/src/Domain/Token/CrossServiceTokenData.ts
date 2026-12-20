@@ -37,6 +37,11 @@ export type CrossServiceTokenData = {
   mcp_scope?: {
     access: 'read' | 'write'
     tagUuids?: string[]
+    vaultUuid?: string
+    vaultSystemIdentifier?: string
+    sharedVaultUuid?: string
+    folderScoped?: true
+    legacyVaultRead?: true
   }
   /**
    * Standard Red Notes: per-user gating for collaboration (shared vaults) and

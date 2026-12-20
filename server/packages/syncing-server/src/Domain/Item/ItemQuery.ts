@@ -1,4 +1,5 @@
 export type ItemQuery = {
+  keySystemIdentifier?: string
   userUuid?: string
   sortBy?: string
   sortOrder?: 'ASC' | 'DESC'

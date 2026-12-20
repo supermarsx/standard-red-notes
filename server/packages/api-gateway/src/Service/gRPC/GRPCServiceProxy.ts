@@ -259,7 +259,9 @@ export class GRPCServiceProxy implements ServiceProxyInterface {
     const requestIsUsingLatestApiVersions =
       payload !== undefined && typeof payload !== 'string' && 'api' in payload && payload.api === '20200115'
 
-    if (requestIsUsingLatestApiVersions && endpoint === 'items/sync') {
+    // The legacy gRPC metadata has no resource scope. Keep the signed token on HTTP.
+    const scope = (response.locals as ResponseLocals).mcpScope
+    if (requestIsUsingLatestApiVersions && endpoint === 'items/sync' && !scope?.vaultUuid && !scope?.folderScoped) {
       await this.callSyncingServerGRPC(request, response, endpoint, payload)
 
       return

@@ -1,5 +1,6 @@
 import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { Time, TimerInterface } from '@standardrednotes/time'
+import { permitsMcpVault } from '@standardrednotes/security'
 
 import { Item } from '../../../Item/Item'
 import { GetItemsResult } from './GetItemsResult'
@@ -53,14 +54,24 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
     const sharedVaultUsers = await this.sharedVaultUserRepository.findByUserUuid(userUuid)
     const userSharedVaultUuids = sharedVaultUsers.map((sharedVaultUser) => sharedVaultUser.props.sharedVaultUuid.value)
 
-    const exclusiveSharedVaultUuids = dto.sharedVaultUuids
-      ? dto.sharedVaultUuids.filter((sharedVaultUuid) => userSharedVaultUuids.includes(sharedVaultUuid))
+    const vault = dto.mcpVault
+    if (vault?.sharedVaultUuid) {
+      const membership = sharedVaultUsers.find((member) => member.props.sharedVaultUuid.value === vault.sharedVaultUuid)
+      if (!permitsMcpVault(membership?.props.permission.value, dto.mcpAccess ?? 'write')) {
+        return Result.fail('Vault access denied')
+      }
+    }
+    const requested = vault ? (vault.sharedVaultUuid ? [vault.sharedVaultUuid] : undefined) : dto.sharedVaultUuids
+    const exclusiveSharedVaultUuids = requested
+      ? requested.filter((sharedVaultUuid) => userSharedVaultUuids.includes(sharedVaultUuid))
       : undefined
     if (dto.sharedVaultUuids?.length && !exclusiveSharedVaultUuids?.length) {
       return Result.fail('Requested shared vaults are unavailable')
     }
-    const includeSharedVaultUuids = !dto.sharedVaultUuids ? userSharedVaultUuids : undefined
-    const scopeDigest = scopeDigestFor(exclusiveSharedVaultUuids)
+    const includeSharedVaultUuids = requested ? undefined : vault ? [] : userSharedVaultUuids
+    const scopeDigest = scopeDigestFor(
+      vault ? [`mcp:${vault.vaultSystemIdentifier}`, ...(exclusiveSharedVaultUuids ?? [])] : exclusiveSharedVaultUuids,
+    )
 
     const syncPositionOrError = this.getSyncPosition(dto)
     if (syncPositionOrError.isFailed()) {
@@ -69,6 +80,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
     const syncPosition = syncPositionOrError.getValue()
 
     const positionIsHonourableOrError = await this.verifyPositionIsHonourable(syncPosition, scopeDigest, {
+      ...(vault && { keySystemIdentifier: vault.vaultSystemIdentifier }),
       userUuid: userUuid.value,
       includeSharedVaultUuids,
       exclusiveSharedVaultUuids,
@@ -98,6 +110,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
     const upperBoundLimit = limit < effectiveMaxItemsSyncLimit ? limit : effectiveMaxItemsSyncLimit
 
     const itemQuery = {
+      ...(vault && { keySystemIdentifier: vault.vaultSystemIdentifier }),
       userUuid: userUuid.value,
       lastSyncTime: lastSyncTime ?? undefined,
       lastSyncUuid,
@@ -148,6 +161,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
       const hydrated = uuids.length
         ? await this.itemRepository.findAll({
             userUuid: query.userUuid,
+            ...(query.keySystemIdentifier && { keySystemIdentifier: query.keySystemIdentifier }),
             includeSharedVaultUuids: query.includeSharedVaultUuids,
             exclusiveSharedVaultUuids: query.exclusiveSharedVaultUuids,
             requireCurrentVisibility: true,
@@ -240,6 +254,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
     requestScopeDigest: string | undefined,
     visibility: {
       userUuid: string
+      keySystemIdentifier?: string
       includeSharedVaultUuids: string[] | undefined
       exclusiveSharedVaultUuids: string[] | undefined
     },
@@ -262,9 +277,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
       const visibleRows = await this.itemRepository.countAll({
         requireCurrentVisibility: true,
         uuids: [position.lastSyncUuid],
-        userUuid: visibility.userUuid,
-        includeSharedVaultUuids: visibility.includeSharedVaultUuids,
-        exclusiveSharedVaultUuids: visibility.exclusiveSharedVaultUuids,
+        ...visibility,
       })
       if (visibleRows === 0) {
         return Result.fail('Sync cursor refers to an item this account cannot continue from')

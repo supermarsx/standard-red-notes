@@ -93,6 +93,54 @@ describe('BaseItemsController durable sync commands', () => {
     setHeader = jest.fn()
   })
 
+  const vault = {
+    vaultUuid: '11111111-1111-4111-8111-111111111111',
+    vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
+  }
+
+  it('uses only the signed scope, ignoring caller-supplied scope and blocking durable response replay', async () => {
+    const res = response()
+    res.locals.mcpScope = { access: 'write', ...vault }
+    const body = { api: '20240226', items: [], mcpVault: { vaultSystemIdentifier: 'another' } }
+    await createController().sync(request(body), res)
+    expect(syncItems.execute).toHaveBeenCalledWith(expect.objectContaining({ mcpVault: vault, readOnlyAccess: false }))
+    const replay = await createController().sync(
+      request(body, {
+        'x-sync-command-id': 'command-1',
+        'x-sync-command-digest': computeSyncCommandDigest(body),
+      }),
+      res,
+    )
+    expect(replay.statusCode).toBe(403)
+    expect(executeSyncCommand.execute).not.toHaveBeenCalled()
+    expect(syncItems.execute).toHaveBeenCalledTimes(1)
+  })
+
+  it('retains ordinary read-only sync for legacy listings without inventing a key identifier', async () => {
+    const res = response()
+    res.locals.mcpScope = { access: 'read', vaultUuid: vault.vaultUuid, legacyVaultRead: true }
+    await createController().sync(request({ api: '20240226', items: [] }), res)
+    const [dto] = (syncItems.execute as jest.Mock).mock.calls[0]
+    expect(dto.readOnlyAccess).toBe(true)
+    expect(dto.mcpVault).toBeUndefined()
+  })
+
+  it.each([
+    { access: 'write', vaultUuid: vault.vaultUuid, legacyVaultRead: true },
+    { access: 'read', vaultUuid: vault.vaultUuid, legacyVaultRead: true },
+    { access: 'write', ...vault, folderScoped: true },
+    { access: 'write', folderScoped: true },
+    { access: 'write', ...vault, sharedVaultUuid: '33333333-3333-4333-8333-333333333333' },
+    { access: 'write', vaultUuid: vault.vaultUuid },
+    { access: 'read', ...vault },
+  ])('refuses writes under restricted or incomplete scope %# before handling any item', async (scope) => {
+    const res = response()
+    res.locals.mcpScope = scope
+    const result = await createController().sync(request({ api: '20240226', items: [{ uuid: 'outside' }] }), res)
+    expect(result.statusCode).toBe(403)
+    expect(syncItems.execute).not.toHaveBeenCalled()
+  })
+
   it('keeps a current 20240226 request without metadata on the unchanged legacy execution path', async () => {
     const result = await createController().sync(request({ api: '20240226', items: [] }), response())
 

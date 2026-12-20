@@ -1,4 +1,9 @@
-import { CrossServiceTokenData, TokenEncoderInterface } from '@standardrednotes/security'
+import {
+  CrossServiceTokenData,
+  TokenEncoderInterface,
+  mcpResourceScope,
+  permitsMcpVault,
+} from '@standardrednotes/security'
 import { Result, RoleName, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { gt, valid } from 'semver'
 
@@ -217,9 +222,13 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // cross-service token. read/write derives from `readonlyAccess` (reused),
     // and the optional tag-scope is carried verbatim for client-side enforcement.
     if (resolvedSession !== undefined) {
-      const mcpScope = this.projectMcpScope(resolvedSession)
-      if (mcpScope !== undefined) {
-        authTokenData.mcp_scope = mcpScope
+      try {
+        const mcpScope = this.projectMcpScope(resolvedSession)
+        if (mcpScope !== undefined) {
+          authTokenData.mcp_scope = mcpScope
+        }
+      } catch {
+        return Result.fail('Invalid MCP session scope')
       }
     }
 
@@ -227,7 +236,14 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // before entering the final local signing fence. A replica cannot grant access.
     try {
       const memberships = await this.readMemberships(user.uuid)
-      authTokenData.belongs_to_shared_vaults = memberships.map(({ sharedVaultUuid, permission }) => ({
+      const scope = authTokenData.mcp_scope
+      const visible = scope?.vaultSystemIdentifier
+        ? memberships.filter((row) => row.sharedVaultUuid === scope.sharedVaultUuid)
+        : memberships
+      if (scope?.sharedVaultUuid && !permitsMcpVault(visible[0]?.permission, scope.access)) {
+        return Result.fail('Vault access denied')
+      }
+      authTokenData.belongs_to_shared_vaults = visible.map(({ sharedVaultUuid, permission }) => ({
         shared_vault_uuid: sharedVaultUuid,
         permission,
       }))
@@ -301,30 +317,27 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     }
   }
 
-  private projectMcpScope(session: Session): { access: 'read' | 'write'; tagUuids?: string[] } | undefined {
-    let tagUuids: string[] | undefined = undefined
-    if (session.mcpScopeTagUuids !== null && session.mcpScopeTagUuids !== undefined) {
-      try {
-        const parsed = JSON.parse(session.mcpScopeTagUuids)
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          tagUuids = parsed as string[]
-        }
-      } catch {
-        tagUuids = undefined
-      }
-    }
-
-    // Only emit mcp_scope when the session actually carries a tag-scope. A plain
-    // read/write MCP session without tag-scope is already fully represented by
-    // `session.readonly_access`, which the syncing-server enforces. Emitting
-    // mcp_scope for every readonly session would mislabel non-MCP sessions.
-    if (tagUuids === undefined) {
+  private projectMcpScope(session: Session): CrossServiceTokenData['mcp_scope'] {
+    if (session.mcpScopeTagUuids == null) {
       return undefined
     }
-
+    const stored = JSON.parse(session.mcpScopeTagUuids)
+    const legacy = Array.isArray(stored)
+    const resource = legacy ? null : mcpResourceScope(stored.resource)
+    if (resource && 'legacyVaultRead' in resource && !session.readonlyAccess) {
+      throw new Error('Invalid legacy MCP session')
+    }
+    const tagUuids = legacy ? stored : stored.tagUuids
+    if (
+      (!legacy && !resource) ||
+      (tagUuids != null && (!Array.isArray(tagUuids) || tagUuids.some((tag) => typeof tag !== 'string')))
+    ) {
+      throw new Error('Invalid MCP session scope')
+    }
     return {
-      access: session.readonlyAccess ? 'read' : 'write',
-      tagUuids,
+      access: session.readonlyAccess || resource?.folderScoped ? 'read' : 'write',
+      ...resource,
+      tagUuids: tagUuids ?? undefined,
     }
   }
 

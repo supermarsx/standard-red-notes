@@ -2,6 +2,7 @@ import { ItemHash } from '../../../Item/ItemHash'
 import type { CollaborationSaveWriteContext } from '../../../../Infra/TypeORM/SQLCollaborationSaveFence'
 
 export type SyncItemsDTO = {
+  mcpVault?: import('@standardrednotes/security').McpVaultScope
   userUuid: string
   itemHashes: Array<ItemHash>
   computeIntegrityHash: boolean

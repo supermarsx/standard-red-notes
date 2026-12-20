@@ -2272,7 +2272,11 @@ export class ContainerConfigLoader {
     container
       .bind<CreateMcpToken>(TYPES.Auth_CreateMcpToken)
       .toConstantValue(
-        new CreateMcpToken(container.get(TYPES.Auth_McpTokenRepository), container.get(TYPES.Auth_UserRepository)),
+        new CreateMcpToken(
+          container.get(TYPES.Auth_McpTokenRepository),
+          container.get(TYPES.Auth_UserRepository),
+          (userUuid) => membershipReconciler.readForToken(userUuid),
+        ),
       )
     container
       .bind<ListMcpTokens>(TYPES.Auth_ListMcpTokens)
@@ -2282,7 +2286,11 @@ export class ContainerConfigLoader {
       .toConstantValue(new DeleteMcpToken(container.get(TYPES.Auth_McpTokenRepository)))
     container
       .bind<AuthenticateWithMcpToken>(TYPES.Auth_AuthenticateWithMcpToken)
-      .toConstantValue(new AuthenticateWithMcpToken(container.get(TYPES.Auth_McpTokenRepository)))
+      .toConstantValue(
+        new AuthenticateWithMcpToken(container.get(TYPES.Auth_McpTokenRepository), (userUuid) =>
+          membershipReconciler.readForToken(userUuid),
+        ),
+      )
     container
       .bind<GetMcpTokenKeys>(TYPES.Auth_GetMcpTokenKeys)
       .toConstantValue(new GetMcpTokenKeys(container.get(TYPES.Auth_McpTokenRepository)))

@@ -3,6 +3,7 @@ import * as bcrypt from 'bcryptjs'
 import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { McpToken } from '../../McpToken/McpToken'
+import { ReadMemberships, resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
 import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
@@ -20,6 +21,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
   constructor(
     private mcpTokenRepository: McpTokenRepositoryInterface,
     private userRepository: UserRepositoryInterface,
+    private readMemberships?: ReadMemberships,
   ) {}
 
   async execute(dto: CreateMcpTokenDTO): Promise<Result<CreateMcpTokenResult>> {
@@ -62,6 +64,12 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
 
     if (typeof dto.kdfParams !== 'string' || dto.kdfParams.length === 0) {
       return Result.fail('Could not create MCP token: kdf params are required.')
+    }
+
+    try {
+      await resolveMcpResourceGrant(dto.wrappedKeys, userUuid.value, scope, this.readMemberships)
+    } catch {
+      return Result.fail('Could not create MCP token: invalid or unauthorized resource scope.')
     }
 
     const scopeTagUuids =

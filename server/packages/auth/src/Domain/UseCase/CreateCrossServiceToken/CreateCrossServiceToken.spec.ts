@@ -73,6 +73,39 @@ describe('CreateCrossServiceToken', () => {
       generation,
       inactivity,
     )
+  it('signs the persisted private vault restriction without account memberships and denies shared writers', async () => {
+    const resource = {
+      vaultUuid: '11111111-1111-4111-8111-111111111111',
+      vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
+    }
+    session.readonlyAccess = false
+    session.mcpScopeTagUuids = JSON.stringify({ resource, tagUuids: ['tag'] })
+    await createUseCase().execute({ user, session })
+    expect((tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0]).toMatchObject({
+      mcp_scope: { ...resource, access: 'write', tagUuids: ['tag'] },
+      belongs_to_shared_vaults: [],
+    })
+    session.mcpScopeTagUuids = JSON.stringify({
+      resource: { ...resource, sharedVaultUuid: '00000000-0000-0000-0000-000000000000' },
+    })
+    expect((await createUseCase().execute({ user, session })).isFailed()).toBe(true)
+    expect(tokenEncoder.encodeExpirableToken).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves the legacy sync restriction and never signs a legacy writer', async () => {
+    const resource = { legacyVaultRead: true, vaultUuid: '11111111-1111-4111-8111-111111111111' }
+    session.mcpScopeTagUuids = JSON.stringify({ resource })
+    session.readonlyAccess = true
+    await createUseCase().execute({ user, session })
+    expect((tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0].mcp_scope).toMatchObject({
+      ...resource,
+      access: 'read',
+    })
+    session.readonlyAccess = false
+    expect((await createUseCase().execute({ user, session })).isFailed()).toBe(true)
+    expect(tokenEncoder.encodeExpirableToken).toHaveBeenCalledTimes(1)
+  })
+
   it('rejects expired MCP sessions without tag restrictions', async () => {
     session.mcpExpiresAt = Date.now()
     expect((await createUseCase().execute({ user, session })).isFailed()).toBe(true)
@@ -437,23 +470,29 @@ describe('CreateCrossServiceToken', () => {
     expect(payload.ai_request_limit).toBeUndefined()
   })
 
-  it.each(['not-a-number', '25junk', '0', '9007199254740992'])(
-    'omits invalid AI request limit %s and malformed MCP tag scope',
+  it.each(['not-a-number', '25junk', '0', '9007199254740992'])('omits invalid AI request limit %s', async (value) => {
+    settingRepository.findLastByNameAndUserUuid = jest.fn().mockImplementation((settingName: string) => {
+      if (settingName === SettingName.NAMES.AiRequestLimit) {
+        return Promise.resolve({ props: { value } })
+      }
+      return Promise.resolve(null)
+    })
+    session.readonlyAccess = false
+    session.mcpScopeTagUuids = null
+
+    await createUseCase().execute({ user, session })
+
+    const payload = (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0] as CrossServiceTokenData
+    expect(payload.ai_request_limit).toBeUndefined()
+    expect(payload.mcp_scope).toBeUndefined()
+  })
+
+  it.each(['{invalid-json', '{}', '{"resource":{"vaultUuid":"bad"}}'])(
+    'rejects damaged session scope %s',
     async (value) => {
-      settingRepository.findLastByNameAndUserUuid = jest.fn().mockImplementation((settingName: string) => {
-        if (settingName === SettingName.NAMES.AiRequestLimit) {
-          return Promise.resolve({ props: { value } })
-        }
-        return Promise.resolve(null)
-      })
-      session.readonlyAccess = false
-      session.mcpScopeTagUuids = '{invalid-json'
-
-      await createUseCase().execute({ user, session })
-
-      const payload = (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0] as CrossServiceTokenData
-      expect(payload.ai_request_limit).toBeUndefined()
-      expect(payload.mcp_scope).toBeUndefined()
+      session.mcpScopeTagUuids = value
+      expect((await createUseCase().execute({ user, session })).isFailed()).toBe(true)
+      expect(tokenEncoder.encodeExpirableToken).not.toHaveBeenCalled()
     },
   )
 

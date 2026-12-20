@@ -108,6 +108,15 @@ export abstract class AuthMiddleware extends BaseMiddleware {
       }
 
       const mcpScope = decodedToken.mcp_scope
+      // Resource grants are only valid on the item sync endpoint. In particular
+      // they cannot mint tokens, open sockets, or ask for arbitrary item revisions.
+      if (mcpScope?.vaultUuid || mcpScope?.folderScoped) {
+        const path = request.originalUrl?.split('?')[0]
+        if (request.method !== 'POST' || !/^\/v1\/items\/?$/.test(path) || sharedVaultOwnerContextHeaderValue) {
+          response.status(403).send({ error: { code: 'FORBIDDEN' } })
+          return
+        }
+      }
       const readOnlyAccess = (decodedToken.session?.readonly_access ?? false) || mcpScope?.access === 'read'
 
       Object.assign(response.locals, {

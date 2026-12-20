@@ -860,6 +860,20 @@ describe('GRPCServiceProxy', () => {
   })
 
   describe('syncing server routing', () => {
+    it.each([{ vaultUuid: 'listing' }, { folderScoped: true }])(
+      'keeps signed resource scope on HTTP %#',
+      async (scope) => {
+        await buildProxy().callSyncingServer(
+          buildRequest(),
+          buildResponse({ authToken: 'signed', mcpScope: { access: 'read', ...scope } }),
+          'items/sync',
+          { api: '20200115', items: [] },
+        )
+        expect(syncingServerProxy.sync).not.toHaveBeenCalled()
+        expect(sentConfig().headers).toMatchObject({ 'X-Auth-Token': 'signed' })
+      },
+    )
+
     it('routes an api=20200115 items/sync over gRPC instead of HTTP', async () => {
       await buildProxy().callSyncingServer(buildRequest(), buildResponse({ user: { uuid: 'u-1' } }), 'items/sync', {
         api: '20200115',
