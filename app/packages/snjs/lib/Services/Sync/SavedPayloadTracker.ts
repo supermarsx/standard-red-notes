@@ -1,3 +1,4 @@
+import { ContentType } from '@standardnotes/domain-core'
 import { DecryptedPayloadInterface } from '@standardnotes/models'
 
 export type SavedPayloadListener = (payload: DecryptedPayloadInterface, acknowledgedServerRevision?: number) => void
@@ -20,7 +21,7 @@ export class SavedPayloadTracker {
   }
 
   public prepare(payload: DecryptedPayloadInterface, upload: object): void {
-    if (this.listeners.has(payload.uuid)) {
+    if (payload.content_type === ContentType.TYPES.Note || this.listeners.has(payload.uuid)) {
       this.pending.set(upload, payload)
     }
   }
@@ -29,6 +30,7 @@ export class SavedPayloadTracker {
     uploads: readonly { uuid: string }[],
     saved: readonly { uuid: string; updated_at_timestamp: number }[],
     onListenerError: (error: unknown) => void,
+    onSaved?: SavedPayloadListener,
   ): void {
     const savedRevisions = new Map(saved.map((payload) => [payload.uuid, payload.updated_at_timestamp]))
     for (const upload of uploads) {
@@ -37,6 +39,7 @@ export class SavedPayloadTracker {
         continue
       }
       this.pending.delete(upload)
+      onSaved?.(original, savedRevisions.get(upload.uuid))
       for (const listener of [...(this.listeners.get(upload.uuid) ?? [])]) {
         try {
           listener(original, savedRevisions.get(upload.uuid))

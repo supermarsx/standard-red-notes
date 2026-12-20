@@ -68,6 +68,7 @@ import {
   getCurrentDirtyIndex,
   ItemContent,
   type SyncConflictPolicy,
+  linkAcknowledgedNote,
   KeySystemItemsKeyContent,
   KeySystemItemsKeyInterface,
   FullyFormedTransferPayload,
@@ -2454,6 +2455,38 @@ export class SyncService
     void this.notifyEvent(SyncEvent.SyncError, response)
   }
 
+  // Capture immediately before resolution. Ordinary deltas only read their
+  // own rows. Conflicts can also duplicate references or inspect sibling copies,
+  // but only the competing UUIDs can consult their session revision history.
+  private snapshotForSync(
+    retrieved: readonly { uuid: string }[],
+    saved: readonly { uuid: string }[] = [],
+    sent: readonly { uuid: string }[] = [],
+    conflicts: TrustedServerConflictMap = {},
+  ) {
+    const competing = new Set(sent.map((row) => row.uuid))
+    for (const row of retrieved) {
+      if (this.payloadManager.findOne(row.uuid)?.dirty) {
+        competing.add(row.uuid)
+      }
+    }
+    for (const conflict of conflicts[ConflictType.ConflictingData] ?? []) {
+      if (conflict.server_item) {
+        competing.add(conflict.server_item.uuid)
+      }
+    }
+    const needsGraph = Object.entries(conflicts).some(
+      ([type, entries]) => type !== ConflictType.ConflictingData && entries?.length,
+    )
+    const uuids = needsGraph ? undefined : [...saved.map((p) => p.uuid), ...retrieved.map((p) => p.uuid)]
+    return {
+      masterCollection: competing.size
+        ? this.payloadManager.getMasterCollection(uuids, competing)
+        : this.payloadManager.getMasterCollection(uuids),
+      historyMap: competing.size ? this.historyService.getHistoryMapCopy(competing) : {},
+    }
+  }
+
   private async handleSuccessServerResponse(operation: AccountSyncOperation, response: ServerSyncResponse) {
     if (this._simulate_latency) {
       await sleep(this._simulate_latency.latency)
@@ -2462,20 +2495,6 @@ export class SyncService
     this.opStatus.clearError()
 
     this.opStatus.setDownloadStatus(response.retrievedPayloads.length)
-
-    // Clean note downloads and save acknowledgements only consult their own UUIDs.
-    // Preserve the full graph for conflict resolution, key handling and mixed uploads.
-    const sent = response.retrievedPayloads.length ? operation.payloadsSavedOrSaving : []
-    const needsGraph =
-      sent.length > 0 ||
-      Object.values(response.conflicts).some((entries) => entries?.length) ||
-      response.retrievedPayloads.some(
-        (p) => p.content_type !== ContentType.TYPES.Note || this.payloadManager.findOne(p.uuid)?.dirty,
-      )
-    const masterCollection = this.payloadManager.getMasterCollection(
-      needsGraph ? undefined : [...response.savedPayloads, ...response.retrievedPayloads].map((p) => p.uuid),
-    )
-    const historyMap = needsGraph ? this.historyService.getHistoryMapCopy() : {}
 
     if (response.userEvents && response.userEvents.length > 0) {
       await this.notifyEventSync(
@@ -2505,12 +2524,22 @@ export class SyncService
       )
     }
 
+    // A user may type during notification handlers or decryption. Resolve
+    // against the latest mapped edit, with no await between snapshot and result.
+    const retrievedPayloads = await this.processServerPayloads(
+      response.retrievedPayloads,
+      PayloadSource.RemoteRetrieved,
+    )
+    const conflicts = await this.decryptServerConflicts(response.conflicts)
+    const sent = retrievedPayloads.length ? operation.sentForRetrievals(retrievedPayloads) : []
+    const { masterCollection, historyMap } = this.snapshotForSync(
+      retrievedPayloads,
+      response.savedPayloads,
+      sent,
+      response.conflicts,
+    )
     const resolver = new ServerSyncResponseResolver(
-      {
-        retrievedPayloads: await this.processServerPayloads(response.retrievedPayloads, PayloadSource.RemoteRetrieved),
-        savedPayloads: response.savedPayloads,
-        conflicts: await this.decryptServerConflicts(response.conflicts),
-      },
+      { retrievedPayloads, savedPayloads: response.savedPayloads, conflicts },
       masterCollection,
       sent,
       historyMap,
@@ -2533,10 +2562,24 @@ export class SyncService
       accountKeysMayStillBeDownloaded: this.accountKeysMayStillBeDownloaded(true),
     })
     if (response.savedPayloads.length) {
-      this.revisionChanges.acknowledge(operation.payloads, response.savedPayloads)
-      this.savedPayloads.acknowledge(operation.payloads, response.savedPayloads, (error) => {
-        this.logger.error('Saved payload observer failed', safeErrorLogMetadata(error))
-      })
+      const uploads = operation.uploadsForAcknowledgement
+      this.revisionChanges.acknowledge(uploads, response.savedPayloads)
+      this.savedPayloads.acknowledge(
+        uploads,
+        response.savedPayloads,
+        (error) => {
+          this.logger.error('Saved payload observer failed', safeErrorLogMetadata(error))
+        },
+        (uploaded, revision) => {
+          if (uploaded.content_type !== ContentType.TYPES.Note || !revision) {
+            return
+          }
+          const current = this.payloadManager.findOne(uploaded.uuid)
+          if (current?.dirty && isDecryptedPayload(current)) {
+            linkAcknowledgedNote(uploaded, current, revision)
+          }
+        },
+      )
     }
 
     if (!operation.options.sharedVaultUuids) {
@@ -3375,8 +3418,7 @@ export class SyncService
         PayloadSource.RemoteRetrieved,
       )
 
-      const masterCollection = this.payloadManager.getMasterCollection()
-      const historyMap = this.historyService.getHistoryMapCopy()
+      const { masterCollection, historyMap } = this.snapshotForSync(decryptedPayloads)
 
       const resolver = new ServerSyncResponseResolver(
         {
@@ -3503,10 +3545,12 @@ export class SyncService
   }
 
   private async emitOutOfSyncRemotePayloads(payloads: FullyFormedPayloadInterface[]) {
+    const uuids = payloads.map((payload) => payload.uuid)
+    const roots = new Set(uuids)
     const delta = new DeltaOutOfSync(
-      this.payloadManager.getMasterCollection(),
+      this.payloadManager.getMasterCollection(uuids, roots),
       ImmutablePayloadCollection.WithPayloads(payloads),
-      this.historyService.getHistoryMapCopy(),
+      this.historyService.getHistoryMapCopy(roots),
     )
 
     const emit = delta.result()

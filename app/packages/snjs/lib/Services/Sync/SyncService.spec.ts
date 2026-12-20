@@ -174,7 +174,12 @@ describe('SyncService websocket push apply (Phase 1A)', () => {
     removeValue: jest.Mock
     savePayloads: jest.Mock
   }
-  let payloadManager: { getMasterCollection: jest.Mock; emitDeltaEmit: jest.Mock; emitPayloads: jest.Mock }
+  let payloadManager: {
+    findOne: jest.Mock
+    getMasterCollection: jest.Mock
+    emitDeltaEmit: jest.Mock
+    emitPayloads: jest.Mock
+  }
   let historyService: { getHistoryMapCopy: jest.Mock }
   let encryptionService: { decryptSplit: jest.Mock }
   let livePayloads: Map<string, FullyFormedPayloadInterface>
@@ -244,6 +249,7 @@ describe('SyncService websocket push apply (Phase 1A)', () => {
       return payloads
     }
     payloadManager = {
+      findOne: jest.fn((uuid: string) => livePayloads.get(uuid)),
       getMasterCollection: jest
         .fn()
         .mockImplementation(() => ImmutablePayloadCollection.WithPayloads([...livePayloads.values()])),
@@ -299,6 +305,26 @@ describe('SyncService websocket push apply (Phase 1A)', () => {
 
     expect(syncSpy).not.toHaveBeenCalled()
     expect(storedSyncToken()).toEqual('new-token')
+  })
+
+  it('limits clean push snapshots to received UUIDs and avoids session history', async () => {
+    const service = createService('base-token')
+    const remote = new DecryptedPayload<NoteContent>(
+      {
+        uuid: 'single-push',
+        content_type: ContentType.TYPES.Note,
+        content: FillItemContent<NoteContent>({ title: 'Remote', text: 'body' }),
+        ...PayloadTimestampDefaults(),
+      },
+      PayloadSource.RemoteRetrieved,
+    )
+    ;(service as unknown as { processServerPayloads: jest.Mock }).processServerPayloads = jest
+      .fn()
+      .mockResolvedValue([remote])
+    await dispatchPush(service, { items: [remote], syncToken: 'new-token', baseSyncToken: 'base-token' })
+    expect(storedSyncToken()).toBe('new-token')
+    expect(payloadManager.getMasterCollection.mock.calls).toEqual([[[remote.uuid]], [[remote.uuid]]])
+    expect(historyService.getHistoryMapCopy).not.toHaveBeenCalled()
   })
 
   it('discards the push and triggers an HTTP sync on a token mismatch/gap', async () => {
@@ -368,6 +394,7 @@ describe('SyncService websocket push apply (Phase 1A)', () => {
     ).resolves.toBeUndefined()
 
     expect(payloadManager.emitDeltaEmit).toHaveBeenCalled()
+    expect(historyService.getHistoryMapCopy).toHaveBeenCalledWith(new Set([remote.uuid]))
     expect(livePayloads.get(remote.uuid)).toBe(localBeforePush)
     expect(livePayloads.get(remote.uuid)?.dirty).toBe(true)
     expect(storage.setValuesAtomicallyAndAwaitPersist).not.toHaveBeenCalled()
@@ -3026,7 +3053,8 @@ describe('SyncService D4: download-page persist failure must not advance the syn
 
   const buildOperation = () => ({
     id: 'op-d4',
-    payloadsSavedOrSaving: [],
+    sentForRetrievals: () => [],
+    uploadsForAcknowledgement: [],
     options: { sharedVaultUuids: undefined },
     payloads: [],
   })
@@ -3035,6 +3063,28 @@ describe('SyncService D4: download-page persist failure must not advance the syn
     (
       service as unknown as { handleSuccessServerResponse: (o: unknown, r: unknown) => Promise<void> }
     ).handleSuccessServerResponse(operation, response)
+
+  it('keeps an edit made while a server echo was decrypting', async () => {
+    const { service, local, livePayloads, savePayloads } = buildService(undefined)
+    const remote = local.copy({ dirty: false, updated_at_timestamp: 12345 })
+    const edit = remote.copy({ dirty: true, content: { ...remote.content, text: 'typed during decryption' } })
+    livePayloads.set(remote.uuid, remote)
+    savePayloads.mockResolvedValue(undefined)
+    jest
+      .spyOn(
+        service as unknown as {
+          processServerPayloads: () => Promise<FullyFormedPayloadInterface[]>
+        },
+        'processServerPayloads',
+      )
+      .mockImplementation(async () => {
+        livePayloads.set(edit.uuid, edit)
+        return [remote]
+      })
+    await invoke(service, buildOperation(), { ...buildResponse(), retrievedPayloads: [remote] })
+    expect(livePayloads.get(edit.uuid)).toBe(edit)
+    expect(livePayloads.size).toBe(1)
+  })
 
   it('downloads clean notes without copying the entire database and history', async () => {
     const { service, getMasterCollection, getHistoryMapCopy, savePayloads } = buildService(undefined)
@@ -3072,7 +3122,7 @@ describe('SyncService D4: download-page persist failure must not advance the syn
       }
     ).savedPayloads
     tracker.prepare(local, upload)
-    const operation = { ...buildOperation(), payloads: [upload] }
+    const operation = { ...buildOperation(), uploadsForAcknowledgement: [upload] }
     await expect(invoke(service, operation, buildResponse(local))).rejects.toThrow('write failed')
     expect(listener).not.toHaveBeenCalled()
     savePayloads.mockResolvedValue(undefined)
