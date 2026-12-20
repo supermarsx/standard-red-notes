@@ -77,6 +77,7 @@ describe('assistant note changes', () => {
     const sync = jest.fn().mockResolvedValue(undefined)
     const changeItem = jest.fn(async (_note, mutate, _mutationType, emitSource) => {
       const next = {
+        setAppDataItem: jest.fn(),
         title: live.title,
         text: live.text,
         preview_plain: live.preview_plain,

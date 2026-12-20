@@ -1,4 +1,5 @@
 import {
+  AppDataField,
   isLitePayload,
   isNote,
   MutationType,
@@ -8,6 +9,10 @@ import {
   SNNote,
 } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { roomTitle } from '@/Components/SuperEditor/Collaboration/CollaborationTitle'
+import { removeCollaborationRevisionStamp } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
+import { beginAssistantEdit } from './assistantPresence'
+import { getAssistantSuperNoteLiveBridge } from './assistantSuperNoteLiveBridge'
 import { AssistantChangeActionError } from './assistantChangeActionError'
 
 const MAX_DIFF_CELLS = 160_000
@@ -293,6 +298,114 @@ function assertWritable(application: WebApplication, note: SNNote): void {
   }
 }
 
+/**
+ * Commit one approved snapshot and its audit metadata together. A mounted Super
+ * editor applies AssistantChanged to Lexical/Yjs. Its title lives in a separate
+ * register, so a durable item rename alone cannot update the room.
+ */
+export async function commitAssistantSnapshot(
+  application: WebApplication,
+  current: SNNote,
+  target: AssistantNoteSnapshot,
+  authorize: () => void,
+  audit?: (mutator: NoteMutator, current: SNNote) => void,
+): Promise<SNNote> {
+  const id = current.uuid
+  const binding = roomTitle(application, id)
+  const lease = binding?.leaseId
+  const principal = application.sessions?.getUser?.()?.uuid
+  const body = target.text !== current.text
+  const title = target.title !== current.title
+  const changed = !assistantNoteSnapshotMatches(current, target)
+  const stale = () => {
+    throw new AssistantChangeActionError('noteChanged', 'The live note changed. Review it before retrying this edit.')
+  }
+  const sameRoom = () =>
+    application.sessions?.getUser?.()?.uuid === principal &&
+    roomTitle(application, id) === binding &&
+    (!binding || (!!lease && binding.leaseId === lease && binding.ready() && binding.editable()))
+  let finish: (() => void) | undefined
+  try {
+    const updated = await application.mutator.changeItem<NoteMutator, SNNote>(
+      current,
+      (mutator) => {
+        // Lazy decryption and queued writes can yield after the caller's check.
+        const latest = application.items.findItem<SNNote>(id)
+        if (
+          latest !== current ||
+          (mutator.immutableItem && mutator.immutableItem !== current) ||
+          application.sessions?.getUser?.()?.uuid !== principal
+        ) {
+          stale()
+        }
+        authorize()
+        if (changed) {
+          if (!sameRoom() || (title && (binding?.read() ?? current.title) !== current.title)) {
+            stale()
+          }
+          if (
+            binding &&
+            (current.noteType !== target.noteType || current.editorIdentifier !== target.editorIdentifier)
+          ) {
+            stale()
+          }
+          if (body && current.noteType === NoteType.Super) {
+            const live = getAssistantSuperNoteLiveBridge(id)
+            if ((binding || live) && !live?.matchesBody?.(current.text)) {
+              stale()
+            }
+          }
+          if (title) {
+            mutator.title = target.title
+          }
+          if (current.noteType !== target.noteType) {
+            mutator.noteType = target.noteType
+          }
+          if (current.editorIdentifier !== target.editorIdentifier) {
+            mutator.editorIdentifier = target.editorIdentifier
+          }
+          if (body) {
+            mutator.text = target.text
+            mutator.preview_plain = target.previewPlain
+            mutator.preview_html = target.previewHtml
+            removeCollaborationRevisionStamp(mutator)
+          }
+          if (body || title) {
+            const at = Date.now()
+            mutator.setAppDataItem('assistantReceipt:v1' as AppDataField, {
+              id: globalThis.crypto?.randomUUID?.() ?? `edit-${at}-${Math.random().toString(36).slice(2)}`,
+              at,
+              roomEdit: !!binding,
+              body,
+              title,
+            })
+          }
+        }
+        audit?.(mutator, current)
+        if (changed) {
+          finish = beginAssistantEdit(application, id)
+        }
+      },
+      changed ? MutationType.UpdateUserTimestamps : MutationType.NoUpdateUserTimestamps,
+      PayloadEmitSource.AssistantChanged,
+    )
+    // A competing human rename or a replacement editor wins. Never send a
+    // delayed write into a different session or repeat an already committed edit.
+    if (
+      binding &&
+      title &&
+      sameRoom() &&
+      (binding.read() ?? current.title) === current.title &&
+      application.items.findItem<SNNote>(id)?.title === target.title
+    ) {
+      binding.write(target.title)
+    }
+    return updated
+  } finally {
+    finish?.()
+  }
+}
+
 export async function applyAssistantNoteChange(
   application: WebApplication,
   change: AssistantNoteChange,
@@ -321,21 +434,12 @@ export async function applyAssistantNoteChange(
     )
   }
 
-  await application.mutator.changeItem<NoteMutator, SNNote>(
+  await commitAssistantSnapshot(
+    application,
     candidate,
-    (mutator) => {
-      if (!alreadyApplied) {
-        mutator.title = target.title
-        mutator.text = target.text
-        mutator.preview_plain = target.previewPlain
-        mutator.preview_html = target.previewHtml
-        mutator.noteType = target.noteType
-        mutator.editorIdentifier = target.editorIdentifier
-      }
-      mutateMetadata?.(mutator, candidate)
-    },
-    alreadyApplied ? MutationType.NoUpdateUserTimestamps : MutationType.UpdateUserTimestamps,
-    PayloadEmitSource.AssistantChanged,
+    target,
+    () => assertWritable(application, candidate),
+    mutateMetadata,
   )
   try {
     void application.sync.sync().catch((error) => console.error('Assistant history action sync failed', error))

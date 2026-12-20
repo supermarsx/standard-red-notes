@@ -21,7 +21,6 @@ import {
   FeatureStatus,
   CollectionSort,
   MutationType,
-  PayloadEmitSource,
   isLitePayload,
 } from '@standardrednotes/snjs'
 import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
@@ -73,6 +72,7 @@ import {
   assistantNoteSnapshotMatches,
   buildAssistantNoteChange,
   captureAssistantNoteSnapshot,
+  commitAssistantSnapshot,
   createAssistantNoteSnapshot,
   flushAssistantNoteEditors,
 } from './assistantNoteChanges'
@@ -1185,19 +1185,13 @@ export class AssistantTools implements ToolSession {
     return withAssistantChangeLedgerMutation(this.application, note.uuid, async () => {
       const current = await this.requireUnchangedWritableNote(note.uuid, before)
       this.throwIfAborted()
-      const updated = await this.application.mutator.changeItem<NoteMutator, SNNote>(
-        current,
-        (mutator) => {
-          mutator.title = after.title
-          mutator.text = after.text
-          mutator.preview_plain = after.previewPlain
-          mutator.preview_html = after.previewHtml
-          mutator.noteType = after.noteType
-          mutator.editorIdentifier = after.editorIdentifier
-          mutator.setAppDataItem(NoteAssistantChangesKey, appendAssistantChangeRecord(current, record))
+      const updated = await commitAssistantSnapshot(
+        this.application, current, after,
+        () => {
+          this.throwIfAborted()
+          this.assertNoteMutationAuthorized(current)
         },
-        MutationType.UpdateUserTimestamps,
-        PayloadEmitSource.AssistantChanged,
+        (mutator) => mutator.setAppDataItem(NoteAssistantChangesKey, appendAssistantChangeRecord(current, record)),
       )
       this.recordExpectedNoteSnapshot(updated)
       this.syncInBackground()
@@ -1641,16 +1635,13 @@ export class AssistantTools implements ToolSession {
         }
       }
       this.throwIfAborted()
-      const updated = await this.application.mutator.changeItem<NoteMutator, SNNote>(
-        current,
-        (mutator) => {
-          mutator.text = patch.text
-          mutator.preview_plain = this.notePreview(extractPlaintextFromNoteText(patch.text, NoteType.Super))
-          mutator.preview_html = undefined
-          mutator.setAppDataItem(NoteAssistantChangesKey, appendAssistantChangeRecord(current, ledgerRecord))
+      const updated = await commitAssistantSnapshot(
+        this.application, current, after,
+        () => {
+          this.throwIfAborted()
+          this.assertNoteMutationAuthorized(current, false)
         },
-        MutationType.UpdateUserTimestamps,
-        PayloadEmitSource.AssistantChanged,
+        (mutator) => mutator.setAppDataItem(NoteAssistantChangesKey, appendAssistantChangeRecord(current, ledgerRecord)),
       )
       this.recordExpectedNoteSnapshot(updated)
       this.syncInBackground()

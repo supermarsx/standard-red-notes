@@ -15,6 +15,9 @@ import {
   FeatureStatus,
   NativeFeatureIdentifier,
 } from '@standardrednotes/snjs'
+import * as Y from 'yjs'
+import { bindRoomTitle, TitleMapName } from '@/Components/SuperEditor/Collaboration/CollaborationTitle'
+import { registerAssistantSuperNoteLiveBridge } from './assistantSuperNoteLiveBridge'
 import { webcrypto } from 'node:crypto'
 import { TextEncoder } from 'node:util'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -189,6 +192,11 @@ it('records Super title-only changes without rewriting the document and audits e
   })
   const harness = setup(initial)
   await harness.tools.call('notes.update', { uuid: initial.uuid, title: 'Rich renamed' }, 'rich-title')
+  expect(harness.live.getAppDomainValue('assistantReceipt:v1' as AppDataField)).toMatchObject({
+    roomEdit: false,
+    body: false,
+    title: true,
+  })
   expect(harness.live.text).toBe(original)
   expect(getAssistantChangeLedger(harness.live).records[0].operations.map((operation) => operation.summary)).toEqual([
     'Updated note title',
@@ -276,4 +284,74 @@ it('uses actual before snapshots for guarded undo and rejects undo after a newer
   await expect(applyAssistantNoteChange(harness.application, change, 'undo')).rejects.toThrow('note changed again')
   expect(harness.changeItem).toHaveBeenCalledTimes(writes)
   expect(harness.live.text).toBe('Newer manual edit')
+})
+
+it('publishes assistant title edits, undo and redo to a Yjs peer and protects an unsaved rename', async () => {
+  const harness = setup(
+    note('Original', superText('Body'), {
+      noteType: NoteType.Super,
+      editorIdentifier: NativeFeatureIdentifier.TYPES.SuperEditor,
+    }),
+  )
+  const uuid = harness.live.uuid
+  const doc = new Y.Doc()
+  const peer = new Y.Doc()
+  doc.on('update', (update) => Y.applyUpdate(peer, update))
+  const room = bindRoomTitle(
+    harness.application,
+    uuid,
+    () => 'lease',
+    doc,
+    () => true,
+    () => true,
+    jest.fn(),
+  )
+  try {
+    await harness.tools.call('notes.update', { uuid, title: 'Renamed' }, 'call')
+    const titles = peer.getMap(TitleMapName)
+    expect(titles.get('value')).toBe('Renamed')
+    expect(harness.live.getAppDomainValue('assistantReceipt:v1' as AppDataField)).toMatchObject({
+      roomEdit: true,
+      body: false,
+      title: true,
+    })
+    const change = getAssistantChangeLedger(harness.live).records[0].undo
+    await applyAssistantNoteChange(harness.application, change, 'undo')
+    expect(titles.get('value')).toBe('Original')
+    await applyAssistantNoteChange(harness.application, change, 'redo')
+    expect(titles.get('value')).toBe('Renamed')
+    doc.getMap(TitleMapName).set('value', 'Unsaved human title')
+    await expect(harness.tools.call('notes.update', { uuid, title: 'Other' }, 'race')).rejects.toThrow(
+      'live note changed',
+    )
+    expect(titles.get('value')).toBe('Unsaved human title')
+    expect(harness.writes).toHaveLength(3)
+  } finally {
+    room.dispose()
+    doc.destroy()
+    peer.destroy()
+  }
+})
+
+it('rejects full replacements when the live document is ahead of the saved body', async () => {
+  const harness = setup(
+    note('Original', superText('Body'), {
+      noteType: NoteType.Super,
+      editorIdentifier: NativeFeatureIdentifier.TYPES.SuperEditor,
+    }),
+  )
+  const uuid = harness.live.uuid
+  const dispose = registerAssistantSuperNoteLiveBridge(uuid, {
+    matchesBody: () => false,
+    read: jest.fn(),
+    preparePatch: jest.fn(),
+  })
+  try {
+    await expect(
+      harness.tools.call('notes.updateSuper', { uuid, markdown: 'Replacement body', fullReplacement: true }, 'replace'),
+    ).rejects.toThrow('live note changed')
+    expect(harness.writes).toHaveLength(0)
+  } finally {
+    dispose()
+  }
 })
