@@ -40,7 +40,9 @@ const mcpBodyTools = new Set([
 type LedgerEntry = { id: string; tool: string; createdAt: string; roomEdit?: true }
 
 function receiptId(value: unknown): string | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined
+  }
   const { id } = value as Record<string, unknown>
   return typeof id === 'string' && id.length <= 256 && id.trim() && !/[\p{Cc}]/u.test(id) ? id : undefined
 }
@@ -59,9 +61,13 @@ export function observeAssistantChange(
   titleChanged: boolean,
 ) {
   const prior = receiptId(previous)
-  if (prior) seen.add(prior)
+  if (prior) {
+    seen.add(prior)
+  }
   const id = receiptId(incoming)
-  if (!id || seen.has(id)) return undefined
+  if (!id || seen.has(id)) {
+    return undefined
+  }
   seen.add(id)
   const { at, roomEdit, body, title } = incoming as Record<string, unknown>
   if (
@@ -773,7 +779,9 @@ export function reconcileRetrievedNoteContent(input: {
       ) {
         const publishTitle = () => {
           const title = external.title
-          if (!title || external.role() !== 'saver') return
+          if (!title || external.role() !== 'saver') {
+            return
+          }
           const binding = title.binding()
           // An absent title map inherits the durable title. An explicit
           // empty string is a collaborator's edit and must be respected.

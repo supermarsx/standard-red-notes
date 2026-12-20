@@ -519,8 +519,9 @@ export class AssistantTools implements ToolSession {
     await flushAssistantNoteEditors(this.application, initial.uuid)
     const note = this.requireReadableNote(initial.uuid)
     const workbook = name.startsWith('workbook.')
-    if (note.noteType !== (workbook ? NoteType.Spreadsheet : NoteType.Super))
+    if (note.noteType !== (workbook ? NoteType.Spreadsheet : NoteType.Super)) {
       throw new Error(workbook ? 'Select a standalone spreadsheet.' : 'Select a Super note.')
+    }
     const before = captureAssistantNoteSnapshot(note)
     const { result, nextText } = runSheetTool(
       name,
@@ -528,7 +529,9 @@ export class AssistantTools implements ToolSession {
       args,
       (await assistantSuperRevision(note.text)).contentHash,
     )
-    if (!nextText) return result
+    if (!nextText) {
+      return result
+    }
     this.assertNoteMutationAuthorized(note)
     const after = createAssistantNoteSnapshot({
       ...before,
@@ -546,12 +549,16 @@ export class AssistantTools implements ToolSession {
       afterDisplayText: nextText,
     })
     this.assertDurableAssistantNoteChange(change, after)
-    if (change) await this.commitNoteChange(note, change, callId, args.changeTitle)
+    if (change) {
+      await this.commitNoteChange(note, change, callId, args.changeTitle)
+    }
     return { ...result, revision: (await assistantSuperRevision(nextText)).contentHash }
   }
 
   private dispatch(name: string, args: Record<string, unknown>, callId?: string): unknown | Promise<unknown> {
-    if (sheetTools.some((tool) => tool.name === name)) return this.sheetOperation(name, args, callId)
+    if (sheetTools.some((tool) => tool.name === name)) {
+      return this.sheetOperation(name, args, callId)
+    }
     switch (name) {
       case 'assistant.askUser':
         return this.askUser(args)
@@ -1186,7 +1193,9 @@ export class AssistantTools implements ToolSession {
       const current = await this.requireUnchangedWritableNote(note.uuid, before)
       this.throwIfAborted()
       const updated = await commitAssistantSnapshot(
-        this.application, current, after,
+        this.application,
+        current,
+        after,
         () => {
           this.throwIfAborted()
           this.assertNoteMutationAuthorized(current)
@@ -1636,12 +1645,15 @@ export class AssistantTools implements ToolSession {
       }
       this.throwIfAborted()
       const updated = await commitAssistantSnapshot(
-        this.application, current, after,
+        this.application,
+        current,
+        after,
         () => {
           this.throwIfAborted()
           this.assertNoteMutationAuthorized(current, false)
         },
-        (mutator) => mutator.setAppDataItem(NoteAssistantChangesKey, appendAssistantChangeRecord(current, ledgerRecord)),
+        (mutator) =>
+          mutator.setAppDataItem(NoteAssistantChangesKey, appendAssistantChangeRecord(current, ledgerRecord)),
       )
       this.recordExpectedNoteSnapshot(updated)
       this.syncInBackground()
@@ -2648,8 +2660,9 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       columns: { type: 'array', items: string },
       values: { type: 'array', items: { type: 'array', items: string } },
     }
-    for (const field of ['label', 'value', 'extra', 'chartIndex', 'startRow', 'endRow'])
+    for (const field of ['label', 'value', 'extra', 'chartIndex', 'startRow', 'endRow']) {
       fields[field] = { type: 'integer', minimum: 0 }
+    }
     const properties = Object.fromEntries([...required, ...optional].map((key) => [key, fields[key] ?? string]))
     return {
       name,

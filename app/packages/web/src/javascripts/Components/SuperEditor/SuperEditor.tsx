@@ -118,7 +118,9 @@ function cloneJsonValue<Value>(value: Value): Value {
 const AbortRetrievedConflictMutation = Symbol('abort-retrieved-conflict-mutation')
 
 function assistantReceipt(note: SNNote): unknown {
-  if (isLitePayload(note.payload)) return undefined
+  if (isLitePayload(note.payload)) {
+    return undefined
+  }
   return note.getAppDomainValue?.('assistantReceipt:v1' as AppDataField)
 }
 const surfaceKeyEpochs = new WeakMap<object, number>()

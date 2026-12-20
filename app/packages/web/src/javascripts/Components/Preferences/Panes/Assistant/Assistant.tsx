@@ -800,7 +800,9 @@ const Assistant = ({ application }: { application: WebApplication }) => {
             active={personalActive}
             onUse={async (enabled) => {
               setPersonalEnabled(enabled)
-              if (enabled) await useAutomaticServerProxy()
+              if (enabled) {
+                await useAutomaticServerProxy()
+              }
             }}
           />
         )}

@@ -644,7 +644,9 @@ describe('a retrieved revision of a note that is open in a live shared document'
         title: receipt.title ? 'Renamed' : 'Note',
         userModifiedDate: writerTime,
         getAppDomainValue: (key: string) => {
-          if (receipt.roomEdit && key === 'mcpChanges:v1') return [entry]
+          if (receipt.roomEdit && key === 'mcpChanges:v1') {
+            return [entry]
+          }
           return key === field ? (scenario === 'MCP' ? [entry] : receipt) : undefined
         },
       }
@@ -656,13 +658,17 @@ describe('a retrieved revision of a note that is open in a live shared document'
       if (receipt.roomEdit || scenario === 'assistant stale' || scenario === 'assistant divergent') {
         expect(replace).not.toHaveBeenCalled()
         expect(doc.getMap('sn-note-title').has('value')).toBe(false)
-        if (scenario === 'assistant divergent') expect(duplicateItem).toHaveBeenCalled()
+        if (scenario === 'assistant divergent') {
+          expect(duplicateItem).toHaveBeenCalled()
+        }
         return
       }
       await retrieve(incoming)
       expect(replace).toHaveBeenCalledTimes(receipt.body ? 1 : 0)
       expect(doc.getMap('sn-note-title').get('value')).toBe(receipt.title ? 'Renamed' : undefined)
-      if (receipt.body) expect(save).toHaveBeenCalledWith(expect.objectContaining({ text }))
+      if (receipt.body) {
+        expect(save).toHaveBeenCalledWith(expect.objectContaining({ text }))
+      }
       if (scenario === 'assistant') {
         const undo = { ...receipt, id: 'undo' }
         await retrieve({
