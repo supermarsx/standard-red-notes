@@ -172,6 +172,15 @@ test(
         (tool) => tool.name === "standard_red_notes_status",
       ),
     ).toBe(true);
+    expect(toolsBody.result?.tools).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "notifications.events",
+          annotations: expect.objectContaining({ readOnlyHint: true }),
+        }),
+        expect.objectContaining({ name: "notifications.list" }),
+      ]),
+    );
 
     const deleted = await fetch(`http://127.0.0.1:${port}/mcp`, {
       method: "DELETE",

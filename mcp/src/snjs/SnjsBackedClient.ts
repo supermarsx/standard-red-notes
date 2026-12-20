@@ -1,7 +1,13 @@
 import { assertUnexpired, type VaultScope } from "./tokenAuth.js";
 import { assertVaultWrite } from "./vaultWrites.js";
+import type { NotePatch, NoteRelay } from "./noteRelay.js";
 import snjs from "@standardnotes/snjs";
 import { sheetTools, runSheetTool } from "../sheetTools.js";
+import {
+  productivityTools,
+  runProductivityTool,
+  productivityNote,
+} from "../productivity.js";
 import { createHash, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -49,6 +55,7 @@ export interface VaultSummary {
   shared: boolean;
 }
 export interface SnjsBackedClientOptions {
+  relay?: NoteRelay;
   expiresAt?: number;
   allowedFolderUuids?: readonly string[];
   allowedTools?: readonly string[];
@@ -103,6 +110,17 @@ function updatedAtMs(note: {
   return validTime(note.created_at) ?? 0;
 }
 
+function isAccessibleItem(item: any): boolean {
+  return (
+    !item.deleted &&
+    !item.trashed &&
+    !item.locked &&
+    !item.protected &&
+    !item.content?.passcodeProtected &&
+    !item.localOnly
+  );
+}
+
 function clientErrorMessage(value: unknown, fallback: string): string {
   if (value && typeof value === "object") {
     const candidate = value as {
@@ -131,6 +149,7 @@ export class SnjsBackedClient {
   private readonly allowedFolderUuids?: ReadonlySet<string>;
   private readonly allowedTools?: ReadonlySet<string>;
   private readonly vaultScope?: SnjsBackedClientOptions["vaultScope"];
+  private readonly relay?: NoteRelay;
   private readonly allowedTagUuids?: ReadonlySet<string>;
   private readonly fileRoots: readonly string[];
   private readonly exportRoots: readonly string[];
@@ -143,6 +162,7 @@ export class SnjsBackedClient {
   ) {
     this.allowedTools = opts.allowedTools && new Set(opts.allowedTools);
     this.vaultScope = opts.vaultScope;
+    this.relay = opts.relay;
     this.expiresAt = opts.expiresAt;
     this.allowedFolderUuids =
       opts.allowedFolderUuids === undefined
@@ -150,9 +170,10 @@ export class SnjsBackedClient {
         : new Set(opts.allowedFolderUuids);
     this.allowWrites =
       opts.allowWrites &&
-      !this.allowedFolderUuids &&
-      (!this.vaultScope ||
-        (!this.vaultScope.shared && !!this.vaultScope.primaryKeyUuid));
+      (!!this.relay ||
+        (!this.allowedFolderUuids &&
+          (!this.vaultScope ||
+            (!this.vaultScope.shared && !!this.vaultScope.primaryKeyUuid))));
     this.baseUrl = opts.baseUrl;
     this.allowedTagUuids =
       opts.allowedTagUuids === undefined
@@ -179,7 +200,7 @@ export class SnjsBackedClient {
         if (
           folder?.content_type !== "Folder" ||
           folder.uuid !== uuid ||
-          folder.deleted ||
+          !isAccessibleItem(folder) ||
           !this.inVault(folder) ||
           !Array.isArray(folder.references)
         )
@@ -211,6 +232,10 @@ export class SnjsBackedClient {
     key_system_identifier?: string;
     shared_vault_uuid?: string;
   }): boolean {
+    if (this.relay && !this.vaultScope)
+      return (
+        item.key_system_identifier == null && item.shared_vault_uuid == null
+      );
     return (
       !this.vaultScope ||
       (item.key_system_identifier === this.vaultScope.systemIdentifier &&
@@ -316,7 +341,7 @@ export class SnjsBackedClient {
         `Writes are disabled. Set STANDARD_RED_NOTES_ALLOW_WRITES=1 to enable ${tool}.`,
       );
     }
-    if (this.vaultScope) {
+    if (this.vaultScope || this.relay) {
       if (
         ![
           "notes.create",
@@ -325,11 +350,58 @@ export class SnjsBackedClient {
           "notes.pin",
           "notes.archive",
         ].includes(tool) &&
-        !sheetTools.some((spec) => spec.name === tool && spec.mutating)
+        !sheetTools.some((spec) => spec.name === tool && spec.mutating) &&
+        !productivityTools.some((spec) => spec.name === tool && spec.mutating)
       )
-        throw new Error("Unavailable to a vault-scoped MCP token: " + tool);
-      assertVaultWrite(this.app, this.vaultScope);
+        throw new Error("Unavailable to a scoped MCP token: " + tool);
+      if (!this.relay && this.vaultScope)
+        assertVaultWrite(this.app, this.vaultScope);
     }
+  }
+
+  private async delegate(
+    tool: string,
+    changeTitle: string,
+    patch: NotePatch,
+    note?: any,
+  ) {
+    this.requireWrites(tool);
+    if (!this.relay) throw new Error("No MCP relay grant.");
+    if (note && !isAccessibleItem(note))
+      throw new Error(
+        "Cannot relay changes to a locked, protected, trashed, deleted or local-only note.",
+      );
+    const uuid = await this.relay({
+      tool,
+      changeTitle,
+      patch,
+      ...(note
+        ? {
+            uuid: note.uuid,
+            base: {
+              title: note.title ?? "",
+              text: note.text ?? "",
+              pinned: !!note.pinned,
+              archived: !!note.archived,
+            },
+          }
+        : {}),
+    });
+    this.assertActive();
+    try {
+      await this.headless.sync();
+    } catch {
+      throw new Error(
+        "The web client applied the edit but sync failed. Check the note before retrying.",
+      );
+    }
+    this.assertActive();
+    const current = this.notes().find((item) => item.uuid === uuid);
+    if (!current || !isAccessibleItem(current))
+      throw new Error(
+        "The web client applied the edit but the note is not visible after sync. Check before retrying.",
+      );
+    return current;
   }
 
   private checkVaultEdit(note: any) {
@@ -345,6 +417,9 @@ export class SnjsBackedClient {
     action: () => Promise<T>,
   ): Promise<T> {
     this.requireWrites(tool);
+    // The delegated path refreshes scope before submitting. Only the web
+    // client edits the note, so the bridge must not announce local presence.
+    if (this.relay) return action();
     this.checkVaultEdit(this.noteByUuid(uuid));
     const pulse = async () => {
       try {
@@ -635,6 +710,21 @@ export class SnjsBackedClient {
     this.requireWrites(change.tool);
     await this.headless.sync();
     const note = this.noteByUuid(uuid);
+    if (this.relay) {
+      const patch =
+        change.tool === "notes.rename"
+          ? { title: change.title }
+          : change.tool === "notes.pin"
+            ? { pinned: change.value }
+            : { archived: change.value };
+      const updated = await this.delegate(
+        change.tool,
+        changeTitle,
+        patch,
+        note,
+      );
+      return { uuid, updatedAt: updatedAtIso(updated) };
+    }
     await this.app.mutator.changeItem(note, (mutator: any) => {
       this.checkVaultEdit(note);
       if (change.tool === "notes.rename") mutator.title = change.title;
@@ -767,6 +857,24 @@ export class SnjsBackedClient {
   }): Promise<{ uuid: string; title: string }> {
     this.requireWrites("notes.create");
     const scope = this.vaultScope;
+    if (this.relay) {
+      if (
+        input.tags.length ||
+        this.allowedTagUuids ||
+        input.superNote ||
+        (input.vault !== undefined && input.vault !== scope?.uuid)
+      )
+        throw new Error(
+          "Delegated creation supports plain notes without tags in the granted scope only.",
+        );
+      await this.headless.sync();
+      const created = await this.delegate(
+        "notes.create",
+        input.changeTitle ?? "Created note",
+        { title: input.title, text: input.body },
+      );
+      return { uuid: created.uuid, title: created.title };
+    }
     if (
       scope &&
       (input.tags.length ||
@@ -893,6 +1001,26 @@ export class SnjsBackedClient {
     },
   ): Promise<{ uuid: string; updatedAt: string }> {
     this.requireWrites("notes.update");
+    if (this.relay) {
+      if (
+        patch.tags !== undefined ||
+        (patch.title === undefined && patch.body === undefined)
+      )
+        throw new Error(
+          "Delegated updates require a title or body and cannot change tags.",
+        );
+      await this.headless.sync();
+      const updated = await this.delegate(
+        "notes.update",
+        patch.changeTitle ?? "Updated note",
+        {
+          ...(patch.title !== undefined && { title: patch.title }),
+          ...(patch.body !== undefined && { text: patch.body }),
+        },
+        this.noteByUuid(uuid),
+      );
+      return { uuid, updatedAt: updatedAtIso(updated) };
+    }
     if (this.vaultScope && patch.tags !== undefined)
       throw new Error("Vault-scoped updates cannot change tags.");
     const note = this.noteByUuid(uuid);
@@ -971,6 +1099,156 @@ export class SnjsBackedClient {
     return { uuid, updatedAt: updatedAtIso(updated) };
   }
 
+  async notificationEvents() {
+    const tool = "notifications.events";
+    this.requireTool(tool);
+    const events = this.headless.notificationEvents;
+    if (
+      !this.allowedTools?.has(tool) ||
+      this.allowedFolderUuids ||
+      this.allowedTagUuids ||
+      this.vaultScope ||
+      !events?.active
+    ) {
+      throw new Error(
+        "notifications.events requires an explicit account-wide MCP token grant.",
+      );
+    }
+    await this.headless.sync();
+    this.assertActive();
+    return { events: events.snapshot() };
+  }
+
+  async productivityOperation(
+    name: string,
+    input: {
+      uuid?: string;
+      changeTitle?: string;
+      args?: Record<string, unknown>;
+      limit?: number;
+      offset?: number;
+    },
+  ): Promise<Record<string, unknown>> {
+    const spec = productivityTools.find((tool) => tool.name === name);
+    if (!spec) throw new Error("Unknown productivity operation");
+    this.requireTool(name);
+    const { uuid, args = {} } = input;
+    const resolve = (id: string) => {
+      const note = this.noteByUuid(id);
+      if (!isAccessibleItem(note))
+        throw new Error(
+          "Expected an unlocked, unprotected note outside the trash.",
+        );
+      return note;
+    };
+    if (!spec.mutating) {
+      const { limit = 50, offset = 0 } = input;
+      if (
+        !Number.isSafeInteger(limit) ||
+        limit < 1 ||
+        limit > 200 ||
+        !Number.isSafeInteger(offset) ||
+        offset < 0
+      )
+        throw new Error(
+          "Invalid pagination. Use a limit of 1 to 200 and a nonnegative offset.",
+        );
+      await this.headless.sync();
+      const notes =
+        uuid === undefined
+          ? this.notes().filter(isAccessibleItem)
+          : [resolve(uuid)];
+      const rows: Record<string, unknown>[] = [];
+      const builtins = new Set<string>();
+      if (name === "templates.list" && !notes.length) {
+        const empty = {
+          uuid: "",
+          title: "",
+          text: "",
+          noteType: "plain-text",
+          data: {},
+        };
+        for (const row of runProductivityTool(name, empty, args).rows ?? [])
+          if (typeof row.builtin === "string") builtins.add(row.builtin);
+      }
+      let total = 0;
+      for (const note of notes) {
+        const result = runProductivityTool(name, productivityNote(note), args);
+        for (const row of result.rows ?? []) {
+          if (name === "templates.list" && typeof row.builtin === "string") {
+            builtins.add(row.builtin);
+            continue;
+          }
+          if (total++ >= offset && rows.length < limit)
+            rows.push({ ...row, noteUuid: note.uuid, noteTitle: note.title });
+        }
+      }
+      return {
+        rows,
+        total,
+        ...(offset + rows.length < total && {
+          nextOffset: offset + rows.length,
+        }),
+        ...(name === "templates.list" && { builtins: [...builtins] }),
+      };
+    }
+
+    this.requireWrites(name);
+    const changeTitle = input.changeTitle?.trim();
+    if (
+      !uuid ||
+      !changeTitle ||
+      changeTitle.length > 120 ||
+      /\p{Cc}/u.test(changeTitle)
+    )
+      throw new Error("Editing requires a note uuid and a short changeTitle.");
+    await this.headless.sync();
+    const note = resolve(uuid);
+    const template =
+      name === "templates.apply" && typeof args.templateUuid === "string"
+        ? resolve(args.templateUuid)
+        : undefined;
+    if (
+      template &&
+      ((template.key_system_identifier ?? null) !==
+        (note.key_system_identifier ?? null) ||
+        (template.shared_vault_uuid ?? null) !==
+          (note.shared_vault_uuid ?? null))
+    )
+      throw new Error("Select a template in the same vault.");
+    const result = runProductivityTool(
+      name,
+      productivityNote(note),
+      args,
+      template && productivityNote(template),
+    );
+    return this.withEditingPresence(uuid, name, async () => {
+      if (this.relay) {
+        // The web client regenerates identifiers and timestamps when applying.
+        const current = await this.delegate(name, changeTitle, { args }, note);
+        return { uuid, updatedAt: updatedAtIso(current) };
+      }
+      await this.app.mutator.changeItem(note, (mutator: any) => {
+        this.checkVaultEdit(note);
+        if (
+          resolve(uuid) !== note ||
+          (template && resolve(template.uuid) !== template)
+        )
+          throw new Error("Note or template changed during edit.");
+        if (result.text !== undefined) mutator.text = result.text;
+        for (const [key, value] of Object.entries(result.data ?? {}))
+          mutator.setAppDataItem(key, value);
+        this.logChange(note, mutator, name, changeTitle);
+      });
+      await this.headless.sync();
+      return {
+        uuid,
+        updatedAt: updatedAtIso(resolve(uuid)),
+        ...(result.rows && { rows: result.rows }),
+      };
+    });
+  }
+
   async sheetOperation(name: string, args: Record<string, unknown>) {
     const spec = sheetTools.find((tool) => tool.name === name);
     if (!spec) throw new Error("Unknown spreadsheet operation");
@@ -998,6 +1276,17 @@ export class SnjsBackedClient {
       );
       if (!nextText) return result;
       this.requireWrites(name);
+      if (this.relay) {
+        const current = await this.delegate(
+          name,
+          String(args.changeTitle),
+          { text: nextText },
+          note,
+        );
+        if (current.text !== nextText)
+          throw new Error("Sync conflict. Inspect the note again.");
+        return { ...result, revision: revision(current.text) };
+      }
       await this.app.mutator.changeItem(note, (mutator: any) => {
         this.checkVaultEdit(note);
         if (this.noteByUuid(uuid).text !== note.text)

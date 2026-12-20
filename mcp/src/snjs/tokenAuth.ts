@@ -3,6 +3,13 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { SNWebCrypto } from "@standardnotes/sncrypto-web";
 import { installVaultWrites } from "./vaultWrites.js";
+import type { NotificationEvents } from "./notificationEvents.js";
+import {
+  createNoteRelay,
+  decodeRelayKey,
+  type NoteRelay,
+} from "./noteRelay.js";
+import { validate as isUuid } from "uuid";
 
 /**
  * Standard Red Notes: MCP scoped-token sign-in for the headless bridge.
@@ -56,8 +63,9 @@ export interface McpScope {
 
 export interface McpTokenSignInResult {
   scope: McpScope;
-  /** true when the granted scope is read-only (write tools must be refused). */
+  /** SNJS sync remains read-only even when the web client may apply edits. */
   readOnly: boolean;
+  relay?: NoteRelay;
   user: { uuid: string; email: string };
 }
 
@@ -72,6 +80,11 @@ interface AuthenticateResponse {
   key_params: Record<string, unknown>;
   user: { uuid: string; email: string };
   mcp_scope: Pick<McpScope, "access" | "tagUuids"> & {
+    relayTokenUuid?: string;
+    vaultUuid?: string;
+    vaultSystemIdentifier?: string;
+    sharedVaultUuid?: string;
+    folderScoped?: boolean;
     expiresAt?: number | null;
   };
   mcp_key_material: {
@@ -166,8 +179,10 @@ export function unwrapItemsKeys(
   crypto: any,
 ): UnwrappedItemsKey[] {
   const grant = unwrapGrant(keyMaterial, wrapSecret, crypto);
-  if (grant.folderUuids) {
-    throw new Error("Cannot discard MCP folder scope when unwrapping keys.");
+  if (grant.folderUuids || grant.relayKey) {
+    throw new Error(
+      "Cannot discard MCP folder or delegated scope when unwrapping keys.",
+    );
   }
   return grant.itemsKeys;
 }
@@ -189,6 +204,7 @@ export function unwrapGrant(
   crypto: any,
 ): {
   itemsKeys: UnwrappedItemsKey[];
+  relayKey?: Buffer;
   tools?: string[];
   folderUuids?: string[];
 } {
@@ -216,6 +232,7 @@ export function unwrapGrant(
     vaultSystemIdentifier?: string;
     sharedVaultUuid?: string;
     folderScoped?: boolean;
+    relay?: boolean;
   };
   const { nonce, ciphertext } = envelope;
   const plaintext: string | null = crypto.xchacha20Decrypt(
@@ -231,9 +248,17 @@ export function unwrapGrant(
 
   const payload = JSON.parse(plaintext);
   let folderUuids: string[] | undefined;
-  if (payload?.v === 2) {
+  const delegated = payload?.v === 3;
+  if (!delegated && payload?.relayKey !== undefined)
+    throw new Error("Invalid MCP relay grant version.");
+  if (
+    delegated &&
+    ("folderItemsKeys" in payload || !Array.isArray(payload.tools))
+  )
+    throw new Error("Invalid MCP relay grant.");
+  if (payload?.v === 2 || (delegated && "folderUuids" in payload)) {
     if (
-      "itemsKeys" in payload ||
+      (!delegated && "itemsKeys" in payload) ||
       !Array.isArray(payload.folderUuids) ||
       !payload.folderUuids.length ||
       !payload.folderUuids.every(nonBlank)
@@ -242,15 +267,14 @@ export function unwrapGrant(
     }
     folderUuids = payload.folderUuids;
   } else if (
-    payload?.v !== 1 ||
+    (!delegated && payload?.v !== 1) ||
     "folderUuids" in payload ||
     "folderItemsKeys" in payload
   ) {
     throw new Error("Invalid MCP grant version or scope.");
   }
-  const itemsKeys: UnwrappedItemsKey[] = folderUuids
-    ? payload.folderItemsKeys
-    : payload.itemsKeys;
+  const itemsKeys: UnwrappedItemsKey[] =
+    payload.v === 2 ? payload.folderItemsKeys : payload.itemsKeys;
   if (
     !Array.isArray(itemsKeys) ||
     !itemsKeys.length ||
@@ -263,6 +287,7 @@ export function unwrapGrant(
   }
   const vault = itemsKeys[0].vault;
   if (
+    (envelope.relay !== undefined && envelope.relay !== delegated) ||
     (envelope.folderScoped === true && !folderUuids) ||
     (envelope.vaultUuid !== undefined && envelope.vaultUuid !== vault?.uuid) ||
     (envelope.vaultSystemIdentifier !== undefined &&
@@ -297,7 +322,18 @@ export function unwrapGrant(
   ) {
     throw new Error("Invalid MCP tool grant.");
   }
-  return { itemsKeys, folderUuids, tools: payload.tools };
+  if (
+    delegated &&
+    ((!folderUuids && !vault?.shared) ||
+      (vault?.shared && !vault.sharedVaultUuid))
+  )
+    throw new Error("MCP relay grants require a shared vault or folder scope.");
+  return {
+    itemsKeys,
+    folderUuids,
+    tools: payload.tools,
+    ...(delegated && { relayKey: decodeRelayKey(payload.relayKey) }),
+  };
 }
 
 /**
@@ -349,9 +385,11 @@ export async function signInWithMcpToken(
   app: any,
   serverUrl: string,
   fullToken: string,
-  allowWrites = true,
+  allowWrites?: boolean,
+  notificationEvents?: NotificationEvents,
 ): Promise<McpTokenSignInResult> {
-  const { authToken, wrapSecret } = parseFullToken(fullToken);
+  notificationEvents?.clear();
+  const { authToken, wrapSecret, tokenUuid } = parseFullToken(fullToken);
 
   // 1. Authenticate the token -> real session + wrapped key material.
   const auth = await authenticate(serverUrl, authToken);
@@ -384,6 +422,21 @@ export async function signInWithMcpToken(
   }
 
   assertUnexpired(expiresAt);
+  const vault = grant.itemsKeys[0].vault;
+  if (grant.relayKey || scope.relayTokenUuid !== undefined) {
+    if (
+      !grant.relayKey ||
+      !isUuid(tokenUuid) ||
+      scope.relayTokenUuid !== tokenUuid ||
+      scope.vaultUuid !== vault?.uuid ||
+      scope.vaultSystemIdentifier !== vault?.systemIdentifier ||
+      scope.sharedVaultUuid !== vault?.sharedVaultUuid ||
+      (scope.folderScoped ?? false) !== !!grant.folderUuids ||
+      scope.access !== "read" ||
+      auth.session.readonly_access !== true
+    )
+      throw new Error("Invalid MCP relay token binding or sync access.");
+  }
   if (grant.folderUuids && scope.expiresAt === undefined) {
     throw new Error("Missing MCP folder token expiry.");
   }
@@ -403,11 +456,11 @@ export async function signInWithMcpToken(
       "Could not construct session tokens from MCP authenticate response.",
     );
   }
-  const vault = grant.itemsKeys[0].vault;
   const primary =
     vault && grant.itemsKeys.find((key) => key.uuid === vault.primaryKeyUuid);
   const readOnly =
-    !allowWrites ||
+    allowWrites === false ||
+    !!grant.relayKey ||
     auth.session.readonly_access === true ||
     scope.access === "read" ||
     !!grant.folderUuids ||
@@ -429,6 +482,16 @@ export async function signInWithMcpToken(
     );
   }
   const session = sessionOrError.getValue();
+  // The pinned SNJS transfer filter checks this registry before decryption.
+  // Admit only Folder so the generic item model retains its references.
+  if (grant.folderUuids) ContentType.TYPES.Folder ??= "Folder";
+  if (readOnly) {
+    // The local bootstrap key stays dirty forever in download-only sessions.
+    // Exclude it from the pinned sync engine's automatic upload retry queue.
+    app.sync.itemsNeedingSync = () => [];
+    // No account root/signing key is available to re-encrypt cached items.
+    if (grant.relayKey) await app.enableEphemeralPersistencePolicy?.();
+  }
   if (!readOnly && vault && primary) {
     Object.freeze(vault);
     installVaultWrites(app, vault, primary, () => assertUnexpired(expiresAt));
@@ -468,6 +531,20 @@ export async function signInWithMcpToken(
   //    encrypted notes resolve their items key by `items_key_id` from the store
   //    and decrypt locally — no root key required.
   const { itemsKeys, tools } = grant;
+  // Only an explicit encrypted account grant may collect account-wide events.
+  // Check the server's restrictions independently of the unwrapped keys.
+  if (
+    tools?.includes("notifications.events") &&
+    !grant.folderUuids &&
+    !vault &&
+    scope.tagUuids === undefined &&
+    (scope.folderScoped === undefined || scope.folderScoped === false) &&
+    scope.vaultUuid === undefined &&
+    scope.vaultSystemIdentifier === undefined &&
+    scope.sharedVaultUuid === undefined
+  ) {
+    notificationEvents?.observe(app.sync, auth.user.uuid);
+  }
   await injectItemsKeys(app, itemsKeys);
   await app.sync.sync({ sourceDescription: "mcp-token-initial" });
   // The ItemsKey insert observer runs decryptErroredItemPayloads() asynchronously;
@@ -490,5 +567,15 @@ export async function signInWithMcpToken(
     },
     readOnly,
     user: auth.user,
+    ...(allowWrites === true &&
+      grant.relayKey && {
+        relay: createNoteRelay(
+          serverUrl,
+          tokenUuid,
+          grant.relayKey,
+          () => app.sessions.getSession()?.accessToken?.value,
+          expiresAt,
+        ),
+      }),
   };
 }

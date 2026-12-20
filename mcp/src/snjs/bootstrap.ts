@@ -1,6 +1,7 @@
 import snjs from "@standardnotes/snjs";
 import { SNWebCrypto } from "@standardnotes/sncrypto-web";
 import { NodeDevice } from "./NodeDevice.js";
+import { NotificationEvents } from "./notificationEvents.js";
 import { signInWithMcpToken, type McpTokenSignInResult } from "./tokenAuth.js";
 
 const { SNApplication, SNLog, Platform, ApiVersion, CreateChallengeValue } =
@@ -106,6 +107,7 @@ export function isUnauthorizedError(error: unknown): boolean {
 }
 
 export interface HeadlessApp {
+  readonly notificationEvents: NotificationEvents;
   readonly app: any;
   register(email: string, password: string): Promise<void>;
   signIn(email: string, password: string, mfaCode?: string): Promise<void>;
@@ -269,7 +271,9 @@ export async function bootstrapHeadlessApp(
     });
   }
 
+  const notificationEvents = new NotificationEvents();
   const result: HeadlessApp = {
+    notificationEvents,
     app,
 
     startSyncLoop(): void {
@@ -334,6 +338,7 @@ export async function bootstrapHeadlessApp(
     },
 
     async register(email: string, pw: string): Promise<void> {
+      notificationEvents.clear();
       password = pw;
       const response = await app.register(email, pw, "", false, true);
       if (response?.error) {
@@ -344,6 +349,7 @@ export async function bootstrapHeadlessApp(
     },
 
     async signIn(email: string, pw: string, code?: string): Promise<void> {
+      notificationEvents.clear();
       password = pw;
       // If no static TOTP code was given, pre-fetch a magic-link one-time code so
       // the bridge can satisfy a magic-link 2FA challenge headlessly. Harmless if
@@ -373,13 +379,14 @@ export async function bootstrapHeadlessApp(
 
     async signInWithToken(
       fullToken: string,
-      allowWrites = true,
+      allowWrites?: boolean,
     ): Promise<McpTokenSignInResult> {
       const res = await signInWithMcpToken(
         app,
         options.serverUrl,
         fullToken,
         allowWrites,
+        notificationEvents,
       );
       tokenExpiresAt = res.scope.expiresAt;
       consecutiveSyncFailures = 0;
@@ -417,6 +424,7 @@ export async function bootstrapHeadlessApp(
     },
 
     async wipe(): Promise<void> {
+      notificationEvents.clear();
       if (wiping) {
         return wiping;
       }
@@ -452,6 +460,7 @@ export async function bootstrapHeadlessApp(
     },
 
     async deinit(): Promise<void> {
+      notificationEvents.clear();
       if (syncTimer) {
         clearInterval(syncTimer);
         syncTimer = undefined;

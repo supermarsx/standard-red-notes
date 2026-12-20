@@ -9,7 +9,7 @@ grants no operations that require tool permission.
 Only direct Note references on the selected decrypted Folder items contribute
 to the union. Child folders do not expand it. Tag and vault restrictions
 further narrow the result. Missing or deleted folders contribute nothing.
-Folder grants disable writes and account exports. Lists, counts and links
+Version 2 folder grants disable writes. All folder grants disable account exports. Lists, counts and links
 use visible notes, and tag and vault listings include only related metadata.
 Reads that normally use cached data refresh folder membership before answering.
 
@@ -24,8 +24,21 @@ The bridge supports note creation, title and body edits, rename, pin, archive,
 and in-note formatting, spreadsheet, workbook and chart edits. Creation targets
 the granted vault automatically. Omit tags. A tag restriction also blocks
 creation. The bridge rejects deletion, tag changes, file attachments, exports
-and vault creation. Shared vaults remain read-only because SNJS requires a
-signing key that scoped tokens do not carry. Folder grants are always read-only.
+and vault creation. Shared vaults and folders require delegation for writes.
+
+## Delegated writes
+
+Version 3 grants contain `{v:3,relayKey,itemsKeys,folderUuids?,tools}`.
+Enable `STANDARD_RED_NOTES_ALLOW_WRITES=1` and keep the signed-in web client
+that issued the grant online. Sync stays read-only. The bridge checks the
+authenticated relay token UUID, encrypts each edit for the web client and
+refreshes after the web client applies it. Check the note before retrying
+if the bridge times out after 45 seconds.
+
+Delegated edits support plain note creation without tags, title and body
+changes, pin, archive, formatting, spreadsheet and chart edits, and granted
+productivity operations. Template sources must be visible in the same vault.
+Deleting notes and changing tags are unavailable.
 
 Token sessions use a separate cache per server and token under the configured
 data directory. The first launch resyncs without importing an earlier account's

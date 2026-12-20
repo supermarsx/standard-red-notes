@@ -16,6 +16,7 @@ import {
   isUnauthorizedError,
   type HeadlessApp,
 } from "./snjs/bootstrap.js";
+import { productivityTools } from "./productivity.js";
 import { sheetTools, chartKinds } from "./sheetTools.js";
 import { SnjsBackedClient } from "./snjs/SnjsBackedClient.js";
 import { tokenDataDir, type McpScope } from "./snjs/tokenAuth.js";
@@ -200,6 +201,7 @@ function getClient(): Promise<SnjsBackedClient> {
       });
       headless = created;
       let effectiveWrites = configuredAllowWrites;
+      let relay: import("./snjs/noteRelay.js").NoteRelay | undefined;
       if (mcpToken) {
         // Token path: authenticate with the scoped token (no email/password).
         // A read-only token forcibly disables writes regardless of the
@@ -210,7 +212,8 @@ function getClient(): Promise<SnjsBackedClient> {
           configuredAllowWrites,
         );
         activeScope = result.scope;
-        if (result.readOnly) {
+        relay = result.relay;
+        if (result.readOnly && !relay) {
           effectiveWrites = false;
         }
       } else if (!created.isSignedIn()) {
@@ -227,6 +230,7 @@ function getClient(): Promise<SnjsBackedClient> {
       created.startSyncLoop();
       client = new SnjsBackedClient(created, {
         allowWrites: effectiveWrites,
+        relay,
         baseUrl: serverUrl,
         allowedFolderUuids: activeScope?.folderUuids,
         expiresAt: activeScope?.expiresAt,
@@ -522,6 +526,37 @@ function buildServer(): McpServer {
     "endRow",
   ])
     sheetFields[field] = z.number().int().nonnegative();
+  server.registerTool(
+    "notifications.events",
+    {
+      description:
+        "Check the last 100 sync notifications received this bridge session, newest first. Returns event types and IDs only. Requires an explicit account-wide token grant. Use notifications.list for synced reminders.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () =>
+      resultOf(await useClient((client) => client.notificationEvents())),
+  );
+
+  for (const tool of productivityTools) {
+    server.registerTool(
+      tool.name,
+      {
+        description: tool.description,
+        inputSchema: {
+          uuid: tool.mutating ? noteId : noteId.optional().describe("Limit to one visible note."),
+          args: z.record(z.string(), z.unknown()).optional().describe("Tool-specific fields as described above."),
+          ...(tool.mutating
+            ? { changeTitle }
+            : { limit: resultLimit, offset: z.number().int().nonnegative().default(0) }),
+        },
+        ...(!tool.mutating ? { annotations: readOnly } : {}),
+      },
+      async (input: {uuid?:string;args?:Record<string,unknown>;limit?:number;offset?:number;changeTitle?:string}) =>
+        resultOf(await useClient((client) => client.productivityOperation(tool.name, input))),
+    );
+  }
+
   for (const tool of sheetTools) {
     const inputSchema = Object.fromEntries(
       [...tool.required, ...tool.optional].map((field) => {
