@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { $getNodeByKey, $getSelection, $isRangeSelection, $setSelection, BaseSelection } from 'lexical'
+import { $getSelection, $isRangeSelection, BaseSelection, SKIP_DOM_SELECTION_TAG } from 'lexical'
 import Icon from '@/Components/Icon/Icon'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
-import { $organizeCompletedTasks, ChecklistOrganizationAction } from './ChecklistTaskOrganization'
+import {
+  $checklistOrganizationAvailability,
+  $organizeCompletedTasks,
+  ChecklistOrganizationAction,
+} from './ChecklistTaskOrganization'
 
 /** Explicit organization, without changing the automatic sorting preference. */
 export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => void }) {
@@ -12,13 +16,23 @@ export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => v
   const [editor] = useLexicalComposerContext()
   const [editable, setEditable] = useState(editor.isEditable())
   const selection = useRef<BaseSelection | null>(null)
+  const [available, setAvailable] = useState({ selection: false, section: false, 'completed-section': false })
   useEffect(() => {
+    selection.current = null
     const refresh = () =>
       editor.getEditorState().read(() => {
         const current = $getSelection()
         if (current) {
           selection.current = current.clone()
         }
+        const next = $checklistOrganizationAvailability(selection.current)
+        setAvailable((previous) => {
+          const unchanged =
+            previous.selection === next.selection &&
+            previous.section === next.section &&
+            previous['completed-section'] === next['completed-section']
+          return unchanged ? previous : next
+        })
       })
     refresh()
     const stop = editor.registerUpdateListener(refresh)
@@ -38,13 +52,12 @@ export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => v
           return
         }
         const range = $getSelection() ?? selection.current
-        if (!$isRangeSelection(range) || !$getNodeByKey(range.anchor.key) || !$getNodeByKey(range.focus.key)) {
+        if (!$isRangeSelection(range) || !$checklistOrganizationAvailability(range)[action]) {
           return
         }
-        $setSelection(range.clone())
-        $organizeCompletedTasks($getSelection(), action)
+        $organizeCompletedTasks(range, action)
       },
-      { onUpdate: flushChanges },
+      { onUpdate: flushChanges, tag: SKIP_DOM_SELECTION_TAG },
     )
   }
   return (
@@ -75,7 +88,8 @@ export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => v
           key={action}
           name={description}
           aria-label={description}
-          disabled={!editable}
+          className="justify-self-start"
+          disabled={!editable || !available[action]}
           onSelect={() => organize(action)}
         >
           <Icon type={icon} size="custom" className="super-toolbar-icon !text-current" />

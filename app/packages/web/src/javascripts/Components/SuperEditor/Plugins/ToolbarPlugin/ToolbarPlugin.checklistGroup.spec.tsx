@@ -457,7 +457,10 @@ it('uses ribbon groups for per-item settings and Review, with no duplicate task 
   expect(tasks.hidden).toBe(false)
   expect(tasks.classList.contains('super-toolbar-group')).toBe(true)
   expect(tasks.closest('[role="toolbar"]')).not.toBeNull()
-  expect(tasks.querySelectorAll('[role="combobox"]')).toHaveLength(2)
+  const settings = container.querySelector<HTMLElement>('section[aria-label="Item settings"]')!
+  expect(settings.closest('[role="toolbar"]')).toBe(tasks.closest('[role="toolbar"]'))
+  expect(settings.querySelectorAll('[role="combobox"]')).toHaveLength(2)
+  expect(settings.querySelector('[aria-label="Due date and recurrence…"]')).not.toBeNull()
   expect(tasks.querySelectorAll('[aria-label="Selected checklist item"]')).toHaveLength(1)
   const before = editor.getEditorState().toJSON()
   await act(async () => {

@@ -11,7 +11,7 @@ import {
   $setSelection,
   $getSelection,
 } from 'lexical'
-import { $organizeCompletedTasks } from './ChecklistTaskOrganization'
+import { $checklistOrganizationAvailability, $organizeCompletedTasks } from './ChecklistTaskOrganization'
 import {
   $setChecklistFlags,
   $getChecklistFlags,
@@ -37,6 +37,32 @@ function range(start: ListItemNode, end = start) {
   return selection
 }
 const names = (list: ListNode) => list.getChildren().map((node) => node.getTextContent())
+
+it('enables commands only where completed shared tasks can move and drops detached ranges', () => {
+  editor().update(
+    () => {
+      const done = task('Done', true)
+      const open = task('Open')
+      const list = $createListNode('check').append(done, open)
+      $getRoot().append(list)
+      const selection = range(done, open)
+      expect($checklistOrganizationAvailability(selection)).toEqual({
+        selection: true,
+        section: true,
+        'completed-section': true,
+      })
+      const none = { selection: false, section: false, 'completed-section': false }
+      $setChecklistPerPerson(done, true)
+      expect($checklistOrganizationAvailability(selection)).toEqual(none)
+      $setChecklistPerPerson(done, false)
+      const saved = selection.clone()
+      open.remove()
+      expect($checklistOrganizationAvailability(saved)).toEqual(none)
+      expect($checklistOrganizationAvailability(null)).toEqual(none)
+    },
+    { discrete: true },
+  )
+})
 
 it('stable-partitions only selected task slots and preserves original metadata and node identity', () => {
   const instance = editor()

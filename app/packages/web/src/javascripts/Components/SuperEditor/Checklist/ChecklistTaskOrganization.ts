@@ -3,6 +3,7 @@ import { $createHeadingNode, $isHeadingNode } from '@lexical/rich-text'
 import i18n from 'i18next'
 import {
   $getRoot,
+  $getNodeByKey,
   $getState,
   $isElementNode,
   $isRangeSelection,
@@ -167,6 +168,54 @@ function $moveGroups(groups: TaskGroup[], target: ListNode, before: LexicalNode 
     }
   }
   return groups.length
+}
+
+/** A toolbar focus change can leave us with a detached or shortened range. */
+export function $checklistOrganizationAvailability(selection: BaseSelection | null) {
+  const unavailable = { selection: false, section: false, 'completed-section': false }
+  if (!$isRangeSelection(selection)) {
+    return unavailable
+  }
+  for (const point of [selection.anchor, selection.focus]) {
+    const node = $getNodeByKey(point.key)
+    if (
+      !node?.isAttached() ||
+      point.offset > ($isElementNode(node) ? node.getChildrenSize() : node.getTextContentSize())
+    ) {
+      return unavailable
+    }
+  }
+  const selected = selection.isCollapsed() ? [] : $selectedItems(selection)
+  const blocks = $sectionBlocks(selection)
+  let section = false
+  let separate = false
+  for (const list of $listsIn(blocks)) {
+    const groups = $groups(list)
+    const firstDone = groups.findIndex(({ task }) => $completed(task))
+    if (firstDone === -1) {
+      continue
+    }
+    const topLevel = list.getParent()?.getType() === 'root'
+    if (topLevel) {
+      const previous = list.getPreviousSibling()
+      separate ||= !(
+        $isHeadingNode(previous) &&
+        ($getState(previous, completedSection) || previous.getTextContent().trim() === LEGACY_COMPLETED_TITLE)
+      )
+    }
+    section ||=
+      (topLevel && list !== blocks[blocks.length - 1]) ||
+      groups.slice(firstDone + 1).some(({ task }) => !$completed(task))
+    if (section && separate) {
+      break
+    }
+  }
+  const firstDone = selected.findIndex($completed)
+  return {
+    selection: firstDone !== -1 && selected.slice(firstDone + 1).some((item) => !$completed(item)),
+    section,
+    'completed-section': separate,
+  }
 }
 
 /** One normal Lexical update: move existing nodes, never recreate task metadata. */

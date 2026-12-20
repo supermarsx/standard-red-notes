@@ -2,10 +2,18 @@ import { ChecklistOrganizeMenu } from './ChecklistOrganizeMenu'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
 import Icon from '@/Components/Icon/Icon'
-import { ReactElement, useEffect, useRef, useState } from 'react'
+import { ReactElement, ReactNode, useEffect, useRef, useState } from 'react'
+import { CHECKLIST_DUE_ACTION_ATTR } from './ChecklistDueControls'
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { $getNodeByKey, $getSelection, $isRangeSelection, $isElementNode, LexicalNode } from 'lexical'
+import {
+  $getNodeByKey,
+  $getSelection,
+  $isRangeSelection,
+  $isElementNode,
+  LexicalNode,
+  SKIP_DOM_SELECTION_TAG,
+} from 'lexical'
 import { $isListItemNode } from '@lexical/list'
 import { SNNote } from '@standardrednotes/snjs'
 import {
@@ -52,6 +60,47 @@ function $selectedTask(node: LexicalNode | null): LexicalNode | null {
     node = node.getParent()
   }
   return null
+}
+
+/** Keep the shared toolbar as the single scroll surface, including in wrap mode. */
+function ChecklistGroup({
+  hidden,
+  label,
+  caption,
+  children,
+}: {
+  hidden: boolean
+  label: string
+  caption: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      hidden={hidden}
+      aria-label={label}
+      className="super-toolbar-group flex flex-shrink-0 flex-col rounded-lg bg-contrast px-1 py-0.5 text-sm [&[hidden]]:hidden"
+      onFocusCapture={(event) => {
+        const toolbar = event.currentTarget.closest('.super-toolbar')
+        if (toolbar && toolbar.scrollWidth > toolbar.clientWidth && event.currentTarget.contains(event.target)) {
+          event.target.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+        }
+      }}
+    >
+      <div
+        role="group"
+        aria-label={caption}
+        className="super-ribbon-commands [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-inset [&_button:focus-visible]:ring-info"
+      >
+        {children}
+      </div>
+      <span
+        aria-hidden
+        className="mt-px hidden select-none whitespace-nowrap px-1 text-center text-[10px] font-medium uppercase leading-none tracking-wide text-passive-1 md:block"
+      >
+        {caption}
+      </span>
+    </section>
+  )
 }
 
 /** Compact ribbon controls follow the task under the caret, never a duplicate task list. */
@@ -138,7 +187,20 @@ export function ChecklistPanel({
           return
         }
         const item = $getNodeByKey(key)
-        if (!$isListItemNode(item) || !$isChecklistItemNode(item)) {
+        if (
+          selectedKey.current !== key ||
+          !$isListItemNode(item) ||
+          !$isChecklistItemNode(item) ||
+          $getChecklistOccurrenceSummary(item)
+        ) {
+          return
+        }
+        const personal = $isChecklistPerPerson(item)
+        if (
+          patch.checked !== undefined &&
+          personal &&
+          (!selfUuid || application?.sessions.getUser()?.uuid !== selfUuid)
+        ) {
           return
         }
         $ensureChecklistTodoId(item)
@@ -149,18 +211,17 @@ export function ChecklistPanel({
           $setChecklistPerPerson(item, patch.perPerson)
         }
         if (patch.checked !== undefined) {
-          if ($isChecklistPerPerson(item)) {
-            if (!selfUuid || application?.sessions.getUser()?.uuid !== selfUuid) {
-              return
+          if (personal) {
+            if (selfUuid) {
+              $setChecklistPersonalTick(item, selfUuid, patch.checked)
             }
-            $setChecklistPersonalTick(item, selfUuid, patch.checked)
           } else {
             $applyChecklistItemChecked(item, patch.checked, Date.now(), { propagateSubtasks })
           }
         }
         $setChecklistFlags(item, patch)
       },
-      { onUpdate: flushChanges },
+      { onUpdate: flushChanges, tag: SKIP_DOM_SELECTION_TAG },
     )
   }
   const showComments = (row: Row) => {
@@ -178,7 +239,12 @@ export function ChecklistPanel({
           return
         }
         const item = $getNodeByKey(row.key)
-        if ($isListItemNode(item) && $isChecklistItemNode(item)) {
+        if (
+          selectedKey.current === row.key &&
+          $isListItemNode(item) &&
+          $isChecklistItemNode(item) &&
+          !$getChecklistOccurrenceSummary(item)
+        ) {
           setSelected($ensureChecklistTodoId(item))
           onOpenReview()
         }
@@ -199,125 +265,146 @@ export function ChecklistPanel({
   const completionLabel = t('checklistPanelCompleteTask', { task })
   const pinLabel = t(row?.pinned ? 'checklistUnpinItem' : 'checklistPinItem')
   const itemCommentsLabel = t('checklistItemComments')
-  const dropdownStyle = { button: '!min-w-0 !px-2 !py-1 !text-xs', wrapper: 'min-w-0 max-w-52' }
+  const hidden = activeSection !== 'checklist'
+  const dropdownStyle = {
+    button: '!min-w-0 !px-2 !py-1 [&_.truncate]:text-xs',
+    wrapper: 'w-48 max-w-[72vw] min-w-0',
+  }
+  const schedule = t('checklistItemSchedule')
+  const carry = t(row?.carriesSubtasks ? 'checklistLeaveSubtasks' : 'checklistCarrySubtasks')
+  const icon = 'super-toolbar-icon shrink-0 !text-current'
   return (
     <>
-      <section
-        hidden={activeSection !== 'checklist'}
-        aria-label={t('checklistPanelTasks')}
-        className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5 text-sm"
+      <ChecklistGroup
+        hidden={hidden}
+        label={t('checklistPanelTasks')}
+        caption={row ? t('checklistPanelSelectedTask') : t('checklistPanelTasks')}
       >
         {row ? (
-          <div className="super-ribbon-commands" role="group" aria-label={t('checklistPanelSelectedTask')}>
-            <div className="text-passive-1 flex max-w-48 flex-col text-xs">
-              <span className="truncate" title={task}>
-                <bdi>{task}</bdi>
-              </span>
-              {row.perPerson && (
-                <span className="truncate" title={tickedBy} aria-label={t('checklistPanelTicksFor', { task })}>
-                  {tickedBy ? t('checklistPanelTickedBy', { people: tickedBy }) : t('checklistPanelNoTicks')}
+          <>
+            <div className="flex w-48 max-w-[72vw] items-center gap-1">
+              <div className="flex min-w-0 flex-1 flex-col ps-2 text-xs">
+                <span className="truncate font-medium" title={task}>
+                  <bdi>{task}</bdi>
                 </span>
-              )}
+                {row.perPerson && (
+                  <span
+                    className="truncate text-passive-1"
+                    title={tickedBy}
+                    aria-label={t('checklistPanelTicksFor', { task })}
+                  >
+                    {tickedBy ? t('checklistPanelTickedBy', { people: tickedBy }) : t('checklistPanelNoTicks')}
+                  </span>
+                )}
+              </div>
+              <ToolbarButton
+                name={pinLabel}
+                aria-label={pinLabel}
+                iconName={row.pinned ? 'pin-filled' : 'pin'}
+                active={row.pinned}
+                aria-pressed={row.pinned}
+                disabled={!editable}
+                onSelect={() => change(row.key, { pinned: !row.pinned })}
+              />
             </div>
             <ToolbarButton
               className="justify-self-start"
               name={<span>{completionLabel}</span>}
               aria-label={completionLabel}
               active={row.checked}
+              aria-pressed={row.checked}
               disabled={!editable || (row.perPerson && !selfUuid)}
               onSelect={() => change(row.key, { checked: !row.checked })}
-              aria-pressed={row.checked}
             >
-              <Icon type="list-check" size="small" />
-              <span className="ms-1.5 text-xs">{t('scheduleCompleted')}</span>
+              <Icon type={row.checked ? 'check-circle-filled' : 'check-circle'} size="custom" className={icon} />
+              <span className="ms-1.5 whitespace-nowrap text-xs">{t('scheduleCompleted')}</span>
             </ToolbarButton>
-            <div className="flex items-center gap-0.5">
-              <ToolbarButton
-                name={pinLabel}
-                aria-label={pinLabel}
-                iconName="pin-filled"
-                active={row.pinned}
-                aria-pressed={row.pinned}
-                disabled={!editable}
-                onSelect={() => change(row.key, { pinned: !row.pinned })}
-              />
-              <ToolbarButton
-                name={itemCommentsLabel}
-                aria-label={itemCommentsLabel}
-                disabled={!row.todoId && !editable}
-                onSelect={() => showComments(row)}
-              >
-                <Icon type="comment" size="small" />
-                <span className="ms-1.5 text-xs whitespace-nowrap">{itemCommentsLabel}</span>
-              </ToolbarButton>
-            </div>
-            <div className="row-span-3 grid grid-rows-3 items-center gap-0.5 self-stretch">
-              {row.recurring && (
-                <Dropdown
-                  portal
-                  label={t('checklistPanelSubtasksFor', { task })}
-                  value={propagateSubtasks && row.carriesSubtasks ? 'carry' : 'off'}
-                  disabled={!editable || !propagateSubtasks}
-                  onChange={(value) => change(row.key, { carriesSubtasks: value === 'carry' })}
-                  items={[
-                    { value: 'carry', label: t('checklistPanelCarrySubtasks') },
-                    { value: 'off', label: t('checklistPanelLeaveSubtasks') },
-                  ]}
-                  classNameOverride={dropdownStyle}
-                  popoverPlacement="bottom-start"
-                />
-              )}
-              <Dropdown
-                portal
-                label={t('checklistPanelCompletionModeFor', { task })}
-                value={row.perPerson ? 'personal' : 'shared'}
-                disabled={!editable}
-                onChange={(value) => change(row.key, { perPerson: value === 'personal' })}
-                items={[
-                  { value: 'shared', label: t('checklistPanelSharedMode') },
-                  { value: 'personal', label: t('checklistPanelPersonalMode') },
-                ]}
-                classNameOverride={dropdownStyle}
-                popoverPlacement="bottom-start"
-              />
-              <Dropdown
-                portal
-                label={t('checklistPanelPriorityFor', { task })}
-                value={row.priority}
-                disabled={!editable}
-                onChange={(value) => change(row.key, { priority: value as ChecklistPriority })}
-                items={[
-                  { value: 'high', label: `⚑ ${t('checklistPanelPriorityHigh')}` },
-                  { value: 'normal', label: t('checklistPanelPriorityNormal') },
-                  { value: 'low', label: `⚑ ${t('checklistPanelPriorityLow')}` },
-                ]}
-                classNameOverride={dropdownStyle}
-                popoverPlacement="bottom-start"
-              />
-            </div>
-          </div>
+            <ToolbarButton
+              className="justify-self-start"
+              name={itemCommentsLabel}
+              aria-label={itemCommentsLabel}
+              disabled={!row.todoId && !editable}
+              onSelect={() => showComments(row)}
+            >
+              <Icon type="comment" size="custom" className={icon} />
+              <span className="ms-1.5 whitespace-nowrap text-xs">{itemCommentsLabel}</span>
+            </ToolbarButton>
+          </>
         ) : (
-          <p className="text-passive-1 text-xs">{t('checklistPanelSelectTask')}</p>
+          <p className="row-span-3 w-48 max-w-[72vw] px-2 text-xs text-passive-1">{t('checklistPanelSelectTask')}</p>
         )}
-        <span
-          aria-hidden
-          className="text-passive-1 mt-px hidden truncate text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block"
+      </ChecklistGroup>
+      {row && (
+        <ChecklistGroup
+          hidden={hidden}
+          label={t('checklistPanelItemSettings')}
+          caption={t('checklistPanelItemSettings')}
         >
-          {t('checklistPanelItemSettings')}
-        </span>
-      </section>
-      <section
-        hidden={activeSection !== 'checklist'}
-        aria-label={t('checklistPanelOrganization')}
-        className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5 text-sm"
-      >
-        <div className="super-ribbon-commands">
-          <ChecklistOrganizeMenu flushChanges={flushChanges} />
-        </div>
-        <span aria-hidden className="text-passive-1 hidden text-center text-[10px] font-medium uppercase md:block">
-          {t('notes:organize')}
-        </span>
-      </section>
+          <Dropdown
+            portal
+            fullWidth
+            label={t('checklistPanelCompletionModeFor', { task })}
+            value={row.perPerson ? 'personal' : 'shared'}
+            disabled={!editable}
+            onChange={(value) => change(row.key, { perPerson: value === 'personal' })}
+            items={[
+              { value: 'shared', label: t('checklistPanelSharedMode'), icon: 'check' },
+              { value: 'personal', label: t('checklistPanelPersonalMode'), icon: 'user' },
+            ]}
+            classNameOverride={dropdownStyle}
+            popoverPlacement="bottom-start"
+          />
+          <Dropdown
+            portal
+            fullWidth
+            label={t('checklistPanelPriorityFor', { task })}
+            value={row.priority}
+            disabled={!editable}
+            onChange={(value) => change(row.key, { priority: value as ChecklistPriority })}
+            items={[
+              { value: 'high', label: t('checklistPanelPriorityHigh'), icon: 'arrow-up' },
+              { value: 'normal', label: t('checklistPanelPriorityNormal'), icon: 'arrows-vertical' },
+              { value: 'low', label: t('checklistPanelPriorityLow'), icon: 'arrow-down' },
+            ]}
+            classNameOverride={dropdownStyle}
+            popoverPlacement="bottom-start"
+          />
+          <div className="flex w-48 max-w-[72vw] items-center justify-between">
+            <ToolbarButton
+              name={schedule}
+              aria-label={schedule}
+              disabled={!editable}
+              onSelect={() => {
+                if (editor.isEditable() && selectedKey.current === row.key) {
+                  editor
+                    .getElementByKey(row.key)
+                    ?.querySelector<HTMLButtonElement>(
+                      `:scope > .checklist-due-shell [${CHECKLIST_DUE_ACTION_ATTR}="edit-schedule"]`,
+                    )
+                    ?.click()
+                }
+              }}
+            >
+              <Icon type="clock" size="custom" className={icon} />
+              <span className="ms-1.5 whitespace-nowrap text-xs">{t('scheduleRepeatField')}</span>
+            </ToolbarButton>
+            {row.recurring && (
+              <ToolbarButton
+                name={carry}
+                aria-label={carry}
+                iconName="sync"
+                active={propagateSubtasks && row.carriesSubtasks}
+                aria-pressed={propagateSubtasks && row.carriesSubtasks}
+                disabled={!editable || !propagateSubtasks}
+                onSelect={() => change(row.key, { carriesSubtasks: !row.carriesSubtasks })}
+              />
+            )}
+          </div>
+        </ChecklistGroup>
+      )}
+      <ChecklistGroup hidden={hidden} label={t('checklistPanelOrganization')} caption={t('notes:organize')}>
+        <ChecklistOrganizeMenu flushChanges={flushChanges} />
+      </ChecklistGroup>
     </>
   )
 }

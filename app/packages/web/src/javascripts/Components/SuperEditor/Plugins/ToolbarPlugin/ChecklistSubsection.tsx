@@ -79,7 +79,12 @@ export const ChecklistSubsection: FunctionComponent<ChecklistSubsectionProps> = 
       <p className="text-passive-1 mt-1 text-xs">{t('checklistMoveCompletedHelp')}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" className={actionClassName} onClick={onRestoreCompleted}>
+        <button
+          type="button"
+          className={actionClassName}
+          onClick={onRestoreCompleted}
+          disabled={!hasChecklistSelection}
+        >
           {t('restoreCompletedTasks')}
         </button>
         <button type="button" className={actionClassName} onClick={onCompleteAll} disabled={!hasChecklistSelection}>

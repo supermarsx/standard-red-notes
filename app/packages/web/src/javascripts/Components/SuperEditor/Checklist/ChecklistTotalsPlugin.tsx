@@ -50,10 +50,43 @@ export function InsertChecklistTotalButton({ ribbonLabel }: { ribbonLabel?: stri
   const [config, setConfig] = useState(DEFAULT_CHECKLIST_TOTAL)
   const anchor = useRef<HTMLButtonElement>(null)
   const selection = useRef<ReturnType<typeof $getSelection>>(null)
+  const lastRange = useRef<ReturnType<typeof $getSelection>>(null)
   const listKey = useRef<string | undefined>(undefined)
+  const [editable, setEditable] = useState(editor.isEditable())
+  const [hasRange, setHasRange] = useState(false)
+  useEffect(() => {
+    lastRange.current = null
+    const remember = () =>
+      editor.getEditorState().read(() => {
+        const current = $getSelection()
+        if (current) {
+          lastRange.current = $isRangeSelection(current) ? current.clone() : null
+        }
+        const range = lastRange.current
+        if (!$isRangeSelection(range) || !$getNodeByKey(range.anchor.key) || !$getNodeByKey(range.focus.key)) {
+          lastRange.current = null
+        }
+        setHasRange(!!lastRange.current)
+      })
+    remember()
+    const stop = editor.registerUpdateListener(remember)
+    const stopEditable = editor.registerEditableListener((next) => {
+      setEditable(next)
+      if (!next) {
+        setOpen(false)
+      }
+    })
+    return () => {
+      stop()
+      stopEditable()
+    }
+  }, [editor])
   const show = () => {
+    if (!editor.isEditable()) {
+      return
+    }
     editor.getEditorState().read(() => {
-      selection.current = $getSelection()?.clone() ?? null
+      selection.current = ($getSelection() ?? lastRange.current)?.clone() ?? null
       listKey.current = undefined
       let node = $isRangeSelection(selection.current) ? selection.current.anchor.getNode() : null
       while (node) {
@@ -63,13 +96,15 @@ export function InsertChecklistTotalButton({ ribbonLabel }: { ribbonLabel?: stri
         node = node.getParent()
       }
     })
-    setOpen(!open)
+    setOpen(!open && $isRangeSelection(selection.current))
   }
   return (
     <>
       <ToolbarButton
         name={label('checklistTotalInsert')}
         aria-label={label('checklistTotalInsert')}
+        aria-expanded={open}
+        disabled={!editable || !hasRange}
         ref={anchor}
         onSelect={show}
       >
@@ -96,14 +131,18 @@ export function InsertChecklistTotalButton({ ribbonLabel }: { ribbonLabel?: stri
         </p>
         <button
           type="button"
-          className="bg-info text-info-contrast m-3 rounded px-3 py-1 text-sm"
+          disabled={!editable || !hasRange || (config.scope === 'checklist' && !listKey.current)}
+          className="m-3 rounded bg-info px-3 py-1 text-sm text-info-contrast disabled:opacity-50"
           onClick={() => {
             editor.update(() => {
               if (!editor.isEditable()) {
                 return
               }
               const list = listKey.current ? $getNodeByKey(listKey.current) : null
-              if (config.scope === 'checklist' && !$isListNode(list)) {
+              if (
+                (listKey.current || config.scope === 'checklist') &&
+                (!$isListNode(list) || list.getListType() !== 'check')
+              ) {
                 return
               }
               const field = $createChecklistTotalNode({
@@ -126,7 +165,11 @@ export function InsertChecklistTotalButton({ ribbonLabel }: { ribbonLabel?: stri
                   block = parent as typeof block
                 }
                 block.insertAfter($createParagraphNode().append(field))
-              } else if ($isRangeSelection(selection.current)) {
+              } else if (
+                $isRangeSelection(selection.current) &&
+                $getNodeByKey(selection.current.anchor.key) &&
+                $getNodeByKey(selection.current.focus.key)
+              ) {
                 selection.current.insertNodes([field])
               }
             })

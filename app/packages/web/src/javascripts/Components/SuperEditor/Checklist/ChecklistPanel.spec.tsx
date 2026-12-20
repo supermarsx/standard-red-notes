@@ -7,6 +7,8 @@ import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@l
 import { $createTextNode, $getRoot, $createParagraphNode, $setSelection } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { ChecklistPanel } from './ChecklistPanel'
+import { InsertChecklistTotalButton } from './ChecklistTotalsPlugin'
+import { CHECKLIST_DUE_ACTION_ATTR } from './ChecklistDueControls'
 import { useApplicationOrNull } from '@/Components/ApplicationProvider'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $getChecklistPersonalTicks, $setChecklistPersonalTick, $isChecklistPerPerson } from './checklistPersonalTicks'
@@ -24,6 +26,7 @@ jest.mock('@/Components/Popover/Popover', () => ({
 jest.mock('@/Hooks/useMediaQuery', () => ({
   useMediaQuery: () => false,
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm' },
+  MediaQueryBreakpoints: { md: 'min-md' },
 }))
 
 jest.mock('@lexical/react/LexicalComposerContext', () => ({ useLexicalComposerContext: jest.fn() }))
@@ -50,7 +53,7 @@ beforeEach(async () => {
 function Sections() {
   const [section, setSection] = useState<'checklist' | 'review'>('checklist')
   return (
-    <Toolbar>
+    <Toolbar className="super-toolbar">
       <ChecklistPanel
         note={{ uuid: 'note-1' } as never}
         activeSection={section}
@@ -63,6 +66,52 @@ function Sections() {
     </Toolbar>
   )
 }
+
+it('retains the total target across keyboard focus and closes the popover when editing stops', async () => {
+  const editor = createHeadlessEditor({ namespace: 'total-focus', nodes: [ListNode, ListItemNode] })
+  editor.update(
+    () => {
+      const item = $createListItemNode(false).append($createTextNode('Item'))
+      $getRoot().append($createListNode('check').append(item))
+      item.selectEnd()
+    },
+    { discrete: true },
+  )
+  jest.spyOn(editor, 'getRootElement').mockReturnValue(null)
+  jest.mocked(useLexicalComposerContext).mockReturnValue([editor, {} as never])
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  try {
+    await act(async () =>
+      root.render(
+        <Toolbar>
+          <InsertChecklistTotalButton />
+        </Toolbar>,
+      ),
+    )
+    const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Insert checklist total"]')!
+    await act(async () => {
+      trigger.focus()
+      editor.update(() => $setSelection(null), { discrete: true })
+    })
+    await act(async () => trigger.click())
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    const insert = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Insert live total',
+    )
+    expect(insert?.disabled).toBe(false)
+    await act(async () => editor.setEditable(false))
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(trigger.getAttribute('aria-disabled')).toBe('true')
+    expect(container.contains(insert!)).toBe(false)
+    await act(async () => trigger.click())
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})
 
 it('does not assign a task identity after readonly changes before a queued comment-target update', async () => {
   const editor = createHeadlessEditor({
@@ -147,6 +196,37 @@ it('shows only the current task controls, pins without reordering, and follows c
     )
   expect(container.querySelectorAll('[role="combobox"]')).toHaveLength(2)
   expect(dropdown('Priority for First task')).toBeDefined()
+  const groups = [...container.querySelectorAll('.super-toolbar-group')]
+  expect(groups.map((group) => group.querySelector(':scope > span')?.textContent)).toEqual([
+    'Selected checklist item',
+    'Item settings',
+    'Organize',
+  ])
+  for (const group of groups) {
+    const commands = group.querySelector(':scope > .super-ribbon-commands')!
+    expect(commands.children).toHaveLength(3)
+    expect(group.classList.contains('flex-shrink-0')).toBe(true)
+    expect(group.querySelectorAll('svg').length).toBeGreaterThanOrEqual(3)
+  }
+  const schedule = container.querySelector<HTMLButtonElement>('[aria-label="Due date and recurrence…"]')!
+  const toolbar = schedule.closest('.super-toolbar')!
+  Object.defineProperty(toolbar, 'scrollWidth', { value: 800 })
+  Object.defineProperty(toolbar, 'clientWidth', { value: 320 })
+  schedule.scrollIntoView = jest.fn()
+  await act(async () => schedule.focus())
+  expect(schedule.scrollIntoView).toHaveBeenCalledWith({ inline: 'nearest', block: 'nearest' })
+  const item = document.createElement('li')
+  item.innerHTML = `<ul><li><div class="checklist-due-shell"><button ${CHECKLIST_DUE_ACTION_ATTR}="edit-schedule"></button></div></li></ul>
+    <div class="checklist-due-shell"><button ${CHECKLIST_DUE_ACTION_ATTR}="edit-schedule"></button></div>`
+  const open = jest.fn()
+  item.querySelector(':scope > .checklist-due-shell button')!.addEventListener('click', open)
+  const element = jest.spyOn(editor, 'getElementByKey').mockReturnValue(item)
+  await act(async () => schedule.click())
+  expect(open).toHaveBeenCalledTimes(1)
+  expect(element).toHaveBeenCalledWith(
+    editor.getEditorState().read(() => ($getRoot().getFirstChild() as ListNode).getFirstChild()!.getKey()),
+  )
+  element.mockRestore()
   expect(container.textContent).not.toContain('Important task')
   const firstRow = container
   flushChanges.mockClear()
@@ -336,6 +416,8 @@ it.each([false, true])(
     const root = createRoot(container)
     await act(async () => root.render(<Sections />))
     const organization = container.querySelector('[aria-label="Checklist organization"]')!
+    const buttons = [...organization.querySelectorAll('button')]
+    expect(buttons.map((button) => button.getAttribute('aria-disabled') === 'true')).toEqual([true, false, false])
     expect([...organization.querySelectorAll('button')].map((node) => node.getAttribute('aria-label'))).toEqual([
       'Move completed tasks to the end of the selection',
       'Move completed tasks to the end of the heading section',
@@ -351,6 +433,7 @@ it.each([false, true])(
     await act(async () => editor.update(() => $setSelection(null), { discrete: true }))
     if (readOnly) {
       await act(async () => editor.setEditable(false))
+      expect(buttons.every((button) => button.getAttribute('aria-disabled') === 'true')).toBe(true)
     }
     await act(async () =>
       container
@@ -367,6 +450,8 @@ it.each([false, true])(
     expect(container.querySelector('[role="menuitem"]')).toBeNull()
     if (!readOnly) {
       expect(flushChanges).toHaveBeenCalled()
+      expect(buttons[1].getAttribute('aria-disabled')).toBe('true')
+      expect(buttons[2].getAttribute('aria-disabled')).not.toBe('true')
     }
     await act(async () => root.unmount())
     container.remove()

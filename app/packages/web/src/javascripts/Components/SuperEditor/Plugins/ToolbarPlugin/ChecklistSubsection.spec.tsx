@@ -169,6 +169,7 @@ describe('ChecklistSubsection renders every control it is supposed to host', () 
 
   it('disables the completion actions with no checklist selected, and says why', async () => {
     await mount({ hasChecklistSelection: false })
+    expect(button('Restore completed tasks')!.disabled).toBe(true)
     expect(button('Mark all items completed')!.disabled).toBe(true)
     expect(button('Mark selected items completed')!.disabled).toBe(true)
     expect(button('Mark selected items not completed')!.disabled).toBe(true)
