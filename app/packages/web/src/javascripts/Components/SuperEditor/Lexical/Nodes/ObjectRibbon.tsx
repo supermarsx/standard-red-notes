@@ -111,10 +111,13 @@ export function RibbonGroup({ label, children }: { label: string; children: Reac
     <div
       role="group"
       aria-label={label}
-      className="bg-contrast flex shrink-0 flex-col justify-between rounded-lg px-2 py-1"
+      className="super-toolbar-group srn-object-group bg-contrast flex shrink-0 flex-col rounded-lg px-1 py-0.5"
     >
-      <div className="flex flex-1 items-center gap-1">{children}</div>
-      <span aria-hidden className="text-passive-1 mt-1 text-center text-[10px] font-medium tracking-wide uppercase">
+      <div className="super-ribbon-commands">{children}</div>
+      <span
+        aria-hidden
+        className="text-passive-1 mt-px truncate px-1 text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none"
+      >
         {label}
       </span>
     </div>
