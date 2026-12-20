@@ -45,6 +45,11 @@ const assistantRunNotices = {
   assistantRunToolCallsWithoutToolUse:
     'The assistant provider returned tool calls without completing a tool-use turn. No tools were run.',
   assistantRunProviderError: 'The assistant provider ended with an error.',
+  assistantContinueResponse: 'Continue',
+  assistantTryAgain: 'Try again',
+  assistantContinuePrompt: 'Continue the interrupted response from where you stopped. Do not repeat completed actions.',
+  assistantRetryChangesPrompt:
+    'Re-read the original note and check which changes already succeeded. Correct the failed request and retry only the remaining changes. If the target is unclear, ask me first.',
   assistantRunRepeatedFailures:
     'The assistant stopped after repeated failed changes. Check the failed activity, re-read the current note, and retry with a corrected request. No further tools were run; earlier successful changes may still be present.',
   assistantRunTimeLimit: 'The assistant stopped after reaching the run-time limit.',

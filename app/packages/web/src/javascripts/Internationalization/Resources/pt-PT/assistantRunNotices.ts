@@ -44,6 +44,11 @@ const assistantRunNotices = {
   assistantRunToolCallsWithoutToolUse:
     'O fornecedor do assistente devolveu chamadas de ferramentas sem concluir um turno de utilização de ferramentas. Nenhuma ferramenta foi executada.',
   assistantRunProviderError: 'O fornecedor do assistente terminou com um erro.',
+  assistantContinueResponse: 'Continuar',
+  assistantTryAgain: 'Tentar novamente',
+  assistantContinuePrompt: 'Continua a resposta a partir do ponto onde paraste. Não repitas ações já concluídas.',
+  assistantRetryChangesPrompt:
+    'Volta a ler a nota original e verifica as alterações já aplicadas. Corrige o pedido que falhou e tenta apenas as alterações em falta. Se o destino não for claro, pergunta primeiro.',
   assistantRunRepeatedFailures:
     'O assistente parou após várias alterações falhadas. Verifique a atividade que falhou, volte a ler a nota atual e tente novamente com um pedido corrigido. Não foram executadas mais ferramentas; as alterações anteriores bem-sucedidas podem continuar presentes.',
   assistantRunTimeLimit: 'O assistente parou ao atingir o limite de tempo de execução.',

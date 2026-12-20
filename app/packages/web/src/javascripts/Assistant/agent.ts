@@ -5,6 +5,7 @@ import {
   MODE_TOOL_DENIAL,
 } from './AssistantActionNotAllowedError'
 import { getAssistantCopy } from './assistantCopy'
+import { AssistantChangeActionError, assistantChangeActionErrorKey } from './assistantChangeActionError'
 import { getWebToolFailureDescription } from './webTools'
 import { getTelegramBridgeFailureDescription } from './telegramBridge'
 import type { AssistantChatErrorKey } from './assistantChatFailureCopy'
@@ -36,6 +37,7 @@ export interface AgentOptions {
   systemPrompt: string
   signal?: AbortSignal
   control?: AgentControl
+  resumeInterruptedText?: boolean
   onTextDelta?: (chunk: string) => void
   onToolCall?: (call: AssistantToolCall) => void
   onToolResult?: (callId: string, result: string, outcome: ToolExecutionOutcome, describeFailure?: () => string) => void
@@ -77,6 +79,39 @@ function isFailedToolResult(result: unknown): boolean {
   }
   const response = result as { ok?: unknown; error?: unknown }
   return response.ok === false || (typeof response.error === 'string' && response.error.trim().length > 0)
+}
+
+const NOTE_TOO_LARGE = 'This note is too large for a safely reversible assistant edit.'
+
+// Tool diagnostics may contain private text, locators or provider output. Only
+// fixed, locally translated descriptions belong in the activity stream.
+function noteEditFailure(name: string, failure: unknown): (() => string) | undefined {
+  if (name !== 'notes.patchBlocks' && name !== 'notes.update' && name !== 'notes.updateSuper') {
+    return undefined
+  }
+  if (failure instanceof AssistantChangeActionError) {
+    const key = assistantChangeActionErrorKey(failure)
+    return () => getAssistantCopy(key)
+  }
+  const detail = failure as { status?: unknown; error?: unknown } | null
+  const message = failure instanceof Error ? failure.message : detail?.error
+  if (
+    message === NOTE_TOO_LARGE ||
+    message === 'This edit is too large or complex to retain a safe encrypted undo record.'
+  ) {
+    return () => getAssistantCopy('assistantReviewError_storageLimit')
+  }
+  if (
+    detail?.status === 'conflict' ||
+    message === 'This note changed after its content was sent to the assistant. Review it and try again.' ||
+    message === 'This note changed while the assistant was preparing its edit. Review it and try again.'
+  ) {
+    return () => getAssistantCopy('assistantReportSaveErrorConflict')
+  }
+  if (detail?.status === 'ambiguous') {
+    return () => getAssistantCopy('assistantReviewTargetMoved')
+  }
+  return () => getAssistantCopy('assistantReviewError_generic')
 }
 
 /**
@@ -273,6 +308,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
   }
   const repeatedFailure = (): AgentResult => ({
     finalText: getAssistantCopy('assistantRunRepeatedFailures'),
+    errorKey: 'assistantRunRepeatedFailures',
     steps: currentStep,
     stopReason: 'error',
   })
@@ -303,7 +339,9 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
     abortAwareSession.setAbortSignal?.(cancellation.signal)
     checkBoundary()
 
-    for (let step = 1; ; step++) {
+    let resumed = false
+    let partial = ''
+    turns: for (let step = 1; ; step++) {
       checkBoundary()
       if (!unlimitedSteps && step > maxSteps) {
         break
@@ -323,14 +361,17 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
       checkBoundary()
       // Refresh the advertised tools after each turn so changed account permissions
       // are reflected in the model request as well as checked during execution.
-      const tools = describeTools(session.tools())
+      const tools = partial ? [] : describeTools(session.tools())
       const webTools = tools.filter((tool) => tool.name.startsWith('web.'))
       const webCapability = webTools.length
         ? `This turn offers these server-mediated internet tools: ${webTools.map((tool) => tool.name).join(', ')}. When the user's request calls for online information, use the applicable available tool, subject to approval. Do not claim that internet access is unavailable without attempting the tool. An offered tool does not prove its server backend is configured: if it returns an availability or configuration error, explain that specific failure honestly and do not fabricate results. Private context must not be disclosed without the user's explicit authorization.`
         : 'No internet tools are offered for this turn. Do not claim to have searched or read the web; do not invent the reason these tools are unavailable.'
       checkBoundary()
+      const patchGuidance = tools.some((tool) => tool.name === 'notes.patchBlocks')
+        ? '\nGroup related operations into one bounded notes.patchBlocks call per note per response. Wait for its result before planning further edits. Read the next targets with notes.readBlocks against the latest revision. Never infer checklist items omitted by a truncated read.'
+        : ''
       const stream = provider.send({
-        system: `${systemPrompt}\n\nCurrent tool availability: ${webCapability}`,
+        system: `${systemPrompt}\n\nCurrent tool availability: ${webCapability}${patchGuidance}`,
         messages: history,
         tools,
         signal: cancellation.signal,
@@ -355,12 +396,52 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
             deliveredTextLength = assistantText.length
           }
         } else if (event.kind === 'tool-call') {
+          if (partial) {
+            return {
+              finalText: getAssistantCopy('assistantTransportProxyInterrupted'),
+              errorKey: 'assistantTransportProxyInterrupted',
+              steps: step,
+              stopReason: 'error',
+            }
+          }
           toolCalls.push({ id: event.id, name: event.name, args: event.args })
         } else if (event.kind === 'finish') {
           stopReason = event.stopReason
           providerReplay = event.providerReplay
         } else if (event.kind === 'error') {
-          return { finalText: event.message, describeError: event.describe, steps: step, stopReason: 'error' }
+          // A fresh text-only continuation, never a replay of a tool turn. Charge
+          // it to the same step, deadline, cancellation and ownership budgets.
+          if (
+            opts.resumeInterruptedText &&
+            !resumed &&
+            (unlimitedSteps || step < maxSteps) &&
+            (event.errorKey === 'assistantTransportProxyInterrupted' ||
+              event.errorKey === 'assistantTransportProxyIncomplete') &&
+            !stopReason &&
+            !toolCalls.length &&
+            deliveredTextLength === assistantText.length &&
+            assistantText.trim()
+          ) {
+            checkBoundary()
+            resumed = true
+            partial = assistantText
+            history.push(
+              { role: 'assistant', content: partial },
+              {
+                role: 'user',
+                content:
+                  'The answer was interrupted. Continue exactly where the text stopped. Do not repeat previous text, call tools, or claim unconfirmed changes.',
+              },
+            )
+            continue turns
+          }
+          return {
+            finalText: event.message,
+            describeError: event.describe,
+            errorKey: event.errorKey,
+            steps: step,
+            stopReason: 'error',
+          }
         }
       }
       if (deliveredTextLength < assistantText.length) {
@@ -398,7 +479,16 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           }
         }
 
-        finalText = assistantText
+        if (partial && !assistantText.trim()) {
+          return {
+            finalText: getAssistantCopy('assistantTransportProxyInterrupted'),
+            errorKey: 'assistantTransportProxyInterrupted',
+            steps: step,
+            stopReason: 'error',
+          }
+        }
+        finalText = partial + assistantText
+        partial = ''
         // Capture a steer that arrived during the terminal stream. Preserve the
         // completed assistant turn before the steer, then continue this run.
         const lateSteers = drainSteers()
@@ -445,6 +535,9 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
       })
 
       let steeredAfterTool = false
+      // Calls in one model response were planned before any of their results.
+      // A sibling patch cannot incorporate a new revision or correct a refusal.
+      const patchedNotes = new Set<string>()
       for (const [toolIndex, toolCall] of toolCalls.entries()) {
         // Stop is a hard boundary: no callback or later tool starts after it,
         // including when it arrives while the preceding tool is awaiting.
@@ -458,18 +551,33 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           // Do not detach them on abort: wait for settlement, then enforce the
           // boundary so no mutation keeps running after the agent reports that
           // the run has stopped.
-          const result = await session.call(toolCall.name, toolCall.args, toolCall.id)
+          const uuid = (toolCall.args as { uuid?: unknown } | null)?.uuid
+          const patchTarget = toolCall.name === 'notes.patchBlocks' && typeof uuid === 'string' ? uuid : undefined
+          const deferred = patchTarget !== undefined && patchedNotes.has(patchTarget)
+          if (patchTarget !== undefined) {
+            patchedNotes.add(patchTarget)
+          }
+          const result = deferred
+            ? {
+                ok: false,
+                status: 'skipped',
+                reason:
+                  'Not executed. Review the preceding patch result, then use notes.readBlocks for the latest target before planning more changes. Send one atomic patch per note per turn. Never guess missing checklist items from a truncated read.',
+              }
+            : await session.call(toolCall.name, toolCall.args, toolCall.id)
           const serialized = typeof result === 'string' ? result : JSON.stringify(result)
           history.push({ role: 'tool', content: serialized, toolCallId: toolCall.id, name: toolCall.name })
           const denied = isDeniedToolResult(result)
-          const describeFailure = toolCall.name.startsWith('telegram.')
+          const toolFailure = toolCall.name.startsWith('telegram.')
             ? getTelegramBridgeFailureDescription(result)
             : getWebToolFailureDescription(result)
-          const failed = describeFailure !== undefined || isFailedToolResult(result)
+          const failed = toolFailure !== undefined || isFailedToolResult(result)
+          const describeFailure =
+            toolFailure ?? (failed && !denied && !deferred ? noteEditFailure(toolCall.name, result) : undefined)
           opts.onToolResult?.(
             toolCall.id,
             serialized,
-            denied ? 'denied' : failed ? 'failed' : 'succeeded',
+            deferred ? 'interrupted' : denied ? 'denied' : failed ? 'failed' : 'succeeded',
             ...(describeFailure ? ([describeFailure] as const) : []),
           )
           if (denied) {
@@ -484,7 +592,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
               stopReason: 'error',
             }
           }
-          if (failed && mutationFailureLimitReached(toolCall.name, mutating)) {
+          if (failed && !deferred && mutationFailureLimitReached(toolCall.name, mutating)) {
             checkBoundary()
             return repeatedFailure()
           }
@@ -510,7 +618,13 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           }
           const message = `error: ${error instanceof Error ? error.message : String(error)}`
           history.push({ role: 'tool', content: message, toolCallId: toolCall.id, name: toolCall.name })
-          opts.onToolResult?.(toolCall.id, message, 'failed')
+          const describeFailure = noteEditFailure(toolCall.name, error)
+          opts.onToolResult?.(toolCall.id, message, 'failed', ...(describeFailure ? ([describeFailure] as const) : []))
+          // Smaller batches cannot shrink the existing serialized undo snapshot.
+          if (describeFailure && error instanceof Error && error.message === NOTE_TOO_LARGE) {
+            checkBoundary()
+            return { finalText: describeFailure(), describeError: describeFailure, steps: step, stopReason: 'error' }
+          }
           if (mutationFailureLimitReached(toolCall.name, mutating)) {
             checkBoundary()
             return repeatedFailure()

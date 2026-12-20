@@ -19,6 +19,11 @@ export function assistantProviderFailure(copy: AssistantCopyKey | (() => string)
   return {
     kind: 'error',
     message: message(),
+    ...(copy === 'assistantTransportProxyInterrupted' ||
+    copy === 'assistantTransportDirectInterrupted' ||
+    copy === 'assistantTransportProxyIncomplete'
+      ? { errorKey: copy }
+      : {}),
     describe: (context) => {
       if (context === 'one-shot' && typeof copy === 'string' && chatRecoveryMessages.has(copy)) {
         return undefined

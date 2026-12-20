@@ -198,6 +198,8 @@ type UIMessage =
       errorKey?: AssistantChatErrorKey
       storageFailure?: AssistantChatStorageFailure
       describeError?: () => string | undefined
+      // Session only. A ribbon follow-up must keep the original note or excerpt boundary.
+      recoveryDirective?: AssistantChatDirective
     }
 
 function localizedChatError(
@@ -2234,6 +2236,7 @@ function ConversationPanelImpl({
                 return pending
               },
             },
+            resumeInterruptedText: true,
             onTextDelta: (delta) => {
               if (!isSessionCurrent() || !delta) {
                 return
@@ -2380,7 +2383,10 @@ function ConversationPanelImpl({
           setMessagesSynced((prev) => [
             ...prev,
             result.errorKey || !result.finalText
-              ? localizedChatError(newId(), result.errorKey ?? 'assistantSendRunFailed')
+              ? {
+                  ...localizedChatError(newId(), result.errorKey ?? 'assistantSendRunFailed'),
+                  ...(request.directive ? { recoveryDirective: request.directive } : {}),
+                }
               : { kind: 'error', id: newId(), text: result.finalText, describeError: result.describeError },
           ])
         }
@@ -2731,6 +2737,27 @@ function ConversationPanelImpl({
               message={message}
               onApplyNoteChange={applyNoteChangeHistory}
               onRemoveMessage={removeMessage}
+              onRecover={
+                message.kind === 'error' &&
+                message === messages.at(-1) &&
+                messages.some((entry) => entry.kind === 'user') &&
+                isConfigured &&
+                modelReady &&
+                !isRunning &&
+                !preparingPrompt
+                  ? (providerPrompt) => {
+                      if (abortRef.current || messagesRef.current.at(-1)?.id !== message.id) {
+                        return
+                      }
+                      const directive = message.recoveryDirective
+                      void runPrompt({
+                        providerPrompt,
+                        context: contextSelectionRef.current,
+                        ...(directive && { directive: { ...directive, instruction: providerPrompt, providerPrompt } }),
+                      })
+                    }
+                  : undefined
+              }
             />
           ))}
           {isRunning && researchProgress && (
@@ -2979,7 +3006,9 @@ export const MessageBubble = memo(function MessageBubble({
   message,
   onApplyNoteChange,
   onRemoveMessage,
+  onRecover,
 }: {
+  onRecover?: (prompt: string) => void
   message: UIMessage
   onApplyNoteChange: (toolId: string, direction: AssistantNoteChangeDirection) => void
   onRemoveMessage: (messageId: string) => void | Promise<void>
@@ -3018,6 +3047,11 @@ export const MessageBubble = memo(function MessageBubble({
   }
 
   if (message.kind === 'error') {
+    const interrupted =
+      message.errorKey === 'assistantTransportProxyInterrupted' ||
+      message.errorKey === 'assistantTransportProxyIncomplete' ||
+      message.errorKey === 'assistantTransportDirectInterrupted'
+    const retry = message.errorKey === 'assistantRunRepeatedFailures'
     const text = message.errorKey
       ? renderAssistantChatError(message.errorKey, copy, message.storageFailure)
       : (message.describeError?.() ?? message.text)
@@ -3025,10 +3059,18 @@ export const MessageBubble = memo(function MessageBubble({
       <AssistantMessageActions message={{ ...message, text }} onRemoveMessage={onRemoveMessage}>
         {(messageTextRef) => (
           <div
-            ref={messageTextRef}
             className="border-danger bg-default text-danger rounded-lg border px-2.5 py-1.5 text-sm leading-5"
           >
-            {text}
+            <div ref={messageTextRef}>{text}</div>
+            {onRecover && (interrupted || retry) && (
+              <div className="mt-2">
+                <Button
+                  small
+                  label={copy(interrupted ? 'assistantContinueResponse' : 'assistantTryAgain')}
+                  onClick={() => onRecover(copy(interrupted ? 'assistantContinuePrompt' : 'assistantRetryChangesPrompt'))}
+                />
+              </div>
+            )}
           </div>
         )}
       </AssistantMessageActions>

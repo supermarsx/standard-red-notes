@@ -55,7 +55,15 @@ export type ProviderEvent =
   | { kind: 'text-delta'; delta: string }
   | { kind: 'tool-call'; id: string; name: string; args: unknown }
   | { kind: 'finish'; stopReason: ProviderStopReason; providerReplay?: ProviderReplayState }
-  | { kind: 'error'; message: string; describe?: (context?: 'one-shot') => string | undefined }
+  | {
+      kind: 'error'
+      message: string
+      errorKey?:
+        | 'assistantTransportProxyInterrupted'
+        | 'assistantTransportDirectInterrupted'
+        | 'assistantTransportProxyIncomplete'
+      describe?: (context?: 'one-shot') => string | undefined
+    }
   // Token usage reported by the endpoint when a completion finishes. Best-effort:
   // emitted only when the provider's response carries a `usage` object (OpenAI
   // non-streaming responses, or streaming with stream_options.include_usage).

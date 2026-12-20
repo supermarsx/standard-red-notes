@@ -320,6 +320,7 @@ describe('ProxyProvider automatic profile routing', () => {
     expect(result).toEqual([
       {
         kind: 'error',
+        errorKey: 'assistantTransportProxyInterrupted',
         message:
           'The connection to the assistant proxy was interrupted during the response. The partial answer has been kept. You can ask it to continue; the request was not replayed.',
         describe: expect.any(Function),

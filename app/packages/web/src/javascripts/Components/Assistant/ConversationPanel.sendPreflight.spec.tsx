@@ -241,6 +241,34 @@ describe('Assistant immediate send feedback and preflight fences', () => {
       }
     },
   )
+  it.each([
+    ['assistantTransportProxyInterrupted', 'Continue', 'Continue the interrupted response'],
+    ['assistantRunRepeatedFailures', 'Try again', 'Re-read the original note'],
+  ] as const)('starts one fresh follow-up for %s only after clicking', async (errorKey, label, prompt) => {
+    jest.mocked(runConversationMode).mockImplementationOnce(async (_mode, _history, callbacks) => {
+      callbacks.onTextDelta?.('Partial answer')
+      return { finalText: '', stopReason: 'error', steps: 1, errorKey }
+    })
+    await act(async () => {
+      render('recover', undefined, { noteUuid: 'context-note', contextKind: 'selection' })
+      await flush()
+    })
+    expect(runConversationMode).toHaveBeenCalledTimes(1)
+    const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)
+    expect(button).toBeDefined()
+    await act(async () => {
+      button!.click()
+      button!.click()
+      await flush()
+    })
+    expect(runConversationMode).toHaveBeenCalledTimes(2)
+    expect(container.textContent).toContain('Partial answer')
+    expect(container.textContent).toContain(prompt)
+    expect(jest.mocked(runConversationMode).mock.calls[1][2].systemPrompt).toContain(
+      'does not authorize reading or changing the rest of the note',
+    )
+  })
+
   it('shows scoped tool activity only after authorization and removes presence immediately on stop', async () => {
     await act(async () => {
       render('presence', undefined, { noteUuid: 'context-note', contextKind: 'note' })

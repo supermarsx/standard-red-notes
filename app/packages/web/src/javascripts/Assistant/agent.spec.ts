@@ -2,6 +2,7 @@ import { run, AgentControl } from './agent'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { AssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
+import { AssistantChangeActionError } from './assistantChangeActionError'
 import { ChatMessage, Provider, ProviderEvent, ToolDefinition, ToolSession } from './types'
 import { webSearch } from './webTools'
 
@@ -37,6 +38,49 @@ class RecordingSession implements ToolSession {
     return { ok: true }
   }
 }
+
+describe('partial proxy recovery', () => {
+  const interrupted: ProviderEvent = {
+    kind: 'error',
+    message: 'Interrupted',
+    errorKey: 'assistantTransportProxyInterrupted',
+  }
+  const start: ProviderEvent = { kind: 'text-delta', delta: 'First ' }
+  const tool: ProviderEvent = { kind: 'tool-call', name: 'echo', id: 'tool', args: {} }
+  const options = { systemPrompt: '', resumeInterruptedText: true, maxSteps: 5 }
+
+  it('continues once from the delivered prefix without replaying prior tools or duplicating text', async () => {
+    const provider = new ScriptedProvider([
+      () => [tool, { kind: 'finish', stopReason: 'tool_use' }],
+      () => [start, interrupted],
+      () => [{ kind: 'text-delta', delta: 'second' }, { kind: 'finish', stopReason: 'end_turn' }],
+    ])
+    const session = new RecordingSession()
+    const chunks: string[] = []
+    const result = await run([], { ...options, provider, session, onTextDelta: (delta) => chunks.push(delta) })
+    expect(result.finalText).toBe('First second')
+    expect(chunks.join('')).toBe(result.finalText)
+    expect(provider.seenMessages[2].at(-2)).toEqual({ role: 'assistant', content: 'First ' })
+    expect(session.calls).toHaveLength(1)
+  })
+
+  it.each([
+    { first: [start, interrupted], next: [start, interrupted], steps: 2 },
+    { first: [start, interrupted], next: [tool, { kind: 'finish', stopReason: 'tool_use' }], steps: 2 },
+    { first: [start, tool, interrupted], next: [], steps: 1 },
+    { first: [interrupted], next: [], steps: 1 },
+  ] as { first: ProviderEvent[]; next: ProviderEvent[]; steps: number }[])(
+    'never executes an incomplete or recovery tool call %#',
+    async ({ first, next, steps }) => {
+      const session = new RecordingSession()
+      const provider = new ScriptedProvider([() => first, () => next])
+      const result = await run([], { ...options, provider, session })
+      expect(result.stopReason).toBe('error')
+      expect(provider.step).toBe(steps)
+      expect(session.calls).toEqual([])
+    },
+  )
+})
 
 describe('bounded failed changes and malformed tool text', () => {
   const definition = (name: string, mutating = true): ToolDefinition => ({
@@ -104,6 +148,101 @@ describe('bounded failed changes and malformed tool text', () => {
     expect(result.stopReason).toBe('end_turn')
     expect(call).toHaveBeenCalledTimes(2)
   })
+  const patch = (id: string, uuid: string, hash: string): ProviderEvent => ({
+    kind: 'tool-call',
+    name: 'notes.patchBlocks',
+    id,
+    args: {
+      uuid,
+      base: { contentHash: hash },
+      operations: [{ type: 'toggle-checklist', target: { path: [0, 1] }, checked: true }],
+    },
+  })
+  const finish: ProviderEvent = { kind: 'finish', stopReason: 'tool_use' }
+  const noteTools = () => [definition('notes.patchBlocks'), definition('notes.readBlocks', false)]
+
+  it('defers sibling patches on one note, pairs every tool result and allows fresh checklist batches', async () => {
+    const provider = new ScriptedProvider([
+      () => [
+        patch('one', 'a', 'old'),
+        patch('two', 'a', 'old'),
+        patch('three', 'a', 'old'),
+        patch('other', 'b', 'old'),
+        finish,
+      ],
+      () => calls('notes.readBlocks'),
+      () => [patch('fresh', 'a', 'new'), finish],
+    ])
+    const call = jest.fn().mockResolvedValue({ ok: true, revision: { contentHash: 'new' } })
+    const onToolResult = jest.fn()
+    const result = await run([], { provider, session: { tools: noteTools, call }, systemPrompt: '', onToolResult })
+    expect(result.stopReason).toBe('end_turn')
+    expect(call.mock.calls.map((args) => args[2])).toEqual(['one', 'other', 'notes.readBlocks-0', 'fresh'])
+    expect(provider.seenMessages[1].filter((m) => m.role === 'tool').map((m) => m.toolCallId)).toEqual([
+      'one',
+      'two',
+      'three',
+      'other',
+    ])
+    expect(onToolResult).toHaveBeenCalledWith('two', expect.stringContaining('notes.readBlocks'), 'interrupted')
+  })
+
+  it('allows review after a stale batch but stops after two actual failures, even with a read between', async () => {
+    const provider = new ScriptedProvider([
+      () => [patch('one', 'a', 'old'), patch('two', 'a', 'old'), finish],
+      () => calls('notes.readBlocks'),
+      () => [patch('fresh', 'a', 'new'), patch('later', 'b', 'old'), finish],
+    ])
+    const call = jest.fn(async (name: string) => {
+      return name === 'notes.readBlocks'
+        ? { truncated: true }
+        : { ok: false, status: 'conflict', reason: 'private task' }
+    })
+    const onToolResult = jest.fn()
+    const result = await run([], {
+      provider,
+      session: { tools: noteTools, call },
+      systemPrompt: '',
+      maxSteps: 0,
+      onToolResult,
+    })
+    expect(call).toHaveBeenCalledTimes(3)
+    expect(result.stopReason).toBe('error')
+    expect(result.finalText).toContain('repeated failed changes')
+    expect(onToolResult.mock.calls[0][3]()).toContain('note changed')
+    expect(onToolResult.mock.calls[0][3]()).not.toContain('private task')
+    expect(provider.seenMessages[1][1].content).toContain('private task')
+  })
+
+  it('stops at the existing note size boundary without trying a smaller patch or another write', async () => {
+    const provider = new ScriptedProvider([() => [patch('one', 'a', 'old'), patch('later', 'b', 'old'), finish]])
+    const call = jest
+      .fn()
+      .mockRejectedValue(new Error('This note is too large for a safely reversible assistant edit.'))
+    const onToolResult = jest.fn()
+    const result = await run([], { provider, session: { tools: noteTools, call }, systemPrompt: '', onToolResult })
+    expect(call).toHaveBeenCalledTimes(1)
+    expect(result.stopReason).toBe('error')
+    expect(result.finalText).toContain('safe storage bounds')
+    expect(onToolResult.mock.calls[0][3]()).toBe(result.finalText)
+  })
+
+  it.each([
+    [new AssistantChangeActionError('storageLimit', 'private task'), 'safe storage bounds'],
+    [new Error('private task'), 'could not be completed'],
+    [{ ok: false, status: 'ambiguous', reason: 'private task' }, 'block moved'],
+    [{ ok: false, status: 'refused', reason: 'private task' }, 'could not be completed'],
+  ] as const)('uses closed activity descriptions for note edit failures %#', async (failure, label) => {
+    const provider = new ScriptedProvider([() => calls('notes.patchBlocks')])
+    const call = failure instanceof Error ? jest.fn().mockRejectedValue(failure) : jest.fn().mockResolvedValue(failure)
+    const onToolResult = jest.fn()
+    await run([], { provider, session: { tools: noteTools, call }, systemPrompt: '', onToolResult })
+    const [id, , outcome, describe] = onToolResult.mock.calls[0]
+    expect([id, outcome]).toEqual(['notes.patchBlocks-0', 'failed'])
+    expect(describe()).toContain(label)
+    expect(describe()).not.toContain('private task')
+  })
+
   it('rejects raw protocol text split across chunks without rendering or executing it', async () => {
     const provider = new ScriptedProvider([
       () => [
