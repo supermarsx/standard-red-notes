@@ -42,6 +42,7 @@ interface DurableEmailProducer {
  */
 export class QueuedEmailSender implements EmailSenderInterface {
   readonly acceptanceMode = 'durable-queue' as const
+  private outage?: { lastReport: number; failedAttempts: number }
 
   constructor(
     private readonly producer: DurableEmailProducer,
@@ -100,17 +101,23 @@ export class QueuedEmailSender implements EmailSenderInterface {
   }
 
   async sendEmail(to: string, subject: string, body: string, options?: SendEmailOptions): Promise<boolean> {
+    return (await this.sendEventEmail(to, subject, body, options ?? {})) === true
+  }
+
+  async sendEventEmail(
+    to: string,
+    subject: string,
+    body: string,
+    options: SendEmailOptions,
+    messageIdentifier?: string,
+  ): Promise<boolean | 'worker-not-ready'> {
     try {
       if (!(await this.producer.isReady())) {
-        this.logger.error('Durable email delivery worker is not ready', {
-          codeTag: 'QueuedEmailSender',
-          reason: 'worker-readiness-unconfirmed',
-          action:
-            'Check gateway EmailDeliveryReadiness and EmailDeliveryRedisCapacity logs, relay configuration, and matching queue settings.',
-        })
-        return false
+        this.reportNotReady(messageIdentifier)
+        return 'worker-not-ready'
       }
 
+      const outage = this.outage
       await this.producer.enqueue(
         {
           to,
@@ -134,6 +141,13 @@ export class QueuedEmailSender implements EmailSenderInterface {
           ...(options?.supersessionKey !== undefined ? { supersessionKey: options.supersessionKey } : {}),
         },
       )
+      if (outage && this.outage === outage) {
+        this.outage = undefined
+        this.logger.info('Durable email queue is accepting messages again', {
+          codeTag: 'QueuedEmailSender',
+          failedAttempts: outage.failedAttempts,
+        })
+      }
       return true
     } catch (error) {
       this.logger.error('Failed to enqueue email for durable delivery', {
@@ -142,6 +156,28 @@ export class QueuedEmailSender implements EmailSenderInterface {
       })
       return false
     }
+  }
+
+  // Only throttle diagnostics. Every attempt still checks readiness and must
+  // obtain durable acceptance before the broker can acknowledge the event.
+  private reportNotReady(messageIdentifier?: string): void {
+    const now = Date.now()
+    const previous = this.outage
+    const failedAttempts = (previous?.failedAttempts ?? 0) + 1
+    if (previous && now >= previous.lastReport && now - previous.lastReport < 5 * 60_000) {
+      previous.failedAttempts = failedAttempts
+      return
+    }
+
+    this.outage = { lastReport: now, failedAttempts }
+    this.logger.error('Durable email delivery worker is not ready', {
+      codeTag: 'QueuedEmailSender',
+      reason: 'worker-readiness-unconfirmed',
+      ...(messageIdentifier ? { messageIdentifier } : {}),
+      ...(previous ? { failedAttempts } : {}),
+      action:
+        'Check gateway EmailDeliveryReadiness and EmailDeliveryRedisCapacity logs, enabled relay, Redis connectivity and matching queue settings.',
+    })
   }
 }
 

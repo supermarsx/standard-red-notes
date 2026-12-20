@@ -16,7 +16,7 @@ describe('QueuedEmailSender', () => {
   let logger: jest.Mocked<Logger>
 
   beforeEach(() => {
-    logger = { error: jest.fn(), warn: jest.fn() } as unknown as jest.Mocked<Logger>
+    logger = { error: jest.fn(), warn: jest.fn(), info: jest.fn() } as unknown as jest.Mocked<Logger>
   })
 
   it('maps auth HTML and attachments onto the canonical durable queue wire message', async () => {
@@ -77,6 +77,49 @@ describe('QueuedEmailSender', () => {
     })
     expect(producer.isReady).toHaveBeenCalledTimes(2)
     expect(producer.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('limits outage reports, keeps probing, and reports recovery only after durable acceptance', async () => {
+    const producer = {
+      isReady: jest.fn().mockResolvedValue(false),
+      getDeliveryStatus: jest.fn(),
+      cancelDelivery: jest.fn(),
+      enqueue: jest.fn().mockRejectedValueOnce(new Error('private data')).mockResolvedValue({}),
+    }
+    const sender = new QueuedEmailSender(producer, logger)
+    const send = () => sender.sendEmail('private@example.com', 'private subject', 'private body')
+    const now = jest.spyOn(Date, 'now').mockReturnValue(0)
+    try {
+      await expect(Promise.all([send(), send(), send()])).resolves.toEqual([false, false, false])
+      now.mockReturnValue(299_999)
+      await expect(send()).resolves.toBe(false)
+      expect(logger.error).toHaveBeenCalledTimes(1)
+      now.mockReturnValue(300_000)
+      await expect(send()).resolves.toBe(false)
+      expect(logger.error).toHaveBeenCalledTimes(2)
+      expect(logger.error).toHaveBeenLastCalledWith(
+        'Durable email delivery worker is not ready',
+        expect.objectContaining({ failedAttempts: 5 }),
+      )
+      expect(producer.enqueue).not.toHaveBeenCalled()
+      producer.isReady.mockResolvedValue(true)
+      await expect(send()).resolves.toBe(false)
+      expect(logger.error).toHaveBeenCalledTimes(3)
+      expect(logger.info).not.toHaveBeenCalled()
+      await expect(Promise.all([send(), send()])).resolves.toEqual([true, true])
+      expect(logger.info).toHaveBeenCalledTimes(1)
+      expect(logger.info).toHaveBeenCalledWith('Durable email queue is accepting messages again', {
+        codeTag: 'QueuedEmailSender',
+        failedAttempts: 5,
+      })
+      producer.isReady.mockResolvedValue(false)
+      await expect(send()).resolves.toBe(false)
+      expect(logger.error).toHaveBeenCalledTimes(4)
+      expect(producer.isReady).toHaveBeenCalledTimes(9)
+      expect(JSON.stringify(logger.error.mock.calls)).not.toContain('private')
+    } finally {
+      now.mockRestore()
+    }
   })
 
   it('fails configuration closed when the readiness check throws', async () => {

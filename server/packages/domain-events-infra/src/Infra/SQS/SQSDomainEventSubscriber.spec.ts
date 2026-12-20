@@ -79,6 +79,24 @@ describe('SQSDomainEventSubscriber', () => {
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('sqs blew up')
   })
 
+  it('keeps already reported retries unacknowledged and logs unrelated failures', async () => {
+    const subscriber = createSubscriber()
+    subscriber.start()
+    const message = { Body: 'private' } as Message
+    const retry = Object.assign(new Error('private'), { retryAlreadyLogged: true })
+    domainEventMessageHandler.handleMessage.mockRejectedValueOnce(retry)
+    await expect(subscriber.handleMessage(message)).rejects.toBe(retry)
+    const wrapped = new Error('private', { cause: retry })
+    registeredOn('processing_error')[0](wrapped as never)
+    expect(logger.error).not.toHaveBeenCalled()
+    registeredOn('error')[0](wrapped as never)
+    registeredOn('processing_error')[0](new Error('private', { cause: new Error('private') }) as never)
+    expect(logger.error).toHaveBeenCalledTimes(2)
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('private')
+    await expect(subscriber.handleMessage(message)).resolves.toBe(message)
+    expect(domainEventMessageHandler.handleMessage).toHaveBeenCalledTimes(2)
+  })
+
   it('forwards a received message body to the domain event message handler', async () => {
     const subscriber = createSubscriber()
     subscriber.start()

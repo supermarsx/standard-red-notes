@@ -24,7 +24,15 @@ export class SQSDomainEventSubscriber implements DomainEventSubscriberInterface 
     })
 
     sqsConsumer.on('error', this.handleError.bind(this))
-    sqsConsumer.on('processing_error', this.handleError.bind(this))
+    sqsConsumer.on('processing_error', (error) => {
+      // sqs-consumer wraps a rejected handler in StandardError. Only suppress
+      // the duplicate diagnostic, never the rejection or transport failures.
+      const cause = error.cause
+      if (cause instanceof Error && 'retryAlreadyLogged' in cause && cause.retryAlreadyLogged === true) {
+        return
+      }
+      this.handleError(error)
+    })
 
     this.consumer = sqsConsumer
 

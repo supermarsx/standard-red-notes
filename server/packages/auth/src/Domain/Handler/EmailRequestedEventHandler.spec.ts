@@ -13,6 +13,7 @@ import {
   InvalidBackupAttachmentReferenceError,
 } from '../Email/BackupAttachmentStorageInterface'
 import { EmailSenderInterface } from '../Email/EmailSenderInterface'
+import { QueuedEmailSender } from '../Email/QueuedEmailSender'
 import { EmailDeliveryNotConfirmedError } from '../Email/EmailDeliveryNotConfirmedError'
 import { EmailBackupStateRepositoryInterface } from '../Email/EmailBackupStateRepositoryInterface'
 import { EmailBackupDeliveryState, emptyEmailBackupDeliveryState } from '../Email/EmailBackupDeliveryState'
@@ -22,7 +23,9 @@ import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { EmailRequestedEventHandler } from './EmailRequestedEventHandler'
 
 describe('EmailRequestedEventHandler', () => {
-  let emailSender: jest.Mocked<EmailSenderInterface>
+  let emailSender: jest.Mocked<EmailSenderInterface> & {
+    getDeliveryStatus?: jest.MockedFunction<NonNullable<EmailSenderInterface['getDeliveryStatus']>>
+  }
   let backupAttachmentStorage: jest.Mocked<BackupAttachmentStorageInterface>
   let getSetting: jest.Mocked<GetSetting>
   let setSettingValue: jest.Mocked<SetSettingValue>
@@ -471,6 +474,48 @@ describe('EmailRequestedEventHandler', () => {
     })
   })
 
+  it('rejects every unready replay with one actionable log, then accepts the same event on recovery', async () => {
+    const producer = {
+      isReady: jest.fn().mockResolvedValue(false),
+      getDeliveryStatus: jest.fn(),
+      cancelDelivery: jest.fn(),
+      enqueue: jest.fn().mockResolvedValue({}),
+    }
+    const sender = new QueuedEmailSender(producer, logger)
+    const handler = new EmailRequestedEventHandler(
+      sender,
+      backupAttachmentStorage,
+      getSetting,
+      setSettingValue,
+      timer,
+      true,
+      logger,
+    )
+    const request = event({ messageIdentifier: 'SIGN_IN', attachments: undefined, backupBatchId: undefined })
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await expect(handler.handle(request)).rejects.toMatchObject({
+        name: 'EmailDeliveryNotConfirmedError',
+        retryAlreadyLogged: true,
+        messageIdentifier: 'SIGN_IN',
+      })
+    }
+    expect(producer.isReady).toHaveBeenCalledTimes(3)
+    expect(producer.enqueue).not.toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalledTimes(1)
+    expect(logger.error).toHaveBeenCalledWith(
+      'Durable email delivery worker is not ready',
+      expect.objectContaining({
+        messageIdentifier: 'SIGN_IN',
+        action: expect.stringContaining('EmailDeliveryReadiness'),
+      }),
+    )
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('person@example.com')
+    producer.isReady.mockResolvedValue(true)
+    await handler.handle(request)
+    expect(producer.enqueue).toHaveBeenCalledTimes(1)
+    expect(producer.enqueue.mock.calls[0][2]).toEqual(expect.any(String))
+  })
+
   it('does not blame an unconfigured relay when the sender cannot answer', async () => {
     emailSender.sendEmail.mockResolvedValue(false)
     emailSender.isConfigured = jest.fn().mockRejectedValue(new Error('redis unavailable'))
@@ -521,7 +566,7 @@ describe('EmailRequestedEventHandler', () => {
         if (mutation.lastSentAt !== undefined) {
           lastSentAt = mutation.lastSentAt
         }
-        return { status: 'available', value: mutation.result }
+        return { status: 'available' as const, value: mutation.result }
       }),
     }
 
@@ -836,6 +881,21 @@ describe('EmailRequestedEventHandler', () => {
     )
 
     expect(emailSender.sendEmail).not.toHaveBeenCalled()
+    expect(backupAttachmentStorage.delete).not.toHaveBeenCalled()
+  })
+
+  it('retains backup attachments and retries both backup outcomes when the worker is unready', async () => {
+    emailSender = {
+      ...emailSender,
+      acceptanceMode: 'durable-queue',
+      sendEventEmail: jest.fn().mockResolvedValue('worker-not-ready'),
+    }
+    const handler = createHandler()
+    for (const request of [event(), backupFailureEvent()]) {
+      await expect(handler.handle(request)).rejects.toMatchObject({ retryAlreadyLogged: true })
+    }
+    expect(emailSender.isConfigured).not.toHaveBeenCalled()
+    expect(backupAttachmentStorage.markDelivered).not.toHaveBeenCalled()
     expect(backupAttachmentStorage.delete).not.toHaveBeenCalled()
   })
 

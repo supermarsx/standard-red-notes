@@ -25,7 +25,12 @@ import {
 import { applyEmailBackupStatePatch } from '../Email/EmailBackupStatePatch'
 import { EmailDeliveryNotConfirmedError } from '../Email/EmailDeliveryNotConfirmedError'
 import { EmailBackupStateRepositoryInterface } from '../Email/EmailBackupStateRepositoryInterface'
-import { EmailAttachment, EmailDeliveryStatus, EmailSenderInterface } from '../Email/EmailSenderInterface'
+import {
+  EmailAttachment,
+  EmailDeliveryStatus,
+  EmailSenderInterface,
+  SendEmailOptions,
+} from '../Email/EmailSenderInterface'
 import { createEmailDeliveryId } from '../Email/EmailDeliveryId'
 import { getRecipientEmailLocale } from '../Email/GetEmailLocale'
 import { localizeScheduledSubscriptionEmail } from '../Email/ScheduledSubscriptionEmail'
@@ -41,6 +46,7 @@ interface EmailDeliveryAcceptance {
   terminal: boolean
   /** Resolved only when nothing was accepted, to separate the two causes. */
   deliveryConfigured?: boolean
+  retryError?: EmailDeliveryNotConfirmedError
 }
 
 const subscriptionEmailKind: Readonly<Partial<Record<string, 'checkIn' | 'exit'>>> = {
@@ -163,6 +169,10 @@ export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
           this.logAccepted(messageIdentifier, status === 'provider-accepted')
           return
         }
+      }
+
+      if (delivery.retryError) {
+        throw delivery.retryError
       }
 
       // Name the lost notification and the cause here, because every publisher
@@ -379,7 +389,7 @@ export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
         delivery.deliveryId,
       )
       if (!accepted.accepted) {
-        throw new Error('Email delivery was not confirmed')
+        throw accepted.retryError ?? new Error('Email delivery was not confirmed')
       }
 
       const previousState = workingState
@@ -482,7 +492,7 @@ export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
         deliveryId,
       )
       if (!delivery.accepted) {
-        throw new Error('Email delivery was not confirmed')
+        throw delivery.retryError ?? new Error('Email delivery was not confirmed')
       }
     }
 
@@ -632,18 +642,22 @@ export class EmailRequestedEventHandler implements DomainEventHandlerInterface {
     deliveryId: string,
   ): Promise<EmailDeliveryAcceptance> {
     try {
-      const accepted = await this.emailSender.sendEmail(
-        recipient,
-        subject,
-        body,
-        attachments.length > 0
-          ? { attachments, html: true, deliverySource: 'backup', deliveryId }
-          : {
-              html: true,
-              deliveryId,
-              ...(messageIdentifier.startsWith('DATA_BACKUP') ? { deliverySource: 'backup' as const } : {}),
-            },
-      )
+      const options: SendEmailOptions = {
+        html: true,
+        deliveryId,
+        ...(attachments.length > 0 ? { attachments } : {}),
+        ...(attachments.length > 0 || messageIdentifier.startsWith('DATA_BACKUP') ? { deliverySource: 'backup' } : {}),
+      }
+      const accepted = this.emailSender.sendEventEmail
+        ? await this.emailSender.sendEventEmail(recipient, subject, body, options, messageIdentifier)
+        : await this.emailSender.sendEmail(recipient, subject, body, options)
+      if (accepted === 'worker-not-ready') {
+        return {
+          accepted: false,
+          terminal: false,
+          retryError: new EmailDeliveryNotConfirmedError(messageIdentifier, false, true),
+        }
+      }
       return {
         accepted,
         terminal: accepted && this.emailSender.acceptanceMode === 'provider',

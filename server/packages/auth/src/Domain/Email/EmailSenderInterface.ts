@@ -41,6 +41,15 @@ export interface EmailSenderInterface {
    */
   sendEmail(to: string, subject: string, body: string, options?: SendEmailOptions): Promise<boolean>
 
+  /** Event consumers need the readiness result of this attempt, without a second Redis probe. */
+  sendEventEmail?(
+    to: string,
+    subject: string,
+    body: string,
+    options: SendEmailOptions,
+    messageIdentifier: string,
+  ): Promise<boolean | 'worker-not-ready'>
+
   /**
    * Redacted durable-delivery state for a deterministic id. Direct provider
    * senders omit this method because their successful return is already final.
