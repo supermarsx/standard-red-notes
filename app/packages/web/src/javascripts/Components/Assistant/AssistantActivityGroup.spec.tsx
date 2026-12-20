@@ -20,6 +20,8 @@ it('includes compact persisted counts when earlier tool cards were omitted', () 
         </AssistantActivityGroup>,
       ),
     )
+    const cards = container.querySelector('summary')!.nextElementSibling!
+    expect(cards.className).not.toMatch(/max-h-|overflow-(y-)?auto/)
     expect(container.querySelector('summary')?.textContent).toBe('600 completed· 2 failed')
   } finally {
     act(() => root.unmount())

@@ -70,7 +70,7 @@ export default function AssistantActivityGroup({
         {changed > 0 && <span className="shrink-0">· {copy('assistantChangedActions', { count: changed })}</span>}
       </summary>
       {/* Keep message text addressable for Select all; native details hides it until opened. */}
-      <div className="mt-1 flex max-h-80 min-w-0 flex-col gap-1 overflow-y-auto">
+      <div className="mt-1 flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
         {selectableText}
         {expanded && (
           <>

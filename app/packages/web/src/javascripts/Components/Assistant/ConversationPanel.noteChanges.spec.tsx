@@ -79,6 +79,25 @@ describe('assistant note change activity', () => {
     expect(onApply).toHaveBeenCalledWith('call-1', 'undo')
   })
 
+  it('opens a failed edit with its reason', () => {
+    act(() =>
+      root.render(
+        <ToolActivity
+          tool={{
+            id: 'patch',
+            name: 'notes.patchBlocks',
+            args: {},
+            outcome: 'failed',
+            describeFailure: () => 'Read the latest checklist before editing.',
+          }}
+          onApplyNoteChange={jest.fn()}
+        />,
+      ),
+    )
+    expect(container.querySelector('details')?.open).toBe(true)
+    expect(container.textContent).toContain('Read the latest checklist before editing.')
+  })
+
   it('localizes a restored failed action in the collapsed summary when the language changes', async () => {
     initializeI18n()
     await act(() => changeLanguage('en-US'))

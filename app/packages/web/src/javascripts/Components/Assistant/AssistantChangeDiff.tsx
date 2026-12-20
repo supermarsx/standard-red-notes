@@ -20,7 +20,7 @@ export default memo(function AssistantChangeDiff({
       <summary className="text-passive-0 cursor-pointer select-none">{copy('assistantGitStyleDiff')}</summary>
       {expanded && (
         <pre
-          className="border-border bg-default mt-1 max-h-72 overflow-auto rounded border p-2 font-mono text-[11px] leading-4"
+          className="border-border bg-default mt-1 max-w-full overflow-x-auto rounded border p-2 font-mono text-[11px] leading-4"
           aria-label={copy('assistantNoteChanges', { title: noteTitle || copy('assistantUntitledNote') })}
           dir="ltr"
         >

@@ -3114,7 +3114,10 @@ export const ToolActivity = memo(function ToolActivity({
             : copy('assistantAllowedByPermissions')
     : undefined
   return (
-    <details className="border-border bg-contrast text-neutral group rounded border px-2 py-1 text-[11px] leading-4">
+    <details
+      open={tool.outcome === 'failed' && tool.describeFailure ? true : undefined}
+      className="border-border bg-contrast text-neutral group rounded border px-2 py-1 text-[11px] leading-4"
+    >
       <summary className="flex min-w-0 cursor-pointer items-center gap-1.5 select-none">
         <Icon type="chevron-right" size="small" className="shrink-0 transition-transform group-open:rotate-90" />
         <span className="min-w-0 flex-1 truncate font-medium" title={label}>
@@ -3139,7 +3142,7 @@ export const ToolActivity = memo(function ToolActivity({
       {tool.describeFailure && (
         <div className="text-danger mt-1 whitespace-pre-wrap">{tool.describeFailure().slice(0, 1000)}</div>
       )}
-      {authorization && <div className="text-passive-1 mt-1">{authorization}</div>}
+      {authorization && tool.outcome !== 'failed' && <div className="text-passive-1 mt-1">{authorization}</div>}
       {tool.noteChange && tool.outcome === 'succeeded' && (
         <div className="border-border mt-2 border-t pt-2">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
