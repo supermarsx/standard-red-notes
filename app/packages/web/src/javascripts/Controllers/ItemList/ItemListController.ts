@@ -226,6 +226,22 @@ export class ItemListController
    * fire ~1s AFTER the guaranteed final reload (or after the controller is torn down).
    */
   private coalescedInitialLoadReload = this.createColdLoadThrottle(1000)
+  private pendingColdLoadFilter?: 'folder' | 'tag'
+
+  private async flushColdLoad(source: ItemsReloadSource) {
+    const filter = this.pendingColdLoadFilter
+    this.pendingColdLoadFilter = undefined
+    // Tag preferences also refresh folder criteria. Read the latest selection
+    // at flush time, including when LocalDataLoaded cancels a trailing timer.
+    if (filter === 'tag') {
+      await this.reloadDisplayPreferences({ userTriggered: false, streamReload: source })
+      return
+    }
+    if (filter === 'folder') {
+      this.reloadNotesDisplayOptions()
+    }
+    await this.reloadItems(source)
+  }
 
   private createColdLoadThrottle(intervalMs: number): (() => void) & { cancel: () => void } {
     let lastRun = 0
@@ -248,7 +264,7 @@ export class ItemListController
       lastRun = Date.now()
       trailingTimeout = undefined
       const startedAt = Date.now()
-      void this.reloadItems(ItemsReloadSource.ItemStream).then(() => {
+      void this.flushColdLoad(ItemsReloadSource.ItemStream).then(() => {
         const duration = Date.now() - startedAt
         dynamicIntervalMs = Math.min(Math.max(intervalMs, duration * 4), maxIntervalMs)
       })
@@ -256,6 +272,7 @@ export class ItemListController
     const throttled = () => {
       const elapsed = Date.now() - lastRun
       if (elapsed >= dynamicIntervalMs) {
+        clearTimeout(trailingTimeout)
         run()
       } else if (!trailingTimeout) {
         // Schedule a single trailing run so the final pre-LocalDataLoaded batch is not lost
@@ -509,20 +526,25 @@ export class ItemListController
     )
 
     this.disposers.push(
-      itemManager.streamItems<SNTag>([ContentType.TYPES.Tag, ContentType.TYPES.SmartView], async () => {
-        const { didReloadItems } = await this.reloadDisplayPreferences({ userTriggered: false })
-        if (!didReloadItems) {
-          /** A tag could have changed its relationships, so we need to reload the filter */
-          this.reloadNotesDisplayOptions()
-          void this.reloadItems(ItemsReloadSource.ItemStream)
+      itemManager.streamItems<SNTag>([ContentType.TYPES.Tag, ContentType.TYPES.SmartView], ({ source }) => {
+        if (source === PayloadEmitSource.LocalDatabaseLoaded) {
+          this.pendingColdLoadFilter = 'tag'
+          this.coalescedInitialLoadReload()
+          return
         }
+        void this.reloadDisplayPreferences({ userTriggered: false, streamReload: ItemsReloadSource.ItemStream })
       }),
     )
 
     this.disposers.push(
-      itemManager.streamItems(FolderContentType, () => {
+      itemManager.streamItems(FolderContentType, ({ source }) => {
         /** A folder's note references could have changed, so reload the filter if one is selected. */
         if (this.navigationController.selectedFolder || this.searchFreeText) {
+          if (source === PayloadEmitSource.LocalDatabaseLoaded) {
+            this.pendingColdLoadFilter ??= 'folder'
+            this.coalescedInitialLoadReload()
+            return
+          }
           this.reloadNotesDisplayOptions()
           void this.reloadItems(ItemsReloadSource.ItemStream)
         }
@@ -715,7 +737,7 @@ export class ItemListController
          * timing.
          */
         this.coalescedInitialLoadReload.cancel()
-        void this.reloadItems(ItemsReloadSource.SyncEvent)
+        void this.flushColdLoad(ItemsReloadSource.SyncEvent)
         break
       }
 
@@ -1157,18 +1179,24 @@ export class ItemListController
       return
     }
 
-    const notes = this.itemManager.getDisplayableNotes()
+    const displayed = this.itemManager.getDisplayableNotesAndFiles()
+    const items = this.applySearchOrdering(this.applyOperatorFilter(displayed))
 
-    const items = this.applySearchOrdering(this.applyOperatorFilter(this.itemManager.getDisplayableNotesAndFiles()))
-
+    // Notes retain model order and membership even when web search filters
+    // or ranks rows. On the common identity path collect them during indexing.
+    const notes: SNNote[] = items === displayed ? [] : this.itemManager.getDisplayableNotes().slice()
     const itemsIndexByUuid = new Map<string, number>()
     for (let i = 0; i < items.length; i++) {
-      itemsIndexByUuid.set(items[i].uuid, i)
+      const item = items[i]
+      itemsIndexByUuid.set(item.uuid, i)
+      if (items === displayed && isNote(item)) {
+        notes.push(item)
+      }
     }
 
     runInAction(() => {
       // Keep the controller isolated from manager-owned arrays.
-      this.notes = notes.slice()
+      this.notes = notes
       this.items = items.slice()
       this.itemsIndexByUuid = itemsIndexByUuid
     })
@@ -1904,8 +1932,10 @@ export class ItemListController
 
   reloadDisplayPreferences = async ({
     userTriggered,
+    streamReload,
   }: {
     userTriggered: boolean
+    streamReload?: ItemsReloadSource
   }): Promise<{ didReloadItems: boolean }> => {
     const newDisplayOptions = {} as NotesAndFilesDisplayControllerOptions
     const newWebDisplayOptions = {} as WebDisplayOptions
@@ -2006,14 +2036,16 @@ export class ItemListController
     this.displayOptions = newDisplayOptions
     this.webDisplayOptions = newWebDisplayOptions
 
-    if (!displayOptionsChanged) {
+    // Relationships can change without any change to the selected tag's preferences.
+    if (!displayOptionsChanged && streamReload === undefined) {
       return { didReloadItems: false }
     }
 
     this.reloadNotesDisplayOptions()
 
     await this.reloadItems(
-      userTriggered ? ItemsReloadSource.UserTriggeredTagChange : ItemsReloadSource.DisplayOptionsChange,
+      streamReload ??
+        (userTriggered ? ItemsReloadSource.UserTriggeredTagChange : ItemsReloadSource.DisplayOptionsChange),
     )
 
     const didSortByChange = currentSortBy !== this.displayOptions.sortBy

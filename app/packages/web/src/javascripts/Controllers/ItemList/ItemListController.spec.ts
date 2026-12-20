@@ -1,4 +1,5 @@
 import {
+  ApplicationEvent,
   ContentType,
   FolderContentType,
   NewNoteTitleFormat,
@@ -89,6 +90,76 @@ describe('item list controller', () => {
       application.recents,
       eventBus,
     )
+  })
+
+  it('shares one cold-load window across notes, tags and folders and flushes the latest criteria', async () => {
+    jest.useFakeTimers()
+    try {
+      let reads = 0
+      const rows = Array.from({ length: 10000 }, (_, i) => ({
+        get uuid() {
+          reads++
+          return String(i)
+        },
+        content_type: i % 2 ? ContentType.TYPES.Note : ContentType.TYPES.File,
+      }))
+      const display = jest.fn().mockReturnValue(rows)
+      const criteria = jest.fn()
+      application.items.getDisplayableNotesAndFiles = display
+      application.items.getDisplayableNotes = jest.fn().mockReturnValue([])
+      application.items.setPrimaryItemDisplayOptions = criteria
+      Object.assign(application.navigationController, { selected: {}, selectedFolder: { uuid: 'first' } })
+      Object.assign(controller, { preferences: { getValue: (_key: string, fallback: unknown) => fallback } })
+      controller['recomputeSelectionAfterItemsReload'] = jest.fn().mockResolvedValue(undefined)
+      controller.shouldSelectFirstItem = jest.fn().mockReturnValue(false)
+      const emit = (type: string, source = PayloadEmitSource.LocalDatabaseLoaded) => {
+        const observer = itemStreamObservers.find(({ types }) =>
+          Array.isArray(types) ? types.includes(type) : types === type,
+        )
+        observer!.callback({ changed: [], inserted: [], removed: [], source })
+      }
+      for (let i = 0; i < 50; i++) {
+        emit(ContentType.TYPES.Note)
+        emit(ContentType.TYPES.Tag)
+        emit(FolderContentType)
+      }
+      await jest.advanceTimersByTimeAsync(0)
+      expect(display).toHaveBeenCalledTimes(1)
+      const folder = { uuid: 'latest' }
+      Object.assign(application.navigationController, { selectedFolder: folder, selectedUuid: folder.uuid })
+      await controller.handleEvent({ type: ApplicationEvent.LocalDataLoaded, payload: undefined })
+      await jest.advanceTimersByTimeAsync(2000)
+      expect(criteria).toHaveBeenCalledTimes(1)
+      expect(criteria.mock.calls[0][0].folders).toEqual([folder])
+      expect(display).toHaveBeenCalledTimes(2)
+      expect(reads).toBe(20000)
+      expect(application.items.getDisplayableNotes).not.toHaveBeenCalled()
+      expect(controller.notes).toHaveLength(5000)
+      expect(controller.notes[0]).toBe(rows[1])
+      expect(controller.indexForItems(controller.items)?.get('9999')).toBe(9999)
+      rows.pop()
+      expect(controller.items).toHaveLength(10000)
+      emit(ContentType.TYPES.Tag, PayloadEmitSource.LocalChanged)
+      await jest.advanceTimersByTimeAsync(0)
+      expect(display).toHaveBeenCalledTimes(3)
+      expect(controller.items).toHaveLength(9999)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('keeps the original notes snapshot when web search filters the displayed rows', async () => {
+    const notes = [{ uuid: 'a' }, { uuid: 'b' }] as SNNote[]
+    application.items.getDisplayableNotes = jest.fn().mockReturnValue(notes)
+    application.items.getDisplayableNotesAndFiles = jest.fn().mockReturnValue(notes)
+    Object.assign(application.navigationController, { selected: {} })
+    controller['applyOperatorFilter'] = () => [notes[1]]
+    controller['recomputeSelectionAfterItemsReload'] = jest.fn().mockResolvedValue(undefined)
+    await controller.reloadItems(ItemsReloadSource.FilterTextChange)
+    expect(controller.notes).toEqual(notes)
+    expect(controller.notes).not.toBe(notes)
+    expect(controller.items).toEqual([notes[1]])
+    expect(controller.indexForItems(controller.items)?.get('b')).toBe(0)
   })
 
   it('publishes one authorized range and resolves each selected model once', async () => {
