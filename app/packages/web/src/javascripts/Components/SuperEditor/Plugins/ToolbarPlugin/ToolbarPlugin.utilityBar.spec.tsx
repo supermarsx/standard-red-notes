@@ -20,6 +20,8 @@
  * dropped), the tabs sit after the actions, and clicking a tab still swaps the
  * ribbon groups below.
  */
+import { $createListItemNode, $createListNode, $isListNode } from '@lexical/list'
+import { $getListStyle } from './listStyle'
 import { act, useEffect } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
@@ -325,6 +327,57 @@ describe('the merged clipboard + formatting-tabs bar', () => {
     await act(async () => landscape.click())
     expect(orientation.textContent).toContain('Landscape')
     expect(loadNoteLayout(noteUuid).orientation).toBe('landscape')
+  })
+
+  it('opens list tools for a normal list, updates its markers and numbering, and leaves on a paragraph', async () => {
+    await mount(false, false, true)
+    const original = Object.getOwnPropertyDescriptor(Range.prototype, 'getBoundingClientRect')
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => new DOMRect() })
+    try {
+      await act(async () => mountedEditor.getRootElement()!.focus())
+      await act(async () => {
+        mountedEditor.update(() => {
+          const text = $createTextNode('An item')
+          $getRoot().append($createListNode('bullet').append($createListItemNode().append(text)))
+          text.selectEnd()
+        })
+      })
+      expect(tabLabels()).toContain('Lists')
+      const ribbon = () => container.querySelector('[role="toolbar"][aria-label="Lists"]')!
+      const click = async (label: string) => {
+        const button = Array.from(ribbon().querySelectorAll('button')).find(
+          (b) => b.textContent === label || b.getAttribute('aria-label') === label,
+        )!
+        await act(async () => button.click())
+      }
+      await click('Numbered')
+      await click('a, b, c')
+      const start = ribbon().querySelector('input[type="number"]') as HTMLInputElement
+      await act(async () => {
+        start.value = '4'
+        start.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      })
+      const read = () =>
+        mountedEditor.getEditorState().read(() => {
+          const list = $getRoot().getLastChild()
+          return $isListNode(list) && [list.getListType(), $getListStyle(list), list.getStart()]
+        })
+      expect(read()).toEqual(['number', 'lower-alpha', 4])
+      await click('Restart at 1')
+      expect(read()).toEqual(['number', 'lower-alpha', 1])
+      await act(async () => {
+        mountedEditor.update(() => {
+          $getRoot().getFirstChild()!.selectStart()
+        })
+      })
+      expect(tabLabels()).not.toContain('Lists')
+    } finally {
+      if (original) {
+        Object.defineProperty(Range.prototype, 'getBoundingClientRect', original)
+      } else {
+        Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect')
+      }
+    }
   })
 
   it('lets tall AI, Painter and Customize Toolbar controls occupy the full command area', async () => {

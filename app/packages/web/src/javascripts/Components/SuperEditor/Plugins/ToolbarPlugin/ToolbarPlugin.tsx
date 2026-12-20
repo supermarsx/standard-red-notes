@@ -3,6 +3,7 @@ import { insertSheet } from '../Blocks/Dataview'
 import ToolbarButton from './ToolbarButton'
 import editorLabels from '@/Internationalization/Resources/en/editor'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
+import { ListRibbon, $listRibbonTarget, type ListTarget } from './ListRibbon'
 import { TableRibbon } from './TableRibbon'
 import { $tableTarget } from './tableRibbonCommands'
 import './Ribbon.scss'
@@ -644,6 +645,7 @@ const ToolbarPlugin = ({
   // row, which is what the three bulk-completion buttons act on. A collapsed
   // caret inside a row counts (that one row), so the buttons stay usable without
   // dragging a selection first; outside any checklist they read as disabled.
+  const [listTarget, setListTarget] = useState<ListTarget | null>(null)
   const [hasChecklistSelection, setHasChecklistSelection] = useState(false)
 
   const [linkNode, setLinkNode] = useState<LinkNode | null>(null)
@@ -1271,8 +1273,18 @@ const ToolbarPlugin = ({
     // clear Lexical's selection; keep its captured context while using controls.
     if (selection) {
       setHasChecklistSelection($selectionHasChecklistItems(selection))
+      const list = $isRangeSelection(selection) ? $listRibbonTarget(selection.anchor.getNode()) : null
+      setListTarget((previous) => {
+        return previous?.key === list?.key &&
+          previous?.start === list?.start &&
+          previous?.numbered === list?.numbered &&
+          previous?.marker === list?.marker
+          ? previous
+          : list
+      })
     } else if (!containerRef.current?.contains(document.activeElement)) {
       setHasChecklistSelection(false)
+      setListTarget(null)
     }
     if (!$isRangeSelection(selection)) {
       const target = $isTableSelection(selection) && $tableTarget()
@@ -3375,7 +3387,10 @@ const ToolbarPlugin = ({
         ? { kind: ContextualWidgetKind.Equation, labelKey: 'blockEquation' }
         : contextualWidget
   const objectRibbon = useObjectRibbon(editor, fullRibbon && canShowAllItems)
-  const contextualLabel = objectRibbon.target?.label ?? t(effectiveContextualWidget?.labelKey ?? 'block')
+  const selectedList = !effectiveContextualWidget && !objectRibbon.target && !hasChecklistSelection ? listTarget : null
+  const contextualLabel =
+    objectRibbon.target?.label ??
+    t(selectedList ? 'blockCategoryLists' : (effectiveContextualWidget?.labelKey ?? 'block'))
   if (effectiveContextualWidget && effectiveContextualWidget.kind !== ContextualWidgetKind.TableOfContents) {
     switch (effectiveContextualWidget.kind) {
       case ContextualWidgetKind.Table:
@@ -3601,7 +3616,9 @@ const ToolbarPlugin = ({
   const hasContextualTab =
     (fullRibbon || Boolean(tocSelection)) &&
     canShowAllItems &&
-    (!!objectRibbon.target || (!!effectiveContextualWidget && (Boolean(tocSelection) || contextualButtons.length > 0)))
+    (!!selectedList ||
+      !!objectRibbon.target ||
+      (!!effectiveContextualWidget && (Boolean(tocSelection) || contextualButtons.length > 0)))
   const showToolbarControls = fullRibbon || resolvedGroups.length > 0
   const ribbonTabs = [
     ...superGroupTabs
@@ -3666,7 +3683,9 @@ const ToolbarPlugin = ({
           ? `mermaid:${mermaidSelection.nodeKey}`
           : equationSelection
             ? `equation:${equationSelection.key}`
-            : null
+            : selectedList
+              ? 'list:' + selectedList.key
+              : null
       : null
   useEffect(() => {
     if (autoActivateContextualKey) {
@@ -4038,6 +4057,8 @@ const ToolbarPlugin = ({
               <RibbonCommands disabled={!contentReady}>
                 <FormRibbon note={note} editable={isEditable} flushChanges={flushChanges} />
               </RibbonCommands>
+            ) : isContextualActive && selectedList ? (
+              <ListRibbon key={selectedList.key} editor={activeEditor} target={selectedList} disabled={!isEditable} />
             ) : isContextualActive && objectRibbon.target ? (
               <fieldset disabled={!isEditable} aria-label={contextualLabel} className="min-w-0 flex-1">
                 <div
