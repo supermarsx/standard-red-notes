@@ -11,6 +11,8 @@ import { syncCollaborationSelectionGeometry } from './CollaborationSelectionGeom
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { WebApplication } from '@/Application/WebApplication'
 import { EncryptedYjsProvider } from './EncryptedYjsProvider'
+import { bindSheetAwareness } from './SheetAwareness'
+import type { Awareness } from 'y-protocols/awareness'
 import { createGatewayCollabChannel } from './GatewayCollabChannel'
 import { createCollaborationRoomCipher, getCollaborationReplayLedger } from './RoomCrypto'
 import { MAX_PRESENT_PEERS_PER_ROOM, PresenceRegistry, PresentPeer } from './PresenceRegistry'
@@ -371,6 +373,14 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
       config.userUuid,
     )
   }, [config.room, config.roomEpoch, config.userUuid])
+
+  useEffect(() => {
+    const provider = providerRef.current
+    if (provider) {
+      return bindSheetAwareness(editor, provider.awareness as unknown as Awareness)
+    }
+    return undefined
+  }, [editor, config.room, config.roomEpoch])
 
   // Mirror live awareness (who else has this note open) into the registry so the
   // presence sidebar can show genuinely-online collaborators. Excludes the local

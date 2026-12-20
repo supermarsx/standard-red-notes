@@ -4669,6 +4669,38 @@ describe('EncryptedYjsProvider presence between people who are both here', () =>
 })
 
 describe('Encrypted selection region metadata', () => {
+  it('accepts a bounded sheet cursor, rejects embedded cell data and clears on departure', async () => {
+    const room = 'sheet-awareness'
+    const { provider, inbound } = createPresenceProvider(room)
+    const cursor = { id: 'dt-3', first: { row: 0, col: 0 }, last: { row: 2, col: 3 }, editing: true }
+    const awareness = provider.awareness as unknown as Awareness
+    try {
+      for (const invalid of [
+        null,
+        { ...cursor, id: 'x'.repeat(129) },
+        { ...cursor, editing: 'yes' },
+        { ...cursor, formula: '=PRIVATE()' },
+        { ...cursor, first: { row: 0, col: 0, value: 'private' } },
+        { ...cursor, last: { row: 1048576, col: 1 } },
+        { ...cursor, last: { row: 1, col: 16384 } },
+        { ...cursor, first: { row: 3, col: 0 } },
+        { ...cursor, first: { row: 0.1, col: 0 } },
+      ]) {
+        expect(() => normalize(provider, { ...PEER_STATE, sheetSelection: invalid })).toThrow('invalid-awareness-sheet')
+      }
+      provider.connect()
+      await flushMicrotasksUntil(() => provider.isRoomJoined())
+      const remote = provider.doc.clientID === 9988 ? 9989 : 9988
+      inbound.deliver(awarenessFrameFrom(room, remote, { ...PEER_STATE, sheetSelection: cursor }))
+      await provider.flush()
+      expect(awareness.getStates().get(remote)?.sheetSelection).toEqual(cursor)
+      inbound.deliver(rawAwarenessFrame(room, [{ clientId: remote, clock: 100, state: PEER_STATE }]))
+      await provider.flush()
+      expect(awareness.getStates().get(remote)?.sheetSelection).toBeUndefined()
+    } finally {
+      provider.destroy()
+    }
+  })
   const normalize = (provider: EncryptedYjsProvider, value: unknown) =>
     (
       provider as unknown as { normalizeAwarenessState(state: unknown): Record<string, unknown> }

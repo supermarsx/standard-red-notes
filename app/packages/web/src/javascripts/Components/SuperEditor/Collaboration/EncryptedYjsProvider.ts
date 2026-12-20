@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { validSheetCursor } from './SheetAwareness'
 import {
   Awareness,
   applyAwarenessUpdate,
@@ -1639,11 +1640,18 @@ export class EncryptedYjsProvider implements Provider {
       'awarenessData',
       'saver',
       'selectionRegions',
+      'sheetSelection',
     ])
     if (Object.keys(value).some((key) => !allowed.has(key))) {
       throw new Error('invalid-awareness-field')
     }
     const normalized: Record<string, unknown> = {}
+    if (Object.prototype.hasOwnProperty.call(value, 'sheetSelection')) {
+      if (!validSheetCursor(value.sheetSelection)) {
+        throw new Error('invalid-awareness-sheet-selection')
+      }
+      normalized.sheetSelection = value.sheetSelection
+    }
     if (Object.prototype.hasOwnProperty.call(value, 'selectionRegions')) {
       normalized.selectionRegions = this.normalizeSelectionRegions(value.selectionRegions)
     }
@@ -2804,6 +2812,7 @@ export class EncryptedYjsProvider implements Provider {
             ? { ...((current as Record<string, unknown>).awarenessData as Record<string, unknown>) }
             : {},
       }
+      delete this.retainedLocalAwarenessState.sheetSelection
     }
   }
 
