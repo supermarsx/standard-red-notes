@@ -1,8 +1,7 @@
 import { ContentType } from '@standardnotes/domain-core'
 import type { DecryptedPayloadInterface } from '../../Abstract/Payload/Interfaces/DecryptedPayload'
 import type { NoteContent } from '../../Syncable/Note/NoteContent'
-import { AppDataField } from '../../Abstract/Item/Types/AppDataField'
-import { ItemContentsEqual } from '../../Utilities/Item/ItemContentsEqual'
+import { compareNoteConflictContent } from '../../Utilities/Item/ItemContentsEqual'
 import { isLitePayload } from '../../Abstract/Payload/Lite/LitePayload'
 
 // Keep the fork point, not every intermediate keystroke. Multiple local branches
@@ -55,15 +54,7 @@ export function linkAcknowledgedNote(
 }
 
 export function matchesParent(parent: NoteContent, child: DecryptedPayloadInterface) {
-  const content = child.content as NoteContent
-  const ignored: (keyof NoteContent)[] = []
-  if (parent.text && parent.text === content.text) {
-    ignored.push('preview_plain', 'preview_html')
-  }
-  return ItemContentsEqual(parent, content, ignored, [
-    AppDataField.UserModifiedDate,
-    AppDataField.CollaborationRevision,
-  ])
+  return compareNoteConflictContent(parent, child.content) === 'equal'
 }
 
 export function noteForkParent(local: DecryptedPayloadInterface, incoming: DecryptedPayloadInterface) {

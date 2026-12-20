@@ -7,6 +7,7 @@ import { HistoryMap, historyMapFunctions } from '../History/HistoryMap'
 import { ConflictStrategy } from '../../Abstract/Item/Types/ConflictStrategy'
 import { PayloadsByDuplicating } from '../../Utilities/Payload/PayloadsByDuplicating'
 import { PayloadContentsEqual } from '../../Utilities/Payload/PayloadContentsEqual'
+import { compareNoteConflictContent } from '../../Utilities/Item/ItemContentsEqual'
 import { FullyFormedPayloadInterface } from '../../Abstract/Payload'
 import {
   isDecryptedPayload,
@@ -104,42 +105,41 @@ export class ConflictDelta {
           return ConflictStrategy.KeepBase
         }
       }
-      /**
-       * Ensure no conflict has already been created with the incoming content.
-       * This can occur in a multi-page sync request where in the middle of the request,
-       * we make changes to many items, including duplicating, but since we are still not
-       * uploading the changes until after the multi-page request completes, we may have
-       * already conflicted this item.
-       */
+      const tmpBaseItem = CreateDecryptedItemFromPayload(this.basePayload)
+      const tmpApplyItem = CreateItemFromPayload(this.applyPayload)
+      const historyEntries = this.historyMap[this.basePayload.uuid] || []
+      // A later local checkpoint is not a shared ancestor. A peer may
+      // intentionally revert to that value after the branches diverged.
+      const newest = historyMapFunctions.getNewestRevision(historyEntries)
+      const unconfirmedDraft = this.basePayload.content_type === ContentType.TYPES.Note && newest?.payload.dirty
+      const previousRevision = parent || unconfirmedDraft ? undefined : newest
+      const strategy = tmpBaseItem.strategyWhenConflictingWithItem(tmpApplyItem, previousRevision)
+
+      // A sibling can prevent another copy on a later page. It must not
+      // suppress acknowledgement of equal content or a reference merge.
+      if (
+        strategy !== ConflictStrategy.KeepBaseDuplicateApply &&
+        strategy !== ConflictStrategy.DuplicateBaseKeepApply
+      ) {
+        return strategy
+      }
       const applyPayload = this.applyPayload
       const existingConflicts = this.baseCollection.conflictsOf(applyPayload.uuid)
       const incomingAlreadyConflicted =
         isDecryptedPayload(applyPayload) &&
+        !isLitePayload(applyPayload) &&
         existingConflicts.some(
           (existingConflict) =>
-            isDecryptedPayload(existingConflict) && PayloadContentsEqual(existingConflict, applyPayload),
+            isDecryptedPayload(existingConflict) &&
+            !isLitePayload(existingConflict) &&
+            existingConflict.content_type === applyPayload.content_type &&
+            existingConflict.shared_vault_uuid === applyPayload.shared_vault_uuid &&
+            existingConflict.key_system_identifier === applyPayload.key_system_identifier &&
+            (applyPayload.content_type === ContentType.TYPES.Note
+              ? compareNoteConflictContent(existingConflict.content, applyPayload.content, true) === 'equal'
+              : PayloadContentsEqual(existingConflict, applyPayload)),
         )
-      if (incomingAlreadyConflicted) {
-        /**
-         * A conflict whose contents equal the incoming value already exists, so do
-         * not make a redundant duplicate. We scan ALL conflictsOf(uuid) (not just
-         * the first): an item may already carry multiple conflict_of duplicates,
-         * and the incoming content can match a NON-first one. The single-conflict
-         * case is a subset of this scan.
-         */
-        return ConflictStrategy.KeepBase
-      } else {
-        const tmpBaseItem = CreateDecryptedItemFromPayload(this.basePayload)
-        const tmpApplyItem = CreateItemFromPayload(this.applyPayload)
-        const historyEntries = this.historyMap[this.basePayload.uuid] || []
-        // A later local checkpoint is not a shared ancestor. A peer may
-        // intentionally revert to that value after the branches diverged.
-        const newest = historyMapFunctions.getNewestRevision(historyEntries)
-        const unconfirmedDraft = this.basePayload.content_type === ContentType.TYPES.Note && newest?.payload.dirty
-        const previousRevision = parent || unconfirmedDraft ? undefined : newest
-
-        return tmpBaseItem.strategyWhenConflictingWithItem(tmpApplyItem, previousRevision)
-      }
+      return incomingAlreadyConflicted ? ConflictStrategy.KeepBase : strategy
     } else if (isDeletedPayload(this.basePayload) || isDeletedPayload(this.applyPayload)) {
       const baseDeleted = isDeletedPayload(this.basePayload)
       const applyDeleted = isDeletedPayload(this.applyPayload)

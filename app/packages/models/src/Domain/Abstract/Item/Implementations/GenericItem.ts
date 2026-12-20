@@ -1,9 +1,8 @@
 import { ContentType } from '@standardnotes/domain-core'
-import type { NoteContent } from '../../../Syncable/Note/NoteContent'
 import { deferDeepFreeze } from '../../../Utilities/DeferredDeepFreeze'
 import { dateToLocalizedString } from '@standardrednotes/utils'
 import { TransferPayload } from './../../TransferPayload/Interfaces/TransferPayload'
-import { compareConflictContent } from '../../../Utilities/Item/ItemContentsEqual'
+import { compareConflictContent, compareNoteConflictContent } from '../../../Utilities/Item/ItemContentsEqual'
 import { ItemContentsDiffer } from '../../../Utilities/Item/ItemContentsDiffer'
 import { ItemInterface } from '../Interfaces/ItemInterface'
 import { PayloadSource } from '../../Payload/Types/PayloadSource'
@@ -174,25 +173,15 @@ export abstract class GenericItem<P extends PayloadInterface = PayloadInterface>
       return ConflictStrategy.KeepBaseDuplicateApply
     }
 
-    const ignored = this.contentKeysToIgnoreWhenCheckingEquality()
-    // A generated preview is not an edit. Keep it in the comparison when the
-    // body is absent, since it may be the only readable text of a damaged note.
-    const body = (this.content as NoteContent).text
-    if (
-      this.content_type === ContentType.TYPES.Note &&
-      item.content_type === ContentType.TYPES.Note &&
-      typeof body === 'string' &&
-      body.length > 0 &&
-      body === (item.content as NoteContent).text
-    ) {
-      ignored.push('preview_plain' as keyof typeof this.content, 'preview_html' as keyof typeof this.content)
-    }
-    const difference = compareConflictContent(
-      this.content,
-      item.content,
-      ignored,
-      this.appDataContentKeysToIgnoreWhenCheckingEquality(),
-    )
+    const notes = this.content_type === ContentType.TYPES.Note && item.content_type === ContentType.TYPES.Note
+    const difference = notes
+      ? compareNoteConflictContent(this.content, item.content, true)
+      : compareConflictContent(
+          this.content,
+          item.content,
+          this.contentKeysToIgnoreWhenCheckingEquality(),
+          this.appDataContentKeysToIgnoreWhenCheckingEquality(),
+        )
     if (difference === 'equal') {
       return ConflictStrategy.KeepApply
     }
@@ -206,7 +195,12 @@ export abstract class GenericItem<P extends PayloadInterface = PayloadInterface>
          * and this new change is being built on top of that state, and should therefore
          * be chosen as the winner, with no need for a conflict.
          */
-        if (!ItemContentsDiffer(previousRevision.itemFromPayload(), item)) {
+        const previous = previousRevision.itemFromPayload()
+        if (
+          notes && previous.content_type === ContentType.TYPES.Note
+            ? compareNoteConflictContent(previous.content, item.content) === 'equal'
+            : !ItemContentsDiffer(previous, item)
+        ) {
           return ConflictStrategy.KeepBase
         }
       }

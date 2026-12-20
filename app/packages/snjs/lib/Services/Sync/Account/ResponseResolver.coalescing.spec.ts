@@ -69,6 +69,38 @@ it.each([true, false])('resolves only the newest note revision (newest retrieved
   expect(rows.map((row) => isDecryptedPayload<NoteContent>(row) && row.content.text).sort()).toEqual(['a-100', 'a-300'])
 })
 
+it.each([true, false])(
+  'preserves one local draft for a replay with regenerated preview (retrieved = %s)',
+  (retrieved) => {
+    const peer = note('a', 200)
+    const replay = peer.copy({ content: { ...peer.content, preview_plain: 'generated' } })
+    const rows = resolve([note('a')], retrieved ? [replay] : [], retrieved ? [peer] : [peer, replay]).flatMap(
+      (delta) => delta.emits,
+    )
+    expect(rows.filter((row) => row.duplicate_of === 'a')).toMatchObject([{ content: { text: 'a-100' } }])
+    expect(rows.filter((row) => row.uuid === 'a')).toMatchObject([{ content: { text: 'a-200' } }])
+  },
+)
+
+it('retains the active draft and distinct same-clock peer edits, including metadata-only differences', () => {
+  const draft = note('a')
+  const active = draft.copy({
+    content: { ...draft.content, appData: { 'org.standardnotes.sn': { client_updated_at: new Date().toISOString() } } },
+  })
+  const peer = note('a', 200)
+  const protectedPeer = peer.copy({ content: { ...peer.content, protected: true } })
+  const cleared = peer.copy({ content: { ...peer.content, text: '' } })
+  const rows = resolve([active], [cleared], [peer, protectedPeer]).flatMap((delta) => delta.emits)
+  expect(rows.filter((row) => row.duplicate_of === 'a').map((row) => row.content)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ text: '' }),
+      { ...peer.content, conflict_of: 'a' },
+      { ...protectedPeer.content, conflict_of: 'a' },
+    ]),
+  )
+  expect(rows.find((row) => row.uuid === 'a')).toMatchObject({ dirty: true, content: { text: 'a-100' } })
+})
+
 it('preserves a newer retrieval tombstone and one local draft', () => {
   const deleted = tombstone('a')
   const rows = resolve([note('a')], [deleted], [note('a', 200)]).flatMap((delta) => delta.emits)

@@ -73,7 +73,9 @@ describe('generic item conflict — incoming deletion vs local edit', () => {
   it.each([
     [{ options: { color: 'blue', size: 12 } }, { options: { size: 12, color: 'blue' } }],
     [{ preview_plain: 'Old preview' }, { preview_html: '<p>Same body</p>' }],
-  ])('does not duplicate unchanged notes for reordered fields or generated previews (%j)', (left, right) => {
+    [{ protected: false, starred: false, trashed: false }, {}],
+    [{ appData: { 'org.standardnotes.sn': { pinned: false, archived: false, locked: false } } }, {}],
+  ])('does not duplicate unchanged notes for ordering, defaults or generated previews (%j)', (left, right) => {
     const delta = conflictWith(left, right)
     expect(delta.getConflictStrategy()).toBe(ConflictStrategy.KeepApply)
     expect(delta.result().emits.map((p) => p.uuid)).toEqual([baseUuid])
@@ -84,6 +86,9 @@ describe('generic item conflict — incoming deletion vs local edit', () => {
     [{}, { text: 'Same body ' }],
     [{}, { title: 'Changed' }],
     [{}, { protected: true }],
+    [{}, { appData: { 'org.standardnotes.sn': { pinned: true } } }],
+    [{}, { appData: { 'org.standardnotes.sn.components': { custom: false } } }],
+    [{}, { spellcheck: false }],
     [{ rows: [1, 2] }, { rows: [2, 1] }],
     [{ text: '', preview_plain: 'Only remaining text' }, { text: '' }],
   ])('preserves both versions on meaningful differences (%j / %j)', (left, right) => {

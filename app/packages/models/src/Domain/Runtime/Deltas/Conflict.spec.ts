@@ -9,6 +9,7 @@ import {
   isLitePayload,
   PayloadTimestampDefaults,
 } from '../../Abstract/Payload'
+import { NoteContent } from '../../Syncable/Note/NoteContent'
 import { ItemsKeyContent } from '../../Syncable/ItemsKey/ItemsKeyInterface'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
 import { PayloadCollection } from '../Collection/Payload/PayloadCollection'
@@ -140,6 +141,35 @@ describe('conflict delta', () => {
     const delta = new ConflictDelta(baseCollection, basePayload, applyPayload, historyMap)
 
     expect(delta.getConflictStrategy()).toBe(ConflictStrategy.KeepBase)
+  })
+
+  it('acknowledges converged edits even when an older copy also matches', () => {
+    const peer = createDecryptedNote('base', 'same', undefined, 5)
+    const local = new DecryptedPayload({ ...peer.ejected(), dirty: true, updated_at_timestamp: 1 })
+    const sibling = createDecryptedNote('copy', 'same', 'base')
+    const snapshot = ImmutablePayloadCollection.WithPayloads([local, sibling])
+    expect(new ConflictDelta(snapshot, local, peer, historyMap).result().emits).toMatchObject([
+      { uuid: 'base', dirty: false, updated_at_timestamp: 5 },
+    ])
+  })
+
+  it('recognizes a previously copied peer across preview regeneration without losing the live draft', () => {
+    const base = new DecryptedPayload({ ...createDecryptedNote('base', 'draft').ejected(), dirty: true })
+    const peer = new DecryptedPayload<NoteContent>({
+      ...base.ejected(),
+      content: FillItemContent<NoteContent>({ title: 'peer', text: 'body', preview_plain: 'fresh' }),
+      updated_at_timestamp: 5,
+      dirty: false,
+    })
+    const sibling = peer.copy({
+      uuid: 'copy',
+      content: { ...peer.content, conflict_of: 'base', preview_plain: 'older' },
+    })
+    const resolve = (copy: typeof sibling) =>
+      new ConflictDelta(ImmutablePayloadCollection.WithPayloads([base, copy]), base, peer, historyMap).result().emits
+    expect(resolve(sibling)).toMatchObject([{ uuid: 'base', dirty: true, content: { title: 'draft' } }])
+    expect(resolve(sibling.copy({ shared_vault_uuid: 'elsewhere' }))).toHaveLength(2)
+    expect(resolve(sibling.copy({ content: { ...sibling.content, protected: true } }))).toHaveLength(2)
   })
 
   it('still creates a conflict when incoming matches no existing conflict', () => {

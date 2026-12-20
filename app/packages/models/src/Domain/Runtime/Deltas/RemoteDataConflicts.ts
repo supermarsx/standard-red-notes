@@ -1,4 +1,4 @@
-import { isEqual } from 'lodash'
+import { sameServerNoteRevision } from '../../Utilities/Payload/PayloadContentsEqual'
 import { ContentType } from '@standardnotes/domain-core'
 import { isDecryptedPayload } from '../../Abstract/Payload/Interfaces/TypeCheck'
 import { isStaleSelfEchoOfBase } from './Utilities/StaleSelfEcho'
@@ -41,11 +41,7 @@ export class DeltaRemoteDataConflicts implements SyncDeltaInterface {
       // Compare the entire row, including metadata, never just title or text.
       const previous = lastNote.get(incoming.uuid)
       if (incoming.content_type === ContentType.TYPES.Note && isDecryptedPayload(incoming)) {
-        if (
-          previous &&
-          previous.updated_at_timestamp === incoming.updated_at_timestamp &&
-          isEqual(previous, incoming)
-        ) {
+        if (previous && sameServerNoteRevision(previous, incoming)) {
           continue
         }
         lastNote.set(incoming.uuid, incoming)

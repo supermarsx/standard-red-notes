@@ -1,4 +1,3 @@
-import { persistedJsonValuesEqual } from '@standardrednotes/utils'
 import { ConflictConflictingDataParams, ConflictParams, ConflictType } from '@standardrednotes/responses'
 import {
   ImmutablePayloadCollection,
@@ -15,6 +14,7 @@ import {
   ContentReference,
   getIncrementedDirtyIndex,
   isLitePayload,
+  sameServerNoteRevision,
   type SyncConflictPolicy,
   isDecryptedPayload,
   isDeletedPayload,
@@ -131,12 +131,7 @@ export class ServerSyncResponseResolver {
         return false
       }
       const seen = explicit.get(key)
-      if (
-        seen?.some(
-          (other) =>
-            other.updated_at_timestamp === timestamp && persistedJsonValuesEqual(other.ejected(), row.ejected()),
-        )
-      ) {
+      if (seen?.some((other) => sameServerNoteRevision(other, row))) {
         return false
       }
       if (isExplicit) {
