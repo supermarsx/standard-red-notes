@@ -46,7 +46,7 @@ export class CreateCustomRole implements UseCaseInterface<RolePermissionsView> {
       return Result.fail('Could not create custom role: name is too long (max 255 characters).')
     }
 
-    if (Object.values(RoleName.NAMES).includes(normalizedName)) {
+    if (normalizedName === 'FULL_USER' || Object.values(RoleName.NAMES).includes(normalizedName)) {
       return Result.fail(`Could not create custom role: '${normalizedName}' is a reserved built-in role name.`)
     }
 

@@ -10,7 +10,7 @@ describe('RoleToSubscriptionMap', () => {
   const createMap = () => new RoleToSubscriptionMap()
 
   it('should return subscription name for role name', () => {
-    expect(createMap().getSubscriptionNameForRoleName(RoleName.NAMES.ProUser)).toEqual(SubscriptionName.ProPlan)
+    expect(createMap().getSubscriptionNameForRoleName(RoleName.NAMES.FullUser)).toEqual(SubscriptionName.ProPlan)
   })
 
   it('should return role name for subscription name', () => {

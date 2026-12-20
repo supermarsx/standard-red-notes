@@ -27,7 +27,7 @@ export interface CanonicalRoleDefinition {
    * Grounded in the real entitlements: the RoleName power hierarchy
    * (hasMoreOrEqualPowerTo) and the seeded role_permissions —
    *   - AdminUser outranks every role (admin / full server control)
-   *   - ProUser >= Core/Plus/Pro (all user features and editors)
+   *   - FullUser >= Core/Plus/Full (all user features and editors)
    *   - VaultsUser is a Core sibling with the shared-vault / collaboration grant
    *   - CoreUser is the baseline account (sync + core note-taking)
    * Used as the DEFAULT description for the built-in roles, whose DB
@@ -43,7 +43,7 @@ export const CANONICAL_ADMIN_ROLES: CanonicalRoleDefinition[] = [
     description: 'Full administrative access — manage users, roles, groups, server settings, and every admin panel.',
   },
   {
-    name: RoleName.NAMES.ProUser,
+    name: RoleName.NAMES.FullUser,
     label: 'Full user',
     description: 'Access to all user features, including notes, files, shared vaults, and built-in editors.',
   },

@@ -15,7 +15,7 @@ describe('CanonicalRoles', () => {
   it('defines the four admin-facing roles in their stable display order', () => {
     expect(CANONICAL_ADMIN_ROLE_NAMES).toEqual([
       RoleName.NAMES.AdminUser,
-      RoleName.NAMES.ProUser,
+      RoleName.NAMES.FullUser,
       RoleName.NAMES.CoreUser,
       RoleName.NAMES.VaultsUser,
     ])
@@ -29,11 +29,11 @@ describe('CanonicalRoles', () => {
 
   it('allows only non-admin canonical roles as signup defaults', () => {
     expect(ASSIGNABLE_DEFAULT_ROLE_NAMES).toEqual([
-      RoleName.NAMES.ProUser,
+      RoleName.NAMES.FullUser,
       RoleName.NAMES.CoreUser,
       RoleName.NAMES.VaultsUser,
     ])
-    expect(isAssignableDefaultRole(RoleName.NAMES.ProUser)).toBe(true)
+    expect(isAssignableDefaultRole(RoleName.NAMES.FullUser)).toBe(true)
     expect(isAssignableDefaultRole(RoleName.NAMES.AdminUser)).toBe(false)
     expect(isAssignableDefaultRole('UNKNOWN_ROLE')).toBe(false)
   })
@@ -44,7 +44,7 @@ describe('CanonicalRoles', () => {
     expect(canonicalAdminRoleLabel(RoleName.NAMES.CoreUser)).toBe('Core user')
     expect(canonicalAdminRoleLabel('UNKNOWN_ROLE')).toBeNull()
     expect(canonicalAdminRoleDescription(RoleName.NAMES.VaultsUser)).toContain('shared vaults')
-    expect(canonicalAdminRoleDescription(RoleName.NAMES.ProUser)).toBe(
+    expect(canonicalAdminRoleDescription(RoleName.NAMES.FullUser)).toBe(
       'Access to all user features, including notes, files, shared vaults, and built-in editors.',
     )
     expect(canonicalAdminRoleDescription('UNKNOWN_ROLE')).toBeNull()

@@ -8,6 +8,8 @@
 export interface RolePermissionsView {
   uuid: string
   name: string
+  /** Canonical identifier for admin. Keep name as the persisted assignment key. */
+  internalName?: string
   /** Standard Red Notes: the canonical human label ('Admin user', 'Full user', …). */
   label: string
   version: number

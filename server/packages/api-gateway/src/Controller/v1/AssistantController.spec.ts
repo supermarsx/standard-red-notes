@@ -75,7 +75,7 @@ describe('AssistantController', () => {
     const response = {
       locals: {
         user: { uuid: 'user-1', email: 'user@example.test' },
-        roles: [{ name: RoleName.NAMES.ProUser }],
+        roles: [{ name: RoleName.NAMES.FullUser }],
         settings,
       },
       status: statusMock,
@@ -570,7 +570,7 @@ describe('AssistantController', () => {
 
       expect(resolver.resolveActiveProfile).toHaveBeenCalledWith(undefined, {
         userIdentifiers: ['user-1', 'user@example.test'],
-        roleNames: [RoleName.NAMES.ProUser],
+        roleNames: [RoleName.NAMES.FullUser],
       })
       expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-store, max-age=0')
       expect(response.setHeader).toHaveBeenCalledWith('Pragma', 'no-cache')
@@ -697,7 +697,7 @@ describe('AssistantController', () => {
 
       expect(resolver.resolveActiveProfile).toHaveBeenCalledWith(undefined, {
         userIdentifiers: ['user-1', 'user@example.test'],
-        roleNames: [RoleName.NAMES.ProUser],
+        roleNames: [RoleName.NAMES.FullUser],
       })
       expect(resolveProvider).toHaveBeenLastCalledWith(
         'openai',

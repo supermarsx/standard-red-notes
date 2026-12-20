@@ -47,7 +47,7 @@ describe('InversifyExpressAuthMiddleware', () => {
           },
           {
             uuid: '2-3-4',
-            name: RoleName.NAMES.ProUser,
+            name: RoleName.NAMES.FullUser,
           },
         ],
         permissions: [],
@@ -63,7 +63,7 @@ describe('InversifyExpressAuthMiddleware', () => {
     expect(response.locals.user).toEqual({ uuid: '123' })
     expect(response.locals.roles).toEqual([
       { uuid: '1-2-3', name: RoleName.NAMES.CoreUser },
-      { uuid: '2-3-4', name: RoleName.NAMES.ProUser },
+      { uuid: '2-3-4', name: RoleName.NAMES.FullUser },
     ])
     expect(response.locals.session).toEqual({ uuid: '234' })
     expect(response.locals.readOnlyAccess).toBeFalsy()
@@ -133,7 +133,7 @@ describe('InversifyExpressAuthMiddleware', () => {
           },
           {
             uuid: '2-3-4',
-            name: RoleName.NAMES.ProUser,
+            name: RoleName.NAMES.FullUser,
           },
         ],
         permissions: [],
@@ -149,7 +149,7 @@ describe('InversifyExpressAuthMiddleware', () => {
     expect(response.locals.user).toEqual({ uuid: '123' })
     expect(response.locals.roles).toEqual([
       { uuid: '1-2-3', name: RoleName.NAMES.CoreUser },
-      { uuid: '2-3-4', name: RoleName.NAMES.ProUser },
+      { uuid: '2-3-4', name: RoleName.NAMES.FullUser },
     ])
     expect(response.locals.session).toEqual({ uuid: '234', readonly_access: true })
     expect(response.locals.readOnlyAccess).toBeTruthy()

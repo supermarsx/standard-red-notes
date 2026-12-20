@@ -29,7 +29,7 @@ describe('CreateSharedVault', () => {
 
     const result = await useCase.execute({
       userUuid: 'invalid-uuid',
-      userRoleNames: [RoleName.NAMES.ProUser],
+      userRoleNames: [RoleName.NAMES.FullUser],
     })
 
     expect(result.isFailed()).toBe(true)
@@ -58,7 +58,7 @@ describe('CreateSharedVault', () => {
 
     const result = await useCase.execute({
       userUuid: '00000000-0000-0000-0000-000000000000',
-      userRoleNames: [RoleName.NAMES.ProUser],
+      userRoleNames: [RoleName.NAMES.FullUser],
     })
 
     expect(result.isFailed()).toBe(true)
@@ -74,7 +74,7 @@ describe('CreateSharedVault', () => {
 
     const result = await useCase.execute({
       userUuid: '00000000-0000-0000-0000-000000000000',
-      userRoleNames: [RoleName.NAMES.ProUser],
+      userRoleNames: [RoleName.NAMES.FullUser],
     })
 
     expect(result.isFailed()).toBe(true)
@@ -86,7 +86,7 @@ describe('CreateSharedVault', () => {
 
     await useCase.execute({
       userUuid: '00000000-0000-0000-0000-000000000000',
-      userRoleNames: [RoleName.NAMES.ProUser],
+      userRoleNames: [RoleName.NAMES.FullUser],
     })
 
     expect(addUserToSharedVault.execute).toHaveBeenCalledWith({
@@ -104,7 +104,7 @@ describe('CreateSharedVault', () => {
 
     const result = await useCase.execute({
       userUuid: '00000000-0000-0000-0000-000000000000',
-      userRoleNames: [RoleName.NAMES.ProUser],
+      userRoleNames: [RoleName.NAMES.FullUser],
     })
 
     expect(result.isFailed()).toBe(false)

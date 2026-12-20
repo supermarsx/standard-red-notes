@@ -53,7 +53,7 @@ export class InviteToSharedSubscription implements UseCaseInterface {
   }
 
   private async executeMutation(dto: InviteToSharedSubscriptionDTO): Promise<InviteToSharedSubscriptionResult> {
-    if (!dto.inviterRoles.includes(RoleName.NAMES.ProUser)) {
+    if (!dto.inviterRoles.includes(RoleName.NAMES.FullUser)) {
       return {
         success: false,
         refusal: 'not-entitled',

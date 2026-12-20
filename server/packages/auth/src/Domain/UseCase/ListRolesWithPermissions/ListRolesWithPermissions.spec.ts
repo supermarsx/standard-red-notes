@@ -29,7 +29,7 @@ describe('ListRolesWithPermissions', () => {
     roleRepository = {} as jest.Mocked<RoleRepositoryInterface>
     roleRepository.findAll = jest.fn().mockResolvedValue([
       role(RoleName.NAMES.CoreUser, 1, null, ['SYNC_ITEMS', 'MANAGE_USERS']),
-      role(RoleName.NAMES.ProUser),
+      role(RoleName.NAMES.FullUser),
       role(RoleName.NAMES.AdminUser),
       role(RoleName.NAMES.VaultsUser),
       // Hidden from the admin surface:
@@ -49,7 +49,7 @@ describe('ListRolesWithPermissions', () => {
 
     expect(roles.map((r) => r.name)).toEqual([
       RoleName.NAMES.AdminUser,
-      RoleName.NAMES.ProUser,
+      RoleName.NAMES.FullUser,
       RoleName.NAMES.CoreUser,
       RoleName.NAMES.VaultsUser,
     ])
@@ -67,7 +67,7 @@ describe('ListRolesWithPermissions', () => {
 
     expect(builtInRoleNames).toEqual([
       RoleName.NAMES.AdminUser,
-      RoleName.NAMES.ProUser,
+      RoleName.NAMES.FullUser,
       RoleName.NAMES.CoreUser,
       RoleName.NAMES.VaultsUser,
     ])

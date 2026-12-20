@@ -31,7 +31,7 @@ describe('GetRequiredRoleToViewRevision', () => {
     expect(result.getValue()).toEqual('PLUS_USER')
   })
 
-  it('should return ProUser if revision was created more than 365 days ago', () => {
+  it('should return FullUser if revision was created more than 365 days ago', () => {
     timer.dateWasNDaysAgo = jest.fn().mockReturnValue(366)
 
     const useCase = createUseCase()

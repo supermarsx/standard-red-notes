@@ -151,7 +151,7 @@ describe('admin RBAC endpoints on the all-in-one (home-server) container', () =>
     for (const [roleName, permissionName] of [
       [RoleName.NAMES.CoreUser, 'server:two-factor-auth'],
       [RoleName.NAMES.AdminUser, 'server:universal-second-factor'],
-      [RoleName.NAMES.ProUser, 'server:files'],
+      [RoleName.NAMES.FullUser, 'server:files'],
     ]) {
       const roleUuid = randomUUID()
       const permissionUuid = randomUUID()
@@ -232,7 +232,7 @@ describe('admin RBAC endpoints on the all-in-one (home-server) container', () =>
    */
   it('confers a role through a group, reports it as group-conferred, and takes it away again', async () => {
     const created = await call('admin.createGroup', {
-      body: { name: 'Editors', description: 'asv', roleNames: [RoleName.NAMES.ProUser] },
+      body: { name: 'Editors', description: 'asv', roleNames: [RoleName.NAMES.FullUser] },
     })
     expect(created.statusCode).toBe(200)
     const groupUuid = (created.json.group as { uuid: string }).uuid
@@ -242,7 +242,7 @@ describe('admin RBAC endpoints on the all-in-one (home-server) container', () =>
     expect(
       (listed.json.groups as Array<{ uuid: string; roleNames: string[] }>).find((g) => g.uuid === groupUuid),
     ).toMatchObject({
-      roleNames: [RoleName.NAMES.ProUser],
+      roleNames: [RoleName.NAMES.FullUser],
     })
 
     const added = await call('admin.addUserToGroup', { params: { groupUuid }, body: { userUuid } })
@@ -253,7 +253,7 @@ describe('admin RBAC endpoints on the all-in-one (home-server) container', () =>
     expect(JSON.stringify(members.json.members)).toContain(userUuid)
 
     const withGroup = await call('admin.getUserEffectivePermissions', { params: { userUuid } })
-    expect(withGroup.json.groupRoleNames).toEqual([RoleName.NAMES.ProUser])
+    expect(withGroup.json.groupRoleNames).toEqual([RoleName.NAMES.FullUser])
     expect([...(withGroup.json.effectiveRoleNames as string[])].sort()).toEqual(['ADMIN_USER', 'CORE_USER', 'PRO_USER'])
 
     const removed = await call('admin.removeUserFromGroup', { params: { groupUuid, userUuid } })

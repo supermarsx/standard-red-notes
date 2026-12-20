@@ -561,15 +561,15 @@ describe('Register', () => {
     })
 
     it('assigns the admin-configured default role to a new user', async () => {
-      const proRole = { name: RoleName.NAMES.ProUser } as unknown as Role
+      const proRole = { name: RoleName.NAMES.FullUser } as unknown as Role
       roleRepository.findOneByName = jest.fn().mockResolvedValue(proRole)
 
-      const result = await createUseCaseWithResolver(makeResolver({ defaultRole: RoleName.NAMES.ProUser })).execute(
+      const result = await createUseCaseWithResolver(makeResolver({ defaultRole: RoleName.NAMES.FullUser })).execute(
         dtoFor('person@example.com'),
       )
 
       expect(result.success).toBe(true)
-      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.ProUser)
+      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.FullUser)
       const savedUser = (userRepository.save as jest.Mock).mock.calls[0][0] as User
       await expect(savedUser.roles).resolves.toEqual([proRole])
     })
@@ -1433,20 +1433,20 @@ describe('Register', () => {
 
     it('applies the link default_role override to the new account', async () => {
       const proRole = new Role()
-      proRole.name = RoleName.NAMES.ProUser
+      proRole.name = RoleName.NAMES.FullUser
       roleRepository.findOneByName = jest.fn().mockResolvedValue(proRole)
 
       const { repo } = makeFakeInviteRepo({
         token: 'tok',
         maxUses: 1,
-        defaultRole: RoleName.NAMES.ProUser,
+        defaultRole: RoleName.NAMES.FullUser,
       })
       const result = await createWithInvite(makeResolver({ inviteOnly: true }), new ConsumeSignupInvite(repo)).execute(
         dtoFor({ inviteToken: 'tok' }),
       )
 
       expect(result.success).toBe(true)
-      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.ProUser)
+      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.FullUser)
     })
   })
 

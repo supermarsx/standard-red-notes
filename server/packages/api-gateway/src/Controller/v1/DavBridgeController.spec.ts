@@ -414,7 +414,7 @@ describe('AdminDavBridgeController', () => {
   it.each([
     ['no roles', { user: { uuid: USER } }],
     ['an ordinary user', { user: { uuid: USER }, roles: [{ name: RoleName.NAMES.CoreUser }] }],
-    ['a pro user', { user: { uuid: USER }, roles: [{ name: RoleName.NAMES.ProUser }] }],
+    ['a full user', { user: { uuid: USER }, roles: [{ name: RoleName.NAMES.FullUser }] }],
     ['a role that only looks like admin', { user: { uuid: USER }, roles: [{ name: 'admin_user' }] }],
   ])('refuses %s on every route and calls nothing', async (_label, locals) => {
     for (const action of [

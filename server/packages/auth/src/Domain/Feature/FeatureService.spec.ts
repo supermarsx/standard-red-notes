@@ -45,13 +45,13 @@ describe('FeatureService', () => {
         identifier: 'org.standardnotes.theme-autobiography',
         expires_at: undefined,
         no_expire: true,
-        role_name: RoleName.NAMES.ProUser,
+        role_name: RoleName.NAMES.FullUser,
       }),
       expect.objectContaining({
         identifier: 'org.standardnotes.bold-editor',
         expires_at: undefined,
         no_expire: true,
-        role_name: RoleName.NAMES.ProUser,
+        role_name: RoleName.NAMES.FullUser,
       }),
     ])
   })
@@ -62,7 +62,7 @@ describe('FeatureService', () => {
     expect(response.roles).toEqual([
       RoleName.NAMES.CoreUser,
       RoleName.NAMES.PlusUser,
-      RoleName.NAMES.ProUser,
+      RoleName.NAMES.FullUser,
       RoleName.NAMES.AdminUser,
     ])
     expect(response.features).toEqual(

@@ -25,7 +25,7 @@ describe('GetUserFeatures', () => {
     featureService.getFeaturesForUser = jest.fn().mockReturnValue([feature1])
     featureService.getFeaturesForOfflineUser = jest
       .fn()
-      .mockReturnValue({ features: [feature1], roles: [RoleName.NAMES.ProUser] })
+      .mockReturnValue({ features: [feature1], roles: [RoleName.NAMES.FullUser] })
   })
 
   it('should fail if a user is not found', async () => {
@@ -68,7 +68,7 @@ describe('GetUserFeatures', () => {
     expect(await createUseCase().execute({ email: 'test@test.com', offline: true })).toEqual({
       success: true,
       features: [{ name: 'foobar' }],
-      roles: [RoleName.NAMES.ProUser],
+      roles: [RoleName.NAMES.FullUser],
     })
   })
 })

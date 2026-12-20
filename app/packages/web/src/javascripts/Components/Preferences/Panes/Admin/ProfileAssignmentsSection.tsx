@@ -11,7 +11,7 @@ import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { AdminAssignmentsView } from './adminHelpers'
 import { MaskedAiProfile } from './aiProfiles'
-import { CANONICAL_ROLE_NAMES, canonicalRoleLabel } from './adminRolesUi'
+import { ASSIGNMENT_ROLE_NAMES, canonicalRoleLabel } from './adminRolesUi'
 
 type Props = {
   profiles: MaskedAiProfile[]
@@ -147,7 +147,7 @@ const ProfileAssignmentsSection: FunctionComponent<Props> = ({ profiles, assignm
 
       <Subtitle className="mt-4">{t('adminProfileAssignByRole')}</Subtitle>
       <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-        {CANONICAL_ROLE_NAMES.map((role) => (
+        {ASSIGNMENT_ROLE_NAMES.map((role) => (
           <label key={role} className="border-border flex items-center justify-between gap-2 rounded border p-2">
             <span className="text-foreground text-sm font-medium">{canonicalRoleLabel(role, t)}</span>
             <select

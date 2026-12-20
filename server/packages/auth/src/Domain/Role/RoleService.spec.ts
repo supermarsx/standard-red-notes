@@ -49,7 +49,7 @@ describe('RoleService', () => {
     } as jest.Mocked<Role>
 
     proRole = {
-      name: RoleName.NAMES.ProUser,
+      name: RoleName.NAMES.FullUser,
       permissions: Promise.resolve([
         {
           name: PermissionName.DailyEmailBackup,
@@ -63,7 +63,7 @@ describe('RoleService', () => {
     roleRepository.findOneByName = jest.fn().mockReturnValue(proRole)
 
     roleToSubscriptionMap = {} as jest.Mocked<RoleToSubscriptionMapInterface>
-    roleToSubscriptionMap.getRoleNameForSubscriptionName = jest.fn().mockReturnValue(RoleName.NAMES.ProUser)
+    roleToSubscriptionMap.getRoleNameForSubscriptionName = jest.fn().mockReturnValue(RoleName.NAMES.FullUser)
 
     offlineUserSubscription = {
       endsAt: 100,
@@ -99,7 +99,7 @@ describe('RoleService', () => {
     it('should add a role to a user', async () => {
       await createService().addRoleToUser(
         Uuid.create('00000000-0000-0000-0000-000000000000').getValue(),
-        RoleName.create(RoleName.NAMES.ProUser).getValue(),
+        RoleName.create(RoleName.NAMES.FullUser).getValue(),
       )
 
       user.roles = Promise.resolve([basicRole, proRole])
@@ -111,7 +111,7 @@ describe('RoleService', () => {
 
       await createService().addRoleToUser(
         Uuid.create('00000000-0000-0000-0000-000000000000').getValue(),
-        RoleName.create(RoleName.NAMES.ProUser).getValue(),
+        RoleName.create(RoleName.NAMES.FullUser).getValue(),
       )
 
       expect(userRepository.save).not.toHaveBeenCalled()
@@ -167,7 +167,7 @@ describe('RoleService', () => {
     it('should add role to user', async () => {
       await createService().addUserRoleBasedOnSubscription(user, SubscriptionName.ProPlan)
 
-      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.ProUser)
+      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.FullUser)
       user.roles = Promise.resolve([basicRole, proRole])
       expect(userRepository.save).toHaveBeenCalledWith(user)
     })
@@ -183,7 +183,7 @@ describe('RoleService', () => {
 
       await createService().addUserRoleBasedOnSubscription(user, SubscriptionName.ProPlan)
 
-      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.ProUser)
+      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.FullUser)
       expect(userRepository.save).toHaveBeenCalledWith(user)
       expect(await user.roles).toHaveLength(2)
     })
@@ -212,7 +212,7 @@ describe('RoleService', () => {
     it('should set offline role to offline subscription', async () => {
       await createService().setOfflineUserRole(offlineUserSubscription)
 
-      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.ProUser)
+      expect(roleRepository.findOneByName).toHaveBeenCalledWith(RoleName.NAMES.FullUser)
       expect(offlineUserSubscriptionRepository.save).toHaveBeenCalledWith({
         endsAt: 100,
         cancelled: false,

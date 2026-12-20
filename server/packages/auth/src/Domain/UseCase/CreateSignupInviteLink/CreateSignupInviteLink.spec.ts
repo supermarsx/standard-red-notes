@@ -27,12 +27,12 @@ describe('CreateSignupInviteLink', () => {
   it('admin link honors default_role, allowed_domain and auto_approve (default true)', async () => {
     const result = await new CreateSignupInviteLink(repo).execute({
       creatorKind: 'admin',
-      defaultRole: RoleName.NAMES.ProUser,
+      defaultRole: RoleName.NAMES.FullUser,
       allowedDomain: '@Company.COM',
     })
 
     const { link } = result.getValue()
-    expect(link.props.defaultRole).toBe(RoleName.NAMES.ProUser)
+    expect(link.props.defaultRole).toBe(RoleName.NAMES.FullUser)
     expect(link.props.allowedDomain).toBe('company.com')
     expect(link.props.autoApprove).toBe(true)
   })
@@ -100,7 +100,7 @@ describe('CreateSignupInviteLink', () => {
     const result = await new CreateSignupInviteLink(repo).execute({
       creatorKind: 'user',
       creatorUserUuid: 'user-1',
-      defaultRole: RoleName.NAMES.ProUser,
+      defaultRole: RoleName.NAMES.FullUser,
     })
 
     expect(result.isFailed()).toBe(true)

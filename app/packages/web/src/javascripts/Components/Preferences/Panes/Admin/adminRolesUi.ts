@@ -14,6 +14,7 @@ import type { TFunction } from 'i18next'
 export type AdminRole = {
   uuid: string
   name: string
+  internalName?: string
   // Canonical human label ('Admin user', 'Full user', …). Optional so an older
   // server (that doesn't yet report it) still parses; falls back to `name`.
   label?: string
@@ -30,30 +31,37 @@ export type AdminRole = {
  * mapped onto the underlying RoleName enum. Mirrors the server's CanonicalRoles
  * so role names render with friendly labels everywhere they are listed.
  */
+// Existing servers and stored assignments still use the legacy wire value.
+export const internalRoleName = (name: string): string => (name === 'PRO_USER' ? 'FULL_USER' : name)
+
 const CANONICAL_ROLE_LABELS = {
   ADMIN_USER: 'Admin user',
-  PRO_USER: 'Full user',
+  FULL_USER: 'Full user',
   CORE_USER: 'Core user',
   VAULTS_USER: 'Vaults user',
 } as const
 
 type CanonicalRoleName = keyof typeof CANONICAL_ROLE_LABELS
 
-export const CANONICAL_ROLE_NAMES = Object.keys(CANONICAL_ROLE_LABELS) as CanonicalRoleName[]
+// Profile assignment keys must round-trip on both current and older servers.
+export const ASSIGNMENT_ROLE_NAMES = Object.keys(CANONICAL_ROLE_LABELS).map((name) =>
+  name === 'FULL_USER' ? 'PRO_USER' : name,
+)
 
 const ROLE_LABEL_KEYS = {
   ADMIN_USER: 'adminGroupAdminRole',
-  PRO_USER: 'adminSignupFull',
+  FULL_USER: 'adminSignupFull',
   CORE_USER: 'adminSignupCore',
   VAULTS_USER: 'adminSignupVaults',
 } as const satisfies Record<CanonicalRoleName, string>
 
 /** Use the current label for built-in roles and preserve the label for custom roles. */
 export const canonicalRoleLabel = (name: string, t?: TFunction<'settings'>, fallback = name): string => {
-  if (!Object.hasOwn(CANONICAL_ROLE_LABELS, name)) {
+  const internal = internalRoleName(name)
+  if (!Object.hasOwn(CANONICAL_ROLE_LABELS, internal)) {
     return fallback
   }
-  const role = name as CanonicalRoleName
+  const role = internal as CanonicalRoleName
   const defaultValue = CANONICAL_ROLE_LABELS[role]
   return t?.(ROLE_LABEL_KEYS[role], { defaultValue }) ?? defaultValue
 }
@@ -68,7 +76,7 @@ export const canonicalRoleLabel = (name: string, t?: TFunction<'settings'>, fall
  */
 export const CANONICAL_ROLE_DESCRIPTIONS: Record<string, string> = {
   ADMIN_USER: 'Full administrative access — manage users, roles, groups, server settings, and every admin panel.',
-  PRO_USER: 'Access to all user features, including notes, files, shared vaults, and built-in editors.',
+  FULL_USER: 'Access to all user features, including notes, files, shared vaults, and built-in editors.',
   CORE_USER: 'A standard account — core note-taking and sync with baseline limits.',
   VAULTS_USER: 'Collaboration-focused — shared vaults and team features on top of core note-taking.',
 }
@@ -78,7 +86,8 @@ export const CANONICAL_ROLE_DESCRIPTIONS: Record<string, string> = {
  * taxonomy doesn't know (e.g. legacy roles), so callers can render it directly
  * without printing a stray line. Mirrors canonicalRoleLabel().
  */
-export const canonicalRoleDescription = (name: string): string => CANONICAL_ROLE_DESCRIPTIONS[name] ?? ''
+export const canonicalRoleDescription = (name: string): string =>
+  CANONICAL_ROLE_DESCRIPTIONS[internalRoleName(name)] ?? ''
 
 /** One permission entry as returned by the catalog browser endpoint. */
 export type PermissionCatalogEntry = {

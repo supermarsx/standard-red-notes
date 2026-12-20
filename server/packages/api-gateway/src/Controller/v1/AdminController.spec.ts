@@ -849,6 +849,23 @@ describe('AdminController server-status', () => {
       expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ showMissingSurvivorAlert: false }))
     })
 
+    it('persists, validates and independently clears trash alert defaults for accounts', async () => {
+      const controller = settingsController()
+      const save = (editor: unknown) =>
+        controller.setServerSettings({ body: { editor } } as Request, responseWith([{ name: RoleName.NAMES.AdminUser }]))
+      await save({ trashAlertItems: 0, trashAlertMiB: 120 })
+      await controller.getEditorPolicy({} as Request, responseWith([{ name: RoleName.NAMES.CoreUser }]))
+      expect(jsonMock).toHaveBeenLastCalledWith(expect.objectContaining({ trashAlertItems: 0, trashAlertMiB: 120 }))
+      for (const value of [-1, 0.1, '12', false, 1_000_001]) {
+        statusMock.mockClear()
+        await save({ trashAlertItems: 22, trashAlertMiB: value })
+        expect(statusMock).toHaveBeenCalledWith(400)
+      }
+      expect(await resolver.resolveEditorPolicy()).toEqual({ trashAlertItems: 0, trashAlertMiB: 120 })
+      await save({ trashAlertItems: null })
+      expect(await resolver.resolveEditorPolicy()).toEqual({ trashAlertMiB: 120 })
+    })
+
     it('serves the current multi-cursor policy to accounts, including the default after an admin clears it', async () => {
       const controller = settingsController()
       const read = async (expected: boolean) => {

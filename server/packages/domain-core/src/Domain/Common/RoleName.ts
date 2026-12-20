@@ -6,9 +6,18 @@ export class RoleName extends ValueObject<RoleNameProps> {
   static readonly NAMES = {
     CoreUser: 'CORE_USER',
     PlusUser: 'PLUS_USER',
-    ProUser: 'PRO_USER',
+    FullUser: 'PRO_USER',
+    /** @deprecated Use FullUser. Both names refer to the same stored and transmitted role. */
+    get ProUser(): string {
+      return this.FullUser
+    },
     AdminUser: 'ADMIN_USER',
     VaultsUser: 'VAULTS_USER',
+  }
+
+  static {
+    // Role catalogs enumerate NAMES. Keep the compatibility accessor out of those lists.
+    Object.defineProperty(this.NAMES, 'ProUser', { enumerable: false })
   }
 
   /**
@@ -31,8 +40,8 @@ export class RoleName extends ValueObject<RoleNameProps> {
     switch (this.value) {
       case RoleName.NAMES.AdminUser:
         return true
-      case RoleName.NAMES.ProUser:
-        return [RoleName.NAMES.CoreUser, RoleName.NAMES.PlusUser, RoleName.NAMES.ProUser].includes(roleName.value)
+      case RoleName.NAMES.FullUser:
+        return [RoleName.NAMES.CoreUser, RoleName.NAMES.PlusUser, RoleName.NAMES.FullUser].includes(roleName.value)
       case RoleName.NAMES.PlusUser:
         return [RoleName.NAMES.CoreUser, RoleName.NAMES.PlusUser].includes(roleName.value)
       case RoleName.NAMES.VaultsUser:

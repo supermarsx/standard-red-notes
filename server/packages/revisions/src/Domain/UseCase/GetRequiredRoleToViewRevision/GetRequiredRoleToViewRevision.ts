@@ -14,7 +14,7 @@ export class GetRequiredRoleToViewRevision implements SyncUseCaseInterface<strin
     }
 
     if (revisionCreatedNDaysAgo > 365) {
-      return Result.ok(RoleName.NAMES.ProUser)
+      return Result.ok(RoleName.NAMES.FullUser)
     }
 
     return Result.ok(RoleName.NAMES.CoreUser)

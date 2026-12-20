@@ -286,6 +286,8 @@ describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
     await render(createElement(AdminGroupsTab, { application: asApp(application), noteIfForbidden: jest.fn() }))
     expect(container.textContent).toContain('Admin user')
     expect(container.textContent).toContain('Full user')
+    expect(container.textContent).toContain('FULL_USER')
+    expect(container.textContent).not.toContain('PRO_USER')
     expect(container.textContent).toContain('shared vaults, and built-in editors')
     expect(container.textContent).not.toContain('premium editors')
 

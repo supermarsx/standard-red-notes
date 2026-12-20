@@ -119,7 +119,7 @@ describe('InviteToSharedSubscription', () => {
         inviteeIdentifier: 'invitee@test.te',
         inviterUuid: '1-2-3',
         inviterEmail: 'inviter@test.te',
-        inviterRoles: [RoleName.NAMES.ProUser],
+        inviterRoles: [RoleName.NAMES.FullUser],
       }),
     ).toEqual({
       success: false,
@@ -159,7 +159,7 @@ describe('InviteToSharedSubscription', () => {
         inviteeIdentifier: 'invitee@test.te',
         inviterUuid: '1-2-3',
         inviterEmail: 'inviter@test.te',
-        inviterRoles: [RoleName.NAMES.ProUser],
+        inviterRoles: [RoleName.NAMES.FullUser],
       }),
     ).toEqual({
       success: false,
@@ -177,7 +177,7 @@ describe('InviteToSharedSubscription', () => {
       inviteeIdentifier: 'invitee@test.te',
       inviterUuid: '1-2-3',
       inviterEmail: 'inviter@test.te',
-      inviterRoles: [RoleName.NAMES.ProUser],
+      inviterRoles: [RoleName.NAMES.FullUser],
     })
 
     expect(sharedSubscriptionInvitationRepository.save).toHaveBeenCalledWith({
@@ -206,7 +206,7 @@ describe('InviteToSharedSubscription', () => {
       inviteeIdentifier: 'a75a31ce95365904ef0e0a8e6cefc1f5e99adfef81bbdb6d4499eeb10ae0ff67',
       inviterEmail: 'inviter@test.te',
       inviterUuid: '1-2-3',
-      inviterRoles: [RoleName.NAMES.ProUser],
+      inviterRoles: [RoleName.NAMES.FullUser],
     })
 
     expect(sharedSubscriptionInvitationRepository.save).toHaveBeenCalledWith({
@@ -241,7 +241,7 @@ describe('InviteToSharedSubscription', () => {
         inviteeIdentifier: 'invitee@test.te',
         inviterUuid: '1-2-3',
         inviterEmail: 'inviter@test.te',
-        inviterRoles: [RoleName.NAMES.ProUser],
+        inviterRoles: [RoleName.NAMES.FullUser],
       }),
     ).toEqual({
       success: false,
@@ -265,7 +265,7 @@ describe('InviteToSharedSubscription', () => {
         inviteeIdentifier: 'invitee@test.te',
         inviterUuid: '1-2-3',
         inviterEmail: 'inviter@test.te',
-        inviterRoles: [RoleName.NAMES.ProUser],
+        inviterRoles: [RoleName.NAMES.FullUser],
       }),
     ).toEqual({
       success: false,
@@ -288,7 +288,7 @@ describe('InviteToSharedSubscription', () => {
         inviteeIdentifier: 'invitee@test.te',
         inviterUuid: '1-2-3',
         inviterEmail: 'inviter@test.te',
-        inviterRoles: [RoleName.NAMES.ProUser],
+        inviterRoles: [RoleName.NAMES.FullUser],
       }),
     ).toEqual({
       success: true,
@@ -305,7 +305,7 @@ describe('InviteToSharedSubscription', () => {
     inviteeIdentifier: 'invitee@test.te',
     inviterUuid: '1-2-3',
     inviterEmail: 'inviter@test.te',
-    inviterRoles: [RoleName.NAMES.ProUser],
+    inviterRoles: [RoleName.NAMES.FullUser],
   }
 
   it('uses the recipient preference and keeps the invitation URL in the translated message', async () => {

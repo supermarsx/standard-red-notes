@@ -29,11 +29,11 @@ export class FeatureService implements FeatureServiceInterface {
       ...feature,
       expires_at: undefined,
       no_expire: true,
-      role_name: RoleName.NAMES.ProUser,
+      role_name: RoleName.NAMES.FullUser,
     })) as Array<AnyFeatureDescription>
   }
 
   private getIncludedRoles(): string[] {
-    return [RoleName.NAMES.CoreUser, RoleName.NAMES.PlusUser, RoleName.NAMES.ProUser, RoleName.NAMES.AdminUser]
+    return [RoleName.NAMES.CoreUser, RoleName.NAMES.PlusUser, RoleName.NAMES.FullUser, RoleName.NAMES.AdminUser]
   }
 }

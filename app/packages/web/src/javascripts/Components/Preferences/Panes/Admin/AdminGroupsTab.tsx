@@ -27,6 +27,7 @@ import {
   RoleSetResolution,
   canonicalRoleLabel,
   canonicalRoleDescription,
+  internalRoleName,
   conferrableRoleNames,
   filterPermissionNames,
   groupPermissionsByCategory,
@@ -105,7 +106,7 @@ type Props = {
 
 const roleDescriptionKeys: Readonly<Record<string, string>> = {
   ADMIN_USER: 'adminGroupAdminHelp',
-  PRO_USER: 'adminGroupFullHelp',
+  FULL_USER: 'adminGroupFullHelp',
   CORE_USER: 'adminGroupCoreHelp',
   VAULTS_USER: 'adminGroupVaultsHelp',
 }
@@ -565,7 +566,9 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         entry.name.toLowerCase().includes(needle) ||
         permissionLabel(entry.name).toLowerCase().includes(needle) ||
         entry.grantedByRoleNames.some(
-          (roleName) => roleName.toLowerCase().includes(needle) || roleLabel(roleName).toLowerCase().includes(needle),
+          (roleName) =>
+            internalRoleName(roleName).toLowerCase().includes(needle) ||
+            roleLabel(roleName).toLowerCase().includes(needle),
         )
       )
     })
@@ -659,21 +662,24 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   {roles.map((role) => {
                     const isEditing = editingRoleUuid === role.uuid
                     const holderInfo = holders[role.uuid]
-                    const defaultDescription = canonicalRoleDescription(role.name)
+                    const internalName = role.internalName ?? internalRoleName(role.name)
+                    const defaultDescription = role.isCustom ? '' : canonicalRoleDescription(internalName)
                     // Older servers can still return retired Full user wording.
-                    const useFullUserDescription = role.name === 'PRO_USER' && role.isCustom !== true
+                    const useFullUserDescription = internalName === 'FULL_USER' && role.isCustom !== true
                     const description =
                       !useFullUserDescription && role.description && role.description !== defaultDescription
                         ? role.description
                         : defaultDescription
-                          ? t(roleDescriptionKeys[role.name], { defaultValue: defaultDescription })
+                          ? t(roleDescriptionKeys[internalName], { defaultValue: defaultDescription })
                           : undefined
                     return (
                       <tr key={role.uuid} className={isEditing ? 'bg-info-backdrop' : ''}>
                         <td className="px-3 py-2.5">
                           <div className="flex min-w-0 flex-col">
-                            <Subtitle>{roleLabel(role.name, role.label)}</Subtitle>
-                            <Text className="text-passive-1 text-xs">{role.name}</Text>
+                            <Subtitle>
+                              {role.isCustom ? role.label || role.name : roleLabel(role.name, role.label)}
+                            </Subtitle>
+                            <Text className="text-passive-1 text-xs">{internalName}</Text>
                             {description && <Text className="text-passive-1 mt-0.5 text-xs">{description}</Text>}
                           </div>
                         </td>
@@ -863,7 +869,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           <div className="flex flex-wrap items-center gap-1.5">
                             {grantedBy.length > 0 ? (
                               grantedBy.map((roleName) => (
-                                <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
+                                <Chip key={roleName} name={roleLabel(roleName)} title={internalRoleName(roleName)} />
                               ))
                             ) : (
                               <Text className="text-passive-1 text-xs italic">{t('adminGroupNotGranted')}</Text>
@@ -893,7 +899,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <ToggleChip
                   key={roleName}
                   name={roleLabel(roleName)}
-                  title={roleName}
+                  title={internalRoleName(roleName)}
                   selected={simRoles.includes(roleName)}
                   onToggle={() => toggleSimRole(roleName)}
                 />
@@ -949,7 +955,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {testResult.directRoleNames.length > 0 ? (
                       testResult.directRoleNames.map((roleName) => (
-                        <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
+                        <Chip key={roleName} name={roleLabel(roleName)} title={internalRoleName(roleName)} />
                       ))
                     ) : (
                       <Text className="text-passive-1 text-xs italic">{t('adminGroupNoRolesAssigned')}</Text>
@@ -963,7 +969,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {testResult.groupRoleNames.length > 0 ? (
                       testResult.groupRoleNames.map((roleName) => (
-                        <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
+                        <Chip key={roleName} name={roleLabel(roleName)} title={internalRoleName(roleName)} />
                       ))
                     ) : (
                       <Text className="text-passive-1 text-xs italic">{t('adminGroupNoRolesAssigned')}</Text>
@@ -1022,7 +1028,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <ToggleChip
                     key={roleName}
                     name={roleLabel(roleName)}
-                    title={roleName}
+                    title={internalRoleName(roleName)}
                     selected={newGroupRoles.includes(roleName)}
                     onToggle={() =>
                       setNewGroupRoles((current) => toggleRoleName(current, roleName, !current.includes(roleName)))
@@ -1072,7 +1078,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           <div className="flex flex-wrap items-center gap-1.5">
                             {group.roleNames.length > 0 ? (
                               group.roleNames.map((roleName) => (
-                                <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
+                                <Chip key={roleName} name={roleLabel(roleName)} title={internalRoleName(roleName)} />
                               ))
                             ) : (
                               <Text className="text-passive-1 text-xs italic">{t('adminGroupNoRolesAssigned')}</Text>
@@ -1134,7 +1140,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           <ToggleChip
                             key={roleName}
                             name={roleLabel(roleName)}
-                            title={roleName}
+                            title={internalRoleName(roleName)}
                             selected={conferred}
                             onToggle={() => void toggleGroupRole(editingRolesGroup, roleName, !conferred)}
                           />

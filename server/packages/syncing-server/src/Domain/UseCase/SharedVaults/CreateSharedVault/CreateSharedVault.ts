@@ -74,7 +74,7 @@ export class CreateSharedVault implements UseCaseInterface<CreateSharedVaultResu
   }
 
   private getUserSharedVaultLimit(userRoleNames: string[]): number | undefined {
-    if (userRoleNames.includes(RoleName.NAMES.ProUser)) {
+    if (userRoleNames.includes(RoleName.NAMES.FullUser)) {
       return undefined
     }
 

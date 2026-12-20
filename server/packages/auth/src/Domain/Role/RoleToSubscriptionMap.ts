@@ -9,7 +9,7 @@ import { RoleToSubscriptionMapInterface } from './RoleToSubscriptionMapInterface
 export class RoleToSubscriptionMap implements RoleToSubscriptionMapInterface {
   private readonly roleNameToSubscriptionNameMap = new Map<string, SubscriptionName>([
     [RoleName.NAMES.PlusUser, SubscriptionName.PlusPlan],
-    [RoleName.NAMES.ProUser, SubscriptionName.ProPlan],
+    [RoleName.NAMES.FullUser, SubscriptionName.ProPlan],
   ])
 
   private readonly nonSubscriptionRoles = [RoleName.NAMES.CoreUser, RoleName.NAMES.AdminUser]

@@ -33,7 +33,7 @@ describe('RegistrationConfig helpers', () => {
 
   describe('sanitizeDefaultRole', () => {
     it('accepts a canonical non-admin role', () => {
-      expect(sanitizeDefaultRole(RoleName.NAMES.ProUser)).toEqual(RoleName.NAMES.ProUser)
+      expect(sanitizeDefaultRole(RoleName.NAMES.FullUser)).toEqual(RoleName.NAMES.FullUser)
       expect(sanitizeDefaultRole(RoleName.NAMES.VaultsUser)).toEqual(RoleName.NAMES.VaultsUser)
       expect(sanitizeDefaultRole(RoleName.NAMES.CoreUser)).toEqual(RoleName.NAMES.CoreUser)
     })

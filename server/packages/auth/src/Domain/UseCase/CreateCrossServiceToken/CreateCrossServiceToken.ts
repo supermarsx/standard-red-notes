@@ -365,8 +365,8 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // Single-tier, fully-free instance: guarantee every user carries the Pro role
     // so role-gated server features (revision history beyond 30/365 days,
     // shared-vault count limits, etc.) are unlocked for everyone.
-    if (!projected.some((role) => role.name === RoleName.NAMES.ProUser)) {
-      projected.push({ uuid: `singletier-${RoleName.NAMES.ProUser}`, name: RoleName.NAMES.ProUser })
+    if (!projected.some((role) => role.name === RoleName.NAMES.FullUser)) {
+      projected.push({ uuid: `singletier-${RoleName.NAMES.FullUser}`, name: RoleName.NAMES.FullUser })
     }
     // Standard Red Notes: union in RBAC group-conferred role names so the token
     // reflects the user's EFFECTIVE roles (direct ∪ group). Synthetic uuids,

@@ -57,6 +57,7 @@ export class SetRolePermissions implements UseCaseInterface<RolePermissionsView>
     return Result.ok({
       uuid: role.uuid,
       name: role.name,
+      ...(role.name === 'PRO_USER' ? { internalName: 'FULL_USER' } : {}),
       label: canonicalAdminRoleLabel(role.name) ?? role.name,
       version: role.version,
       isBuiltIn,

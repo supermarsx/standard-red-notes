@@ -48,14 +48,14 @@ describe('EnvRegistrationConfigResolver', () => {
       },
       () =>
         Promise.resolve({
-          defaultRole: RoleName.NAMES.ProUser,
+          defaultRole: RoleName.NAMES.FullUser,
           domainMode: 'allowlist',
           domainList: ['Persisted.COM'],
         }),
     )
 
     expect(await resolver.resolve()).toEqual({
-      defaultRole: RoleName.NAMES.ProUser,
+      defaultRole: RoleName.NAMES.FullUser,
       domainMode: 'allowlist',
       domainList: ['persisted.com'],
       ...confirmationDefaults,

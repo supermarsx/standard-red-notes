@@ -44,8 +44,8 @@ describe('CreateCustomRole', () => {
     expect(view.permissionNames).toEqual(['MANAGE_USERS', 'SYNC_ITEMS'])
   })
 
-  it('refuses to shadow a built-in role name', async () => {
-    const result = await createUseCase().execute({ name: RoleName.NAMES.CoreUser })
+  it.each([RoleName.NAMES.CoreUser, 'FULL_USER', 'PRO_USER'])('reserves the built-in role %s', async (name) => {
+    const result = await createUseCase().execute({ name })
 
     expect(result.isFailed()).toBe(true)
     expect(result.getError()).toContain('reserved built-in')
