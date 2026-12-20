@@ -742,10 +742,26 @@
           url: /monitoring-and-troubleshooting.html#safe-service-recovery
         - title: Escalation bundle
           url: /monitoring-and-troubleshooting.html#escalation-bundle
+    - title: Client health and updates
+      items:
+        - title: Client health
+          url: /client-health.html
+        - title: Reporting
+          url: /client-health.html#reporting
+        - title: Reading the dashboard
+          url: /client-health.html#reading-the-dashboard
+        - title: Client updates
+          url: /client-updates.html
+        - title: Browser builds
+          url: /client-updates.html#browser-builds
+        - title: Scheduled sync minimums
+          url: /client-updates.html#scheduled-sync-minimums
     - title: Releases and upgrades
       items:
         - title: Release overview
           url: /releases-and-upgrades.html
+        - title: App and server version
+          url: /releases-and-upgrades.html#app-and-server-version
         - title: Release streams
           url: /releases-and-upgrades.html#release-streams
         - title: Verify before installation
@@ -791,6 +807,16 @@
       items:
         - title: MCP overview
           url: /mcp-bridge.html
+        - title: Connect a client
+          url: /mcp-bridge.html#connect-a-client
+        - title: Formatting Super notes
+          url: /mcp-bridge.html#formatting-super-notes
+        - title: Linked charts and spreadsheets
+          url: /mcp-bridge.html#linked-charts-and-spreadsheets
+        - title: Standalone workbook formatting
+          url: /mcp-bridge.html#standalone-workbook-formatting
+        - title: Note activity
+          url: /mcp-bridge.html#note-activity
         - title: Available tools
           url: /mcp-bridge.html#available-tools
         - title: Authentication choices
@@ -931,6 +957,10 @@
       items:
         - title: Pairing overview
           url: /assistant-subscription-pairing.html
+        - title: Device code
+          url: /assistant-subscription-pairing.html#device-code
+        - title: Browser redirect
+          url: /assistant-subscription-pairing.html#browser-redirect
         - title: Configure the gateway
           url: /assistant-subscription-pairing.html#configure-the-gateway
         - title: Pair a named slot

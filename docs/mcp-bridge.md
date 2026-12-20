@@ -5,7 +5,7 @@ description: Run and secure the Standard Red Notes MCP bridge over stdio or auth
 
 # MCP Bridge
 
-The MCP bridge is a real headless Standard Notes client. It signs in, keeps a
+The MCP bridge is a real headless Standard Red Notes client. It signs in, keeps a
 local client database, decrypts notes locally, and synchronizes changes back as
 encrypted payloads. It is not a thin plaintext REST proxy.
 
@@ -180,8 +180,12 @@ forcibly disables writes even if that environment variable is set.
 
 ## Authentication choices
 
-In **Security → MCP tokens**, choose a vault to issue a read-only token containing
-only that vault’s items keys. The bridge can sync encrypted account data but can
+In **Security → MCP tokens**, select a private vault, choose **Read/write**,
+and select the note tools to grant. The default is read-only. Enable writes
+on the bridge as well. Existing read-only tokens need to be replaced.
+Shared vaults remain read-only because the bridge does not receive your account
+signing key. Folder scopes are also read-only. A vault token contains only
+that vault’s items keys. The bridge can sync encrypted account data but can
 decrypt only items covered by those keys. Reissue the token after a key rotation
 to include new keys. Vault and topic restrictions disable account exports.
 

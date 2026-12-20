@@ -8,11 +8,18 @@ description: Pair, refresh, inspect, and revoke encrypted server-held subscripti
 
 # ChatGPT and Codex subscription pairing
 
-Standard Red Notes can pair one or more ChatGPT/Codex subscription credentials
-to named assistant backend slots. Pairing is an implemented administrator
-capability: the gateway creates PKCE material, exchanges the OAuth code, stores
-the resulting credential encrypted, refreshes it when safe, and supplies it
-only to the server-side assistant provider.
+In **Settings → Assistant → My ChatGPT subscription**, signed-in users can pair
+by device code when the server enables Assistant. Approve the code with the
+intended account, choose a supported model and reasoning effort, then select
+**Use my subscription and save defaults**. The chat controls can override
+those defaults for the current conversation. Choose **Use the server profile**
+to switch back. Unpair to remove the credential from the gateway.
+
+The gateway stores personal credentials encrypted separately from the named
+backend slots managed by administrators. Personal status, device pairing and
+removal use `POST /v1/assistant/personal`. The chat proxy uses
+`POST /v1/assistant/personal/stream`. Both use the signed-in account.
+Only pair on a server you trust with your renewable credential and chat content.
 
 {% include safety-alert.html
   level="caution"
@@ -23,7 +30,7 @@ only to the server-side assistant provider.
 {% include safety-alert.html
   level="danger"
   title="Pairing gives the instance a renewable account credential"
-  body="Protect the gateway host, its backups, the encrypted pairing file, and ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY. Restrict the pairing UI to trusted administrators. If the host or key may be compromised, unpair the affected slot and revoke relevant provider sessions from the provider account."
+  body="Protect the gateway host, its backups, the encrypted pairing file, and ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY. Restrict access to shared backend settings to trusted administrators. If the host or key may be compromised, unpair the affected slot and revoke relevant provider sessions from the provider account."
   link_url="/security-and-account.html#secrets-and-configuration"
   link_text="Protect server-held secrets"
 %}
@@ -146,6 +153,8 @@ credential in the selected slot. This flow works without a public callback on
 your installation. The Assistant settings panel uses the `default` slot.
 
 ### Browser redirect
+
+The built-in client uses device codes. Browser redirects require a custom OAuth client with a registered callback.
 
 1. Enter `default` or a named id such as `team-a`.
 2. Generate the authorization link.
@@ -294,7 +303,7 @@ controls as well when revocation outside this instance matters.
 
 ## HTTP contract
 
-All routes except the provider callback require an authenticated administrator
+All named-slot routes below except the provider callback require an authenticated administrator
 cross-service token. Every authenticated pairing/status/list/start/complete/
 unpair/unpair-all/usage response, including errors, sends
 `Cache-Control: private, no-store, max-age=0` and `Pragma: no-cache`.
