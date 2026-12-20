@@ -169,6 +169,7 @@ describe('AccountSyncOperation transport durability seam', () => {
           persistedToken = response.lastSyncToken as string
           expect(recoveryOperation.payloads).toEqual(requestA.items)
           expect(recoveryOperation.payloadsSavedOrSaving).toEqual(requestA.items)
+          expect(recoveryOperation.uploadsForAcknowledgement).toEqual(requestA.items)
         }
       }) as never,
       { apiVersion: '20240226' } as never,
@@ -617,11 +618,31 @@ describe('Account sync pagination work', () => {
     expect(operation.done).toBe(true)
   })
 
+  it('indexes upload membership once across 100 mixed pages', () => {
+    let reads = 0
+    const uploads = Array.from({ length: 10000 }, (_, index) => ({
+      get uuid() {
+        reads++
+        return String(index)
+      },
+    }))
+    const operation = new AccountSyncOperation(uploads as never, jest.fn(), {} as never, {})
+    for (let page = 1; page <= 100; page++) {
+      operation.popPayloads(100)
+      const boundary = page * 100
+      const matches = operation.sentForRetrievals([{ uuid: String(boundary - 1) }, { uuid: String(boundary) }])
+      expect(matches).toHaveLength(1)
+      expect(matches[0]).toBe(uploads[boundary - 1])
+    }
+    expect(reads).toBe(uploads.length)
+  })
+
   it('keeps reference-based pending exclusions and independent snapshots across batches', () => {
     const repeated = { uuid: 'same' }
     const distinct = { uuid: 'same' }
     const operation = new AccountSyncOperation([repeated, distinct, repeated] as never, jest.fn(), {} as never, {})
     operation.popPayloads(2)
+    expect(operation.sentForRetrievals([repeated])[0]).toBe(distinct)
     const first = operation.payloadsSavedOrSaving
     expect(first).toHaveLength(1)
     expect(first[0]).toBe(distinct)

@@ -100,6 +100,12 @@ export class AccountSyncOperation {
 
   private uploadSnapshot: ServerSyncPushContextualPayload[]
   private uploadOffset = 0
+  private activeUploads: ServerSyncPushContextualPayload[] = []
+
+  get uploadsForAcknowledgement() {
+    return this.activeUploads
+  }
+  private sentByUuid?: Map<string, number>
   private hasRepeatedReferences?: boolean
   private involvedCount = 0
   private acknowledged = false
@@ -145,6 +151,33 @@ export class AccountSyncOperation {
   /**
    * Read the payloads that have been saved, or are currently in flight.
    */
+  public sentForRetrievals(rows: readonly { uuid: string }[]): ServerSyncPushContextualPayload[] {
+    if (!rows.length || !this.uploadOffset) {
+      return []
+    }
+    // The resolver only needs membership. A repeated object becomes visible at
+    // its last occurrence, and any visible object with the UUID is sufficient.
+    if (!this.sentByUuid) {
+      this.sentByUuid = new Map()
+      const seen = new Set<ServerSyncPushContextualPayload>()
+      for (let index = this.uploadSnapshot.length - 1; index >= 0; index--) {
+        const payload = this.uploadSnapshot[index]
+        if (!seen.has(payload)) {
+          seen.add(payload)
+          this.sentByUuid.set(payload.uuid, index)
+        }
+      }
+    }
+    const matches: ServerSyncPushContextualPayload[] = []
+    for (const row of rows) {
+      const match = this.sentByUuid.get(row.uuid)
+      if (match !== undefined && match < this.uploadOffset) {
+        matches.push(this.uploadSnapshot[match])
+      }
+    }
+    return matches
+  }
+
   get payloadsSavedOrSaving(): ServerSyncPushContextualPayload[] {
     const sent = this.uploadSnapshot.slice(0, this.uploadOffset)
     if (!sent.length || !this.pendingUploadCount) {
@@ -211,6 +244,7 @@ export class AccountSyncOperation {
       totalUploadCount: this.totalUploadCount,
     })
     const payloads = this.popPayloads(this.upLimit)
+    this.activeUploads = payloads
     const requestStartedAt = this.now()
 
     const transportRequest: AccountSyncTransportRequest = {
@@ -327,7 +361,9 @@ export class AccountSyncOperation {
       }
 
       const recoveredPayloads = transportResult.request.items as ServerSyncPushContextualPayload[]
+      this.activeUploads = recoveredPayloads
       this.payloads = recoveredPayloads
+      this.sentByUuid = undefined
       this.uploadSnapshot = recoveredPayloads
       this.uploadOffset = recoveredPayloads.length
       this.hasRepeatedReferences = undefined
