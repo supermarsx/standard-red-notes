@@ -98,7 +98,7 @@ describe('EmailBackupRequestedEventHandler', () => {
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledTimes(1)
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith({
       backupBatchId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i),
-      body: expect.any(String),
+      body: expect.stringContaining('Standard Red Notes'),
       level: EmailLevel.LEVELS.System,
       messageIdentifier: 'DATA_BACKUP',
       subject: expect.stringContaining('1 Of 2'),

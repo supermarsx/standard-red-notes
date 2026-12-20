@@ -19,7 +19,7 @@ describe('GenerateAuthenticatorRegistrationOptions', () => {
     new GenerateAuthenticatorRegistrationOptions(
       authenticatorRepository,
       authenticatorChallengeRepository,
-      'Standard Notes',
+      'Standard Red Notes',
       'standardnotes.com',
       userRepository,
       featureService,

@@ -267,6 +267,20 @@ describe('SessionService', () => {
     expect(ephemeralSessionRepository.update).toHaveBeenCalled()
   })
 
+  it('persists resource restrictions at session creation and never gives a folder grant write access', async () => {
+    const resource = { vaultUuid: '11111111-1111-4111-8111-111111111111', vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222', folderScoped: true as const }
+    await createService().createNewSessionForUser({
+      user: { uuid: '123' } as User,
+      apiVersion: ApiVersion.create(ApiVersion.VERSIONS.v20200115).getValue(),
+      userAgent: 'MCP',
+      readonlyAccess: false,
+      mcp: { expiresAt: null, tagUuids: null, resource },
+    })
+    expect(sessionRepository.insert).toHaveBeenCalledWith(expect.objectContaining({
+      mcpScopeTagUuids: JSON.stringify({ resource, tagUuids: null }), readonlyAccess: true,
+    }))
+  })
+
   it('inserts the MCP deadline and scope with the first session tokens', async () => {
     const expiresAt = Date.now() + 10_000
     await createService().createNewSessionForUser({
@@ -830,9 +844,12 @@ describe('SessionService', () => {
     expect(createService().getDeviceInfo(existingSession).description).toEqual('Android')
   })
 
-  it('should detect the StandardNotes app in user agent', () => {
+  it.each([
+    ['StandardNotes', 'Standard Notes'],
+    ['StandardRedNotes', 'Standard Red Notes'],
+  ])('should detect the %s desktop app in user agent', (token, product) => {
     deviceDetector.getResult = jest.fn().mockReturnValue({
-      ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_16_0) AppleWebKit/537.36 (KHTML, like Gecko) StandardNotes/3.5.18 Chrome/83.0.4103.122 Electron/9.2.1 Safari/537.36',
+      ua: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_16_0) AppleWebKit/537.36 (KHTML, like Gecko) ${token}/3.5.18 Chrome/83.0.4103.122 Electron/9.2.1 Safari/537.36`,
       browser: { name: 'Chrome', version: '83.0.4103.122', major: '83' },
       engine: { name: 'Blink', version: '83.0.4103.122' },
       os: { name: 'Mac OS', version: '10.16.0' },
@@ -841,7 +858,7 @@ describe('SessionService', () => {
     })
 
     expect(createService().getDeviceInfo(existingSession).description).toEqual(
-      'Standard Notes Desktop 3.5.18 on Mac OS 10.16.0',
+      `${product} Desktop 3.5.18 on Mac OS 10.16.0`,
     )
   })
 

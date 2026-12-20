@@ -132,7 +132,7 @@ describe('InviteToSharedSubscription', () => {
     expect(domainEventPublisher.publish).not.toHaveBeenCalled()
   })
 
-  it('should not create an inivitation if user is not a pro user', async () => {
+  it('rejects invitations when the inviter lacks the full user role', async () => {
     expect(
       await createUseCase().execute({
         inviteeIdentifier: 'invitee@test.te',
@@ -320,7 +320,7 @@ describe('InviteToSharedSubscription', () => {
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         userEmail: inviteDto.inviteeIdentifier,
-        subject: 'Vous avez reçu une invitation à un abonnement Standard Notes',
+        subject: 'Vous avez reçu une invitation à un abonnement Standard Red Notes',
         body: expect.stringContaining("?accept-subscription-invite=1-2-3'>Accepter l’invitation"),
       }),
     )
@@ -334,7 +334,7 @@ describe('InviteToSharedSubscription', () => {
     expect(getSetting.execute).not.toHaveBeenCalled()
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: 'You have been invited to a Standard Notes subscription',
+        subject: 'You have been invited to a Standard Red Notes subscription',
       }),
     )
   })

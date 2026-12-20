@@ -17,8 +17,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/time"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/time"
   },
   "author": "Standard Notes",
   "license": "AGPL-3.0-or-later",

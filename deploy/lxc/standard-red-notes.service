@@ -1,6 +1,6 @@
 [Unit]
 Description=Standard Red Notes (single-process home-server)
-Documentation=https://github.com/standardnotes
+Documentation=https://github.com/supermarsx/standard-red-notes/blob/main/deploy/lxc/README.md
 After=network-online.target
 Wants=network-online.target
 

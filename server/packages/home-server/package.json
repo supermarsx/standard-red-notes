@@ -4,13 +4,13 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "description": "Standard Notes Home Server",
+  "description": "Standard Red Notes Home Server",
   "main": "dist/src/index.js",
   "typings": "dist/src/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/home-server"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/home-server"
   },
   "author": "Karol Sójko <karol@standardnotes.com>",
   "publishConfig": {

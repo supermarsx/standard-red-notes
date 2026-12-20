@@ -456,7 +456,7 @@ export const requiredRules = [
     id: "app-snlog-error-projection-boundary",
     file: "app/packages/snjs/lib/Log.ts",
     pattern:
-      /safeErrorLogMetadata\(error\)[\s\S]{0,220}new Error\('A Standard Notes operation failed\.'\)[\s\S]{0,220}this\.onError\(safeError\)/,
+      /safeErrorLogMetadata\(error\)[\s\S]{0,220}new Error\('A Standard Red Notes operation failed\.'\)[\s\S]{0,220}this\.onError\(safeError\)/,
   },
   {
     id: "mobile-snlog-host-log-boundary",

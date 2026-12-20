@@ -8,7 +8,7 @@
 // only has to flatten the require graph.
 //
 // The server workspace uses Yarn PnP, so esbuild needs the PnP resolver plugin to
-// find @standardnotes/* workspaces and the zipped dependencies.
+// find local workspaces and the zipped dependencies.
 //
 // Native / non-bundleable modules are marked external. This binary targets
 // MySQL deployments (mysql2 is pure JS); the SQLite driver (better-sqlite3, a

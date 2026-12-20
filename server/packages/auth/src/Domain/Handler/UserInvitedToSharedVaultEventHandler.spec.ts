@@ -88,6 +88,6 @@ describe('UserInvitedToSharedVaultEventHandler', () => {
       }),
     )
     const [{ body }] = (domainEventFactory.createEmailRequestedEvent as jest.Mock).mock.calls[0]
-    expect(body).toContain('<a href="https://standardnotes.com/help">صفحة المساعدة</a>')
+    expect(body).toContain('<a href="https://supermarsx.github.io/standard-red-notes/app-guide.html">صفحة المساعدة</a>')
   })
 })

@@ -25,7 +25,7 @@ https://api.your-server.example
 All integration routes live under the `/v1/` prefix.
 
 ### End-to-end encryption (read this first)
-Standard Notes items are **end-to-end encrypted**. The server never has your
+Standard Red Notes items are **end-to-end encrypted**. The server never has your
 decryption keys, so the REST API returns items in their **encrypted** form
 (`content` is ciphertext). To read note bodies you must decrypt client-side with
 the account's key material. A "scoped API token" (below) can optionally carry the
@@ -72,7 +72,7 @@ session access_token  ──Authorization: Bearer <access_token>──▶  /v1/i
 
 ### Step 0 (one-time): create a scoped API token
 Creating a token requires **client-wrapped key material** (`wrappedKeys`,
-`kdfSalt`, `kdfParams`) produced by the Standard Notes client crypto stack, so in
+`kdfSalt`, `kdfParams`) produced by the Standard Red Notes client crypto stack, so in
 practice you create the token in the **web app**:
 
 > **Preferences → Security → Access / MCP Tokens → New token**, choose `read` or
@@ -224,7 +224,7 @@ token, reachability check, or proxy. The retired `/v1/workflows/pair`,
 | `POST /v1/items/check-integrity`  | Bearer | Integrity check (hash reconciliation). |
 | `GET /v1/items/:uuid`             | Bearer | Fetch a single item by UUID (encrypted). |
 
-> Standard Notes has no per-field CRUD REST surface; **all item reads and writes
+> Standard Red Notes has no per-field CRUD REST surface; **all item reads and writes
 > go through the sync endpoint** (`POST /v1/items`). A read-scoped session can
 > call sync with an empty `items` array to pull changes but cannot persist writes.
 

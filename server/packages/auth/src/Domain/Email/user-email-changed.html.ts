@@ -13,10 +13,10 @@ export function html(newEmail: string, locale: EmailLocale): string {
 <p>${copy.newEmail}: ${newEmail}</p>
 
 <p>${copy.changeAdvice}</p>
-<p>${copy.helpBefore}<a href="https://standardnotes.com/help">${copy.helpLink}</a>${copy.helpAfter}</p>
+<p>${copy.helpBefore}<a href="https://supermarsx.github.io/standard-red-notes/app-guide.html">${copy.helpLink}</a>${copy.helpAfter}</p>
 
 <p>${copy.signOff}</p>
-<p>Standard Notes</p>
+<p>Standard Red Notes</p>
 </div>
 `
 }

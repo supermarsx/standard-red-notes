@@ -4,13 +4,13 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "description": "Syncing Server",
+  "description": "Standard Red Notes Syncing Server",
   "main": "dist/src/index.js",
   "typings": "dist/src/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/syncing-server"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/syncing-server"
   },
   "author": "Karol Sójko <karol@standardnotes.com>",
   "license": "AGPL-3.0-or-later",
@@ -37,11 +37,6 @@
     "@aws-sdk/client-sqs": "^3.1194.0",
     "@grpc/grpc-js": "1.14.7",
     "@standardnotes/api": "^1.26.95",
-    "@standardnotes/common": "workspace:*",
-    "@standardnotes/domain-core": "workspace:^",
-    "@standardnotes/domain-events": "workspace:*",
-    "@standardnotes/domain-events-infra": "workspace:*",
-    "@standardnotes/grpc": "workspace:^",
     "@standardnotes/responses": "^1.13.56",
     "@standardrednotes/common": "workspace:*",
     "@standardrednotes/domain-core": "workspace:^",

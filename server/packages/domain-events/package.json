@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "description": "Domain Events SDK used in SN projects",
+  "description": "Domain Events SDK used in Standard Red Notes projects",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "files": [
@@ -17,8 +17,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/domain-events"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/domain-events"
   },
   "author": "Standard Notes",
   "license": "AGPL-3.0-or-later",

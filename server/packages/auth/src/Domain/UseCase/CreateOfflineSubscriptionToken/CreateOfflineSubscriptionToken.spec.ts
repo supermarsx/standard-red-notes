@@ -113,7 +113,7 @@ describe('CreateOfflineSubscriptionToken', () => {
     expect(getSetting.execute).not.toHaveBeenCalled()
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: 'Acesso ao painel da sua subscrição do Standard Notes',
+        subject: 'Acesso ao painel da sua subscrição do Standard Red Notes',
         body: expect.stringContaining('subscription_token=random-string&amp;email=test@test.com'),
       }),
     )
@@ -127,7 +127,7 @@ describe('CreateOfflineSubscriptionToken', () => {
 
     expect(domainEventFactory.createEmailRequestedEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: 'الوصول إلى لوحة إدارة اشتراك Standard Notes',
+        subject: 'الوصول إلى لوحة إدارة اشتراك Standard Red Notes',
         body: expect.stringContaining('lang="ar" dir="rtl"'),
       }),
     )

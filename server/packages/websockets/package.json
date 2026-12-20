@@ -7,10 +7,10 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/websockets"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/websockets"
   },
-  "description": "Websockets Server",
+  "description": "Standard Red Notes WebSocket Server",
   "main": "dist/src/index.js",
   "typings": "dist/src/index.d.ts",
   "author": "Karol Sójko <karol@standardnotes.com>",
@@ -28,10 +28,6 @@
   "dependencies": {
     "@aws-sdk/client-apigatewaymanagementapi": "^3.1194.0",
     "@aws-sdk/client-sqs": "^3.1194.0",
-    "@standardnotes/common": "workspace:^",
-    "@standardnotes/domain-core": "workspace:^",
-    "@standardnotes/domain-events": "workspace:^",
-    "@standardnotes/domain-events-infra": "workspace:^",
     "@standardnotes/responses": "^1.13.56",
     "@standardrednotes/common": "workspace:^",
     "@standardrednotes/domain-core": "workspace:^",

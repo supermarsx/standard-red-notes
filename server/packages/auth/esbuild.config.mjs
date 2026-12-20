@@ -9,7 +9,7 @@
 // the require graph.
 //
 // The server workspace uses Yarn PnP, so esbuild needs the PnP resolver plugin
-// to find @standardnotes/* workspaces and the zipped dependencies.
+// to find local workspaces and the zipped dependencies.
 //
 // Native / non-bundleable modules are marked external, identically to
 // home-server (whose bundle already includes this same auth dependency graph,

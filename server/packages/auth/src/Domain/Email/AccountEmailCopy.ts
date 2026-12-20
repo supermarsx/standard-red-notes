@@ -14,7 +14,7 @@ const english = {
   openVaults: 'Go to the Vaults section.',
   acceptInvite: 'Find and accept the invitation.',
   changeSubject: 'Confirmation: Your Email Address Has Been Successfully Updated',
-  changeIntro: 'The email address associated with your Standard Notes account has been updated.',
+  changeIntro: 'The email address associated with your Standard Red Notes account has been updated.',
   newEmail: 'New email address',
   changeAdvice:
     'Sign in using your new email address and your current password. If you did not request this change, contact our support team.',
@@ -36,7 +36,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'انتقل إلى قسم «الخزن».',
     acceptInvite: 'ابحث عن الدعوة واختر قبولها.',
     changeSubject: 'تأكيد تحديث عنوان بريدك الإلكتروني',
-    changeIntro: 'تم تحديث عنوان البريد الإلكتروني المرتبط بحسابك في Standard Notes.',
+    changeIntro: 'تم تحديث عنوان البريد الإلكتروني المرتبط بحسابك في Standard Red Notes.',
     newEmail: 'عنوان البريد الإلكتروني الجديد',
     changeAdvice:
       'استخدم عنوان البريد الإلكتروني الجديد وكلمة مرورك الحالية لتسجيل الدخول. إذا لم تطلب هذا التغيير، فاتصل بفريق الدعم.',
@@ -55,7 +55,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Wechseln Sie zum Bereich „Tresore“.',
     acceptInvite: 'Suchen Sie die Einladung und nehmen Sie sie an.',
     changeSubject: 'Ihre E-Mail-Adresse wurde aktualisiert',
-    changeIntro: 'Die E-Mail-Adresse Ihres Standard-Notes-Kontos wurde aktualisiert.',
+    changeIntro: 'Die E-Mail-Adresse Ihres Standard-Red-Notes-Kontos wurde aktualisiert.',
     newEmail: 'Neue E-Mail-Adresse',
     changeAdvice:
       'Melden Sie sich mit Ihrer neuen E-Mail-Adresse und Ihrem bisherigen Passwort an. Falls Sie die Änderung nicht veranlasst haben, wenden Sie sich bitte an den Support.',
@@ -74,7 +74,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Entra en la sección «Bóvedas».',
     acceptInvite: 'Busca la invitación y acéptala.',
     changeSubject: 'Se ha actualizado tu dirección de correo electrónico',
-    changeIntro: 'Se ha actualizado la dirección de correo electrónico de tu cuenta de Standard Notes.',
+    changeIntro: 'Se ha actualizado la dirección de correo electrónico de tu cuenta de Standard Red Notes.',
     newEmail: 'Nueva dirección de correo electrónico',
     changeAdvice:
       'Inicia sesión con tu nueva dirección y tu contraseña actual. Si no solicitaste el cambio, ponte en contacto con el equipo de asistencia.',
@@ -93,7 +93,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Allez à la section « Coffres ».',
     acceptInvite: 'Trouvez l’invitation et acceptez-la.',
     changeSubject: 'Votre adresse courriel a été mise à jour',
-    changeIntro: 'L’adresse courriel associée à votre compte Standard Notes a été mise à jour.',
+    changeIntro: 'L’adresse courriel associée à votre compte Standard Red Notes a été mise à jour.',
     newEmail: 'Nouvelle adresse courriel',
     changeAdvice:
       'Connectez-vous avec votre nouvelle adresse courriel et votre mot de passe actuel. Si vous n’avez pas demandé cette modification, contactez l’assistance.',
@@ -112,7 +112,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Vai alla sezione «Casseforti».',
     acceptInvite: 'Trova l’invito e accettalo.',
     changeSubject: 'Il tuo indirizzo email è stato aggiornato',
-    changeIntro: 'L’indirizzo email associato al tuo account Standard Notes è stato aggiornato.',
+    changeIntro: 'L’indirizzo email associato al tuo account Standard Red Notes è stato aggiornato.',
     newEmail: 'Nuovo indirizzo email',
     changeAdvice:
       'Accedi usando il nuovo indirizzo email e la password attuale. Se non hai richiesto la modifica, contatta l’assistenza.',
@@ -131,7 +131,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: '「保管庫」セクションを開きます。',
     acceptInvite: '招待を見つけて承諾します。',
     changeSubject: 'メールアドレスを更新しました',
-    changeIntro: 'Standard Notes アカウントに登録されているメールアドレスが更新されました。',
+    changeIntro: 'Standard Red Notes アカウントに登録されているメールアドレスが更新されました。',
     newEmail: '新しいメールアドレス',
     changeAdvice:
       '新しいメールアドレスと現在のパスワードでサインインしてください。この変更をリクエストしていない場合は、サポートにお問い合わせください。',
@@ -150,7 +150,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: '‘보관함’ 섹션으로 이동합니다.',
     acceptInvite: '초대를 찾아 수락합니다.',
     changeSubject: '이메일 주소가 변경되었습니다',
-    changeIntro: 'Standard Notes 계정의 이메일 주소가 변경되었습니다.',
+    changeIntro: 'Standard Red Notes 계정의 이메일 주소가 변경되었습니다.',
     newEmail: '새 이메일 주소',
     changeAdvice: '새 이메일 주소와 현재 비밀번호로 로그인하세요. 변경을 요청하지 않았다면 지원팀에 문의해 주세요.',
   },
@@ -168,7 +168,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Ga naar het onderdeel ‘Kluizen’.',
     acceptInvite: 'Zoek de uitnodiging en accepteer deze.',
     changeSubject: 'Je e-mailadres is gewijzigd',
-    changeIntro: 'Het e-mailadres van je Standard Notes-account is gewijzigd.',
+    changeIntro: 'Het e-mailadres van je Standard Red Notes-account is gewijzigd.',
     newEmail: 'Nieuw e-mailadres',
     changeAdvice:
       'Meld je aan met je nieuwe e-mailadres en je huidige wachtwoord. Neem contact op met de ondersteuning als je deze wijziging niet hebt aangevraagd.',
@@ -187,7 +187,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Przejdź do sekcji „Sejfy”.',
     acceptInvite: 'Znajdź zaproszenie i je zaakceptuj.',
     changeSubject: 'Twój adres e-mail został zaktualizowany',
-    changeIntro: 'Adres e-mail powiązany z Twoim kontem Standard Notes został zaktualizowany.',
+    changeIntro: 'Adres e-mail powiązany z Twoim kontem Standard Red Notes został zaktualizowany.',
     newEmail: 'Nowy adres e-mail',
     changeAdvice:
       'Zaloguj się przy użyciu nowego adresu e-mail i obecnego hasła. Jeśli nie proszono o tę zmianę, skontaktuj się z pomocą techniczną.',
@@ -206,7 +206,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Acesse a seção ‘Cofres’.',
     acceptInvite: 'Encontre o convite e aceite-o.',
     changeSubject: 'Seu endereço de e-mail foi atualizado',
-    changeIntro: 'O endereço de e-mail da sua conta do Standard Notes foi atualizado.',
+    changeIntro: 'O endereço de e-mail da sua conta do Standard Red Notes foi atualizado.',
     newEmail: 'Novo endereço de e-mail',
     changeAdvice:
       'Entre na sua conta com o novo endereço de e-mail e sua senha atual. Se não solicitou a alteração, entre em contato com o suporte.',
@@ -225,7 +225,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Aceda à secção «Cofres».',
     acceptInvite: 'Encontre o convite e aceite-o.',
     changeSubject: 'O seu endereço de correio eletrónico foi atualizado',
-    changeIntro: 'O endereço de correio eletrónico associado à sua conta do Standard Notes foi atualizado.',
+    changeIntro: 'O endereço de correio eletrónico associado à sua conta do Standard Red Notes foi atualizado.',
     newEmail: 'Novo endereço de correio eletrónico',
     changeAdvice:
       'Inicie sessão com o novo endereço de correio eletrónico e a sua palavra-passe atual. Se não pediu esta alteração, contacte a equipa de apoio.',
@@ -244,7 +244,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Перейдите в раздел «Хранилища».',
     acceptInvite: 'Найдите приглашение и примите его.',
     changeSubject: 'Ваш адрес электронной почты обновлён',
-    changeIntro: 'Адрес электронной почты вашего аккаунта Standard Notes был обновлён.',
+    changeIntro: 'Адрес электронной почты вашего аккаунта Standard Red Notes был обновлён.',
     newEmail: 'Новый адрес электронной почты',
     changeAdvice:
       'Войдите с новым адресом и текущим паролем. Если вы не запрашивали изменение, обратитесь в службу поддержки.',
@@ -263,7 +263,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: '‘Kasalar’ bölümüne gidin.',
     acceptInvite: 'Daveti bulun ve kabul edin.',
     changeSubject: 'E-posta adresiniz güncellendi',
-    changeIntro: 'Standard Notes hesabınızla ilişkili e-posta adresi güncellendi.',
+    changeIntro: 'Standard Red Notes hesabınızla ilişkili e-posta adresi güncellendi.',
     newEmail: 'Yeni e-posta adresi',
     changeAdvice:
       'Yeni e-posta adresinizi ve mevcut parolanızı kullanarak oturum açın. Bu değişikliği siz istemediyseniz destek ekibine başvurun.',
@@ -282,7 +282,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: 'Перейдіть до розділу «Сховища».',
     acceptInvite: 'Знайдіть запрошення та прийміть його.',
     changeSubject: 'Вашу адресу електронної пошти оновлено',
-    changeIntro: 'Адресу електронної пошти вашого облікового запису Standard Notes оновлено.',
+    changeIntro: 'Адресу електронної пошти вашого облікового запису Standard Red Notes оновлено.',
     newEmail: 'Нова адреса електронної пошти',
     changeAdvice:
       'Входьте за допомогою нової адреси й поточного пароля. Якщо ви не запитували зміну, зверніться до служби підтримки.',
@@ -300,7 +300,7 @@ export const ACCOUNT_EMAIL_COPY = {
     openVaults: '前往“保险库”部分。',
     acceptInvite: '找到邀请并接受。',
     changeSubject: '您的电子邮件地址已更新',
-    changeIntro: '与您的 Standard Notes 账户关联的电子邮件地址已更新。',
+    changeIntro: '与您的 Standard Red Notes 账户关联的电子邮件地址已更新。',
     newEmail: '新的电子邮件地址',
     changeAdvice: '请使用新的电子邮件地址和现有密码登录。如果您没有请求此更改，请联系支持团队。',
   },

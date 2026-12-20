@@ -204,11 +204,10 @@ export class SessionService implements SessionServiceInterface {
 
       let clientInfo = `${userAgentParsed.browser.name ?? ''} ${userAgentParsed.browser.version ?? ''}`.trim()
 
-      const desktopAppMatches = [
-        ...userAgentParsed.ua.matchAll(/(.*)StandardNotes\/((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))/g),
-      ]
-      if (desktopAppMatches[0] && desktopAppMatches[0][2]) {
-        clientInfo = `Standard Notes Desktop ${desktopAppMatches[0][2]}`
+      const desktop = userAgentParsed.ua.match(/Standard(Red)?Notes\/((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))/)
+      if (desktop) {
+        const product = desktop[1] ? 'Standard Red Notes' : 'Standard Notes'
+        clientInfo = `${product} Desktop ${desktop[2]}`
       }
 
       return clientInfo

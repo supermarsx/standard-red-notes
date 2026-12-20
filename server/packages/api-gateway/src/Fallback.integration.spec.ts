@@ -125,8 +125,8 @@ function requestOf(
 describe.each([
   {
     welcomePage: 'gateway',
-    english: 'Welcome to the Standard Notes server infrastructure',
-    arabic: 'مرحبًا بك في البنية التحتية لخوادم Standard Notes',
+    english: 'Welcome to the Standard Red Notes server infrastructure',
+    arabic: 'مرحبًا بك في البنية التحتية لخوادم Standard Red Notes',
   },
   {
     welcomePage: 'homeServer',
@@ -181,6 +181,7 @@ describe.each([
       expect(status).toBe(200)
       expect(headers['content-language']).toBe(locale)
       expect(headers.vary).toContain('Accept-Language')
+      expect(body).toContain('Standard Red Notes')
       expect(body).toContain(`<html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}">`)
       if (locale !== 'en-GB' && locale !== 'en-US') {
         expect(body.split('<body>')[1]).not.toBe(defaultPage.body.split('<body>')[1])

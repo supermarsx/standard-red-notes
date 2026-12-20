@@ -13,7 +13,7 @@ Zapier, Typeform, or a custom receiver.
 
 ## 1. Privacy model (read this first)
 
-Standard Notes items are **end-to-end encrypted**; the server has no decryption
+Standard Red Notes items are **end-to-end encrypted**; the server has no decryption
 keys. Webhook payloads therefore carry **metadata only** — event name, UUIDs, and
 timestamps. **Decrypted note content is never sent** and cannot be, by design.
 

@@ -1,6 +1,7 @@
 services:
   server:
-    image: standardnotes/server
+    image: ${SERVER_IMAGE:-standard-red-notes/server:local}
+    build: .
     env_file: .env
     container_name: server_self_hosted
     restart: unless-stopped
@@ -30,7 +31,7 @@ services:
       # hook outlives this limit; the default is 30 s.
       FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: 180
     volumes:
-      - ./localstack_bootstrap.sh:/etc/localstack/init/ready.d/localstack_bootstrap.sh
+      - ./docker/localstack_bootstrap.sh:/etc/localstack/init/ready.d/localstack_bootstrap.sh
     healthcheck:
       # Healthy only once every topic, queue and subscription exists.
       test: ["CMD", "bash", "/etc/localstack/init/ready.d/localstack_bootstrap.sh", "--check"]
@@ -73,5 +74,6 @@ services:
       - standardnotes_self_hosted
 
 networks:
+  # Preserve the existing network and DNS names across upgrades.
   standardnotes_self_hosted:
     name: standardnotes_self_hosted

@@ -5,7 +5,7 @@
  * ----------------------------------------------------------------------------
  * E2E PRIVACY WARNING
  * ----------------------------------------------------------------------------
- * Standard Notes files are end-to-end encrypted: the server normally only ever
+ * Standard Red Notes files are end-to-end encrypted: the server normally only ever
  * sees opaque ciphertext. For this service to OCR a page, the CLIENT must DECRYPT
  * the PDF and upload the resulting page image(s) here. That content therefore
  * LEAVES end-to-end encryption and is visible to this server (and anyone who

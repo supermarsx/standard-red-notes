@@ -2,7 +2,7 @@
 
 [![lerna](https://img.shields.io/badge/maintained%20with-lerna-cc00ff.svg)](https://lerna.js.org/)
 
-Cryptographic primitives as a Node.js library -- used by server-side Standard Notes services, e.g. [Files](https://github.com/standardnotes/files).
+Cryptographic primitives as a Node.js library -- used by server-side Standard Red Notes services, e.g. [Files](../files).
 
 ## Installing
 

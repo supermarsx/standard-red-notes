@@ -4,13 +4,13 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "description": "Standard Notes Files Server",
+  "description": "Standard Red Notes Files Server",
   "main": "dist/src/index.js",
   "typings": "dist/src/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/files"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/files"
   },
   "authors": [
     "Karol Sójko <karol@standardnotes.com>"
@@ -34,10 +34,6 @@
     "@aws-sdk/client-s3": "^3.1194.0",
     "@aws-sdk/client-sns": "^3.1194.0",
     "@aws-sdk/client-sqs": "^3.1194.0",
-    "@standardnotes/domain-core": "workspace:^",
-    "@standardnotes/domain-events": "workspace:*",
-    "@standardnotes/domain-events-infra": "workspace:*",
-    "@standardnotes/security": "workspace:*",
     "@standardnotes/sncrypto-common": "^1.13.8",
     "@standardrednotes/domain-core": "workspace:^",
     "@standardrednotes/domain-events": "workspace:*",

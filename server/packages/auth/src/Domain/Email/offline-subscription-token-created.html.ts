@@ -25,7 +25,7 @@ export function html(userEmail: string, offlineSubscriptionDashboardUrl: string,
     </div>
     <div class="sk-panel-section">
       <p>
-        ${support.helpBefore}<a href="https://standardnotes.com/help">${support.helpLink}</a>${support.helpAfter}
+        ${support.helpBefore}<a href="https://supermarsx.github.io/standard-red-notes/app-guide.html">${support.helpLink}</a>${support.helpAfter}
       </p>
     </div>
   </div>

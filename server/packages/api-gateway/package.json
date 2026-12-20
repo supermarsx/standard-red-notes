@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "description": "API Gateway For Standard Notes Services",
+  "description": "API Gateway for Standard Red Notes Services",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "files": [
@@ -13,8 +13,8 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/api-gateway"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/api-gateway"
   },
   "author": "Karol Sójko <karol@standardnotes.com>",
   "license": "AGPL-3.0-or-later",

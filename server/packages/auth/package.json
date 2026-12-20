@@ -4,7 +4,7 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "description": "Auth Server for SN",
+  "description": "Auth Server for Standard Red Notes",
   "main": "dist/src/index.js",
   "typings": "dist/src/index.d.ts",
   "author": "Karol Sójko <karol@standardnotes.com>",
@@ -15,8 +15,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git@github.com:standardnotes/server.git",
-    "directory": "packages/auth"
+    "url": "git+https://github.com/supermarsx/standard-red-notes.git",
+    "directory": "server/packages/auth"
   },
   "scripts": {
     "clean": "rm -fr dist",
@@ -47,16 +47,8 @@
     "@simplewebauthn/server": "^14.2.1",
     "@smithy/node-http-handler": "^4.14.2",
     "@standardnotes/api": "^1.26.95",
-    "@standardnotes/common": "workspace:*",
-    "@standardnotes/domain-core": "workspace:^",
-    "@standardnotes/domain-events": "workspace:*",
-    "@standardnotes/domain-events-infra": "workspace:*",
     "@standardnotes/features": "^1.61.8",
-    "@standardnotes/grpc": "workspace:^",
-    "@standardnotes/predicates": "workspace:*",
     "@standardnotes/responses": "^1.13.56",
-    "@standardnotes/security": "workspace:*",
-    "@standardnotes/settings": "workspace:*",
     "@standardnotes/sncrypto-common": "^1.13.8",
     "@standardrednotes/common": "workspace:*",
     "@standardrednotes/domain-core": "workspace:^",

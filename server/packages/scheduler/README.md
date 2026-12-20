@@ -1,1 +1,1 @@
-# Standard Notes Scheduler
+# Standard Red Notes Scheduler

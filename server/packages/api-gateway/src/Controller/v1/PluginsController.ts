@@ -59,7 +59,7 @@ import { ServerSettingsResolver } from '../../Service/ServerSettings/ServerSetti
  * sets `sandbox` WITHOUT `allow-same-origin`). Loaded ANY OTHER way — a direct
  * top-level navigation to `/v1/plugins/component/<path>/index.html`, or an attacker
  * page cross-site-framing it with no sandbox attribute — the served HTML+JS would
- * otherwise run in the REAL Standard Notes origin and could read localStorage /
+ * otherwise run in the REAL Standard Red Notes origin and could read localStorage /
  * IndexedDB (session token + E2EE keys) => account takeover + note decryption.
  *
  * We therefore stamp a PER-RESPONSE Content-Security-Policy carrying the `sandbox`

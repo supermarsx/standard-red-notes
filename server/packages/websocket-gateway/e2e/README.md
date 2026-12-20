@@ -11,7 +11,7 @@ yarn workspace @standard-red-notes/websocket-gateway node e2e/<script>.e2e.mjs
 ```
 
 The workspace is named `@standard-red-notes/websocket-gateway` — the hyphenated
-scope, unlike every other server package, which uses `@standardnotes/`. Getting
+scope, as specified in its own package manifest. Getting
 that wrong produces a Yarn `Usage Error` rather than a missing-script error, and
 `yarn workspace <pkg> eslint <files>` is likewise not a script: always check the
 exit code explicitly (`cmd; echo "EXIT $?"`, never after a pipe).
