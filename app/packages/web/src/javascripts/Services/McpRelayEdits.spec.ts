@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { runSheetTool } from '@/Components/SuperEditor/Lexical/Nodes/SpreadsheetTools'
 import { bindRoomTitle, TitleMapName } from '@/Components/SuperEditor/Collaboration/CollaborationTitle'
 import { registerAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuperNoteLiveBridge'
 import { randomUUID } from 'node:crypto'
@@ -189,6 +190,66 @@ function fixture(shared = false) {
 }
 
 describe('applyRelayEdit', () => {
+  it('saves an expense Sankey beside income in a shared vault once, even after a retry', async () => {
+    const { apply, grant, edit, note, latest, put, makeNote, app } = fixture(true)
+    grant.tools.push('charts.create')
+    const run = (name: string, text: string, args: Record<string, unknown>) =>
+      runSheetTool(
+        name,
+        text,
+        { uuid: note.uuid, changeTitle: 'Expenses', revision: 'rev', sheetId: 'flows', ...args },
+        'rev',
+      )
+    const sheet = run('spreadsheet.create', JSON.stringify({ root: { children: [] } }), {
+      columns: ['From', 'To', 'Amount'],
+      values: [
+        ['Salary', 'Account', '100'],
+        ['Account', 'Rent', '60'],
+      ],
+    }).nextText!
+    const axes = { label: 0, extra: 1, value: 2, chartType: 'sankey' }
+    const income = run('charts.create', sheet, { ...axes, startRow: 1, endRow: 1 }).nextText!
+    const both = run('charts.create', income, { ...axes, startRow: 2, endRow: 2 }).nextText!
+    put(makeNote(note.uuid, { title: note.title, text: income, noteType: NoteType.Super }))
+    const request = {
+      ...edit,
+      tool: 'charts.create',
+      changeTitle: 'Expenses',
+      base: { ...edit.base!, text: income },
+      patch: { text: both },
+    }
+    const doc = new Y.Doc()
+    const room = bindRoomTitle(
+      app as unknown as WebApplication,
+      note.uuid,
+      () => 'lease',
+      doc,
+      () => true,
+      () => true,
+      jest.fn(),
+    )
+    const dispose = registerAssistantSuperNoteLiveBridge(note.uuid, {
+      matchesBody: (text) => text === income,
+      read: jest.fn(),
+      preparePatch: jest.fn(),
+    })
+    try {
+      await expect(apply(request)).resolves.toBe(note.uuid)
+      await expect(apply(request)).rejects.toThrow()
+      await expect(apply({ ...request, id: randomUUID() })).rejects.toThrow()
+      expect(run('charts.inspect', latest().text, {}).result.charts).toMatchObject([
+        { valid: true, tableLink: { startRow: 1 } },
+        { valid: true, tableLink: { startRow: 2 } },
+      ])
+      expect(getMcpChanges(latest())).toMatchObject([{ id: edit.id, roomEdit: true }])
+      expect(latest().dirty).toBeFalsy()
+    } finally {
+      dispose()
+      room.dispose()
+      doc.destroy()
+    }
+  })
+
   it('sends a room rename to the other Yjs peer and rejects an edit based on an older room title', async () => {
     const { app, apply, edit, note, latest } = fixture(true)
     const doc = new Y.Doc()
