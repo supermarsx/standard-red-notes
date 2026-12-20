@@ -74,12 +74,16 @@ export class HistoryManager extends AbstractService implements HistoryServiceInt
 
   private recordNewHistoryForItems(items: Models.SNNote[]) {
     for (const item of items) {
+      const stagedEntry = this.historyStaging[item.uuid]
+      // An empty first observation (including a lite projection) is discarded
+      // by NoteHistoryEntry. A real clear must still checkpoint the staged text.
+      if (!stagedEntry && !item.payload.content.text) {
+        continue
+      }
       const itemHistory = this.history[item.uuid] || []
       const latestEntry = Models.historyMapFunctions.getNewestRevision(itemHistory)
-      const historyPayload = new Models.DecryptedPayload<Models.NoteContent>(item.payload)
-
-      const currentValueEntry = Models.CreateHistoryEntryForPayload(historyPayload, latestEntry)
-      const stagedEntry = this.historyStaging[item.uuid]
+      // HistoryEntry already makes an independent payload copy.
+      const currentValueEntry = Models.CreateHistoryEntryForPayload(item.payload, latestEntry)
       const beforeWipe =
         stagedEntry && stagedEntry.payload.content.text !== currentValueEntry.payload.content.text
           ? Models.isDestructiveNoteChange(
@@ -141,7 +145,17 @@ export class HistoryManager extends AbstractService implements HistoryServiceInt
     return this.history[item.uuid] || []
   }
 
-  getHistoryMapCopy(): Models.HistoryMap {
+  getHistoryMapCopy(onlyUuids?: Iterable<string>): Models.HistoryMap {
+    if (onlyUuids) {
+      const subset: Models.HistoryMap = Object.create(null)
+      for (const uuid of onlyUuids) {
+        const entries = this.history[uuid]
+        if (Array.isArray(entries)) {
+          subset[uuid] = entries.slice()
+        }
+      }
+      return Object.freeze(subset)
+    }
     const copy = Object.assign({}, this.history)
     for (const [key, value] of Object.entries(copy)) {
       copy[key] = value.slice()
