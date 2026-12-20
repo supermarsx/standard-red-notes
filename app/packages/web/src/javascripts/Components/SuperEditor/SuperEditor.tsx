@@ -67,6 +67,7 @@ import {
   CollaborativeDocumentRegistry,
   captureDocumentRevisionForSave,
 } from './Collaboration/CollaborativeDocumentRegistry'
+import { roomTitle } from './Collaboration/CollaborationTitle'
 import { CollaborationSaverRegistry } from './Collaboration/CollaborationSaverElection'
 import { readCollaborationRevisionStamp } from './Collaboration/CollaborationRevisionStamp'
 import {
@@ -707,10 +708,19 @@ export const SuperEditor: FunctionComponent<Props> = ({
       // A later mutation must not stamp a vector ahead of this serialized body:
       // that would falsely acknowledge intervening edits that it never saved.
       // A conservative snapshot behind the body only asks the saver to save again.
-      const stampForSavedBody = captureDocumentRevisionForSave(retrievedLifetime.noteUuid, value)
+      const uuid = retrievedLifetime.noteUuid
+      const binding = collaborationIsLive ? roomTitle(application, uuid) : undefined
+      if (binding && (!binding.ready() || binding.leaseId !== CollaborationSaverRegistry.get(uuid)?.leaseId)) {
+        return
+      }
+      const title = binding?.read()
+      const stampForSavedBody = captureDocumentRevisionForSave(uuid, value)
 
       void controller.saveAndAwaitLocalPropagation({
-        canSave: () => mayPersistEditorBody(retrievedLifetime.noteUuid),
+        canSave: () =>
+          mayPersistEditorBody(uuid) &&
+          (!binding || (roomTitle(application, uuid) === binding && binding.ready() && binding.read() === title)),
+        ...(title !== undefined ? { title } : {}),
         text: value,
         isUserModified: true,
         ...(collaborationIsLive
@@ -728,6 +738,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
       })
     },
     [
+      application,
       collaborationIsLive,
       controller,
       isEditorReadonly,

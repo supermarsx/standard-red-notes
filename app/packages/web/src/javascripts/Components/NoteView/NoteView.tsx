@@ -114,6 +114,7 @@ import {
 import { BOOKMARK_INSERT_DOM_EVENT } from '../SuperEditor/Plugins/BookmarkPlugin/BookmarkPlugin'
 import { BOOKMARK_SPOT_COMMAND } from '../../Bookmarks/bookmarkCommand'
 import { HERO_AFFORDANCE_HEIGHT, shouldShowHeroBanner } from './heroBannerScroll'
+import { observeRoomTitle, roomTitle } from '../SuperEditor/Collaboration/CollaborationTitle'
 import { CollaborationSaverRegistry } from '../SuperEditor/Collaboration/CollaborationSaverElection'
 import { CollaborationStatusRegistry } from '../SuperEditor/Collaboration/CollaborationStatusRegistry'
 
@@ -308,11 +309,20 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     super.componentDidMount()
 
     const refreshTitlePermission = () => {
+      const sharedTitle = this.activeRoomTitle()?.read()
+      if (sharedTitle !== undefined && sharedTitle !== this.state.editorTitle) {
+        if (this.shouldDeferRetrievedTitle()) {
+          this.pendingRetrievedTitle = sharedTitle
+        } else {
+          this.setState({ editorTitle: sharedTitle })
+        }
+      }
       const collaborationTitleReadonly = this.isCollaborationTitleReadonly()
       if (collaborationTitleReadonly !== this.state.collaborationTitleReadonly) {
         this.setState({ collaborationTitleReadonly })
       }
     }
+    this.#observers.push(observeRoomTitle(this.application, this.note.uuid, refreshTitlePermission))
     this.#observers.push(CollaborationSaverRegistry.subscribe(this.note.uuid, refreshTitlePermission))
     this.#observers.push(CollaborationStatusRegistry.subscribe(this.note.uuid, refreshTitlePermission))
     refreshTitlePermission()
@@ -450,6 +460,10 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
       title = note.title
     }
 
+    const sharedTitle = this.activeRoomTitle()?.read()
+    if (sharedTitle !== undefined) {
+      title = this.shouldDeferRetrievedTitle() ? this.state.editorTitle : sharedTitle
+    }
     if (title !== this.state.editorTitle) {
       this.setState({
         editorTitle: title,
@@ -469,7 +483,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
       this.setState({
         editorFeatureIdentifier: note.editorIdentifier,
         noteType: note.noteType,
-        editorTitle: note.title,
+        editorTitle: sharedTitle ?? note.title,
       })
 
       void this.reloadEditorComponent()
@@ -825,21 +839,43 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     this.plainEditorRef?.focus()
   }
 
+  private activeRoomTitle() {
+    const uuid = this.note.uuid
+    const binding = roomTitle(this.application, uuid)
+    return binding?.leaseId && CollaborationSaverRegistry.get(uuid)?.leaseId === binding.leaseId ? binding : undefined
+  }
+
   private isCollaborationTitleReadonly(): boolean {
     const saver = CollaborationSaverRegistry.get(this.note.uuid)
     const status = CollaborationStatusRegistry.getState(this.note.uuid)?.status
-    return (
-      (!!saver && (!saver.isSaver || saver.paused)) || (!!status && 'readonly' in status && status.readonly === true)
-    )
+    if (status && 'readonly' in status && status.readonly) {
+      return true
+    }
+    const binding = roomTitle(this.application, this.note.uuid)
+    if (binding) {
+      return (
+        !saver ||
+        saver.leaseId !== binding.leaseId ||
+        (saver.paused && !saver.localEditReady) ||
+        !binding.ready() ||
+        !binding.editable()
+      )
+    }
+    return !!saver || status?.kind === 'active'
   }
 
   onTitleChange: ChangeEventHandler<HTMLInputElement> = ({ currentTarget }) => {
-    const saver = CollaborationSaverRegistry.get(this.note.uuid)
-    if (this.isCollaborationTitleReadonly()) {
+    if (this.state.noteLocked || this.state.readonly || this.isCollaborationTitleReadonly()) {
       return
     }
-    if (saver) {
-      this.controller.flushEditorSerialize()
+    const binding = this.activeRoomTitle()
+    if (binding) {
+      this.titleEditedSinceFocus = true
+      const title = currentTarget.value
+      if (binding.write(title)) {
+        this.setState({ editorTitle: title })
+      }
+      return
     }
     log(LoggingDomain.NoteView, 'Performing save after title change')
 
@@ -937,14 +973,15 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     if (this.pendingRetrievedTitle === undefined) {
       return
     }
-    if (this.isTitleInputFocused() || this.controller.hasPendingLocalSave) {
+    const sharedTitle = this.activeRoomTitle()?.read()
+    if (this.isTitleInputFocused() || (sharedTitle === undefined && this.controller.hasPendingLocalSave)) {
       return
     }
 
     this.pendingRetrievedTitle = undefined
     this.titleEditedSinceFocus = false
 
-    const authoritativeTitle = this.note?.title
+    const authoritativeTitle = sharedTitle ?? this.note?.title
     if (authoritativeTitle !== undefined && authoritativeTitle !== this.state.editorTitle) {
       this.setState({ editorTitle: authoritativeTitle })
     }
@@ -1537,7 +1574,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                         disabled={this.state.noteLocked || this.state.readonly || this.state.collaborationTitleReadonly}
                         title={
                           this.state.collaborationTitleReadonly
-                            ? t('only the device saving changes for this room can change the title')
+                            ? t('sharing:collabSessionReadonlySummary')
                             : this.state.headerCompact
                               ? this.state.editorTitle
                               : undefined

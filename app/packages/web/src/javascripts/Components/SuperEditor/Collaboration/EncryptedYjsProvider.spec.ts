@@ -3,6 +3,7 @@
  */
 import { webcrypto } from 'node:crypto'
 import * as Y from 'yjs'
+import { bindRoomTitle, roomTitle } from './CollaborationTitle'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import { Awareness, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness'
@@ -3334,6 +3335,49 @@ describe('EncryptedYjsProvider convergence', () => {
     await provider.flush()
     expect(sent).toHaveLength(sentAfterDisconnect)
     provider.destroy()
+  })
+
+  it('relays a title-only change to the saver and hands it off to a late joiner', async () => {
+    const hub = new LoopbackHub()
+    const room = 'title-handoff'
+    const connect = () => {
+      const doc = new Y.Doc()
+      const provider = new EncryptedYjsProvider(doc, room, hub.channel(), createTestTransportCipher())
+      const app = {} as import('@/Application/WebApplication').WebApplication
+      const checkpoint = jest.fn()
+      const binding = bindRoomTitle(
+        app,
+        room,
+        () => 'lease',
+        doc,
+        () => true,
+        () => true,
+        checkpoint,
+      )
+      provider.connect()
+      return {
+        provider,
+        checkpoint,
+        title: roomTitle(app, room)!,
+        dispose() {
+          binding.dispose()
+          provider.destroy()
+        },
+      }
+    }
+    const a = connect()
+    const b = connect()
+    await settle(a.provider, b.provider)
+    a.title.write('Renamed by a peer')
+    await settle(a.provider, b.provider)
+    expect(b.title.read()).toBe('Renamed by a peer')
+    expect(b.checkpoint).toHaveBeenCalled()
+    a.dispose()
+    const c = connect()
+    await settle(b.provider, c.provider)
+    expect(c.title.read()).toBe('Renamed by a peer')
+    b.dispose()
+    c.dispose()
   })
 
   it('converges two docs editing the same room (test transport cipher)', async () => {

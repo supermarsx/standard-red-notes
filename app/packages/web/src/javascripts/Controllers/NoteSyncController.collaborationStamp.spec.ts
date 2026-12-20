@@ -131,6 +131,7 @@ describe('NoteSyncController and the collaboration stamp', () => {
 
   it.each([
     { params: { text: 'Peer edit', changeAuthor: { userUuid: 'bob', name: 'Bob' } }, expected: { userUuid: 'bob' } },
+    { params: { title: 'Renamed', text: BODY, changeAuthor: { userUuid: 'bob' } }, expected: { userUuid: 'bob' } },
     { params: { title: 'Renamed', changeAuthor: { userUuid: 'bob' } }, expected: { userUuid: 'self' } },
     { params: { text: 'Legacy peer edit', changeAuthor: null }, expected: null },
   ])('stores the actual change author with a shared revision: %o', async ({ params, expected }) => {

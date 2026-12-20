@@ -209,6 +209,12 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
     ),
   )
 
+  // A rename changes the encrypted room even when Lexical's body is idle.
+  const queueTitleCheckpoint = useCallback((state: EditorState) => {
+    debouncedSerializeRef.current(state)
+    serializeStatus.current?.(debouncedSerializeRef.current.hasPending())
+  }, [])
+
   // Flush the pending serialize, forwarding bypassDebounce so the lifecycle save is
   // immediate. The flag is reset afterwards so a later natural trailing fire debounces.
   const flushWithBypass = useCallback(() => {
@@ -367,6 +373,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
             application={application}
             config={collaboration}
             checklistOwnerLeaseId={checklistOwnerLeaseId}
+            onRoomTitleChange={queueTitleCheckpoint}
             onCanonicalReadyChange={handleCanonicalReadyChange}
           />
         ) : (
@@ -473,6 +480,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
           application={application}
           config={collaboration}
           checklistOwnerLeaseId={checklistOwnerLeaseId}
+          onRoomTitleChange={queueTitleCheckpoint}
           onCanonicalReadyChange={handleCanonicalReadyChange}
         />
       ) : (

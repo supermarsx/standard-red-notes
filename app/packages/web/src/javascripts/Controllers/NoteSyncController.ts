@@ -667,7 +667,7 @@ export class NoteSyncController {
         ) {
           const user = this.sessions.getUser()
           const author =
-            params.title !== undefined || params.changeAuthor === undefined
+            (params.title !== undefined && params.text === undefined) || params.changeAuthor === undefined
               ? user
                 ? { userUuid: user.uuid }
                 : null

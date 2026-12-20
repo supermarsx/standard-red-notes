@@ -1,3 +1,4 @@
+import { bindRoomTitle } from './CollaborationTitle'
 import { FunctionComponent, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { CollaborationPlugin } from '@lexical/react/LexicalCollaborationPlugin'
@@ -78,6 +79,7 @@ type AwarenessLike = {
 }
 
 type Props = {
+  onRoomTitleChange?(state: import('lexical').EditorState): void
   application: WebApplication
   config: CollaborationConfig
   checklistOwnerLeaseId?: string
@@ -136,6 +138,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
   config,
   checklistOwnerLeaseId,
   onCanonicalReadyChange,
+  onRoomTitleChange,
 }) => {
   const [editor] = useLexicalComposerContext()
   const syncResumeCursors = useCallback<SyncCursorPositionsFn>((binding, provider, options) => {
@@ -153,6 +156,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
   const providerDurabilityDisposerRef = useRef<(() => void) | null>(null)
   const providerDocumentDisposerRef = useRef<(() => void) | null>(null)
   const providerSaverDisposerRef = useRef<(() => void) | null>(null)
+  const titleRef = useRef<ReturnType<typeof bindRoomTitle> | undefined>(undefined)
   const providerAuthorDisposerRef = useRef<(() => void) | null>(null)
   const cursorsContainerRef = useRef<HTMLDivElement | null>(null)
   const cursorTrackingRef = useRef<ReturnType<typeof createCollaborationCursorTracking> | null>(null)
@@ -173,6 +177,8 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
         // and readiness subscriptions are withdrawn.
         providerSaverDisposerRef.current?.()
         providerSaverDisposerRef.current = null
+        titleRef.current?.dispose()
+        titleRef.current = undefined
         providerAuthorDisposerRef.current?.()
         providerAuthorDisposerRef.current = null
         providerReadinessDisposerRef.current?.()
@@ -236,6 +242,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
       providerReadinessDisposerRef.current?.()
       providerReadinessDisposerRef.current = provider.onCanonicalReadyChange((ready) => {
         everCanonicalReady ||= ready
+        titleRef.current?.refresh()
         onCanonicalReadyChange?.(ready)
         notifyChecklistMutationBridgeReadiness(application)
       })
@@ -284,6 +291,35 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
         },
       }
       providerDocumentDisposerRef.current = CollaborativeDocumentRegistry.set(config.room, registration.document)
+      titleRef.current?.dispose()
+      const title = bindRoomTitle(
+        application,
+        config.room,
+        () => {
+          const identity = provider.getActiveEditorLeaseIdentity()
+          return identity?.roomEpoch === config.roomEpoch ? identity.leaseId : undefined
+        },
+        doc,
+        () => provider.isCanonicalReady() && provider.isRoomJoined(),
+        () => editor.isEditable(),
+        () => {
+          // A single Yjs update may also contain body edits. Let the binding
+          // finish applying them before reading the Lexical snapshot.
+          queueMicrotask(() => {
+            if (titleRef.current?.refresh === title.refresh && provider.isCanonicalReady()) {
+              onRoomTitleChange?.(editor.getEditorState())
+            }
+          })
+        },
+      )
+      const stopEditing = editor.registerEditableListener(title.refresh)
+      titleRef.current = {
+        ...title,
+        dispose: () => {
+          stopEditing()
+          title.dispose()
+        },
+      }
       providerRef.current = provider
       providerSaverDisposerRef.current?.()
       providerSaverDisposerRef.current = installCollaborationSaver(
@@ -316,6 +352,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
     config.username,
     effectiveChecklistOwnerLeaseId,
     onCanonicalReadyChange,
+    onRoomTitleChange,
   ])
 
   const awarenessData = useMemo(

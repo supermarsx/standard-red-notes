@@ -1,3 +1,4 @@
+import { TitleMapName } from './CollaborationTitle'
 import * as Y from 'yjs'
 import { parseNoteChangeAuthor, type NoteChangeAuthor } from '../../NoteView/noteChangeAuthor'
 
@@ -7,15 +8,17 @@ export function trackCollaborationLastEditor(doc: Y.Doc, author: NoteChangeAutho
   let unresolvedRemoteEdit = false
   const onTransaction = (transaction: Y.Transaction) => {
     const root = doc.share.get('root')
+    const title = doc.share.get(TitleMapName)
+    const edited = (root && transaction.changedParentTypes.has(root)) || (title && transaction.changed.has(title))
     const metadataType = doc.share.get('sn-change-author')
     const metadataChanged = metadataType !== undefined && transaction.changed.has(metadataType)
     if (metadataChanged) {
       unresolvedRemoteEdit = false
     }
-    if (!transaction.local && root && transaction.changedParentTypes.has(root) && !metadataChanged) {
+    if (!transaction.local && edited && !metadataChanged) {
       unresolvedRemoteEdit = true
     }
-    if (!transaction.local || !ready() || !root || !transaction.changedParentTypes.has(root)) {
+    if (!transaction.local || !ready() || !edited) {
       return
     }
     const vector = Y.decodeStateVector(Y.encodeStateVector(doc))

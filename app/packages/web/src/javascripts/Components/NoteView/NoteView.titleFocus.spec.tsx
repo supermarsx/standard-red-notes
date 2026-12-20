@@ -29,6 +29,8 @@ import { ElementIds } from '@/Constants/ElementIDs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NoteViewController } from './Controller/NoteViewController'
 import NoteView from './NoteView'
+import * as Y from 'yjs'
+import { bindRoomTitle, roomTitle } from '../SuperEditor/Collaboration/CollaborationTitle'
 import { CollaborationSaverRegistry } from '../SuperEditor/Collaboration/CollaborationSaverElection'
 import { CollaborationStatusRegistry } from '../SuperEditor/Collaboration/CollaborationStatusRegistry'
 
@@ -158,12 +160,14 @@ describe('collaboration title saves', () => {
     const peerView = createViewFor('note-2', 'Close')
     Object.assign(peerView.state, { editorTitle: 'Close', headerCompact: true, collaborationTitleReadonly: true })
     const peerTitle = mountTitleInput(peerView)
-    expect(peerTitle.title).toBe('Only the device saving changes for this room can change the title')
+    expect(peerTitle.title).toBe('Preparing encrypted collaboration. Editing starts when a socket saver is ready.')
     expect(peerTitle.disabled).toBe(true)
 
     try {
       await act(() => changeLanguage('ja'))
-      expect(peerTitle.title).toBe('このルームの変更を保存している端末だけがタイトルを変更できます')
+      expect(peerTitle.title).toBe(
+        '暗号化された共同編集を準備しています。接続を通じて保存できる端末が準備できたら編集できます。',
+      )
       expect(title.title).toBe('Close')
       expect(peerTitle.value).toBe('Close')
     } finally {
@@ -190,6 +194,41 @@ describe('collaboration title saves', () => {
     expect(document.activeElement).toBe(input)
     expect(input.selectionStart).toBe(2)
     expect(input.selectionEnd).toBe(5)
+  })
+
+  it('sends an authorized peer rename through the room without dirtying the peer account', () => {
+    const view = createViewFor('note-1', 'Existing')
+    view.setState = jest.fn()
+    view.controller.saveAndAwaitLocalPropagation = jest.fn()
+    const doc = new Y.Doc()
+    const checkpoint = jest.fn()
+    const registration = bindRoomTitle(
+      view.application,
+      'note-1',
+      () => 'local-lease',
+      doc,
+      () => true,
+      () => true,
+      checkpoint,
+    )
+    CollaborationSaverRegistry.set('note-1', {
+      active: true,
+      leaseId: 'local-lease',
+      isSaver: false,
+      paused: false,
+      saveRequest: 0,
+    })
+    CollaborationStatusRegistry.setStatus('note-1', { kind: 'active' })
+    view.onTitleChange({ currentTarget: { value: 'Shared rename' } } as never)
+    expect(roomTitle(view.application, 'note-1')?.read()).toBe('Shared rename')
+    expect(view.setState).toHaveBeenCalledWith({ editorTitle: 'Shared rename' })
+    expect(checkpoint).toHaveBeenCalledTimes(1)
+    Object.assign(view.state, { noteLocked: true })
+    view.onTitleChange({ currentTarget: { value: 'Forbidden' } } as never)
+    expect(roomTitle(view.application, 'note-1')?.read()).toBe('Shared rename')
+    expect(view.controller.saveAndAwaitLocalPropagation).not.toHaveBeenCalled()
+    registration.dispose()
+    doc.destroy()
   })
 
   it('keeps a joining shared room title read-only before a saver is installed', () => {
@@ -219,7 +258,7 @@ describe('collaboration title saves', () => {
     expect(view.state.editorTitle).toBe(originalTitle)
   })
 
-  it('flushes the elected saver body before saving its title and leaves ordinary notes editable', () => {
+  it('blocks direct saves when the elected device lacks a room binding and leaves ordinary notes editable', () => {
     const view = createViewFor('note-1', 'Existing title')
     const calls: string[] = []
     view.setState = jest.fn()
@@ -237,10 +276,10 @@ describe('collaboration title saves', () => {
       saveRequest: 0,
     })
     view.onTitleChange({ currentTarget: { value: 'New title' } } as never)
-    expect(calls).toEqual(['body', 'title'])
+    expect(calls).toEqual([])
     CollaborationSaverRegistry.clear('note-1', 'local-lease')
     view.onTitleChange({ currentTarget: { value: 'Ordinary title' } } as never)
-    expect(calls).toEqual(['body', 'title', 'title'])
+    expect(calls).toEqual(['title'])
   })
 })
 
