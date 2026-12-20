@@ -21,6 +21,74 @@
   row-gap: 0.125rem;
 }
 
+.super-table-ribbon {
+  display: flex;
+  flex: none;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  font-size: 0.75rem;
+
+  .super-ribbon-commands {
+    height: var(--super-ribbon-command-height);
+
+    > button {
+      justify-content: flex-start;
+    }
+
+    button > div {
+      gap: 0.375rem;
+      padding: 0.25rem;
+    }
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-inline: 0.25rem;
+  }
+
+  input,
+  select {
+    height: calc(var(--super-ribbon-row-height) - 0.375rem);
+    padding-inline: 0.375rem;
+    color: var(--sn-stylekit-foreground-color);
+    background: var(--sn-stylekit-background-color);
+    border: 1px solid var(--sn-stylekit-border-color);
+    border-radius: 0.375rem;
+    max-width: 11rem;
+    text-overflow: ellipsis;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--sn-stylekit-danger-color);
+    }
+  }
+
+  input[type='number'],
+  .super-table-width-unit {
+    width: 5rem;
+  }
+
+  input[type='color'] {
+    width: 2rem;
+    padding: 0.125rem;
+    cursor: pointer;
+  }
+
+  :is(input, select, button):focus-visible {
+    outline: 2px solid var(--sn-stylekit-info-color);
+    outline-offset: -2px;
+  }
+}
+
 .super-mermaid-ribbon-control {
   display: grid;
   grid-template-columns: 3.25rem minmax(0, 1fr);

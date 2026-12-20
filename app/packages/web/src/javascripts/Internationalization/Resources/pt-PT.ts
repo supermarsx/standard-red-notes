@@ -140,6 +140,7 @@ import canvasEditor from './pt-PT/canvasEditor'
 import ganttChart from './pt-PT/ganttChart'
 import tableFilter from './pt-PT/tableFilter'
 import tableCellMenu from './pt-PT/tableCellMenu'
+import tableRibbon from './pt-PT/tableRibbon'
 import superEditorSurfaces from './pt-PT/superEditorSurfaces'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
@@ -967,6 +968,7 @@ const ptPT: LocaleResource = {
     ...ganttChart,
     ...tableFilter,
     ...tableCellMenu,
+    ...tableRibbon,
     ...superEditorSurfaces,
     ...assistantExtras,
     ...assistantMeter,

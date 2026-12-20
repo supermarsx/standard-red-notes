@@ -439,6 +439,25 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     expect(button!.textContent ?? '').not.toContain('tune')
   })
 
+  it('resizes the selected diagram from the ribbon and clears both bounds together', async () => {
+    await mount()
+    await insertAndSelectMermaid()
+    await activateMermaidTab()
+    const layout = () => segment('Chart layout')!
+    const enter = async (label: string, value: string) => {
+      const field = layout().querySelector<HTMLInputElement>('input[aria-label="' + label + '"]')!
+      await act(async () => {
+        field.value = value
+        field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      })
+    }
+    await enter('Width', '75%')
+    await enter('Height (px)', '310')
+    expect(readNode((node) => [node.getWidth(), node.getHeight()])).toEqual(['75%', 310])
+    await act(async () => layout().querySelector('button')!.click())
+    expect(readNode((node) => [node.getWidth(), node.getHeight()])).toEqual([undefined, undefined])
+  })
+
   it('still ends with the block zoom affordance, as every contextual section does', async () => {
     await mount()
     await insertAndSelectMermaid()
@@ -446,7 +465,7 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     const captions = Array.from(container.querySelectorAll('.super-toolbar-group')).map((group) =>
       group.getAttribute('aria-label'),
     )
-    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Export', 'Diagram'])
+    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Chart layout', 'Export', 'Diagram'])
     expect(segment('Export')!.querySelectorAll('button')).toHaveLength(3)
     expect(segment('Diagram')!.querySelectorAll('button').length).toBeGreaterThanOrEqual(2)
   })

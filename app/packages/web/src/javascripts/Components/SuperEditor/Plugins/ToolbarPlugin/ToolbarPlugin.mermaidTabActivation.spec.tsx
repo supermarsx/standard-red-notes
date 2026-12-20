@@ -43,7 +43,13 @@ import {
   $setSelection,
   LexicalEditor,
 } from 'lexical'
-import { $createTableNodeWithDimensions } from '@lexical/table'
+import {
+  $createTableNodeWithDimensions,
+  $createTableSelectionFrom,
+  $computeTableMapSkipCellCheck,
+  TableNode,
+} from '@lexical/table'
+import { $getTableWidthSetting, $getTableColumnWidthPolicy } from '../../Lexical/Nodes/TableLayoutPolicy'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardrednotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
@@ -335,7 +341,7 @@ describe('1. selecting a diagram activates its ribbon tab', () => {
     )
     // And the door to the Customise panel is on that same first click.
     expect(container.querySelector('button[aria-label="Customize the diagram"]')).not.toBeNull()
-    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Diagram'])
+    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Chart layout', 'Export', 'Diagram'])
   })
 
   it('activates again on a second diagram selection, so the latch resets', async () => {
@@ -375,6 +381,58 @@ it('keeps the Table tab selected while translating its row and column actions', 
     expect(actionLabels()).toEqual(expect.arrayContaining(['在下方插入行', '在左侧插入列', '删除表格']))
   } finally {
     await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('keeps table tools live for a rectangular selection, applies widths and merges cells', async () => {
+  await mount()
+  await insertAndEnterTable()
+  const table = () => $getRoot().getLastChild() as TableNode
+  const grid = () => $computeTableMapSkipCellCheck(table(), null, null)[0]
+  await act(async () => {
+    liveEditor().update(() => {
+      const map = grid()
+      $setSelection($createTableSelectionFrom(table(), map[0][1].cell, map[0][0].cell))
+    })
+  })
+  await clickTab('Table')
+  const ribbon = () => container.querySelector('.super-table-ribbon')!
+  const button = (text: string) => Array.from(ribbon().querySelectorAll('button')).find((b) => b.textContent === text)!
+  const method = ribbon().querySelector('select')!
+  await act(async () => {
+    method.value = 'equal'
+    method.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  liveEditor()
+    .getEditorState()
+    .read(() => expect($getTableWidthSetting(table()).method).toBe('equal'))
+  const input = ribbon().querySelector<HTMLInputElement>('input[aria-label="Column width"]')!
+  await act(async () => {
+    input.focus()
+    liveEditor().update(() => $setSelection(null))
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '165')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => input.blur())
+  liveEditor()
+    .getEditorState()
+    .read(() => {
+      expect($getTableWidthSetting(table()).method).toBe('fixed')
+      expect([0, 1].map((i) => $getTableColumnWidthPolicy(table(), i).value)).toEqual([165, 165])
+    })
+  await act(async () => button('Merge cells').click())
+  liveEditor()
+    .getEditorState()
+    .read(() => expect(grid()[0][0].cell.getColSpan()).toBe(2))
+  await act(async () => button('Unmerge cells').click())
+  liveEditor()
+    .getEditorState()
+    .read(() => expect(grid()[0][0].cell.getColSpan()).toBe(1))
+  await act(async () => changeLanguage('pt-PT'))
+  try {
+    expect(ribbon().textContent).toContain('Ajustar à janela')
+  } finally {
+    await act(async () => changeLanguage('en-US'))
   }
 })
 

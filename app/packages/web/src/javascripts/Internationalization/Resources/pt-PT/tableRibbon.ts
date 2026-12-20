@@ -1,0 +1,26 @@
+const tableRibbon = {
+  tableAutoFit: 'Ajuste automático',
+  tableFitWindow: 'Ajustar à janela',
+  tableResize: 'Tamanho da célula',
+  tableColumnSize: 'Largura da coluna',
+  tableRowHeight: 'Altura da linha (px)',
+  tableWidthUnit: 'Unidade de largura',
+  tableAutoSize: 'Auto',
+  tableMixedSize: 'Vários',
+  tableResetWidths: 'Repor larguras das colunas',
+  tableDistributeRows: 'Distribuir linhas',
+  tableCellStyle: 'Formatação das células',
+  tableTextAlignment: 'Alinhamento do texto',
+  tableVerticalAlignment: 'Alinhamento vertical',
+  tableAlignTop: 'Alinhar em cima',
+  tableAlignMiddle: 'Centrar na vertical',
+  tableAlignBottom: 'Alinhar em baixo',
+  tableCellFill: 'Sombreado da célula',
+  tableClearFill: 'Sem preenchimento',
+  tableSelect: 'Selecionar',
+  tableSelectRow: 'Selecionar linha',
+  tableSelectColumn: 'Selecionar coluna',
+  tableSelectAll: 'Selecionar tabela',
+}
+
+export default tableRibbon

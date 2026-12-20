@@ -3,8 +3,10 @@ import { insertSheet } from '../Blocks/Dataview'
 import ToolbarButton from './ToolbarButton'
 import editorLabels from '@/Internationalization/Resources/en/editor'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
-import { $insertTableColumnOnPhysicalSide } from '../TableCellActionMenuPlugin/tableDirection'
+import { TableRibbon } from './TableRibbon'
+import { $tableTarget } from './tableRibbonCommands'
 import './Ribbon.scss'
+import { MermaidSizeRibbon } from '../../Lexical/Nodes/MermaidSizeRibbon'
 import { ChartExportActions } from '../../Lexical/Nodes/ChartExportActions'
 import { useObjectRibbon } from '../../Lexical/Nodes/ObjectRibbon'
 import TableOfContentsFormatButton from './TableOfContentsFormatButton'
@@ -228,17 +230,9 @@ import {
 } from '../../Lexical/Nodes/MermaidSettings'
 import DictationButton from '@/Components/AudioRecorder/DictationButton'
 import {
-  $deleteTableColumnAtSelection,
-  $deleteTableRowAtSelection,
   $getTableCellNodeFromLexicalNode,
-  $getTableColumnIndexFromTableCellNode,
   $getTableNodeFromLexicalNodeOrThrow,
-  $getTableRowIndexFromTableCellNode,
-  $insertTableRowAtSelection,
-  $isTableCellNode,
-  $isTableNode,
-  $isTableRowNode,
-  TableCellHeaderStates,
+  $isTableSelection,
 } from '@lexical/table'
 import {
   ContextualWidget,
@@ -1281,6 +1275,14 @@ const ToolbarPlugin = ({
       setHasChecklistSelection(false)
     }
     if (!$isRangeSelection(selection)) {
+      const target = $isTableSelection(selection) && $tableTarget()
+      if (target) {
+        setContextualWidget({ kind: ContextualWidgetKind.Table, labelKey: 'table' })
+        setActiveBlockKey(target.tableKey)
+        setActiveBlockLabelKey('table')
+      } else if (selection || !containerRef.current?.contains(document.activeElement)) {
+        setContextualWidget((previous) => (previous?.kind === ContextualWidgetKind.Table ? null : previous))
+      }
       return
     }
 
@@ -1369,7 +1371,7 @@ const ToolbarPlugin = ({
     // is an image-like node. Link: reuse the link detection above. Code: the
     // top-level element is a code block. Decorator blocks: matched by type.
     const tableCellNode = $getTableCellNodeFromLexicalNode(node)
-    const isTable = tableCellNode != null || $isTableNode(element)
+    const isTable = tableCellNode != null && $tableTarget() != null
 
     const selectedNodes = selection.getNodes()
     const isImage =
@@ -1765,70 +1767,6 @@ const ToolbarPlugin = ({
   // These reuse the same Lexical operations the existing inline widget UIs use
   // (@lexical/table ops, FORMAT_ELEMENT_COMMAND for alignment, the link toggle
   // command, the code-language popover) — surfaced as a single contextual group.
-
-  const runTableAction = useCallback(
-    (action: (cell: ReturnType<typeof $getTableCellNodeFromLexicalNode>) => void) => {
-      activeEditor.update(() => {
-        const selection = $getSelection()
-        if (!$isRangeSelection(selection)) {
-          return
-        }
-        const cell = $getTableCellNodeFromLexicalNode(selection.anchor.getNode())
-        if (!cell) {
-          return
-        }
-        action(cell)
-      })
-    },
-    [activeEditor],
-  )
-
-  const toggleTableRowHeader = useCallback(() => {
-    runTableAction((cell) => {
-      if (!cell) {
-        return
-      }
-      const tableNode = $getTableNodeFromLexicalNodeOrThrow(cell)
-      const rowIndex = $getTableRowIndexFromTableCellNode(cell)
-      const row = tableNode.getChildren()[rowIndex]
-      if (!$isTableRowNode(row)) {
-        return
-      }
-      row.getChildren().forEach((c) => {
-        if ($isTableCellNode(c)) {
-          c.toggleHeaderStyle(TableCellHeaderStates.ROW)
-        }
-      })
-    })
-  }, [runTableAction])
-
-  const toggleTableColumnHeader = useCallback(() => {
-    runTableAction((cell) => {
-      if (!cell) {
-        return
-      }
-      const tableNode = $getTableNodeFromLexicalNodeOrThrow(cell)
-      const colIndex = $getTableColumnIndexFromTableCellNode(cell)
-      tableNode.getChildren().forEach((row) => {
-        if (!$isTableRowNode(row)) {
-          return
-        }
-        const c = row.getChildren()[colIndex]
-        if ($isTableCellNode(c)) {
-          c.toggleHeaderStyle(TableCellHeaderStates.COLUMN)
-        }
-      })
-    })
-  }, [runTableAction])
-
-  const deleteTable = useCallback(() => {
-    runTableAction((cell) => {
-      if (!cell) {
-        return
-      }
-      $getTableNodeFromLexicalNodeOrThrow(cell).remove()
-    })
-  }, [runTableAction])
 
   const removeLink = useCallback(() => {
     activeEditor.dispatchCommand(TOGGLE_LINK_COMMAND, null)
@@ -3441,137 +3379,17 @@ const ToolbarPlugin = ({
   if (effectiveContextualWidget && effectiveContextualWidget.kind !== ContextualWidgetKind.TableOfContents) {
     switch (effectiveContextualWidget.kind) {
       case ContextualWidgetKind.Table:
-        contextualSegments.push(
-          {
-            key: 'ctx-table-rows',
-            caption: t('rows'),
-            buttons: [
-              <ToolbarButton
-                key="ctx-row-above"
-                name={t('insertRowAbove')}
-                iconName="arrow-up"
-                onSelect={() => activeEditor.update(() => $insertTableRowAtSelection(false))}
-              />,
-              <ToolbarButton
-                key="ctx-row-below"
-                name={t('insertRowBelow')}
-                iconName="arrow-down"
-                onSelect={() => activeEditor.update(() => $insertTableRowAtSelection(true))}
-              />,
-              <ToolbarButton
-                key="ctx-del-row"
-                name={t('deleteRow')}
-                iconName="trash"
-                onSelect={() => activeEditor.update(() => $deleteTableRowAtSelection())}
-              />,
-            ],
-          },
-          {
-            key: 'ctx-table-columns',
-            caption: t('columns'),
-            buttons: [
-              <ToolbarButton
-                key="ctx-col-left"
-                name={t('insertColumnLeft')}
-                iconName="arrow-left"
-                onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'left'))}
-              />,
-              <ToolbarButton
-                key="ctx-col-right"
-                name={t('insertColumnRight')}
-                iconName="arrow-right"
-                onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'right'))}
-              />,
-              <ToolbarButton
-                key="ctx-del-col"
-                name={t('deleteColumn')}
-                iconName="trash-sweep"
-                onSelect={() => activeEditor.update(() => $deleteTableColumnAtSelection())}
-              />,
-            ],
-          },
-          {
-            key: 'ctx-table-cells',
-            caption: t('cells'),
-            buttons: [
-              <ToolbarButton
-                key="ctx-row-header"
-                name={t('toggleRowHeader')}
-                iconName="tasks"
-                onSelect={toggleTableRowHeader}
-              />,
-              <ToolbarButton
-                key="ctx-col-header"
-                name={t('toggleColumnHeader')}
-                iconName="select-all"
-                onSelect={toggleTableColumnHeader}
-              />,
-            ],
-          },
-          {
-            key: 'ctx-table-table',
-            caption: t('table'),
-            buttons: [
-              <ToolbarButton
-                key="ctx-del-table"
-                name={t('deleteTable')}
-                iconName="trash-filled"
-                onSelect={deleteTable}
-              />,
-            ],
-          },
-        )
-        contextualButtons.push(
-          <ToolbarButton
-            key="ctx-row-above"
-            name={t('insertRowAbove')}
-            iconName="arrow-up"
-            onSelect={() => activeEditor.update(() => $insertTableRowAtSelection(false))}
-          />,
-          <ToolbarButton
-            key="ctx-row-below"
-            name={t('insertRowBelow')}
-            iconName="arrow-down"
-            onSelect={() => activeEditor.update(() => $insertTableRowAtSelection(true))}
-          />,
-          <ToolbarButton
-            key="ctx-col-left"
-            name={t('insertColumnLeft')}
-            iconName="arrow-left"
-            onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'left'))}
-          />,
-          <ToolbarButton
-            key="ctx-col-right"
-            name={t('insertColumnRight')}
-            iconName="arrow-right"
-            onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'right'))}
-          />,
-          <ToolbarButton
-            key="ctx-del-row"
-            name={t('deleteRow')}
-            iconName="trash"
-            onSelect={() => activeEditor.update(() => $deleteTableRowAtSelection())}
-          />,
-          <ToolbarButton
-            key="ctx-del-col"
-            name={t('deleteColumn')}
-            iconName="trash-sweep"
-            onSelect={() => activeEditor.update(() => $deleteTableColumnAtSelection())}
-          />,
-          <ToolbarButton
-            key="ctx-row-header"
-            name={t('toggleRowHeader')}
-            iconName="tasks"
-            onSelect={toggleTableRowHeader}
-          />,
-          <ToolbarButton
-            key="ctx-col-header"
-            name={t('toggleColumnHeader')}
-            iconName="select-all"
-            onSelect={toggleTableColumnHeader}
-          />,
-          <ToolbarButton key="ctx-del-table" name={t('deleteTable')} iconName="trash-filled" onSelect={deleteTable} />,
-        )
+        if (!canShowAllItems && activeBlockKey) {
+          contextualButtons.push(
+            <TableRibbon
+              key={activeBlockKey}
+              tableKey={activeBlockKey}
+              editor={activeEditor}
+              disabled={!isEditable}
+              compact
+            />,
+          )
+        }
         break
       // Standard Red Notes — THE dedicated "Mermaid" section, built on exactly the
       // Table idiom above: captioned segments, selection-gated (it exists only
@@ -4242,8 +4060,21 @@ const ToolbarPlugin = ({
                   defaultValue: '{{name}} tools',
                 })}
               >
+                {effectiveContextualWidget?.kind === ContextualWidgetKind.Table && activeBlockKey && (
+                  <TableRibbon
+                    key={activeBlockKey}
+                    tableKey={activeBlockKey}
+                    editor={activeEditor}
+                    disabled={!isEditable}
+                  />
+                )}
                 {contextualSegments.map((segment) => (
                   <Fragment key={segment.key}>
+                    {mermaidSelection && segment.key === 'ctx-mermaid-settings' && (
+                      <fieldset className="contents" disabled={!isEditable}>
+                        <MermaidSizeRibbon key={mermaidSelection.nodeKey} {...mermaidSettingsPanelProps} />
+                      </fieldset>
+                    )}
                     {mermaidSelection && segment.key === 'ctx-mermaid-settings' && (
                       <ChartExportActions
                         key={mermaidSelection.nodeKey}

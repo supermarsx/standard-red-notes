@@ -1,0 +1,26 @@
+const tableRibbon = {
+  tableAutoFit: 'AutoFit',
+  tableFitWindow: 'Fit to window',
+  tableResize: 'Cell size',
+  tableColumnSize: 'Column width',
+  tableRowHeight: 'Row height (px)',
+  tableWidthUnit: 'Width unit',
+  tableAutoSize: 'Auto',
+  tableMixedSize: 'Mixed',
+  tableResetWidths: 'Reset column widths',
+  tableDistributeRows: 'Distribute rows',
+  tableCellStyle: 'Cell formatting',
+  tableTextAlignment: 'Text alignment',
+  tableVerticalAlignment: 'Vertical alignment',
+  tableAlignTop: 'Align top',
+  tableAlignMiddle: 'Align middle',
+  tableAlignBottom: 'Align bottom',
+  tableCellFill: 'Cell shading',
+  tableClearFill: 'No fill',
+  tableSelect: 'Select',
+  tableSelectRow: 'Select row',
+  tableSelectColumn: 'Select column',
+  tableSelectAll: 'Select table',
+}
+
+export default tableRibbon

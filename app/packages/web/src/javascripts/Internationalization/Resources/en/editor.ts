@@ -43,6 +43,7 @@ import canvasEditor from './canvasEditor'
 import ganttChart from './ganttChart'
 import tableFilter from './tableFilter'
 import tableCellMenu from './tableCellMenu'
+import tableRibbon from './tableRibbon'
 import superEditorSurfaces from './superEditorSurfaces'
 
 const editor = {
@@ -93,6 +94,7 @@ const editor = {
   ...ganttChart,
   ...tableFilter,
   ...tableCellMenu,
+  ...tableRibbon,
   ...superEditorSurfaces,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
