@@ -41,6 +41,10 @@ export function calculatedRows(rows: string[][]): string[][] {
       const sum = /^SUM\(([^()]*)\)$/.exec(expression)
       let total = 0
       for (const token of sum ? sum[1].split(',') : expression.split('+')) {
+        if (/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(token.trim())) {
+          total += Number(token)
+          continue
+        }
         const parts = token.trim().split(':')
         if (parts.length > (sum ? 2 : 1)) throw new Error('#VALUE!')
         const first = address(parts[0].trim())
