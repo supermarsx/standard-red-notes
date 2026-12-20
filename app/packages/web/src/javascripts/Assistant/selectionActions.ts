@@ -7,6 +7,7 @@ import { DirectProvider } from './DirectProvider'
 import { directEndpointConfigurationError } from './OpenAICompatibleEndpoint'
 import type { AssistantProviderIssueCopy } from '@/Internationalization/Resources/en/assistantProviderIssues'
 import { localizeAssistantProviderIssue } from './assistantProviderIssueCopy'
+import { personalPreferences, validPersonalModel, type PersonalModel } from './personalChatGPT'
 import { ProxyProvider } from './ProxyProvider'
 import type { AssistantChatRunProof } from './assistantChatRunLease'
 import { Provider } from './types'
@@ -561,10 +562,16 @@ export function buildAssistantProvider(
   application: WebApplication,
   signal?: AbortSignal,
   chatRunLease?: AssistantChatRunProof,
+  chatModel?: PersonalModel,
 ): Provider {
   const mode = application.getPreference(PrefKey.AssistantConnectionMode, 'direct')
   const overrides = resolveActiveProfileOverrides(application)
   if (mode === 'proxy') {
+    const personal = personalPreferences(application)
+    const selection = chatModel ?? personal
+    if (personal.enabled && !validPersonalModel(selection)) {
+      throw new Error('Invalid ChatGPT model or reasoning effort.')
+    }
     return new ProxyProvider({
       usageService: getAssistantUsageService(application),
       // The authenticated server assignment is authoritative in proxy mode.
@@ -576,7 +583,13 @@ export function buildAssistantProvider(
       model: '',
       signal,
       chatRunLease,
-      postStream: (body, sig) => application.assistantStreamRequest('/v1/assistant/stream', body, sig),
+      postStream: (body, sig) => personal.enabled
+        ? application.assistantStreamRequest('/v1/assistant/personal/stream', {
+          ...(body as object),
+          model: selection.model,
+          ...(selection.effort ? { effort: selection.effort } : {}),
+        }, sig)
+        : application.assistantStreamRequest('/v1/assistant/stream', body, sig),
     })
   }
   const auth = resolveDirectAuth(application)

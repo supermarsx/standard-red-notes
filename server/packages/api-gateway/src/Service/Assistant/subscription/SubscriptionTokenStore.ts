@@ -760,8 +760,14 @@ export class SubscriptionTokenStore {
     payload: DecryptedPayload,
     key: Buffer,
   ): Promise<void> {
+    // Enforce the reader's limit inside the same transaction. Otherwise a
+    // successful pairing at capacity makes every existing record unreadable.
+    const count = Object.keys(payload.records).length
+    if (count > MAX_SUBSCRIPTIONS) {
+      throw new Error('Subscription credential store is at capacity.')
+    }
     if (
-      Object.keys(payload.records).length === 0 &&
+      count === 0 &&
       Object.keys(payload.pendingPairings).length === 0 &&
       Object.keys(payload.pairingClaims).length === 0
     ) {

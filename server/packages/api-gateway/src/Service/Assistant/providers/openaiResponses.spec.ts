@@ -1,6 +1,7 @@
 import OpenAI from 'openai'
 import { Buffer } from 'node:buffer'
 
+import { type CodexReasoningEffort, isCodexReasoningEffort, resolveProvider } from './factory'
 import { OpenAIResponsesProvider } from './openaiResponses'
 import { createOpenAIToolNameMap } from './OpenAIToolNameMap'
 import { ProviderEvent, ProviderRequest } from './types'
@@ -48,6 +49,60 @@ describe('OpenAIResponsesProvider', () => {
     jest.clearAllMocks()
     OpenAIMock.mockImplementation((options: unknown) => ({ responses: { create }, options }))
   })
+
+  it.each(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const)(
+    'sends explicit Codex effort %s on every subscription turn',
+    async (effort) => {
+      expect(isCodexReasoningEffort(effort)).toBe(true)
+      create.mockResolvedValue(events([]))
+      const provider = resolveProvider('openai', 'gpt-test', {
+        openaiAuthMode: 'subscription',
+        openaiSubscriptionToken: 'test-token',
+        openaiReasoningEffort: effort,
+      })
+      await collect(provider.send(request))
+      await collect(provider.send(request))
+      expect(create).toHaveBeenCalledTimes(2)
+      for (const [body] of create.mock.calls) {
+        expect(body.reasoning).toEqual({ effort })
+        expect(body.store).toBe(false)
+      }
+    },
+  )
+
+  it('omits reasoning for default subscriptions and API-key Responses even with an effort configured', async () => {
+    create.mockResolvedValue(events([]))
+    const subscription = resolveProvider('openai', 'gpt-test', {
+      openaiAuthMode: 'subscription',
+      openaiSubscriptionToken: 'test-token',
+    })
+    const apiKey = resolveProvider('openai-compatible', 'gpt-test', {
+      openaiApiKey: 'test-key',
+      openaiWireProtocol: 'responses',
+      openaiReasoningEffort: 'high',
+    })
+    await collect(subscription.send(request))
+    await collect(apiKey.send(request))
+    expect(create).toHaveBeenCalledTimes(2)
+    for (const [body] of create.mock.calls) {
+      expect(body).not.toHaveProperty('reasoning')
+    }
+  })
+
+  it.each(['', 'HIGH', ' high', 'auto', 'unknown', null, 1, { effort: 'low' }])(
+    'rejects invalid subscription effort %j before creating a client',
+    (effort) => {
+      expect(isCodexReasoningEffort(effort)).toBe(false)
+      expect(() =>
+        resolveProvider('openai-compatible', 'gpt-test', {
+          openaiAuthMode: 'subscription',
+          openaiSubscriptionToken: 'test-token',
+          openaiReasoningEffort: effort as CodexReasoningEffort,
+        }),
+      ).toThrow('Invalid Codex reasoning effort.')
+      expect(OpenAIMock).not.toHaveBeenCalled()
+    },
+  )
 
   it('maps user images to native Responses input parts', async () => {
     create.mockResolvedValue(events([]))

@@ -168,7 +168,7 @@ function isAllowedRpcRequest(
   }
   const pathname = new URL(input.path, 'http://rpc.invalid').pathname
   return (
-    (pathname === '/v1/assistant/stream' && operations.includes('STREAM_ASSISTANT')) ||
+    (['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(pathname) && operations.includes('STREAM_ASSISTANT')) ||
     /^\/v1\/assistant\/chats\/run-lease\/(acquire|renew|release)$/.test(pathname) ||
     /^\/v1\/assistant\/subscription\/(start|complete|unpair|unpair-all)$/.test(pathname) ||
     pathname === '/v1/web/search' ||

@@ -1,4 +1,13 @@
 export default {
+  personalSubscription: 'My ChatGPT subscription',
+  personalSubscriptionHelp: 'Pair your own subscription for Assistant. This server stores your encrypted token and relays messages to ChatGPT. Choose a model and effort supported by your plan. Chats can override these defaults.',
+  personalEffort: 'Reasoning effort',
+  personalAuto: 'Model default',
+  personalReset: 'Use my defaults',
+  personalInvalid: 'Enter a valid model ID.',
+  personalUse: 'Use my subscription and save defaults',
+  personalManaged: 'Use the server profile',
+  personalSaved: 'Saved',
   assistantConnectLocal: 'The assistant runs its tools in your browser and decrypts notes on this device.',
   assistantConnectDirect:
     'Your browser connects to the OpenAI-compatible endpoint you choose. Your API key is stored in encrypted synced preferences and sent only to that endpoint.',

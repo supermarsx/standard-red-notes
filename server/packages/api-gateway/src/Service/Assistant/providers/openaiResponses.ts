@@ -4,6 +4,13 @@ import { Buffer } from 'node:buffer'
 import { AssistantToolCall, ChatMessage, Provider, ProviderEvent, ProviderReplayState, ProviderRequest } from './types'
 import { openAIStreamErrorMessage, openAIToolNamesForRequest } from './OpenAIToolNameMap'
 
+const CODEX_REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+export type CodexReasoningEffort = (typeof CODEX_REASONING_EFFORTS)[number]
+
+export function isCodexReasoningEffort(value: unknown): value is CodexReasoningEffort {
+  return CODEX_REASONING_EFFORTS.some((effort) => effort === value)
+}
+
 const MAX_REPLAY_OUTPUT_ITEMS = 256
 const MAX_REPLAY_ENCODED_BYTES = 8 * 1024 * 1024
 const REPLAY_PROTOCOL = 'openai-responses' as const
@@ -361,7 +368,11 @@ export class OpenAIResponsesProvider implements Provider {
     defaultHeaders?: Record<string, string>,
     timeoutMs?: number,
     maxRetries?: number,
+    private readonly reasoningEffort?: CodexReasoningEffort,
   ) {
+    if (reasoningEffort !== undefined && !isCodexReasoningEffort(reasoningEffort)) {
+      throw new Error('Invalid Codex reasoning effort.')
+    }
     this.client = new OpenAI({
       apiKey,
       baseURL,
@@ -397,6 +408,7 @@ export class OpenAIResponsesProvider implements Provider {
         model: this.model,
         instructions: req.system,
         input,
+        ...(this.reasoningEffort !== undefined ? { reasoning: { effort: this.reasoningEffort } } : {}),
         ...(req.maxOutputTokens !== undefined ? { max_output_tokens: req.maxOutputTokens } : {}),
         temperature: req.temperature,
         top_p: req.topP,

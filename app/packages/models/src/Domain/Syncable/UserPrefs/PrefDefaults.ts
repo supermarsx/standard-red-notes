@@ -92,6 +92,7 @@ export const PrefDefaults = {
   [PrefKey.AssistantWebAccessMode]: 'allow',
   [PrefKey.AssistantConfirmBeforeWrite]: true,
   [PrefKey.AssistantToolPermissionMode]: 'allow-read',
+  [PrefKey.AssistantPersonalChatGPT]: { enabled: false, model: 'gpt-5.4', effort: '' },
   [PrefKey.AssistantConnectionMode]: 'direct',
   [PrefKey.AssistantBaseUrl]: 'http://localhost:1234/v1',
   [PrefKey.AssistantApiKey]: '',

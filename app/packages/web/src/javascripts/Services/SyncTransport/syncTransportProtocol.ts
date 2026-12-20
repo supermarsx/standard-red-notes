@@ -19,7 +19,7 @@ export const MAX_ASSISTANT_STREAM_DEADLINE_MS = 330_000
 
 /** Only model streams need to outlive the server's five-minute generation limit. */
 export function maximumRpcDeadlineMs(request: { method: string; path: string; stream?: boolean }): number {
-  return request.method === 'POST' && request.stream === true && request.path.split('?')[0] === '/v1/assistant/stream'
+  return request.method === 'POST' && request.stream === true && ['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(request.path.split('?')[0])
     ? MAX_ASSISTANT_STREAM_DEADLINE_MS
     : MAX_RPC_DEADLINE_MS
 }

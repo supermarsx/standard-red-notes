@@ -16,6 +16,7 @@ import {
 // provider: these tests only exercise the per-user gate + metering logic that
 // runs BEFORE any proxying.
 jest.mock('../../Service/Assistant/providers/factory', () => ({
+  isCodexReasoningEffort: jest.fn((value) => value === 'high'),
   configuredProviders: jest.fn().mockReturnValue(['openai']),
   listProviderModels: jest.fn(),
   resolveProvider: jest.fn().mockImplementation(() => {
@@ -93,6 +94,52 @@ describe('AssistantController', () => {
     } as unknown as Response
     return response
   }
+
+  describe('private ChatGPT pairing', () => {
+    const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    const make = () => {
+      const personal = {
+        devicePairing: jest.fn().mockResolvedValue({ state: 'test', userCode: 'CODE', paired: false }),
+        getFreshCredential: jest.fn().mockResolvedValue({ token: 'personal-access', accountId: 'owner' }),
+        unpair: jest.fn(),
+      }
+      const controller = new AssistantController({ openaiBaseURL: 'https://other.invalid' }, '', '', 0, [], undefined,
+        undefined, undefined, 0, 0, personal as never)
+      const response = responseWith()
+      response.locals.user.uuid = owner
+      response.locals.session = { uuid: 'session' }
+      return { controller, response, personal }
+    }
+    it('binds personal device pairing to the session and rejects scoped sessions', async () => {
+      const { controller, response, personal } = make()
+      const request = { body: { action: 'device', subscriptionId: 'other', userUuid: 'other' } } as Request
+      await controller.personalPairing(request, response)
+      expect(personal.devicePairing).toHaveBeenCalledWith(owner, undefined)
+      expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ subscriptionId: 'personal' }))
+      response.locals.mcpScope = { access: 'write' }
+      await controller.personalPairing(request, response)
+      expect(statusMock).toHaveBeenCalledWith(403)
+      expect(personal.devicePairing).toHaveBeenCalledTimes(1)
+    })
+    it('keeps the personal grant on the Codex endpoint and rejects arbitrary effort', async () => {
+      const { controller, response, personal } = make()
+      const request = streamRequest()
+      request.body = { model: 'gpt-test', effort: 'high', subscriptionId: 'other', messages: [] }
+      await controller.personalStream(request, response)
+      expect(personal.getFreshCredential).toHaveBeenCalledWith(owner)
+      expect(resolveProvider).toHaveBeenCalledWith('openai', 'gpt-test', {
+        openaiAuthMode: 'subscription',
+        openaiSubscriptionBaseURL: 'https://chatgpt.com/backend-api/codex',
+        openaiSubscriptionToken: 'personal-access',
+        openaiAccountId: 'owner',
+        openaiReasoningEffort: 'high',
+      })
+      request.body.effort = 'invalid'
+      await controller.personalStream(request, response)
+      expect(personal.getFreshCredential).toHaveBeenCalledTimes(1)
+      expect(resolveProvider).toHaveBeenCalledTimes(1)
+    })
+  })
 
   const streamRequest = (): Request => ({ body: { messages: [] }, headers: {}, on: jest.fn() }) as unknown as Request
 

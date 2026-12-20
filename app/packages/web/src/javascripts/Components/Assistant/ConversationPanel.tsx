@@ -38,6 +38,8 @@ import {
 import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
 import type { AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
 import AssistantComposer from './AssistantComposer'
+import PersonalModelControls from './PersonalModelControls'
+import { personalPreferences, validPersonalModel, type PersonalModel } from '@/Assistant/personalChatGPT'
 import AssistantModeSelector from './AssistantModeSelector'
 import AssistantQuestionCard from './AssistantQuestionCard'
 import { useAssistantUserQuestion } from './useAssistantUserQuestion'
@@ -1328,15 +1330,20 @@ function ConversationPanelImpl({
 
   const [preferenceRevision, setAttachmentPreferenceRevision] = useState(0)
   const connectionMode = application.getPreference(PrefKey.AssistantConnectionMode, 'direct')
+  const personal = personalPreferences(application)
+  const personalActive = connectionMode === 'proxy' && personal.enabled
+  const [chatChoice, setChatChoice] = useState<{accountScope: string; tabId: string; selection: PersonalModel}>()
+  const chatModel = personalActive && chatChoice?.accountScope === accountScope && chatChoice.tabId === tabId
+    ? chatChoice.selection : undefined
   const directAttachmentProfile = resolveActiveProfileOverrides(application)
   const imagesAllowed =
     connectionMode === 'proxy'
-      ? proxyImagesAllowed
+      ? personalActive || proxyImagesAllowed
       : declaredDirectImageSupport(application, directAttachmentProfile.baseURL, directAttachmentProfile.model)
   useEffect(() => {
     let current = true
     setProxyImagesAllowed(false)
-    if (connectionMode === 'proxy') {
+    if (connectionMode === 'proxy' && !personalActive) {
       const principal = captureAssistantSessionPrincipal(application.sessions)
       void application
         .assistantConfigRequest<{
@@ -1358,7 +1365,7 @@ function ConversationPanelImpl({
     return () => {
       current = false
     }
-  }, [application, connectionMode, preferenceRevision])
+  }, [application, connectionMode, preferenceRevision, personalActive])
   const handleFiles = async (files: File[]) => {
     if (attachmentsBusy) {
       return
@@ -1484,7 +1491,7 @@ function ConversationPanelImpl({
           const currentProfile = resolveActiveProfileOverrides(application)
           const capability =
             application.getPreference(PrefKey.AssistantConnectionMode, 'direct') === 'proxy'
-              ? proxyImagesAllowed
+              ? personalPreferences(application).enabled || proxyImagesAllowed
               : declaredDirectImageSupport(application, currentProfile.baseURL, currentProfile.model)
           if (attachmentImages(request.attachments).length && !capability) {
             throw new AssistantAttachmentError('assistantAttachmentErrorImageDisabled')
@@ -1865,7 +1872,7 @@ function ConversationPanelImpl({
         )
       }
 
-      const baseProvider = buildAssistantProvider(application, controller.signal, runLeaseRef.current?.proof)
+      const baseProvider = buildAssistantProvider(application, controller.signal, runLeaseRef.current?.proof, chatModel)
       const agentProvider: Provider = observeProviderTokenUsage(
         runLeaseRef.current ? serializeAssistantProvider(baseProvider) : baseProvider,
         (usage) => {
@@ -2304,6 +2311,7 @@ function ConversationPanelImpl({
       presentPane,
       refreshUsage,
       proxyImagesAllowed,
+      chatModel,
       requestConfirmation,
       requestUserAnswer,
       recordToolAuthorization,
@@ -2714,6 +2722,16 @@ function ConversationPanelImpl({
             <AssistantTranscriptCopyButton messages={messages} />
           </div>
         </div>
+        {personalActive && (
+          <details className="mb-2 text-sm">
+            <summary className="text-info cursor-pointer truncate">
+              ChatGPT · {chatModel?.model ?? personal.model} {(chatModel?.effort ?? personal.effort) || ''}
+            </summary>
+            <PersonalModelControls disabled={isRunning} value={chatModel ?? personal}
+              onChange={(selection) => setChatChoice({accountScope,tabId,selection})}
+              reset={() => setChatChoice(undefined)}/>
+          </details>
+        )}
         {Boolean(composerSync.error) && (
           <div role="alert" className="text-warning mb-2 text-xs">
             {copy('assistantDraftSyncError')}
@@ -2779,7 +2797,7 @@ function ConversationPanelImpl({
           input={input}
           running={isRunning}
           stopping={isRunning && isStopping}
-          configured={isConfigured}
+          configured={isConfigured && (!chatModel || validPersonalModel(chatModel))}
           allowSteering={
             (isRunning ? activeRunModeRef.current : conversationMode) !== 'research' &&
             (isRunning ? activeRunModeRef.current : conversationMode) !== 'deep-research'

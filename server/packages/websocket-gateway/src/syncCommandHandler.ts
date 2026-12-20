@@ -3187,7 +3187,7 @@ const RPC_RESPONSE_HEADER_NAMES = new Set([
 ])
 
 function isAssistantStreamPath(path: string): boolean {
-  return new URL(path, 'http://rpc.invalid').pathname === '/v1/assistant/stream'
+  return ['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(new URL(path, 'http://rpc.invalid').pathname)
 }
 
 function isAllowedRpcRequest(
@@ -3205,7 +3205,7 @@ function isAllowedRpcRequest(
   }
   const pathname = new URL(frame.payload.path, 'http://rpc.invalid').pathname
   return (
-    (pathname === '/v1/assistant/stream' && operations.includes('STREAM_ASSISTANT')) ||
+    (['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(pathname) && operations.includes('STREAM_ASSISTANT')) ||
     /^\/v1\/assistant\/chats\/run-lease\/(acquire|renew|release)$/.test(pathname) ||
     /^\/v1\/assistant\/subscription\/(start|complete|unpair|unpair-all)$/.test(pathname) ||
     pathname === '/v1/web/search' ||

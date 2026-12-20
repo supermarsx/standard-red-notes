@@ -1,4 +1,13 @@
 export default {
+  personalSubscription: 'A minha subscrição do ChatGPT',
+  personalSubscriptionHelp: 'Associe a sua subscrição ao assistente. Este servidor guarda o token cifrado e envia as mensagens ao ChatGPT. Escolha um modelo e um nível de esforço compatíveis com o seu plano. Pode alterar estes valores em cada conversa.',
+  personalEffort: 'Esforço de raciocínio',
+  personalAuto: 'Predefinição do modelo',
+  personalReset: 'Usar predefinições',
+  personalInvalid: 'Introduza um ID de modelo válido.',
+  personalUse: 'Usar a minha subscrição e guardar predefinições',
+  personalManaged: 'Usar o perfil do servidor',
+  personalSaved: 'Guardado',
   assistantConnectLocal: 'O assistente executa as ferramentas no navegador e decifra as notas neste dispositivo.',
   assistantConnectDirect:
     'O navegador liga-se ao endereço compatível com a OpenAI que escolher. A chave de API fica nas preferências sincronizadas e cifradas e só é enviada para esse endereço.',

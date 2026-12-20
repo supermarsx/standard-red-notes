@@ -173,6 +173,7 @@ export enum PrefKey {
    * but does not weaken account, context, vault, or tool validation boundaries.
    */
   AssistantToolPermissionMode = 'assistantToolPermissionMode',
+  AssistantPersonalChatGPT = 'assistantPersonalChatGPT',
   AssistantConnectionMode = 'assistantConnectionMode',
   AssistantBaseUrl = 'assistantBaseUrl',
   AssistantApiKey = 'assistantApiKey',
@@ -502,6 +503,7 @@ export type PrefValue = {
   [PrefKey.AssistantToolPermissionMode]: 'ask' | 'allow-read' | 'allow-safe' | 'allow-all' | 'bypass'
   [PrefKey.AssistantConnectionMode]: 'direct' | 'proxy'
   [PrefKey.AssistantBaseUrl]: string
+  [PrefKey.AssistantPersonalChatGPT]: { enabled: boolean; model: string; effort: string }
   [PrefKey.AssistantApiKey]: string
   [PrefKey.AssistantAuthMode]: 'api-key' | 'subscription'
   [PrefKey.AssistantSubscriptionToken]: string

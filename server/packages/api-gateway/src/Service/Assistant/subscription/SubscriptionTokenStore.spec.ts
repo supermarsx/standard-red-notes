@@ -60,6 +60,18 @@ describe('SubscriptionTokenStore', () => {
     await fs.rm(dir, { recursive: true, force: true })
   })
 
+  it('rejects overflow atomically while allowing rotation of an existing slot at capacity', async () => {
+    const store = new SubscriptionTokenStore(filePath, key)
+    const records = Object.fromEntries(Array.from({ length: 1_000 }, (_, i) => [`slot-${i}`, sampleRecord()]))
+    await writeHistoricalRecordMap(filePath, key, records)
+    const original = await fs.readFile(filePath)
+    await expect(store.saveRecord('overflow', sampleRecord())).rejects.toThrow('capacity')
+    expect(await fs.readFile(filePath)).toEqual(original)
+    const rotated = sampleRecord({ accessToken: 'rotated' })
+    await store.saveRecord('slot-0', rotated)
+    expect(await store.loadRecord('slot-0')).toEqual(rotated)
+  })
+
   it('round-trips a record through encrypt + decrypt', async () => {
     const store = new SubscriptionTokenStore(filePath, key)
     const record = sampleRecord()

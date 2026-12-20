@@ -1,12 +1,13 @@
 import { Provider } from './types'
 import { AnthropicProvider } from './anthropic'
 import { OpenAIProvider } from './openai'
-import { OpenAIResponsesProvider } from './openaiResponses'
+import { type CodexReasoningEffort, OpenAIResponsesProvider } from './openaiResponses'
 import { OllamaProvider } from './ollama'
 import { DEFAULT_OPENAI_BASE_URL, openAiCompatibleConfigured, resolveOpenAiUpstream } from './openaiAuth'
 import { toolCapableModelEntries } from './modelDiscovery'
 
 export { DEFAULT_OPENAI_BASE_URL }
+export { type CodexReasoningEffort, isCodexReasoningEffort } from './openaiResponses'
 
 /**
  * Server-held Assistant provider configuration.
@@ -50,6 +51,8 @@ export interface AssistantProviderConfig {
    * token from a ChatGPT account). Used only when openaiAuthMode is 'subscription'.
    */
   openaiSubscriptionToken?: string
+  /** Set only on the resolved personal subscription. Omission keeps the model default. */
+  openaiReasoningEffort?: CodexReasoningEffort
   /** Base URL for the ChatGPT/Codex subscription backend (subscription mode). */
   openaiSubscriptionBaseURL?: string
   /** Optional ChatGPT account id sent as an extra header in subscription mode. */
@@ -169,6 +172,7 @@ export function resolveProvider(provider: string, model: string, config: Assista
         upstream.defaultHeaders,
         config.requestTimeoutMs,
         config.maxRetries,
+        upstream.mode === 'subscription' ? config.openaiReasoningEffort : undefined,
       )
     }
     case 'ollama':

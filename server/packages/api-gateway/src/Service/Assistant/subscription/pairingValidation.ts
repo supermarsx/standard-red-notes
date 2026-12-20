@@ -38,7 +38,7 @@ export function isValidPkceVerifier(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Za-z0-9._~-]{43,128}$/.test(value)
 }
 
-/** Standard Notes user ids are canonical RFC 4122 UUIDs. */
+/** Standard Red Notes user ids are canonical RFC 4122 UUIDs. */
 export function isValidAdminUuid(value: unknown): value is string {
   return (
     typeof value === 'string' &&

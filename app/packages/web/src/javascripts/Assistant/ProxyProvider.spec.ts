@@ -102,6 +102,22 @@ describe('ProxyProvider automatic profile routing', () => {
     expect(submitted).not.toHaveProperty('max_tokens')
   })
 
+  it('uses personal defaults or the scoped chat override on the dedicated stream', async () => {
+    const assistantStreamRequest = jest.fn().mockResolvedValue({ok:true,status:200, headers:{ get: () => 'text/event-stream' },
+      body:{getReader:() => ({read: async () => ({done:true})})}})
+    const application = {
+      getPreference: (key: PrefKey, fallback: unknown) =>
+        key === PrefKey.AssistantConnectionMode ? 'proxy' : key === PrefKey.AssistantPersonalChatGPT
+          ? { enabled: true, model: 'my-default', effort: 'low' } : fallback,
+      assistantStreamRequest,
+    } as unknown as WebApplication
+    await collect(buildAssistantProvider(application))
+    await collect(buildAssistantProvider(application, undefined, undefined, {model:'chat-model', effort:'high'}))
+    expect(assistantStreamRequest.mock.calls[0][0]).toBe('/v1/assistant/personal/stream')
+    expect(assistantStreamRequest.mock.calls[0][1]).toMatchObject({model:'my-default',effort:'low'})
+    expect(assistantStreamRequest.mock.calls[1][1]).toMatchObject({model:'chat-model',effort:'high'})
+  })
+
   it('does not send stale Direct-mode provider/model preferences in proxy mode', async () => {
     ;(globalThis as { TextDecoder?: unknown }).TextDecoder = NodeTextDecoder
     let submitted: unknown

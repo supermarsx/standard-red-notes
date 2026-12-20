@@ -6,6 +6,7 @@ import Button from '@/Components/Button/Button'
 
 type Props = {
   application: WebApplication
+  personal?: boolean
   subscriptionId: string
   disabled: boolean
   onPaired: (id: string) => void
@@ -13,7 +14,7 @@ type Props = {
 
 type DeviceResult = { state?: string; userCode?: string; subscriptionId?: string; paired?: boolean }
 
-export default function DevicePairing({ application, subscriptionId, disabled, onPaired }: Props) {
+export default function DevicePairing({ application, subscriptionId, disabled, onPaired, personal }: Props) {
   const { t } = useTranslation('settings')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -57,8 +58,8 @@ export default function DevicePairing({ application, subscriptionId, disabled, o
       )
       const { ok, data } = await application.httpOnlyJsonRequest<DeviceResult>(
         'POST',
-        '/v1/assistant/subscription/start',
-        { flow: 'device', subscriptionId, state },
+        personal ? '/v1/assistant/personal' : '/v1/assistant/subscription/start',
+        personal ? { action: 'device', state } : { flow: 'device', subscriptionId, state },
         signal,
       )
       clearDeadline()

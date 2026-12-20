@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next'
+import PersonalSubscription from './PersonalSubscription'
+import { personalPreferences } from '@/Assistant/personalChatGPT'
 import DevicePairing from './DevicePairing'
 import AssistantBehaviorSettings from './AssistantBehaviorSettings'
 import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
@@ -426,7 +428,9 @@ const Assistant = ({ application }: { application: WebApplication }) => {
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>(() =>
     application.getPreference(PrefKey.AssistantConnectionMode, 'direct'),
   )
-  const { config, loadError } = useServerManagedAssistantConfig(application, connectionMode === 'proxy')
+  const [personalEnabled, setPersonalEnabled] = useState(() => personalPreferences(application).enabled)
+  const personalActive = personalEnabled && connectionMode === 'proxy'
+  const { config, loadError } = useServerManagedAssistantConfig(application, connectionMode === 'proxy' && !personalActive)
   const [baseURL, setBaseURL] = useState(() => application.getPreference(PrefKey.AssistantBaseUrl, ''))
   const [apiKey, setApiKey] = useState(() => application.getPreference(PrefKey.AssistantApiKey, ''))
   const [authMode, setAuthMode] = useState<'api-key' | 'subscription'>(() =>
@@ -785,6 +789,8 @@ const Assistant = ({ application }: { application: WebApplication }) => {
       const nextScope = getAssistantAccountScope(application)
       assistantAccountScopeRef.current = nextScope
       setAssistantAccountScope(nextScope)
+      setPersonalEnabled(personalPreferences(application).enabled)
+      setConnectionMode(application.getPreference(PrefKey.AssistantConnectionMode, 'direct'))
       setPersona(loadPersonaSettings(nextScope).persona)
       setPersonaProfiles(loadPersonaProfiles(nextScope))
       setSampling(loadSamplingSettings(nextScope))
@@ -1080,10 +1086,23 @@ const Assistant = ({ application }: { application: WebApplication }) => {
           </PreferencesGroup>
         )}
 
-        {connectionMode === 'proxy' && <ServerManagedAssistantConfiguration config={config} loadError={loadError} />}
+        {application.hasAccount?.() && (
+          <PersonalSubscription key={assistantAccountScope} application={application} active={personalActive}
+            onUse={(enabled) => {
+              setPersonalEnabled(enabled)
+              if (enabled) useAutomaticServerProxy()
+            }}/>
+        )}
+        {connectionMode === 'proxy' && !personalActive && <ServerManagedAssistantConfiguration config={config} loadError={loadError} />}
 
         {application.featuresController.isAdminUser() && (
-          <SubscriptionPairing application={application} onUseServerProxy={useAutomaticServerProxy} />
+          <SubscriptionPairing application={application} onUseServerProxy={() => {
+            if (personalEnabled) {
+              setPersonalEnabled(false)
+              void application.setPreference(PrefKey.AssistantPersonalChatGPT, { ...personalPreferences(application), enabled: false })
+            }
+            useAutomaticServerProxy()
+          }} />
         )}
       </TabPanel>
 

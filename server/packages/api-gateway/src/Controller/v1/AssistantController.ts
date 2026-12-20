@@ -1,4 +1,6 @@
 import { profileSupportsImageInputs, validateAssistantImages } from '../../Service/Assistant/attachments'
+import type { ResponseLocals } from '../ResponseLocals'
+import type { UserSubscriptionCredentialProviderInterface } from '../../Service/Assistant/subscription/UserSubscriptionCredentialProvider'
 import { Request, Response } from 'express'
 import { createHash } from 'node:crypto'
 import { inject, optional } from 'inversify'
@@ -19,6 +21,7 @@ import { TYPES } from '../../Bootstrap/Types'
 import { PAIRING_PAGE_COPY, PAIRING_PAGE_LOCALES, PairingPageLocale } from './AssistantPairingPageCopy'
 import {
   AssistantProviderConfig,
+  isCodexReasoningEffort,
   configuredProviders,
   listProviderModels,
   resolveProvider,
@@ -90,6 +93,7 @@ async function nextProviderEventWithAbort(
 }
 
 interface StreamRequestBody {
+  effort?: unknown
   chatRunLease?: unknown
   provider?: string
   model?: string
@@ -163,6 +167,9 @@ export class AssistantController extends BaseHttpController {
     @inject(TYPES.ApiGateway_ASSISTANT_WEEKLY_TOKEN_LIMIT)
     @optional()
     private weeklyTokenLimitEnv: number = 0,
+    @inject(TYPES.ApiGateway_UserSubscriptionCredentialProvider)
+    @optional()
+    private personalSubscriptions?: UserSubscriptionCredentialProviderInterface,
   ) {
     super()
   }
@@ -657,6 +664,50 @@ export class AssistantController extends BaseHttpController {
   // protection, single-use and consumed server-side). NO token is ever returned.
   // ---------------------------------------------------------------------------
 
+  private personalOwner(response: Response): string | undefined {
+    const { user, session, mcpScope, readOnlyAccess } = response.locals as ResponseLocals
+    if (!isValidAdminUuid(user?.uuid) || !session?.uuid || session.readonly_access || readOnlyAccess || mcpScope) {
+      return undefined
+    }
+    return user.uuid
+  }
+
+  @httpPost('/personal', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware, TYPES.ApiGateway_UserRateLimitMiddleware)
+  async personalPairing(request: Request, response: Response): Promise<void> {
+    this.setPrivateAuthenticatedResponseHeaders(response)
+    const owner = this.personalOwner(response)
+    const { action, state } = request.body ?? {}
+    if (!owner || (action !== 'unpair' && this.resolveUserLimits(response).aiEnabled === false)) {
+      response.status(403).json({ error: { message: 'A full account with Assistant access is required.' } })
+      return
+    }
+    if (!this.personalSubscriptions) {
+      response.status(503).json({ error: { message: 'Personal pairing storage is unavailable.' } })
+      return
+    }
+    try {
+      if (action === 'status') {
+        const status = await this.personalSubscriptions.getStatus(owner)
+        if (status.storeUnreadable) throw new Error('Unavailable')
+        response.json({ paired: status.paired, needsRepair: status.needsRepair, expiresAt: status.expiresAt })
+        return
+      }
+      if (action === 'device' && (state === undefined || isValidPairingState(state))) {
+        const result = await this.personalSubscriptions.devicePairing(owner, state)
+        response.json({ ...result, subscriptionId: 'personal' })
+        return
+      }
+      if (action === 'unpair') {
+        await this.personalSubscriptions.unpair(owner)
+        response.json({ paired: false })
+        return
+      }
+      response.status(400).json({ error: { message: 'Invalid personal pairing request.' } })
+    } catch {
+      response.status(503).json({ error: { message: 'Personal pairing failed. Try signing in again.' } })
+    }
+  }
+
   @httpGet('/subscription/status', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
   async subscriptionStatus(request: Request, response: Response): Promise<void> {
     this.setPrivateAuthenticatedResponseHeaders(response)
@@ -1109,6 +1160,22 @@ export class AssistantController extends BaseHttpController {
   // opts in via the Anti-abuse panel.
   @httpPost('/stream', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware, TYPES.ApiGateway_UserRateLimitMiddleware)
   async streamCompletion(request: Request, response: Response): Promise<void> {
+    return this.runStream(request, response)
+  }
+
+  // A distinct path prevents older gateways from silently routing personal
+  // conversations to an unrelated deployment profile.
+  @httpPost('/personal/stream', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware, TYPES.ApiGateway_UserRateLimitMiddleware)
+  async personalStream(request: Request, response: Response): Promise<void> {
+    const owner = this.personalOwner(response)
+    if (!owner) {
+      response.status(403).json({ error: { message: 'A full account session is required.' } })
+      return
+    }
+    return this.runStream(request, response, owner)
+  }
+
+  private async runStream(request: Request, response: Response, personalOwner?: string): Promise<void> {
     const body = (request.body ?? {}) as StreamRequestBody
 
     const userUuid = (response.locals.user as { uuid: string }).uuid
@@ -1195,7 +1262,7 @@ export class AssistantController extends BaseHttpController {
     let subscriptionId: string | undefined
     let generation: { temperature?: number; topP?: number; maxOutputTokens?: number } = {}
     try {
-      const resolved = await this.resolveStreamProvider(body, request, response)
+      const resolved = await this.resolveStreamProvider(body, request, response, personalOwner)
       validateAssistantImages(body.messages ?? [], resolved.supportsImageInputs === true, body)
       provider = resolved.provider
       contextWindowTokens = resolved.contextWindowTokens
@@ -1738,6 +1805,7 @@ export class AssistantController extends BaseHttpController {
     _body: StreamRequestBody,
     _request: Request,
     response: Response,
+    personalOwner?: string,
   ): Promise<{
     provider: Provider
     isSubscription: boolean
@@ -1746,6 +1814,27 @@ export class AssistantController extends BaseHttpController {
     subscriptionId?: string
     generation: { temperature?: number; topP?: number; maxOutputTokens?: number }
   }> {
+    if (personalOwner) {
+      const { model, effort } = _body
+      if (typeof model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/.test(model) ||
+          (effort !== undefined && !isCodexReasoningEffort(effort))) {
+        throw new Error('Invalid personal ChatGPT model or reasoning effort.')
+      }
+      const credential = await this.personalSubscriptions?.getFreshCredential(personalOwner).catch(() => null)
+      if (!credential) {
+        throw new Error('Sign in to your personal ChatGPT subscription in Assistant settings.')
+      }
+      // Never pass a personal grant to a configurable backend or inherit its headers.
+      const provider = resolveProvider('openai', model, {
+        openaiAuthMode: 'subscription',
+        openaiSubscriptionBaseURL: DEFAULT_CODEX_SUBSCRIPTION_BASE_URL,
+        openaiSubscriptionToken: credential.token,
+        openaiAccountId: credential.accountId,
+        openaiReasoningEffort: effort,
+      })
+      // Only charge the authenticated account, never the shared subscription meter.
+      return { provider, isSubscription: false, supportsImageInputs: true, generation: {} }
+    }
     if (this.serverSettingsResolver) {
       let profile
       try {

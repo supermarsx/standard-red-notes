@@ -53,6 +53,7 @@ export const TYPES = {
   // (PKCE OAuth lifecycle + encrypted token store). Optional — only bound when
   // ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY is set so pairing fails closed.
   ApiGateway_AssistantSubscriptionCredentialProvider: Symbol.for('ApiGateway_AssistantSubscriptionCredentialProvider'),
+  ApiGateway_UserSubscriptionCredentialProvider: Symbol.for('ApiGateway_UserSubscriptionCredentialProvider'),
   // Standard Red Notes: operator-configured list of speech-to-text (STT) model ids
   // advertised to clients for the audio-recorder transcription model picker.
   ApiGateway_ASSISTANT_TRANSCRIPTION_MODELS: Symbol.for('ApiGateway_ASSISTANT_TRANSCRIPTION_MODELS'),

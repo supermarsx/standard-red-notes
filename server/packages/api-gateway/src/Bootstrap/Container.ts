@@ -97,6 +97,7 @@ import { ReadinessState } from '../Service/Readiness/ReadinessState'
 import { webSocketGatewayAccessService } from '../Service/Sync/SyncWebSocketRuntime'
 import { SubscriptionTokenStore } from '../Service/Assistant/subscription/SubscriptionTokenStore'
 import { SubscriptionCredentialProvider } from '../Service/Assistant/subscription/SubscriptionCredentialProvider'
+import { UserSubscriptionCredentialProvider } from '../Service/Assistant/subscription/UserSubscriptionCredentialProvider'
 import { buildDefaultOAuthConfig } from '../Service/Assistant/subscription/oauthConfig'
 import {
   AdminEmailDeliveryService,
@@ -663,6 +664,9 @@ export class ContainerConfigLoader {
       container
         .bind<SubscriptionCredentialProvider>(TYPES.ApiGateway_AssistantSubscriptionCredentialProvider)
         .toConstantValue(new SubscriptionCredentialProvider(subscriptionTokenStore, oauthConfig))
+      container
+        .bind<UserSubscriptionCredentialProvider>(TYPES.ApiGateway_UserSubscriptionCredentialProvider)
+        .toConstantValue(new UserSubscriptionCredentialProvider(subscriptionTokenPath, subscriptionEncryptionKey))
     }
 
     container

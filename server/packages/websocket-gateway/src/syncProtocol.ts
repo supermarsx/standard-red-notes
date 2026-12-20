@@ -715,7 +715,7 @@ export function parseSyncClientFrame(raw: string, rawBytes = Buffer.byteLength(r
         (payload.method === 'POST' &&
         payload.stream === true &&
         typeof payload.path === 'string' &&
-        payload.path.split('?', 1)[0] === '/v1/assistant/stream'
+        ['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(payload.path.split('?', 1)[0])
           ? MAX_ASSISTANT_RPC_DEADLINE_MS
           : MAX_RPC_DEADLINE_MS) ||
       !Number.isSafeInteger(payload.initialCreditBytes) ||
