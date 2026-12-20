@@ -173,6 +173,57 @@ const renderInProviders = async (
 const render = (application: import('@/Application/WebApplication').WebApplication, onCloseDialog: () => void) =>
   renderInProviders(application, createElement(ContactInviteModal, { vault, onCloseDialog }))
 
+it('distinguishes a failed contact list from an empty one and never enables inviting on failure', async () => {
+  const { application, getInvitableContactsForSharedVault, inviteContactToSharedVault } = makeApplication(Result.ok({}))
+  getInvitableContactsForSharedVault.mockRejectedValueOnce(new Error('Unavailable'))
+  await render(application, jest.fn())
+  expect(container.querySelector('[role=alert]')?.textContent).toContain('Could not load sharing access')
+  expect(findButton('Invite Selected Contacts')).toBeUndefined()
+  expect(inviteContactToSharedVault).not.toHaveBeenCalled()
+})
+
+it('adds an open email match from the invite dialog without assigning permissions or sending an invite', async () => {
+  const {
+    application,
+    getInvitableContactsForSharedVault,
+    inviteContactToSharedVault,
+    addTrustedContactFromCollaborationID,
+  } = makeApplication(Result.ok({}))
+  const uuid = '11111111-2222-4333-8444-555555555555'
+  const match = { uuid, email: 'friend@example.org', collaborationId: btoa(`1:${uuid}:public:signing`) }
+  const friend = { uuid: 'b', name: match.email, contactUuid: uuid }
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce({ ok: true, data: { policy: 'open', mode: 'approval', incoming: [], matches: [] } })
+    .mockResolvedValueOnce({ ok: true, data: { received: true, match } })
+  Object.assign(application, { httpOnlyJsonRequest: request })
+  Object.assign(application.contacts, { findContact: () => undefined })
+  addTrustedContactFromCollaborationID.mockResolvedValue(friend)
+  getInvitableContactsForSharedVault.mockResolvedValueOnce([alice]).mockResolvedValueOnce([alice, friend])
+  const close = jest.fn()
+  await render(application, close)
+  await click(container.querySelector('input[type=checkbox]')!)
+  await click(findButton('Add New Contact'))
+  expect(container.querySelector('#invite-email-input')).not.toBeNull()
+  await click(findButton('Add by email'))
+  expect(container.querySelector('#invite-email-input')).toBeNull()
+  const email = container.querySelector<HTMLInputElement>('input[type=email]')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(email, match.email)
+    email.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => email.form!.requestSubmit())
+  await click(findButton('Add to contacts'))
+  expect(addTrustedContactFromCollaborationID).not.toHaveBeenCalled()
+  await click(findButton('Add Contact'))
+  expect(addTrustedContactFromCollaborationID).toHaveBeenCalledWith(match.collaborationId, match.email)
+  expect(getInvitableContactsForSharedVault).toHaveBeenCalledTimes(2)
+  expect(container.querySelector<HTMLInputElement>('#a')?.checked).toBe(true)
+  expect(container.querySelector<HTMLInputElement>('#b')?.checked).toBe(false)
+  expect(inviteContactToSharedVault).not.toHaveBeenCalled()
+  expect(close).not.toHaveBeenCalled()
+})
+
 describe('ContactInviteModal surfaces invites that never leave the client', () => {
   it('(a) renders the loaded contact and a visible invite action', async () => {
     const { application } = makeApplication(Result.ok({}))

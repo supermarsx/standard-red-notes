@@ -1972,8 +1972,8 @@ export class AdminController extends BaseHttpController {
       }
       if (editor.contactDiscovery !== undefined) {
         const value = editor.contactDiscovery
-        if (value !== null && value !== 'off' && value !== 'mutual' && value !== 'approval') {
-          return { error: 'editor.contactDiscovery must be off, mutual, approval, or null.' }
+        if (value !== null && value !== 'off' && value !== 'mutual' && value !== 'approval' && value !== 'open') {
+          return { error: 'editor.contactDiscovery must be off, mutual, approval, open, or null.' }
         }
         patch.editor.contactDiscovery = value
         changedSettings.push('editor.contactDiscovery')

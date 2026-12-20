@@ -12,6 +12,7 @@ import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import i18n from '@/Internationalization/i18n'
 import ScanCollaborationIDModal, { isQRScanningSupported } from './ScanCollaborationIDModal'
+import ContactDiscovery from './ContactDiscovery'
 
 type Props = {
   fromInvite?: InviteRecord
@@ -28,6 +29,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
   const [collaborationID, setCollaborationID] = useState<string>('')
   const [editingContact, setEditingContact] = useState<TrustedContactInterface | undefined>(undefined)
   const [isSaving, setIsSaving] = useState(false)
+  const [byEmail, setByEmail] = useState(false)
   const saving = useRef(false)
 
   const [isQRScanAvailable, setIsQRScanAvailable] = useState(false)
@@ -80,7 +82,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
   }, [application.contacts, application.vaults, editContactUuid])
 
   const handleSubmit = useCallback(async () => {
-    if (saving.current) {
+    if (saving.current || byEmail || !collaborationID.trim()) {
       return
     }
     saving.current = true
@@ -89,7 +91,10 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
       if (editingContact) {
         await application.contacts.editTrustedContactFromCollaborationID(editingContact, { name, collaborationID })
       } else {
-        const contact = await application.contacts.addTrustedContactFromCollaborationID(collaborationID, name)
+        const contact = await application.contacts.addTrustedContactFromCollaborationID(
+          collaborationID.trim(),
+          name.trim(),
+        )
         if (!contact) {
           void alertDialog({ text: () => i18n.t('sharing:contactCreateFailed') })
           return
@@ -108,12 +113,11 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
         key = 'sharing:contactMismatchedId'
       }
       void alertDialog({ text: () => i18n.t(key) })
-      console.error(error)
     } finally {
       saving.current = false
       setIsSaving(false)
     }
-  }, [editingContact, application.contacts, name, collaborationID, handleDialogClose, onAddContact])
+  }, [byEmail, editingContact, application.contacts, name, collaborationID, handleDialogClose, onAddContact])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
@@ -121,7 +125,8 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
         label: editContactUuid ? t('saveContact') : t('addContact'),
         onClick: handleSubmit,
         type: 'primary',
-        disabled: isSaving,
+        hidden: byEmail,
+        disabled: isSaving || !collaborationID.trim(),
         mobileSlot: 'right',
       },
       {
@@ -131,7 +136,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
         mobileSlot: 'left',
       },
     ],
-    [editContactUuid, handleDialogClose, handleSubmit, isSaving, t],
+    [byEmail, collaborationID, editContactUuid, handleDialogClose, handleSubmit, isSaving, t],
   )
 
   const focusInput = useCallback((input: HTMLInputElement | null) => {
@@ -149,53 +154,70 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
       actions={modalActions}
     >
       <div className="mb-3 flex w-full flex-col gap-4 px-4.5 pt-4 pb-1.5">
-        <label>
-          <div className="mb-1">{t('contactName')}</div>
-          <DecoratedInput
-            id="invite-name-input"
-            value={name}
-            onChange={(value) => {
-              setName(value)
+        {!editContactUuid && !fromInvite && (
+          <ContactDiscovery
+            picker={{
+              active: byEmail,
+              toggle: () => setByEmail(!byEmail),
+              onAdded: (contact) => {
+                onAddContact?.(contact)
+                handleDialogClose()
+              },
             }}
-            ref={focusInput}
-            onEnter={handleSubmit}
           />
-        </label>
-
-        {!editingContact?.isMe && (
-          <label>
-            <div className="mb-1">{t('contactCollaborationIdLabel')}</div>
-            <DecoratedInput
-              id="invite-email-input"
-              value={collaborationID}
-              onChange={(value) => {
-                setCollaborationID(value)
-              }}
-              onEnter={handleSubmit}
-              right={
-                isQRScanAvailable
-                  ? [
-                      <StyledTooltip label={t('scanQr')}>
-                        <button
-                          type="button"
-                          className="text-neutral hover:text-info flex cursor-pointer border-0 bg-transparent p-0"
-                          aria-label={t('scanQr')}
-                          onClick={() => setIsScanModalOpen(true)}
-                        >
-                          <Icon type="camera" size="medium" />
-                        </button>
-                      </StyledTooltip>,
-                    ]
-                  : undefined
-              }
-            />
-          </label>
         )}
+        {!byEmail && (
+          <>
+            <label>
+              <div className="mb-1">{t('contactName')}</div>
+              <DecoratedInput
+                id="invite-name-input"
+                value={name}
+                onChange={(value) => {
+                  setName(value)
+                }}
+                ref={focusInput}
+                onEnter={handleSubmit}
+              />
+            </label>
 
-        {!editContactUuid && (
-          <p>
-            {t('addContactHelp')} {isQRScanAvailable && t('scanContactHelp')}
-          </p>
+            {!editingContact?.isMe && (
+              <label>
+                <div className="mb-1">{t('contactCollaborationIdLabel')}</div>
+                <DecoratedInput
+                  id="invite-email-input"
+                  aria-label={t('contactCollaborationIdLabel')}
+                  value={collaborationID}
+                  onChange={(value) => {
+                    setCollaborationID(value)
+                  }}
+                  onEnter={handleSubmit}
+                  right={
+                    isQRScanAvailable
+                      ? [
+                          <StyledTooltip label={t('scanQr')}>
+                            <button
+                              type="button"
+                              className="text-neutral hover:text-info flex cursor-pointer border-0 bg-transparent p-0"
+                              aria-label={t('scanQr')}
+                              onClick={() => setIsScanModalOpen(true)}
+                            >
+                              <Icon type="camera" size="medium" />
+                            </button>
+                          </StyledTooltip>,
+                        ]
+                      : undefined
+                  }
+                />
+              </label>
+            )}
+
+            {!editContactUuid && (
+              <p>
+                {t('addContactHelp')} {isQRScanAvailable && t('scanContactHelp')}
+              </p>
+            )}
+          </>
         )}
       </div>
       <ModalOverlay isOpen={isScanModalOpen} close={closeScanModal}>

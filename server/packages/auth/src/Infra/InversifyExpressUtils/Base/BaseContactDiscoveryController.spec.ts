@@ -15,7 +15,7 @@ const avatar = (width: number) =>
 
 describe('contact discovery', () => {
   let source: DataSource
-  let policy: 'off' | 'mutual' | 'approval'
+  let policy: 'off' | 'mutual' | 'approval' | 'open'
   let allowAvatars: boolean
   let controller: BaseContactDiscoveryController
 
@@ -56,6 +56,26 @@ describe('contact discovery', () => {
   const configure = (uuid: string, mode: string) => call(uuid, { action: 'configure', mode, collaborationId: id(uuid) })
   const status = (uuid: string) => call(uuid, { action: 'status' })
   const request = (uuid: string, email: string) => call(uuid, { action: 'request', email })
+
+  it('requires server permission and target opt-in for a direct, one-way email match', async () => {
+    await configure(alice, 'mutual')
+    expect((await configure(bob, 'open')).statusCode).toBe(400)
+    policy = 'open'
+    const hidden = await request(alice, 'missing@example.com')
+    expect(await request(alice, 'bob@example.com')).toEqual(hidden)
+    await configure(bob, 'open')
+    expect(await request(alice, ' BOB@example.com ')).toMatchObject({
+      statusCode: 202,
+      json: { received: true, match: { uuid: bob, email: 'bob@example.com', collaborationId: id(bob) } },
+    })
+    expect(await status(bob)).toMatchObject({ json: { incoming: [], matches: [] } })
+    expect(await call(alice, { action: 'request', email: 'bob@example.com', workspace: 'other' })).toEqual(hidden)
+    policy = 'mutual'
+    expect(await request(alice, 'bob@example.com')).toEqual(hidden)
+    policy = 'open'
+    await configure(bob, 'off')
+    expect(await request(alice, 'bob@example.com')).toEqual(hidden)
+  })
 
   it('reveals neither ID until the targeted recipient approves and suppresses IDs after opt-out', async () => {
     expect((await call(alice, { action: 'configure', mode: 'approval', collaborationId: id(bob) })).statusCode).toBe(

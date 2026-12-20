@@ -152,7 +152,6 @@ const Vaults = observer(() => {
 
   return (
     <PreferencesPane>
-      <AutoVaultRulesPanel />
       <ModalOverlay isOpen={isAddContactModalOpen} close={closeAddContactModal}>
         <EditContactModal onCloseDialog={closeAddContactModal} />
       </ModalOverlay>
@@ -161,29 +160,72 @@ const Vaults = observer(() => {
         creatingSharedVault={isCreatingSharedVault}
         closeVaultModal={closeVaultModal}
       />
-      {/* What are vaults? — short, non-intrusive explainer at the top of the pane. */}
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>{t('whatAreVaults')}</Title>
-          <Subtitle>{t('vaultExplanation')}</Subtitle>
-          <div className="border-border bg-contrast mt-2.5 rounded border p-3 text-sm">
-            <div className="mb-1.5 flex items-center gap-2 font-semibold">
-              <Icon type="info" size="small" />
-              {t('howVaultsHelp')}
+          <Title>{t('vaults')}</Title>
+          {canCreateMoreVaults && (
+            <div className="mt-2.5 flex flex-wrap gap-3">
+              <Button primary label={t('createVault')} onClick={createNewVault} />
+              {hasAccount && isSharedVaultsEnabled && (
+                <Button label={t('createSharedVault')} onClick={createNewSharedVault} />
+              )}
             </div>
-            <ul className="ml-4 list-disc space-y-1">
-              <li>
-                <Trans t={t} i18nKey="vaultKeys" components={{ strong: <strong /> }} />
-              </li>
-              <li>
-                <Trans t={t} i18nKey="vaultLocking" components={{ strong: <strong /> }} />
-              </li>
-              <li>
-                <Trans t={t} i18nKey="vaultSharing" components={{ strong: <strong /> }} />
-              </li>
-            </ul>
-            <Text className="mt-2">{t('vaultExamples')}</Text>
-          </div>
+          )}
+          {vaults.length > 0 && (
+            <div className="my-2 flex flex-col gap-3.5">
+              {vaults.map((vault) => {
+                return <VaultItem vault={vault} key={vault.uuid} />
+              })}
+            </div>
+          )}
+          {hasAccount && isSharedVaultsEnabled && (
+            <div className="border-border mt-4 space-y-1 border-t pt-3">
+              <Switch
+                className="flex items-center gap-3 font-medium"
+                aria-label={t('showMissingSurvivorAlert')}
+                checked={showMissingSurvivorAlert}
+                disabled={policy.showMissingSurvivorAlert !== undefined}
+                onChange={(checked) =>
+                  void application.setPreference(MISSING_SURVIVOR_ALERT, checked).then(
+                    () => setAlertSettingError(false),
+                    () => setAlertSettingError(true),
+                  )
+                }
+              >
+                {t('showMissingSurvivorAlert')}
+              </Switch>
+              <Text>{t('showMissingSurvivorAlertHelp')}</Text>
+              {policy.showMissingSurvivorAlert !== undefined && <Text>{t('survivorAlertManaged')}</Text>}
+              {alertSettingError && <p role="alert">{t('survivorAlertSaveError')}</p>}
+            </div>
+          )}
+        </PreferencesSegment>
+      </PreferencesGroup>
+      {/* Keep guidance available without pushing the contacts below a long introduction. */}
+      <PreferencesGroup>
+        <PreferencesSegment>
+          <details>
+            <summary className="text-info cursor-pointer font-semibold">{t('whatAreVaults')}</summary>
+            <Subtitle>{t('vaultExplanation')}</Subtitle>
+            <div className="border-border bg-contrast mt-2.5 rounded border p-3 text-sm">
+              <div className="mb-1.5 flex items-center gap-2 font-semibold">
+                <Icon type="info" size="small" />
+                {t('howVaultsHelp')}
+              </div>
+              <ul className="ml-4 list-disc space-y-1">
+                <li>
+                  <Trans t={t} i18nKey="vaultKeys" components={{ strong: <strong /> }} />
+                </li>
+                <li>
+                  <Trans t={t} i18nKey="vaultLocking" components={{ strong: <strong /> }} />
+                </li>
+                <li>
+                  <Trans t={t} i18nKey="vaultSharing" components={{ strong: <strong /> }} />
+                </li>
+              </ul>
+              <Text className="mt-2">{t('vaultExamples')}</Text>
+            </div>
+          </details>
         </PreferencesSegment>
       </PreferencesGroup>
       {invites.length > 0 && (
@@ -201,7 +243,10 @@ const Vaults = observer(() => {
       {hasAccount && isSharedVaultsEnabled && (
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>{t('contacts')}</Title>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Title>{t('contacts')}</Title>
+              <Button primary label={t('addNewContact')} onClick={createNewContact} />
+            </div>
             {contacts.length > 0 && (
               <div className="my-2 flex flex-col gap-3.5">
                 {contacts.map((contact) => {
@@ -209,53 +254,12 @@ const Vaults = observer(() => {
                 })}
               </div>
             )}
-            <div className="mt-2.5 flex flex-row">
-              <Button label={t('addNewContact')} className="mr-3" onClick={createNewContact} />
-            </div>
             <ContactDiscovery />
           </PreferencesSegment>
         </PreferencesGroup>
       )}
       {hasAccount && isSharedVaultsEnabled && <CollaborationIDSection />}
-      <PreferencesGroup>
-        <PreferencesSegment>
-          <Title>{t('vaults')}</Title>
-          {hasAccount && isSharedVaultsEnabled && (
-            <div className="mt-3">
-              <Switch
-                checked={showMissingSurvivorAlert}
-                disabled={policy.showMissingSurvivorAlert !== undefined}
-                onChange={(checked) =>
-                  void application.setPreference(MISSING_SURVIVOR_ALERT, checked).then(
-                    () => setAlertSettingError(false),
-                    () => setAlertSettingError(true),
-                  )
-                }
-              >
-                {t('showMissingSurvivorAlert')}
-              </Switch>
-              <Text>{t('showMissingSurvivorAlertHelp')}</Text>
-              {policy.showMissingSurvivorAlert !== undefined && <Text>{t('survivorAlertManaged')}</Text>}
-              {alertSettingError && <p role="alert">{t('survivorAlertSaveError')}</p>}
-            </div>
-          )}
-          {vaults.length > 0 && (
-            <div className="my-2 flex flex-col gap-3.5">
-              {vaults.map((vault) => {
-                return <VaultItem vault={vault} key={vault.uuid} />
-              })}
-            </div>
-          )}
-          {canCreateMoreVaults && (
-            <div className="mt-2.5 flex gap-3">
-              <Button label={t('createVault')} onClick={createNewVault} />
-              {hasAccount && isSharedVaultsEnabled && (
-                <Button label={t('createSharedVault')} onClick={createNewSharedVault} />
-              )}
-            </div>
-          )}
-        </PreferencesSegment>
-      </PreferencesGroup>
+      <AutoVaultRulesPanel />
     </PreferencesPane>
   )
 })

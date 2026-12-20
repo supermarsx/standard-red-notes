@@ -48,11 +48,16 @@ const collaboration = {
   removeDiscoveryPhoto: 'Stop sharing picture',
   discoveryPhotoMissing: 'Add a picture under Account settings to share it here.',
   disableDiscovery: 'Turn off my discoverability',
-  discoveryHelp: 'Use an exact account email to request a CollaborationID. Choose who can discover yours.',
+  discoveryHelp:
+    'Enter the exact account email. You’ll see a match only if the other person allows it, approves your request or requests you too.',
   discoveryAudience: 'Who can find me',
   discoveryNobody: 'Nobody',
   discoveryMutual: 'Only people I also add',
   discoveryApproval: 'People I approve',
+  discoveryOpen: 'Anyone with my exact email can see my CollaborationID',
+  addByEmail: 'Add by email',
+  verifyBeforeAdding:
+    'Compare this CollaborationID with the one your contact shared through a trusted channel before adding them.',
   accountEmail: 'Account email',
   optionalWorkspace: 'Workspace (optional)',
   requestContact: 'Request contact',
@@ -109,8 +114,9 @@ const collaboration = {
   notInContacts: 'Not in your contacts',
   notInContactsHelp:
     'This member is not one of your trusted contacts, so their keys cannot be verified on this device. Add them as a contact to verify them.',
-  showMissingSurvivorAlert: 'Show missing survivor alert',
-  showMissingSurvivorAlertHelp: 'Warn when a shared vault you administer has no designated survivor.',
+  showMissingSurvivorAlert: 'Warn me when a shared vault has no successor',
+  showMissingSurvivorAlertHelp:
+    'If the owner deletes their account, the vault is deleted too unless another member takes over. Choose a successor in Members using “Designate survivor”.',
   survivorAlertManaged: 'Your administrator manages this setting.',
   survivorAlertSaveError: 'Could not save the survivor alert preference.',
   noSurvivor: 'No designated survivor',

@@ -180,7 +180,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
             value={policy.contactDiscovery ?? 'off'}
             onChange={({ currentTarget }) => {
               const mode = currentTarget.value
-              if (mode === 'off' || mode === 'mutual' || mode === 'approval') {
+              if (mode === 'off' || mode === 'mutual' || mode === 'approval' || mode === 'open') {
                 void save({ contactDiscovery: mode })
               }
             }}
@@ -191,6 +191,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
           </select>
         </label>
         <Switch
+            <option value="open">{t('contactDiscoveryAllowOpen')}</option>
           checked={policy.allowContactDiscoveryAvatars === true}
           disabled={saving || !policy.contactDiscovery || policy.contactDiscovery === 'off'}
           onChange={(value) => void save({ allowContactDiscoveryAvatars: value })}

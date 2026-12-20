@@ -403,7 +403,7 @@ export interface PersistedServerSettings {
     formBuilderEnabled?: boolean
     showMissingSurvivorAlert?: boolean
     allowContactDiscoveryAvatars?: boolean
-    contactDiscovery?: 'off' | 'mutual' | 'approval'
+    contactDiscovery?: 'off' | 'mutual' | 'approval' | 'open'
     interfaceLanguage?: string
   }
   revisions?: RevisionPolicySettings
@@ -903,7 +903,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
           formBuilderEnabled: isBoolean,
           showMissingSurvivorAlert: isBoolean,
           allowContactDiscoveryAvatars: isBoolean,
-          contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval',
+          contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval' || value === 'open',
           interfaceLanguage: isInterfaceLanguagePolicy,
         }),
       logging: (candidate) =>
@@ -997,7 +997,7 @@ export interface ServerSettingsPatch {
     formBuilderEnabled?: boolean | null
     showMissingSurvivorAlert?: boolean | null
     allowContactDiscoveryAvatars?: boolean | null
-    contactDiscovery?: 'off' | 'mutual' | 'approval' | null
+    contactDiscovery?: 'off' | 'mutual' | 'approval' | 'open' | null
     interfaceLanguage?: string | null
   }
   revisions?: RevisionPolicyPatch

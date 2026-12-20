@@ -33,12 +33,12 @@ import { EMAIL_DELIVERY_TLS_MODES, EmailDeliveryConfig } from '@standardrednotes
 export class ServerSettingsOverlayReader {
   constructor(private readonly filePath: string | undefined) {}
 
-  async contactDiscovery(): Promise<{ mode: 'off' | 'mutual' | 'approval'; allowAvatars: boolean }> {
+  async contactDiscovery(): Promise<{ mode: 'off' | 'mutual' | 'approval' | 'open'; allowAvatars: boolean }> {
     const overlay = await this.read()
     const editor = overlay?.editor as { contactDiscovery?: unknown; allowContactDiscoveryAvatars?: unknown } | undefined
     const mode = editor?.contactDiscovery
     return {
-      mode: mode === 'mutual' || mode === 'approval' ? mode : 'off',
+      mode: mode === 'mutual' || mode === 'approval' || mode === 'open' ? mode : 'off',
       allowAvatars: editor?.allowContactDiscoveryAvatars === true,
     }
   }

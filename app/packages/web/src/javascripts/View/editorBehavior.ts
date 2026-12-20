@@ -11,7 +11,7 @@ export const MISSING_SURVIVOR_ALERT = PrefKey.ShowMissingSurvivorAlert
 export const LEGACY_NOTE_TYPES = PrefKey.ShowLegacyNoteTypes
 export const FORM_BUILDER = PrefKey.FormBuilderEnabled
 
-export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval'
+export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval' | 'open'
 export type UserEditorPolicy = {
   hideSingleTab?: boolean
   useSkeletonLoaders?: boolean

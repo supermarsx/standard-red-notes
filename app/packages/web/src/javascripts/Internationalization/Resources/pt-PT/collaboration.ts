@@ -51,11 +51,15 @@ const collaboration = {
   discoveryPhotoMissing: 'Adicione uma fotografia nas definições da conta para a poder partilhar aqui.',
   disableDiscovery: 'Impedir que me encontrem',
   discoveryHelp:
-    'Introduza o endereço de e-mail exato de uma conta para pedir o respetivo CollaborationID. Escolha quem pode encontrar o seu.',
+    'Introduza o e-mail exato da conta. Só verá uma correspondência se a outra pessoa o permitir, aprovar o seu pedido ou também lhe enviar um pedido.',
   discoveryAudience: 'Quem me pode encontrar',
   discoveryNobody: 'Ninguém',
   discoveryMutual: 'Apenas as pessoas que também adicionar',
   discoveryApproval: 'Pessoas que eu aprovar',
+  discoveryOpen: 'Qualquer pessoa com o meu e-mail exato pode ver o meu CollaborationID',
+  addByEmail: 'Adicionar por e-mail',
+  verifyBeforeAdding:
+    'Antes de adicionar o contacto, compare este CollaborationID com o que recebeu dessa pessoa por um canal de confiança.',
   accountEmail: 'E-mail da conta',
   optionalWorkspace: 'Espaço de trabalho (opcional)',
   requestContact: 'Pedir contacto',
@@ -116,8 +120,9 @@ const collaboration = {
   notInContacts: 'Não consta dos seus contactos',
   notInContactsHelp:
     'Este membro não consta dos seus contactos de confiança, pelo que não é possível verificar as respetivas chaves neste dispositivo. Adicione-o aos contactos para o verificar.',
-  showMissingSurvivorAlert: 'Mostrar aviso de sucessor em falta',
-  showMissingSurvivorAlertHelp: 'Avisa quando um cofre partilhado que administra não tem sucessor designado.',
+  showMissingSurvivorAlert: 'Avisar quando um cofre partilhado não tiver sucessor',
+  showMissingSurvivorAlertHelp:
+    'Se o proprietário eliminar a conta sem designar um sucessor, o cofre também será eliminado. Escolha um sucessor na lista de membros.',
   survivorAlertManaged: 'Esta definição é gerida pelo seu administrador.',
   survivorAlertSaveError: 'Não foi possível guardar a preferência do aviso de sucessor.',
   noSurvivor: 'Sem sucessor designado',

@@ -6,6 +6,7 @@ export const settingsLabels = {
     'Manage users’ access to AI features and control whether new signups are allowed. The server verifies your admin role for every action.',
   editorPolicySaveError: 'The editor policy could not be saved.',
   contactDiscoveryMutualOnly: 'Mutual adding only',
+  contactDiscoveryAllowOpen: 'Also allow users to opt in to direct email lookup',
   contactDiscoveryApprovalAndMutual: 'Allow approval requests and mutual adding',
 }
 

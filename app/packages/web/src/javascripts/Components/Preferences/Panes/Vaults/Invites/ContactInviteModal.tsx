@@ -13,6 +13,8 @@ import Dropdown from '@/Components/Dropdown/Dropdown'
 import i18n from '@/Internationalization/i18n'
 import { alertDialog } from '@standardrednotes/ui-services'
 import { describeContactInviteFailures, sendContactInvites } from './SendContactInvites'
+import EditContactModal from '../Contacts/EditContactModal'
+import Button from '@/Components/Button/Button'
 
 type Props = {
   vault: SharedVaultListingInterface
@@ -37,18 +39,33 @@ const ContactInviteModal: FunctionComponent<Props> = ({
 
   const [selectedContacts, setSelectedContacts] = useState<SelectedContact[]>([])
   const [isLoadingContacts, setIsLoadingContacts] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [contacts, setContacts] = useState<TrustedContactInterface[]>([])
   const [isInvitingContacts, setIsInvitingContacts] = useState(false)
+  const [addingContact, setAddingContact] = useState(false)
+  const [contactsRevision, setContactsRevision] = useState(0)
 
   useEffect(() => {
+    let active = true
     const loadContacts = async () => {
       setIsLoadingContacts(true)
-      const contacts = await application.vaultInvites.getInvitableContactsForSharedVault(vault)
+      const available = await application.vaultInvites.getInvitableContactsForSharedVault(vault).catch(() => undefined)
+      if (!active) {
+        return
+      }
+      setLoadFailed(!available)
+      const contacts = available ?? []
       setContacts(contacts)
+      setSelectedContacts((selected) =>
+        selected.filter((item) => contacts.some((contact) => contact.uuid === item.uuid)),
+      )
       setIsLoadingContacts(false)
     }
     void loadContacts()
-  }, [application.vaultInvites, vault])
+    return () => {
+      active = false
+    }
+  }, [application.vaultInvites, vault, contactsRevision])
 
   const handleDialogClose = useCallback(() => {
     onCloseDialog()
@@ -117,7 +134,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({
         onClick: inviteSelectedContacts,
         type: 'primary',
         mobileSlot: 'right',
-        disabled: isInvitingContacts,
+        disabled: isInvitingContacts || isLoadingContacts || !selectedContacts.length,
         hidden: contacts.length === 0,
       },
       {
@@ -127,20 +144,39 @@ const ContactInviteModal: FunctionComponent<Props> = ({
         mobileSlot: 'left',
       },
     ],
-    [contacts.length, handleDialogClose, inviteSelectedContacts, isInvitingContacts, t],
+    [
+      contacts.length,
+      handleDialogClose,
+      inviteSelectedContacts,
+      isInvitingContacts,
+      isLoadingContacts,
+      selectedContacts.length,
+      t,
+    ],
   )
+
+  if (addingContact) {
+    return (
+      <EditContactModal
+        onCloseDialog={() => setAddingContact(false)}
+        onAddContact={() => setContactsRevision((revision) => revision + 1)}
+      />
+    )
+  }
 
   return (
     <Modal title={t('invitePeople')} close={handleDialogClose} actions={modalActions}>
       <div className={classNames('flex w-full flex-col gap-3 px-4.5 py-4', isLoadingContacts && 'items-center')}>
         {!isLoadingContacts && contacts.length > 0 && (
-          <div className="border-warning bg-warning-faded text-warning rounded border border-solid p-3">
+          <div className="bg-warning-faded border-warning text-warning rounded border border-solid p-3">
             <div className="text-base font-semibold">{t('inviteNoticeTitle')}</div>
             <div className="mt-1 text-sm">{t('inviteNotice')}</div>
           </div>
         )}
         {isLoadingContacts ? (
           <Spinner className="h-5 w-5" label={t('notes:loading')} />
+        ) : loadFailed ? (
+          <div role="alert">{t('accessLoadFailed')}</div>
         ) : contacts.length > 0 ? (
           contacts.map((contact) => {
             const selectedContact = selectedContacts.find((c) => c.uuid === contact.uuid)
@@ -202,6 +238,11 @@ const ContactInviteModal: FunctionComponent<Props> = ({
         ) : (
           <div className="text-sm">{t('noInvitableContacts')}</div>
         )}
+        <Button
+          label={t('addNewContact')}
+          disabled={isLoadingContacts || isInvitingContacts}
+          onClick={() => setAddingContact(true)}
+        />
       </div>
     </Modal>
   )

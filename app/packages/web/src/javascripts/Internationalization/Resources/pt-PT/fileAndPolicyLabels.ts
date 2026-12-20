@@ -7,6 +7,7 @@ export const settingsLabels = {
     'Faça a gestão do acesso dos utilizadores às funcionalidades de IA e decida se são permitidos novos registos. O servidor verifica a sua função de administrador em cada ação.',
   editorPolicySaveError: 'Não foi possível guardar a política do editor.',
   contactDiscoveryMutualOnly: 'Apenas pedidos mútuos',
+  contactDiscoveryAllowOpen: 'Permitir também que os utilizadores ativem a pesquisa direta por e-mail',
   contactDiscoveryApprovalAndMutual: 'Permitir pedidos de aprovação e pedidos mútuos',
 }
 

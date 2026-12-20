@@ -71,7 +71,9 @@ export class BaseContactDiscoveryController extends BaseHttpController {
           return this.json({ policy, mode: 'off', avatarAllowed, avatarPublished: false, incoming: [], matches: [] })
         }
         if (
-          (body.mode !== 'mutual' && (body.mode !== 'approval' || policy !== 'approval')) ||
+          (body.mode !== 'mutual' &&
+            !(body.mode === 'approval' && (policy === 'approval' || policy === 'open')) &&
+            !(body.mode === 'open' && policy === 'open')) ||
           !validOwnId(body.collaborationId, uuid)
         ) {
           return this.invalid()
@@ -109,7 +111,15 @@ export class BaseContactDiscoveryController extends BaseHttpController {
           lock,
         [uuid],
       )
-      const mode = profile?.mode === 'approval' && policy === 'mutual' ? 'mutual' : (profile?.mode ?? 'off')
+      const selected = profile?.mode ?? 'off'
+      const mode =
+        selected === 'off' || policy === 'off'
+          ? 'off'
+          : policy === 'mutual'
+            ? 'mutual'
+            : selected === 'open' && policy === 'approval'
+              ? 'approval'
+              : selected
       const ownStatus = { policy, mode, avatarAllowed, avatarPublished: Number(profile?.avatarPublished) === 1 }
       if (body.action === 'avatar' && !revokingAvatar && mode === 'off') {
         return this.json({ error: { message: 'Enable contact discovery first.' } }, 403)
@@ -156,6 +166,21 @@ export class BaseContactDiscoveryController extends BaseHttpController {
           uuid,
         ])
         if (target && peers.some((peer) => peer.user_uuid === target.uuid && peer.mode !== 'off')) {
+          // Only a new exact lookup can expose an open contact. Never unlock
+          // old requests in bulk or expose the requester's identity to the target.
+          if (policy === 'open' && peers.some((peer) => peer.user_uuid === target.uuid && peer.mode === 'open')) {
+            const [match] = await manager.query(
+              `SELECT u.uuid, u.email, p.collaboration_id AS collaborationId` +
+                (avatarAllowed ? ', p.avatar_data AS avatar' : '') +
+                ` FROM users u JOIN contact_discovery_profiles p ON p.user_uuid = u.uuid
+                 WHERE u.uuid = ? AND u.email = ? AND u.workspace_identifier = ? AND p.mode = 'open'`,
+              [target.uuid, email, workspace],
+            )
+            if (match && validOwnId(match.collaborationId, target.uuid)) {
+              return this.json({ received: true, match }, 202)
+            }
+            return this.json({ received: true }, 202)
+          }
           const insert = this.source.options.type === 'better-sqlite3' ? 'INSERT OR IGNORE' : 'INSERT IGNORE'
           await manager.query(
             `${insert} INTO contact_discovery_requests (sender_uuid, recipient_uuid, state, created_at) VALUES (?, ?, 'pending', ?)`,
@@ -170,7 +195,7 @@ export class BaseContactDiscoveryController extends BaseHttpController {
         typeof body.senderUuid === 'string' &&
         UUID.test(body.senderUuid)
       ) {
-        if (mode !== 'approval' || policy !== 'approval') {
+        if (mode !== 'approval' || (policy !== 'approval' && policy !== 'open')) {
           return this.invalid()
         }
         await manager.query(
@@ -207,7 +232,7 @@ export class BaseContactDiscoveryController extends BaseHttpController {
        LEFT JOIN contact_discovery_requests reverse_request ON reverse_request.sender_uuid = r.recipient_uuid
          AND reverse_request.recipient_uuid = r.sender_uuid
        WHERE (r.sender_uuid = ? OR r.recipient_uuid = ?) AND p.mode <> 'off' AND
-         ((? = 'approval' AND p.mode = 'approval' AND r.state = 'approved') OR
+         ((? IN ('approval', 'open') AND p.mode IN ('approval', 'open') AND r.state = 'approved') OR
            (r.state IN ('pending', 'approved') AND reverse_request.state IN ('pending', 'approved')))
        ORDER BY u.email, u.uuid LIMIT 100`,
       [uuid, uuid, uuid, policy],
