@@ -2,6 +2,7 @@ import snjs from "@standardnotes/snjs";
 import { SNWebCrypto } from "@standardnotes/sncrypto-web";
 import { NodeDevice } from "./NodeDevice.js";
 import { NotificationEvents } from "./notificationEvents.js";
+import { checkedSync } from "./checkedSync.js";
 import { signInWithMcpToken, type McpTokenSignInResult } from "./tokenAuth.js";
 
 const { SNApplication, SNLog, Platform, ApiVersion, CreateChallengeValue } =
@@ -299,7 +300,7 @@ export async function bootstrapHeadlessApp(
             return;
           }
           try {
-            await app.sync.sync({ sourceDescription: "mcp-bridge-loop" });
+            await checkedSync(app.sync, "mcp-bridge-loop");
           } catch (error) {
             if (isUnauthorizedError(error)) {
               await handleAuthorizationLoss();
@@ -424,7 +425,7 @@ export async function bootstrapHeadlessApp(
 
     async sync(): Promise<void> {
       try {
-        await app.sync.sync({ sourceDescription: "mcp-bridge" });
+        await checkedSync(app.sync, "mcp-bridge");
         consecutiveSyncFailures = 0;
         lastSyncError = undefined;
         lastSuccessfulSyncAt = new Date().toISOString();

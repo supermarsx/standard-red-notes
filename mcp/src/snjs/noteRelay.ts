@@ -18,8 +18,17 @@ export type NoteRelay = (edit: RelayEdit) => Promise<string>;
 
 const online = "Keep the signed-in web client online to apply delegated edits.";
 const timeout =
-  "MCP relay timed out after 45 seconds. Check the note before retrying. " +
+  "MCP relay timed out after 45 seconds. The edit may have applied. Inspect the note before retrying. " +
   online;
+
+export class UnknownRelayOutcome extends Error {
+  constructor(
+    readonly editId: string,
+    message = timeout,
+  ) {
+    super(message);
+  }
+}
 
 export function decodeRelayKey(value: unknown): Buffer {
   if (typeof value !== "string" || value.length !== 44)
@@ -42,7 +51,7 @@ export function createNoteRelay(
   const url = serverUrl.replace(/\/$/, "") + "/v1/mcp-tokens/relay";
   return async (edit) => {
     const issuedAt = Date.now();
-    const deadline = Math.min(issuedAt + 45_000, expiresAt ?? Infinity);
+    const deadline = issuedAt + 45_000;
     const id = randomUUID();
     const iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -60,19 +69,19 @@ export function createNoteRelay(
         "The encrypted edit exceeds the web client's relay size limit.",
       );
 
-    const remaining = () => {
-      const ms = deadline - Date.now();
-      if (ms <= 0)
-        throw new Error(
-          deadline === expiresAt ? "MCP token expired." : timeout,
-        );
-      return ms;
+    const remaining = (until: number) => {
+      const now = Date.now();
+      if (expiresAt !== undefined && now >= expiresAt)
+        throw new Error("MCP token expired.");
+      return Math.min(until, expiresAt ?? Infinity) - now;
     };
-    const post = async (action: "submit" | "status") => {
+    const post = async (action: "submit" | "status", until: number) => {
+      const budget = remaining(until);
+      if (budget <= 0) return undefined;
       const token = sessionToken();
       if (!token)
         throw new Error("MCP relay requires an authenticated session.");
-      const signal = AbortSignal.timeout(remaining());
+      const signal = AbortSignal.timeout(Math.min(budget, 5000));
       let response: Response;
       let data;
       try {
@@ -95,12 +104,14 @@ export function createNoteRelay(
           await response.body?.cancel();
         }
       } catch {
-        remaining();
-        throw new Error(
-          "MCP relay request failed. Check the note before retrying. " + online,
-        );
+        remaining(until);
+        // Even a lost submit response may have queued the edit. Only poll
+        // this ID. Never submit the edit or generate a new ID again.
+        return undefined;
       }
-      remaining();
+      if (remaining(until) <= 0) return undefined;
+      if ([408, 429, 500, 502, 503, 504].includes(response.status))
+        return undefined;
       if (!response.ok)
         throw new Error(
           `MCP relay returned HTTP ${response.status}. ${online}`,
@@ -108,17 +119,22 @@ export function createNoteRelay(
       return data;
     };
 
-    if ((await post("submit"))?.status !== "pending")
+    const submitted = await post("submit", deadline);
+    if (submitted !== undefined && submitted?.status !== "pending")
       throw new Error("MCP relay did not accept the edit. " + online);
     for (;;) {
       await new Promise<void>((resolve) =>
-        setTimeout(resolve, Math.min(1000, remaining())),
+        setTimeout(resolve, Math.max(0, Math.min(1000, remaining(deadline)))),
       );
-      remaining();
-      const result = await post("status");
+      // The server retains terminal receipts after the fixed execution
+      // window. Read one last time, without renewing the grant or the job.
+      const final = remaining(deadline) <= 0;
+      const result = await post("status", final ? deadline + 2000 : deadline);
+      if (result === undefined || result?.status === "pending") {
+        if (final) throw new UnknownRelayOutcome(id);
+        continue;
+      }
       switch (result?.status) {
-        case "pending":
-          continue;
         case "applied": {
           const uuid = result.noteUuid ?? edit.uuid;
           if (!isUuid(uuid) || (edit.uuid && uuid !== edit.uuid))
@@ -132,7 +148,11 @@ export function createNoteRelay(
             "The web client rejected the edit. Refresh the note and check its scope.",
           );
         case "expired":
-          throw new Error("MCP relay edit expired. " + online);
+          throw new UnknownRelayOutcome(
+            id,
+            "MCP relay edit expired. Inspect the note before retrying. " +
+              online,
+          );
         default:
           throw new Error(
             "Invalid MCP relay status. Check the note before retrying.",

@@ -32,8 +32,12 @@ Version 3 grants contain `{v:3,relayKey,itemsKeys,folderUuids?,tools}`.
 Enable `STANDARD_RED_NOTES_ALLOW_WRITES=1` and keep the signed-in web client
 that issued the grant online. Sync stays read-only. The bridge checks the
 authenticated relay token UUID, encrypts each edit for the web client and
-refreshes after the web client applies it. Check the note before retrying
-if the bridge times out after 45 seconds.
+refreshes after the web client applies it. The bridge submits once. It polls
+status for 45 seconds and allows up to two more seconds for one final receipt
+read, always within token expiry. A timeout does not prove a write failed.
+Refresh with `charts.inspect` and `notes.read` before deciding whether another
+edit is needed. A dirty local edit can still sync later. Wait until inspection
+returns a clean revision and use that revision for any new edit.
 
 Delegated edits support plain note creation without tags, title and body
 changes, pin, archive, formatting, spreadsheet and chart edits, and granted

@@ -1,6 +1,10 @@
 import { assertUnexpired, type VaultScope } from "./tokenAuth.js";
 import { assertVaultWrite } from "./vaultWrites.js";
-import type { NotePatch, NoteRelay } from "./noteRelay.js";
+import {
+  UnknownRelayOutcome,
+  type NotePatch,
+  type NoteRelay,
+} from "./noteRelay.js";
 import snjs from "@standardnotes/snjs";
 import { sheetTools, runSheetTool } from "../sheetTools.js";
 import {
@@ -119,6 +123,18 @@ function isAccessibleItem(item: any): boolean {
     !item.content?.passcodeProtected &&
     !item.localOnly
   );
+}
+
+function assertSyncedNote(note: any) {
+  if (
+    note.dirty ||
+    note.payload?.dirty ||
+    note.syncError ||
+    note.errorDecrypting
+  )
+    throw new Error(
+      "The note has unsynced or failed changes. Wait for sync and inspect the note before retrying.",
+    );
 }
 
 function clientErrorMessage(value: unknown, fallback: string): string {
@@ -371,6 +387,10 @@ export class SnjsBackedClient {
       throw new Error(
         "Cannot relay changes to a locked, protected, trashed, deleted or local-only note.",
       );
+    if (note) assertSyncedNote(note);
+    const before = note?.text;
+    const expected = note && "text" in patch ? patch.text : undefined;
+    let uncertain: UnknownRelayOutcome | undefined;
     const uuid = await this.relay({
       tool,
       changeTitle,
@@ -386,22 +406,61 @@ export class SnjsBackedClient {
             },
           }
         : {}),
+    }).catch((error: unknown) => {
+      if (!(error instanceof UnknownRelayOutcome) || expected === undefined)
+        throw error;
+      uncertain = error;
+      return note.uuid;
     });
-    this.assertActive();
-    try {
-      await this.headless.sync();
-    } catch {
-      throw new Error(
-        "The web client applied the edit but sync failed. Check the note before retrying.",
-      );
+    // Delivery and encrypted sync are independent. Refresh only the read-only
+    // replica; never replay a mutation or return the locally computed body.
+    for (const delay of [0, 250, 750]) {
+      this.assertActive();
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      this.assertActive();
+      try {
+        await this.headless.sync();
+      } catch {
+        throw (
+          uncertain ??
+          new Error(
+            "The web client applied the edit but sync failed. Check the note before retrying.",
+          )
+        );
+      }
+      this.assertActive();
+      const current = this.notes().find((item) => item.uuid === uuid);
+      if (
+        !current ||
+        !isAccessibleItem(current) ||
+        (note && uuid !== note.uuid)
+      )
+        throw new Error(
+          "Relay note is not visible after sync. Check before retrying.",
+        );
+      assertSyncedNote(current);
+      if (expected === undefined) return current;
+      if (current.text === expected) {
+        if (uncertain) {
+          const history = current.getAppDomainValue?.("mcpChanges:v1");
+          if (
+            !Array.isArray(history) ||
+            !history.some(
+              (row) => row?.id === uncertain?.editId && row?.tool === tool,
+            )
+          )
+            throw uncertain;
+        }
+        return current;
+      }
+      if (current.text !== before) break;
     }
-    this.assertActive();
-    const current = this.notes().find((item) => item.uuid === uuid);
-    if (!current || !isAccessibleItem(current))
-      throw new Error(
-        "The web client applied the edit but the note is not visible after sync. Check before retrying.",
-      );
-    return current;
+    throw (
+      uncertain ??
+      new Error(
+        "Relay applied the edit but the synced body differs. Inspect the note before retrying.",
+      )
+    );
   }
 
   private checkVaultEdit(note: any) {
@@ -451,6 +510,21 @@ export class SnjsBackedClient {
     } finally {
       clearInterval(timer);
     }
+  }
+
+  private async confirmDirectBody(uuid: string, expected: string) {
+    try {
+      await this.headless.sync();
+    } catch {
+      throw new Error(
+        "Local edit made but sync failed. It may still upload. Inspect the note before retrying.",
+      );
+    }
+    const current = this.noteByUuid(uuid);
+    assertSyncedNote(current);
+    if (current.text !== expected)
+      throw new Error("Sync conflict. Inspect the note again.");
+    return current;
   }
 
   private setDirectBody(note: any, mutator: any, text: string) {
@@ -655,9 +729,12 @@ export class SnjsBackedClient {
     };
   }
 
-  readRange(uuid: string, offset: number, length: number) {
+  async readRange(uuid: string, offset: number, length: number) {
     this.requireTool("notes.range");
-    const text = String(this.noteByUuid(uuid).text ?? "");
+    await this.headless.sync();
+    const note = this.noteByUuid(uuid);
+    assertSyncedNote(note);
+    const text = String(note.text ?? "");
     const body = text.slice(offset, offset + length);
     return {
       uuid,
@@ -747,7 +824,9 @@ export class SnjsBackedClient {
 
   async readNote(uuid: string): Promise<FullNote> {
     this.requireTool("notes.read");
+    await this.headless.sync();
     const note = this.noteByUuid(uuid);
+    assertSyncedNote(note);
     const vault = this.vaultScope ?? this.app.vaults.getItemVault(note);
     return {
       uuid: note.uuid,
@@ -1032,7 +1111,9 @@ export class SnjsBackedClient {
     }
     if (this.vaultScope && patch.tags !== undefined)
       throw new Error("Vault-scoped updates cannot change tags.");
+    if (patch.body !== undefined) await this.headless.sync();
     const note = this.noteByUuid(uuid);
+    if (patch.body !== undefined) assertSyncedNote(note);
     this.checkVaultEdit(note);
     let desired: any[] | undefined;
     let current: any[] | undefined;
@@ -1103,6 +1184,10 @@ export class SnjsBackedClient {
         "notes.update",
         patch.changeTitle ?? "Updated tags",
       );
+    if (patch.body !== undefined) {
+      const updated = await this.confirmDirectBody(uuid, patch.body);
+      return { uuid, updatedAt: updatedAtIso(updated) };
+    }
     await this.headless.sync();
     const updated = this.noteByUuid(uuid);
     return { uuid, updatedAt: updatedAtIso(updated) };
@@ -1270,6 +1355,7 @@ export class SnjsBackedClient {
       await this.headless.sync();
       const note = this.noteByUuid(uuid);
       const workbook = name.startsWith("workbook.");
+      assertSyncedNote(note);
       if (note.noteType !== (workbook ? "spreadsheet" : "super"))
         throw new Error(
           workbook
@@ -1293,8 +1379,6 @@ export class SnjsBackedClient {
           { text: nextText },
           note,
         );
-        if (current.text !== nextText)
-          throw new Error("Sync conflict. Inspect the note again.");
         return { ...result, revision: revision(current.text) };
       }
       await this.app.mutator.changeItem(note, (mutator: any) => {
@@ -1304,10 +1388,7 @@ export class SnjsBackedClient {
         this.setDirectBody(note, mutator, nextText);
         this.logChange(note, mutator, name, String(args.changeTitle));
       });
-      await this.headless.sync();
-      const current = this.noteByUuid(uuid);
-      if (current.text !== nextText)
-        throw new Error("Sync conflict. Inspect the note again.");
+      const current = await this.confirmDirectBody(uuid, nextText);
       return { ...result, revision: revision(current.text) };
     };
     return spec.mutating ? this.withEditingPresence(uuid, name, run) : run();

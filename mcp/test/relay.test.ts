@@ -371,6 +371,94 @@ test.each([true, false])(
   },
 );
 
+const chartEdit = {
+  tool: "charts.create",
+  changeTitle: "Expenses",
+  uuid,
+  base: { title: "", text: "", pinned: false, archived: false },
+  patch: { text: "chart" },
+};
+
+test("lost submit response and transient status errors only poll the original id", async () => {
+  vi.useFakeTimers();
+  const post = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("lost submit acknowledgement"))
+    .mockRejectedValueOnce(new Error("temporary disconnect"))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockResolvedValueOnce(
+      Response.json({ data: { status: "applied", noteUuid: uuid } }),
+    );
+  vi.stubGlobal("fetch", post);
+  const relay = createNoteRelay(serverUrl, tokenUuid, secret, () => "session");
+  const operation = relay(chartEdit);
+  await vi.advanceTimersByTimeAsync(4000);
+  await expect(operation).resolves.toBe(uuid);
+  const [submitted, ...polls] = post.mock.calls.map(([, init]) =>
+    JSON.parse(init.body),
+  );
+  expect(submitted.action).toBe("submit");
+  expect(polls).toEqual(Array(4).fill({ action: "status", id: submitted.id }));
+});
+
+test("one final status-only read observes a last-second terminal receipt", async () => {
+  vi.useFakeTimers();
+  const start = Date.now();
+  const post = vi.fn(async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (Date.now() - start >= 45000) {
+      expect(body.action).toBe("status");
+      return Response.json({ status: "applied", noteUuid: uuid });
+    }
+    return Response.json({ status: "pending" });
+  });
+  vi.stubGlobal("fetch", post);
+  const operation = createNoteRelay(
+    serverUrl,
+    tokenUuid,
+    secret,
+    () => "session",
+  )(chartEdit);
+  await vi.advanceTimersByTimeAsync(45000);
+  await expect(operation).resolves.toBe(uuid);
+  expect(post).toHaveBeenCalledTimes(46);
+  expect(
+    post.mock.calls.filter(
+      ([, init]) => JSON.parse(init.body).action === "submit",
+    ),
+  ).toHaveLength(1);
+});
+
+test("receipt polling never crosses token expiry or retries an authorization failure", async () => {
+  vi.useFakeTimers();
+  const post = vi
+    .fn()
+    .mockImplementation(async () => Response.json({ status: "pending" }));
+  vi.stubGlobal("fetch", post);
+  const relay = createNoteRelay(
+    serverUrl,
+    tokenUuid,
+    secret,
+    () => "session",
+    Date.now() + 45000,
+  );
+  const expired = expect(relay(chartEdit)).rejects.toThrow(/token expired/i);
+  await vi.advanceTimersByTimeAsync(45000);
+  await expired;
+  expect(post).toHaveBeenCalledTimes(45);
+  post
+    .mockClear()
+    .mockResolvedValueOnce(Response.json({ status: "pending" }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }));
+  const denied = expect(
+    createNoteRelay(serverUrl, tokenUuid, secret, () => "session")(chartEdit),
+  ).rejects.toThrow(/HTTP 403/);
+  await vi.advanceTimersByTimeAsync(45000);
+  await denied;
+  expect(post).toHaveBeenCalledTimes(2);
+});
+
 test.each(["expired", "rejected", "pending", "invalid", "applied"])(
   "relay handles %s safely",
   async (status) => {
@@ -404,6 +492,6 @@ test.each(["expired", "rejected", "pending", "invalid", "applied"])(
     );
     await vi.advanceTimersByTimeAsync(45000);
     await check;
-    expect(post).toHaveBeenCalledTimes(status === "pending" ? 45 : 2);
+    expect(post).toHaveBeenCalledTimes(status === "pending" ? 46 : 2);
   },
 );

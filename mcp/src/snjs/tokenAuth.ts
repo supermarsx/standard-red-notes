@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { SNWebCrypto } from "@standardnotes/sncrypto-web";
 import { installVaultWrites } from "./vaultWrites.js";
+import { checkedSync } from "./checkedSync.js";
 import type { NotificationEvents } from "./notificationEvents.js";
 import {
   createNoteRelay,
@@ -546,14 +547,12 @@ export async function signInWithMcpToken(
     notificationEvents?.observe(app.sync, auth.user.uuid);
   }
   await injectItemsKeys(app, itemsKeys);
-  await app.sync.sync({ sourceDescription: "mcp-token-initial" });
+  await checkedSync(app.sync, "mcp-token-initial");
   // The ItemsKey insert observer runs decryptErroredItemPayloads() asynchronously;
   // give it a tick to drain, then sync once more so anything still errored at
   // injection time is re-evaluated and the local store is consistent.
   await new Promise((resolve) => setTimeout(resolve, 50));
-  await app.sync
-    .sync({ sourceDescription: "mcp-token-post-inject" })
-    .catch(() => {});
+  await checkedSync(app.sync, "mcp-token-post-inject");
 
   assertUnexpired(expiresAt);
   return {

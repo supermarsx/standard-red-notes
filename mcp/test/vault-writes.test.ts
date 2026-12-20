@@ -201,6 +201,15 @@ test("SNJS encrypts notes directly in the granted private vault", async () => {
         .getDirtyItems()
         .map((item: any) => item.payloadRepresentation());
       uploads.push(...(await app.sync.payloadsByPreparingForServer(dirty)));
+      // Simulate the server acknowledging these encrypted uploads. Leaving
+      // the items dirty is an unconfirmed write, not a successful sync.
+      await app.mutator.emitItemsFromPayloads(
+        dirty.map(
+          (item: any) =>
+            new snjs.DecryptedPayload({ ...item.ejected(), dirty: false }),
+        ),
+        snjs.PayloadEmitSource.RemoteSaved,
+      );
     };
     const client = new SnjsBackedClient(headless, {
       allowWrites: true,

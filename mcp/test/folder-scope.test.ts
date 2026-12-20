@@ -196,7 +196,7 @@ test("direct union intersects tags and key system before counts, pagination, lin
   for (const id of ["hidden", "wrongTag", "otherVault"]) {
     await expect(client.readNote(id)).rejects.toThrow("not found");
     expect(() => client.noteMetadata(id)).toThrow("not found");
-    expect(() => client.readRange(id, 0, 1)).toThrow("not found");
+    await expect(client.readRange(id, 0, 1)).rejects.toThrow("not found");
   }
   folders.a.deleted = true;
   folders.b.content_type = "Tag";
@@ -238,5 +238,5 @@ test("expiry during sync blocks results and all subsequent warm reads", async ()
   expect(() => client.accountStatus()).toThrow("expired");
   await expect(client.readNote("one")).rejects.toThrow("expired");
   await expect(client.listTags()).rejects.toThrow("expired");
-  expect(sync).toHaveBeenCalledTimes(1);
+  expect(sync).toHaveBeenCalledTimes(2);
 });

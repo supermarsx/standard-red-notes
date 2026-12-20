@@ -458,7 +458,7 @@ function buildServer(): McpServer {
       },
     },
     async ({ uuid }) => {
-      const note = await useCachedRead((activeClient) =>
+      const note = await useClient((activeClient) =>
         activeClient.readNote(uuid),
       );
       return {
@@ -651,7 +651,7 @@ function buildServer(): McpServer {
     },
     async ({ uuid, offset, length }) =>
       resultOf(
-        await useCachedRead((client) => client.readRange(uuid, offset, length)),
+        await useClient((client) => client.readRange(uuid, offset, length)),
       ),
   );
 
