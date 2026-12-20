@@ -267,6 +267,7 @@ export function ChecklistPanel({
   const itemCommentsLabel = t('checklistItemComments')
   const hidden = activeSection !== 'checklist'
   const dropdownStyle = {
+    popover: 'srn-ribbon-popup',
     button: '!min-w-0 !px-2 !py-1 [&_.truncate]:text-xs',
     wrapper: 'w-48 max-w-[72vw] min-w-0',
   }

@@ -65,7 +65,7 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
   }
 
   return (
-    <ol className="max-h-[50vh] space-y-2 overflow-auto p-1">
+    <ol className="srn-ribbon-fields max-h-[50vh] space-y-2 overflow-auto p-1">
       {breaks.map(({ key, kind, section }, index) => (
         <li key={key} className="border-border flex flex-wrap items-center justify-between gap-2 rounded border p-2">
           <label className="flex flex-wrap items-center gap-2 text-sm">

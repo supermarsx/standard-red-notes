@@ -215,9 +215,9 @@ function LayoutChoice({
       fullWidth
       popoverPlacement="bottom-start"
       classNameOverride={{
-        wrapper: 'flex min-w-0 flex-col gap-1 text-sm',
+        wrapper: 'srn-ribbon-fields flex min-w-0 flex-col gap-1 text-sm',
         button: '!min-w-0 !px-2',
-        popover: 'shadow-lg',
+        popover: 'srn-ribbon-popup shadow-lg',
       }}
     />
   )

@@ -55,7 +55,7 @@ const MultiKeySortDialog = ({
   }
 
   return (
-    <div className="flex w-[min(90vw,30rem)] flex-col gap-3 text-sm">
+    <div className="srn-ribbon-fields flex w-[min(90vw,30rem)] flex-col gap-3 text-sm">
       <p className="text-passive-0">{t('sortDialogHelp')}</p>
 
       <label className="flex items-center justify-between gap-2">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import Popover from '@/Components/Popover/Popover'
+import Popover from '../Plugins/ToolbarPlugin/RibbonPopover'
 import { RibbonGroup } from '../Plugins/ToolbarPlugin/RibbonGroup'
 import { PageBandFields } from '../Layout/PageLayoutFields'
 import { WatermarkFields } from '../Layout/WatermarkFields'

@@ -88,7 +88,7 @@ export default function MermaidTemplateGallery({ choose }: { choose: (id: string
         unmountOnHide
         gutter={6}
         aria-label={t('mermaidBlockTemplates')}
-        className="z-dropdown-menu bg-default text-text border-border flex max-h-[min(70dvh,28rem)] w-[30rem] max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border p-3 shadow-lg"
+        className="srn-ribbon-popup z-dropdown-menu bg-default text-text border-border flex max-h-[min(70dvh,28rem)] w-[30rem] max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-lg border p-3 shadow-lg"
       >
         <input
           type="search"

@@ -206,7 +206,8 @@ const SelectControl = ({
       fullWidth
       popoverPlacement="bottom"
       classNameOverride={{
-        wrapper: 'text-text flex items-center justify-between gap-3 py-1 text-sm',
+        wrapper: 'srn-ribbon-fields text-text flex items-center justify-between gap-3 py-1 text-sm',
+        popover: 'srn-ribbon-popup',
         button: '!w-40 !min-w-0 !py-1 !text-sm',
       }}
     />

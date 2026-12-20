@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next'
 import type { TypographyProfile } from '@standardrednotes/models'
 import { classNames } from '@standardrednotes/snjs'
 import Icon from '@/Components/Icon/Icon'
-import Popover from '@/Components/Popover/Popover'
+import Popover from './RibbonPopover'
 import { blockStyleToInlineStyle } from '@/Utils/typographyProfiles'
 import { localizeGalleryBlock } from './localizeGalleryBlock'
 import {

@@ -8,7 +8,7 @@ import { DEFAULT_BOOKMARK_ICON, generateBookmarkId, getNoteBookmarks, type Bookm
 import { jumpToBookmarkSpot } from '@/Bookmarks/jumpToBookmarkSpot'
 import Icon from '@/Components/Icon/Icon'
 import IconPicker from '@/Components/Icon/IconPicker'
-import Popover from '@/Components/Popover/Popover'
+import Popover from '../Plugins/ToolbarPlugin/RibbonPopover'
 import TagColorPicker from '@/Components/Tags/TagColorPicker'
 import { BookmarkAnchorNode } from '../Lexical/Nodes/BookmarkAnchorNode'
 import { loadNoteLayout } from '../Layout/layoutSettings'

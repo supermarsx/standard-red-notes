@@ -9,7 +9,7 @@ import {
   HISTORY_PUSH_TAG,
   LexicalEditor,
 } from 'lexical'
-import Popover from '@/Components/Popover/Popover'
+import Popover from './RibbonPopover'
 import ToolbarButton from './ToolbarButton'
 import { INSERT_COLLAPSIBLE_COMMAND } from '../CollapsiblePlugin'
 

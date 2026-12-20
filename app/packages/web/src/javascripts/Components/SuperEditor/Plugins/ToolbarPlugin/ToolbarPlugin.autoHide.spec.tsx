@@ -705,6 +705,7 @@ describe('collapsed', () => {
       expect(anchor.getAttribute('aria-expanded')).toBe('true')
       expect(openPopovers()).toHaveLength(1)
       expect(bar(tile).contains(openPopovers()[0])).toBe(false)
+      expect(openPopovers()[0].querySelector('.srn-ribbon-popup')).not.toBeNull()
 
       await leaveBar(tile)
       await advance(LONG)

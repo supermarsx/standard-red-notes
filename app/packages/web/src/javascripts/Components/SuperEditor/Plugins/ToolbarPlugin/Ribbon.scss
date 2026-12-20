@@ -11,6 +11,139 @@
   }
 }
 
+// Object tools portal into the toolbar. Menus and dialog fields may instead
+// mount under the app portal, outside both the editor and the ribbon.
+$ribbon-scope: ':is(#super-mobile-toolbar, .super-toolbar, .super-ribbon-commands, .srn-page-bar, .srn-ribbon-fields, .srn-ribbon-popup)';
+
+#{$ribbon-scope} {
+  :is(select, [role='combobox']) {
+    color-scheme: var(--sn-stylekit-theme-type, light dark);
+    color: var(--sn-stylekit-foreground-color);
+    background-color: var(--sn-stylekit-background-color);
+    border-color: var(--sn-stylekit-border-color);
+    accent-color: var(--sn-stylekit-info-color);
+  }
+
+  :is(select, [role='combobox'], button[aria-haspopup]) {
+    &:not(:disabled, [aria-disabled='true']) {
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--sn-stylekit-contrast-background-color);
+        color: var(--sn-stylekit-contrast-foreground-color);
+        border-color: var(--sn-stylekit-info-color);
+      }
+
+      &:is(:active, [aria-expanded='true'], :open) {
+        background-color: var(--sn-stylekit-info-backdrop-color);
+        color: var(--sn-stylekit-foreground-color);
+        border-color: var(--sn-stylekit-info-color);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sn-stylekit-info-color);
+      outline-offset: -2px;
+    }
+
+    &:is(:disabled, [aria-disabled='true']) {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+  }
+
+  select {
+    // Keep platform pickers usable where customizable select isn't available.
+    option,
+    optgroup {
+      color: var(--sn-stylekit-foreground-color);
+      background-color: var(--sn-stylekit-background-color);
+    }
+
+    @supports (appearance: base-select) and selector(::picker(select)) {
+      &:not([multiple], [size]) {
+        &,
+        &::picker(select) {
+          appearance: base-select;
+        }
+
+        align-items: center;
+
+        &::picker(select) {
+          color: var(--sn-stylekit-foreground-color);
+          background-color: var(--sn-stylekit-background-color);
+          border: 1px solid var(--sn-stylekit-border-color);
+          border-radius: 0.5rem;
+          padding: 0.25rem;
+          max-block-size: min(24rem, 50dvh);
+          max-inline-size: calc(100vw - 1rem);
+          overflow: auto;
+          overscroll-behavior: contain;
+          box-shadow: 0 0.25rem 0.875rem color-mix(in srgb, var(--sn-stylekit-shadow-color) 45%, transparent);
+        }
+
+        option {
+          padding: 0.375rem 0.625rem;
+          border-radius: 0.25rem;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+}
+
+.srn-ribbon-popup {
+  color-scheme: var(--sn-stylekit-theme-type, light dark);
+  color: var(--sn-stylekit-foreground-color);
+  background-color: var(--sn-stylekit-background-color);
+  border-color: var(--sn-stylekit-border-color);
+  accent-color: var(--sn-stylekit-info-color);
+
+  // Keep the intended colour of swatches, document previews and destructive
+  // actions. Only actual choices receive the menu selection treatment.
+  :is(button, input, textarea):focus-visible {
+    outline: 2px solid var(--sn-stylekit-info-color);
+    outline-offset: -2px;
+  }
+
+  :is([role='separator'], hr) {
+    border-color: var(--sn-stylekit-border-color);
+  }
+}
+
+#{$ribbon-scope} option,
+.srn-ribbon-popup :is([role='option'], [role^='menuitem'], button[aria-pressed], [data-template]) {
+  &:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    &:hover {
+      background-color: var(--sn-stylekit-contrast-background-color);
+      color: var(--sn-stylekit-contrast-foreground-color);
+    }
+
+    &:is(:checked, [aria-selected='true'], [aria-current='true'], [aria-checked='true'], [aria-pressed='true']),
+    &:is([data-active-item], :focus-visible, :active) {
+      background-color: var(--sn-stylekit-info-color);
+      color: var(--sn-stylekit-info-contrast-color);
+
+      :is(svg, .text-passive-1, .text-neutral) {
+        color: inherit;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
+    }
+  }
+
+  &:is(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: not-allowed;
+    color: var(--sn-stylekit-neutral-color);
+    background-color: var(--sn-stylekit-background-color);
+  }
+}
+
 .super-ribbon-commands {
   display: grid;
   grid-auto-flow: column;

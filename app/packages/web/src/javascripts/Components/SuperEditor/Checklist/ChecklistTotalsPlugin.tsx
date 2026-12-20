@@ -10,7 +10,7 @@ import {
 } from 'lexical'
 import { $isListNode } from '@lexical/list'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
-import Popover from '@/Components/Popover/Popover'
+import Popover from '../Plugins/ToolbarPlugin/RibbonPopover'
 import { ChecklistTotalSettings } from './ChecklistTotalSettings'
 import { $createChecklistTotalNode } from '../Lexical/Nodes/ChecklistTotalNode'
 import { $ensureChecklistTotalId, DEFAULT_CHECKLIST_TOTAL, parseChecklistTotalKeyword } from './checklistTotals'

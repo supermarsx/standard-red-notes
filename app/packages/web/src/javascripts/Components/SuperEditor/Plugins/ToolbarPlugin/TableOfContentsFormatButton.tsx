@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getNodeByKey, $getSelection, $nodesOfType, SKIP_DOM_SELECTION_TAG } from 'lexical'
-import Popover from '@/Components/Popover/Popover'
+import Popover from './RibbonPopover'
 import Icon from '@/Components/Icon/Icon'
 import ToolbarButton from './ToolbarButton'
 import {

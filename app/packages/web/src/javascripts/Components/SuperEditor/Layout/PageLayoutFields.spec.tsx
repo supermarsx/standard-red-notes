@@ -291,6 +291,8 @@ it('localizes page-number examples and footer styling while preserving the confi
       format.click()
     })
     const list = document.getElementById(format.getAttribute('aria-controls')!)!
+    expect(format.closest('.srn-ribbon-fields')).not.toBeNull()
+    expect(list.classList.contains('srn-ribbon-popup')).toBe(true)
     const options = Array.from(list.querySelectorAll('[role="option"]'), (option) => option.textContent)
     expect(options).toEqual([number(1), `${number(1)} / ${number(5)}`, `صفحة ${number(1)}`])
     expect(container.textContent).toContain('{page}')

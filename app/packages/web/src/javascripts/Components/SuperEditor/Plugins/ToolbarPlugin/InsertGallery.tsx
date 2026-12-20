@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
-import Popover from '@/Components/Popover/Popover'
+import Popover from './RibbonPopover'
 import ToolbarButton from './ToolbarButton'
 
 type Command = { name: string; icon: string; keywords: string[]; run: () => void }

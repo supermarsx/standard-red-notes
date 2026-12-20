@@ -96,7 +96,7 @@ import { $convertEquation, EquationEditorDialog, readEquation, useSelectedEquati
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { Toolbar, useToolbarStore } from '@ariakit/react'
 import { URL_REGEX } from '@/Constants/Constants'
-import Popover from '@/Components/Popover/Popover'
+import Popover from './RibbonPopover'
 import { TableOfContentsPlugin } from '@lexical/react/LexicalTableOfContentsPlugin'
 import Menu from '@/Components/Menu/Menu'
 import MenuItem, { MenuItemProps } from '@/Components/Menu/MenuItem'
@@ -471,6 +471,7 @@ interface ToolbarMenuItemProps extends Omit<MenuItemProps, 'children'> {
 const ToolbarMenuItem = ({ name, iconName, active, onClick, ...props }: ToolbarMenuItemProps) => {
   return (
     <MenuItem
+      aria-current={active || undefined}
       className={classNames('overflow-hidden md:py-2', active ? '!bg-info !text-info-contrast' : 'hover:bg-contrast')}
       onClick={onClick}
       onMouseDown={(e) => e.preventDefault()}
@@ -4945,6 +4946,7 @@ const ToolbarPlugin = ({
                 return (
                   <button
                     key={font.name}
+                    aria-pressed={isActive}
                     type="button"
                     className={classNames(
                       'flex w-full items-center overflow-hidden px-3 py-2 text-start',
@@ -4991,6 +4993,7 @@ const ToolbarPlugin = ({
             return (
               <MenuItem
                 key={wt.value}
+                aria-current={isActive || undefined}
                 className={classNames(
                   'overflow-hidden md:py-2',
                   isActive ? '!bg-info !text-info-contrast' : 'hover:bg-contrast',
@@ -5027,6 +5030,7 @@ const ToolbarPlugin = ({
             return (
               <MenuItem
                 key={size}
+                aria-current={isActive || undefined}
                 className={classNames(
                   'justify-center md:py-1.5',
                   isActive ? '!bg-info !text-info-contrast' : 'hover:bg-contrast',
@@ -5122,6 +5126,7 @@ const ToolbarPlugin = ({
             return (
               <MenuItem
                 key={option.id}
+                aria-current={isActive || undefined}
                 className={classNames('md:py-1.5', isActive ? '!bg-info !text-info-contrast' : 'hover:bg-contrast')}
                 onClick={() => updateNoteLayout({ pageSizeId: option.id })}
                 onMouseDown={(e) => e.preventDefault()}
@@ -5208,6 +5213,7 @@ const ToolbarPlugin = ({
             return (
               <MenuItem
                 key={preset.id}
+                aria-current={isActive || undefined}
                 className={classNames('md:py-1.5', isActive ? '!bg-info !text-info-contrast' : 'hover:bg-contrast')}
                 onClick={() => {
                   updateNoteLayout({ marginId: preset.id })

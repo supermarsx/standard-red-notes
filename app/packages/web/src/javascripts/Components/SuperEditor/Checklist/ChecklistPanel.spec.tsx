@@ -341,6 +341,10 @@ it('shows every personal tick, lets you toggle only yours, and preserves shared 
     expect(container.querySelector('[aria-label="Concluir Review release"]')).not.toBeNull()
     expect(container.querySelector('[role="combobox"]')).toBe(mode)
     expect(mode.getAttribute('aria-expanded')).toBe('true')
+    const list = document.getElementById(mode.getAttribute('aria-controls')!)!
+    expect(container.contains(list)).toBe(false)
+    expect(list.classList.contains('srn-ribbon-popup')).toBe(true)
+    expect(list.querySelector('[role="option"][aria-selected="true"]')).not.toBeNull()
     expect(mode.textContent).toContain('Marcação única')
     expect(editor.getEditorState().toJSON()).toEqual(before)
     await act(async () =>

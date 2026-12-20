@@ -90,7 +90,7 @@ export function WatermarkFields({
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' })
   const degrees = new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'degree', unitDisplay: 'narrow' })
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="srn-ribbon-fields flex min-w-0 flex-col gap-3">
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"

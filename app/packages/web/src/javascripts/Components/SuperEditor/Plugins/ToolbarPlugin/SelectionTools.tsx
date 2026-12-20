@@ -4,7 +4,7 @@ import { $getRoot, LexicalEditor } from 'lexical'
 import { ApplicationEvent } from '@standardrednotes/snjs'
 import { classNames } from '@standardrednotes/utils'
 import Icon, { isIconEmoji } from '@/Components/Icon/Icon'
-import Popover from '@/Components/Popover/Popover'
+import Popover from './RibbonPopover'
 import { useApplication } from '@/Components/ApplicationProvider'
 import {
   getSelectionActions,
