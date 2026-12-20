@@ -39,6 +39,47 @@ const mcpBodyTools = new Set([
 
 type LedgerEntry = { id: string; tool: string; createdAt: string; roomEdit?: true }
 
+function receiptId(value: unknown): string | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { id } = value as Record<string, unknown>
+  return typeof id === 'string' && id.length <= 256 && id.trim() && !/[\p{Cc}]/u.test(id) ? id : undefined
+}
+
+/**
+ * Observe every receipt, including local edits, before considering publication.
+ * The receipt is a single overwritten field, so comparing consecutive items
+ * alone would let a later revision replay an older edit after an undo.
+ */
+export function observeAssistantChange(
+  seen: Set<string>,
+  previous: unknown,
+  incoming: unknown,
+  modifiedAt: number,
+  bodyChanged: boolean,
+  titleChanged: boolean,
+) {
+  const prior = receiptId(previous)
+  if (prior) seen.add(prior)
+  const id = receiptId(incoming)
+  if (!id || seen.has(id)) return undefined
+  seen.add(id)
+  const { at, roomEdit, body, title } = incoming as Record<string, unknown>
+  if (
+    roomEdit !== false ||
+    typeof at !== 'number' ||
+    !Number.isSafeInteger(at) ||
+    at <= 0 ||
+    !Number.isFinite(modifiedAt) ||
+    Math.abs(modifiedAt - at) > STAMP_SAVE_WINDOW_MS ||
+    body !== bodyChanged ||
+    title !== titleChanged ||
+    (!bodyChanged && !titleChanged)
+  ) {
+    return undefined
+  }
+  return { body: bodyChanged, title: titleChanged }
+}
+
 /** Both clocks are written by the MCP mutator on the same device. */
 export function freshMcpChange(previous: LedgerEntry[], incoming: LedgerEntry[], modifiedAt: number) {
   const head = incoming[0]
@@ -236,6 +277,7 @@ export type RetrievedDurableState = {
 }
 
 export type RetrievedReconciliationLifetime = {
+  seenAssistantReceipts: Set<string>
   identity?: NoteEncryptionIdentity
   noteUuid: string
   latestEditorText: { current: string }
@@ -337,6 +379,7 @@ export function bindRetrievedReconciliationLifetime(
     return current
   }
   return {
+    seenAssistantReceipts: new Set(),
     identity: input.identity,
     noteUuid: input.noteUuid,
     latestEditorText: { current: input.text },
@@ -658,7 +701,7 @@ function isCollaborationBindingMounted(input: {
  * a seed written from HTTP would be merged with the room's copy. Such an editor
  * is filled by the room, or by bootstrap failover, which remounts from the
  * latest durable note. Metadata still advances in the caller. The single
- * exception is an independently authored MCP edit with no live document
+ * exception is an independently authored MCP or assistant edit with no live document
  * stamp. Only the fenced saver may originate its operations in a clean room.
  */
 export function reconcileRetrievedNoteContent(input: {
@@ -671,7 +714,7 @@ export function reconcileRetrievedNoteContent(input: {
    * any lease is treated as mounted, which fails closed against duplication.
    */
   collaborationBindingMounted?(): boolean
-  mcpChange?: {
+  externalChange?: {
     body: boolean
     previousText: string
     title?: {
@@ -711,9 +754,9 @@ export function reconcileRetrievedNoteContent(input: {
     if (revision <= durableState.serverUpdatedAtTimestamp) {
       return 'preserved-collaboration'
     }
-    const mcp = input.mcpChange
-    if (mcp && input.collaboration?.isAttached() && isCollaborationBindingMounted(input)) {
-      const role = mcp.role()
+    const external = input.externalChange
+    if (external && input.collaboration?.isAttached() && isCollaborationBindingMounted(input)) {
+      const role = external.role()
       if (role === 'peer' && !durableState.pending) {
         // The saver will publish the operations or preserve a conflict.
         // A second replacement or conflict copy here would duplicate it.
@@ -725,12 +768,12 @@ export function reconcileRetrievedNoteContent(input: {
         role === 'saver' &&
         !durableState.pending &&
         collaborativeText === durableState.text &&
-        collaborativeText === mcp.previousText &&
-        mcp.matchesLiveBody(collaborativeText)
+        collaborativeText === external.previousText &&
+        external.matchesLiveBody(collaborativeText)
       ) {
         const publishTitle = () => {
-          const title = mcp.title
-          if (!title || mcp.role() !== 'saver') return
+          const title = external.title
+          if (!title || external.role() !== 'saver') return
           const binding = title.binding()
           // An absent title map inherits the durable title. An explicit
           // empty string is a collaborator's edit and must be respected.
@@ -740,7 +783,7 @@ export function reconcileRetrievedNoteContent(input: {
         }
         if (input.text === collaborativeText) {
           publishTitle()
-        } else if (mcp.body && input.changeEditor) {
+        } else if (external.body && input.changeEditor) {
           // Let normal serialization checkpoint the new Yjs revision. The
           // ordinary retrieved path suppresses onChange and cannot do that.
           try {

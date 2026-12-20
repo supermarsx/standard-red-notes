@@ -2,6 +2,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { getMcpChanges } from '@/Assistant/assistantChangeLedger'
 import { getAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuperNoteLiveBridge'
 import {
+  AppDataField,
   ApplicationEvent,
   isLitePayload,
   isPayloadSourceRetrieved,
@@ -16,6 +17,7 @@ import {
   SNNote,
 } from '@standardrednotes/snjs'
 import { PayloadEmitSource } from '@standardrednotes/models'
+import { persistedJsonValuesEqual } from '@standardrednotes/utils'
 import {
   CSSProperties,
   FocusEvent,
@@ -85,6 +87,7 @@ import {
   commitRetrievedEditorSurfaceForLifetime,
   flushAuthorizedRetrievedEditorSurfaceBeforeTransition,
   freshMcpChange,
+  observeAssistantChange,
   ownsRetrievedEditorBody,
   reconcileRetrievedNoteContent,
   persistAndVerifyRetrievedPayloadPair,
@@ -113,6 +116,11 @@ function cloneJsonValue<Value>(value: Value): Value {
 }
 
 const AbortRetrievedConflictMutation = Symbol('abort-retrieved-conflict-mutation')
+
+function assistantReceipt(note: SNNote): unknown {
+  if (isLitePayload(note.payload)) return undefined
+  return note.getAppDomainValue?.('assistantReceipt:v1' as AppDataField)
+}
 const surfaceKeyEpochs = new WeakMap<object, number>()
 let nextSurfaceKeyEpoch = 1
 
@@ -855,6 +863,16 @@ export const SuperEditor: FunctionComponent<Props> = ({
       }
 
       const previous = previousReceipt.current
+      const previousAssistantReceipt = assistantReceipt(previous)
+      const incomingAssistantReceipt = assistantReceipt(updatedNote)
+      const assistantEdit = observeAssistantChange(
+        retrievedLifetime.seenAssistantReceipts,
+        previousAssistantReceipt,
+        incomingAssistantReceipt,
+        updatedNote.userModifiedDate instanceof Date ? updatedNote.userModifiedDate.getTime() : NaN,
+        previous.text !== updatedNote.text,
+        previous.title !== updatedNote.title,
+      )
       const revision = updatedNote.serverUpdatedAtTimestamp ?? 0
       const previousRevision = previous.serverUpdatedAtTimestamp ?? 0
       if (source !== PayloadEmitSource.InitialObserverRegistrationPush && revision >= previousRevision) {
@@ -900,7 +918,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
           ? application.items.findItem<SNNote>(expectedIdentity.noteUuid)
           : undefined
         let incomingContentSnapshot: NoteContent | undefined
-        let mcpEdit: ReturnType<typeof freshMcpChange>
+        let externalEdit: { body: boolean; title: boolean } | undefined
         try {
           const receiptIsValid = Boolean(
             expectedIdentity &&
@@ -938,22 +956,26 @@ export const SuperEditor: FunctionComponent<Props> = ({
               const modifiedAt = updatedNote.userModifiedDate.getTime()
               // Evaluate ledger retention on the writer's clock. A server
               // timestamp or this receiver's Date.now() may be offset.
-              const proof = freshMcpChange(
-                getMcpChanges(previous, modifiedAt),
-                getMcpChanges(updatedNote, modifiedAt),
-                modifiedAt,
-              )
+              // MCP mutations retain existing assistant receipts. A changed
+              // receipt must qualify on its own, even if a sync batched edits.
+              const proof = persistedJsonValuesEqual(previousAssistantReceipt, incomingAssistantReceipt)
+                ? freshMcpChange(
+                    getMcpChanges(previous, modifiedAt),
+                    getMcpChanges(updatedNote, modifiedAt),
+                    modifiedAt,
+                  )
+                : assistantEdit
               if (
                 proof &&
                 (previous.text === updatedNote.text ||
                   (proof.body && !readCollaborationRevisionStamp(incomingContentSnapshot)))
               ) {
-                mcpEdit = proof
+                externalEdit = proof
               }
             }
           }
         } catch {
-          mcpEdit = undefined
+          externalEdit = undefined
         }
         /**
          * Standard Red Notes (last-edit-loss fix): a retrieved sync payload is about
@@ -969,13 +991,13 @@ export const SuperEditor: FunctionComponent<Props> = ({
           serverUpdatedAtTimestamp: updatedNote.serverUpdatedAtTimestamp,
           collaboration: receiptLease,
           collaborationBindingMounted,
-          mcpChange:
-            mcpEdit && receiptLease && expectedIdentity
+          externalChange:
+            externalEdit && receiptLease && expectedIdentity
               ? {
-                  body: mcpEdit.body,
+                  body: externalEdit.body,
                   previousText: previous.text,
                   title:
-                    mcpEdit.title && previous.title !== updatedNote.title
+                    externalEdit.title && previous.title !== updatedNote.title
                       ? {
                           previous: previous.title,
                           next: updatedNote.title,

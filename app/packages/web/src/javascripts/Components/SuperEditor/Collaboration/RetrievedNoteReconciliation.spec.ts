@@ -17,6 +17,7 @@ import {
   commitRetrievedEditorSurfaceForLifetime,
   flushAuthorizedRetrievedEditorSurfaceBeforeTransition,
   freshMcpChange,
+  observeAssistantChange,
   isExactLocalDatabasePayload,
   ownsRetrievedEditorBody,
   persistAndVerifyRetrievedPayloadPair,
@@ -37,6 +38,57 @@ const flushMicrotasks = async (count = 8) => {
     await Promise.resolve()
   }
 }
+
+describe('retrieved assistant receipts', () => {
+  const receipt = { id: 'operation', at: 10_000, roomEdit: false, body: true, title: false }
+  it('accepts a distinct undo, rejects replay after undo, and remembers preexisting and in-room receipts', () => {
+    const seen = new Set<string>()
+    const existing = { ...receipt, id: 'existing' }
+    const undo = { ...receipt, id: 'undo' }
+    const observe = (value: unknown) => observeAssistantChange(seen, existing, value, 10_001, true, false)
+    expect(observe(receipt)).toEqual({ body: true, title: false })
+    expect(observe(undo)).toEqual({ body: true, title: false })
+    expect(observe(receipt)).toBeUndefined()
+    expect(observe(existing)).toBeUndefined()
+    expect(observe({ ...receipt, id: 'room', roomEdit: true })).toBeUndefined()
+    expect(observe({ ...receipt, id: 'room' })).toBeUndefined()
+  })
+
+  it.each([
+    { id: '' },
+    { id: '  ' },
+    { id: '\ninvalid' },
+    { id: 'x'.repeat(257) },
+    { id: 42 },
+    { at: 0 },
+    { at: 1 },
+    { at: 20_000 },
+    { at: NaN },
+    { at: 10_000.1 },
+    { at: '10000' },
+    { roomEdit: true },
+    { roomEdit: 0 },
+    { roomEdit: undefined },
+    { body: 1 },
+    { body: false },
+    { title: undefined },
+    { title: true },
+  ])('rejects invalid, stale or inconsistent receipt %#', (fields) => {
+    expect(observeAssistantChange(new Set(), undefined, { ...receipt, ...fields }, 10_000, true, false)).toBeUndefined()
+  })
+  it('checks both field flags and requires a real change', () => {
+    const rename = { ...receipt, body: false, title: true }
+    expect(observeAssistantChange(new Set(), undefined, rename, 9999, false, true)).toEqual({
+      body: false,
+      title: true,
+    })
+    expect(observeAssistantChange(new Set(), undefined, rename, 9999, true, true)).toBeUndefined()
+    expect(
+      observeAssistantChange(new Set(), undefined, { ...receipt, body: false }, 9999, false, false),
+    ).toBeUndefined()
+    expect(observeAssistantChange(new Set(), undefined, receipt, NaN, true, false)).toBeUndefined()
+  })
+})
 
 describe('retrieved MCP body changes', () => {
   const row = { id: 'new', tool: 'notes.update', createdAt: new Date(5000).toISOString() }
@@ -79,7 +131,7 @@ describe('retrieved MCP body changes', () => {
       serverUpdatedAtTimestamp: scenario === 'stale' ? 9 : 11,
       durableState: { serverUpdatedAtTimestamp: 10, text: 'base' },
       collaboration: { isAttached: () => true },
-      mcpChange: {
+      externalChange: {
         body: false,
         previousText: 'base',
         title,
@@ -110,7 +162,7 @@ describe('retrieved MCP body changes', () => {
         serverUpdatedAtTimestamp: 11,
         durableState: { serverUpdatedAtTimestamp: 10, text: 'base' },
         collaboration: { isAttached: () => reason !== 'detached' },
-        mcpChange: {
+        externalChange: {
           body: true,
           previousText: reason === 'prior mismatch' ? 'other' : 'base',
           role: () => (reason === 'no fence' ? undefined : 'saver'),

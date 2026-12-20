@@ -129,6 +129,8 @@ const NOTE_UUID = 'note-uuid'
 const EPOCH = 'room_epoch_0000000000000001'
 
 type TestNote = {
+  userModifiedDate?: Date
+  getAppDomainValue?(key: string): unknown
   uuid: string
   text: string
   title: string
@@ -587,7 +589,15 @@ describe('a save from a collaborative editor says which state of the shared docu
 })
 
 describe('a retrieved revision of a note that is open in a live shared document', () => {
-  it('uses the fenced saver to publish a fresh MCP edit and rename once despite writer clock offset', async () => {
+  it.each([
+    'MCP',
+    'assistant',
+    'assistant body',
+    'assistant rename',
+    'assistant room',
+    'assistant stale',
+    'assistant divergent',
+  ])('checks the fenced saver and writer clock for %s', async (scenario) => {
     registerLiveDocument()
     const doc = new Y.Doc()
     const binding = bindRoomTitle(
@@ -599,12 +609,14 @@ describe('a retrieved revision of a note that is open in a live shared document'
       () => true,
       jest.fn(),
     )
+    let liveText = 'existing body'
     const unregister = registerAssistantSuperNoteLiveBridge(NOTE_UUID, {
-      matchesBody: (text) => text === 'existing body',
+      matchesBody: (text) => text === liveText,
       read: jest.fn(),
       preparePatch: jest.fn(),
     })
     const replace = jest.fn((text: string, done?: () => void) => {
+      liveText = text
       done?.()
       void mockEditorOnChange?.(text, 'preview', true)
     })
@@ -618,17 +630,50 @@ describe('a retrieved revision of a note that is open in a live shared document'
         changeTitle: 'Edit note',
         createdAt: writerTime.toISOString(),
       }
+      const receipt = {
+        id: 'remote-operation',
+        at: writerTime.getTime(),
+        body: scenario !== 'assistant rename',
+        title: scenario !== 'assistant body',
+        roomEdit: scenario === 'assistant room',
+      }
+      const text = receipt.body ? 'edited' : 'existing body'
+      const field = scenario === 'MCP' ? 'mcpChanges:v1' : 'assistantReceipt:v1'
       const incoming = {
-        ...revision('from MCP', 2),
-        title: 'Renamed',
+        ...revision(text, scenario === 'assistant stale' ? 1 : 2),
+        title: receipt.title ? 'Renamed' : 'Note',
         userModifiedDate: writerTime,
-        getAppDomainValue: (key: string) => (key === 'mcpChanges:v1' ? [entry] : undefined),
+        getAppDomainValue: (key: string) => {
+          if (receipt.roomEdit && key === 'mcpChanges:v1') return [entry]
+          return key === field ? (scenario === 'MCP' ? [entry] : receipt) : undefined
+        },
+      }
+      if (scenario === 'assistant divergent') {
+        liveText = 'local typing'
+        await typeIntoEditor(liveText)
       }
       await retrieve(incoming)
+      if (receipt.roomEdit || scenario === 'assistant stale' || scenario === 'assistant divergent') {
+        expect(replace).not.toHaveBeenCalled()
+        expect(doc.getMap('sn-note-title').has('value')).toBe(false)
+        if (scenario === 'assistant divergent') expect(duplicateItem).toHaveBeenCalled()
+        return
+      }
       await retrieve(incoming)
-      expect(replace).toHaveBeenCalledTimes(1)
-      expect(doc.getMap('sn-note-title').get('value')).toBe('Renamed')
-      expect(save).toHaveBeenCalledWith(expect.objectContaining({ text: 'from MCP', title: 'Renamed' }))
+      expect(replace).toHaveBeenCalledTimes(receipt.body ? 1 : 0)
+      expect(doc.getMap('sn-note-title').get('value')).toBe(receipt.title ? 'Renamed' : undefined)
+      if (receipt.body) expect(save).toHaveBeenCalledWith(expect.objectContaining({ text }))
+      if (scenario === 'assistant') {
+        const undo = { ...receipt, id: 'undo' }
+        await retrieve({
+          ...revision('existing body', 3),
+          userModifiedDate: writerTime,
+          getAppDomainValue: (key: string) => (key === field ? undo : undefined),
+        })
+        expect(replace).toHaveBeenCalledTimes(2)
+        expect(liveText).toBe('existing body')
+        expect(doc.getMap('sn-note-title').get('value')).toBe('Note')
+      }
       expect(duplicateItem).not.toHaveBeenCalled()
     } finally {
       mockChangeEditor = undefined

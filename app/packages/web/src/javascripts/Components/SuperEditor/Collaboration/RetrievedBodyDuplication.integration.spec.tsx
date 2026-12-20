@@ -303,7 +303,7 @@ describe('a retrieved body never duplicates the lines of a mounted collaborative
             serverUpdatedAtTimestamp: 11,
             durableState,
             collaboration: { isAttached: () => true },
-            mcpChange: {
+            externalChange: {
               body: true,
               previousText: base,
               role: () => role,
