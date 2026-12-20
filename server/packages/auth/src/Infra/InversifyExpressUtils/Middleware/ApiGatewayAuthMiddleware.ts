@@ -35,7 +35,11 @@ export abstract class ApiGatewayAuthMiddleware extends BaseMiddleware {
         return
       }
 
-      if (token.mcp_scope?.vaultUuid || token.mcp_scope?.folderScoped) {
+      if (
+        token.mcp_scope?.vaultUuid ||
+        token.mcp_scope?.folderScoped ||
+        (token.mcp_scope && request.method === 'POST' && /^\/mcp-tokens\/?$/.test(request.path))
+      ) {
         response.status(403).send({ error: { code: 'FORBIDDEN' } })
         return
       }

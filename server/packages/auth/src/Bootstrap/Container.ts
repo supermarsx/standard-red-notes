@@ -2276,6 +2276,7 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_McpTokenRepository),
           container.get(TYPES.Auth_UserRepository),
           (userUuid) => membershipReconciler.readForToken(userUuid),
+          container.get<string[]>(TYPES.Auth_READONLY_USERS),
         ),
       )
     container
@@ -3206,6 +3207,8 @@ export class ContainerConfigLoader {
         container.get<GroupRepositoryInterface>(TYPES.Auth_GroupRepository),
         container.get(AuthSessionGenerationService),
         container.get(SessionInactivityService),
+        container.get<McpTokenRepositoryInterface>(TYPES.Auth_McpTokenRepository),
+        container.get<string[]>(TYPES.Auth_READONLY_USERS),
       ),
     )
     container.bind<ProcessUserRequest>(TYPES.Auth_ProcessUserRequest).to(ProcessUserRequest)
@@ -3455,6 +3458,7 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_McpTokenHttpMapper),
           container.get(TYPES.Auth_AuthResponseFactoryResolver),
           container.get(TYPES.Auth_UserRepository),
+          container.get<string[]>(TYPES.Auth_READONLY_USERS),
         ),
       )
     container

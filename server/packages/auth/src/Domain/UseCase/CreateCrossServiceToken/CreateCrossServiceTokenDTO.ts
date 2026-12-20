@@ -4,6 +4,7 @@ import { User } from '../../User/User'
 
 export type CreateCrossServiceTokenDTO = {
   applicationVersion?: string
+  relayRequest?: boolean
 } & Either<
   {
     user: User

@@ -314,11 +314,13 @@ export class SessionService implements SessionServiceInterface {
       session.mcpExpiresAt = dto.mcp.expiresAt
       session.mcpScopeTagUuids = dto.mcp.resource
         ? JSON.stringify({ resource: dto.mcp.resource, tagUuids: dto.mcp.tagUuids })
-        : dto.mcp.tagUuids?.length
-          ? JSON.stringify(dto.mcp.tagUuids)
-          : null
+        : JSON.stringify(dto.mcp.tagUuids ?? [])
     }
-    session.readonlyAccess = userIsReadonly || dto.readonlyAccess || dto.mcp?.resource?.folderScoped === true
+    session.readonlyAccess =
+      userIsReadonly ||
+      dto.readonlyAccess ||
+      dto.mcp?.resource?.folderScoped === true ||
+      !!dto.mcp?.resource?.relayTokenUuid
 
     return session
   }

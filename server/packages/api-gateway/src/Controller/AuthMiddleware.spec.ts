@@ -74,8 +74,33 @@ describe('AuthMiddleware settings projection', () => {
     logger = { debug: jest.fn(), error: jest.fn() }
   })
 
+  it.each(['submit', 'status', 'take', 'finish'])(
+    'limits signed relay access to submit/status (%s)',
+    async (action) => {
+      const mcp_scope = { access: 'read', folderScoped: true, relayTokenUuid: '11111111-1111-4111-8111-111111111111' }
+      mockedVerify.mockReturnValue({ ...baseToken(), session: { readonly_access: true }, mcp_scope })
+      const request = {
+        method: 'POST',
+        originalUrl: '/v1/mcp-tokens/relay',
+        headers: { authorization: 'Bearer token' },
+        socket: {},
+        body: { action },
+      } as unknown as Request
+      const response = { locals: {}, status: jest.fn().mockReturnThis(), send: jest.fn() }
+      const next = jest.fn()
+      await createMiddleware().handler(request, response as unknown as Response, next)
+      expect(next).toHaveBeenCalledTimes(['submit', 'status'].includes(action) ? 1 : 0)
+      expect(serviceProxy.validateSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          requestMetadata: expect.objectContaining({ url: '/v1/mcp-tokens/relay' }),
+        }),
+      )
+    },
+  )
+
   it.each([
     ['POST', '/v1/items', true],
+    ['POST', '/v1/mcp-tokens/relay', false],
     ['GET', '/v1/items/note-id', false],
     ['POST', '/v1/items/check-integrity', false],
     ['GET', '/v1/items/sync-command/previous', false],

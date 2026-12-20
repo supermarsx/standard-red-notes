@@ -35,6 +35,7 @@ export type CrossServiceTokenData = {
    * MCP bridge (the server cannot filter encrypted note content by tag).
    */
   mcp_scope?: {
+    relayTokenUuid?: string
     access: 'read' | 'write'
     tagUuids?: string[]
     vaultUuid?: string
@@ -43,6 +44,8 @@ export type CrossServiceTokenData = {
     folderScoped?: true
     legacyVaultRead?: true
   }
+  /** Current, owned relay grants for the signed-in worker on the relay route only. */
+  mcp_relay_tokens?: string[]
   /**
    * Standard Red Notes: per-user gating for collaboration (shared vaults) and
    * live-sync websocket push. OPTIONAL so older tokens still validate; an absent

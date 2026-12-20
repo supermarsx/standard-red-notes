@@ -3,6 +3,30 @@ import type { Request, Response } from 'express'
 import { McpTokensController } from './McpTokensController'
 
 const noteUuid = 'b72140cf-3e91-4f66-87c2-66c8240c1456'
+it('refuses relay creation without Redis and forbids a scoped client from minting another token', async () => {
+  const service = { callAuthServer: jest.fn() }
+  const controller = new McpTokensController(service as never, {} as never)
+  const { response } = fixture()
+  Object.assign(response.locals, { session: { uuid: noteUuid, readonly_access: false } })
+  const request = { body: { wrappedKeys: JSON.stringify({ folderScoped: true, relay: true }) } } as Request
+  await controller.create(request, response as unknown as Response)
+  expect(response.status).toHaveBeenCalledWith(503)
+  response.locals.mcpScope = { access: 'write' }
+  await controller.create(request, response as unknown as Response)
+  expect(response.status).toHaveBeenCalledWith(403)
+  expect(service.callAuthServer).not.toHaveBeenCalled()
+})
+
+it('does not cache relay responses and rejects unsigned worker requests', async () => {
+  const { response } = fixture()
+  const controller = new McpTokensController({} as never, {} as never)
+  await controller.relay(
+    { body: { action: 'take', tokenUuids: [noteUuid] } } as Request,
+    response as unknown as Response,
+  )
+  expect(response.status).toHaveBeenCalledWith(403)
+  expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
+})
 function fixture() {
   const redis = { set: jest.fn(), exists: jest.fn().mockResolvedValue(0) }
   const controller = new McpTokensController({} as never, {} as never, redis as never)

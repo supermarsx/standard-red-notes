@@ -1,5 +1,6 @@
 export interface CreateMcpTokenResult {
   uuid: string
+  relay?: true
   label: string
   scope: 'read' | 'write'
   scopeTagUuids: string[] | null

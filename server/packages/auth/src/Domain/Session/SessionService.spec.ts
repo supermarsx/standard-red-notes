@@ -276,9 +276,37 @@ describe('SessionService', () => {
       readonlyAccess: false,
       mcp: { expiresAt: null, tagUuids: null, resource },
     })
-    expect(sessionRepository.insert).toHaveBeenCalledWith(expect.objectContaining({
-      mcpScopeTagUuids: JSON.stringify({ resource, tagUuids: null }), readonlyAccess: true,
-    }))
+    expect(sessionRepository.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mcpScopeTagUuids: JSON.stringify({ resource, tagUuids: null }),
+        readonlyAccess: true,
+      }),
+    )
+  })
+
+  it('marks unscoped MCP sessions and forces relay sessions to read only', async () => {
+    const dto = {
+      user: { uuid: '123' } as User,
+      apiVersion: ApiVersion.create(ApiVersion.VERSIONS.v20200115).getValue(),
+      userAgent: 'MCP',
+      readonlyAccess: false,
+    }
+    const resource = {
+      vaultUuid: '11111111-1111-4111-8111-111111111111',
+      vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
+      sharedVaultUuid: '33333333-3333-4333-8333-333333333333',
+      relayTokenUuid: '44444444-4444-4444-8444-444444444444',
+    }
+    const mcp = { expiresAt: null, tagUuids: null }
+    await createService().createNewSessionForUser({ ...dto, mcp })
+    expect(sessionRepository.insert).toHaveBeenCalledWith(expect.objectContaining({ mcpScopeTagUuids: '[]' }))
+    await createService().createNewSessionForUser({ ...dto, mcp: { ...mcp, resource } })
+    expect(sessionRepository.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mcpScopeTagUuids: JSON.stringify({ resource, tagUuids: null }),
+        readonlyAccess: true,
+      }),
+    )
   })
 
   it('inserts the MCP deadline and scope with the first session tokens', async () => {

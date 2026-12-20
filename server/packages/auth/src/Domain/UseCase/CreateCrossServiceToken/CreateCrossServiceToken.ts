@@ -4,7 +4,11 @@ import {
   mcpResourceScope,
   permitsMcpVault,
 } from '@standardrednotes/security'
-import { Result, RoleName, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { Result, RoleName, SettingName, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { isDeepStrictEqual } from 'node:util'
+import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
+import { McpToken } from '../../McpToken/McpToken'
+import { resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
 import { gt, valid } from 'semver'
 
 import { ProjectorInterface } from '../../../Projection/ProjectorInterface'
@@ -54,6 +58,8 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     private groupRepository?: GroupRepositoryInterface,
     private generation?: AuthSessionGenerationService,
     private inactivity?: SessionInactivityService,
+    private mcpTokens?: McpTokenRepositoryInterface,
+    private readonlyUsers: string[] = [],
   ) {}
 
   async execute(dto: CreateCrossServiceTokenDTO): Promise<Result<string>> {
@@ -237,6 +243,57 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     try {
       const memberships = await this.readMemberships(user.uuid)
       const scope = authTokenData.mcp_scope
+      if (scope?.relayTokenUuid || dto.relayRequest) {
+        if (
+          !this.mcpTokens ||
+          !resolvedSession ||
+          user.isAccessBlocked() ||
+          this.readonlyUsers.includes(user.email) ||
+          dto.sharedVaultOwnerContext !== undefined
+        ) {
+          return Result.fail('Relay unavailable')
+        }
+        const currentGrant = async (token: McpToken) => {
+          const { userUuid, scope: access, expiresAt, wrappedKeys } = token.props
+          if (userUuid !== user.uuid || access !== 'write' || (expiresAt && !(expiresAt.getTime() > Date.now()))) {
+            return null
+          }
+          try {
+            const grant = await resolveMcpResourceGrant(
+              wrappedKeys,
+              userUuid,
+              access,
+              async () => memberships,
+              token.id.toString(),
+            )
+            return grant?.relayTokenUuid &&
+              !(grant.vaultUuid && grant.sharedVaultUuid && authTokenData.collaboration_enabled === false)
+              ? grant
+              : null
+          } catch {
+            return null
+          }
+        }
+        if (scope?.relayTokenUuid) {
+          const token = await this.mcpTokens.findById(new UniqueEntityId(scope.relayTokenUuid))
+          if (
+            !resolvedSession.readonlyAccess ||
+            !token ||
+            !isDeepStrictEqual(await currentGrant(token), mcpResourceScope(scope))
+          ) {
+            return Result.fail('Relay grant unavailable')
+          }
+        } else {
+          if (scope || resolvedSession.readonlyAccess || resolvedSession.mcpExpiresAt != null) {
+            return Result.fail('Relay worker requires a writable user session')
+          }
+          const owned = await this.mcpTokens.findByUserUuid(Uuid.create(user.uuid).getValue())
+          const grants = await Promise.all(owned.map(currentGrant))
+          authTokenData.mcp_relay_tokens = grants.flatMap((grant) =>
+            grant?.relayTokenUuid ? [grant.relayTokenUuid] : [],
+          )
+        }
+      }
       const visible = scope?.vaultSystemIdentifier
         ? memberships.filter((row) => row.sharedVaultUuid === scope.sharedVaultUuid)
         : memberships

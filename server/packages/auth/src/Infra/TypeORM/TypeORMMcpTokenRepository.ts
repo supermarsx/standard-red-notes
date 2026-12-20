@@ -4,6 +4,7 @@ import { Repository } from 'typeorm'
 import { McpToken } from '../../Domain/McpToken/McpToken'
 import { McpTokenRepositoryInterface } from '../../Domain/McpToken/McpTokenRepositoryInterface'
 import { TypeORMMcpToken } from './TypeORMMcpToken'
+import { readAuthFromPrimary } from './AuthTypeORMTransactionCoordinator'
 
 export class TypeORMMcpTokenRepository implements McpTokenRepositoryInterface {
   constructor(
@@ -12,24 +13,28 @@ export class TypeORMMcpTokenRepository implements McpTokenRepositoryInterface {
   ) {}
 
   async findByUserUuid(userUuid: Uuid): Promise<McpToken[]> {
-    const typeOrm = await this.ormRepository
-      .createQueryBuilder('mcp_token')
-      .where('mcp_token.user_uuid = :userUuid', {
-        userUuid: userUuid.value,
-      })
-      .orderBy('mcp_token.created_at', 'DESC')
-      .getMany()
+    const typeOrm = await readAuthFromPrimary(this.ormRepository, (runner) =>
+      this.ormRepository
+        .createQueryBuilder('mcp_token', runner)
+        .where('mcp_token.user_uuid = :userUuid', {
+          userUuid: userUuid.value,
+        })
+        .orderBy('mcp_token.created_at', 'DESC')
+        .getMany(),
+    )
 
     return typeOrm.map((mcpToken) => this.mapper.toDomain(mcpToken))
   }
 
   async findById(id: UniqueEntityId): Promise<McpToken | null> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('mcp_token')
-      .where('mcp_token.uuid = :id', {
-        id: id.toString(),
-      })
-      .getOne()
+    const persistence = await readAuthFromPrimary(this.ormRepository, (runner) =>
+      this.ormRepository
+        .createQueryBuilder('mcp_token', runner)
+        .where('mcp_token.uuid = :id', {
+          id: id.toString(),
+        })
+        .getOne(),
+    )
 
     if (persistence === null) {
       return null

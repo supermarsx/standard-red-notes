@@ -2,6 +2,7 @@ import { Result } from '@standardrednotes/domain-core'
 import * as bcrypt from 'bcryptjs'
 
 import { McpToken } from '../../McpToken/McpToken'
+import { McpTokenHttpMapper } from '../../../Mapping/McpTokenHttpMapper'
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
 import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
@@ -51,6 +52,50 @@ describe('CreateMcpToken', () => {
     vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',
   }
   const sharedVaultUuid = '33333333-3333-4333-8333-333333333333'
+
+  it.each([
+    [{ folderScoped: true }, 'read'],
+    [{ ...vault, folderScoped: true }, 'read'],
+    [{ ...vault, sharedVaultUuid }, 'admin'],
+    [{ ...vault, sharedVaultUuid, folderScoped: true }, 'write'],
+  ] as const)('creates and lists a validated relay writer %#', async (resource, permission) => {
+    userRepository.findOneByUuid = jest.fn().mockResolvedValue({ isAccessBlocked: () => false })
+    const useCase = new CreateMcpToken(mcpTokenRepository, userRepository, async () => [
+      { sharedVaultUuid, permission },
+    ])
+    const wrappedKeys = JSON.stringify({ ...resource, relay: true, ciphertext: 'encrypted' })
+    const created = (await useCase.execute({ ...validDto, scope: 'write', wrappedKeys })).getValue()
+    expect(created).toMatchObject({ scope: 'write', relay: true })
+    const saved = (mcpTokenRepository.save as jest.Mock).mock.calls[0][0]
+    const projection = new McpTokenHttpMapper().toProjection(saved)
+    expect(projection).toMatchObject({ scope: 'write', relay: true, uuid: created.uuid })
+    expect(projection).not.toHaveProperty('wrappedKeys')
+  })
+
+  it.each([
+    {},
+    vault,
+    { ...vault, sharedVaultUuid },
+    { ...vault, sharedVaultUuid, folderScoped: true },
+    { folderScoped: true, relayTokenUuid: userUuid },
+  ])('rejects unauthorized relay issuance %#', async (resource) => {
+    userRepository.findOneByUuid = jest.fn().mockResolvedValue({ isAccessBlocked: () => false })
+    const useCase = new CreateMcpToken(mcpTokenRepository, userRepository, async () => [
+      { sharedVaultUuid, permission: 'read' },
+    ])
+    const wrappedKeys = JSON.stringify({ ...resource, relay: true })
+    expect((await useCase.execute({ ...validDto, scope: 'write', wrappedKeys })).isFailed()).toBe(true)
+    expect(mcpTokenRepository.save).not.toHaveBeenCalled()
+  })
+
+  it('refuses a relay for a read-only account or a read grant', async () => {
+    userRepository.findOneByUuid = jest.fn().mockResolvedValue({ email: 'reader', isAccessBlocked: () => false })
+    const useCase = new CreateMcpToken(mcpTokenRepository, userRepository, undefined, ['reader'])
+    const wrappedKeys = JSON.stringify({ folderScoped: true, relay: true })
+    expect((await useCase.execute({ ...validDto, scope: 'write', wrappedKeys })).isFailed()).toBe(true)
+    expect((await createUseCase().execute({ ...validDto, wrappedKeys })).isFailed()).toBe(true)
+    expect(mcpTokenRepository.save).not.toHaveBeenCalled()
+  })
 
   it.each([{}, { legacyVaultRead: true }])('never issues listing-only read grants %#', async (changes) => {
     const wrappedKeys = JSON.stringify({ nonce: 'n', ciphertext: 'c', vaultUuid: vault.vaultUuid, ...changes })

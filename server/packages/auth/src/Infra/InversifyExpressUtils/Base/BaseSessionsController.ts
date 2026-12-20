@@ -80,6 +80,7 @@ export class BaseSessionsController extends BaseHttpController {
     const sharedVaultOwnerContext = request.body.sharedVaultOwnerContext as string | undefined
 
     const resultOrError = await this.createCrossServiceToken.execute({
+      ...(request.headers['x-origin-url'] === '/v1/mcp-tokens/relay' && { relayRequest: true }),
       user,
       session: authenticateRequestResponse.session,
       sharedVaultOwnerContext,

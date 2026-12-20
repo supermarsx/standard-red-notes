@@ -8,6 +8,7 @@ import { authSharedVaultReplicaLock1791936000001 } from '../../../../migrations/
 import { TokenEncoderInterface, CrossServiceTokenData } from '@standardrednotes/security'
 import { ProjectorInterface } from '../../../Projection/ProjectorInterface'
 import { Session } from '../../Session/Session'
+import type { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
 import { User } from '../../User/User'
 import { Role } from '../../Role/Role'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
@@ -54,6 +55,7 @@ describe('CreateCrossServiceToken', () => {
     memberships: typeof readMemberships = readMemberships,
     generation?: AuthSessionGenerationService,
     inactivity?: SessionInactivityService,
+    tokens?: McpTokenRepositoryInterface,
   ) =>
     new CreateCrossServiceToken(
       userProjector,
@@ -72,7 +74,88 @@ describe('CreateCrossServiceToken', () => {
       undefined,
       generation,
       inactivity,
+      tokens,
     )
+  describe('relay authority', () => {
+    const relayTokenUuid = '11111111-1111-4111-8111-111111111111'
+    const vault = {
+      vaultUuid: '22222222-2222-4222-8222-222222222222',
+      vaultSystemIdentifier: '33333333-3333-4333-8333-333333333333',
+      sharedVaultUuid: '44444444-4444-4444-8444-444444444444',
+    }
+    const grant = (changes = {}) => ({
+      id: { toString: () => relayTokenUuid },
+      props: {
+        userUuid: user.uuid,
+        scope: 'write',
+        wrappedKeys: JSON.stringify({ ...vault, relay: true }),
+        ...changes,
+      },
+    })
+    const repository = { findById: jest.fn(), findByUserUuid: jest.fn() }
+    const memberships = jest.fn()
+    const execute = () =>
+      createUseCase(
+        undefined,
+        undefined,
+        memberships,
+        undefined,
+        undefined,
+        repository as unknown as McpTokenRepositoryInterface,
+      ).execute({ user, session, relayRequest: true })
+    beforeEach(() => {
+      user.isAccessBlocked = () => false
+      memberships.mockResolvedValue([{ sharedVaultUuid: vault.sharedVaultUuid, permission: 'write' }])
+      repository.findById.mockResolvedValue(grant())
+      session.readonlyAccess = true
+      session.mcpScopeTagUuids = JSON.stringify({ resource: { ...vault, relayTokenUuid } })
+    })
+    it('signs only reads with a live relay identity and rechecks membership on every mint', async () => {
+      expect((await execute()).isFailed()).toBe(false)
+      expect((tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0].mcp_scope).toMatchObject({
+        ...vault,
+        relayTokenUuid,
+        access: 'read',
+      })
+      memberships.mockResolvedValue([{ sharedVaultUuid: vault.sharedVaultUuid, permission: 'read' }])
+      expect((await execute()).isFailed()).toBe(true)
+      expect(tokenEncoder.encodeExpirableToken).toHaveBeenCalledTimes(1)
+    })
+    it('denies revoked, changed, foreign or expired grants and writable relay sessions', async () => {
+      for (const token of [
+        null,
+        grant({ userUuid: 'another' }),
+        grant({ expiresAt: new Date(0) }),
+        grant({ wrappedKeys: JSON.stringify({ folderScoped: true, relay: true }) }),
+      ]) {
+        repository.findById.mockResolvedValueOnce(token)
+        expect((await execute()).isFailed()).toBe(true)
+      }
+      session.readonlyAccess = false
+      expect((await execute()).isFailed()).toBe(true)
+      expect(tokenEncoder.encodeExpirableToken).not.toHaveBeenCalled()
+    })
+    it('only authorizes the worker for current owned grants and excludes other MCP sessions', async () => {
+      session.readonlyAccess = false
+      session.mcpScopeTagUuids = null
+      repository.findByUserUuid.mockResolvedValue([
+        grant(),
+        grant({ userUuid: 'another' }),
+        grant({ scope: 'read' }),
+        grant({ expiresAt: new Date(0) }),
+        grant({ wrappedKeys: '{}' }),
+      ])
+      expect((await execute()).isFailed()).toBe(false)
+      expect((tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0].mcp_relay_tokens).toEqual([
+        relayTokenUuid,
+      ])
+      memberships.mockResolvedValue([])
+      expect((await execute()).isFailed()).toBe(false)
+      expect((tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[1][0].mcp_relay_tokens).toEqual([])
+      session.mcpScopeTagUuids = '[]'
+      expect((await execute()).isFailed()).toBe(true)
+    })
+  })
   it('signs the persisted private vault restriction without account memberships and denies shared writers', async () => {
     const resource = {
       vaultUuid: '11111111-1111-4111-8111-111111111111',

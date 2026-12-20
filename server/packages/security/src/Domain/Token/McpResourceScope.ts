@@ -4,7 +4,7 @@ export type McpVaultScope = {
   sharedVaultUuid?: string
 }
 
-export type McpResourceScope =
+export type McpResourceScope = { relayTokenUuid?: string } & (
   | (McpVaultScope & { folderScoped?: true })
   | { folderScoped: true; vaultUuid?: never; vaultSystemIdentifier?: never }
   | {
@@ -14,6 +14,7 @@ export type McpResourceScope =
       sharedVaultUuid?: never
       folderScoped?: never
     }
+)
 
 const uuid = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
@@ -29,6 +30,14 @@ export function mcpResourceScope(value: unknown): McpResourceScope | null {
     throw new Error('Invalid MCP folder scope')
   }
   const folder = folderScoped === true || 'folderUuids' in data || 'folderItemsKeys' in data
+  const { relayTokenUuid } = data
+  if (
+    relayTokenUuid !== undefined &&
+    (!uuid(relayTokenUuid) || (!folder && !sharedVaultUuid) || 'legacyVaultRead' in data)
+  ) {
+    throw new Error('Invalid MCP relay scope')
+  }
+  const relay = relayTokenUuid === undefined ? {} : { relayTokenUuid }
   if ('legacyVaultRead' in data) {
     if (
       data.legacyVaultRead !== true ||
@@ -43,12 +52,13 @@ export function mcpResourceScope(value: unknown): McpResourceScope | null {
     return { legacyVaultRead: true, vaultUuid }
   }
   if (vaultUuid === undefined && vaultSystemIdentifier === undefined && sharedVaultUuid === undefined) {
-    return folder ? { folderScoped: true } : null
+    return folder ? { folderScoped: true, ...relay } : null
   }
   if (!uuid(vaultUuid) || !uuid(vaultSystemIdentifier) || (sharedVaultUuid !== undefined && !uuid(sharedVaultUuid))) {
     throw new Error('Invalid MCP vault scope')
   }
   return {
+    ...relay,
     vaultUuid,
     vaultSystemIdentifier,
     ...(sharedVaultUuid !== undefined && { sharedVaultUuid }),

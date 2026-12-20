@@ -21,6 +21,7 @@ export class DirectCallServiceProxy implements ServiceProxyInterface {
     cookies?: Map<string, string[]>
     retryAttempt?: number
     requestMetadata?: {
+      url?: string
       snjs?: string
       application?: string
     }
@@ -59,6 +60,7 @@ export class DirectCallServiceProxy implements ServiceProxyInterface {
         headers: {
           'x-snjs-version': dto.requestMetadata?.snjs,
           'x-application-version': dto.requestMetadata?.application,
+          ...(dto.requestMetadata?.url === '/v1/mcp-tokens/relay' && { 'x-origin-url': dto.requestMetadata.url }),
           cookie: stringOfCookies.trim(),
         },
       } as never,

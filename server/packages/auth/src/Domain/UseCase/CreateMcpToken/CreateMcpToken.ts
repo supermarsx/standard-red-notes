@@ -22,6 +22,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
     private mcpTokenRepository: McpTokenRepositoryInterface,
     private userRepository: UserRepositoryInterface,
     private readMemberships?: ReadMemberships,
+    private readonlyUsers: string[] = [],
   ) {}
 
   async execute(dto: CreateMcpTokenDTO): Promise<Result<CreateMcpTokenResult>> {
@@ -66,8 +67,13 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
       return Result.fail('Could not create MCP token: kdf params are required.')
     }
 
+    let relay = false
     try {
-      await resolveMcpResourceGrant(dto.wrappedKeys, userUuid.value, scope, this.readMemberships)
+      const resource = await resolveMcpResourceGrant(dto.wrappedKeys, userUuid.value, scope, this.readMemberships)
+      relay = scope === 'write' && !!(resource?.folderScoped || (resource?.vaultUuid && resource.sharedVaultUuid))
+      if (relay && (this.readonlyUsers.includes(user.email) || user.isAccessBlocked())) {
+        return Result.fail('Could not create MCP relay grant')
+      }
     } catch {
       return Result.fail('Could not create MCP token: invalid or unauthorized resource scope.')
     }
@@ -113,6 +119,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
 
     return Result.ok({
       uuid: mcpToken.id.toString(),
+      ...(relay && { relay: true as const }),
       label,
       scope,
       scopeTagUuids,

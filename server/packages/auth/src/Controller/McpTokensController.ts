@@ -22,6 +22,7 @@ export class McpTokensController {
     private mcpTokenHttpMapper: MapperInterface<McpToken, McpTokenHttpProjection>,
     private authResponseFactoryResolver: AuthResponseFactoryResolverInterface,
     private userRepository: UserRepositoryInterface,
+    private readonlyUsers: string[] = [],
   ) {}
 
   async list(params: { userUuid: string }): Promise<HttpResponse> {
@@ -87,6 +88,7 @@ export class McpTokensController {
       data: {
         mcpToken: {
           uuid: created.uuid,
+          ...(created.relay && { relay: true }),
           label: created.label,
           scope: created.scope,
           scopeTagUuids: created.scopeTagUuids,
@@ -202,7 +204,10 @@ export class McpTokensController {
     }
 
     const user = await this.userRepository.findOneByUuid(userUuidOrError.getValue())
-    if (user === null) {
+    if (
+      user === null ||
+      (auth.resource?.relayTokenUuid && (user.isAccessBlocked() || this.readonlyUsers.includes(user.email)))
+    ) {
       return {
         status: HttpStatusCode.Unauthorized,
         data: {
@@ -221,7 +226,7 @@ export class McpTokensController {
       userAgent: params.userAgent,
       ephemeralSession: false,
       // scope=read is enforced server-side by reusing the session's readonly flag.
-      readonlyAccess: auth.scope === 'read',
+      readonlyAccess: auth.scope === 'read' || !!auth.resource?.relayTokenUuid,
       mcp: { expiresAt: auth.expiresAt?.getTime() ?? null, tagUuids: auth.scopeTagUuids, resource: auth.resource },
       snjs: undefined,
       application: undefined,
@@ -258,7 +263,7 @@ export class McpTokensController {
         key_params: creationResult.response.keyParams,
         user: creationResult.response.user,
         mcp_scope: {
-          access: creationResult.session.readonlyAccess ? 'read' : auth.scope,
+          access: creationResult.session.readonlyAccess || auth.resource?.relayTokenUuid ? 'read' : auth.scope,
           ...auth.resource,
           expiresAt: auth.expiresAt?.getTime() ?? null,
           tagUuids: auth.scopeTagUuids ?? undefined,

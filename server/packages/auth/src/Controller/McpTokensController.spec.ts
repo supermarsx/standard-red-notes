@@ -3,6 +3,31 @@ import { Result } from '@standardrednotes/domain-core'
 import { McpTokensController } from './McpTokensController'
 
 describe('MCP login', () => {
+  it('returns the validated relay marker on creation and a read-only session on login', async () => {
+    const uuid = '11111111-1111-4111-8111-111111111111'
+    const resource = { folderScoped: true, relayTokenUuid: uuid }
+    const createResponse = jest
+      .fn()
+      .mockResolvedValue({ session: { readonlyAccess: true }, response: { sessionBody: {} } })
+    const controller = new McpTokensController(
+      ...([
+        { execute: async () => Result.ok({ uuid, scope: 'write', relay: true, createdAt: new Date() }) },
+        {},
+        {},
+        { execute: async () => Result.ok({ userUuid: uuid, scope: 'read', resource }) },
+        { execute: async () => Result.ok({ wrappedKeys: 'encrypted' }) },
+        {},
+        { resolveAuthResponseFactoryVersion: () => ({ createResponse }) },
+        { findOneByUuid: async () => ({ uuid, isAccessBlocked: () => false }) },
+      ] as unknown as ConstructorParameters<typeof McpTokensController>),
+    )
+    expect((await controller.create({} as never)).data).toMatchObject({ mcpToken: { relay: true, scope: 'write' } })
+    const login = await controller.authenticate({ token: uuid + '.secret', userAgent: 'MCP' })
+    expect(login.data).toMatchObject({ mcp_scope: { access: 'read', ...resource } })
+    expect(createResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ readonlyAccess: true, mcp: expect.objectContaining({ resource }) }),
+    )
+  })
   it.each([null, Date.now() + 86_400_000])(
     'passes the same epoch deadline to session creation and the bridge (%p)',
     async (expiresAt) => {

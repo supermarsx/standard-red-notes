@@ -37,6 +37,8 @@ export abstract class AuthMiddleware extends BaseMiddleware {
     }
 
     const authHeaderValue = request.headers.authorization as string
+    const path = request.originalUrl?.split('?')[0]
+    const relayRequest = /^\/v1\/mcp-tokens\/relay\/?$/.test(path)
     const sharedVaultOwnerContextHeaderValue = request.headers['x-shared-vault-owner-context'] as string | undefined
     const cacheKey = `${authHeaderValue}${
       sharedVaultOwnerContextHeaderValue ? `:${sharedVaultOwnerContextHeaderValue}` : ''
@@ -71,7 +73,7 @@ export abstract class AuthMiddleware extends BaseMiddleware {
           requestMetadata: {
             snjs: request.headers['x-snjs-version'] as string,
             application: request.headers['x-application-version'] as string,
-            url: sanitizeRequestUrlForLogging(request.url),
+            url: relayRequest ? '/v1/mcp-tokens/relay' : sanitizeRequestUrlForLogging(request.url),
             method: request.method,
             userAgent: request.headers['user-agent'],
             secChUa: request.headers['sec-ch-ua'] as string,
@@ -108,11 +110,19 @@ export abstract class AuthMiddleware extends BaseMiddleware {
       }
 
       const mcpScope = decodedToken.mcp_scope
-      // Resource grants are only valid on the item sync endpoint. In particular
-      // they cannot mint tokens, open sockets, or ask for arbitrary item revisions.
-      if (mcpScope?.vaultUuid || mcpScope?.folderScoped) {
-        const path = request.originalUrl?.split('?')[0]
-        if (request.method !== 'POST' || !/^\/v1\/items\/?$/.test(path) || sharedVaultOwnerContextHeaderValue) {
+      // Only a signed relay grant can also submit encrypted jobs or poll them.
+      if (mcpScope?.vaultUuid || mcpScope?.folderScoped || mcpScope?.relayTokenUuid) {
+        const relay =
+          relayRequest &&
+          mcpScope.relayTokenUuid &&
+          mcpScope.access === 'read' &&
+          decodedToken.session?.readonly_access &&
+          ['submit', 'status'].includes(request.body?.action)
+        if (
+          request.method !== 'POST' ||
+          (!/^\/v1\/items\/?$/.test(path) && !relay) ||
+          sharedVaultOwnerContextHeaderValue
+        ) {
           response.status(403).send({ error: { code: 'FORBIDDEN' } })
           return
         }
@@ -127,6 +137,7 @@ export abstract class AuthMiddleware extends BaseMiddleware {
         sharedVaultOwnerContext: decodedToken.shared_vault_owner_context,
         readOnlyAccess,
         mcpScope,
+        ...(relayRequest && { mcpRelayTokens: decodedToken.mcp_relay_tokens }),
         isFreeUser: decodedToken.roles.length === 1 && decodedToken.roles[0].name === RoleName.NAMES.CoreUser,
         belongsToSharedVaults: decodedToken.belongs_to_shared_vaults ?? [],
         hasContentLimit: decodedToken.hasContentLimit === true,

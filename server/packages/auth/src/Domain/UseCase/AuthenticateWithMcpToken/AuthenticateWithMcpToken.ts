@@ -66,7 +66,13 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
       ) {
         resource = mcpResourceScope({ legacyVaultRead: true, vaultUuid: envelope.vaultUuid })
       } else {
-        resource = await resolveMcpResourceGrant(wrappedKeys, userUuid, scope, this.readMemberships)
+        resource = await resolveMcpResourceGrant(
+          wrappedKeys,
+          userUuid,
+          scope,
+          this.readMemberships,
+          mcpToken.id.toString(),
+        )
       }
     } catch {
       return Result.fail('Invalid MCP token')
@@ -81,7 +87,7 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
 
     return Result.ok({
       userUuid: mcpToken.props.userUuid,
-      scope: mcpToken.props.scope,
+      scope: resource?.relayTokenUuid ? 'read' : mcpToken.props.scope,
       expiresAt: mcpToken.props.expiresAt,
       scopeTagUuids: mcpToken.props.scopeTagUuids,
       ...(resource && { resource }),

@@ -46,6 +46,25 @@ describe('AuthenticateWithMcpToken', () => {
   }
   const sharedVaultUuid = '33333333-3333-4333-8333-333333333333'
 
+  it('derives relay identity from the token row, grants only reads and rechecks write permission', async () => {
+    const resource = { ...vault, sharedVaultUuid, folderScoped: true }
+    const wrappedKeys = JSON.stringify({ ...resource, relay: true })
+    mcpTokenRepository.findById = jest.fn().mockResolvedValue(await buildToken({ wrappedKeys, scope: 'write' }))
+    const memberships = jest
+      .fn()
+      .mockResolvedValueOnce([{ sharedVaultUuid, permission: 'write' }])
+      .mockResolvedValueOnce([{ sharedVaultUuid, permission: 'read' }])
+      .mockResolvedValue([])
+    const auth = new AuthenticateWithMcpToken(mcpTokenRepository, memberships)
+    const dto = { token: `${tokenUuid}.${secret}` }
+    expect((await auth.execute(dto)).getValue()).toMatchObject({
+      scope: 'read',
+      resource: { ...resource, relayTokenUuid: tokenUuid },
+    })
+    expect((await auth.execute(dto)).isFailed()).toBe(true)
+    expect((await auth.execute(dto)).isFailed()).toBe(true)
+  })
+
   it('accepts a stored listing-only vault envelope solely for legacy read sync', async () => {
     const wrappedKeys = JSON.stringify({
       nonce: 'n',

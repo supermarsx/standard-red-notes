@@ -5,6 +5,7 @@ import { Request, Response } from 'express'
 import { controller, BaseHttpController, httpDelete, httpGet, httpPost } from 'inversify-express-utils'
 
 import { TYPES } from '../../Bootstrap/Types'
+import { relayMcpJob } from '../../Service/McpRelay'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'
 
@@ -27,6 +28,13 @@ export class McpTokensController extends BaseHttpController {
     @inject(TYPES.ApiGateway_Redis) @optional() private redis?: Redis,
   ) {
     super()
+  }
+
+  @httpPost('/relay', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async relay(request: Request, response: Response): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store')
+    const result = await relayMcpJob(this.redis, response.locals as ResponseLocals, request.body ?? {})
+    response.status(result.code).send(result.data)
   }
 
   // A short activity pulse, like a typing indicator. No note text, change title,
@@ -69,6 +77,22 @@ export class McpTokensController extends BaseHttpController {
 
   @httpPost('/', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
   async create(request: Request, response: Response): Promise<void> {
+    const { session, mcpScope, readOnlyAccess } = response.locals as ResponseLocals
+    if (!session?.uuid || session.readonly_access || readOnlyAccess || mcpScope) {
+      response.status(403).send({ error: { code: 'FORBIDDEN' } })
+      return
+    }
+    // Do not advertise delegated writes on a server with no working relay store.
+    if (this.redis?.status !== 'ready' && typeof request.body?.wrappedKeys === 'string') {
+      try {
+        if (JSON.parse(request.body.wrappedKeys)?.relay === true) {
+          response.status(503).send({ error: { code: 'RELAY_UNAVAILABLE' } })
+          return
+        }
+      } catch {
+        // Auth validates the envelope, including opaque legacy grants.
+      }
+    }
     await this.httpService.callAuthServer(
       request,
       response,

@@ -19,6 +19,7 @@ export interface ResponseLocals {
   }
   readOnlyAccess: boolean
   mcpScope?: CrossServiceTokenData['mcp_scope']
+  mcpRelayTokens?: string[]
   isFreeUser: boolean
   belongsToSharedVaults?: Array<{
     shared_vault_uuid: string

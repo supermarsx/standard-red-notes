@@ -129,6 +129,8 @@ describe('BaseItemsController durable sync commands', () => {
     { access: 'write', vaultUuid: vault.vaultUuid, legacyVaultRead: true },
     { access: 'read', vaultUuid: vault.vaultUuid, legacyVaultRead: true },
     { access: 'write', ...vault, folderScoped: true },
+    { access: 'read', folderScoped: true, relayTokenUuid: vault.vaultUuid },
+    { access: 'write', ...vault, sharedVaultUuid: vault.vaultUuid, relayTokenUuid: vault.vaultUuid },
     { access: 'write', folderScoped: true },
     { access: 'write', ...vault, sharedVaultUuid: '33333333-3333-4333-8333-333333333333' },
     { access: 'write', vaultUuid: vault.vaultUuid },

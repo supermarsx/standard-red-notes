@@ -13,8 +13,10 @@ export class McpTokenHttpMapper implements MapperInterface<McpToken, McpTokenHtt
     // in the list projection. Only metadata.
     let tools: string[] | undefined
     let vaultUuid: string | undefined
+    let relay = false
     try {
       const envelope = JSON.parse(domain.props.wrappedKeys)
+      relay = domain.props.scope === 'write' && envelope?.relay === true
       if (
         Array.isArray(envelope?.tools) &&
         envelope.tools.length <= 64 &&
@@ -30,6 +32,7 @@ export class McpTokenHttpMapper implements MapperInterface<McpToken, McpTokenHtt
     }
     return {
       ...(tools && { tools }),
+      ...(relay && { relay: true }),
       ...(vaultUuid && { vaultUuid }),
       uuid: domain.id.toString(),
       label: domain.props.label,

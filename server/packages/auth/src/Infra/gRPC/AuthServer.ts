@@ -175,6 +175,7 @@ export class AuthServer implements IAuthServer {
       const resultOrError = await this.createCrossServiceToken.execute({
         user,
         session: authenticateRequestResponse.session,
+        ...(call.metadata.get('x-origin-url').pop() === '/v1/mcp-tokens/relay' && { relayRequest: true }),
         sharedVaultOwnerContext,
         applicationVersion,
       })

@@ -33,6 +33,9 @@ export class BaseMcpTokensController extends BaseHttpController {
 
   async create(request: Request, response: Response): Promise<results.JsonResult> {
     const locals = response.locals as ResponseLocals
+    if (!locals.session?.uuid || locals.session.readonly_access || locals.readOnlyAccess) {
+      return this.json({ error: { code: 'FORBIDDEN' } }, 403)
+    }
 
     const result = await this.mcpTokensController.create({
       userUuid: locals.user.uuid,
