@@ -1159,7 +1159,7 @@ export function validateCiContract(files) {
       "exact runtime deployment revision",
     ],
     [
-      "SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}",
+      "node scripts/product-version.mjs",
       "bounded runtime deployment version",
     ],
     [
@@ -1171,7 +1171,7 @@ export function validateCiContract(files) {
       "exact image revision build argument",
     ],
     [
-      "SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}",
+      "SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}",
       "image version build argument",
     ],
     [
@@ -1727,7 +1727,7 @@ export function validateCiContract(files) {
       "exact image revision build argument",
     ],
     [
-      "SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}",
+      "SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}",
       "image version build argument",
     ],
     ['OPS_LOAD_NOTES: "250"', "heavy note count"],
@@ -1753,7 +1753,7 @@ export function validateCiContract(files) {
       "exact image revision build argument",
     ],
     [
-      "SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}",
+      "SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}",
       "image version build argument",
     ],
     [
@@ -1773,7 +1773,7 @@ export function validateCiContract(files) {
     for (const [fragment, description] of [
       ["SRN_DEPLOY_REVISION=${{ github.sha }}", "revision build argument"],
       [
-        "SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}",
+        "SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}",
         "version build argument",
       ],
     ]) {
@@ -1871,7 +1871,7 @@ export function validateCiContract(files) {
       "retry-stable tag validation",
     ],
     [
-      'test "$PUBLISH_VERSION" = "ci-${GITHUB_RUN_ID}.${PUBLISH_ATTEMPT}"',
+      '[[ "$PUBLISH_VERSION" =~ ^1[.][1-9][0-9][.][1-9][0-9]*$ ]]',
       "retry-stable version validation",
     ],
     [

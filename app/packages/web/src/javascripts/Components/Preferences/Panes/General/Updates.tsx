@@ -11,12 +11,24 @@ import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import usePreference from '@/Hooks/usePreference'
+import { WebBuildRevision } from '@/Constants/BuildRevision'
 import { useApplication } from '@/Components/ApplicationProvider'
 import {
   readLastStatusSnapshot,
   UPDATE_CHECK_INTERVAL_OPTIONS,
   UpdateCheckSnapshot,
 } from '@/Services/UpdateCheck/UpdateCheckService'
+
+function BuildRevision({ revision }: { revision?: string }) {
+  if (!revision || !/^[0-9a-f]{40}$/.test(revision)) {
+    return null
+  }
+  return (
+    <code className="ml-2 select-all text-sm text-passive-0" title={revision}>
+      {revision.slice(0, 12)}
+    </code>
+  )
+}
 
 /**
  * Standard Red Notes: self-hosted "Check for updates".
@@ -122,6 +134,7 @@ const Updates: FunctionComponent = () => {
         <Text>{t('webAppUpdatesDetail')}</Text>
         <Text className="mt-2">
           {t('appVersion')} <span className="font-bold">{application.version}</span>
+          <BuildRevision revision={WebBuildRevision} />
         </Text>
       </PreferencesSegment>
       <PreferencesSegment>
@@ -131,6 +144,7 @@ const Updates: FunctionComponent = () => {
         {status?.currentVersion && (
           <Text className="mt-2">
             {t('serverVersion')} <span className="font-bold">{status.currentVersion}</span>
+            <BuildRevision revision={status.currentRevision} />
           </Text>
         )}
 

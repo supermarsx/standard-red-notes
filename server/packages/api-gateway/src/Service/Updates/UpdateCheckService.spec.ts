@@ -1,9 +1,13 @@
+import { readFileSync } from 'fs'
+import { resolve } from 'path'
+
 import {
   isNewerVersion,
   normalizeVersion,
   parseUpdateResponse,
   parseVersionSegments,
   resolveOwnPackageVersion,
+  resolveUpdateIdentity,
   UpdateCheckFetchLike,
   UpdateCheckService,
 } from './UpdateCheckService'
@@ -97,8 +101,42 @@ describe('UpdateCheckService', () => {
   })
 
   describe('resolveOwnPackageVersion', () => {
-    it('finds the api-gateway package version', () => {
-      expect(resolveOwnPackageVersion()).toMatch(/^\d+\.\d+\.\d+/)
+    it('reports the server release from source and compiled layouts', () => {
+      const version = readFileSync(resolve(__dirname, '../../../../../../VERSION'), 'utf8').trim()
+      expect(resolveOwnPackageVersion()).toBe(version)
+      expect(resolveOwnPackageVersion(resolve(__dirname, '../../../dist/src/Service/Updates'))).toBe(version)
+    })
+  })
+
+  describe('deployment identity', () => {
+    const revision = '0123456789abcdef0123456789abcdef01234567'
+    const version = '1.26.1'
+    const deployment = {
+      deploymentRevision: revision,
+      deploymentVersion: version,
+      deploymentMarker: { revision, version },
+    }
+
+    it('reports the same verified release even without an update URL or when the check fails', async () => {
+      const identity = resolveUpdateIdentity(deployment, '0.1.0')
+      expect(identity).toEqual({ currentVersion: version, currentRevision: revision })
+      const fetch = jest.fn().mockRejectedValue(new Error('offline'))
+      expect(await new UpdateCheckService(fetch, identity).getStatus()).toEqual({ configured: false, ...identity })
+      const service = new UpdateCheckService(fetch, { ...identity, url: 'https://updates.example' })
+      expect(await service.getStatus()).toMatchObject({ ...identity, error: 'unreachable' })
+    })
+
+    it('retains the revision-only build token and rejects stale or missing markers', () => {
+      const legacy = { deploymentRevision: revision, deploymentMarker: { revision, version: 'src-0123456789ab' } }
+      expect(resolveUpdateIdentity(legacy)).toEqual({ currentVersion: 'src-0123456789ab', currentRevision: revision })
+      for (const deploymentMarker of [
+        undefined,
+        { revision, version: '1.26.0' },
+        { revision: 'a'.repeat(40), version },
+      ]) {
+        expect(resolveUpdateIdentity({ ...deployment, deploymentMarker }, '0.9.0')).toEqual({ currentVersion: '0.9.0' })
+      }
+      expect(resolveUpdateIdentity({}, 'bad value')).toEqual({ currentVersion: resolveOwnPackageVersion() })
     })
   })
 
@@ -109,6 +147,27 @@ describe('UpdateCheckService', () => {
         status: ok ? 200 : 500,
         json: async () => body,
       }) as jest.MockedFunction<UpdateCheckFetchLike>
+
+    it('compares server tags numerically and ignores other products on a shared feed', async () => {
+      const body = [
+        { tag_name: 'srn-client-v9.0.0' },
+        { tag_name: 'srn-server-v26.99' },
+        { tag_name: '@example/mobile@2' },
+        { tag_name: 'srn-server-v1.26.0' },
+      ]
+      const service = new UpdateCheckService(makeFetch(body), {
+        url: 'https://updates.example',
+        currentVersion: '1.26.1',
+        currentRevision: 'b'.repeat(40),
+      })
+      expect(await service.getStatus()).toMatchObject({
+        currentRevision: 'b'.repeat(40),
+        latestVersion: '1.26.0',
+        updateAvailable: false,
+      })
+      expect(parseUpdateResponse(body[0])).toBeNull()
+      expect(isNewerVersion('srn-server-v1.26.2', '1.26.1')).toBe(true)
+    })
 
     it('reports not configured when no url is set', async () => {
       const fetchFn = makeFetch({})

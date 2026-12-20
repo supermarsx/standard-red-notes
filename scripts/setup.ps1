@@ -164,8 +164,22 @@ function Set-CleanDeploymentRevision {
     throw 'Refusing to build a deployment identity from a dirty checkout. Commit or remove source changes first.'
   }
   $env:SRN_DEPLOY_REVISION = $revision
-  $env:SRN_DEPLOY_VERSION = "setup-$($revision.Substring(0, 12))"
-  Write-Ok "Deploying exact clean commit: $revision"
+  $versionPath = Join-Path $RepoRoot 'VERSION'
+  if (Test-Path -LiteralPath $versionPath) {
+    $item = Get-Item -LiteralPath $versionPath -Force -ErrorAction Stop
+    if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+      throw 'VERSION must be a regular file.'
+    }
+    $version = [IO.File]::ReadAllText($versionPath) -creplace '\r?\n\z', ''
+    if ($version -cnotmatch '\A[0-9A-Za-z][0-9A-Za-z._+-]{0,127}\z') {
+      throw 'VERSION must contain one safe release version (1-128 ASCII characters).'
+    }
+    $env:SRN_DEPLOY_VERSION = $version
+  } else {
+    # Preserve the identity of setup installs predating VERSION.
+    $env:SRN_DEPLOY_VERSION = "setup-$($revision.Substring(0, 12))"
+  }
+  Write-Ok "Deploying exact clean commit: $revision ($env:SRN_DEPLOY_VERSION)"
   return $revision
 }
 

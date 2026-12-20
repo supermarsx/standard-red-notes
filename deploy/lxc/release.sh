@@ -118,10 +118,8 @@ PY
       local identity_args=(
         --readiness-url "http://127.0.0.1:${port}/healthcheck/readiness"
         --expected-revision "${DEPLOY_COMMIT}"
+        --expected-version "${SRN_DEPLOY_VERSION}"
       )
-      if [ -n "${SRN_DEPLOY_VERSION:-}" ]; then
-        identity_args+=(--expected-version "${SRN_DEPLOY_VERSION}")
-      fi
       if ! "${node_bin}" "${release}/scripts/verify-deployment-identity.mjs" "${identity_args[@]}"; then
         tail -n 80 "${log_file}" >&2 || true
         return 1

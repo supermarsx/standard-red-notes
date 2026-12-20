@@ -1048,6 +1048,7 @@ export class AdminController extends BaseHttpController {
         assistantProviders,
         updateCheckConfigured: updateCheck?.configured ?? false,
         currentVersion: updateCheck?.currentVersion ?? null,
+        currentRevision: updateCheck?.currentRevision,
       },
       health: {
         gateway: { redis: gatewayRedis },

@@ -12,6 +12,14 @@ repository. Select an asset by component, operating system, and architecture;
 the repository-wide “Latest” pointer is reserved for desktop and is not a
 complete product catalog.
 
+## App and server version
+
+The app and self-hosted server share `1.YY.N`. The middle number is the two-digit release year and the last number starts at 1 each year. Different commits can share a version. Compare the full Git revisions in diagnostics when checking which code is deployed. Settings → General → Updates shows a short revision when available.
+
+Run `node scripts/product-version.mjs` to verify the version against the root, app, web, and server manifests. To prepare the next release, pass the new version as an argument and commit the updated files together. For example, after `1.26.1`, run `node scripts/product-version.mjs 1.26.2`. CI and the supported installers stamp the version alongside the Git revision. Older revision-only builds still report `src-<short hash>`.
+
+Native artifact tags and CLI release counters have their own sequences. The app and server packages now use the `@standardrednotes` workspace scope. Run `yarn install --immutable` inside both `app` and `server` before rebuilding an existing checkout. Keep existing databases, installation secrets, keychains, and backup files in place. Dependencies published by upstream retain their original scope.
+
 ## Release streams
 
 | Component             | Release shape                                                                                        |

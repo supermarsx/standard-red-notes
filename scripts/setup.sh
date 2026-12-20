@@ -77,7 +77,7 @@ err()   { printf '%s\n' "${RED}$*${RESET}" >&2; }
 title() { printf '\n%s\n' "${BOLD}$*${RESET}"; }
 
 resolve_clean_deployment_revision() {
-  local revision dirty
+  local revision dirty version
   command -v git >/dev/null 2>&1 || { err "Git is required to identify the source being deployed."; return 1; }
   revision="$(git -C "$REPO_ROOT" rev-parse --verify 'HEAD^{commit}' 2>/dev/null)" || {
     err "Could not resolve the repository HEAD commit."; return 1;
@@ -93,8 +93,19 @@ resolve_clean_deployment_revision() {
     return 1
   }
   export SRN_DEPLOY_REVISION="$revision"
-  export SRN_DEPLOY_VERSION="setup-${revision:0:12}"
-  ok "Deploying exact clean commit: ${revision}"
+  if [ -e "$REPO_ROOT/VERSION" ] || [ -L "$REPO_ROOT/VERSION" ]; then
+    if [ ! -f "$REPO_ROOT/VERSION" ] || [ -L "$REPO_ROOT/VERSION" ] ||
+       ! version="$(awk 'NR > 1 { exit 1 } { sub(/\r$/, ""); print }' "$REPO_ROOT/VERSION")" ||
+       ! [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,127}$ ]]; then
+      err "VERSION must contain one safe release version (1-128 ASCII characters)."
+      return 1
+    fi
+    export SRN_DEPLOY_VERSION="$version"
+  else
+    # Preserve the identity of setup installs predating VERSION.
+    export SRN_DEPLOY_VERSION="setup-${revision:0:12}"
+  fi
+  ok "Deploying exact clean commit: ${revision} (${SRN_DEPLOY_VERSION})"
 }
 
 deployment_identity_probe_script='const expected={revision:process.env.EXPECTED_REVISION,version:process.env.EXPECTED_VERSION||null};
@@ -112,7 +123,7 @@ verify_started_deployment_identity() {
     attempt=$((attempt + 1))
     if ( cd "$REPO_ROOT" && $COMPOSE exec -T \
       -e "EXPECTED_REVISION=${SRN_DEPLOY_REVISION}" \
-      -e "EXPECTED_VERSION=${SRN_DEPLOY_VERSION:-}" \
+      -e "EXPECTED_VERSION=${SRN_DEPLOY_VERSION}" \
       server node -e "$deployment_identity_probe_script" ); then
       ok "App and server deployment identity verified."
       return 0

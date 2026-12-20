@@ -160,6 +160,7 @@ type ServerStatus = {
     assistantProviders?: string[]
     updateCheckConfigured?: boolean
     currentVersion?: string | null
+    currentRevision?: string
   }
   health?: {
     gateway?: { redis?: boolean | null }
@@ -1635,7 +1636,15 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <Text>
                   {settingsText('adminServerUpdateCheck')} <bdi>(UPDATE_CHECK_URL)</bdi>
                   {masterSwitches?.currentVersion && (
-                    <> · {settingsText('adminServerCurrentVersion', { version: masterSwitches.currentVersion })}</>
+                    <>
+                      {' · '}
+                      {settingsText('adminServerCurrentVersion', { version: masterSwitches.currentVersion })}
+                      {masterSwitches.currentRevision && /^[0-9a-f]{40}$/.test(masterSwitches.currentRevision) && (
+                        <code className="ml-2 select-all" title={masterSwitches.currentRevision}>
+                          {masterSwitches.currentRevision.slice(0, 12)}
+                        </code>
+                      )}
+                    </>
                   )}
                 </Text>
                 <StateChip

@@ -221,7 +221,8 @@ function validate(files) {
   }
   if (
     !release.includes('"${release}/scripts/verify-deployment-identity.mjs"') ||
-    !release.includes('--expected-revision "${DEPLOY_COMMIT}"')
+    !release.includes('--expected-revision "${DEPLOY_COMMIT}"') ||
+    !release.includes('--expected-version "${SRN_DEPLOY_VERSION}"')
   ) {
     errors.push("staged acceptance must require the exact deployment revision");
   }

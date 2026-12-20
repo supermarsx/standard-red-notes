@@ -2134,6 +2134,21 @@ if ! [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 
+# Resolve after pulling so the version and revision describe the same release.
+if [ "$STAMP_REVISION" -eq 1 ]; then
+  if [ -e "$REPO_ROOT/VERSION" ] || [ -L "$REPO_ROOT/VERSION" ]; then
+    if [ ! -f "$REPO_ROOT/VERSION" ] || [ -L "$REPO_ROOT/VERSION" ] ||
+       ! DEPLOY_VERSION="$(awk 'NR > 1 { exit 1 } { sub(/\r$/, ""); print }' "$REPO_ROOT/VERSION")" ||
+       ! [[ "$DEPLOY_VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,127}$ ]]; then
+      err "VERSION must contain one safe release version (1-128 ASCII characters)."
+      exit 1
+    fi
+  else
+    # Older checkouts use the revision-only Docker identity.
+    DEPLOY_VERSION="src-${REVISION:0:12}"
+  fi
+fi
+
 # ---------------------------------------------------------------------------
 # 3b. First install: generate .env by running the repository's own setup script.
 #
@@ -2333,9 +2348,7 @@ fi
 # SRN_DEPLOY_REVISION is a build arg in every Dockerfile this stack builds, so
 # the running container can be traced back to a commit:
 # /.well-known/srn-deployment.json on the app and the "deployment" field of
-# /healthcheck/readiness on the server both report it. SRN_DEPLOY_VERSION is
-# left unset deliberately -- the deployment-identity build stage then derives
-# src-<first 12 of the revision>, which is the documented single-argument form.
+# /healthcheck/readiness on the server both report it alongside the version.
 # ---------------------------------------------------------------------------
 if { [ "$WEB_ONLY" -eq 1 ] || [ "$ROLLING_WEB" -eq 1 ]; } && [ "$CHANGE_COUNT" -gt 0 ]; then
   err "Web handovers keep the public container and its networks in place. Apply deployment/network changes with a full deploy first."
@@ -2343,12 +2356,12 @@ if { [ "$WEB_ONLY" -eq 1 ] || [ "$ROLLING_WEB" -eq 1 ]; } && [ "$CHANGE_COUNT" -
 fi
 title "Build and deploy"
 if [ "$STAMP_REVISION" -eq 1 ]; then
-  BUILD_ENV=(env "SRN_DEPLOY_REVISION=${REVISION}")
-  info "Stamping images with SRN_DEPLOY_REVISION=${REVISION}"
+  BUILD_ENV=(env "SRN_DEPLOY_REVISION=${REVISION}" "SRN_DEPLOY_VERSION=${DEPLOY_VERSION}")
+  info "Stamping images with SRN_DEPLOY_REVISION=${REVISION} SRN_DEPLOY_VERSION=${DEPLOY_VERSION}"
 else
   # -u, not an empty value: the build treats an absent revision as the anonymous
   # local build this is, and an inherited one would be a stale lie.
-  BUILD_ENV=(env -u SRN_DEPLOY_REVISION)
+  BUILD_ENV=(env -u SRN_DEPLOY_REVISION -u SRN_DEPLOY_VERSION)
   warn "Building UNSTAMPED (--allow-dirty)."
 fi
 
@@ -2574,28 +2587,27 @@ if [ "$PROXY_MODE" -eq 1 ]; then
 
   # Identity over the proxy network. scripts/verify-deployment-identity.mjs
   # needs host reachability and node, and neither is available in here, so this
-  # asserts the exact revision and derived version on BOTH surfaces the
+  # asserts the exact revision and version on BOTH surfaces the
   # verifier reads. Stated for what it is: an exact-string check on both
   # endpoints, not the verifier's full key-shape validation.
   if [ "$STAMP_REVISION" -eq 1 ]; then
-    PROXY_EXPECTED_VERSION="src-$(printf '%s' "$REVISION" | cut -c1-12)"
+    PROXY_MARKER_LOG="$(mktemp)"
+    CLEANUP_FILES+=("$PROXY_MARKER_LOG")
     if ! docker run --rm --network "$PROXY_NETWORK" --entrypoint sh "$PROXY_APP_IMAGE" \
-        -c "wget -qO- --timeout=20 ${PROXY_MARKER_URL}" >>"$PROXY_PROBE_LOG" 2>&1; then
+        -c "wget -qO- --timeout=20 ${PROXY_MARKER_URL}" >"$PROXY_MARKER_LOG" 2>&1; then
       err "The deployment marker is not reachable over the proxy network."
-      cat "$PROXY_PROBE_LOG" >&2 || true
+      cat "$PROXY_MARKER_LOG" >&2 || true
       exit 1
     fi
-    # grep -o, not grep -c: -c counts LINES, and neither endpoint's JSON body
-    # ends in a newline, so both responses append into a single line and a
-    # line count of the two surfaces would be 1 however well it worked.
-    PROXY_IDENTITY_HITS="$(grep -o "\"revision\":\"${REVISION}\"" "$PROXY_PROBE_LOG" | wc -l | tr -d '[:space:]')"
-    if [ "${PROXY_IDENTITY_HITS:-0}" -lt 2 ] || ! grep -q "\"version\":\"${PROXY_EXPECTED_VERSION}\"" "$PROXY_PROBE_LOG"; then
-      err "Over the proxy network, readiness and the deployment marker do not both"
-      err "report the commit just built (${REVISION} / ${PROXY_EXPECTED_VERSION})."
-      cat "$PROXY_PROBE_LOG" >&2 || true
-      exit 1
-    fi
-    ok "Both identity surfaces report ${REVISION} (${PROXY_EXPECTED_VERSION}) over the proxy network."
+    for response in "$PROXY_PROBE_LOG" "$PROXY_MARKER_LOG"; do
+      if ! grep -Fq "\"revision\":\"${REVISION}\"" "$response" ||
+         ! grep -Fq "\"version\":\"${DEPLOY_VERSION}\"" "$response"; then
+        err "Proxy response does not report the release just built (${REVISION} / ${DEPLOY_VERSION})."
+        cat "$response" >&2 || true
+        exit 1
+      fi
+    done
+    ok "Both identity surfaces report ${REVISION} (${DEPLOY_VERSION}) over the proxy network."
   fi
 fi
 
@@ -2715,7 +2727,7 @@ elif ! command -v node >/dev/null 2>&1; then
 else
   IDENTITY_LOG="$(mktemp)"
   CLEANUP_FILES+=("$IDENTITY_LOG")
-  if run node "$IDENTITY_SCRIPT" --app-url "$HEALTH_URL" --expected-revision "$REVISION" >"$IDENTITY_LOG" 2>&1; then
+  if run node "$IDENTITY_SCRIPT" --app-url "$HEALTH_URL" --expected-revision "$REVISION" --expected-version "$DEPLOY_VERSION" >"$IDENTITY_LOG" 2>&1; then
     ok "$(cat "$IDENTITY_LOG")"
   else
     err "The live deployment identity does not match the commit just built:"

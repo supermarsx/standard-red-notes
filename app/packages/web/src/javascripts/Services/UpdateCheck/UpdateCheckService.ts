@@ -117,6 +117,7 @@ export function isCheckDue(
 export type UpdateStatusResponse = {
   configured: boolean
   currentVersion: string
+  currentRevision?: string
   latestVersion?: string
   updateAvailable?: boolean
   releaseUrl?: string

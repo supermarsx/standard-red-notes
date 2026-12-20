@@ -127,7 +127,9 @@ describe('AdminController server-status', () => {
     endpointResolver = {} as jest.Mocked<EndpointResolverInterface>
 
     updateCheckService = {
-      getStatus: jest.fn().mockResolvedValue({ configured: true, currentVersion: '1.2.3' }),
+      getStatus: jest
+        .fn()
+        .mockResolvedValue({ configured: true, currentVersion: '1.2.3', currentRevision: 'a'.repeat(40) }),
     } as unknown as UpdateCheckService
 
     redis = {
@@ -219,6 +221,7 @@ describe('AdminController server-status', () => {
           assistantProviders: ['anthropic'],
           updateCheckConfigured: true,
           currentVersion: '1.2.3',
+          currentRevision: 'a'.repeat(40),
         },
         health: {
           gateway: { redis: true },

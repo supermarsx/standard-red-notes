@@ -62,11 +62,7 @@ import { InternetResearchService } from '../Service/Web/InternetResearchService'
 import { PdfExtractionService } from '../Service/Web/PdfExtractionService'
 import { createPdfExtractorTransport } from '../Service/Web/PdfExtractorTransport'
 import { resolveWebSearchApiUrl, WebFetchLike, WebService } from '../Service/Web/WebService'
-import {
-  resolveOwnPackageVersion,
-  UpdateCheckFetchLike,
-  UpdateCheckService,
-} from '../Service/Updates/UpdateCheckService'
+import { resolveUpdateIdentity, UpdateCheckFetchLike, UpdateCheckService } from '../Service/Updates/UpdateCheckService'
 import { PluginsFetchLike, PluginsProxyService } from '../Service/Plugins/PluginsProxyService'
 import { AdminLogsService } from '../Service/AdminLogs/AdminLogsService'
 import { CaldavService } from '../Service/Caldav/CaldavService'
@@ -804,17 +800,23 @@ export class ContainerConfigLoader {
     // returning `{ version, url }` — with a short timeout, caching the result
     // in-memory (UPDATE_CHECK_CACHE_TTL_MS, default 15 min) so client checks
     // can't hammer the remote. Unset URL => the feature reports "not
-    // configured" and the client renders that state gracefully. The version
-    // this deployment reports as "current" defaults to the api-gateway package
-    // version and can be overridden via UPDATE_CHECK_CURRENT_VERSION (useful
-    // when release tags track the whole fork rather than this package).
+    // configured" and the client renders that state gracefully. Read the same
+    // marker once for readiness and updates, including sealed home-server builds.
+    const deployment = {
+      deploymentRevision: env.get('SRN_DEPLOY_REVISION', true),
+      deploymentVersion: env.get('SRN_DEPLOY_VERSION', true),
+      deploymentMarker:
+        (isConfiguredForHomeServer
+          ? readDeploymentMarker(path.resolve(process.cwd(), '../../../.srn-deployment.json'))
+          : undefined) ?? readDeploymentMarker(DEFAULT_DEPLOYMENT_MARKER_PATH),
+    }
     container.bind<UpdateCheckService>(TYPES.ApiGateway_UpdateCheckService).toConstantValue(
       new UpdateCheckService(globalThis.fetch.bind(globalThis) as unknown as UpdateCheckFetchLike, {
         url: env.get('UPDATE_CHECK_URL', true) || undefined,
         // Runtime settings overlay: an admin-persisted URL wins over the env
         // value and takes effect on the next check (no restart).
         urlResolver: () => serverSettingsResolver.resolveUpdateCheckUrl(),
-        currentVersion: env.get('UPDATE_CHECK_CURRENT_VERSION', true) || resolveOwnPackageVersion(),
+        ...resolveUpdateIdentity(deployment, env.get('UPDATE_CHECK_CURRENT_VERSION', true)),
         cacheTtlMs: env.get('UPDATE_CHECK_CACHE_TTL_MS', true)
           ? +env.get('UPDATE_CHECK_CACHE_TTL_MS', true)
           : undefined,
@@ -926,12 +928,7 @@ export class ContainerConfigLoader {
         // container is built, so its health is read late-bound through the
         // module singleton the runtime publishes into. Informational only.
         realtime: () => webSocketGatewayAccessService.health(),
-        deploymentRevision: env.get('SRN_DEPLOY_REVISION', true),
-        deploymentVersion: env.get('SRN_DEPLOY_VERSION', true),
-        deploymentMarker:
-          (isConfiguredForHomeServer
-            ? readDeploymentMarker(path.resolve(process.cwd(), '../../../.srn-deployment.json'))
-            : undefined) ?? readDeploymentMarker(DEFAULT_DEPLOYMENT_MARKER_PATH),
+        ...deployment,
       }),
     )
 

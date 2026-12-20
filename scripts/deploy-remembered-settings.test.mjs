@@ -163,6 +163,7 @@ function createSandbox(t, { configured = true, host = NPM_HOST } = {}) {
 
   for (const file of [
     "deploy.sh",
+    "VERSION",
     "docker-compose.yml",
     "docker-compose.single.yml",
     "docker-compose.proxy.yml",
@@ -315,6 +316,18 @@ const ONE_SHOT = ["--yes", "--no-pull", "--no-backup"];
 // Side by side: every test has its own checkout and its own docker double, and a deploy is
 // mostly waiting on child processes.
 describe("what deploy.sh remembers between runs", { concurrency: true }, () => {
+  test("dirty builds discard both inherited identity fields", async (t) => {
+    const sandbox = createSandbox(t);
+    writeFileSync(sandbox.file("VERSION"), "modified\n");
+    const run = await sandbox.deploy(["--allow-dirty", ...ONE_SHOT], {
+      env: { SRN_DEPLOY_REVISION: "a".repeat(40), SRN_DEPLOY_VERSION: "stale" },
+    });
+    succeeded(run);
+    assert.equal(run.ups[0].env.SRN_DEPLOY_REVISION, undefined);
+    assert.equal(run.ups[0].env.SRN_DEPLOY_VERSION, undefined);
+    assert.match(run.output, /Skipping the deployment-identity check: --allow-dirty/);
+  });
+
   test("web handover dry-runs keep the public container and distinguish frontend-only, full updates and rollback", async (t) => {
     const sandbox = createSandbox(t);
     for (const [flag, mode] of [
@@ -358,6 +371,8 @@ describe("what deploy.sh remembers between runs", { concurrency: true }, () => {
 
     const first = await sandbox.deploy(["--proxy-network=npm_default", ...ONE_SHOT]);
     succeeded(first);
+    assert.equal(sandbox.app().revision, sandbox.revision);
+    assert.equal(sandbox.app().version, sandbox.read("VERSION").trim());
     assert.deepEqual(Object.keys(sandbox.app().networks).sort(), [
       "npm_default",
       "standard-red-notes_standard-red-notes",
@@ -837,7 +852,7 @@ describe("what deploy.sh remembers between runs", { concurrency: true }, () => {
     assert.deepEqual(
       dry.output.split("\n").filter((line) => line.includes("would ")),
       [
-        `would run: env SRN_DEPLOY_REVISION=${sandbox.revision} docker compose -f ${dry.output.match(/Using Compose file (.*)/)[1]} up -d --build`,
+        `would run: env SRN_DEPLOY_REVISION=${sandbox.revision} SRN_DEPLOY_VERSION=${sandbox.read("VERSION").trim()} docker compose -f ${dry.output.match(/Using Compose file (.*)/)[1]} up -d --build`,
         "would wait for container healthchecks, then probe the readiness endpoint",
         "would run node scripts/verify-deployment-identity.mjs against the live stack",
       ],

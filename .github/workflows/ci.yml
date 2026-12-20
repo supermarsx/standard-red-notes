@@ -297,13 +297,16 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-smoke
       SRN_DEPLOY_REVISION: ${{ github.sha }}
-      SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
+      - name: Check app and server version
+        run: |
+          version="$(node scripts/product-version.mjs)"
+          echo "SRN_DEPLOY_VERSION=$version" >> "$GITHUB_ENV"
       - name: Resolve exact clean deployment identity
         run: >-
           node scripts/resolve-deployment-identity.mjs
@@ -366,7 +369,7 @@ jobs:
           tags: ${{ env.APP_IMAGE }}
           build-args: |
             SRN_DEPLOY_REVISION=${{ github.sha }}
-            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+            SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}
           cache-from: type=gha,scope=ci-app
           cache-to: type=gha,mode=max,scope=ci-app
       - name: Build hardened server image
@@ -380,7 +383,7 @@ jobs:
           tags: ${{ env.SERVER_IMAGE }}
           build-args: |
             SRN_DEPLOY_REVISION=${{ github.sha }}
-            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+            SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}
           cache-from: type=gha,scope=ci-server
           cache-to: type=gha,mode=max,scope=ci-server
       - name: Configure isolated stack
@@ -872,13 +875,16 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-load
       SRN_DEPLOY_REVISION: ${{ github.sha }}
-      SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
+      - name: Check app and server version
+        run: |
+          version="$(node scripts/product-version.mjs)"
+          echo "SRN_DEPLOY_VERSION=$version" >> "$GITHUB_ENV"
       - name: Resolve exact clean deployment identity
         run: >-
           node scripts/resolve-deployment-identity.mjs
@@ -911,7 +917,7 @@ jobs:
           tags: ${{ env.APP_IMAGE }}
           build-args: |
             SRN_DEPLOY_REVISION=${{ github.sha }}
-            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+            SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}
           cache-from: type=gha,scope=ci-app
       - name: Restore server image from build cache
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -923,7 +929,7 @@ jobs:
           tags: ${{ env.SERVER_IMAGE }}
           build-args: |
             SRN_DEPLOY_REVISION=${{ github.sha }}
-            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+            SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}
           cache-from: type=gha,scope=ci-server
       - name: Configure isolated stack
         run: |
@@ -1003,13 +1009,16 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: srn-ci-${{ github.run_id }}-${{ github.run_attempt }}-e2e
       SRN_DEPLOY_REVISION: ${{ github.sha }}
-      SRN_DEPLOY_VERSION: ci-${{ github.run_id }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
+      - name: Check app and server version
+        run: |
+          version="$(node scripts/product-version.mjs)"
+          echo "SRN_DEPLOY_VERSION=$version" >> "$GITHUB_ENV"
       - name: Resolve exact clean deployment identity
         run: >-
           node scripts/resolve-deployment-identity.mjs
@@ -1042,7 +1051,7 @@ jobs:
           tags: ${{ env.APP_IMAGE }}
           build-args: |
             SRN_DEPLOY_REVISION=${{ github.sha }}
-            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+            SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}
           cache-from: type=gha,scope=ci-app
       - name: Restore server image from build cache
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -1054,7 +1063,7 @@ jobs:
           tags: ${{ env.SERVER_IMAGE }}
           build-args: |
             SRN_DEPLOY_REVISION=${{ github.sha }}
-            SRN_DEPLOY_VERSION=ci-${{ github.run_id }}.${{ github.run_attempt }}
+            SRN_DEPLOY_VERSION=${{ env.SRN_DEPLOY_VERSION }}
           cache-from: type=gha,scope=ci-server
       - name: Configure isolated stack
         run: |
@@ -1184,7 +1193,7 @@ jobs:
           case "$PUBLISH_ATTEMPT" in ''|*[!0-9]*) exit 1 ;; esac
           test "$PUBLISH_ARTIFACT" = "container-publication-${GITHUB_RUN_ID}-${PUBLISH_ATTEMPT}"
           test "$PUBLISH_TAG" = "sha-${GITHUB_SHA}-run-${GITHUB_RUN_ID}.${PUBLISH_ATTEMPT}"
-          test "$PUBLISH_VERSION" = "ci-${GITHUB_RUN_ID}.${PUBLISH_ATTEMPT}"
+          [[ "$PUBLISH_VERSION" =~ ^1[.][1-9][0-9][.][1-9][0-9]*$ ]]
 
       - name: Download the exact tested container bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

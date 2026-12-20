@@ -29,7 +29,7 @@
 #   HTTP_PORT    nginx listen port                                (default: 80)
 #   NODE_MAJOR   Node.js major version                            (default: 26)
 #   PUBLIC_URL   canonical browser-facing origin (persisted across upgrades)
-#   SRN_DEPLOY_VERSION  optional safe release version exposed by readiness
+#   SRN_DEPLOY_VERSION  optional override of the selected commit's VERSION
 #   REDIS_HOST   optional Redis host; required to enable WebSocket sync
 #   REDIS_PORT   optional Redis port                         (default: 6379)
 #   WEBSOCKET_SYNC_ENABLED  exact false disables WebSocket sync (default: true)
@@ -302,18 +302,22 @@ if [ -n "${EXPECTED_COMMIT}" ] && \
   die "Resolved commit ${DEPLOY_COMMIT} does not match EXPECTED_COMMIT ${EXPECTED_COMMIT}."
 fi
 git -C "${SOURCE_DIR}" cat-file -e "${DEPLOY_COMMIT}^{commit}"
-# The sealed marker below is what an operator curls during an incident to learn
-# WHICH COMMIT IS LIVE. DEPLOY_COMMIT is already proven to be a full SHA above,
-# but SRN_DEPLOY_VERSION is optional — leaving it blank published `"version":""`,
-# which reads as a serialization bug rather than as "this release is unversioned".
-# Derive it from the proven commit instead (same scheme as scripts/setup.sh), so
-# the marker never carries a silently empty field.
-if [ -z "${SRN_DEPLOY_VERSION}" ]; then
-  SRN_DEPLOY_VERSION="src-$(printf '%s' "${DEPLOY_COMMIT}" | cut -c1-12)"
-fi
 release_create_stage "${SOURCE_DIR}" "${RELEASES_DIR}" "${DEPLOY_COMMIT}"
 trap 'release_cleanup_stage "${RELEASE_STAGE:-}" "${RELEASES_DIR}"' EXIT
 DEPLOY_ROOT="${RELEASE_STAGE}"
+# The selected release can differ from the checkout running this installer.
+if [ -z "${SRN_DEPLOY_VERSION}" ]; then
+  if [ -e "${DEPLOY_ROOT}/VERSION" ] || [ -L "${DEPLOY_ROOT}/VERSION" ]; then
+    if [ ! -f "${DEPLOY_ROOT}/VERSION" ] || [ -L "${DEPLOY_ROOT}/VERSION" ] ||
+       ! SRN_DEPLOY_VERSION="$(awk 'NR > 1 { exit 1 } { sub(/\r$/, ""); print }' "${DEPLOY_ROOT}/VERSION")" ||
+       ! [[ "${SRN_DEPLOY_VERSION}" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,127}$ ]]; then
+      die "VERSION must contain one safe release version (1-128 ASCII characters)."
+    fi
+  else
+    # Releases predating VERSION use the same fallback as revision-only Docker.
+    SRN_DEPLOY_VERSION="src-$(printf '%s' "${DEPLOY_COMMIT}" | cut -c1-12)"
+  fi
+fi
 HS_DIR="${DEPLOY_ROOT}/server/packages/home-server"
 printf '{"revision":"%s","version":"%s"}\n' \
   "${DEPLOY_COMMIT}" "${SRN_DEPLOY_VERSION}" > "${DEPLOY_ROOT}/.srn-deployment.json"
@@ -334,7 +338,8 @@ log "Building the web app bundle"
   # pass it; this one did not, so on an LXC install the bundle carried no
   # identity and the admin Diagnostics pane could not say whether a tab was
   # current. DEPLOY_COMMIT is already proven to be a full commit SHA above.
-  SRN_DEPLOY_REVISION="${DEPLOY_COMMIT}" CI=true NODE_OPTIONS=--no-deprecation yarn build:web
+  SRN_DEPLOY_VERSION="${SRN_DEPLOY_VERSION}" \
+    SRN_DEPLOY_REVISION="${DEPLOY_COMMIT}" CI=true NODE_OPTIONS=--no-deprecation yarn build:web
   node packages/web/scripts/PrecompressWebBundles.mjs
 )
 

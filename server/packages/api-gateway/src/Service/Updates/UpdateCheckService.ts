@@ -22,6 +22,11 @@
 
 import * as fs from 'fs'
 import * as path from 'path'
+import {
+  DeploymentIdentity,
+  normalizeDeploymentVersion,
+  verifiedDeploymentIdentity,
+} from '../Readiness/DeploymentIdentity'
 
 export type UpdateCheckFetchLike = (
   url: string,
@@ -50,6 +55,7 @@ export interface UpdateCheckServiceConfig {
   urlResolver?: () => Promise<string | undefined>
   /** The version this deployment reports as "current". */
   currentVersion: string
+  currentRevision?: string
   /** How long a fetched result is served from cache. Default 15 minutes. */
   cacheTtlMs?: number
   /** Outbound fetch timeout. Default 5 seconds. */
@@ -59,6 +65,8 @@ export interface UpdateCheckServiceConfig {
 export interface UpdateStatus {
   configured: boolean
   currentVersion: string
+  /** Full Git revision, present only for a verified deployment. */
+  currentRevision?: string
   latestVersion?: string
   updateAvailable?: boolean
   releaseUrl?: string
@@ -71,9 +79,9 @@ export interface UpdateStatus {
 const DEFAULT_CACHE_TTL_MS = 15 * 60 * 1000
 const DEFAULT_TIMEOUT_MS = 5 * 1000
 
-/** Strip a leading `v`/`V` and surrounding whitespace: `v1.2.3` → `1.2.3`. */
+/** Compare server release tags and plain versions using the same numeric core. */
 export function normalizeVersion(version: string): string {
-  return version.trim().replace(/^v/i, '')
+  return version.trim().replace(/^(?:srn-server-)?v(?=\d)/i, '')
 }
 
 /**
@@ -130,8 +138,9 @@ export function parseUpdateResponse(body: unknown): ParsedRelease | null {
     // GitHub `GET /releases` list — newest first. Prefer the newest entry that
     // is neither a draft nor a prerelease; fall back to the first entry.
     const releases = body.filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object')
-    const stable = releases.find((entry) => entry.draft !== true && entry.prerelease !== true)
-    const candidate = stable ?? releases[0]
+    const candidates = releases.filter(isServerRelease)
+    const stable = candidates.find((entry) => entry.draft !== true && entry.prerelease !== true)
+    const candidate = stable ?? candidates[0]
     if (!candidate) {
       return null
     }
@@ -146,6 +155,9 @@ export function parseUpdateResponse(body: unknown): ParsedRelease | null {
 
   // GitHub release object (list entry or /releases/latest).
   if (typeof record.tag_name === 'string' && record.tag_name.length > 0) {
+    if (!isServerRelease(record)) {
+      return null
+    }
     return {
       version: record.tag_name,
       url: typeof record.html_url === 'string' ? record.html_url : undefined,
@@ -163,11 +175,12 @@ export function parseUpdateResponse(body: unknown): ParsedRelease | null {
   return null
 }
 
-/**
- * Resolve this package's own version by walking up from `startDir` until the
- * api-gateway package.json is found. Works from both `src/` (ts-jest) and the
- * compiled `dist/src/` layout without relying on resolveJsonModule.
- */
+// The repository feed also contains desktop, client and tool releases.
+function isServerRelease(entry: Record<string, unknown>): boolean {
+  return typeof entry.tag_name !== 'string' || (!/^(?:@|srn-)/i.test(entry.tag_name) || /^srn-server-v1\.\d{2}\.\d+$/i.test(entry.tag_name))
+}
+
+/** Locate the server workspace from src/ or dist/src/ using the gateway as an anchor. */
 export function resolveOwnPackageVersion(startDir: string = __dirname): string {
   let dir = startDir
   for (let i = 0; i < 6; i++) {
@@ -178,7 +191,9 @@ export function resolveOwnPackageVersion(startDir: string = __dirname): string {
         if (parsed.name === '@standardrednotes/api-gateway' && typeof parsed.version === 'string') {
           const serverRoot = path.resolve(dir, '../..')
           const manifest = JSON.parse(fs.readFileSync(path.join(serverRoot, 'package.json'), 'utf8'))
-          return typeof manifest.version === 'string' ? normalizeDeploymentVersion(manifest.version) ?? 'unknown' : 'unknown'
+          return typeof manifest.version === 'string'
+            ? (normalizeDeploymentVersion(manifest.version) ?? 'unknown')
+            : 'unknown'
         }
       }
     } catch {
@@ -191,6 +206,21 @@ export function resolveOwnPackageVersion(startDir: string = __dirname): string {
     dir = parent
   }
   return 'unknown'
+}
+
+export function resolveUpdateIdentity(
+  deployment: { deploymentRevision?: string; deploymentVersion?: string; deploymentMarker?: DeploymentIdentity },
+  override?: string,
+): Pick<UpdateStatus, 'currentVersion' | 'currentRevision'> {
+  const { revision, version } = verifiedDeploymentIdentity(
+    deployment.deploymentRevision,
+    deployment.deploymentVersion,
+    deployment.deploymentMarker,
+  )
+  if (revision && version) {
+    return { currentVersion: version, currentRevision: revision }
+  }
+  return { currentVersion: normalizeDeploymentVersion(override) ?? resolveOwnPackageVersion() }
 }
 
 export class UpdateCheckService {
@@ -218,6 +248,7 @@ export class UpdateCheckService {
       return {
         configured: false,
         currentVersion: this.config.currentVersion,
+        currentRevision: this.config.currentRevision,
       }
     }
 
@@ -246,6 +277,7 @@ export class UpdateCheckService {
     const base: UpdateStatus = {
       configured: true,
       currentVersion: this.config.currentVersion,
+      currentRevision: this.config.currentRevision,
       checkedAt: new Date(now).toISOString(),
     }
 

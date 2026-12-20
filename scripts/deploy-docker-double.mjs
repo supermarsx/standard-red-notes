@@ -45,6 +45,7 @@ state.calls.push({
       "SRN_PROXY_NETWORK",
       "SRN_PROXY_ALIAS",
       "SRN_DEPLOY_REVISION",
+      "SRN_DEPLOY_VERSION",
     ]
       .filter((name) => process.env[name] !== undefined)
       .map((name) => [name, process.env[name]]),
@@ -345,6 +346,7 @@ function compose(args) {
       health: "healthy",
       exit: 0,
       revision: process.env.SRN_DEPLOY_REVISION ?? "",
+      version: process.env.SRN_DEPLOY_VERSION ?? "",
       configFiles: app.files,
       networks: Object.fromEntries(
         app.networks.map((network) => [
@@ -479,7 +481,8 @@ function run(args) {
   if (!state.networks[networkName] || !target) {
     finish(1, "", `wget: bad address '${url[1]}:8080'\n`);
   }
-  const identity = `"revision":"${target.revision}","version":"src-${target.revision.slice(0, 12)}"`;
+  const version = target.version || `src-${target.revision.slice(0, 12)}`;
+  const identity = `"revision":"${target.revision}","version":"${version}"`;
   if (url[2].includes("srn-deployment.json")) {
     finish(0, `{${identity}}`);
   }

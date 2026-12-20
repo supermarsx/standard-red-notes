@@ -1,6 +1,6 @@
 {
   "name": "standard-red-notes",
-  "version": "0.1.0",
+  "version": "1.26.1",
   "private": true,
   "description": "Standard Red Notes monorepo for the app, server, and MCP bridge.",
   "license": "AGPL-3.0-only",

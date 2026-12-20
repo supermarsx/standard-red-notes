@@ -18,7 +18,7 @@ import { UpdateCheckService } from '../../Service/Updates/UpdateCheckService'
  * version), neither of which should be exposed to anonymous callers.
  *
  * Response shape (never throws; failures are degraded fields, not errors):
- *   { configured, currentVersion, latestVersion?, updateAvailable?,
+ *   { configured, currentVersion, currentRevision?, latestVersion?, updateAvailable?,
  *     releaseUrl?, checkedAt?, error? }
  */
 @controller('/v1/updates')
