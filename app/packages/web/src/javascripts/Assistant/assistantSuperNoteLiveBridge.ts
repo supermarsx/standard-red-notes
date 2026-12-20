@@ -25,6 +25,8 @@ export type AssistantLiveSuperReadOptions = {
 }
 
 export interface AssistantSuperNoteLiveBridge {
+  /** The live room may be ahead of the persisted item, especially on a non-saving peer. */
+  matchesBody?(text: string): boolean
   read(options: AssistantLiveSuperReadOptions): Promise<AssistantStructureRead>
   preparePatch(
     request: AssistantSuperPatchRequest,

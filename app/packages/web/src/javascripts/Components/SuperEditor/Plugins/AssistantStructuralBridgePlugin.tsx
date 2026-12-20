@@ -37,6 +37,7 @@ export function AssistantStructuralBridgePlugin({ noteUuid }: { noteUuid: string
   useEffect(
     () =>
       registerAssistantSuperNoteLiveBridge(noteUuid, {
+        matchesBody: (text) => editor.isEditable() && JSON.stringify(editor.getEditorState().toJSON()) === text,
         read: (options) => readAssistantLiveSuperStructure(captureSnapshot(editor), options),
         preparePatch: (request, options) => prepareAssistantLiveSuperPatch(captureSnapshot(editor), request, options),
       }),

@@ -1,3 +1,6 @@
+import * as Y from 'yjs'
+import { bindRoomTitle, TitleMapName } from '@/Components/SuperEditor/Collaboration/CollaborationTitle'
+import { registerAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuperNoteLiveBridge'
 import { randomUUID } from 'node:crypto'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getMcpChanges } from '@/Assistant/assistantChangeLedger'
@@ -11,6 +14,7 @@ import {
   NoteMutator,
   NoteType,
   PayloadTimestampDefaults,
+  PayloadEmitSource,
   SNFolder,
   SNNote,
   SNTag,
@@ -185,6 +189,52 @@ function fixture(shared = false) {
 }
 
 describe('applyRelayEdit', () => {
+  it('sends a room rename to the other Yjs peer and rejects an edit based on an older room title', async () => {
+    const { app, apply, edit, note, latest } = fixture(true)
+    const doc = new Y.Doc()
+    const peer = new Y.Doc()
+    doc.on('update', (update) => Y.applyUpdate(peer, update))
+    const room = bindRoomTitle(
+      app as unknown as WebApplication,
+      note.uuid,
+      () => 'lease',
+      doc,
+      () => true,
+      () => true,
+      jest.fn(),
+    )
+    const rename = { ...edit, tool: 'notes.rename', patch: { title: 'Revised' } }
+    try {
+      doc.getMap(TitleMapName).set('value', 'Unsaved human title')
+      await expect(apply(rename)).rejects.toThrow()
+      expect(latest().title).toBe(note.title)
+      doc.getMap(TitleMapName).set('value', note.title)
+      await apply(rename)
+      expect(peer.getMap(TitleMapName).get('value')).toBe('Revised')
+    } finally {
+      room.dispose()
+      doc.destroy()
+      peer.destroy()
+    }
+  })
+
+  it('rejects a stale Super editor snapshot even when the item has not been saved yet', async () => {
+    const { apply, note, put, makeNote, latest } = fixture(true)
+    put(makeNote(note.uuid, { title: note.title, text: note.text, noteType: NoteType.Super }))
+    const dispose = registerAssistantSuperNoteLiveBridge(note.uuid, {
+      matchesBody: () => false,
+      read: jest.fn(),
+      preparePatch: jest.fn(),
+    })
+    try {
+      await expect(apply()).rejects.toThrow()
+      expect(latest().text).toBe(note.text)
+      expect(getMcpChanges(latest())).toHaveLength(0)
+    } finally {
+      dispose()
+    }
+  })
+
   it.each([
     ['notes.update', { title: 'Revision', text: 'New' }],
     ['notes.rename', { title: 'Rename' }],
@@ -194,6 +244,12 @@ describe('applyRelayEdit', () => {
     const { apply, edit, latest, app } = fixture()
     expect(await apply({ ...edit, tool, patch })).toBe(edit.uuid)
     expect(latest()).toMatchObject(patch)
+    expect(app.mutator.changeItem).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(Function),
+      MutationType.UpdateUserTimestamps,
+      PayloadEmitSource.AssistantChanged,
+    )
     expect(getMcpChanges(latest())).toMatchObject([{ id: edit.id, changeTitle: edit.changeTitle, tool }])
     expect(app.sync.sync).toHaveBeenNthCalledWith(1, expect.objectContaining({ downloadOnly: true }))
     expect(app.sync.sync).toHaveBeenCalledTimes(2)

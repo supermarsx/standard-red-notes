@@ -1,4 +1,7 @@
 import type { WebApplication } from '@/Application/WebApplication'
+import { beginMcpPresence } from '@/Assistant/assistantPresence'
+import { getAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuperNoteLiveBridge'
+import { roomTitle } from '@/Components/SuperEditor/Collaboration/CollaborationTitle'
 import { getMcpChanges } from '@/Assistant/assistantChangeLedger'
 import { flushAssistantNoteEditors } from '@/Assistant/assistantNoteChanges'
 import { sheetTools } from '@/Components/SuperEditor/Lexical/Nodes/SpreadsheetTools'
@@ -12,6 +15,7 @@ import {
   NoteMutator,
   NoteType,
   PayloadVaultOverrides,
+  PayloadEmitSource,
   SNFolder,
   SNNote,
   SNTag,
@@ -171,6 +175,7 @@ function applyPatch(note: SNNote, mutator: NoteMutator, edit: RelayEdit, target:
     mutator.archived = patch.archived
   }
   logChange(note, mutator, edit)
+  return body !== undefined && body !== note.text
 }
 
 export async function applyRelayEdit(
@@ -269,76 +274,118 @@ export async function applyRelayEdit(
     return note
   }
 
-  if (edit.uuid) {
-    target(edit.uuid)
-    await flushAssistantNoteEditors(application, edit.uuid)
-    guard()
-  }
-  requireEdit(!(await application.protections.isLocked()))
-  writable()
-  let affected: string
-  if (edit.uuid && edit.base) {
-    const { uuid: id, base } = edit
-    const note = target(id)
-    await application.mutator.changeItem<NoteMutator, SNNote>(note, (mutator) => {
-      // Native mutation can await lazy decryption. Re-read all relationships
-      // and the full body at the actual write boundary.
-      const current = target(id)
-      requireEdit(
-        current === mutator.immutableItem &&
-          !isLitePayload(current.payload) &&
-          current.title === base.title &&
-          current.text === base.text &&
-          current.pinned === base.pinned &&
-          current.archived === base.archived,
+  let finishPresence: (() => void) | undefined
+  try {
+    if (edit.uuid) {
+      target(edit.uuid)
+      await flushAssistantNoteEditors(application, edit.uuid)
+      guard()
+    }
+    requireEdit(!(await application.protections.isLocked()))
+    writable()
+    let affected: string
+    if (edit.uuid && edit.base) {
+      const { uuid: id, base } = edit
+      const note = target(id)
+      const binding = roomTitle(application, id)
+      const lease = binding?.leaseId
+      const title = edit.patch.title
+      const rename = title !== undefined && title !== base.title
+      const checkRoom = () => {
+        requireEdit(roomTitle(application, id) === binding)
+        if (binding) {
+          requireEdit(lease && lease === binding.leaseId && binding.ready() && binding.editable())
+          if (rename) {
+            requireEdit((binding.read() ?? base.title) === base.title)
+          }
+        }
+      }
+      await application.mutator.changeItem<NoteMutator, SNNote>(
+        note,
+        (mutator) => {
+          // Native mutation can await lazy decryption. Re-read all relationships
+          // and the full body at the actual write boundary.
+          const current = target(id)
+          requireEdit(
+            current === mutator.immutableItem &&
+              !isLitePayload(current.payload) &&
+              current.title === base.title &&
+              current.text === base.text &&
+              current.pinned === base.pinned &&
+              current.archived === base.archived,
+          )
+          const changesBody = applyPatch(current, mutator, edit, target)
+          if (changesBody || rename) {
+            checkRoom()
+          }
+          if (changesBody && current.noteType === NoteType.Super) {
+            const live = getAssistantSuperNoteLiveBridge(id)
+            if (binding || live) {
+              requireEdit(live?.matchesBody?.(base.text))
+            }
+          }
+          finishPresence = beginMcpPresence(application, id, edit.id)
+        },
+        MutationType.UpdateUserTimestamps,
+        PayloadEmitSource.AssistantChanged,
       )
-      applyPatch(current, mutator, edit, target)
+      guard()
+      if (binding && rename && binding.read() !== title) {
+        // The room title has its own Y.Map. Never overwrite a simultaneous rename.
+        checkRoom()
+        requireEdit(binding.write(title))
+      }
+      affected = id
+    } else {
+      const folderId = grant.folderUuids[0]
+      const folder = folderId ? application.items.findItem<SNFolder>(folderId) : undefined
+      if (folderId) {
+        requireEdit(
+          folder?.uuid === folderId &&
+            folder.content_type === 'Folder' &&
+            inScope(folder) &&
+            !isLitePayload(folder.payload),
+        )
+      }
+      const template = application.items.createTemplateItem<NoteContent, SNNote>(
+        ContentType.TYPES.Note,
+        { title: edit.patch.title!, text: edit.patch.text!, noteType: NoteType.Plain, references: [] },
+        PayloadVaultOverrides(vault),
+      )
+      const mutation = new NoteMutator(template, MutationType.UpdateUserTimestamps)
+      logChange(template, mutation, edit)
+      const created = new SNNote(mutation.getResult())
+      requireEdit(inScope(created) && !application.items.findItem(created.uuid))
+      if (folder) {
+        // The native service exposes batch insertion beyond MutatorClientInterface.
+        // Never publish an unlinked note as a fallback for a folder-only grant.
+        const batch = application.mutator
+        requireEdit('insertItems' in batch && typeof batch.insertItems === 'function')
+        const link = new FolderMutator(folder, MutationType.UpdateUserTimestamps)
+        link.addNote(created)
+        const linked = new SNFolder(link.getResult())
+        writable()
+        await batch.insertItems([created, linked])
+      } else {
+        writable()
+        await application.mutator.insertItem(created)
+      }
+      guard()
+      affected = created.uuid
+    }
+    await application.sync.sync({
+      queueStrategy: SyncQueueStrategy.ForceSpawnNew,
+      awaitAll: true,
+      isUserInitiated: true,
     })
     guard()
-    affected = id
-  } else {
-    const folderId = grant.folderUuids[0]
-    const folder = folderId ? application.items.findItem<SNFolder>(folderId) : undefined
-    if (folderId) {
-      requireEdit(
-        folder?.uuid === folderId &&
-          folder.content_type === 'Folder' &&
-          inScope(folder) &&
-          !isLitePayload(folder.payload),
-      )
+    const saved = target(affected)
+    if (!edit.uuid && grant.folderUuids.length) {
+      requireEdit(!application.items.findItem<SNFolder>(grant.folderUuids[0])?.dirty)
     }
-    const template = application.items.createTemplateItem<NoteContent, SNNote>(
-      ContentType.TYPES.Note,
-      { title: edit.patch.title!, text: edit.patch.text!, noteType: NoteType.Plain, references: [] },
-      PayloadVaultOverrides(vault),
-    )
-    const mutation = new NoteMutator(template, MutationType.UpdateUserTimestamps)
-    logChange(template, mutation, edit)
-    const created = new SNNote(mutation.getResult())
-    requireEdit(inScope(created) && !application.items.findItem(created.uuid))
-    if (folder) {
-      // The native service exposes batch insertion beyond MutatorClientInterface.
-      // Never publish an unlinked note as a fallback for a folder-only grant.
-      const batch = application.mutator
-      requireEdit('insertItems' in batch && typeof batch.insertItems === 'function')
-      const link = new FolderMutator(folder, MutationType.UpdateUserTimestamps)
-      link.addNote(created)
-      const linked = new SNFolder(link.getResult())
-      writable()
-      await batch.insertItems([created, linked])
-    } else {
-      writable()
-      await application.mutator.insertItem(created)
-    }
-    guard()
-    affected = created.uuid
+    requireEdit(!saved.dirty && getMcpChanges(saved).some((row) => row.id === edit.id))
+    return affected
+  } finally {
+    finishPresence?.()
   }
-  await application.sync.sync({ queueStrategy: SyncQueueStrategy.ForceSpawnNew, awaitAll: true, isUserInitiated: true })
-  guard()
-  const saved = target(affected)
-  if (!edit.uuid && grant.folderUuids.length) {
-    requireEdit(!application.items.findItem<SNFolder>(grant.folderUuids[0])?.dirty)
-  }
-  requireEdit(!saved.dirty && getMcpChanges(saved).some((row) => row.id === edit.id))
-  return affected
 }
