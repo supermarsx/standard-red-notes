@@ -9041,6 +9041,7 @@
     "momentsEnabled": "このデバイスでモーメントを有効にする",
     "momentsSubtitle": "自分だけの写真日記",
     "momentsSelectTag": "モーメント用のタグを選択…",
+    "momentsPhotoJournal": "モーメント — 写真日記",
     "momentsDescription": "一枚ずつ写真を重ねて、自分だけの写真日記を作成できます。このデバイスでモーメントを有効にすると、カメラで1時間ごとに写真を撮影します。写真はエンドツーエンドで暗号化され、ファイルに保存されます。",
     "momentsCapture": "この瞬間を撮影",
     "momentsCapturing": "撮影中…",

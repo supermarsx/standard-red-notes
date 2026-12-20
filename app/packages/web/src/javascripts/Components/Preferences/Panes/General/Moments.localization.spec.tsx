@@ -35,7 +35,8 @@ it('relabels Moments and its open tag search without changing the saved tag, sea
   const root = createRoot(container)
   try {
     await act(async () => root.render(<Moments application={mockApplication as unknown as WebApplication} />))
-    expect(container.querySelector('h2')?.textContent).toBe('Moments')
+    expect(container.querySelector('h2')?.textContent).toBe('Moments Photo Journal')
+    expect(container.textContent).not.toContain('Labs')
     expect(container.textContent).toContain('every hour')
     const combo = container.querySelector<HTMLInputElement>('[role=combobox]')!
     const enable = container.querySelector<HTMLInputElement>('input[type=checkbox]')!
@@ -51,8 +52,8 @@ it('relabels Moments and its open tag search without changing the saved tag, sea
     expect(document.body.textContent).toContain('No results')
 
     await act(() => changeLanguage('pt-PT'))
-    expect(container.querySelector('h2')?.textContent).toBe('Momentos')
-    expect(container.textContent).toContain('Laboratórios')
+    expect(container.querySelector('h2')?.textContent).toBe('Momentos — Diário fotográfico')
+    expect(container.textContent).not.toContain('Laboratórios')
     expect(container.textContent).toContain('de hora a hora')
     expect(container.querySelector('[role=combobox]')).toBe(combo)
     expect(combo.value).toBe('missing tag')

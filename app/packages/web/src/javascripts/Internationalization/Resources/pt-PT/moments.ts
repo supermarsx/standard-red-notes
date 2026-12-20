@@ -1,5 +1,6 @@
 const moments = {
   momentsTitle: 'Momentos',
+  momentsPhotoJournal: 'Momentos — Diário fotográfico',
   momentsEnabled: 'Ativar Momentos neste dispositivo',
   momentsSubtitle: 'O seu diário fotográfico pessoal',
   momentsSelectTag: 'Escolher uma etiqueta para Momentos…',

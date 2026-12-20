@@ -1,4 +1,4 @@
-import { Pill, Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
+import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
@@ -80,10 +80,7 @@ const Moments: FunctionComponent<Props> = ({ application }: Props) => {
     <PreferencesGroup>
       <PreferencesSegment>
         <div className="flex items-center justify-between">
-          <div className="flex items-start">
-            <Title>{t('momentsTitle')}</Title>
-            <Pill style={'success'}>{t('preferences:labs')}</Pill>
-          </div>
+          <Title>{t('momentsPhotoJournal')}</Title>
           <Switch aria-label={t('momentsEnabled')} onChange={toggle} checked={momentsEnabled} />
         </div>
 
@@ -110,17 +107,11 @@ const Moments: FunctionComponent<Props> = ({ application }: Props) => {
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <div className="flex flex-col"></div>
-          <PreferencesSegment>
-            <Text>{t('momentsDescription')}</Text>
-
-            <div className="mt-5 flex flex-row flex-wrap gap-3">
-              <Button colorStyle="info" onClick={takePhoto}>
-                {t('momentsCapture')}
-              </Button>
-            </div>
-          </PreferencesSegment>
+        <Text>{t('momentsDescription')}</Text>
+        <div className="mt-5 flex flex-row flex-wrap gap-3">
+          <Button colorStyle="info" onClick={takePhoto}>
+            {t('momentsCapture')}
+          </Button>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

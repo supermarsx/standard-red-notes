@@ -480,6 +480,33 @@ it('matches page and view help to the ribbon labels after a language switch', as
   }
 })
 
+it('opens Moments directly from General and leaves hourly capture off until explicitly enabled', async () => {
+  const { application } = buildHarness()
+  const momentsService = {
+    isEnabled: false,
+    enableMoments: jest.fn(),
+    disableMoments: jest.fn(),
+    takePhoto: jest.fn(),
+  }
+  Object.assign(application, { momentsService, featuresController: { entitledToFiles: true } })
+  await renderPane()
+  const tab = container.querySelector<HTMLButtonElement>('#tab-control-moments')!
+  expect(tab.textContent).toContain('Moments')
+  await act(async () => tab.click())
+
+  const panel = container.querySelector('#tab-panel-moments')!
+  expect(panel.textContent).toContain('Moments Photo Journal')
+  expect(panel.textContent).not.toContain('Labs')
+  const toggle = panel.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+  expect(toggle.checked).toBe(false)
+  expect(momentsService.enableMoments).not.toHaveBeenCalled()
+  expect(momentsService.disableMoments).not.toHaveBeenCalled()
+  expect(momentsService.takePhoto).not.toHaveBeenCalled()
+  expect(harness.setPreference).not.toHaveBeenCalled()
+  await act(async () => toggle.click())
+  expect(momentsService.enableMoments).toHaveBeenCalledTimes(1)
+})
+
 describe('vanish guard: both cards are reachable in the REAL General pane', () => {
   it('renders them inside the "Notes & editor" subtab, not merely standalone', async () => {
     buildHarness()

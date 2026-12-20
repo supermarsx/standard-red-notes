@@ -97,6 +97,12 @@ const General: FunctionComponent = () => {
     },
     {
       id: 'updates',
+    {
+      id: 'moments',
+      title: t('momentsTitle'),
+      icon: 'camera',
+      content: <Moments application={application} />,
+    },
       title: t('updates'),
       icon: 'sync',
       content: <Updates />,
@@ -108,7 +114,6 @@ const General: FunctionComponent = () => {
       content: (
         <>
           <Tools application={application} />
-          <Moments application={application} />
           <DiaryMode application={application} />
           <LabsPane application={application} />
         </>
