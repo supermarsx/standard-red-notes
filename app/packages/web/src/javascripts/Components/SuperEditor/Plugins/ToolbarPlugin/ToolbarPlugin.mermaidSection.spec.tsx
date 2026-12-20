@@ -446,7 +446,8 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     const captions = Array.from(container.querySelectorAll('.super-toolbar-group')).map((group) =>
       group.getAttribute('aria-label'),
     )
-    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Diagram'])
+    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Export', 'Diagram'])
+    expect(segment('Export')!.querySelectorAll('button')).toHaveLength(3)
     expect(segment('Diagram')!.querySelectorAll('button').length).toBeGreaterThanOrEqual(2)
   })
 })

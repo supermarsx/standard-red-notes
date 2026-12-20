@@ -1,11 +1,13 @@
+import Icon from '@/Components/Icon/Icon'
+import { RibbonGroup } from './ObjectRibbon'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { chartPng, chartSurface, chartSvg, downloadChart } from './chartExport'
 
-type Props = { target: () => Element | null; filename: string }
+type Props = { target: () => Element | null; filename: string; mermaid?: boolean }
 type Action = 'png' | 'svg' | 'copy'
 
-export function ChartExportActions({ target, filename }: Props) {
+export function ChartExportActions({ target, filename, mermaid }: Props) {
   const { t } = useTranslation('common')
   const [kind, setKind] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -27,7 +29,8 @@ export function ChartExportActions({ target, filename }: Props) {
     // Renderers such as ECharts mount asynchronously. Keep only the kind for
     // button availability, never a cached chart or plaintext image.
     const host = target()
-    const refresh = () => setKind(chartSurface(host)?.localName)
+    const refresh = () =>
+      setKind(chartSurface(mermaid ? (host?.querySelector('[data-mermaid-svg-host]') ?? null) : host)?.localName)
     refresh()
     if (!host) {
       return
@@ -35,13 +38,14 @@ export function ChartExportActions({ target, filename }: Props) {
     const observer = new MutationObserver(refresh)
     observer.observe(host, { childList: true, subtree: true })
     return () => observer.disconnect()
-  }, [target])
+  }, [target, mermaid])
 
   const run = async (action: Action) => {
     setBusy(true)
     setResult(undefined)
     try {
-      const surface = chartSurface(target())
+      const host = target()
+      const surface = chartSurface(mermaid ? (host?.querySelector('[data-mermaid-svg-host]') ?? null) : host)
       if (!surface) {
         throw new Error('Missing chart')
       }
@@ -70,35 +74,32 @@ export function ChartExportActions({ target, filename }: Props) {
   const button = (action: Action, label: string, unavailable = false) => (
     <button
       type="button"
-      className="text-foreground hover:bg-contrast focus-visible:ring-info rounded px-2 py-1 text-xs focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+      className="text-foreground hover:bg-default focus-visible:ring-info flex items-center gap-2 rounded px-2 py-1 text-xs focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
       disabled={busy || !kind || unavailable}
       title={action === 'copy' && !clipboard ? t('editor:clipboardUnavailable') : label}
       onClick={() => void run(action)}
     >
+      <Icon type={action === 'copy' ? 'copy' : 'download'} size="small" className="text-info" />
       {label}
     </button>
   )
   return (
-    <span
-      role="group"
-      aria-label={t('export') + ' ' + filename}
-      aria-busy={busy}
-      data-srn-print-exclude="true"
-      className="inline-flex min-w-0 flex-wrap items-center gap-1"
-    >
-      {button('png', t('download') + ' PNG')}
-      {button('copy', t('copy') + ' PNG', !clipboard)}
-      {kind !== 'canvas' && button('svg', t('download') + ' SVG')}
-      {result === 'copied' && (
-        <span role="status" className="text-xs">
-          {t('copied')}
-        </span>
-      )}
-      {(result === 'copyError' || result === 'exportError') && (
-        <span role="alert" className="text-danger text-xs">
-          {result === 'copyError' ? t('sharing:failedToCopyToClipboard') : t('editor:exportAccountFailed')}
-        </span>
-      )}
-    </span>
+    <RibbonGroup label={t('export')}>
+      <div className="srn-chart-export" aria-busy={busy} data-srn-print-exclude="true">
+        {button('png', t('download') + ' PNG')}
+        {button('copy', t('copy') + ' PNG', !clipboard)}
+        {kind !== 'canvas' && button('svg', t('download') + ' SVG')}
+        {result === 'copied' && (
+          <span role="status" className="text-xs">
+            {t('copied')}
+          </span>
+        )}
+        {(result === 'copyError' || result === 'exportError') && (
+          <span role="alert" className="text-danger text-xs">
+            {result === 'copyError' ? t('sharing:failedToCopyToClipboard') : t('editor:exportAccountFailed')}
+          </span>
+        )}
+      </div>
+    </RibbonGroup>
   )
 }

@@ -5,6 +5,7 @@ import editorLabels from '@/Internationalization/Resources/en/editor'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
 import { $insertTableColumnOnPhysicalSide } from '../TableCellActionMenuPlugin/tableDirection'
 import './Ribbon.scss'
+import { ChartExportActions } from '../../Lexical/Nodes/ChartExportActions'
 import { useObjectRibbon } from '../../Lexical/Nodes/ObjectRibbon'
 import TableOfContentsFormatButton from './TableOfContentsFormatButton'
 import TableOfContentsRibbon from './TableOfContentsRibbon'
@@ -4223,7 +4224,9 @@ const ToolbarPlugin = ({
               <fieldset disabled={!isEditable} aria-label={contextualLabel} className="min-w-0 flex-1">
                 <div
                   ref={objectRibbon.mount}
-                  className="srn-object-ribbon flex gap-1.5 overflow-x-auto px-1 py-1 text-xs"
+                  role="toolbar"
+                  aria-label={contextualLabel}
+                  className="super-toolbar srn-object-ribbon flex min-w-0 flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 py-1 text-xs"
                 />
               </fieldset>
             ) : isContextualActive && tocSelection ? (
@@ -4240,25 +4243,32 @@ const ToolbarPlugin = ({
                 })}
               >
                 {contextualSegments.map((segment) => (
-                  // Reuse the exact segment container + caption treatment used by
-                  // the normal super groups (see the `activeGroups.map` renderer
-                  // below) so the contextual tab is visually consistent.
-                  <div
-                    key={segment.key}
-                    role="group"
-                    aria-label={segment.caption}
-                    className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5"
-                  >
-                    <div className="super-ribbon-commands">
-                      <RibbonCommands disabled={!isEditable}>{segment.buttons}</RibbonCommands>
-                    </div>
-                    <span
-                      aria-hidden
-                      className="text-passive-1 mt-px hidden truncate text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block"
+                  <Fragment key={segment.key}>
+                    {mermaidSelection && segment.key === 'ctx-mermaid-settings' && (
+                      <ChartExportActions
+                        key={mermaidSelection.nodeKey}
+                        filename="mermaid"
+                        mermaid
+                        target={() => activeEditor.getElementByKey(mermaidSelection.nodeKey)}
+                      />
+                    )}
+                    {/* Keep settings and zoom at the end of the contextual ribbon. */}
+                    <div
+                      role="group"
+                      aria-label={segment.caption}
+                      className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5"
                     >
-                      {segment.caption}
-                    </span>
-                  </div>
+                      <div className="super-ribbon-commands">
+                        <RibbonCommands disabled={!isEditable}>{segment.buttons}</RibbonCommands>
+                      </div>
+                      <span
+                        aria-hidden
+                        className="text-passive-1 mt-px hidden truncate text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block"
+                      >
+                        {segment.caption}
+                      </span>
+                    </div>
+                  </Fragment>
                 ))}
               </Toolbar>
             ) : (

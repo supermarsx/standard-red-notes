@@ -328,11 +328,10 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
             ＋ {t('ganttAddTask')}
           </button>
         </RibbonGroup>
-        {svg && <RibbonGroup label={t('mermaidUiKind_gantt')}>{exports}</RibbonGroup>}
+        {svg && exports}
       </ObjectRibbon>
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
         <span className="font-semibold">{t('mermaidUiKind_gantt')}</span>
-        {svg && exports}
         <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={() => setEditing((e) => !e)} type="button">
           {t(editing ? 'common:done' : 'common:edit')}
         </button>

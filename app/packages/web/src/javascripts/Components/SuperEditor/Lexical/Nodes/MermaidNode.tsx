@@ -24,7 +24,6 @@ import { useMermaidTable } from './useMermaidTable'
 import { MermaidTableLink, validTableLink } from './MermaidTableSource'
 import MermaidTemplateGallery from './MermaidTemplateGallery'
 import MermaidSvgViewport from './MermaidSvgViewport'
-import { ChartExportActions } from './ChartExportActions'
 import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
 import { MermaidResizeHandle } from './MermaidBlockControls'
 import { MermaidWidthUnit, normalizeMermaidHeight, normalizeMermaidWidth, parseMermaidWidth } from './MermaidWidth'
@@ -121,7 +120,9 @@ function MermaidComponent({
     (link) => {
       editor.update(() => {
         const node = $getNodeByKey(nodeKey)
-        if ($isMermaidNode(node)) node.setTableLink(link)
+        if ($isMermaidNode(node)) {
+          node.setTableLink(link)
+        }
       })
     },
   )
@@ -490,12 +491,6 @@ function MermaidComponent({
           >
             {t('mermaidBlockReload')}
           </button>
-          {showPreview && svg && !error && (
-            <ChartExportActions
-              filename="mermaid"
-              target={() => previewRef.current?.querySelector('[data-mermaid-svg-host]') ?? null}
-            />
-          )}
         </div>
       </div>
 

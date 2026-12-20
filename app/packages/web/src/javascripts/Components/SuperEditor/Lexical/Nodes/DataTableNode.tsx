@@ -683,7 +683,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
     <ChartExportActions filename={chart.type + '-chart'} target={() => chartRef.current} />
   )
   const chartControls = chart && (
-    <div className="text-passive-1 mb-2 flex flex-wrap items-center gap-2 text-xs">
+    <div className="srn-chart-fields text-passive-1 mb-2 flex flex-wrap items-center gap-2 text-xs">
       <label className="flex items-center gap-1">
         {t('dataTableChartType')}
         <select
@@ -777,10 +777,10 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
               ))}
             </select>
           </label>
-          <div className="flex items-center gap-1">
+          <div className="srn-chart-series flex items-center gap-1">
             <span>{t(chart.type === 'pie' ? 'dataTableValue' : 'dataTableSeries')}</span>
             {columns.map((name, c) => (
-              <label key={c} className="flex items-center gap-0.5">
+              <label key={c} title={name} className="flex items-center gap-0.5">
                 <input
                   type={chart.type === 'pie' ? 'radio' : 'checkbox'}
                   checked={chart.type === 'pie' ? chart.yColumns[0] === c : chart.yColumns.includes(c)}
@@ -831,10 +831,10 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       <ObjectRibbon editor={editor} nodeKey={nodeKey}>
         <RibbonGroup label={label}>
           <button type="button" onClick={addRow}>
-            ＋ {t('dataTableAddRow')}
+            <Icon type="add" size="small" /> {t('dataTableAddRow')}
           </button>
           <button type="button" onClick={addColumn}>
-            ＋ {t('dataTableAddColumn')}
+            <Icon type="add" size="small" /> {t('dataTableAddColumn')}
           </button>
           <button
             type="button"
@@ -845,7 +845,10 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
               })
             }
           >
-            ƒx {t('notes:noteTypePickerSpreadsheet')}
+            <span aria-hidden className="text-info font-serif italic">
+              ƒx
+            </span>{' '}
+            {t('notes:noteTypePickerSpreadsheet')}
           </button>
         </RibbonGroup>
         <RibbonGroup label={t('search:filters')}>
@@ -862,26 +865,29 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           <button type="button" aria-pressed={showFilters} onClick={() => setShowFilters(!showFilters)}>
             {t('search:filters')}
           </button>
-          <select
-            aria-label={t('dataTablePerPage')}
-            value={rowsPerPage}
-            onChange={(event) => setRowsPerPage(Number(event.target.value))}
-          >
-            {PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size === 0 ? t('checklistTotalAll') : numberFormat.format(size)}
-              </option>
-            ))}
-          </select>
+          <label>
+            {t('dataTablePerPage')}
+            <select
+              aria-label={t('dataTablePerPage')}
+              value={rowsPerPage}
+              onChange={(event) => setRowsPerPage(Number(event.target.value))}
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size === 0 ? t('checklistTotalAll') : numberFormat.format(size)}
+                </option>
+              ))}
+            </select>
+          </label>
         </RibbonGroup>
         <RibbonGroup label={t('dataTableChart')}>
           <button type="button" aria-pressed={!!chart} onClick={toggleChart}>
             {t('dataTableChart')}
           </button>
           {sourceButton}
-          {chartExport}
         </RibbonGroup>
         {chartRibbon}
+        {chartExport}
       </ObjectRibbon>
       <div className="border-border text-passive-1 flex flex-wrap items-center gap-1 border-b px-2 py-1 text-xs">
         {sourceButton}
@@ -1392,7 +1398,6 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
 
       {chart && (
         <div data-object-label={t('dataTableChart')} className="border-border border-t p-2">
-          {chartExport}
           {chartControls}
           {!chartTable ? (
             <div role="status">{t('dataTableSankeyMissing')}</div>

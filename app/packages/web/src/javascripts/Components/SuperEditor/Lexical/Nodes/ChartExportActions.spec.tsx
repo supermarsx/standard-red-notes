@@ -110,6 +110,26 @@ describe('ChartExportActions', () => {
     jest.restoreAllMocks()
     jest.useRealTimers()
   })
+  it('keeps export commands in the ribbon and targets only the active Mermaid preview', async () => {
+    host.append(drawing('<path d="M1 1L4 4"/>'))
+    await act(async () => {
+      root.render(<ChartExportActions mermaid target={() => host} filename="mermaid" />)
+    })
+    expect(container.querySelectorAll('.super-toolbar-group > .super-ribbon-commands button')).toHaveLength(3)
+    expect(button('Download SVG').disabled).toBe(true)
+    const preview = document.createElement('div')
+    preview.dataset.mermaidSvgHost = 'true'
+    preview.append(drawing('<rect width="8" height="8"/>'))
+    await act(async () => {
+      host.append(preview)
+    })
+    expect(button('Download SVG').disabled).toBe(false)
+    await act(async () => {
+      preview.remove()
+    })
+    expect(button('Download SVG').disabled).toBe(true)
+  })
+
   it('waits for a renderer, then downloads the current canvas and releases its URL', async () => {
     jest.useFakeTimers()
     replace(globalThis, 'ClipboardItem', undefined)

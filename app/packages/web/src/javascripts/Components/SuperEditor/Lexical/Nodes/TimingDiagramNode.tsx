@@ -185,11 +185,10 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
           <button type="button" onClick={() => (editing ? commit() : void render(data.source))}>
             {t(editing ? 'common:done' : 'mermaidUiView_preview')}
           </button>
-          {!editing && exports}
         </RibbonGroup>
+        {!editing && exports}
       </ObjectRibbon>
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        {!editing && exports}
         <span id={headingId} className="font-semibold">
           {t('blockTimingDiagram')}
         </span>
