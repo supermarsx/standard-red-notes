@@ -38,6 +38,9 @@ import { $getRoot, createEditor } from 'lexical'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createDataTableNode, DataTableComponent, DataTableData, DataTableNode } from './DataTableNode'
 import { IdentifiedTable } from './dataTableRelations'
+import { bindSheetAwareness } from '../../Collaboration/SheetAwareness'
+import * as Y from 'yjs'
+import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -443,4 +446,96 @@ describe('Data table block renders icons, not characters', () => {
     expect(container.textContent).toContain('Gamma')
     expect(container.textContent).not.toContain('Alpha')
   })
+})
+
+it('shares only range geometry and edit mode, coalesces drag updates and cancels pending work on blur', async () => {
+  await mount({ id: 'totals', spreadsheet: true, columns: ['Private'], rows: [['=SECRET()'], ['2'], ['3']] })
+  jest.useFakeTimers()
+  const doc = new Y.Doc()
+  const awareness = new Awareness(doc)
+  awareness.setLocalState({ name: 'Me', saver: { saving: true } })
+  const stop = bindSheetAwareness(mockEditor as unknown as ReturnType<typeof createEditor>, awareness)
+  try {
+    const fire = (n: number, type: string) =>
+      act(() => {
+        one('[data-sheet-cell="A' + n + '"]').dispatchEvent(
+          new MouseEvent(type, { bubbles: true, buttons: 1, button: 0 }),
+        )
+      })
+    fire(1, 'pointerdown')
+    fire(2, 'pointerover')
+    fire(3, 'pointerover')
+    fire(3, 'pointerup')
+    expect(awareness.getLocalState()?.sheetSelection.last.row).toBe(0)
+    act(() => {
+      jest.advanceTimersByTime(80)
+    })
+    const range = { id: 'totals', first: { row: 0, col: 0 }, last: { row: 2, col: 0 }, editing: false }
+    expect(awareness.getLocalState()).toEqual({ name: 'Me', saver: { saving: true }, sheetSelection: range })
+    expect(all('[data-sheet-peer]')).toHaveLength(0)
+    const formula = one('[aria-label="Formula bar"]')
+    act(() => formula.focus())
+    act(() => {
+      jest.advanceTimersByTime(80)
+    })
+    expect(awareness.getLocalState()?.sheetSelection).toEqual({ ...range, editing: true })
+    act(() => formula.blur())
+    expect(awareness.getLocalState()).toEqual({ name: 'Me', saver: { saving: true } })
+    fire(1, 'pointerdown')
+    act(() => {
+      window.dispatchEvent(new Event('blur'))
+      jest.advanceTimersByTime(200)
+    })
+    expect(awareness.getLocalState()?.sheetSelection).toBeUndefined()
+    fire(1, 'pointerdown')
+    fire(2, 'pointerover')
+    act(() => {
+      awareness.setLocalState(null)
+      awareness.setLocalState({ name: 'Me' })
+      jest.advanceTimersByTime(200)
+    })
+    expect(awareness.getLocalState()).toEqual({ name: 'Me' })
+  } finally {
+    stop()
+    doc.destroy()
+    jest.useRealTimers()
+  }
+})
+
+it('renders named remote ranges only for the matching sheet and drops departing peers', async () => {
+  await mount({ id: 'totals', spreadsheet: true, columns: ['Amount'], rows: [['1'], ['2'], ['3']] })
+  const doc = new Y.Doc()
+  const remoteDoc = new Y.Doc()
+  const awareness = new Awareness(doc)
+  const remote = new Awareness(remoteDoc)
+  const stop = bindSheetAwareness(mockEditor as unknown as ReturnType<typeof createEditor>, awareness)
+  const send = (id?: string) =>
+    act(() => {
+      remote.setLocalState(
+        id
+          ? {
+              name: 'Ada',
+              color: '#2563eb',
+              sheetSelection: { id, first: { row: 1, col: 0 }, last: { row: 2, col: 0 }, editing: true },
+            }
+          : null,
+      )
+      applyAwarenessUpdate(awareness, encodeAwarenessUpdate(remote, [remote.clientID]), 'remote')
+    })
+  try {
+    send('different')
+    expect(all('[data-sheet-peer]')).toHaveLength(0)
+    send('totals')
+    expect(all('[data-sheet-peer]')).toHaveLength(2)
+    expect(one('[data-sheet-cell="A2"]').textContent).toContain('Ada')
+    expect(one('[data-sheet-peer]').style.border).toContain('solid')
+    expect(container.textContent).toContain('A2:A3')
+    send()
+    expect(container.textContent).not.toContain('Ada')
+    expect(all('[data-sheet-peer]')).toHaveLength(0)
+  } finally {
+    act(() => stop())
+    doc.destroy()
+    remoteDoc.destroy()
+  }
 })

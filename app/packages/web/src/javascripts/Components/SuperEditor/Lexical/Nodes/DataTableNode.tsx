@@ -6,6 +6,7 @@ import {
   $getNodeByKey,
   $getRoot,
   $isElementNode,
+  HISTORY_PUSH_TAG,
   DecoratorNode,
   EditorConfig,
   LexicalEditor,
@@ -25,7 +26,11 @@ import {
   detectColumnType,
   formatCellValue,
 } from './DataTableCellTypes'
+import { ChartExportActions } from './ChartExportActions'
+import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
+import { SheetFill, fillRange } from './SheetFill'
 import { useSheetBar } from './SheetSelection'
+import { sheetClipboard } from './SheetClipboard'
 import { calculatedRows, columnLetter } from './DataTableFormulas'
 import { sankeyConfig } from './DataTableSankey'
 import DataTableChart, { DataTableChartConfig, DataTableChartType } from './DataTableChart'
@@ -56,6 +61,7 @@ export type DataTableData = {
   columns: string[]
   rows: string[][]
   spreadsheet?: boolean
+  hideSource?: boolean
   /** Per-column type override; 'auto' (or missing) means infer from the data. */
   columnTypes?: ColumnTypeSetting[]
   /** Index of the primary/label column for this table; defaults to 0. */
@@ -84,6 +90,7 @@ function clone(data: DataTableData): DataTableData {
   return {
     id: data.id,
     spreadsheet: data.spreadsheet,
+    ...(data.hideSource && { hideSource: true }),
     columns: [...data.columns],
     rows: data.rows.map((r) => [...r]),
     columnTypes: data.columnTypes ? [...data.columnTypes] : undefined,
@@ -517,12 +524,48 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       }
     })
   const id = data.id ?? tableIdFromNodeKey(nodeKey)
-  const sheet = useSheetBar(editor, data, id, setCell)
+  const sharedId = data.hideSource || otherTables.some((table) => table.id === id) ? undefined : data.id
+  const order = useMemo(() => sortedRows.map(({ idx }) => idx), [sortedRows])
+  const sheet = useSheetBar(editor, data, id, setCell, sharedId, order)
   const focus = sheet.selection
+  const [pasteError, setPasteError] = useState('')
+  function commitInput(input: HTMLInputElement, row: number, col: number) {
+    // Text inputs strip line breaks. Never write back their initial projection of a multiline cell.
+    if (editor.isEditable() && input.dataset.sheetEdited && !input.dataset.sheetPasted) {
+      setCell(row, col, input.value)
+    }
+  }
+  const clipboard = sheetClipboard(
+    data,
+    rows,
+    focus,
+    { order, columnName: (index) => t('dataTableColumnName', { number: index + 1 }) },
+    () => editor.isEditable(),
+    (next) => {
+      setEditing(null)
+      sheet.setDraft(undefined)
+      editor.update(
+        () => {
+          const node = $getNodeByKey(nodeKey)
+          if (!$isDataTableNode(node) || node.getData() !== data) {
+            setPasteError('Source changed. Review the current values and paste again.')
+            return
+          }
+          node.setData(next)
+        },
+        { tag: HISTORY_PUSH_TAG },
+      )
+    },
+    setPasteError,
+  )
   useEffect(() => {
-    if (!focus?.columns) return
+    if (!focus?.columns) {
+      return
+    }
     const index = sortedRows.findIndex((row) => row.idx === focus.first.row)
-    if (index >= 0 && rowsPerPage) setPage(Math.floor(index / rowsPerPage))
+    if (index >= 0 && rowsPerPage) {
+      setPage(Math.floor(index / rowsPerPage))
+    }
     registeredPrintElement.current?.scrollIntoView?.({ block: 'nearest' })
   }, [focus, sortedRows, rowsPerPage])
   const addRow = () => mutate((d) => d.rows.push(new Array(d.columns.length).fill('')))
@@ -617,13 +660,14 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
   const sankey = chart?.type === 'sankey' ? chart : null
   const chartTable = sankey?.tableId ? otherTables.find((table) => table.id === sankey.tableId) : data
   const chartColumns = chartTable?.columns ?? []
-  const chartTypes = (table: DataTableData) =>
-    table === data
+  const chartTypes = (table: DataTableData) => {
+    return table === data
       ? effectiveTypes
       : table.columns.map((_, c) => {
           const setting = typeSettingAt(table, c)
           return setting === 'auto' ? detectColumnType(table.rows.map((row) => row[c] ?? '')) : setting
         })
+  }
   const numericColumns = columns.map((_, c) => c).filter((c) => effectiveTypes[c] !== 'text')
   const toggleChart = () => {
     if (chart) {
@@ -634,584 +678,746 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
     }
   }
 
-  return (
-    <div
-      ref={setPrintElement}
-      className="border-border bg-default my-2 rounded border"
-      data-datatable-block="true"
-      data-super-widget-layout="data"
-    >
-      <div className="border-border text-passive-1 flex flex-wrap items-center gap-1 border-b px-2 py-1 text-xs">
-        <span className="me-1 font-semibold">
-          {data.spreadsheet ? t('notes:noteTypePickerSpreadsheet') : t('blockDataTable')}
-        </span>
-        <button
-          type="button"
-          className="hover:bg-contrast rounded px-2 py-1 font-mono"
-          aria-pressed={!!data.spreadsheet}
-          aria-label={t('notes:noteTypePickerSpreadsheet')}
-          title="=A1 · =A1+B1 · =SUM(A1:A5)"
-          onClick={() =>
-            mutate((d) => {
-              d.spreadsheet = !d.spreadsheet
-            })
-          }
-        >
-          ƒx
-        </button>
-        {sheet.bar}
-        {data.spreadsheet && <code className="text-passive-1 text-xs">=A1 · =A1+B1 · =SUM(A1:A5)</code>}
-        <input
-          className="border-border bg-default text-foreground focus:border-info min-w-0 flex-grow rounded border px-2 py-0.5 outline-none"
-          placeholder={t('dataTableSearch')}
-          aria-label={t('common:search')}
-          value={search}
+  const chartRef = useRef<HTMLDivElement>(null)
+  const chartExport = chart && chartTable && chart.yColumns.length > 0 && (
+    <ChartExportActions filename={chart.type + '-chart'} target={() => chartRef.current} />
+  )
+  const chartControls = chart && (
+    <div className="text-passive-1 mb-2 flex flex-wrap items-center gap-2 text-xs">
+      <label className="flex items-center gap-1">
+        {t('dataTableChartType')}
+        <select
+          className="border-border bg-default rounded border px-1 py-px outline-none"
+          value={chart.type}
           onChange={(e) => {
-            setSearch(e.target.value)
-            setPage(0)
+            const type = e.target.value as DataTableChartType
+            if (type === 'sankey') {
+              setChart(sankeyConfig(effectiveTypes))
+            } else if (sankey?.tableId) {
+              setChart({ type, xColumn: 0, yColumns: [numericColumns[0] ?? 0] })
+            } else {
+              setChart({ type, xColumn: chart.xColumn, yColumns: chart.yColumns })
+            }
           }}
-        />
-        <button
-          className={`hover:bg-contrast rounded px-2 py-0.5 ${showFilters ? 'bg-contrast text-info' : ''}`}
-          aria-pressed={showFilters}
-          onClick={() => setShowFilters((v) => !v)}
-          type="button"
         >
-          {t('search:filters')}
-        </button>
-        <button
-          className={`hover:bg-contrast rounded px-2 py-0.5 ${chart ? 'bg-contrast text-info' : ''}`}
-          aria-pressed={Boolean(chart)}
-          onClick={toggleChart}
-          type="button"
-        >
-          {t('dataTableChart')}
-        </button>
-        <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={addColumn} type="button">
-          {t('dataTableAddColumn')}
-        </button>
-        <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={addRow} type="button">
-          {t('dataTableAddRow')}
-        </button>
-        {linkedIds.length > 0 && (
-          <span className="text-info ms-auto flex items-center gap-1" title={t('dataTableLinkedTables')}>
-            {/*
-             * Decorative: the linked table names are rendered as buttons right
-             * beside it and the span's own title names the group.
-             */}
-            <Icon type="link" size="small" className="flex-shrink-0" />
-            {linkedIds.map((id, i) => (
-              <button
-                key={id}
-                type="button"
-                className="hover:bg-contrast rounded px-1 py-0.5 underline decoration-dotted"
-                onClick={() => scrollToTable(id)}
-              >
-                {tableLabel(id)}
-                {i < linkedIds.length - 1 ? ',' : ''}
-              </button>
-            ))}
-          </span>
-        )}
-      </div>
-
-      <div className="overflow-x-auto p-1">
-        <table className="border-collapse text-sm">
-          <thead>
-            <tr>
-              {data.spreadsheet && <th className="bg-contrast border-border border">#</th>}
-              {columns.map((col, c) => (
-                <th key={`h-${c}`} className="border-border bg-contrast border p-0 align-top">
-                  <div className="flex flex-col">
-                    <div className="flex items-center">
-                      {data.spreadsheet && <span className="text-info px-1 font-mono">{columnLetter(c)}</span>}
-                      <input
-                        className="text-text min-w-0 flex-grow bg-transparent px-2 py-1 text-start font-semibold outline-none"
-                        dir="auto"
-                        aria-label={t('dataTableColumnName', { number: c + 1 })}
-                        defaultValue={col}
-                        key={`hi-${c}-${col}`}
-                        onBlur={(e) => setHeader(c, e.target.value)}
-                      />
-                      <button
-                        aria-label={t(sortLabelKey[sortDirectionFor(c) ?? 'none'])}
-                        className="text-passive-1 hover:text-info flex items-center px-1"
-                        onClick={() => toggleSort(c)}
-                        title={t('dataTableSort')}
-                        type="button"
-                      >
-                        <SortIndicatorIcon direction={sortDirectionFor(c)} />
-                      </button>
-                      <button
-                        aria-label={t(keyColumn === c ? 'dataTablePrimary' : 'dataTableSetPrimary')}
-                        aria-pressed={keyColumn === c}
-                        className={`hover:text-info flex items-center px-1 ${
-                          keyColumn === c ? 'text-info' : 'text-passive-2'
-                        }`}
-                        onClick={() => setKeyColumn(c)}
-                        title={t(keyColumn === c ? 'dataTablePrimary' : 'dataTableSetPrimary')}
-                        type="button"
-                      >
-                        {/*
-                         * Filled vs. outlined says whether this is the primary
-                         * column. That state is announced through the button's
-                         * aria-label and aria-pressed above, so the glyph is
-                         * decorative; two literal `type` props keep the names
-                         * inside IconNameCoverage.spec.ts's sweep.
-                         */}
-                        {keyColumn === c ? <Icon type="star-filled" size="small" /> : <Icon type="star" size="small" />}
-                      </button>
-                      <button
-                        aria-label={t('dataTableConfigureLink')}
-                        aria-expanded={linkConfigCol === c}
-                        className={`hover:text-info flex items-center px-1 ${
-                          isLinkColumn(c) ? 'text-info' : linkConfigCol === c ? 'text-info' : 'text-passive-2'
-                        }`}
-                        onClick={() => setLinkConfigCol((v) => (v === c ? null : c))}
-                        title={t('dataTableLinkHelp')}
-                        type="button"
-                      >
-                        <Icon type="link" size="small" />
-                      </button>
-                      <button
-                        aria-label={t('deleteColumn')}
-                        className="text-passive-1 hover:text-danger flex items-center px-1"
-                        onClick={() => removeColumn(c)}
-                        title={t('deleteColumn')}
-                        type="button"
-                      >
-                        <Icon type="close" size="small" />
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-1 px-2 pb-1">
-                      <select
-                        className="border-border bg-default text-passive-1 rounded border px-1 py-px text-[10px] tracking-wide uppercase outline-none disabled:opacity-50"
-                        value={typeSettingAt(data, c)}
-                        onChange={(e) => setColumnType(c, e.target.value as ColumnTypeSetting)}
-                        title={t(isLinkColumn(c) ? 'dataTableIgnoredType' : 'dataTableColumnType')}
-                        disabled={isLinkColumn(c)}
-                      >
-                        <option value="auto">
-                          {t('dataTableAuto', { type: t(TYPE_LABEL_KEY[effectiveTypes[c] ?? 'text']) })}
-                        </option>
-                        {COLUMN_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {t(TYPE_LABEL_KEY[type])}
-                          </option>
-                        ))}
-                      </select>
-                      {isLinkColumn(c) && (
-                        <span className="text-info text-[10px] tracking-wide uppercase">{t('dataTableLink')}</span>
-                      )}
-                    </div>
-                    {linkConfigCol === c && (
-                      <div className="border-border bg-default text-passive-1 flex flex-col gap-1 border-t px-2 py-1 text-[11px] font-normal normal-case">
-                        {(() => {
-                          const cfg = linkConfigAt(links, c)
-                          const targets = otherTables
-                          if (targets.length === 0) {
-                            return <span>{t('dataTableNoTargets')}</span>
-                          }
-                          const targetTable = cfg ? tableMap.get(cfg.targetTableId) : undefined
-                          return (
-                            <>
-                              <label className="flex items-center justify-between gap-1">
-                                <span>{t('dataTableLinkTo')}</span>
-                                <select
-                                  className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
-                                  value={cfg?.targetTableId ?? ''}
-                                  onChange={(e) => {
-                                    const id = e.target.value
-                                    if (!id) {
-                                      setLink(c, null)
-                                      return
-                                    }
-                                    const t = tableMap.get(id)
-                                    const kc = t ? effectiveKeyColumn(t) : 0
-                                    setLink(c, { targetTableId: id, targetKeyColumn: kc, displayColumn: kc })
-                                  }}
-                                >
-                                  <option value="">{t('dataTablePlainColumn')}</option>
-                                  {targets.map((t) => (
-                                    <option key={t.id} value={t.id}>
-                                      {tableLabel(t.id)}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                              {cfg && targetTable && (
-                                <>
-                                  <label className="flex items-center justify-between gap-1">
-                                    <span>{t('dataTableKeyColumn')}</span>
-                                    <select
-                                      className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
-                                      value={cfg.targetKeyColumn}
-                                      onChange={(e) => setLink(c, { ...cfg, targetKeyColumn: Number(e.target.value) })}
-                                    >
-                                      {targetTable.columns.map((name, i) => (
-                                        <option key={i} value={i}>
-                                          {name || t('dataTableColumnName', { number: i + 1 })}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                  <label className="flex items-center justify-between gap-1">
-                                    <span>{t('dataTableDisplayColumn')}</span>
-                                    <select
-                                      className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
-                                      value={cfg.displayColumn ?? cfg.targetKeyColumn}
-                                      onChange={(e) => setLink(c, { ...cfg, displayColumn: Number(e.target.value) })}
-                                    >
-                                      {targetTable.columns.map((name, i) => (
-                                        <option key={i} value={i}>
-                                          {name || t('dataTableColumnName', { number: i + 1 })}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                </>
-                              )}
-                            </>
-                          )
-                        })()}
-                      </div>
-                    )}
-                    {showFilters && (
-                      <div className="px-2 pb-1">
-                        <input
-                          className="border-border bg-default text-foreground focus:border-info w-full rounded border px-1 py-px text-xs font-normal outline-none"
-                          placeholder={t('dataTableFilter')}
-                          value={filterFor(c)}
-                          onChange={(e) => {
-                            const next = [...filters]
-                            next[c] = e.target.value
-                            setFilters(next)
-                            setPage(0)
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </th>
-              ))}
-              <th className="border-border bg-contrast w-6 border" />
-            </tr>
-          </thead>
-          <tbody>
-            {pagedRows.map(({ idx, cells }) => (
-              <tr key={`r-${idx}`}>
-                {data.spreadsheet && (
-                  <th scope="row" className="border-border bg-contrast border px-2 font-mono">
-                    {idx + 1}
-                  </th>
-                )}
-                {columns.map((_, c) => {
-                  const raw = cells[c] ?? ''
-                  const isEditing = editing?.row === idx && editing.col === c
-                  const type = effectiveTypes[c] ?? 'text'
-                  const link = linkConfigAt(links, c)
-                  return (
-                    <td {...sheet.props(idx, c)} key={`c-${idx}-${c}`} className="border-border border p-0 align-top">
-                      {link ? (
-                        <LinkCell
-                          raw={raw}
-                          config={link}
-                          tableMap={tableMap}
-                          isEditing={isEditing}
-                          onStartEdit={() => setEditing({ row: idx, col: c })}
-                          onCommit={(value) => {
-                            setCell(idx, c, value)
-                            setEditing(null)
-                          }}
-                          onCancel={() => setEditing(null)}
-                          onScrollToTable={scrollToTable}
-                          rowIndex={idx}
-                          columnIndex={c}
-                        />
-                      ) : isEditing ? (
-                        <input
-                          autoFocus
-                          data-srn-datatable-column-index={c}
-                          data-srn-datatable-row-index={idx}
-                          className="bg-contrast text-foreground w-full px-2 py-1 outline-none"
-                          dir="auto"
-                          aria-label={data.spreadsheet ? columnLetter(c) + (idx + 1) : undefined}
-                          defaultValue={data.rows[idx][c]}
-                          onFocus={() => {
-                            if (data.spreadsheet) {
-                              const first = { row: idx, col: c }
-                              sheet.select({ id, first, last: first })
-                              sheet.setDraft(undefined)
-                            }
-                          }}
-                          onChange={(event) => {
-                            if (data.spreadsheet) sheet.setDraft(event.target.value)
-                          }}
-
-                          onBlur={(e) => {
-                            sheet.setDraft(undefined)
-                            setCell(idx, c, e.target.value)
-                            setEditing(null)
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.nativeEvent.isComposing) return
-                            if (data.spreadsheet && (e.key === 'Tab' || e.key === 'Enter')) {
-                              e.preventDefault()
-                              e.stopPropagation()
-                              const step = e.shiftKey ? -1 : 1
-                              const position = pagedRows.findIndex((row) => row.idx === idx) * columns.length + c
-                              const next = position + (e.key === 'Tab' ? step : step * columns.length)
-                              const nextRow = pagedRows[Math.floor(next / columns.length)]
-                              setCell(idx, c, e.currentTarget.value)
-                              setEditing(nextRow ? { row: nextRow.idx, col: next % columns.length } : null)
-                            } else if (e.key === 'Enter') {
-                              setCell(idx, c, (e.target as HTMLInputElement).value)
-                              setEditing(null)
-                            } else if (e.key === 'Escape') {
-                              sheet.setDraft(undefined)
-                              setEditing(null)
-                            }
-                          }}
-                        />
-                      ) : (
-                        <button
-                          type="button"
-                          dir="auto"
-                          title={data.spreadsheet ? data.rows[idx][c] : undefined}
-                          className={`hover:bg-contrast block w-full px-2 py-1 outline-none ${data.spreadsheet && data.rows[idx][c]?.startsWith('=') ? 'bg-info-backdrop' : ''} ${
-                            type === 'number' || type === 'currency' ? 'text-end tabular-nums' : 'text-start'
-                          } ${raw.trim().length === 0 ? 'text-passive-2' : 'text-foreground'}`}
-                          onClick={() => setEditing({ row: idx, col: c })}
-                        >
-                          {raw.trim().length === 0 ? ' ' : formatValue(raw, type)}
-                        </button>
-                      )}
-                    </td>
-                  )
-                })}
-                <td className="border-border border text-center align-middle">
-                  <button
-                    aria-label={t('deleteRow')}
-                    className="text-passive-1 hover:text-danger flex w-full items-center justify-center px-1"
-                    onClick={() => removeRow(idx)}
-                    title={t('deleteRow')}
-                    type="button"
-                  >
-                    <Icon type="close" size="small" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {pagedRows.length === 0 && (
-              <tr>
-                <td
-                  className="text-passive-1 px-2 py-3 text-center text-sm"
-                  colSpan={columns.length + (data.spreadsheet ? 2 : 1)}
-                >
-                  {t('dataTableNoRows')}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="border-border text-passive-1 flex flex-wrap items-center gap-2 border-t px-2 py-1 text-xs">
-        <span>
-          {sortedRows.length === rows.length
-            ? t('dataTableRowsTotal', { count: rows.length })
-            : t('dataTableRowsFiltered', { visible: sortedRows.length, total: rows.length })}
-        </span>
-        <div className="ms-auto flex items-center gap-2">
-          <label className="flex items-center gap-1">
-            {t('dataTablePerPage')}
+          <option value="bar">{t('dataTableBar')}</option>
+          <option value="line">{t('dataTableLine')}</option>
+          <option value="pie">{t('dataTablePie')}</option>
+          <option value="sankey">Sankey</option>
+        </select>
+      </label>
+      {sankey ? (
+        <>
+          <label className="flex min-w-0 items-center gap-1">
+            {t('dataTableSankeyTable')}
             <select
-              className="border-border bg-default rounded border px-1 py-px outline-none"
-              value={rowsPerPage}
-              onChange={(e) => setRowsPerPage(Number(e.target.value))}
+              className="border-border bg-default max-w-48 rounded border px-1 py-1"
+              value={sankey.tableId ?? ''}
+              onChange={(event) => {
+                const table = otherTables.find((item) => item.id === event.target.value)
+                setChart(sankeyConfig(chartTypes(table ?? data), table?.id))
+              }}
             >
-              {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size === 0 ? t('checklistTotalAll') : numberFormat.format(size)}
+              <option value="">{t('dataTableSankeySelf')}</option>
+              {!chartTable && (
+                <option disabled value={sankey.tableId}>
+                  {t('dataTableSankeyMissing')}
+                </option>
+              )}
+              {otherTables.map((table, i) => (
+                <option key={table.id} value={table.id}>
+                  {i + 1} · {table.columns.map((name, c) => name || columnLetter(c)).join(' · ')}
                 </option>
               ))}
             </select>
           </label>
-          {rowsPerPage !== 0 && totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              {/*
-               * These two carried no accessible name at all while their only
-               * content was a single-glyph character, so the names below are new.
-               */}
-              <button
-                aria-label={t('settings:adminUserTablePrevious')}
-                className="hover:bg-contrast flex items-center rounded px-2 py-0.5 disabled:opacity-40"
-                onClick={() => setPage(Math.max(0, currentPage - 1))}
-                disabled={currentPage === 0}
-                type="button"
-              >
-                <Icon type="chevron-left" size="small" className="rtl:rotate-180" />
-              </button>
-              <span role="status">
-                {t('viewPagePosition', {
-                  current: numberFormat.format(currentPage + 1),
-                  total: numberFormat.format(totalPages),
-                })}
+          {chartTable &&
+            (
+              [
+                ['xColumn', t('dataTableSankeyFrom'), sankey.xColumn],
+                ['targetColumn', t('dataTableSankeyTo'), sankey.targetColumn],
+                ['yColumns', t('dataTableValue'), sankey.yColumns[0]],
+              ] as const
+            ).map(([field, label, index]) => (
+              <label key={field} className="flex items-center gap-1">
+                {label}
+                <select
+                  className="border-border bg-default max-w-40 rounded border px-1 py-1"
+                  value={index !== undefined && index < chartColumns.length ? index : ''}
+                  onChange={(event) => {
+                    const column = Number(event.target.value)
+                    setChart({ ...sankey, [field]: field === 'yColumns' ? [column] : column })
+                  }}
+                >
+                  <option disabled value="">
+                    —
+                  </option>
+                  {chartColumns.map((name, c) => (
+                    <option key={c} value={c}>
+                      {name || t('dataTableColumnName', { number: c + 1 })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+        </>
+      ) : (
+        <>
+          <label className="flex items-center gap-1">
+            {t(chart.type === 'pie' ? 'dataTableLabels' : 'dataTableXAxis')}
+            <select
+              className="border-border bg-default rounded border px-1 py-px outline-none"
+              value={chart.xColumn}
+              onChange={(e) => setChart({ ...chart, xColumn: Number(e.target.value) })}
+            >
+              {columns.map((name, c) => (
+                <option key={c} value={c}>
+                  {name || t('dataTableColumnName', { number: c + 1 })}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex items-center gap-1">
+            <span>{t(chart.type === 'pie' ? 'dataTableValue' : 'dataTableSeries')}</span>
+            {columns.map((name, c) => (
+              <label key={c} className="flex items-center gap-0.5">
+                <input
+                  type={chart.type === 'pie' ? 'radio' : 'checkbox'}
+                  checked={chart.type === 'pie' ? chart.yColumns[0] === c : chart.yColumns.includes(c)}
+                  onChange={(e) => {
+                    if (chart.type === 'pie') {
+                      setChart({ ...chart, yColumns: [c] })
+                    } else {
+                      const set = new Set(chart.yColumns)
+                      if (e.target.checked) {
+                        set.add(c)
+                      } else {
+                        set.delete(c)
+                      }
+                      setChart({ ...chart, yColumns: Array.from(set).sort((a, b) => a - b) })
+                    }
+                  }}
+                />
+                {name || t('dataTableColumnName', { number: c + 1 })}
+              </label>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+  const label = data.spreadsheet ? t('notes:noteTypePickerSpreadsheet') : t('blockDataTable')
+  const toggleSource = () =>
+    mutate((d) => {
+      d.hideSource = !d.hideSource
+    })
+  const sourceButton = (
+    <button type="button" className="text-info px-2 py-1" onClick={toggleSource}>
+      {t(data.hideSource ? 'dataTableShow' : 'dataTableHide')}
+    </button>
+  )
+  const hidden = !!data.hideSource
+  const chartRibbon = chart && <RibbonGroup label={t('dataTableChartType')}>{chartControls}</RibbonGroup>
+  return (
+    <div
+      ref={setPrintElement}
+      {...sheet.presence.container}
+      className="border-border bg-default my-2 rounded border"
+      data-datatable-block="true"
+      data-object-ribbon={nodeKey}
+      data-object-label={label}
+      data-super-widget-layout="data"
+    >
+      <ObjectRibbon editor={editor} nodeKey={nodeKey}>
+        <RibbonGroup label={label}>
+          <button type="button" onClick={addRow}>
+            ＋ {t('dataTableAddRow')}
+          </button>
+          <button type="button" onClick={addColumn}>
+            ＋ {t('dataTableAddColumn')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={!!data.spreadsheet}
+            onClick={() =>
+              mutate((d) => {
+                d.spreadsheet = !d.spreadsheet
+              })
+            }
+          >
+            ƒx {t('notes:noteTypePickerSpreadsheet')}
+          </button>
+        </RibbonGroup>
+        <RibbonGroup label={t('search:filters')}>
+          <input
+            type="search"
+            aria-label={t('common:search')}
+            placeholder={t('dataTableSearch')}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(0)
+            }}
+          />
+          <button type="button" aria-pressed={showFilters} onClick={() => setShowFilters(!showFilters)}>
+            {t('search:filters')}
+          </button>
+          <select
+            aria-label={t('dataTablePerPage')}
+            value={rowsPerPage}
+            onChange={(event) => setRowsPerPage(Number(event.target.value))}
+          >
+            {PAGE_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size === 0 ? t('checklistTotalAll') : numberFormat.format(size)}
+              </option>
+            ))}
+          </select>
+        </RibbonGroup>
+        <RibbonGroup label={t('dataTableChart')}>
+          <button type="button" aria-pressed={!!chart} onClick={toggleChart}>
+            {t('dataTableChart')}
+          </button>
+          {sourceButton}
+          {chartExport}
+        </RibbonGroup>
+        {chartRibbon}
+      </ObjectRibbon>
+      <div className="border-border text-passive-1 flex flex-wrap items-center gap-1 border-b px-2 py-1 text-xs">
+        {sourceButton}
+        {!hidden && (
+          <>
+            <span className="me-1 font-semibold">
+              {data.spreadsheet ? t('notes:noteTypePickerSpreadsheet') : t('blockDataTable')}
+            </span>
+            <button
+              type="button"
+              className="hover:bg-contrast rounded px-2 py-1 font-mono"
+              aria-pressed={!!data.spreadsheet}
+              aria-label={t('notes:noteTypePickerSpreadsheet')}
+              title="=A1 · =A1+B1 · =SUM(A1:A5)"
+              onClick={() =>
+                mutate((d) => {
+                  d.spreadsheet = !d.spreadsheet
+                })
+              }
+            >
+              ƒx
+            </button>
+            {sheet.presence.labels}
+            {sheet.bar}
+            {pasteError && <span role="alert">{pasteError}</span>}
+            {data.spreadsheet && <code className="text-passive-1 text-xs">=A1 · =A1+B1 · =SUM(A1:A5)</code>}
+            <input
+              className="border-border bg-default text-foreground focus:border-info min-w-0 flex-grow rounded border px-2 py-0.5 outline-none"
+              placeholder={t('dataTableSearch')}
+              aria-label={t('common:search')}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(0)
+              }}
+            />
+            <button
+              className={`hover:bg-contrast rounded px-2 py-0.5 ${showFilters ? 'bg-contrast text-info' : ''}`}
+              aria-pressed={showFilters}
+              onClick={() => setShowFilters((v) => !v)}
+              type="button"
+            >
+              {t('search:filters')}
+            </button>
+            <button
+              className={`hover:bg-contrast rounded px-2 py-0.5 ${chart ? 'bg-contrast text-info' : ''}`}
+              aria-pressed={Boolean(chart)}
+              onClick={toggleChart}
+              type="button"
+            >
+              {t('dataTableChart')}
+            </button>
+            <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={addColumn} type="button">
+              {t('dataTableAddColumn')}
+            </button>
+            <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={addRow} type="button">
+              {t('dataTableAddRow')}
+            </button>
+            {linkedIds.length > 0 && (
+              <span className="text-info ms-auto flex items-center gap-1" title={t('dataTableLinkedTables')}>
+                {/*
+                 * Decorative: the linked table names are rendered as buttons right
+                 * beside it and the span's own title names the group.
+                 */}
+                <Icon type="link" size="small" className="flex-shrink-0" />
+                {linkedIds.map((id, i) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="hover:bg-contrast rounded px-1 py-0.5 underline decoration-dotted"
+                    onClick={() => scrollToTable(id)}
+                  >
+                    {tableLabel(id)}
+                    {i < linkedIds.length - 1 ? ',' : ''}
+                  </button>
+                ))}
               </span>
-              <button
-                aria-label={t('settings:adminUserTableNext')}
-                className="hover:bg-contrast flex items-center rounded px-2 py-0.5 disabled:opacity-40"
-                onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
-                disabled={currentPage >= totalPages - 1}
-                type="button"
-              >
-                <Icon type="chevron-right" size="small" className="rtl:rotate-180" />
-              </button>
-            </div>
-          )}
-        </div>
+            )}
+          </>
+        )}
       </div>
 
-      {chart && (
-        <div className="border-border border-t p-2">
-          <div className="text-passive-1 mb-2 flex flex-wrap items-center gap-2 text-xs">
-            <label className="flex items-center gap-1">
-              {t('dataTableChartType')}
-              <select
-                className="border-border bg-default rounded border px-1 py-px outline-none"
-                value={chart.type}
-                onChange={(e) => {
-                  const type = e.target.value as DataTableChartType
-                  if (type === 'sankey') setChart(sankeyConfig(effectiveTypes))
-                  else if (sankey?.tableId) setChart({ type, xColumn: 0, yColumns: [numericColumns[0] ?? 0] })
-                  else setChart({ type, xColumn: chart.xColumn, yColumns: chart.yColumns })
-                }}
-              >
-                <option value="bar">{t('dataTableBar')}</option>
-                <option value="line">{t('dataTableLine')}</option>
-                <option value="pie">{t('dataTablePie')}</option>
-                <option value="sankey">Sankey</option>
-              </select>
-            </label>
-            {sankey ? (
-              <>
-                <label className="flex min-w-0 items-center gap-1">
-                  {t('dataTableSankeyTable')}
-                  <select
-                    className="border-border bg-default max-w-48 rounded border px-1 py-1"
-                    value={sankey.tableId ?? ''}
-                    onChange={(event) => {
-                      const table = otherTables.find((item) => item.id === event.target.value)
-                      setChart(sankeyConfig(chartTypes(table ?? data), table?.id))
-                    }}
-                  >
-                    <option value="">{t('dataTableSankeySelf')}</option>
-                    {!chartTable && (
-                      <option disabled value={sankey.tableId}>
-                        {t('dataTableSankeyMissing')}
-                      </option>
+      {!hidden && (
+        <>
+          <div className="overflow-x-auto p-1">
+            <table className="border-collapse text-sm">
+              <thead>
+                <tr>
+                  {data.spreadsheet && <th className="bg-contrast border-border border">#</th>}
+                  {columns.map((col, c) => (
+                    <th key={`h-${c}`} className="border-border bg-contrast border p-0 align-top">
+                      <div className="flex flex-col">
+                        <div className="flex items-center">
+                          {data.spreadsheet && <span className="text-info px-1 font-mono">{columnLetter(c)}</span>}
+                          <input
+                            className="text-text min-w-0 flex-grow bg-transparent px-2 py-1 text-start font-semibold outline-none"
+                            dir="auto"
+                            aria-label={t('dataTableColumnName', { number: c + 1 })}
+                            defaultValue={col}
+                            key={`hi-${c}-${col}`}
+                            onBlur={(e) => setHeader(c, e.target.value)}
+                          />
+                          <button
+                            aria-label={t(sortLabelKey[sortDirectionFor(c) ?? 'none'])}
+                            className="text-passive-1 hover:text-info flex items-center px-1"
+                            onClick={() => toggleSort(c)}
+                            title={t('dataTableSort')}
+                            type="button"
+                          >
+                            <SortIndicatorIcon direction={sortDirectionFor(c)} />
+                          </button>
+                          <button
+                            aria-label={t(keyColumn === c ? 'dataTablePrimary' : 'dataTableSetPrimary')}
+                            aria-pressed={keyColumn === c}
+                            className={`hover:text-info flex items-center px-1 ${
+                              keyColumn === c ? 'text-info' : 'text-passive-2'
+                            }`}
+                            onClick={() => setKeyColumn(c)}
+                            title={t(keyColumn === c ? 'dataTablePrimary' : 'dataTableSetPrimary')}
+                            type="button"
+                          >
+                            {/*
+                             * Filled vs. outlined says whether this is the primary
+                             * column. That state is announced through the button's
+                             * aria-label and aria-pressed above, so the glyph is
+                             * decorative; two literal `type` props keep the names
+                             * inside IconNameCoverage.spec.ts's sweep.
+                             */}
+                            {keyColumn === c ? (
+                              <Icon type="star-filled" size="small" />
+                            ) : (
+                              <Icon type="star" size="small" />
+                            )}
+                          </button>
+                          <button
+                            aria-label={t('dataTableConfigureLink')}
+                            aria-expanded={linkConfigCol === c}
+                            className={`hover:text-info flex items-center px-1 ${
+                              isLinkColumn(c) ? 'text-info' : linkConfigCol === c ? 'text-info' : 'text-passive-2'
+                            }`}
+                            onClick={() => setLinkConfigCol((v) => (v === c ? null : c))}
+                            title={t('dataTableLinkHelp')}
+                            type="button"
+                          >
+                            <Icon type="link" size="small" />
+                          </button>
+                          <button
+                            aria-label={t('deleteColumn')}
+                            className="text-passive-1 hover:text-danger flex items-center px-1"
+                            onClick={() => removeColumn(c)}
+                            title={t('deleteColumn')}
+                            type="button"
+                          >
+                            <Icon type="close" size="small" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1 px-2 pb-1">
+                          <select
+                            className="border-border bg-default text-passive-1 rounded border px-1 py-px text-[10px] tracking-wide uppercase outline-none disabled:opacity-50"
+                            value={typeSettingAt(data, c)}
+                            onChange={(e) => setColumnType(c, e.target.value as ColumnTypeSetting)}
+                            title={t(isLinkColumn(c) ? 'dataTableIgnoredType' : 'dataTableColumnType')}
+                            disabled={isLinkColumn(c)}
+                          >
+                            <option value="auto">
+                              {t('dataTableAuto', { type: t(TYPE_LABEL_KEY[effectiveTypes[c] ?? 'text']) })}
+                            </option>
+                            {COLUMN_TYPES.map((type) => (
+                              <option key={type} value={type}>
+                                {t(TYPE_LABEL_KEY[type])}
+                              </option>
+                            ))}
+                          </select>
+                          {isLinkColumn(c) && (
+                            <span className="text-info text-[10px] tracking-wide uppercase">{t('dataTableLink')}</span>
+                          )}
+                        </div>
+                        {linkConfigCol === c && (
+                          <div className="border-border bg-default text-passive-1 flex flex-col gap-1 border-t px-2 py-1 text-[11px] font-normal normal-case">
+                            {(() => {
+                              const cfg = linkConfigAt(links, c)
+                              const targets = otherTables
+                              if (targets.length === 0) {
+                                return <span>{t('dataTableNoTargets')}</span>
+                              }
+                              const targetTable = cfg ? tableMap.get(cfg.targetTableId) : undefined
+                              return (
+                                <>
+                                  <label className="flex items-center justify-between gap-1">
+                                    <span>{t('dataTableLinkTo')}</span>
+                                    <select
+                                      className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
+                                      value={cfg?.targetTableId ?? ''}
+                                      onChange={(e) => {
+                                        const id = e.target.value
+                                        if (!id) {
+                                          setLink(c, null)
+                                          return
+                                        }
+                                        const t = tableMap.get(id)
+                                        const kc = t ? effectiveKeyColumn(t) : 0
+                                        setLink(c, { targetTableId: id, targetKeyColumn: kc, displayColumn: kc })
+                                      }}
+                                    >
+                                      <option value="">{t('dataTablePlainColumn')}</option>
+                                      {targets.map((t) => (
+                                        <option key={t.id} value={t.id}>
+                                          {tableLabel(t.id)}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  {cfg && targetTable && (
+                                    <>
+                                      <label className="flex items-center justify-between gap-1">
+                                        <span>{t('dataTableKeyColumn')}</span>
+                                        <select
+                                          className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
+                                          value={cfg.targetKeyColumn}
+                                          onChange={(e) =>
+                                            setLink(c, { ...cfg, targetKeyColumn: Number(e.target.value) })
+                                          }
+                                        >
+                                          {targetTable.columns.map((name, i) => (
+                                            <option key={i} value={i}>
+                                              {name || t('dataTableColumnName', { number: i + 1 })}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                      <label className="flex items-center justify-between gap-1">
+                                        <span>{t('dataTableDisplayColumn')}</span>
+                                        <select
+                                          className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
+                                          value={cfg.displayColumn ?? cfg.targetKeyColumn}
+                                          onChange={(e) =>
+                                            setLink(c, { ...cfg, displayColumn: Number(e.target.value) })
+                                          }
+                                        >
+                                          {targetTable.columns.map((name, i) => (
+                                            <option key={i} value={i}>
+                                              {name || t('dataTableColumnName', { number: i + 1 })}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                    </>
+                                  )}
+                                </>
+                              )
+                            })()}
+                          </div>
+                        )}
+                        {showFilters && (
+                          <div className="px-2 pb-1">
+                            <input
+                              className="border-border bg-default text-foreground focus:border-info w-full rounded border px-1 py-px text-xs font-normal outline-none"
+                              placeholder={t('dataTableFilter')}
+                              value={filterFor(c)}
+                              onChange={(e) => {
+                                const next = [...filters]
+                                next[c] = e.target.value
+                                setFilters(next)
+                                setPage(0)
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </th>
+                  ))}
+                  <th className="border-border bg-contrast w-6 border" />
+                </tr>
+              </thead>
+              <tbody>
+                {pagedRows.map(({ idx, cells }) => (
+                  <tr key={`r-${idx}`}>
+                    {data.spreadsheet && (
+                      <th scope="row" className="border-border bg-contrast border px-2 font-mono">
+                        {idx + 1}
+                      </th>
                     )}
-                    {otherTables.map((table, i) => (
-                      <option key={table.id} value={table.id}>
-                        {i + 1} · {table.columns.map((name, c) => name || columnLetter(c)).join(' · ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {chartTable &&
-                  (
-                    [
-                      ['xColumn', t('dataTableSankeyFrom'), sankey.xColumn],
-                      ['targetColumn', t('dataTableSankeyTo'), sankey.targetColumn],
-                      ['yColumns', t('dataTableValue'), sankey.yColumns[0]],
-                    ] as const
-                  ).map(([field, label, index]) => (
-                    <label key={field} className="flex items-center gap-1">
-                      {label}
-                      <select
-                        className="border-border bg-default max-w-40 rounded border px-1 py-1"
-                        value={index !== undefined && index < chartColumns.length ? index : ''}
-                        onChange={(event) => {
-                          const column = Number(event.target.value)
-                          setChart({ ...sankey, [field]: field === 'yColumns' ? [column] : column })
-                        }}
+                    {columns.map((_, c) => {
+                      const raw = cells[c] ?? ''
+                      const isEditing = editing?.row === idx && editing.col === c
+                      const type = effectiveTypes[c] ?? 'text'
+                      const link = linkConfigAt(links, c)
+                      return (
+                        <td
+                          {...sheet.props(idx, c)}
+                          {...clipboard(idx, c)}
+                          key={`c-${idx}-${c}`}
+                          className="border-border relative border p-0 align-top"
+                        >
+                          {sheet.presence.marker(idx, c)}
+                          {data.spreadsheet &&
+                            editor.isEditable() &&
+                            focus &&
+                            !focus.columns &&
+                            focus.last.row === idx &&
+                            focus.last.col === c &&
+                            !sort &&
+                            !search &&
+                            !filters.some(Boolean) &&
+                            !link && (
+                              <SheetFill
+                                source={focus}
+                                label={t('dataTableFill')}
+                                onFill={(range) => {
+                                  if (
+                                    !editor.isEditable() ||
+                                    links?.slice(range.first.col, range.last.col + 1).some(Boolean)
+                                  ) {
+                                    return
+                                  }
+                                  editor.update(
+                                    () => {
+                                      const node = $getNodeByKey(nodeKey)
+                                      if (!$isDataTableNode(node) || node.getData() !== data) {
+                                        return
+                                      }
+                                      const draft = clone(data)
+                                      if (!fillRange(draft.rows, focus, range)) {
+                                        return
+                                      }
+                                      node.setData(draft)
+                                      sheet.select({ id, ...range })
+                                      sheet.setDraft(undefined)
+                                      sheet.presence.show(range.first, range.last)
+                                    },
+                                    { tag: HISTORY_PUSH_TAG },
+                                  )
+                                }}
+                              />
+                            )}
+                          {link ? (
+                            <LinkCell
+                              raw={raw}
+                              config={link}
+                              tableMap={tableMap}
+                              isEditing={isEditing}
+                              onStartEdit={() => setEditing({ row: idx, col: c })}
+                              onCommit={(value) => {
+                                setCell(idx, c, value)
+                                setEditing(null)
+                              }}
+                              onCancel={() => setEditing(null)}
+                              onScrollToTable={scrollToTable}
+                              rowIndex={idx}
+                              columnIndex={c}
+                            />
+                          ) : isEditing ? (
+                            <input
+                              autoFocus
+                              data-srn-datatable-column-index={c}
+                              data-srn-datatable-row-index={idx}
+                              className="bg-contrast text-foreground w-full px-2 py-1 outline-none"
+                              dir="auto"
+                              aria-label={data.spreadsheet ? columnLetter(c) + (idx + 1) : undefined}
+                              defaultValue={data.rows[idx][c]}
+                              onFocus={() => {
+                                if (data.spreadsheet) {
+                                  const first = { row: idx, col: c }
+                                  sheet.select({ id, first, last: first })
+                                  sheet.setDraft(undefined)
+                                }
+                              }}
+                              onChange={(event) => {
+                                event.currentTarget.dataset.sheetEdited = 'true'
+                                if (data.spreadsheet) {
+                                  sheet.setDraft(event.target.value)
+                                }
+                              }}
+
+                              onBlur={(e) => {
+                                if (e.currentTarget.dataset.sheetPasted) {
+                                  return
+                                }
+                                sheet.setDraft(undefined)
+                                commitInput(e.currentTarget, idx, c)
+                                setEditing(null)
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.nativeEvent.isComposing) {
+                                  return
+                                }
+                                if (['Tab', 'Enter', 'Escape'].includes(e.key)) {
+                                  sheet.presence.clear()
+                                }
+                                if (data.spreadsheet && (e.key === 'Tab' || e.key === 'Enter')) {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  const step = e.shiftKey ? -1 : 1
+                                  const position = pagedRows.findIndex((row) => row.idx === idx) * columns.length + c
+                                  const next = position + (e.key === 'Tab' ? step : step * columns.length)
+                                  const nextRow = pagedRows[Math.floor(next / columns.length)]
+                                  commitInput(e.currentTarget, idx, c)
+                                  setEditing(nextRow ? { row: nextRow.idx, col: next % columns.length } : null)
+                                } else if (e.key === 'Enter') {
+                                  commitInput(e.currentTarget, idx, c)
+                                  setEditing(null)
+                                } else if (e.key === 'Escape') {
+                                  sheet.setDraft(undefined)
+                                  setEditing(null)
+                                }
+                              }}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              dir="auto"
+                              title={data.spreadsheet ? data.rows[idx][c] : undefined}
+                              className={`hover:bg-contrast block w-full px-2 py-1 outline-none ${data.spreadsheet && data.rows[idx][c]?.startsWith('=') ? 'bg-info-backdrop' : ''} ${
+                                type === 'number' || type === 'currency' ? 'text-end tabular-nums' : 'text-start'
+                              } ${raw.trim().length === 0 ? 'text-passive-2' : 'text-foreground'}`}
+                              onClick={() => setEditing({ row: idx, col: c })}
+                            >
+                              {raw.trim().length === 0 ? ' ' : formatValue(raw, type)}
+                            </button>
+                          )}
+                        </td>
+                      )
+                    })}
+                    <td className="border-border border text-center align-middle">
+                      <button
+                        aria-label={t('deleteRow')}
+                        className="text-passive-1 hover:text-danger flex w-full items-center justify-center px-1"
+                        onClick={() => removeRow(idx)}
+                        title={t('deleteRow')}
+                        type="button"
                       >
-                        <option disabled value="">
-                          —
-                        </option>
-                        {chartColumns.map((name, c) => (
-                          <option key={c} value={c}>
-                            {name || t('dataTableColumnName', { number: c + 1 })}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-              </>
-            ) : (
-              <>
-                <label className="flex items-center gap-1">
-                  {t(chart.type === 'pie' ? 'dataTableLabels' : 'dataTableXAxis')}
-                  <select
-                    className="border-border bg-default rounded border px-1 py-px outline-none"
-                    value={chart.xColumn}
-                    onChange={(e) => setChart({ ...chart, xColumn: Number(e.target.value) })}
-                  >
-                    {columns.map((name, c) => (
-                      <option key={c} value={c}>
-                        {name || t('dataTableColumnName', { number: c + 1 })}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="flex items-center gap-1">
-                  <span>{t(chart.type === 'pie' ? 'dataTableValue' : 'dataTableSeries')}</span>
-                  {columns.map((name, c) => (
-                    <label key={c} className="flex items-center gap-0.5">
-                      <input
-                        type={chart.type === 'pie' ? 'radio' : 'checkbox'}
-                        checked={chart.type === 'pie' ? chart.yColumns[0] === c : chart.yColumns.includes(c)}
-                        onChange={(e) => {
-                          if (chart.type === 'pie') {
-                            setChart({ ...chart, yColumns: [c] })
-                          } else {
-                            const set = new Set(chart.yColumns)
-                            if (e.target.checked) {
-                              set.add(c)
-                            } else {
-                              set.delete(c)
-                            }
-                            setChart({ ...chart, yColumns: Array.from(set).sort((a, b) => a - b) })
-                          }
-                        }}
-                      />
-                      {name || t('dataTableColumnName', { number: c + 1 })}
-                    </label>
-                  ))}
-                </div>
-              </>
-            )}
+                        <Icon type="close" size="small" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {pagedRows.length === 0 && (
+                  <tr>
+                    <td
+                      className="text-passive-1 px-2 py-3 text-center text-sm"
+                      colSpan={columns.length + (data.spreadsheet ? 2 : 1)}
+                    >
+                      {t('dataTableNoRows')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
+
+          <div className="border-border text-passive-1 flex flex-wrap items-center gap-2 border-t px-2 py-1 text-xs">
+            <span>
+              {sortedRows.length === rows.length
+                ? t('dataTableRowsTotal', { count: rows.length })
+                : t('dataTableRowsFiltered', { visible: sortedRows.length, total: rows.length })}
+            </span>
+            <div className="ms-auto flex items-center gap-2">
+              <label className="flex items-center gap-1">
+                {t('dataTablePerPage')}
+                <select
+                  className="border-border bg-default rounded border px-1 py-px outline-none"
+                  value={rowsPerPage}
+                  onChange={(e) => setRowsPerPage(Number(e.target.value))}
+                >
+                  {PAGE_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size === 0 ? t('checklistTotalAll') : numberFormat.format(size)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {rowsPerPage !== 0 && totalPages > 1 && (
+                <div className="flex items-center gap-1">
+                  {/*
+                   * These two carried no accessible name at all while their only
+                   * content was a single-glyph character, so the names below are new.
+                   */}
+                  <button
+                    aria-label={t('settings:adminUserTablePrevious')}
+                    className="hover:bg-contrast flex items-center rounded px-2 py-0.5 disabled:opacity-40"
+                    onClick={() => setPage(Math.max(0, currentPage - 1))}
+                    disabled={currentPage === 0}
+                    type="button"
+                  >
+                    <Icon type="chevron-left" size="small" className="rtl:rotate-180" />
+                  </button>
+                  <span role="status">
+                    {t('viewPagePosition', {
+                      current: numberFormat.format(currentPage + 1),
+                      total: numberFormat.format(totalPages),
+                    })}
+                  </span>
+                  <button
+                    aria-label={t('settings:adminUserTableNext')}
+                    className="hover:bg-contrast flex items-center rounded px-2 py-0.5 disabled:opacity-40"
+                    onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
+                    disabled={currentPage >= totalPages - 1}
+                    type="button"
+                  >
+                    <Icon type="chevron-right" size="small" className="rtl:rotate-180" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {chart && (
+        <div data-object-label={t('dataTableChart')} className="border-border border-t p-2">
+          {chartExport}
+          {chartControls}
           {!chartTable ? (
             <div role="status">{t('dataTableSankeyMissing')}</div>
           ) : chart.yColumns.length > 0 ? (
-            <DataTableChart
-              columns={chartColumns}
-              rows={chartTable === data ? sortedRows.map((r) => r.cells) : chartTable.rows}
-              types={chartTypes(chartTable)}
-              config={chart}
-              onPoint={(index, series) => {
-                const row = chartTable === data ? sortedRows[index]?.idx : index
-                if (row === undefined) return
-                const cols = [chart.xColumn, chart.yColumns[series] ?? chart.yColumns[0]]
-                sheet.select({
-                  id: chartTable.id ?? id,
-                  columns: cols,
-                  first: { row, col: Math.min(...cols) },
-                  last: { row, col: Math.max(...cols) },
-                })
-              }}
-            />
+            <div ref={chartRef}>
+              <DataTableChart
+                columns={chartColumns}
+                rows={chartTable === data ? sortedRows.map((r) => r.cells) : chartTable.rows}
+                types={chartTypes(chartTable)}
+                config={chart}
+                onPoint={(index, series) => {
+                  const row = chartTable === data ? sortedRows[index]?.idx : index
+                  if (row === undefined) {
+                    return
+                  }
+                  const cols = [chart.xColumn, chart.yColumns[series] ?? chart.yColumns[0]]
+                  sheet.select({
+                    id: chartTable.id ?? id,
+                    columns: cols,
+                    first: { row, col: Math.min(...cols) },
+                    last: { row, col: Math.max(...cols) },
+                  })
+                }}
+              />
+            </div>
           ) : (
             <div className="text-passive-1 p-3 text-sm">{t('dataTableSelectSeries')}</div>
           )}

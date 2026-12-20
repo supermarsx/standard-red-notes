@@ -10,6 +10,7 @@ import {
   SerializedLexicalNode,
   Spread,
 } from 'lexical'
+import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
@@ -209,8 +210,35 @@ function StockChartComponent({ data, nodeKey }: { data: StockChartData; nodeKey:
     <div
       className="border-border bg-default my-2 rounded border"
       data-stock-chart-block="true"
+      data-object-ribbon={nodeKey}
+      data-object-label={t('blockStockChart')}
       data-super-widget-layout="media"
     >
+      <ObjectRibbon editor={editor} nodeKey={nodeKey}>
+        <RibbonGroup label={t('blockStockChart')}>
+          <input
+            value={symbolDraft}
+            aria-label={t('blockStockChart')}
+            onChange={(event) => setSymbolDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                commitSymbol(symbolDraft)
+              }
+            }}
+          />
+          <button type="button" onClick={() => commitSymbol(symbolDraft)}>
+            {t('tradingViewLoad')}
+          </button>
+        </RibbonGroup>
+        <RibbonGroup label={t('stockChartDateRange')}>
+          {rangeOptions.map(({ range, label }) => (
+            <button type="button" key={range} aria-pressed={data.range === range} onClick={() => setRange(range)}>
+              {label}
+            </button>
+          ))}
+        </RibbonGroup>
+      </ObjectRibbon>
       <div className="border-border text-passive-1 flex flex-wrap items-center justify-between gap-2 border-b px-2 py-1 text-xs">
         <span className="font-semibold">{t('blockStockChart')}</span>
         <div className="flex flex-wrap items-center gap-1">

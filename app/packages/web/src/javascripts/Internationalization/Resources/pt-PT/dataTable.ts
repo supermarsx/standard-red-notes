@@ -1,5 +1,8 @@
 export default {
   dataTableSearch: 'Pesquisar…',
+  dataTableHide: 'Ocultar tabela de origem',
+  dataTableShow: 'Mostrar tabela de origem',
+  dataTableFill: 'Arrastar para preencher células',
   dataTableChart: 'Gráfico',
   dataTableAddColumn: 'Adicionar coluna',
   dataTableAddRow: 'Adicionar linha',

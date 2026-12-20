@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { address, calculatedRows, columnLetter } from './DataTableFormulas'
 import { formulaReferences } from './SpreadsheetTools'
 import type { DataTableData } from './DataTableNode'
+import { useSheetPresence } from './SheetPresence'
+import { sheetRangeRows } from './SheetClipboard'
 
 export const seriesColors = ['#2563eb', '#d97706', '#0d9488', '#9333ea']
 type Cell = { row: number; col: number }
@@ -36,7 +38,7 @@ export function useSheetSelection(editor: LexicalEditor) {
 function coordinate({ row, col }: Cell) {
   return columnLetter(col) + (row + 1)
 }
-function rectangle(a: Cell, b: Cell) {
+export function rectangle(a: Cell, b: Cell) {
   const first = { row: Math.min(a.row, b.row), col: Math.min(a.col, b.col) }
   const last = { row: Math.max(a.row, b.row), col: Math.max(a.col, b.col) }
   return { first, last }
@@ -46,16 +48,25 @@ export function useSheetBar(
   data: DataTableData,
   id: string,
   setCell: (r: number, c: number, v: string) => void,
+  sharedId: string | undefined,
+  order: number[],
 ) {
+  const presence = useSheetPresence(editor, sharedId, data.rows.length, data.columns.length)
   const [active, select] = useSheetSelection(editor)
   const selection = active?.id === id ? active : undefined
   const drag = useRef<Cell | null>(null)
   const moved = useRef(false)
   const [draft, setDraft] = useState<string>()
   useEffect(() => {
-    if (!selection || selection.columns) setDraft(undefined)
+    if (!selection || selection.columns) {
+      setDraft(undefined)
+    }
   }, [selection])
   const target = selection?.first
+  const selectedRows = useMemo(
+    () => selection && !selection.columns ? new Set(sheetRangeRows(order, selection)) : undefined,
+    [selection, order],
+  )
   const current = target ? data.rows[target.row]?.[target.col] : undefined
   const value = draft ?? current ?? ''
   const refs = useMemo(
@@ -69,7 +80,9 @@ export function useSheetBar(
     [value],
   )
   const preview = useMemo(() => {
-    if (!target || current === undefined || !value.startsWith('=')) return
+    if (!target || current === undefined || !value.startsWith('=')) {
+      return
+    }
     const rows = data.rows.slice()
     rows[target.row] = [...rows[target.row]]
     rows[target.row][target.col] = value
@@ -91,6 +104,8 @@ export function useSheetBar(
       <strong>{range}</strong>
       <input
         aria-label="Formula bar"
+        data-sheet-formula="true"
+        onFocus={() => presence.show(selection.first, selection.last, true)}
         className="bg-default border-border min-w-32 flex-1 rounded border p-1"
         list={'formulas-' + id}
         value={value}
@@ -103,7 +118,9 @@ export function useSheetBar(
             event.preventDefault()
             apply()
           }
-          if (event.key === 'Escape') setDraft(undefined)
+          if (event.key === 'Escape') {
+            setDraft(undefined)
+          }
         }}
       />
       <datalist id={'formulas-' + id}>
@@ -119,6 +136,7 @@ export function useSheetBar(
         onClick={() => {
           setDraft(undefined)
           select()
+          presence.clear()
         }}
         aria-label="Clear selection"
       >
@@ -137,6 +155,7 @@ export function useSheetBar(
           onClick={() => {
             const first = { row: selection.last.row + 1, col: selection.first.col }
             select({ id, first, last: first })
+            presence.show(first)
             setDraft('=SUM(' + range + ')')
           }}
         >
@@ -153,29 +172,44 @@ export function useSheetBar(
     const color =
       ref >= 0
         ? seriesColors[ref % seriesColors.length]
-        : selection && inside(selection)
+        : selection && (selectedRows
+            ? selectedRows.has(row) && col >= selection.first.col && col <= selection.last.col
+            : inside(selection))
           ? selection.columns
             ? seriesColors[selection.columns.indexOf(col) % seriesColors.length]
             : '#64748b'
           : undefined
     return {
       'data-sheet-cell': coordinate(cell),
+      tabIndex: -1,
+      onFocus: (event: React.FocusEvent) => presence.show(cell, cell, event.target instanceof HTMLInputElement),
       style: color ? { outline: '2px solid ' + color, outlineOffset: -2 } : undefined,
       onPointerDown: (e: React.PointerEvent) => {
-        if (!data.spreadsheet || e.button !== 0 || e.target instanceof HTMLInputElement) return
-        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+        if (e.button !== 0 || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
+          return
+        }
+        presence.show(cell)
+        ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId)
+        }
         drag.current = cell
         moved.current = false
         setDraft(undefined)
         select({ id, first: cell, last: cell })
       },
       onPointerEnter: (e: React.PointerEvent) => {
-        if (!drag.current || !(e.buttons & 1)) return
+        if (!drag.current || !(e.buttons & 1)) {
+          return
+        }
         moved.current = true
-        select({ id, ...rectangle(drag.current, cell) })
+        const range = rectangle(drag.current, cell)
+        select({ id, ...range })
+        presence.show(range.first, range.last)
       },
       onPointerCancel: () => {
         drag.current = null
+        presence.clear()
       },
       onPointerUp: () => {
         drag.current = null
@@ -188,5 +222,5 @@ export function useSheetBar(
       },
     }
   }
-  return { bar, props, selection, select, setDraft }
+  return { bar, props, selection, select, setDraft, presence }
 }

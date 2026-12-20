@@ -5,6 +5,7 @@ import editorLabels from '@/Internationalization/Resources/en/editor'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
 import { $insertTableColumnOnPhysicalSide } from '../TableCellActionMenuPlugin/tableDirection'
 import './Ribbon.scss'
+import { useObjectRibbon } from '../../Lexical/Nodes/ObjectRibbon'
 import TableOfContentsFormatButton from './TableOfContentsFormatButton'
 import TableOfContentsRibbon from './TableOfContentsRibbon'
 import ViewRibbon from '../../View/ViewRibbon'
@@ -3434,7 +3435,8 @@ const ToolbarPlugin = ({
       : equationSelection
         ? { kind: ContextualWidgetKind.Equation, labelKey: 'blockEquation' }
         : contextualWidget
-  const contextualLabel = t(effectiveContextualWidget?.labelKey ?? 'block')
+  const objectRibbon = useObjectRibbon(editor, fullRibbon && canShowAllItems)
+  const contextualLabel = objectRibbon.target?.label ?? t(effectiveContextualWidget?.labelKey ?? 'block')
   if (effectiveContextualWidget && effectiveContextualWidget.kind !== ContextualWidgetKind.TableOfContents) {
     switch (effectiveContextualWidget.kind) {
       case ContextualWidgetKind.Table:
@@ -3780,8 +3782,7 @@ const ToolbarPlugin = ({
   const hasContextualTab =
     (fullRibbon || Boolean(tocSelection)) &&
     canShowAllItems &&
-    !!effectiveContextualWidget &&
-    (Boolean(tocSelection) || contextualButtons.length > 0)
+    (!!objectRibbon.target || (!!effectiveContextualWidget && (Boolean(tocSelection) || contextualButtons.length > 0)))
   const showToolbarControls = fullRibbon || resolvedGroups.length > 0
   const ribbonTabs = [
     ...superGroupTabs
@@ -3837,15 +3838,17 @@ const ToolbarPlugin = ({
   // Focused contents blocks and diagrams activate their dedicated tools. Other
   // contextual tabs remain optional while the user edits text. One effect owns
   // activation and restoration so those transitions cannot race each other.
-  const autoActivateContextualKey = hasContextualTab
-    ? tocSelection
-      ? `toc:${tocSelection}`
-      : mermaidSelection
-        ? `mermaid:${mermaidSelection.nodeKey}`
-        : equationSelection
-          ? `equation:${equationSelection.key}`
-          : null
-    : null
+  const autoActivateContextualKey = objectRibbon.target
+    ? 'object:' + objectRibbon.target.key
+    : hasContextualTab
+      ? tocSelection
+        ? `toc:${tocSelection}`
+        : mermaidSelection
+          ? `mermaid:${mermaidSelection.nodeKey}`
+          : equationSelection
+            ? `equation:${equationSelection.key}`
+            : null
+      : null
   useEffect(() => {
     if (autoActivateContextualKey) {
       // Latched: once per selected diagram, NOT once per Lexical update.
@@ -4216,6 +4219,13 @@ const ToolbarPlugin = ({
               <RibbonCommands disabled={!contentReady}>
                 <FormRibbon note={note} editable={isEditable} flushChanges={flushChanges} />
               </RibbonCommands>
+            ) : isContextualActive && objectRibbon.target ? (
+              <fieldset disabled={!isEditable} aria-label={contextualLabel} className="min-w-0 flex-1">
+                <div
+                  ref={objectRibbon.mount}
+                  className="srn-object-ribbon flex gap-1.5 overflow-x-auto px-1 py-1 text-xs"
+                />
+              </fieldset>
             ) : isContextualActive && tocSelection ? (
               <TableOfContentsRibbon key={tocSelection} nodeKey={tocSelection} />
             ) : isContextualActive ? (

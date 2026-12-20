@@ -1,9 +1,11 @@
-import { $getNodeByKey, type LexicalEditor } from 'lexical'
-import { useState } from 'react'
+import { $getNodeByKey, HISTORY_PUSH_TAG, type LexicalEditor } from 'lexical'
+import { useRef, useState } from 'react'
 import { columnLetter } from './DataTableFormulas'
 import { $isDataTableNode, type SourceTable } from './DataTableNode'
 import type { MermaidTableLink } from './MermaidTableSource'
-import { seriesColors, useSheetSelection } from './SheetSelection'
+import { rectangle, seriesColors, useSheetSelection } from './SheetSelection'
+import { sheetClipboard } from './SheetClipboard'
+import { useSheetPresence } from './SheetPresence'
 
 type Field = 'label' | 'value' | 'extra'
 type Edit = { row: number; col: number; draft: string; original: SourceTable }
@@ -28,6 +30,7 @@ export function LinkedChartGrid({
   editable: boolean
 }) {
   const [active] = useSheetSelection(editor)
+  const presence = useSheetPresence(editor, table.raw.id, table.rows.length, table.columns.length)
   const [edit, setEdit] = useState<Edit>()
   const [error, setError] = useState('')
   const [page, setPage] = useState(0)
@@ -37,11 +40,34 @@ export function LinkedChartGrid({
   const last = Math.max(0, Math.ceil((end - start) / pageSize) - 1)
   const current = Math.min(page, last)
   const offset = start + current * pageSize
+  const drag = useRef<{ row: number; col: number } | null>(null)
+  const [range, setRange] = useState<ReturnType<typeof rectangle>>()
+  const clipboard = sheetClipboard(
+    table.raw, table.rows, range,
+    { fields: fields.map(([field]) => link[field]), endRow: link.endRow },
+    () => editable && editor.isEditable(),
+    (next) => {
+      setEdit(undefined)
+      editor.update(() => {
+        const node = $getNodeByKey(table.sourceKey)
+        if (!$isDataTableNode(node) || node.getData() !== table.raw || (edit && edit.original.raw !== table.raw)) {
+          setError('Source changed. Review the current values and paste again.')
+          return
+        }
+        node.setData(next)
+      }, { tag: HISTORY_PUSH_TAG })
+    },
+    setError,
+  )
   function save() {
-    if (!edit || !editable || !editor.isEditable()) return
+    if (!edit || !editable || !editor.isEditable()) {
+      return
+    }
     const { original, row, col, draft } = edit
     setEdit(undefined)
-    if (draft === original.raw.rows[row][col]) return
+    if (draft === original.raw.rows[row][col]) {
+      return
+    }
     editor.update(() => {
       const node = $getNodeByKey(original.sourceKey)
       if (!$isDataTableNode(node) || node.getData() !== original.raw) {
@@ -55,9 +81,10 @@ export function LinkedChartGrid({
     })
   }
   return (
-    <div className="min-w-0 p-2 text-xs" data-srn-print-exclude="true">
+    <div {...presence.container} className="min-w-0 p-2 text-xs" data-srn-print-exclude="true">
       <div className="mb-1 flex items-center justify-between gap-2">
         <strong>Linked data</strong>
+        {presence.labels}
         <span className="text-passive-1 tabular-nums">
           {offset + 1}–{Math.min(offset + pageSize, end)} / {table.rows.length}
         </span>
@@ -152,26 +179,64 @@ export function LinkedChartGrid({
                       {row + 1}
                     </button>
                   </th>
-                  {fields.map(([field]) => {
+                  {fields.map(([field], index) => {
                     const col = link[field]
-                    if (col === undefined || col >= table.columns.length)
+                    if (col === undefined || col >= table.columns.length) {
                       return <td key={field} className="border-border border-s border-t" />
+                    }
                     const address = columnLetter(col) + (row + 1)
                     const raw = table.raw.rows[row][col] ?? ''
                     const formula = table.spreadsheet && raw.startsWith('=')
                     return (
-                      <td key={field} className="border-border border-s border-t">
+                      <td
+                        key={field}
+                        className="border-border relative border-s border-t"
+                        data-sheet-source={address}
+                        {...clipboard(row, index)}
+                        tabIndex={-1}
+                        style={range && row >= range.first.row && row <= range.last.row &&
+                          index >= range.first.col && index <= range.last.col
+                          ? { outline: '2px solid #64748b', outlineOffset: -2 } : undefined}
+                        onPointerDown={(event) => {
+                          if (event.button !== 0 || event.target instanceof HTMLInputElement) return
+                          event.currentTarget.focus({ preventScroll: true })
+                          drag.current = { row, col: index }
+                          setRange(undefined)
+                        }}
+                        onPointerEnter={(event) => {
+                          if (drag.current && event.buttons & 1) setRange(rectangle(drag.current, { row, col: index }))
+                        }}
+                        onPointerUp={() => { drag.current = null }}
+                        onPointerCancel={() => { drag.current = null }}
+                        onClickCapture={(event) => {
+                          if (range && event.detail) event.stopPropagation()
+                        }}
+                        onFocus={(event) =>
+                          presence.show({ row, col }, { row, col }, event.target instanceof HTMLInputElement)
+                        }
+                      >
+                        {presence.marker(row, col)}
                         {edit?.row === row && edit.col === col && editable ? (
                           <input
                             autoFocus
                             aria-label={'Edit ' + address}
                             className="bg-default text-foreground w-full min-w-16 px-2 py-1 font-mono"
                             value={edit.draft}
-                            onChange={(event) => setEdit({ ...edit, draft: event.target.value })}
-                            onBlur={save}
+                            onChange={(event) => {
+                              event.currentTarget.dataset.sheetEdited = 'true'
+                              setEdit({ ...edit, draft: event.target.value })
+                            }}
+                            onBlur={(event) => {
+                              if (!event.currentTarget.dataset.sheetPasted) save()
+                            }}
                             onKeyDown={(event) => {
                               event.stopPropagation()
-                              if (event.nativeEvent.isComposing) return
+                              if (event.nativeEvent.isComposing) {
+                                return
+                              }
+                              if (event.key === 'Enter' || event.key === 'Escape') {
+                                presence.clear()
+                              }
                               if (event.key === 'Enter') {
                                 event.preventDefault()
                                 save()
@@ -192,7 +257,9 @@ export function LinkedChartGrid({
                               (field === 'label' ? 'text-start' : 'text-end')
                             }
                             onClick={() => {
-                              if (!editable || table.links?.[col]) return highlight(row)
+                              if (!editable || table.links?.[col]) {
+                                return highlight(row)
+                              }
                               setError('')
                               setEdit({ col, row, draft: raw, original: table })
                             }}

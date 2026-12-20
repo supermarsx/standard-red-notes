@@ -1,5 +1,8 @@
 export default {
   dataTableSearch: 'Search…',
+  dataTableHide: 'Hide source table',
+  dataTableShow: 'Show source table',
+  dataTableFill: 'Drag to fill cells',
   dataTableChart: 'Chart',
   dataTableAddColumn: 'Add column',
   dataTableAddRow: 'Add row',

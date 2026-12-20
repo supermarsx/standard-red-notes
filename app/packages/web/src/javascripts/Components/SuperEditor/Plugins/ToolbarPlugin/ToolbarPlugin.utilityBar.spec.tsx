@@ -330,7 +330,8 @@ describe('the merged clipboard + formatting-tabs bar', () => {
   it('lets tall AI, Painter and Customize Toolbar controls occupy the full command area', async () => {
     await mount()
     await clickTab('AI')
-    const ai = group('AI')!
+    expect(group('Agents & MCP')).not.toBeNull()
+    const ai = group('Text actions')!
     const tools = ai.querySelector('[aria-label="AI actions for selected text"]')!
     expect(tools.parentElement?.classList.contains('row-span-3')).toBe(true)
     expect(tools.querySelector('[role="tabpanel"]')?.classList.contains('grid-rows-3')).toBe(true)
@@ -345,9 +346,7 @@ describe('the merged clipboard + formatting-tabs bar', () => {
   it('keeps Insert list rows together within the ribbon scrolling track', async () => {
     await mount()
     await clickTab('Insert')
-    const lists = [...container.querySelectorAll('[role="group"]')].find((element) =>
-      /list/i.test(element.getAttribute('aria-label') ?? ''),
-    )!
+    const lists = group('Text & structure')!
     const commands = lists.firstElementChild!
     expect(commands.children.length).toBeLessThanOrEqual(3)
     expect([...commands.children].every((row) => row.classList.contains('flex-nowrap'))).toBe(true)

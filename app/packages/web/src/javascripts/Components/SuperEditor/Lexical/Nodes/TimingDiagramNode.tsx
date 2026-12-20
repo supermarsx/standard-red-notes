@@ -10,6 +10,8 @@ import {
   SerializedLexicalNode,
   Spread,
 } from 'lexical'
+import { ChartExportActions } from './ChartExportActions'
+import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
@@ -99,6 +101,7 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
   const [draft, setDraft] = useState(data.source)
   const [error, setError] = useState<TimingDiagramError | null>(null)
   const outputRef = useRef<HTMLDivElement | null>(null)
+  const exports = <ChartExportActions filename="timing-diagram" target={() => outputRef.current} />
 
   useEffect(() => {
     setDraft(data.source)
@@ -156,11 +159,37 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
     <div
       className="border-border bg-default my-2 rounded border"
       data-timing-block="true"
+      data-object-ribbon={nodeKey}
+      data-object-label={t('blockTimingDiagram')}
       data-super-widget-layout="canvas"
       role="group"
       aria-labelledby={headingId}
     >
+      <ObjectRibbon editor={editor} nodeKey={nodeKey}>
+        <RibbonGroup label={t('mermaidUiSource')}>
+          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>
+            {t('mermaidUiView_code')}
+          </button>
+          <button
+            type="button"
+            disabled={!editing}
+            onClick={() => {
+              setDraft(data.source)
+              setEditing(false)
+            }}
+          >
+            {t('common:cancel')}
+          </button>
+        </RibbonGroup>
+        <RibbonGroup label={t('mermaidUiView_preview')}>
+          <button type="button" onClick={() => (editing ? commit() : void render(data.source))}>
+            {t(editing ? 'common:done' : 'mermaidUiView_preview')}
+          </button>
+          {!editing && exports}
+        </RibbonGroup>
+      </ObjectRibbon>
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
+        {!editing && exports}
         <span id={headingId} className="font-semibold">
           {t('blockTimingDiagram')}
         </span>

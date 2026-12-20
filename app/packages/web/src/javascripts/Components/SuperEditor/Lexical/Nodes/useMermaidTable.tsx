@@ -5,7 +5,13 @@ import { $collectOtherTables, DataTableNode } from './DataTableNode'
 import { LinkedChartGrid } from './LinkedChartGrid'
 import { useSheetSelection } from './SheetSelection'
 import { columnLetter } from './DataTableFormulas'
-import { validTableLink, linkedMermaidSource, MermaidTableLink, numericDiagram } from './MermaidTableSource'
+import {
+  zeroChartRow,
+  validTableLink,
+  linkedMermaidSource,
+  MermaidTableLink,
+  numericDiagram,
+} from './MermaidTableSource'
 
 export function useMermaidTable(
   editor: LexicalEditor,
@@ -20,7 +26,9 @@ export function useMermaidTable(
   const enabled = !!link || (!!kind && editable)
   const [tables, setTables] = useState<ReturnType<typeof $collectOtherTables>>([])
   useEffect(() => {
-    if (!enabled || !editor.hasNodes([DataTableNode])) return
+    if (!enabled || !editor.hasNodes([DataTableNode])) {
+      return
+    }
     const refresh = () => setTables(editor.getEditorState().read(() => $collectOtherTables(key)))
     refresh()
     return editor.registerMutationListener(DataTableNode, refresh, { skipInitialization: true })
@@ -33,15 +41,23 @@ export function useMermaidTable(
   )
   const [picked, select] = useSheetSelection(editor)
   const selectedTable = picked && !picked.columns && tables.find((t) => t.id === picked.id)
-  if (!enabled || (!link && !tables.length)) return { preview, controls: null, grid: null, tracePoint: undefined }
+  if (!enabled || (!link && !tables.length)) {
+    return { preview, controls: null, grid: null, tracePoint: undefined }
+  }
   const flow = kind === 'sankey'
   const fields: ['label' | 'extra' | 'value', string][] = [
     ['label', t(flow ? 'dataTableSankeyFrom' : 'dataTableLabels')],
     ['value', kind === 'quadrantChart' ? 'X' : t('dataTableValue')],
   ]
-  if (flow) fields.splice(1, 0, ['extra', t('dataTableSankeyTo')])
-  if (kind === 'quadrantChart') fields.push(['extra', 'Y'])
-  if (kind === 'xychart') fields.push(['extra', t('dataTableLine')])
+  if (flow) {
+    fields.splice(1, 0, ['extra', t('dataTableSankeyTo')])
+  }
+  if (kind === 'quadrantChart') {
+    fields.push(['extra', 'Y'])
+  }
+  if (kind === 'xychart') {
+    fields.push(['extra', t('dataTableLine')])
+  }
   const mapped = link ? [link.label, link.value, ...(link.extra === undefined ? [] : [link.extra])] : []
   const points =
     table && link
@@ -51,11 +67,14 @@ export function useMermaidTable(
             ({ cells, row }) =>
               row + 1 >= (link.startRow ?? 1) &&
               row + 1 <= (link.endRow ?? Infinity) &&
-              mapped.some((c) => cells[c]?.trim()),
+              mapped.some((c) => cells[c]?.trim()) &&
+              !zeroChartRow(cells, link, kind),
           )
       : []
   function highlight(row?: number) {
-    if (!link || !table) return
+    if (!link || !table) {
+      return
+    }
     select({
       id: link.id,
       columns: mapped,
@@ -64,9 +83,13 @@ export function useMermaidTable(
     })
   }
   function tracePoint(event: React.MouseEvent) {
-    if (!link || !preview || !(event.target instanceof Element)) return
+    if (!link || !preview || !(event.target instanceof Element)) {
+      return
+    }
     const svg = event.target.closest('svg')
-    if (!svg?.closest('[data-mermaid-svg-host]')) return
+    if (!svg?.closest('[data-mermaid-svg-host]')) {
+      return
+    }
     const group = event.target.closest('.treemapLeafGroup,.data-point,.venn-circle,.legend')
     const label = (group?.querySelector('text') ?? event.target.closest('text'))?.textContent
       ?.trim()
@@ -78,11 +101,15 @@ export function useMermaidTable(
     if (kind === 'xychart' && event.target.matches('.bar-plot-0 rect')) {
       point = points[Array.from(svg.querySelectorAll('.bar-plot-0 rect')).indexOf(event.target)]
     }
-    if (kind === 'journey' && event.target.matches('rect.task'))
+    if (kind === 'journey' && event.target.matches('rect.task')) {
       point = points[Array.from(svg.querySelectorAll('rect.task')).indexOf(event.target)]
-    if (kind === 'pie' && event.target.matches('text.slice'))
+    }
+    if (kind === 'pie' && event.target.matches('text.slice')) {
       point = points[Array.from(svg.querySelectorAll('text.slice')).indexOf(event.target)]
-    if (point) highlight(point.row)
+    }
+    if (point) {
+      highlight(point.row)
+    }
   }
   const selectStyle = 'border-border bg-default text-foreground max-w-36 rounded border px-1 py-1'
   const controls = (
@@ -177,7 +204,9 @@ export function useMermaidTable(
                   value={link[field] ?? ''}
                   onChange={(event) => {
                     const next = { ...link, [field]: event.target.value ? Number(event.target.value) : undefined }
-                    if (validTableLink(next)) change(next)
+                    if (validTableLink(next)) {
+                      change(next)
+                    }
                   }}
                 />
               </label>
@@ -202,6 +231,15 @@ export function useMermaidTable(
           </select>
         </>
       )}
+      {table && link && editable && (
+        <button
+          type="button"
+          className="text-info hover:bg-contrast rounded px-2 py-1"
+          onClick={() => change({ ...link, hideGrid: !link.hideGrid })}
+        >
+          {t(link.hideGrid ? 'dataTableShow' : 'dataTableHide')}
+        </button>
+      )}
       {editable && (
         <details className="w-full">
           <summary className="cursor-pointer">Linking guide</summary>
@@ -215,7 +253,7 @@ export function useMermaidTable(
     </div>
   )
   const grid =
-    table && link ? (
+    table && link && !link.hideGrid ? (
       <LinkedChartGrid
         key={table.sourceKey}
         editor={editor}

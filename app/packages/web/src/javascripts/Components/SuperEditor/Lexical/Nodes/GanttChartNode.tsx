@@ -10,6 +10,8 @@ import {
   SerializedLexicalNode,
   Spread,
 } from 'lexical'
+import { ChartExportActions } from './ChartExportActions'
+import { ObjectRibbon, RibbonGroup } from './ObjectRibbon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
@@ -197,6 +199,12 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
   // `fontFamily: 'inherit'` measured the chart in the BODY's font and drew it in
   // the editor's. See resolveMermaidLabelFontFamily in MermaidSettings.ts.
   const blockRef = useRef<HTMLDivElement>(null)
+  const exports = (
+    <ChartExportActions
+      filename="gantt"
+      target={() => blockRef.current?.querySelector('[data-mermaid-svg-host]') ?? null}
+    />
+  )
   const labelFontFamily = useMermaidLabelFontFamily(blockRef)
   // The element mermaid MEASURES in — see the comment on the element itself,
   // and readMermaidMeasurementContainer.
@@ -294,10 +302,37 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
       ref={blockRef}
       className="border-border bg-default my-2 rounded border"
       data-gantt-block="true"
+      data-object-ribbon={nodeKey}
+      data-object-label={t('mermaidUiKind_gantt')}
       data-super-widget-layout="canvas"
     >
+      <ObjectRibbon editor={editor} nodeKey={nodeKey}>
+        <RibbonGroup label={t('notes:title')}>
+          <input
+            aria-label={t('notes:title')}
+            value={data.title ?? defaultTitle}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </RibbonGroup>
+        <RibbonGroup label={t('mermaidUiKind_gantt')}>
+          <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+            {t(editing ? 'common:done' : 'common:edit')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(true)
+              addTask()
+            }}
+          >
+            ＋ {t('ganttAddTask')}
+          </button>
+        </RibbonGroup>
+        {svg && <RibbonGroup label={t('mermaidUiKind_gantt')}>{exports}</RibbonGroup>}
+      </ObjectRibbon>
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
         <span className="font-semibold">{t('mermaidUiKind_gantt')}</span>
+        {svg && exports}
         <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={() => setEditing((e) => !e)} type="button">
           {t(editing ? 'common:done' : 'common:edit')}
         </button>
