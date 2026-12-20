@@ -365,7 +365,12 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
       <HorizontalSeparator classes="my-4" />
 
       {/* Standard Red Notes: decoupled backend (provider/connection) profiles */}
-      <BackendProfilesSection backendProfiles={backendProfiles} busy={busy} onSave={saveBackendProfiles} />
+      <BackendProfilesSection
+        application={application}
+        backendProfiles={backendProfiles}
+        busy={busy}
+        onSave={saveBackendProfiles}
+      />
 
       {/* Standard Red Notes: MULTIPLE named profiles (may reference a backend) */}
       <AiProfilesSection

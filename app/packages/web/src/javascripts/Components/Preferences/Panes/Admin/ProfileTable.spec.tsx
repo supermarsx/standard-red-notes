@@ -90,6 +90,7 @@ it('opens new backends directly, keeps edits across Back and removes only the se
   await act(() =>
     root.render(
       <BackendProfilesSection
+        application={{} as WebApplication}
         busy={false}
         onSave={onSave}
         backendProfiles={[{ id: 'old', name: 'Old', type: 'api-key', provider: 'anthropic', keyConfigured: true }]}
@@ -113,4 +114,107 @@ it('opens new backends directly, keeps edits across Back and removes only the se
   expect(onSave).toHaveBeenCalledWith({
     backendProfiles: [expect.objectContaining({ name: 'Work', apiKey: 'new-key' })],
   })
+})
+
+it('loads the paired backend catalogue only while editing and saves the selected model id', async () => {
+  const onSave = jest.fn().mockResolvedValue(true)
+  const httpOnlyJsonRequest = jest.fn().mockResolvedValue({
+    ok: true,
+    data: {
+      models: [
+        { model: 'remote-model', label: 'Remote model', efforts: ['high'], defaultEffort: 'high', isDefault: true },
+      ],
+    },
+  })
+  await act(async () =>
+    root.render(
+      <BackendProfilesSection
+        application={{ httpOnlyJsonRequest } as unknown as WebApplication}
+        backendProfiles={[
+          {
+            id: 'team',
+            name: 'Team',
+            type: 'subscription',
+            subscriptionId: 'work',
+            model: 'retired',
+            keyConfigured: true,
+          },
+        ]}
+        busy={false}
+        onSave={onSave}
+      />,
+    ),
+  )
+  expect(httpOnlyJsonRequest).not.toHaveBeenCalled()
+  await click('Team')
+  expect(httpOnlyJsonRequest).toHaveBeenCalledWith(
+    'POST',
+    '/v1/assistant/subscription/models',
+    { subscriptionId: 'work' },
+    expect.anything(),
+  )
+  const select = container.querySelector<HTMLOptionElement>('option[value="remote-model"]')!.closest('select')!
+  expect(select.value).toBe('retired')
+  expect(select.selectedOptions[0].disabled).toBe(true)
+  act(() => {
+    select.value = 'remote-model'
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await click('Save backends')
+  expect(onSave).toHaveBeenCalledWith({
+    backendProfiles: [expect.objectContaining({ id: 'team', model: 'remote-model', subscriptionId: 'work' })],
+  })
+})
+
+it('allows a subscription profile to inherit its backend model or choose an override from that subscription', async () => {
+  const onSave = jest.fn().mockResolvedValue(true)
+  const httpOnlyJsonRequest = jest.fn().mockResolvedValue({
+    ok: true,
+    data: {
+      models: [{ model: 'another-model', label: 'Alternative', efforts: [], defaultEffort: '', isDefault: true }],
+    },
+  })
+  await act(async () =>
+    root.render(
+      <AiProfilesSection
+        application={{ httpOnlyJsonRequest } as unknown as WebApplication}
+        profiles={[
+          {
+            id: 'p',
+            name: 'Shared',
+            enabled: true,
+            provider: 'codex-subscription',
+            backendProfileId: 'team',
+            keyConfigured: true,
+          },
+        ]}
+        backendProfiles={[
+          {
+            id: 'team',
+            name: 'Team',
+            type: 'subscription',
+            subscriptionId: 'work',
+            model: 'inherited',
+            keyConfigured: true,
+          },
+        ]}
+        defaultProfileId="p"
+        busy={false}
+        onSave={onSave}
+      />,
+    ),
+  )
+  await click('Shared')
+  expect(httpOnlyJsonRequest.mock.calls[0][2]).toEqual({ subscriptionId: 'work' })
+  const select = container.querySelector<HTMLOptionElement>('option[value="another-model"]')!.closest('select')!
+  expect(select.value).toBe('')
+  expect(select.selectedOptions[0].textContent).toContain('inherited')
+  act(() => {
+    select.value = 'another-model'
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await click('Save profiles')
+  expect(onSave).toHaveBeenCalledWith(
+    expect.objectContaining({ profiles: [expect.objectContaining({ model: 'another-model' })] }),
+  )
 })

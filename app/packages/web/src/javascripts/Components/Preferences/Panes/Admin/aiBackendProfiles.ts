@@ -125,7 +125,7 @@ export type BackendValidation =
 
 const isHttpUrl = (value: string): boolean => /^https?:\/\/.+/i.test(value.trim())
 const unsafeRecordKeys = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'])
-const isValidSubscriptionId = (value: string): boolean =>
+export const isValidSubscriptionId = (value: string): boolean =>
   value.length >= 1 &&
   value.length <= 128 &&
   !unsafeRecordKeys.has(value) &&

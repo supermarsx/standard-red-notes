@@ -1,3 +1,5 @@
+import type { WebApplication } from '@/Application/WebApplication'
+import SubscriptionModelPicker from './SubscriptionModelPicker'
 import ProfileTable from './ProfileTable'
 import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { defaultAdminProfileCopy } from '@/Internationalization/adminProfileCopy'
@@ -24,6 +26,7 @@ import {
 } from './aiBackendProfiles'
 
 type Props = {
+  application: WebApplication
   backendProfiles: AdminBackendProfileView[]
   busy: boolean
   onSave: (update: { backendProfiles: BackendProfilePayload[] }) => Promise<boolean>
@@ -38,7 +41,7 @@ const signatureOf = (backends: AdminBackendProfileView[]): string => JSON.string
  * subscription backend names a paired ChatGPT/Codex subscription id. Secrets are
  * never prefilled (the server reports only a "configured" boolean).
  */
-const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, busy, onSave }) => {
+const BackendProfilesSection: FunctionComponent<Props> = ({ application, backendProfiles, busy, onSave }) => {
   const copy = useAdminProfileCopy()
   const signature = useMemo(() => signatureOf(backendProfiles), [backendProfiles])
   const [rows, setRows] = useState<BackendProfileRow[]>(() => backendProfiles.map(maskedBackendToRow))
@@ -242,8 +245,10 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
                 </div>
                 <div>
                   <label className="text-sm font-semibold">{copy('adminProfilesDefaultModel')}</label>
-                  <DecoratedInput
-                    className={{ container: 'mt-1' }}
+                  <SubscriptionModelPicker
+                    application={application}
+                    subscriptionId={row.subscriptionId}
+                    label={copy('adminProfilesDefaultModel')}
                     placeholder={copy('adminProfilesModelIdRequired')}
                     value={row.model}
                     onChange={(value) => mutateRow(row.id, { model: value })}

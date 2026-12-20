@@ -1,3 +1,4 @@
+import SubscriptionModelPicker from './SubscriptionModelPicker'
 import ProfileTable from './ProfileTable'
 import { currentAdminProfileCopy, useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
@@ -251,6 +252,12 @@ const AiProfilesSection: FunctionComponent<Props> = ({
         const option = providerOption(row.provider)
         const isSaved = savedIds.has(row.id)
         const selectedBackend = backendProfiles.find((backend) => backend.id === row.backendProfileId)
+        const subscriptionId =
+          selectedBackend?.type === 'subscription'
+            ? (selectedBackend.subscriptionId ?? 'default')
+            : !row.backendProfileId && row.provider === 'codex-subscription'
+              ? 'default'
+              : undefined
         const hasEffectiveModel = row.model.trim() !== '' || Boolean(selectedBackend?.model?.trim())
         const usesBackend = row.backendProfileId !== ''
         // A referenced backend owns the provider and base URL, so the credit
@@ -378,36 +385,54 @@ const AiProfilesSection: FunctionComponent<Props> = ({
 
               <div>
                 <label className="text-sm font-semibold">{copy('adminProfilesModel')}</label>
-                <div className="mt-1 flex items-center gap-2">
-                  <input
-                    className="border-border bg-default text-text focus-visible:ring-info flex-1 rounded border px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2"
+                {subscriptionId !== undefined ? (
+                  <SubscriptionModelPicker
+                    application={application}
+                    subscriptionId={subscriptionId}
+                    label={copy('adminProfilesModel')}
                     placeholder={
                       selectedBackend?.model
                         ? copy('adminProfilesBackendDefault', { model: selectedBackend.model })
                         : copy('adminProfilesModelId')
                     }
                     value={row.model}
-                    onChange={(event) => mutateRow(row.id, { model: event.target.value })}
-                    list={datalistId + '-' + row.id}
+                    onChange={(model) => mutateRow(row.id, { model })}
                     disabled={busy}
                   />
-                  {option.supportsModelDiscovery && (
-                    <Button
-                      label={savingModelsFor === row.id ? '…' : copy('adminProfilesFetchModels')}
-                      onClick={() => void fetchModels(row)}
-                      disabled={busy || !isSaved}
-                    />
-                  )}
-                </div>
-                {row.models.length > 0 && (
-                  <datalist id={datalistId + '-' + row.id}>
-                    {row.models.map((model) => (
-                      <option key={model} value={model} />
-                    ))}
-                  </datalist>
-                )}
-                {option.supportsModelDiscovery && !isSaved && (
-                  <Text className="text-passive-1 mt-1 text-xs">{copy('adminProfilesModelSaveFirst')}</Text>
+                ) : (
+                  <>
+                    <div className="mt-1 flex items-center gap-2">
+                      <input
+                        className="border-border bg-default text-text focus-visible:ring-info flex-1 rounded border px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2"
+                        placeholder={
+                          selectedBackend?.model
+                            ? copy('adminProfilesBackendDefault', { model: selectedBackend.model })
+                            : copy('adminProfilesModelId')
+                        }
+                        value={row.model}
+                        onChange={(event) => mutateRow(row.id, { model: event.target.value })}
+                        list={datalistId + '-' + row.id}
+                        disabled={busy}
+                      />
+                      {option.supportsModelDiscovery && (
+                        <Button
+                          label={savingModelsFor === row.id ? '…' : copy('adminProfilesFetchModels')}
+                          onClick={() => void fetchModels(row)}
+                          disabled={busy || !isSaved}
+                        />
+                      )}
+                    </div>
+                    {row.models.length > 0 && (
+                      <datalist id={datalistId + '-' + row.id}>
+                        {row.models.map((model) => (
+                          <option key={model} value={model} />
+                        ))}
+                      </datalist>
+                    )}
+                    {option.supportsModelDiscovery && !isSaved && (
+                      <Text className="text-passive-1 mt-1 text-xs">{copy('adminProfilesModelSaveFirst')}</Text>
+                    )}
+                  </>
                 )}
                 {!hasEffectiveModel && row.enabled && (
                   <Text className="text-danger mt-1 text-xs">

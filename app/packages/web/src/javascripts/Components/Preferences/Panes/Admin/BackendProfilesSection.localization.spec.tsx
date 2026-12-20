@@ -1,3 +1,4 @@
+import type { WebApplication } from '@/Application/WebApplication'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
@@ -16,7 +17,11 @@ it('relocalizes protocol options and validation feedback without resetting the b
   const onSave = jest.fn().mockResolvedValue(true)
   const button = (label: string) => [...container.querySelectorAll('button')].find((item) => item.textContent === label)
   try {
-    await act(() => root.render(<BackendProfilesSection backendProfiles={[]} busy={false} onSave={onSave} />))
+    await act(() =>
+      root.render(
+        <BackendProfilesSection application={{} as WebApplication} backendProfiles={[]} busy={false} onSave={onSave} />,
+      ),
+    )
     act(() => button('Add API-key backend')!.click())
     const protocol = container.querySelector<HTMLSelectElement>('select[aria-label="OpenAI wire protocol"]')!
     expect(protocol.selectedOptions[0].textContent).toBe('Chat completions')
