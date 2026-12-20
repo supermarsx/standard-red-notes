@@ -1,3 +1,4 @@
+import { isDefaultPlugin } from '../pluginVisibility'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +22,7 @@ const BrowsePlugins: FunctionComponent = () => {
     setLoadError(false)
     application.pluginsService
       .getInstallablePlugins()
-      .then(setPlugins)
+      .then((list) => setPlugins(list.filter((plugin) => !isDefaultPlugin(plugin))))
       .catch((error: unknown) => {
         console.error(error)
         setLoadError(true)
@@ -33,7 +34,7 @@ const BrowsePlugins: FunctionComponent = () => {
   }, [reloadPlugins])
 
   useEffect(() => {
-    application.items.streamItems([ContentType.TYPES.Component, ContentType.TYPES.Theme], reloadPlugins)
+    return application.items.streamItems([ContentType.TYPES.Component, ContentType.TYPES.Theme], reloadPlugins)
   }, [application, reloadPlugins])
 
   return (

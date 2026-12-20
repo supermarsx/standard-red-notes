@@ -1,3 +1,4 @@
+import { isDefaultPlugin } from '../pluginVisibility'
 import { ContentType } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
@@ -24,32 +25,25 @@ const ManagePlugins: FunctionComponent<Props> = ({ pluginsLatestVersions, classN
   const { t, i18n } = useTranslation('settings')
   const application = useApplication()
 
-  const [plugins, setPlugins] = useState(loadPlugins(application))
+  const [plugins, setPlugins] = useState(() => loadPlugins(application))
 
-  const reloadInstalledPlugins = useCallback(() => {
-    const plugins = application.items.getItems([
-      ContentType.TYPES.ActionsExtension,
-      ContentType.TYPES.Component,
-      ContentType.TYPES.Theme,
-    ]) as AnyPackageType[]
-    setPlugins(plugins)
-  }, [application.items])
+  const reloadInstalledPlugins = useCallback(() => setPlugins(loadPlugins(application)), [application])
 
   useEffect(() => {
-    application.items.streamItems(
+    return application.items.streamItems(
       [ContentType.TYPES.Component, ContentType.TYPES.Theme, ContentType.TYPES.ActionsExtension],
       reloadInstalledPlugins,
     )
   }, [application, reloadInstalledPlugins])
 
-  const visiblePlugins = plugins.filter((extension) => {
-    const hasPackageInfo = extension.package_info != undefined
-
-    if (!hasPackageInfo) {
+  const visiblePlugins = plugins.filter((plugin) => {
+    if (!plugin.package_info) {
       return false
     }
-
-    return true
+    return !isDefaultPlugin({
+      identifier: 'identifier' in plugin ? plugin.identifier : plugin.package_info.identifier,
+      content_type: plugin.content_type,
+    })
   })
 
   return (
