@@ -3910,6 +3910,15 @@
       }
     }
     const presets = new Map(quickFormats().map((option) => [option.preset, option]))
+    for (const button of document.querySelectorAll('a[data-srn-format]')) {
+      const label = presets.get(button.dataset.srnFormat)?.name
+      if (label) {
+        button.title = label
+        button.setAttribute('aria-label', label)
+        const caption = button.querySelector('.k-text') || button
+        caption.textContent = label
+      }
+    }
 
     // Kendo copies labels into the markup when creating the widget. Update
     // those labels in place so the current workbook and selection stay mounted.

@@ -1699,6 +1699,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
               <IframeFeatureView
                 key={this.state.editorComponentViewer.identifier}
                 componentViewer={this.state.editorComponentViewer}
+                noteController={this.controller}
                 onLoad={this.onEditorComponentLoad}
                 requestReload={this.editorComponentViewerRequestsReload}
                 readonly={this.state.readonly}

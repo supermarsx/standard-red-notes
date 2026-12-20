@@ -2,11 +2,14 @@
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import {
+  PayloadEmitSource,
+  type SNNote,
   ComponentViewerError,
   FeatureStatus,
   NativeFeatureIdentifier,
   type ComponentViewerInterface,
 } from '@standardrednotes/snjs'
+import { sheetChange, type SheetController } from './SheetActivity'
 import IframeFeatureView from './IframeFeatureView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
@@ -15,6 +18,8 @@ import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
 
 jest.mock('../ApplicationProvider', () => {
   const application = {
+    sessions: { getUser: () => ({ uuid: 'self' }) },
+    contacts: { findContact: (id: string) => (id === 'peer' ? { name: 'Ada' } : undefined) },
     subscriptions: { addEventObserver: () => () => {} },
     isNativeMobileWeb: () => false,
   }
@@ -34,6 +39,7 @@ const viewer = (
     identifier: 'sheet-viewer',
     url: '/sheets/index.html',
     getComponentOrFeatureItem: () => ({
+      isNativeFeature: true,
       displayName: 'Spreadsheet',
       uniqueIdentifier: { value: 'sheet' },
       featureIdentifier,
@@ -264,4 +270,87 @@ it.each([
   } finally {
     await act(() => changeLanguage('en-US'))
   }
+})
+
+function workbook(value: string, formula?: string, selection = 'B2') {
+  return JSON.stringify({
+    sheets: [{ name: 'Private name', selection, rows: [{ index: 4, cells: [{ index: 26, value, formula }] }] }],
+  })
+}
+
+it('compares sparse stored inputs without interpreting selection or recalculation as edits', () => {
+  expect(sheetChange(workbook('one'), workbook('two'))).toEqual({ address: '#1 · AA5' })
+  expect(sheetChange(workbook('one'), workbook('one', undefined, 'A1'))).toBeUndefined()
+  expect(sheetChange(workbook('one', 'NOW()'), workbook('two', 'NOW()'))).toBeUndefined()
+  expect(sheetChange(workbook('1', '1'), workbook('1', '2-1'))).toEqual({ address: '#1 · AA5' })
+  expect(sheetChange(workbook('one'), workbook('two').replace('Private name', 'Rename'))).toBeUndefined()
+  expect(sheetChange(workbook('one'), workbook('two').replace('26', '9999999999'))).toBeUndefined()
+  expect(sheetChange(workbook('one'), '{')).toBeUndefined()
+  expect(sheetChange(workbook('one'), workbook('two').replace('26', '27'))).toEqual({ address: undefined })
+})
+
+it('shows only named remote workbook activity in the host, expires it and detaches on close', () => {
+  let emit!: Parameters<SheetController['addNoteInnerValueChangeObserver']>[0]
+  const unsubscribe = jest.fn()
+  const controller: SheetController = {
+    addNoteInnerValueChangeObserver(callback) {
+      emit = callback
+      return unsubscribe
+    },
+  }
+  const container = mount(<IframeFeatureView componentViewer={viewer()} noteController={controller} />)
+  const frame = container.querySelector('iframe')!
+  act(() => {
+    frame.dispatchEvent(new Event('load'))
+    jest.advanceTimersByTime(40)
+  })
+  const send = jest.spyOn(frame.contentWindow!, 'postMessage')
+  let revision = 0
+  function update(fields: Partial<SNNote> = {}, source = PayloadEmitSource.RemoteRetrieved) {
+    act(() =>
+      emit(
+        {
+          uuid: 'note',
+          noteType: 'spreadsheet',
+          shared_vault_uuid: 'vault',
+          last_edited_by_uuid: 'peer',
+          text: workbook('secret' + revision++),
+          ...fields,
+        } as SNNote,
+        source,
+      ),
+    )
+  }
+  const status = () => container.querySelector('[role=status]')?.textContent
+  update({}, PayloadEmitSource.InitialObserverRegistrationPush)
+  expect(status()).toBeUndefined()
+  update()
+  expect(status()).toContain('Edited by Ada')
+  expect(status()).toContain('#1 · AA5')
+  expect(status()).not.toMatch(/secret|Private name/)
+  act(() => {
+    jest.advanceTimersByTime(8000)
+  })
+  expect(status()).toBeUndefined()
+  update({}, PayloadEmitSource.LocalChanged)
+  expect(status()).toBeUndefined()
+  for (const fields of [
+    { last_edited_by_uuid: 'self' },
+    { last_edited_by_uuid: 'unknown' },
+    { protected: true },
+    { dirty: true },
+    { shared_vault_uuid: undefined },
+    { shared_vault_uuid: 'other' },
+    {},
+  ]) {
+    update(fields)
+    expect(status()).toBeUndefined()
+  }
+  update()
+  expect(status()).toContain('Ada')
+  update({ protected: true })
+  expect(status()).toBeUndefined()
+  expect(send).not.toHaveBeenCalled()
+  unmount()
+  expect(unsubscribe).toHaveBeenCalledTimes(1)
 })

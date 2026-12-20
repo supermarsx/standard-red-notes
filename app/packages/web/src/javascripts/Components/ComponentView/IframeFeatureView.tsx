@@ -19,9 +19,11 @@ import IssueOnLoading from '@/Components/ComponentView/IssueOnLoading'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { getNoteTypePickerMetadata, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { useApplication } from '../ApplicationProvider'
+import { SheetActivity, type SheetController } from './SheetActivity'
 import { rewriteComponentUrlForSameOrigin, usePluginsSameOriginConfig } from './pluginsSameOrigin'
 
 interface Props {
+  noteController?: SheetController
   componentViewer: ComponentViewerInterface
   requestReload?: (viewer: ComponentViewerInterface) => void
   onLoad?: () => void
@@ -37,6 +39,7 @@ const MaxLoadThreshold = 4000
 const MSToWaitAfterIframeLoadToAvoidFlicker = 35
 
 const IframeFeatureView: FunctionComponent<Props> = ({
+  noteController,
   onLoad,
   componentViewer,
   requestReload,
@@ -289,6 +292,14 @@ const IframeFeatureView: FunctionComponent<Props> = ({
           {loadingLabel}
         </iframe>
       )}
+      {isSheets &&
+        uiFeature.isNativeFeature &&
+        noteController &&
+        iframeSrc &&
+        isComponentValid &&
+        !isLoading &&
+        !hasIssueLoading &&
+        !error && <SheetActivity key={componentViewer.identifier} controller={noteController} />}
       {isLoading && (
         <div className="loading-overlay">
           <SkeletonList className="p-4" label={loadingLabel} rowClassName="even:w-4/5" />
