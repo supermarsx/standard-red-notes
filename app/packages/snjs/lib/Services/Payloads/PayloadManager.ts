@@ -56,9 +56,23 @@ export class PayloadManager extends AbstractService implements PayloadManagerInt
    * as needed to make decisions, like about duplication or uuid alteration.
    */
   /** A UUID subset is for point lookups only. Graph resolution always needs the complete snapshot. */
-  public getMasterCollection(onlyUuids?: string[]) {
+  public getMasterCollection(onlyUuids?: string[], conflictRoots?: ReadonlySet<string>) {
     if (onlyUuids) {
-      return ImmutablePayloadCollection.WithPayloads(this.collection.findAll([...new Set(onlyUuids)]))
+      const ids = new Set(onlyUuids)
+      // ConflictDelta checks sibling copies and updates direct referrers when
+      // duplicating a note. UUID reassignment still needs the entire graph.
+      if (conflictRoots) {
+        for (const uuid of conflictRoots) {
+          ids.add(uuid)
+          for (const copy of this.collection.conflictsOf(uuid)) {
+            ids.add(copy.uuid)
+          }
+          for (const referrer of this.collection.uuidsThatReferenceUuid(uuid)) {
+            ids.add(referrer)
+          }
+        }
+      }
+      return ImmutablePayloadCollection.WithPayloads(this.collection.findAll([...ids]))
     }
     return ImmutablePayloadCollection.FromCollection(this.collection)
   }
