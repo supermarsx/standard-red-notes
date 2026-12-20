@@ -1,3 +1,5 @@
+import { ContentType } from '@standardnotes/domain-core'
+import type { NoteContent } from '../../../Syncable/Note/NoteContent'
 import { deferDeepFreeze } from '../../../Utilities/DeferredDeepFreeze'
 import { dateToLocalizedString } from '@standardnotes/utils'
 import { TransferPayload } from './../../TransferPayload/Interfaces/TransferPayload'
@@ -172,10 +174,23 @@ export abstract class GenericItem<P extends PayloadInterface = PayloadInterface>
       return ConflictStrategy.KeepBaseDuplicateApply
     }
 
+    const ignored = this.contentKeysToIgnoreWhenCheckingEquality()
+    // A generated preview is not an edit. Keep it in the comparison when the
+    // body is absent, since it may be the only readable text of a damaged note.
+    const body = (this.content as NoteContent).text
+    if (
+      this.content_type === ContentType.TYPES.Note &&
+      item.content_type === ContentType.TYPES.Note &&
+      typeof body === 'string' &&
+      body.length > 0 &&
+      body === (item.content as NoteContent).text
+    ) {
+      ignored.push('preview_plain' as keyof typeof this.content, 'preview_html' as keyof typeof this.content)
+    }
     const difference = compareConflictContent(
       this.content,
       item.content,
-      this.contentKeysToIgnoreWhenCheckingEquality(),
+      ignored,
       this.appDataContentKeysToIgnoreWhenCheckingEquality(),
     )
     if (difference === 'equal') {

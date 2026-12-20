@@ -59,6 +59,37 @@ describe('generic item conflict — incoming deletion vs local edit', () => {
     })
   }
 
+  const conflictWith = (left: object, right: object) => {
+    const base = createNote({ title: 'Same title', dirty: true })
+    const payload = (fields: object) =>
+      base.copy({
+        content: { ...base.content, text: 'Same body', ...fields } as ItemContent,
+      })
+    const local = payload(left)
+    const remote = payload(right).copy({ dirty: false, updated_at_timestamp: 9 })
+    return new ConflictDelta(createBaseCollection(local), local, remote, historyMap)
+  }
+
+  it.each([
+    [{ options: { color: 'blue', size: 12 } }, { options: { size: 12, color: 'blue' } }],
+    [{ preview_plain: 'Old preview' }, { preview_html: '<p>Same body</p>' }],
+  ])('does not duplicate unchanged notes for reordered fields or generated previews (%j)', (left, right) => {
+    const delta = conflictWith(left, right)
+    expect(delta.getConflictStrategy()).toBe(ConflictStrategy.KeepApply)
+    expect(delta.result().emits.map((p) => p.uuid)).toEqual([baseUuid])
+  })
+
+  it.each([
+    [{}, { text: '' }],
+    [{}, { text: 'Same body ' }],
+    [{}, { title: 'Changed' }],
+    [{}, { protected: true }],
+    [{ rows: [1, 2] }, { rows: [2, 1] }],
+    [{ text: '', preview_plain: 'Only remaining text' }, { text: '' }],
+  ])('preserves both versions on meaningful differences (%j / %j)', (left, right) => {
+    expect(conflictWith(left, right).result().emits).toHaveLength(2)
+  })
+
   it('routes a DIRTY DECRYPTED local edit against an incoming deletion to DuplicateBaseKeepApply', () => {
     const basePayload = createNote({ title: 'my un-synced edit', dirty: true })
     const applyPayload = createServerDeletion()
