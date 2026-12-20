@@ -10,7 +10,7 @@ import { ContentType } from '@standardnotes/domain-core'
 import { HistoryMap } from '../History'
 import { ServerSyncPushContextualPayload } from '../../Abstract/Contextual/ServerSyncPush'
 import { payloadByFinalizingSyncState } from './Utilities/ApplyDirtyState'
-import { isStaleSelfEchoOfBase } from './Utilities/StaleSelfEcho'
+import { isKnownServerRevision, isStaleSelfEchoOfBase } from './Utilities/StaleSelfEcho'
 import { ItemsKeyDelta } from './ItemsKeyDelta'
 import { ServerSyncSavedContextualPayload } from '../../Abstract/Contextual/ServerSyncSaved'
 import { isLitePayload } from '../../Abstract/Payload/Lite/LitePayload'
@@ -62,6 +62,25 @@ export class DeltaRemoteRetrieved implements SyncDeltaInterface {
 
       const isSavedOrSaving = savingUuids.has(apply.uuid)
       const base = this.baseCollection.find(apply.uuid)
+      // Pages can arrive out of order even across sync operations. A strictly
+      // older row cannot replace a clean note, delete it or undo its deletion.
+      // Equal revisions still allow hydration and ordinary re-delivery.
+      if (
+        base &&
+        !base.dirty &&
+        base.content_type === ContentType.TYPES.Note &&
+        apply.content_type === base.content_type &&
+        apply.shared_vault_uuid === base.shared_vault_uuid &&
+        apply.key_system_identifier === base.key_system_identifier &&
+        (isDecryptedPayload(base) || isDeletedPayload(base)) &&
+        (isDecryptedPayload(apply) || isDeletedPayload(apply)) &&
+        isKnownServerRevision(base.updated_at_timestamp) &&
+        isKnownServerRevision(apply.updated_at_timestamp) &&
+        apply.updated_at_timestamp < base.updated_at_timestamp
+      ) {
+        continue
+      }
+
       const acknowledged = acknowledgedByUuid.get(apply.uuid)
       if (
         base &&
@@ -83,9 +102,8 @@ export class DeltaRemoteRetrieved implements SyncDeltaInterface {
           acknowledged.content_type === apply.content_type &&
           acknowledged.shared_vault_uuid === apply.shared_vault_uuid &&
           acknowledged.key_system_identifier === apply.key_system_identifier &&
-          Number.isSafeInteger(apply.updated_at_timestamp) &&
-          apply.updated_at_timestamp > 0 &&
-          Number.isSafeInteger(acknowledged.updated_at_timestamp) &&
+          isKnownServerRevision(apply.updated_at_timestamp) &&
+          isKnownServerRevision(acknowledged.updated_at_timestamp) &&
           apply.updated_at_timestamp <= acknowledged.updated_at_timestamp
         if (isStaleSelfEchoOfBase(apply, base) || coveredByAcknowledgement) {
           continue

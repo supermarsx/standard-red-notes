@@ -4,7 +4,9 @@ import { FullyFormedPayloadInterface } from '../../../Abstract/Payload/Interface
  * `updated_at_timestamp` is absent on a never-synced payload. `PurePayload` normalizes that (and
  * any negative value) to 0, so 0 means "no comparable server timestamp", never "the epoch".
  */
-const NoComparableServerTimestamp = 0
+export function isKnownServerRevision(timestamp: number): boolean {
+  return Number.isSafeInteger(timestamp) && timestamp > 0
+}
 
 /**
  * Is `apply` the client's own older state coming back, rather than somebody else's newer write?
@@ -36,17 +38,11 @@ const NoComparableServerTimestamp = 0
  * A server row with no comparable timestamp of its own (0 — a legacy server that sends no
  * microsecond timestamps, or a payload that never came from a server at all) would compare `<=`
  * against anything and be mistaken for an echo, so that case is declined explicitly.
- *
- * A never-synced *base* also carries 0 and deliberately has NO branch of its own: a real server
- * row carries a positive number, so `apply <= 0` is already false and the comparison declines the
- * case on its own. A separate `base.updated_at_timestamp === 0` guard reads well but cannot change
- * any outcome, which makes it unfalsifiable — a mutation deleting it passes every test. The
- * `never-synced local item` tests pin the behaviour through the comparison instead.
  */
 export function isStaleSelfEchoOfBase(apply: FullyFormedPayloadInterface, base: FullyFormedPayloadInterface): boolean {
-  if (apply.updated_at_timestamp === NoComparableServerTimestamp) {
-    return false
-  }
-
-  return apply.updated_at_timestamp <= base.updated_at_timestamp
+  return (
+    isKnownServerRevision(apply.updated_at_timestamp) &&
+    isKnownServerRevision(base.updated_at_timestamp) &&
+    apply.updated_at_timestamp <= base.updated_at_timestamp
+  )
 }

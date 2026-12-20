@@ -270,19 +270,24 @@ export class ConflictDelta {
       return []
     }
 
-    // Keep the first reference (including relationship metadata) for each pair.
-    const refs: ContentReference[] = []
-    const seenByType = new Map<string, Set<string>>()
-    for (const references of [this.basePayload.content.references, this.applyPayload.content.references]) {
-      for (const reference of references) {
-        let seen = seenByType.get(reference.content_type)
-        if (!seen) {
-          seen = new Set()
-          seenByType.set(reference.content_type, seen)
-        }
-        if (!seen.has(reference.uuid)) {
-          seen.add(reference.uuid)
-          refs.push(reference)
+    const parent = noteForkParent(this.basePayload, this.applyPayload)
+    const local = this.basePayload.content.references
+    const remote = this.applyPayload.content.references
+    const key = (ref: ContentReference) => JSON.stringify([ref.content_type, ref.uuid])
+
+    // Only a proven fork point distinguishes a removal from a new addition.
+    // Keep the first occurrence and its relationship metadata in local-first order.
+    const inherited = new Set(parent?.references?.map(key))
+    const merged = new Map<string, ContentReference>()
+    for (const [branch, other] of [
+      [local, remote],
+      [remote, local],
+    ]) {
+      const retained = inherited.size ? new Set(other.map(key)) : undefined
+      for (const reference of branch) {
+        const id = key(reference)
+        if (!merged.has(id) && (!inherited.has(id) || retained?.has(id))) {
+          merged.set(id, reference)
         }
       }
     }
@@ -300,12 +305,16 @@ export class ConflictDelta {
         lastSyncEnd: new Date(),
         content: {
           ...this.basePayload.content,
-          references: refs,
+          references: Array.from(merged.values()),
         },
       },
       this.applyPayload.source,
     )
 
+    // The merged edit is still pending. Rebase it on the actual server row.
+    if (parent && isDecryptedPayload(payload)) {
+      linkAcknowledgedNote(this.applyPayload, payload, updatedAtTimestamp)
+    }
     return [payload]
   }
 }

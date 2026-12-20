@@ -7,13 +7,14 @@ import { DefaultAppDomain } from '../../Abstract/Item/Types/DefaultAppDomain'
 import {
   DecryptedPayload,
   DecryptedPayloadInterface,
+  DeletedPayload,
   FullyFormedPayloadInterface,
   createLitePayloadFromDecrypted,
   PayloadTimestampDefaults,
 } from '../../Abstract/Payload'
 import { ItemMutator } from '../../Abstract/Item/Mutator/ItemMutator'
 import { MutationType } from '../../Abstract/Item/Types/MutationType'
-import { linkAcknowledgedNote } from './NoteRevisionTree'
+import { linkAcknowledgedNote, linkNoteEdit } from './NoteRevisionTree'
 import { NoteContent, NoteMutator, SNNote } from '../../Syncable/Note'
 import { PayloadCollection } from '../Collection/Payload/PayloadCollection'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
@@ -151,6 +152,79 @@ describe('remote retrieved self-echo', () => {
       return mutator.getResult()
     }
 
+    it('ignores a delayed page after a completed sync without a pending upload', () => {
+      const clean = revision(LOCAL_EDIT)
+      expect(run(clean, revision(SERVER_TEXT, -1)).emits).toEqual([])
+      expect(textOf(run(clean, revision(PEER_TEXT, 1)).atOriginalUuid)).toBe(PEER_TEXT)
+    })
+
+    it('does not order different scopes or unknown server revisions', () => {
+      const clean = revision(LOCAL_EDIT)
+      const older = revision(SERVER_TEXT, -1)
+      for (const incoming of [
+        older.copy({ shared_vault_uuid: 'another-vault' }),
+        older.copy({ key_system_identifier: 'another-system' }),
+        older.copy({ content_type: ContentType.TYPES.Tag }),
+        older.copy({ updated_at_timestamp: 0 }),
+        older.copy({ updated_at_timestamp: 1.5 }),
+      ]) {
+        expect(run(clean, incoming).emits).toHaveLength(1)
+      }
+      expect(run(clean.copy({ updated_at_timestamp: Number.MAX_SAFE_INTEGER + 1 }), older).emits).toHaveLength(1)
+    })
+
+    it('orders clean tombstones without suppressing a newer deletion or restoration', () => {
+      const deletion = new DeletedPayload({
+        uuid: NOTE_UUID,
+        content_type: ContentType.TYPES.Note,
+        content: undefined,
+        deleted: true,
+        ...PayloadTimestampDefaults(),
+        updated_at_timestamp: ACKNOWLEDGED_TS,
+      })
+      const older = revision(SERVER_TEXT, -1)
+      const newer = revision(PEER_TEXT, 1)
+      expect(run(newer, deletion).emits).toEqual([])
+      expect(run(deletion, older).emits).toEqual([])
+      expect(run(older, deletion).atOriginalUuid?.deleted).toBe(true)
+      expect(textOf(run(deletion, newer).atOriginalUuid)).toBe(PEER_TEXT)
+      expect(run(newer, deletion.copy({ updated_at_timestamp: 0 })).atOriginalUuid?.deleted).toBe(true)
+    })
+
+    const ref = (uuid: string, content_type = 'Note') => ({ uuid, content_type })
+    const withRefs = (references: ReturnType<typeof ref>[], offset = 0, dirty = false) => {
+      const note = revision(SERVER_TEXT, offset)
+      return note.copy({ dirty, content: { ...note.content, references } })
+    }
+
+    it('honors removals on either branch and rebases subsequent reference merges', () => {
+      const root = withRefs([ref('a'), ref('b'), ref('kept')])
+      const local = withRefs([ref('b'), ref('kept'), ref('a', 'Tag')], 0, true)
+      linkNoteEdit(root, local)
+      const remote = withRefs([ref('a'), ref('kept'), ref('c')], 1)
+      const first = run(local, remote)
+      expect(first.emits).toMatchObject([
+        {
+          dirty: true,
+          updated_at_timestamp: ACKNOWLEDGED_TS + 1,
+          content: { references: [ref('kept'), ref('a', 'Tag'), ref('c')] },
+        },
+      ])
+      const next = withRefs([ref('a'), ref('c'), ref('d')], 2)
+      expect(run(first.atOriginalUuid, next).emits).toMatchObject([
+        { content: { references: [ref('a', 'Tag'), ref('c'), ref('d')] } },
+      ])
+    })
+
+    it('keeps the union when the fork is unknown or belongs to another scope', () => {
+      const local = withRefs([ref('b')], 0, true)
+      const remote = withRefs([ref('a')], 1)
+      const expected = [{ content: { references: [ref('b'), ref('a')] } }]
+      expect(run(local, remote).emits).toMatchObject(expected)
+      linkNoteEdit(withRefs([ref('a'), ref('b')]), local)
+      expect(run(local, remote.copy({ shared_vault_uuid: 'other' })).emits).toMatchObject(expected)
+    })
+
     it('takes the peer edit after several local edits were undone', () => {
       const root = revision(SERVER_TEXT)
       const local = edit(edit(edit(root, LOCAL_EDIT), ''), SERVER_TEXT)
@@ -228,6 +302,11 @@ describe('remote retrieved self-echo', () => {
 
     it('declines when neither side has a comparable timestamp', () => {
       expect(isStaleSelfEchoOfBase(at(0), at(0))).toBe(false)
+    })
+
+    it('declines fractional and unsafe revisions even on the self-echo path', () => {
+      expect(isStaleSelfEchoOfBase(at(1.5), at(ACKNOWLEDGED_TS))).toBe(false)
+      expect(isStaleSelfEchoOfBase(at(ACKNOWLEDGED_TS), at(Number.MAX_SAFE_INTEGER + 1))).toBe(false)
     })
   })
 
