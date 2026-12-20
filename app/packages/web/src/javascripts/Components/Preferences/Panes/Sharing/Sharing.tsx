@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
   ContentType,
   DecryptedItemInterface,
@@ -37,11 +37,10 @@ import {
   canRemoveMembers,
   deriveVaultRole,
   formatVaultRole,
-  groupSharedItemsByType,
-  labelForContentType,
   SharedItemLike,
   VaultRole,
 } from './sharingSummary'
+import { SharedVaultItems } from './SharedVaultItems'
 
 type SharedVaultSnapshot = {
   vault: SharedVaultListingInterface
@@ -72,12 +71,9 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
   const isAccountProtocolNotSupported =
     accountProtocolVersion && compareVersions(accountProtocolVersion, ProtocolVersion.V004) < 0
 
-  const [vaultSnapshots, setVaultSnapshots] = useState<SharedVaultSnapshot[]>([])
-  const overviews = useMemo(
-    () =>
-      vaultSnapshots.map((snapshot) => ({ ...snapshot, itemGroups: groupSharedItemsByType(snapshot.items, locale) })),
-    [vaultSnapshots, locale],
-  )
+  const [overviews, setOverviews] = useState<SharedVaultSnapshot[]>([])
+  const [expandedVault, setExpandedVault] = useState<string>()
+  const accordionId = useId()
   const [incomingInvites, setIncomingInvites] = useState<InviteRecord[]>([])
   const [contactsByUuid, setContactsByUuid] = useState<Map<string, TrustedContactInterface>>(new Map())
 
@@ -106,7 +102,20 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
       .getVaults()
       .filter((vault): vault is SharedVaultListingInterface => vault.isSharedVaultListing())
 
-    const allItems = application.items.items
+    // Index once per refresh, without sorting or rendering collapsed vaults.
+    const itemsByVault = new Map<string, SharedItemLike[]>()
+    for (const vault of sharedVaults) {
+      itemsByVault.set(vault.systemIdentifier, [])
+    }
+    for (const item of application.items.items) {
+      if (item.key_system_identifier) {
+        itemsByVault.get(item.key_system_identifier)?.push({
+          uuid: item.uuid,
+          content_type: item.content_type,
+          title: itemTitle(item),
+        })
+      }
+    }
 
     const built = await Promise.all(
       sharedVaults.map(async (vault) => {
@@ -116,10 +125,6 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
           isAdmin: application.vaultUsers.isCurrentUserSharedVaultAdmin(vault),
           isReadonly: application.vaultUsers.isCurrentUserReadonlyVaultMember(vault),
         })
-
-        const vaultItems = allItems
-          .filter((item) => item.key_system_identifier === vault.systemIdentifier)
-          .map((item) => ({ uuid: item.uuid, content_type: item.content_type, title: itemTitle(item) }))
 
         // Outbound invites are only meaningful (and authorized) for an admin/owner.
         let outboundInvites: SharedVaultInviteServerHash[] = []
@@ -134,13 +139,13 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
           vault,
           role,
           members,
-          items: vaultItems,
+          items: itemsByVault.get(vault.systemIdentifier) ?? [],
           outboundInvites,
         }
       }),
     )
 
-    setVaultSnapshots(built)
+    setOverviews(built)
   }, [application.contacts, application.items, application.vaultInvites, application.vaultUsers, application.vaults])
 
   useEffect(() => {
@@ -261,10 +266,7 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
     application.preferencesController.openPreferences('vaults')
   }, [application.preferencesController])
 
-  const totalSharedItems = useMemo(
-    () => overviews.reduce((sum, overview) => sum + overview.itemGroups.reduce((s, g) => s + g.count, 0), 0),
-    [overviews],
-  )
+  const totalSharedItems = overviews.reduce((sum, overview) => sum + overview.items.length, 0)
 
   if (hasAccount && isAccountProtocolNotSupported) {
     return (
@@ -323,42 +325,37 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
               : t('overviewItemsHelp')}
           </Subtitle>
           {overviews.length === 0 && <Text className="mt-2">{t('overviewNoVaults')}</Text>}
-          {overviews.map((overview) => (
-            <div key={overview.vault.uuid} className="border-border mt-3 rounded border p-3">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Icon type="safe-square" size="small" />
-                <span className="font-semibold">{overview.vault.name}</span>
-                <span className="bg-info text-info-contrast rounded px-1.5 py-0.5 text-xs">
-                  {formatVaultRole(overview.role, t)}
-                </span>
-              </div>
-              {overview.itemGroups.length === 0 ? (
-                <Text className="text-passive-1">{t('overviewEmpty')}</Text>
-              ) : (
-                <div className="space-y-2">
-                  {overview.itemGroups.map((group) => (
-                    <div key={group.contentType}>
-                      <div className="text-passive-0 text-xs font-semibold tracking-wide uppercase">
-                        {labelForContentType(group.contentType, t)} ({numbers.format(group.count)})
-                      </div>
-                      <ul className="mt-1 space-y-0.5">
-                        {group.items.slice(0, 8).map((item) => (
-                          <li key={item.uuid} className="text-text truncate text-sm">
-                            {item.title || t('untitled')}
-                          </li>
-                        ))}
-                        {group.items.length > 8 && (
-                          <li className="text-passive-1 text-xs">
-                            {t('overviewMore', { total: group.items.length - 8 })}
-                          </li>
-                        )}
-                      </ul>
-                    </div>
-                  ))}
+          {overviews.map(({ vault, role, items }) => {
+            const expanded = expandedVault === vault.uuid
+            const id = accordionId + vault.uuid
+            return (
+              <div key={vault.uuid} className="border-border mt-3 min-w-0 rounded border">
+                <h3 className="m-0">
+                  <button
+                    type="button"
+                    id={id}
+                    className="hover:bg-contrast focus-visible:ring-info flex w-full flex-wrap items-center gap-2 rounded p-3 text-start focus-visible:ring-2"
+                    aria-expanded={expanded}
+                    aria-controls={id + '-items'}
+                    onClick={() => setExpandedVault(expanded ? undefined : vault.uuid)}
+                  >
+                    <Icon type="safe-square" size="small" />
+                    <bdi className="min-w-0 flex-1 basis-24 truncate font-semibold" title={vault.name}>
+                      {vault.name}
+                    </bdi>
+                    <span className="bg-info text-info-contrast rounded px-1.5 py-0.5 text-xs">
+                      {formatVaultRole(role, t)}
+                    </span>
+                    <span className="text-passive-0 text-sm tabular-nums">{numbers.format(items.length)}</span>
+                    <Icon type={expanded ? 'chevron-up' : 'chevron-down'} size="small" />
+                  </button>
+                </h3>
+                <div id={id + '-items'} role="region" aria-labelledby={id} hidden={!expanded}>
+                  {expanded && <SharedVaultItems items={items} />}
                 </div>
-              )}
-            </div>
-          ))}
+              </div>
+            )
+          })}
         </PreferencesSegment>
       </PreferencesGroup>
 

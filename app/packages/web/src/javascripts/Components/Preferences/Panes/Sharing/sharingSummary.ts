@@ -109,11 +109,12 @@ export function groupSharedItemsByType(items: SharedItemLike[], locale?: string)
     return index === -1 ? priority.length : index
   }
 
+  const collator = new Intl.Collator(locale)
   return [...byType.entries()]
     .map(([contentType, groupItems]) => ({
       contentType,
       count: groupItems.length,
-      items: [...groupItems].sort((a, b) => (a.title || '').localeCompare(b.title || '', locale)),
+      items: groupItems.sort((a, b) => collator.compare(a.title || '', b.title || '')),
     }))
     .sort((a, b) => {
       const delta = orderOf(a.contentType) - orderOf(b.contentType)

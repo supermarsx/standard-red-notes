@@ -85,6 +85,10 @@ const render = async () => {
 }
 
 const tabButtons = () => Array.from(container.querySelectorAll('[role="tab"]')) as HTMLButtonElement[]
+const vaultToggle = (name: string) =>
+  Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-expanded][aria-controls]')).find((button) =>
+    button.textContent?.includes(name),
+  )!
 
 const clickTab = async (title: string) => {
   const tab = tabButtons().find((b) => (b.textContent ?? '').includes(title))
@@ -95,6 +99,84 @@ const clickTab = async (title: string) => {
 }
 
 describe('Sharing pane renders its two subtabs', () => {
+  it('mounts only the open vault and pages and searches across its item types', async () => {
+    const app = makeApplication()
+    const vaults = ['Team', 'Personal', 'Empty'].map((name) => ({
+      name,
+      uuid: name,
+      systemIdentifier: name,
+      isSharedVaultListing: () => true,
+    }))
+    const items = Array.from({ length: 2001 }, (_, index) => ({
+      uuid: String(index),
+      title: 'Report ' + String(index).padStart(4, '0'),
+      key_system_identifier: 'Team',
+      content_type: index < 19 ? 'Note' : 'Tag',
+    }))
+    items.push({ uuid: 'private', title: 'Personal entry', key_system_identifier: 'Personal', content_type: 'Note' })
+    const getMembers = jest.fn(async () => [])
+    Object.assign(app, {
+      hasAccount: () => true,
+      featuresController: { isEntitledToSharedVaults: () => true },
+      vaults: { getVaults: () => vaults },
+      vaultUsers: {
+        ...app.vaultUsers,
+        getSharedVaultUsersFromServer: getMembers,
+        isCurrentUserSharedVaultOwner: () => false,
+        isCurrentUserSharedVaultAdmin: () => false,
+        isCurrentUserReadonlyVaultMember: () => false,
+      },
+      items: { ...app.items, items },
+    })
+    await act(async () => root.render(createElement(Sharing, { application: app })))
+    const fetches = getMembers.mock.calls.length
+    const team = vaultToggle('Team')
+    const panel = document.getElementById(team.getAttribute('aria-controls')!)!
+    const rows = () => panel.querySelectorAll('li')
+    expect(panel.getAttribute('aria-labelledby')).toBe(team.id)
+    expect(team.getAttribute('aria-expanded')).toBe('false')
+    expect(team.textContent).toContain('2,001')
+    expect(panel.hidden).toBe(true)
+    expect(rows()).toHaveLength(0)
+    await act(async () => team.click())
+    expect(team.getAttribute('aria-expanded')).toBe('true')
+    expect(panel.hidden).toBe(false)
+    expect(rows()).toHaveLength(20)
+    expect(rows()[19].textContent).toBe('Report 0019')
+    expect(panel.textContent).toContain('Notes (19)')
+    expect(panel.textContent).toContain('Topics (1,982)')
+    const [previous, next] = panel.querySelectorAll('button')
+    expect(previous.disabled).toBe(true)
+    await act(async () => next.click())
+    expect(rows()[0].textContent).toBe('Report 0020')
+    await act(async () => previous.click())
+    expect(rows()[0].textContent).toBe('Report 0000')
+    await act(async () => next.click())
+    const search = panel.querySelector('input')!
+    const filter = (value: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, value)
+        search.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    await filter('REPORT 2000')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0].textContent).toBe('Report 2000')
+    await filter('Personal entry')
+    expect(panel.textContent).toContain('No results')
+    await filter('')
+    expect(rows()[0].textContent).toBe('Report 0000')
+    await act(async () => vaultToggle('Personal').click())
+    expect(team.getAttribute('aria-expanded')).toBe('false')
+    expect(panel.childElementCount).toBe(0)
+    expect(container.textContent).toContain('Personal entry')
+    await act(async () => vaultToggle('Empty').click())
+    expect(container.textContent).not.toContain('Personal entry')
+    expect(container.textContent).toContain('No items shared in this vault yet.')
+    await act(async () => vaultToggle('Empty').click())
+    expect(vaultToggle('Empty').getAttribute('aria-expanded')).toBe('false')
+    expect(getMembers).toHaveBeenCalledTimes(fetches)
+  })
+
   it('relabels fetched vaults and invitations without refetching or changing member identities', async () => {
     const vault = { uuid: 'v1', name: 'Team Atlas', systemIdentifier: 'vault-system', isSharedVaultListing: () => true }
     const member = { uuid: 'membership', user_uuid: 'colleague', permission: 'write' }
@@ -148,6 +230,8 @@ describe('Sharing pane renders its two subtabs', () => {
       [...container.querySelectorAll('li')]
         .map((item) => item.textContent)
         .filter((title) => title === 'Ład' || title === 'Luz')
+    expect(noteTitles()).toEqual([])
+    await act(async () => vaultToggle('Team Atlas').click())
     expect(noteTitles()).toEqual(['Ład', 'Luz'])
     await act(() => changeLanguage('pl'))
     expect(noteTitles()).toEqual(['Luz', 'Ład'])
