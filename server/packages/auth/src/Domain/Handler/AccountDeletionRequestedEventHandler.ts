@@ -1,5 +1,5 @@
-import { AccountDeletionRequestedEvent, DomainEventHandlerInterface } from '@standardnotes/domain-events'
-import { DeletedAccountMarkers, Uuid } from '@standardnotes/domain-core'
+import { AccountDeletionRequestedEvent, DomainEventHandlerInterface } from '@standardrednotes/domain-events'
+import { DeletedAccountMarkers, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { EphemeralSessionRepositoryInterface } from '../Session/EphemeralSessionRepositoryInterface'

@@ -1,5 +1,5 @@
-import { SubscriptionPurchasedEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { SubscriptionPurchasedEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { ApplyDefaultSubscriptionSettings } from '../UseCase/ApplyDefaultSubscriptionSettings/ApplyDefaultSubscriptionSettings'

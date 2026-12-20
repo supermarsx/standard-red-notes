@@ -1,5 +1,5 @@
 import commandTitles from '@/Internationalization/Resources/en/paletteCommands'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 import {
   CHANGE_EDITOR_COMMAND,
   CREATE_NEW_NOTE_KEYBOARD_COMMAND,
@@ -9,8 +9,8 @@ import {
   SEARCH_KEYBOARD_COMMAND,
   TOGGLE_DARK_MODE_COMMAND,
   TOGGLE_KEYBOARD_SHORTCUTS_MODAL,
-} from '@standardnotes/ui-services'
-import { PreferencePaneId } from '@standardnotes/services'
+} from '@standardrednotes/ui-services'
+import { PreferencePaneId } from '@standardrednotes/services'
 import { WebApplication } from '@/Application/WebApplication'
 import { achievements, METRICS } from '@/Achievements'
 import { openOrFocusConstellationWindow } from '../Constellation/constellationWindow'

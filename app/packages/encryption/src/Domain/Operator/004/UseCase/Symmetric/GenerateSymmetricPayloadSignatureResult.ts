@@ -1,10 +1,10 @@
 import { EncryptedInputParameters } from '../../../../Types/EncryptedParameters'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { doesPayloadRequireSigning } from '../../V004AlgorithmHelpers'
 import { ParseConsistentBase64JsonPayloadUseCase } from '../Utils/ParseConsistentBase64JsonPayload'
 import { SymmetricItemAdditionalData } from '../../../../Types/EncryptionAdditionalData'
 import { HashStringUseCase } from '../Hash/HashString'
-import { PersistentSignatureData } from '@standardnotes/models'
+import { PersistentSignatureData } from '@standardrednotes/models'
 import { HashingKey } from '../Hash/HashingKey'
 
 /**

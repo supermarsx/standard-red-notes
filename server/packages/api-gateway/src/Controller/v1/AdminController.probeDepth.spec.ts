@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Request, Response } from 'express'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import { AdminController, ReadinessFetchLike, ServiceStatusEntry } from './AdminController'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'

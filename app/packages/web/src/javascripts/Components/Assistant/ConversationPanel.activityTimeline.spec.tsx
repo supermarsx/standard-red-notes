@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, type RefObject, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { runConversationMode } from '@/Assistant/conversationModeRunner'
 import { run, type AgentOptions, type AgentResult } from '@/Assistant/agent'
 import type { AssistantToolContext } from '@/Assistant/tools'

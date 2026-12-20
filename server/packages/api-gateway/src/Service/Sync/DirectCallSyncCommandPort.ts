@@ -1,5 +1,5 @@
 import { Request, Response } from 'express'
-import { ServiceContainerInterface, ServiceIdentifier, ServiceInterface } from '@standardnotes/domain-core'
+import { ServiceContainerInterface, ServiceIdentifier, ServiceInterface } from '@standardrednotes/domain-core'
 
 import { createDirectCallRequest } from './DirectCallRequest'
 import { DurableSyncCommandPort } from './SyncWebSocketCommandAdapter'

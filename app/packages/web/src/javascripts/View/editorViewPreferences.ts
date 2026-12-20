@@ -1,4 +1,4 @@
-import { AppDataField, PrefKey, SNNote } from '@standardnotes/snjs'
+import { AppDataField, PrefKey, SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 
 export const EDITOR_VIEW_DEFAULTS_KEY = 'editorViewDefaults' as PrefKey

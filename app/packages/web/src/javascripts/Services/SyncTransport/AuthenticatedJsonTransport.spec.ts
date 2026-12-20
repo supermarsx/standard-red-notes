@@ -5,10 +5,10 @@ jest.mock('./syncTransport.sharedworker', () => ({ __esModule: true, default: '/
 // bundle, which needs `self` and cannot load under the node environment.
 // This suite never reports storage health, so a stub keeps it out.
 jest.mock('@/Utils/LocalStorageHealth', () => ({ reportLocalStorageHealth: jest.fn() }))
-import { ApiVersion, HttpService } from '@standardnotes/api'
+import { ApiVersion, HttpService } from '@standardrednotes/api'
 import { Session, SessionToken } from '@standardnotes/domain-core'
-import { Environment } from '@standardnotes/models'
-import { HttpRequest, HttpVerb } from '@standardnotes/responses'
+import { Environment } from '@standardrednotes/models'
+import { HttpRequest, HttpVerb } from '@standardrednotes/responses'
 import { createAuthenticatedJsonTransport } from './AuthenticatedJsonTransport'
 import { AuthenticatedRpcError, WebSocketSyncTransport } from './WebSocketSyncTransport'
 

@@ -1,4 +1,4 @@
-import { SubscriptionPlanName, Username, Uuid } from '@standardnotes/domain-core'
+import { SubscriptionPlanName, Username, Uuid } from '@standardrednotes/domain-core'
 import { SessionTrace } from './SessionTrace'
 
 describe('SessionTrace', () => {

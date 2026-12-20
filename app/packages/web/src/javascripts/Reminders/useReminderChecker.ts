@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, SNNote } from '@standardnotes/snjs'
-import { dismissToast, ToastType } from '@standardnotes/toast'
+import { ContentType, SNNote } from '@standardrednotes/snjs'
+import { dismissToast, ToastType } from '@standardrednotes/toast'
 import { useEffect } from 'react'
 import i18n from '@/Internationalization/i18n'
 import { getNoteReminders, isReminderDue, Reminder } from './reminders'

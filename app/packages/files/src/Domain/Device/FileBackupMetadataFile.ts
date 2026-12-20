@@ -1,4 +1,4 @@
-import { BackupFileEncryptedContextualPayload } from '@standardnotes/models'
+import { BackupFileEncryptedContextualPayload } from '@standardrednotes/models'
 
 export interface FileBackupMetadataFile {
   info: Record<string, string>

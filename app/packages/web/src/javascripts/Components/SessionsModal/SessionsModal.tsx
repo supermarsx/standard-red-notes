@@ -1,5 +1,5 @@
-import { SNApplication, UuidString, SessionListEntry, isErrorResponse } from '@standardnotes/snjs'
-import { HttpStatusCode, type HttpErrorResponse } from '@standardnotes/responses'
+import { SNApplication, UuidString, SessionListEntry, isErrorResponse } from '@standardrednotes/snjs'
+import { HttpStatusCode, type HttpErrorResponse } from '@standardrednotes/responses'
 import { FunctionComponent, useState, useEffect, useRef, useMemo } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'

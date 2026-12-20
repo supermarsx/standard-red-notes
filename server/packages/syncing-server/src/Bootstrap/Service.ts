@@ -4,10 +4,10 @@ import {
   ServiceContainerInterface,
   ServiceIdentifier,
   ServiceInterface,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { ContainerConfigLoader } from './Container'
-import { DirectCallDomainEventPublisher } from '@standardnotes/domain-events-infra'
+import { DirectCallDomainEventPublisher } from '@standardrednotes/domain-events-infra'
 
 export class Service implements ServiceInterface {
   constructor(

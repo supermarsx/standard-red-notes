@@ -1,4 +1,4 @@
-import { createAdminEmailDeliveryRouter } from '@standardnotes/api-gateway'
+import { createAdminEmailDeliveryRouter } from '@standardrednotes/api-gateway'
 
 /** The concrete service `createAdminEmailDeliveryRouter` accepts, named off it. */
 export type BundledAdminEmailDeliveryService = NonNullable<Parameters<typeof createAdminEmailDeliveryRouter>[0]>

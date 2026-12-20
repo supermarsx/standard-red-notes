@@ -18,11 +18,11 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
 }))
 
 import Invite from './Invite'

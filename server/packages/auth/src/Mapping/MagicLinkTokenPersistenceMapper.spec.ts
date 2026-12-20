@@ -1,4 +1,4 @@
-import { UniqueEntityId } from '@standardnotes/domain-core'
+import { UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { MagicLinkToken } from '../Domain/MagicLink/MagicLinkToken'
 import { TypeORMMagicLinkToken } from '../Infra/TypeORM/TypeORMMagicLinkToken'

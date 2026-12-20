@@ -13,8 +13,8 @@
  */
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useState, DragEvent } from 'react'
-import { ClassicFileReader } from '@standardnotes/filepicker'
-import { classNames } from '@standardnotes/snjs'
+import { ClassicFileReader } from '@standardrednotes/filepicker'
+import { classNames } from '@standardrednotes/snjs'
 import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
 

@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { Result, Username, Uuid } from '@standardnotes/domain-core'
-import { SubscriptionRefundedEvent } from '@standardnotes/domain-events'
+import { Result, Username, Uuid } from '@standardrednotes/domain-core'
+import { SubscriptionRefundedEvent } from '@standardrednotes/domain-events'
 import { Mixpanel } from 'mixpanel'
 import { Logger } from 'winston'
 

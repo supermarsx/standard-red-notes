@@ -1,7 +1,7 @@
-import { MapperInterface, SubscriptionPlanName, UniqueEntityId, Username, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, SubscriptionPlanName, UniqueEntityId, Username, Uuid } from '@standardrednotes/domain-core'
 import { SessionTrace } from '../Domain/Session/SessionTrace'
 import { TypeORMSessionTrace } from '../Infra/TypeORM/TypeORMSessionTrace'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 export class SessionTracePersistenceMapper implements MapperInterface<SessionTrace, TypeORMSessionTrace> {
   constructor(private timer: TimerInterface) {}

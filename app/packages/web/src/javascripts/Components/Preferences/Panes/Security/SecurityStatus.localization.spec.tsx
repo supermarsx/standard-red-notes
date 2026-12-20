@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ContentType, MobileUnlockTiming } from '@standardnotes/snjs'
+import { ContentType, MobileUnlockTiming } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import BiometricsLock from './BiometricsLock'

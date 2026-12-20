@@ -5,7 +5,7 @@ import DecoratedInput from '../Input/DecoratedInput'
 import { observer } from 'mobx-react-lite'
 import ClearInputButton from '../ClearInputButton/ClearInputButton'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 type Props = {
   navigationController: NavigationController

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { type ToastAction, addToast, ToastType, updateToast } from '@standardnotes/toast'
+import { type ToastAction, addToast, ToastType, updateToast } from '@standardrednotes/toast'
 import i18n from 'i18next'
 
 /** One toast per continuous condition, even during polling and React effect replay.

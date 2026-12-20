@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { DeadManSwitch } from '../Domain/DeadManSwitch/DeadManSwitch'
 import { TypeORMDeadManSwitch } from '../Infra/TypeORM/TypeORMDeadManSwitch'

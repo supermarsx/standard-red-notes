@@ -1,5 +1,5 @@
-jest.mock('@standardnotes/domain-core', () => {
-  const actual = jest.requireActual('@standardnotes/domain-core')
+jest.mock('@standardrednotes/domain-core', () => {
+  const actual = jest.requireActual('@standardrednotes/domain-core')
 
   return {
     ...actual,
@@ -7,7 +7,7 @@ jest.mock('@standardnotes/domain-core', () => {
   }
 })
 
-import { Result, assertPublicHttpUrl, SsrfValidationError } from '@standardnotes/domain-core'
+import { Result, assertPublicHttpUrl, SsrfValidationError } from '@standardrednotes/domain-core'
 
 import { Webhook } from '../../Webhook/Webhook'
 import { WebhookRepositoryInterface } from '../../Webhook/WebhookRepositoryInterface'

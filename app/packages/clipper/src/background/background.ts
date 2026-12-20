@@ -1,6 +1,6 @@
 import { runtime, action, browserAction, windows, storage, tabs } from 'webextension-polyfill'
-import { ClipPayload, RuntimeMessage, RuntimeMessageTypes } from '@standardnotes/web/src/javascripts/Clipper/message'
-import { Environment, FetchRequestHandler, Logger, SnjsVersion } from '@standardnotes/snjs'
+import { ClipPayload, RuntimeMessage, RuntimeMessageTypes } from '@standardrednotes/web/src/javascripts/Clipper/message'
+import { Environment, FetchRequestHandler, Logger, SnjsVersion } from '@standardrednotes/snjs'
 import packageInfo from '../../package.json'
 
 const isFirefox = navigator.userAgent.indexOf('Firefox/') !== -1

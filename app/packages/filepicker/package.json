@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/filepicker",
+  "name": "@standardrednotes/filepicker",
   "version": "1.28.134",
   "engines": {
     "node": ">=22.0.0"
@@ -30,8 +30,8 @@
   },
   "dependencies": {
     "@standardnotes/common": "^1.52.4",
-    "@standardnotes/files": "workspace:*",
-    "@standardnotes/utils": "workspace:*",
+    "@standardrednotes/files": "workspace:*",
+    "@standardrednotes/utils": "workspace:*",
     "@types/wicg-file-system-access": "^2023.10.7",
     "reflect-metadata": "^0.2.2"
   }

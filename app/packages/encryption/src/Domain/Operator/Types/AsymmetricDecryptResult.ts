@@ -1,4 +1,4 @@
-import { HexString } from '@standardnotes/sncrypto-common'
+import { HexString } from '@standardrednotes/sncrypto-common'
 
 export type AsymmetricDecryptResult = {
   plaintext: HexString

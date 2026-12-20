@@ -1,4 +1,4 @@
-import { DecryptedItemInterface, ItemContent, Predicate, PredicateInterface } from '@standardnotes/models'
+import { DecryptedItemInterface, ItemContent, Predicate, PredicateInterface } from '@standardrednotes/models'
 
 export interface SingletonManagerInterface {
   findSingleton<T extends DecryptedItemInterface>(contentType: string, predicate: PredicateInterface<T>): T | undefined

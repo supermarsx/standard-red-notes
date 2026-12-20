@@ -1,7 +1,7 @@
 import { Repository } from 'typeorm'
 import { WebSocketsConnectionRepositoryInterface } from '../../Domain/WebSockets/WebSocketsConnectionRepositoryInterface'
 import { SQLConnection } from './SQLConnection'
-import { MapperInterface, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Uuid } from '@standardrednotes/domain-core'
 import { Connection } from '../../Domain/Connection/Connection'
 import { Logger } from 'winston'
 

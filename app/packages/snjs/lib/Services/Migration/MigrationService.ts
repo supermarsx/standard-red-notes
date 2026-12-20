@@ -12,7 +12,7 @@ import {
   InternalEventHandlerInterface,
   InternalEventInterface,
   ApplicationStageChangedEventPayload,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { SnjsVersion, isRightVersionGreaterThanLeft } from '../../Version'
 import { SNLog } from '@Lib/Log'
 import { MigrationClasses } from '@Lib/Migrations/Versions'

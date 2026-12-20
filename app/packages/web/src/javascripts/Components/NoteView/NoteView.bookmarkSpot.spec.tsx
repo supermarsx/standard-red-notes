@@ -20,18 +20,18 @@
 // @ts-expect-error CSS is not defined in jsdom env; NoteView's import graph reads it.
 global.CSS = {}
 
-import { NoteType, SNNote } from '@standardnotes/snjs'
+import { NoteType, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast } from '@standardnotes/toast'
+import { addToast } from '@standardrednotes/toast'
 import { SuperEditorContentId } from '../SuperEditor/Constants'
 import { BOOKMARK_INSERT_DOM_EVENT } from '../SuperEditor/Plugins/BookmarkPlugin/BookmarkPlugin'
 import { Bookmark } from '../../Bookmarks/bookmarks'
 import { NoteViewController } from './Controller/NoteViewController'
 import NoteView from './NoteView'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   ToastType: { Success: 'success', Error: 'error' },
 }))

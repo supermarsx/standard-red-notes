@@ -1,5 +1,5 @@
 import * as crypto from 'crypto'
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { ProofOfWorkChallengeRepositoryInterface } from '../../ProofOfWork/ProofOfWorkChallengeRepositoryInterface'
 import { PROOF_OF_WORK_ALGORITHM } from '../../ProofOfWork/ProofOfWorkDifficulty'

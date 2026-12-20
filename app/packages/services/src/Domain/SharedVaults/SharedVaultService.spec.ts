@@ -13,7 +13,7 @@ import { SharedVaultService } from './SharedVaultService'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
 import { SessionsClientInterface } from '../Session/SessionsClientInterface'
-import { ContactPublicKeySetInterface, TrustedContactInterface } from '@standardnotes/models'
+import { ContactPublicKeySetInterface, TrustedContactInterface } from '@standardrednotes/models'
 import { SyncLocalVaultsWithRemoteSharedVaults } from './UseCase/SyncLocalVaultsWithRemoteSharedVaults'
 import { VaultUserServiceInterface } from '../VaultUser/VaultUserServiceInterface'
 

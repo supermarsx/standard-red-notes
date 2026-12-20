@@ -1,4 +1,4 @@
-import { Uuid, Timestamps } from '@standardnotes/domain-core'
+import { Uuid, Timestamps } from '@standardrednotes/domain-core'
 
 export interface SharedVaultProps {
   userUuid: Uuid

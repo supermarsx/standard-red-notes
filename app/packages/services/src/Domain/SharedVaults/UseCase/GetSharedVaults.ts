@@ -1,6 +1,6 @@
 import { GetVaults } from '../../Vault/UseCase/GetVaults'
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { SharedVaultListingInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface } from '@standardrednotes/models'
 
 export class GetSharedVaults implements SyncUseCaseInterface<SharedVaultListingInterface[]> {
   constructor(private getVaults: GetVaults) {}

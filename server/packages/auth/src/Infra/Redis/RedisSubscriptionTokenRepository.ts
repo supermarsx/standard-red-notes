@@ -4,7 +4,7 @@ import { inject, injectable } from 'inversify'
 import TYPES from '../../Bootstrap/Types'
 import { SubscriptionToken } from '../../Domain/Subscription/SubscriptionToken'
 import { SubscriptionTokenRepositoryInterface } from '../../Domain/Subscription/SubscriptionTokenRepositoryInterface'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 @injectable()
 export class RedisSubscriptionTokenRepository implements SubscriptionTokenRepositoryInterface {

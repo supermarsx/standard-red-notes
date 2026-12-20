@@ -1,8 +1,8 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import type { EncryptedYjsProvider } from './EncryptedYjsProvider'
 import type { Awareness } from 'y-protocols/awareness'
-import { SyncQueueStrategy } from '@standardnotes/snjs'
-import type { SNNote } from '@standardnotes/models'
+import { SyncQueueStrategy } from '@standardrednotes/snjs'
+import type { SNNote } from '@standardrednotes/models'
 import {
   claimCollaborationSaveFence,
   renewCollaborationSaveFence,

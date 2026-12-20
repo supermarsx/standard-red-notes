@@ -1,12 +1,12 @@
-import { ApplicationEvent, ContentType, NoteType, Result, SNNote } from '@standardnotes/snjs'
-import { InternalEventBus, ItemManagerInterface } from '@standardnotes/services'
+import { ApplicationEvent, ContentType, NoteType, Result, SNNote } from '@standardrednotes/snjs'
+import { InternalEventBus, ItemManagerInterface } from '@standardrednotes/services'
 import {
   ChecklistEditorOpeningCanceledError,
   ItemGroupController,
 } from '@/Components/NoteView/Controller/ItemGroupController'
 import { ItemListController } from './ItemListController'
 import { PersistenceService } from '../Abstract/PersistenceService'
-import { PersistedStateValue, PersistenceKey, StorageKey } from '@standardnotes/ui-services'
+import { PersistedStateValue, PersistenceKey, StorageKey } from '@standardrednotes/ui-services'
 import { ShouldPersistNoteStateKey } from '@/Components/Preferences/Panes/General/Persistence'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'
 import { ItemsReloadSource } from './ItemsReloadSource'
@@ -29,7 +29,7 @@ import { ItemsReloadSource } from './ItemsReloadSource'
  * ItemGroupController), so a gesture built ON the double click must not
  * reintroduce it.
  */
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   ToastType: { Success: 'success', Error: 'error', Loading: 'loading' },
 }))

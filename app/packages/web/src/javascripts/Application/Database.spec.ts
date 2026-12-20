@@ -3,8 +3,8 @@ import { Database } from './Database'
 import { WebDevice } from './Device/WebDevice'
 import { reportLocalStorageHealth } from '@/Utils/LocalStorageHealthEvents'
 import i18n, { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { alertDialog } from '@standardnotes/ui-services'
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+import { alertDialog } from '@standardrednotes/ui-services'
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 jest.mock('@/Utils/LocalStorageHealthEvents', () => ({ reportLocalStorageHealth: jest.fn() }))
 
 /**

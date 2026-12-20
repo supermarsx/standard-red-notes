@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
+import { ApplicationEvent, PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ConversationPanel from './ConversationPanel'

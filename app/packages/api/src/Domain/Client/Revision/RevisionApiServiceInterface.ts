@@ -1,4 +1,4 @@
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import { DeleteRevisionResponseBody } from '../../Response/Revision/DeleteRevisionResponseBody'
 import { GetRevisionResponseBody } from '../../Response/Revision/GetRevisionResponseBody'
 import { ListRevisionsResponseBody } from '../../Response/Revision/ListRevisionsResponseBody'

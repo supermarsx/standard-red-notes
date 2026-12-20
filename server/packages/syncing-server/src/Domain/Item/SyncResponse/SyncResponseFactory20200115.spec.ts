@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Item } from '../Item'
 import { ItemConflict } from '../ItemConflict'

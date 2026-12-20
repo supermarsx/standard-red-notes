@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { DomainEventPublisherInterface, UserEmailChangedEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventPublisherInterface, UserEmailChangedEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { AuthResponseFactoryInterface } from '../../Auth/AuthResponseFactoryInterface'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
@@ -11,7 +11,7 @@ import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 
 import { ChangeCredentials } from './ChangeCredentials'
-import { Result, SettingName, Username } from '@standardnotes/domain-core'
+import { Result, SettingName, Username } from '@standardrednotes/domain-core'
 import { DeleteOtherSessionsForUser } from '../DeleteOtherSessionsForUser'
 import { ApiVersion } from '../../Api/ApiVersion'
 import { Session } from '../../Session/Session'

@@ -1,4 +1,4 @@
-import { ConflictType } from '@standardnotes/responses'
+import { ConflictType } from '@standardrednotes/responses'
 import { ContentType } from '@standardnotes/domain-core'
 import {
   DecryptedPayload,
@@ -10,7 +10,7 @@ import {
   ServerSyncPushContextualPayload,
   ServerSyncSavedContextualPayload,
   isDecryptedPayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ServerSyncResponseResolver } from './ResponseResolver'
 
 it('rebases an acknowledged save without replacing a newer in-flight local edit or manufacturing a conflict copy', () => {

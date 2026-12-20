@@ -27,7 +27,7 @@ import {
   SKIP_DOM_SELECTION_TAG,
 } from 'lexical'
 import { createEmptyHistoryState, registerHistory } from '@lexical/history'
-import { DEFAULT_TYPOGRAPHY_PROFILE, TypographyProfile } from '@standardnotes/models'
+import { DEFAULT_TYPOGRAPHY_PROFILE, TypographyProfile } from '@standardrednotes/models'
 import { STYLED_BLOCK_NODE_OVERRIDES } from '../../Lexical/Nodes/StyledBlockNodes'
 import { applyTypographyBlockToSelection, GALLERY_BLOCKS } from './typographyGallery'
 import { parseStyleString, $setSpaceBefore } from './blockFormatting'

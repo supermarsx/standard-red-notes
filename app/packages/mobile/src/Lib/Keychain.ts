@@ -1,4 +1,4 @@
-import { RawKeychainValue } from '@standardnotes/snjs'
+import { RawKeychainValue } from '@standardrednotes/snjs'
 import * as RCTKeychain from 'react-native-keychain'
 
 export default class Keychain {

@@ -3,8 +3,8 @@ import { Agent as HttpsAgent } from 'node:https'
 
 import { SNSClient, SNSClientConfig } from '@aws-sdk/client-sns'
 import { NodeHttpHandler } from '@smithy/node-http-handler'
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { SNSDomainEventPublisher } from '@standardnotes/domain-events-infra'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { SNSDomainEventPublisher } from '@standardrednotes/domain-events-infra'
 
 import { Env } from './Env'
 

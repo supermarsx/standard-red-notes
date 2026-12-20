@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { SharedVaultUserServerHash, SNNote } from '@standardnotes/snjs'
+import { SharedVaultUserServerHash, SNNote } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
 import { roleFromPermission, RosterMember } from './collaborators'

@@ -5,7 +5,7 @@
  * typography profile can carry. These tests lock in its COMPLETENESS (the guard
  * against the original BLOCK_KEYS-was-incomplete bug), its grouping and its order.
  */
-import { DEFAULT_TYPOGRAPHY_PROFILE, type BlockTypeKey } from '@standardnotes/models'
+import { DEFAULT_TYPOGRAPHY_PROFILE, type BlockTypeKey } from '@standardrednotes/models'
 import {
   BLOCK_CATALOG,
   BLOCK_CATALOG_GROUPS,

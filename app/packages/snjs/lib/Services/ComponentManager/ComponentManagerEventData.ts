@@ -1,4 +1,4 @@
-import { ComponentViewerInterface } from '@standardnotes/services'
+import { ComponentViewerInterface } from '@standardrednotes/services'
 
 export type ComponentManagerEventData = {
   componentViewer?: ComponentViewerInterface

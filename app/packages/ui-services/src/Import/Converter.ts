@@ -1,7 +1,7 @@
-import { NoteType } from '@standardnotes/features'
-import { DecryptedItemInterface, FileItem, ItemContent, NoteContent, SNNote, SNTag } from '@standardnotes/models'
+import { NoteType } from '@standardrednotes/features'
+import { DecryptedItemInterface, FileItem, ItemContent, NoteContent, SNNote, SNTag } from '@standardrednotes/models'
 import { ConversionResult } from './ConversionResult'
-import { SuperConverterHTMLOptions } from '@standardnotes/snjs'
+import { SuperConverterHTMLOptions } from '@standardrednotes/snjs'
 
 export type HTMLToSuperConverterFunction = (html: string, options?: SuperConverterHTMLOptions) => string
 

@@ -1,5 +1,5 @@
 import { ItemListController } from '@/Controllers/ItemList/ItemListController'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 import { useCallback, KeyboardEventHandler, useRef } from 'react'
 import SearchOptions from '@/Components/SearchOptions/SearchOptions'
 import AdvancedSearchOptions from '@/Components/SearchOptions/AdvancedSearchOptions'
@@ -12,7 +12,7 @@ import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
 import ClearInputButton from '../ClearInputButton/ClearInputButton'
 import { ElementIds } from '@/Constants/ElementIDs'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 type Props = {
   application: WebApplication

@@ -1,4 +1,4 @@
-import { useBoolean } from '@standardnotes/utils'
+import { useBoolean } from '@standardrednotes/utils'
 import { FilteredServerItem } from './FilteredServerItem'
 
 /**

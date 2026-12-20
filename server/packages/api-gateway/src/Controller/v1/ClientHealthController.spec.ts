@@ -2,7 +2,7 @@ import 'reflect-metadata'
 import { randomUUID } from 'node:crypto'
 import type { Request, Response } from 'express'
 import Redis from 'ioredis'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 import { ClientHealthController, parseHealthReport, healthSnapshot, recordHealth } from './ClientHealthController'
 
 const body = {

@@ -1,7 +1,7 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
 import { useEffect } from 'react'
-import { Environment } from '@standardnotes/snjs'
+import { Environment } from '@standardrednotes/snjs'
 
 export const change = 'srn-client-health-setting'
 const renderError = 'srn-client-health-render'

@@ -1,6 +1,6 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 
-describe('@standardnotes/domain-core runtime dependency', () => {
+describe('@standardrednotes/domain-core runtime dependency', () => {
   it('loads the safe error classifier from the package entry point without exposing error details', () => {
     const metadata = safeErrorLogMetadata(
       Object.assign(new TypeError('message-secret-sentinel'), {

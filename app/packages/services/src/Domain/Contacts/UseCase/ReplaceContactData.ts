@@ -8,7 +8,7 @@ import {
   TrustedContactContentSpecialized,
   TrustedContactInterface,
   TrustedContactMutator,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { FindContact } from './FindContact'
 import { ContentType, Result, UseCaseInterface } from '@standardnotes/domain-core'
 

@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Request, Response } from 'express'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 import { OcrController } from './OcrController'
 import { OcrService } from '../../Service/Ocr/OcrService'

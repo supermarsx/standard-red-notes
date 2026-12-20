@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { Result, RoleName } from '@standardnotes/domain-core'
+import { Result, RoleName } from '@standardrednotes/domain-core'
 
 import { SignupInviteLinkRepositoryInterface } from '../../SignupInvite/SignupInviteLinkRepositoryInterface'
 

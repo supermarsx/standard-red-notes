@@ -2,7 +2,7 @@
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { ApplicationDescriptor } from '@standardnotes/snjs'
+import type { ApplicationDescriptor } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import WorkspaceMenuItem from './WorkspaceMenuItem'
 

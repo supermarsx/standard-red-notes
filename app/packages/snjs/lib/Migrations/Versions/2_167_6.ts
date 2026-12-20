@@ -4,7 +4,7 @@ import {
   StorageKey,
   TextBackupsDirectoryName,
   isDesktopDevice,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
 
 export class Migration2_167_6 extends Migration {

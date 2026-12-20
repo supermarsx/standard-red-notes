@@ -1,4 +1,4 @@
-import { HttpRequest } from '@standardnotes/responses'
+import { HttpRequest } from '@standardrednotes/responses'
 
 /** Undefined is permitted only before dispatch, when HTTP can safely carry the request. */
 export type AuthenticatedJsonTransport = (

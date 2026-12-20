@@ -1,4 +1,4 @@
-import { ContentType, SNFolder, SNTag } from '@standardnotes/snjs'
+import { ContentType, SNFolder, SNTag } from '@standardrednotes/snjs'
 import { NavigationController } from './NavigationController'
 
 /**

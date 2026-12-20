@@ -1,4 +1,4 @@
-import { PkcKeyPair, PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { getMockedCrypto } from '../../MockedCrypto'
 import { GenerateDecryptedParametersUseCase } from './GenerateDecryptedParameters'
 import {
@@ -8,7 +8,7 @@ import {
   PayloadTimestampDefaults,
   ProtocolVersion,
   RootKeyContent,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { GenerateEncryptedParametersUseCase } from './GenerateEncryptedParameters'
 import {
   EncryptedInputParameters,

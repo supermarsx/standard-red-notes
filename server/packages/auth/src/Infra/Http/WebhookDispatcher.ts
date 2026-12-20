@@ -3,7 +3,7 @@ import {
   PinnedHttpError,
   PinnedHttpTransport,
   SsrfValidationError,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { Webhook } from '../../Domain/Webhook/Webhook'

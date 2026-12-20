@@ -1,4 +1,4 @@
-import type { IconType } from '@standardnotes/snjs'
+import type { IconType } from '@standardrednotes/snjs'
 
 export const CanvasEditorIdentifier = 'org.standardnotes.canvas'
 export const BaseEditorIdentifier = 'org.standardnotes.base'

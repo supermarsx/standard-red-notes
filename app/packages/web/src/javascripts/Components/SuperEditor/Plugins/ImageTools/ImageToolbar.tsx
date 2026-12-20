@@ -1,4 +1,4 @@
-import { IconType, classNames } from '@standardnotes/snjs'
+import { IconType, classNames } from '@standardrednotes/snjs'
 import { ElementFormatType } from 'lexical'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

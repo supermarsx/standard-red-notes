@@ -4,14 +4,14 @@ import DeferredNoteDialogs from './DeferredNoteDialogs'
 import Icon from '@/Components/Icon/Icon'
 import { observer } from 'mobx-react-lite'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { NoteType, Platform, SNNote } from '@standardnotes/snjs'
+import { NoteType, Platform, SNNote } from '@standardrednotes/snjs'
 import {
   CHANGE_EDITOR_WIDTH_COMMAND,
   OPEN_NOTE_HISTORY_COMMAND,
   PIN_NOTE_COMMAND,
   SHOW_HIDDEN_OPTIONS_KEYBOARD_COMMAND,
   STAR_NOTE_COMMAND,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import ChangeEditorOption from './ChangeEditorOption'
 import AddTagOption from './AddTagOption'
 import MoveToFolderOption from './MoveToFolderOption'
@@ -37,7 +37,7 @@ import { MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
 import AddToVaultMenuOption from '../Vaults/AddToVaultMenuOption'
 import MenuSection from '../Menu/MenuSection'
 import { shareBlobOnMobile } from '@/NativeMobileWeb/ShareBlobOnMobile'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { noteHasReminder } from '@/Reminders/reminders'

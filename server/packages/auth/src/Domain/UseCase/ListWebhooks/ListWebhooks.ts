@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { Webhook } from '../../Webhook/Webhook'
 import { WebhookRepositoryInterface } from '../../Webhook/WebhookRepositoryInterface'

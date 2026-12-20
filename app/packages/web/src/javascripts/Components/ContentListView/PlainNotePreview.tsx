@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { NativeFeatureIdentifier } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier } from '@standardrednotes/snjs'
 import {
   BaseEditorIdentifier,
   CalendarEditorIdentifier,

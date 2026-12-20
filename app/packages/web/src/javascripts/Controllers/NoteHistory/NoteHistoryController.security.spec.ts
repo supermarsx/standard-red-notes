@@ -1,4 +1,4 @@
-import { Deferred, Result, RevisionMetadata, SNNote } from '@standardnotes/snjs'
+import { Deferred, Result, RevisionMetadata, SNNote } from '@standardrednotes/snjs'
 import { NoteHistoryController } from './NoteHistoryController'
 
 describe('NoteHistoryController security teardown', () => {

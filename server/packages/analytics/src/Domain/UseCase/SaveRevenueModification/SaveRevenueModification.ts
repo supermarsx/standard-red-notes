@@ -1,5 +1,5 @@
 import { inject, injectable } from 'inversify'
-import { Result, UniqueEntityId } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import TYPES from '../../../Bootstrap/Types'
 import { MonthlyRevenue } from '../../Revenue/MonthlyRevenue'
@@ -9,7 +9,7 @@ import { Subscription } from '../../Subscription/Subscription'
 import { User } from '../../User/User'
 import { DomainUseCaseInterface } from '../DomainUseCaseInterface'
 import { SaveRevenueModificationDTO } from './SaveRevenueModificationDTO'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { SubscriptionEventType } from '../../Subscription/SubscriptionEventType'
 
 @injectable()

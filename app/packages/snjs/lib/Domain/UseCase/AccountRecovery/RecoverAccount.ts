@@ -1,9 +1,9 @@
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { CreateNewRootKey } from '@standardnotes/encryption'
-import { RootKeyInterface } from '@standardnotes/models'
-import { getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/responses'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { AuthClientInterface, UserServiceInterface } from '@standardnotes/services'
+import { CreateNewRootKey } from '@standardrednotes/encryption'
+import { RootKeyInterface } from '@standardrednotes/models'
+import { getErrorFromErrorResponse, isErrorResponse } from '@standardrednotes/responses'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { AuthClientInterface, UserServiceInterface } from '@standardrednotes/services'
 
 import {
   RECOVERY_ARGON_ITERATIONS,

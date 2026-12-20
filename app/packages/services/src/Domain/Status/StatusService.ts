@@ -1,4 +1,4 @@
-import { removeFromArray } from '@standardnotes/utils'
+import { removeFromArray } from '@standardrednotes/utils'
 import { AbstractService } from '../Service/AbstractService'
 import { StatusServiceEvent, StatusServiceInterface, StatusMessageIdentifier } from './StatusServiceInterface'
 import { PreferencePaneId } from '../Preferences/PreferenceId'

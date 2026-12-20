@@ -1,4 +1,4 @@
-import { KeyParamsData, SessionBody } from '@standardnotes/responses'
+import { KeyParamsData, SessionBody } from '@standardrednotes/responses'
 
 export type UserRegistrationResponseBody = {
   session: SessionBody

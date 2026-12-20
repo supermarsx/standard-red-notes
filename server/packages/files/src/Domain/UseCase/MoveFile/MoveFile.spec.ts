@@ -1,5 +1,5 @@
-import { DomainEventPublisherInterface, SharedVaultFileMovedEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { DomainEventPublisherInterface, SharedVaultFileMovedEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { MoveFile } from './MoveFile'

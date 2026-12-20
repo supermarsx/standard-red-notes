@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 import { DataSource } from 'typeorm'
 import { createHash } from 'crypto'
-import { Result, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, Timestamps, Uuid } from '@standardrednotes/domain-core'
 import { AUTH_TYPEORM_ENTITIES } from '../../Bootstrap/DataSource'
 import { User } from '../User/User'
 import { Session } from './Session'

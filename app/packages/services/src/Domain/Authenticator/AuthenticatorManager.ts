@@ -1,9 +1,9 @@
 /* istanbul ignore file */
 
-import { AuthenticatorApiServiceInterface } from '@standardnotes/api'
+import { AuthenticatorApiServiceInterface } from '@standardrednotes/api'
 import { Username, Uuid } from '@standardnotes/domain-core'
-import { isErrorResponse } from '@standardnotes/responses'
-import { PrefKey } from '@standardnotes/models'
+import { isErrorResponse } from '@standardrednotes/responses'
+import { PrefKey } from '@standardrednotes/models'
 
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { AbstractService } from '../Service/AbstractService'

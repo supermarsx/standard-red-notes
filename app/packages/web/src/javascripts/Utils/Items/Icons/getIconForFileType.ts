@@ -1,4 +1,4 @@
-import { IconType } from '@standardnotes/models'
+import { IconType } from '@standardrednotes/models'
 
 export function getIconForFileType(type: string): IconType {
   let iconType: IconType = 'file-other'

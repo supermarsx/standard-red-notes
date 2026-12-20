@@ -1,6 +1,6 @@
 import { DataSource, EntityManager, ObjectLiteral, QueryRunner, Repository } from 'typeorm'
 import type { IsolationLevel } from 'typeorm/driver/types/IsolationLevel'
-import { runSharedSqliteTransaction, sharedSqliteTransactionQueueStatsForTesting } from '@standardnotes/domain-core'
+import { runSharedSqliteTransaction, sharedSqliteTransactionQueueStatsForTesting } from '@standardrednotes/domain-core'
 
 export interface AuthTypeORMTransactionQueueStats {
   activeQueueKeyCount: number

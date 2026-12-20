@@ -5,7 +5,7 @@ import {
   HttpResponse,
   RawSyncResponse,
   ServerItemResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { AccountSyncOperation } from '@Lib/Services/Sync/Account/Operation'
 import {
   LoggerInterface,
@@ -17,7 +17,7 @@ import {
   safeErrorLogMetadata,
   sleep,
   subtractFromArray,
-} from '@standardnotes/utils'
+} from '@standardrednotes/utils'
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { RevisionChangeTracker } from './RevisionChangeTracker'
 import { SavedPayloadTracker, type SavedPayloadListener } from './SavedPayloadTracker'
@@ -80,7 +80,7 @@ import {
   createLitePayloadFromDecrypted,
   LiteContentMarkerKey,
   LiteStrippedContentFields,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   AbstractService,
   SyncEvent,
@@ -111,14 +111,14 @@ import {
   SyncItemsPushedData,
   StorageServiceInterface,
   AccountSyncTransportInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { OfflineSyncResponse } from './Offline/Response'
 import {
   CreateDecryptionSplitWithKeyLookup,
   CreateEncryptionSplitWithKeyLookup,
   KeyedDecryptionSplit,
   SplitPayloadsByEncryptionType,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import { CreatePayloadFromRawServerItem } from './Account/Utilities'
 import { DecryptedServerConflictMap, TrustedServerConflictMap } from './Account/ServerConflictMap'
 import { ContentType } from '@standardnotes/domain-core'

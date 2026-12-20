@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Webhook } from '../Domain/Webhook/Webhook'
 import { WebhookHttpProjection } from '../Infra/Http/Projection/WebhookHttpProjection'

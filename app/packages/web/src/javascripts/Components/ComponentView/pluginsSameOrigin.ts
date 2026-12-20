@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isErrorResponse } from '@standardnotes/snjs'
+import { isErrorResponse } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 
 /**

@@ -1,4 +1,4 @@
-import { UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { DeadManSwitch } from './DeadManSwitch'
 

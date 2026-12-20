@@ -1,5 +1,5 @@
-import { classNames } from '@standardnotes/snjs'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { classNames } from '@standardrednotes/snjs'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'

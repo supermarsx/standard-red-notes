@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getNodeByKey, $getSelection, $isRangeSelection, $isElementNode, LexicalNode } from 'lexical'
 import { $isListItemNode } from '@lexical/list'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import {
   $ensureChecklistTodoId,
   $getChecklistFlags,

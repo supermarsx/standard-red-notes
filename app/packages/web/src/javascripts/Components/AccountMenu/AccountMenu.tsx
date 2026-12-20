@@ -3,7 +3,7 @@ import { useCallback, FunctionComponent, KeyboardEventHandler } from 'react'
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
 import { AccountMenuPane } from './AccountMenuPane'
 import MenuPaneSelector from './MenuPaneSelector'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 import { useApplication } from '../ApplicationProvider'
 
 export type AccountMenuProps = {

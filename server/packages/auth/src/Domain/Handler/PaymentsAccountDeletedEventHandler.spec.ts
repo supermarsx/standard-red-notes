@@ -1,5 +1,5 @@
-import { PaymentsAccountDeletedEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { PaymentsAccountDeletedEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { DeleteAccount } from '../UseCase/DeleteAccount/DeleteAccount'

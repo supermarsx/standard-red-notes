@@ -7,7 +7,7 @@ import {
   AsymmetricMessagePayloadType,
   AsymmetricMessageSharedVaultInvite,
   KeySystemRootKeyContent,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 describe('ProcessAcceptedVaultInvite', () => {
   let mutator: jest.Mocked<MutatorClientInterface>

@@ -18,23 +18,23 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
 }))
 
-jest.mock('@standardnotes/ui-services', () => ({
+jest.mock('@standardrednotes/ui-services', () => ({
   confirmDialog: jest.fn().mockResolvedValue(true),
 }))
 
-jest.mock('@standardnotes/filepicker', () => ({
+jest.mock('@standardrednotes/filepicker', () => ({
   formatSizeToReadableString: (bytes: number) => `${bytes} B`,
 }))
 
-import { toastStore } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { toastStore } from '@standardrednotes/toast'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { storageBytes } from '@/Components/StorageUsage/storageUsage'
 import AdminUsersTab, { ADMIN_QUOTA_RECOUNT_REREAD_DELAYS_MS } from './AdminUsersTab'

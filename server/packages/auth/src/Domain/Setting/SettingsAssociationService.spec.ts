@@ -6,7 +6,7 @@ import { SettingsAssociationService } from './SettingsAssociationService'
 import { settingsWrittenBy } from './SettingWriter'
 import { EncryptionVersion } from '../Encryption/EncryptionVersion'
 import { SettingDescription } from './SettingDescription'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 describe('SettingsAssociationService', () => {
   const createService = () => new SettingsAssociationService()

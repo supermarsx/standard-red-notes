@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { isObject, isString } from '@standardnotes/utils'
+import { isObject, isString } from '@standardrednotes/utils'
 import { DecryptedTransferPayload } from './DecryptedTransferPayload'
 import { DeletedTransferPayload } from './DeletedTransferPayload'
 import { EncryptedTransferPayload } from './EncryptedTransferPayload'

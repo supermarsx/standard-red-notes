@@ -45,7 +45,7 @@ import {
 } from 'lexical'
 import { $createTableNodeWithDimensions } from '@lexical/table'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardrednotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
 import ApplicationProvider from '@/Components/ApplicationProvider'

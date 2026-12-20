@@ -1,4 +1,4 @@
-import { ByteChunker, OnChunkCallbackNoProgress } from '@standardnotes/files'
+import { ByteChunker, OnChunkCallbackNoProgress } from '@standardrednotes/files'
 import { FileSelectionResponse } from '../types'
 import { readFile as utilsReadFile } from '../utils'
 import { FileReaderInterface } from '../Interface/FileReader'

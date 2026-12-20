@@ -1,4 +1,4 @@
-import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { DeadManSwitch } from '../../DeadManSwitch/DeadManSwitch'
 import { DeadManSwitchRepositoryInterface } from '../../DeadManSwitch/DeadManSwitchRepositoryInterface'

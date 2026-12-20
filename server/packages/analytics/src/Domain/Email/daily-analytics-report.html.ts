@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { AnalyticsActivity } from '../Analytics/AnalyticsActivity'
 import { StatisticMeasureName } from '../Statistics/StatisticMeasureName'
 import { Period } from '../Time/Period'
 
-import { safeHtml } from '@standardnotes/common'
+import { safeHtml } from '@standardrednotes/common'
 
 const unavailable = 'N/A'
 

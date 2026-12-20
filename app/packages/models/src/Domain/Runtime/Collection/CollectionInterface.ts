@@ -1,4 +1,4 @@
-import { UuidMap } from '@standardnotes/utils'
+import { UuidMap } from '@standardrednotes/utils'
 
 export interface CollectionInterface {
   /** Maintains an index where the direct map for each item id is an array

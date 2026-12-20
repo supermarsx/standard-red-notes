@@ -1,6 +1,6 @@
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { lazy, Suspense } from 'react'
-import { sanitizeHtmlString } from '@standardnotes/snjs'
+import { sanitizeHtmlString } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
 import { resolveSharedNoteFormat, type SharedNoteFormat } from './SharedNoteFormat'

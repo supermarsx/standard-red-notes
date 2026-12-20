@@ -1,6 +1,6 @@
 import { RotateVaultKey } from './RotateVaultKey'
-import { SyncServiceInterface } from '@standardnotes/services'
-import { KeySystemPasswordType, KeySystemRootKeyStorageMode } from '@standardnotes/models'
+import { SyncServiceInterface } from '@standardrednotes/services'
+import { KeySystemPasswordType, KeySystemRootKeyStorageMode } from '@standardrednotes/models'
 import { ChangeVaultKeyOptionsDTO } from './ChangeVaultKeyOptionsDTO'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 import { ChangeVaultStorageMode } from './ChangeVaultStorageMode'

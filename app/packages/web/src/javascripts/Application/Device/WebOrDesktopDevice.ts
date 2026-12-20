@@ -15,7 +15,7 @@ import {
   ApplicationInterface,
   namespacedKey,
   RawStorageKey,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { Database, DatabaseCrossTabHooks, type DatabaseAlertFormatter, type DatabaseAlertPresenter } from '../Database'
 import { ownStorageKeysIn } from './OwnedStorageKeys'
 

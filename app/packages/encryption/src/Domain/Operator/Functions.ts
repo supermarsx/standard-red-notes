@@ -1,5 +1,5 @@
-import { ProtocolVersion } from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { ProtocolVersion } from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { SNProtocolOperator001 } from '../Operator/001/Operator001'
 import { SNProtocolOperator002 } from '../Operator/002/Operator002'
 import { SNProtocolOperator003 } from '../Operator/003/Operator003'

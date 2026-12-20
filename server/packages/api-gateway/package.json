@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/api-gateway",
+  "name": "@standardrednotes/api-gateway",
   "version": "1.92.3",
   "engines": {
     "node": ">=26.0.0"
@@ -37,12 +37,12 @@
     "@aws-sdk/client-sns": "^3.1194.0",
     "@grpc/grpc-js": "1.14.7",
     "@standard-red-notes/websocket-gateway": "workspace:*",
-    "@standardnotes/domain-core": "workspace:^",
-    "@standardnotes/domain-events": "workspace:*",
-    "@standardnotes/domain-events-infra": "workspace:*",
-    "@standardnotes/grpc": "workspace:^",
-    "@standardnotes/security": "workspace:*",
-    "@standardnotes/time": "workspace:*",
+    "@standardrednotes/domain-core": "workspace:^",
+    "@standardrednotes/domain-events": "workspace:*",
+    "@standardrednotes/domain-events-infra": "workspace:*",
+    "@standardrednotes/grpc": "workspace:^",
+    "@standardrednotes/security": "workspace:*",
+    "@standardrednotes/time": "workspace:*",
     "agentkeepalive": "^4.6.0",
     "axios": "^1.22.0",
     "cookie-parser": "^1.4.7",

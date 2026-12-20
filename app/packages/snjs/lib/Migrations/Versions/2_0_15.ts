@@ -1,4 +1,4 @@
-import { ApplicationStage } from '@standardnotes/services'
+import { ApplicationStage } from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
 
 export class Migration2_0_15 extends Migration {

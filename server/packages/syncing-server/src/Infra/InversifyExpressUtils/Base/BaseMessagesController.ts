@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { HttpStatusCode } from '@standardnotes/responses'
-import { ControllerContainerInterface, MapperInterface } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, MapperInterface } from '@standardrednotes/domain-core'
 import { GetMessagesSentToUser } from '../../../Domain/UseCase/Messaging/GetMessagesSentToUser/GetMessagesSentToUser'
 import { MessageHttpRepresentation } from '../../../Mapping/Http/MessageHttpRepresentation'
 import { Message } from '../../../Domain/Message/Message'

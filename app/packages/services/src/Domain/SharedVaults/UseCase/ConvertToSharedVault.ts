@@ -1,7 +1,7 @@
 import { GetVaultItems } from './../../Vault/UseCase/GetVaultItems'
-import { SharedVaultListingInterface, VaultListingInterface, VaultListingMutator } from '@standardnotes/models'
-import { ClientDisplayableError, isErrorResponse } from '@standardnotes/responses'
-import { SharedVaultServerInterface } from '@standardnotes/api'
+import { SharedVaultListingInterface, VaultListingInterface, VaultListingMutator } from '@standardrednotes/models'
+import { ClientDisplayableError, isErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultServerInterface } from '@standardrednotes/api'
 import { MoveItemsToVault } from '../../Vault/UseCase/MoveItemsToVault'
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 

@@ -4,7 +4,7 @@ import {
   isDestructiveNoteChange,
   noteRevisionChangeSize,
   noteRevisionText,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 type Payload = {
   uuid: string

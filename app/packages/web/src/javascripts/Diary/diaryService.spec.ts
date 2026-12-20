@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, SNNote } from '@standardnotes/snjs'
+import { ContentType, SNNote } from '@standardrednotes/snjs'
 import { DEFAULT_DIARY_SETTINGS, diaryTitleForDate } from './diary'
 import {
   DiaryLastPromptedKey,

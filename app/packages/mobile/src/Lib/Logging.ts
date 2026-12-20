@@ -1,4 +1,4 @@
-import { log as utilsLog } from '@standardnotes/snjs'
+import { log as utilsLog } from '@standardrednotes/snjs'
 
 export enum LoggingDomain {
   AppleIAP,

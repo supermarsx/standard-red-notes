@@ -1,4 +1,4 @@
-import { OnChunkCallbackNoProgress } from '@standardnotes/files'
+import { OnChunkCallbackNoProgress } from '@standardrednotes/files'
 
 import { FileSelectionResponse } from '../types'
 

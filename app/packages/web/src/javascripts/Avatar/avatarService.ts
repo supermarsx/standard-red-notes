@@ -14,7 +14,7 @@ import {
  * avatar data URL in the app storage K/V and does the DOM/canvas work of turning
  * a picked image file into a small, square, compressed data URL.
  *
- * Storage choice (web-only, no `@standardnotes/models` changes): the data URL is
+ * Storage choice (web-only, no `@standardrednotes/models` changes): the data URL is
  * stored via `application.getValue`/`setValue` under {@link AvatarStorageKey} —
  * the same local-store precedent used by the diary / app-lock-passkey features.
  * It is therefore on THIS DEVICE ONLY and is NOT synced across devices.

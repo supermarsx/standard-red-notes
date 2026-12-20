@@ -6,7 +6,7 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { AdminAssignmentsView } from './adminHelpers'

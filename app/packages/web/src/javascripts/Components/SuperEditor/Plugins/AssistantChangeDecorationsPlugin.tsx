@@ -4,7 +4,7 @@ import { AssistantStructuralEffectLocator } from '@/Assistant/assistantSuperNote
 import { useAssistantChangeLedger } from '@/Assistant/useAssistantChangeLedger'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $isListItemNode } from '@lexical/list'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { $getNodeByKey, $getRoot, $isElementNode, LexicalEditor, LexicalNode } from 'lexical'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'

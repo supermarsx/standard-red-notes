@@ -1,5 +1,5 @@
-import { DomainEventHandlerInterface, SubscriptionPurchasedEvent } from '@standardnotes/domain-events'
-import { Username } from '@standardnotes/domain-core'
+import { DomainEventHandlerInterface, SubscriptionPurchasedEvent } from '@standardrednotes/domain-events'
+import { Username } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { RoleServiceInterface } from '../Role/RoleServiceInterface'

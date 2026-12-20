@@ -1,5 +1,5 @@
 import { Result } from '@standardnotes/domain-core'
-import { AsymmetricMessageServerHash } from '@standardnotes/responses'
+import { AsymmetricMessageServerHash } from '@standardrednotes/responses'
 
 export interface AsymmetricMessageServiceInterface {
   getOutboundMessages(): Promise<Result<AsymmetricMessageServerHash[]>>

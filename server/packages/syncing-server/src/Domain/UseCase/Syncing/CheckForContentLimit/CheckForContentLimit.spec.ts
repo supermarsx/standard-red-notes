@@ -1,4 +1,4 @@
-import { ContentType } from '@standardnotes/domain-core'
+import { ContentType } from '@standardrednotes/domain-core'
 import { ItemContentSizeDescriptor } from '../../../Item/ItemContentSizeDescriptor'
 import { ItemHash } from '../../../Item/ItemHash'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'

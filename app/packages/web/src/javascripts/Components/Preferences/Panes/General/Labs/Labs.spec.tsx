@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { FeatureStatus, NativeFeatureIdentifier, PrefKey } from '@standardnotes/snjs'
+import { FeatureStatus, NativeFeatureIdentifier, PrefKey } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import LabsPane from './Labs'
 

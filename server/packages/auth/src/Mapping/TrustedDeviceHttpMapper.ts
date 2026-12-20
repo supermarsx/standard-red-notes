@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { TrustedDevice } from '../Domain/TrustedDevice/TrustedDevice'
 import { TrustedDeviceHttpProjection } from '../Infra/Http/Projection/TrustedDeviceHttpProjection'

@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { AuditLogEntry } from '../Domain/AuditLog/AuditLogEntry'
 import { TypeORMAuditLogEntry } from '../Infra/TypeORM/TypeORMAuditLogEntry'

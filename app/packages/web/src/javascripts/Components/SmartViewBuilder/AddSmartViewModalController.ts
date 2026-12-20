@@ -8,7 +8,7 @@ import {
   SmartViewDefaultIconName,
   SNTag,
   VectorIconNameOrEmoji,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { action, computed, makeObservable, observable } from 'mobx'
 import { PredicatePreset, presetToJsonString, validatePredicateJsonString } from './PredicateGuidance'
 

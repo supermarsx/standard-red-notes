@@ -5,9 +5,9 @@ import {
   EmailRequestedEvent,
   ExitDiscountWithdrawRequestedEvent,
   PredicateVerificationRequestedEvent,
-} from '@standardnotes/domain-events'
-import { PredicateAuthority } from '@standardnotes/predicates'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { PredicateAuthority } from '@standardrednotes/predicates'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable } from 'inversify'
 import TYPES from '../../Bootstrap/Types'
 import { Job } from '../Job/Job'

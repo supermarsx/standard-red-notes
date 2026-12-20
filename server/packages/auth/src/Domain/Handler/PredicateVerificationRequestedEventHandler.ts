@@ -1,10 +1,10 @@
-import { Username } from '@standardnotes/domain-core'
+import { Username } from '@standardrednotes/domain-core'
 import {
   DomainEventHandlerInterface,
   DomainEventPublisherInterface,
   PredicateVerificationRequestedEvent,
-} from '@standardnotes/domain-events'
-import { PredicateVerificationResult } from '@standardnotes/predicates'
+} from '@standardrednotes/domain-events'
+import { PredicateVerificationResult } from '@standardrednotes/predicates'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 

@@ -5,15 +5,15 @@ import {
   NativeFeatureIdentifier,
   FindNativeFeature,
   UIFeatureDescriptionTypes,
-} from '@standardnotes/features'
-import { UIFeature } from '@standardnotes/models'
+} from '@standardrednotes/features'
+import { UIFeature } from '@standardrednotes/models'
 import { RunWithPermissionsUseCase } from './RunWithPermissionsUseCase'
 import {
   AlertService,
   ItemManagerInterface,
   MutatorClientInterface,
   SyncServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 const nativeFeatureAsUIFeature = <F extends UIFeatureDescriptionTypes>(identifier: string) => {
   return new UIFeature(FindNativeFeature<F>(identifier)!)

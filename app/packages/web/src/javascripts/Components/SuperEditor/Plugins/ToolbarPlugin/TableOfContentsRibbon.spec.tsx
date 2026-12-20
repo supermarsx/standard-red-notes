@@ -15,7 +15,7 @@ import {
   $setSelection,
   LexicalEditor,
 } from 'lexical'
-import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardrednotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'

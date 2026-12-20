@@ -10,7 +10,7 @@
  * the one used, and an absent value renders OFF (because the pinned key has no
  * `LocalPrefDefaults` entry yet, so the hook's default arrives as `undefined`).
  */
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NAVIGATION_PANE_MINI_PREF_KEY } from '@/Components/Tags/navigationMini'

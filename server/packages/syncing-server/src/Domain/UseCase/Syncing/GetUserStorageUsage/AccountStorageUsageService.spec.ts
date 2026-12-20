@@ -1,5 +1,5 @@
 import { AccountStorageUsageService } from './AccountStorageUsageService'
-import { storageUsageSignature } from '@standardnotes/domain-core'
+import { storageUsageSignature } from '@standardrednotes/domain-core'
 const user = '00000000-0000-4000-8000-000000000001',
   vault = '00000000-0000-4000-8000-000000000002'
 describe('complete account storage composition', () => {

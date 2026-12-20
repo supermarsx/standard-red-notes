@@ -33,10 +33,10 @@ import {
  * at runtime, so pinning the literal depends on nothing generated.
  *
  * The canonical form of that pin is `'x' as PrefKey.X`. It is deliberately NOT
- * written that way here yet: web type-checks `@standardnotes/snjs` against
+ * written that way here yet: web type-checks `@standardrednotes/snjs` against
  * `packages/models/dist/**.d.ts`, a build artifact that still predates both
  * members (they exist in `models/src/Domain/Syncable/UserPrefs/PrefKey.ts`), so
- * the cast does not currently compile. Once `@standardnotes/models` has been
+ * the cast does not currently compile. Once `@standardrednotes/models` has been
  * rebuilt in a normal build cycle, add the two casts — the strings below are
  * already exactly the enum's values, so nothing else moves.
  */

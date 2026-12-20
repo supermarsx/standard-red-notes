@@ -9,7 +9,7 @@ import {
   HISTORY_PUSH_TAG,
   type RangeSelection,
 } from 'lexical'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import { getNoteBookmarks } from '@/Bookmarks/bookmarks'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Icon from '@/Components/Icon/Icon'

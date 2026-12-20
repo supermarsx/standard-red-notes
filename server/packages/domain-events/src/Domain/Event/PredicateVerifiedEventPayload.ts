@@ -1,4 +1,4 @@
-import { Predicate, PredicateVerificationResult } from '@standardnotes/predicates'
+import { Predicate, PredicateVerificationResult } from '@standardrednotes/predicates'
 
 export interface PredicateVerifiedEventPayload {
   predicate: Predicate

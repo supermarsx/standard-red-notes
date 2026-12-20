@@ -1,11 +1,11 @@
-import { EncryptedOutputParameters, EncryptionOperatorsInterface } from '@standardnotes/encryption'
+import { EncryptedOutputParameters, EncryptionOperatorsInterface } from '@standardrednotes/encryption'
 import {
   ContentTypeUsesKeySystemRootKeyEncryption,
   DecryptedPayloadInterface,
   KeySystemRootKeyInterface,
   RootKeyInterface,
-} from '@standardnotes/models'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/models'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 
 import { EncryptTypeAPayload } from './EncryptPayload'
 import { RootKeyManager } from '../../../RootKeyManager/RootKeyManager'

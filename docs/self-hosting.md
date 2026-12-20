@@ -113,7 +113,7 @@ inputs or library job setting change. The web bundle still builds cold.
 
 For a local build outside Docker, set `WEBPACK_PARALLELISM` and
 `WEBPACK_MINIFY_WORKERS` in the build process environment before running
-`yarn workspace @standardnotes/web build` from `app`. `SRN_BUILD_JOBS` controls
+`yarn workspace @standardrednotes/web build` from `app`. `SRN_BUILD_JOBS` controls
 the Docker library build; for local library builds use Yarn's `--jobs` option.
 
 ### 4. Open the app

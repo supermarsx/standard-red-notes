@@ -1,7 +1,7 @@
-import { PayloadEmitSource } from '@standardnotes/snjs'
+import { PayloadEmitSource } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   initialPreferenceSyncState,
@@ -11,7 +11,7 @@ import {
   usePreferenceSyncToast,
 } from './usePreferenceSyncToast'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 /**
  * Drive a sequence of prefs-item emits through the reducer and collect every

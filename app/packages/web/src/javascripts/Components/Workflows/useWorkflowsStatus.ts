@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { WorkflowsStatusState, workflowsStatusService } from './workflowsStatus'
 

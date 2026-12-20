@@ -7,8 +7,8 @@ import {
   ServerLogsQuery,
   ServerLogsResult,
   ServerLogFileSystem,
-} from '@standardnotes/domain-core'
-export { normalizeLogTimestamp } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
+export { normalizeLogTimestamp } from '@standardrednotes/domain-core'
 export type LogEntry = ServerLogEntry
 export type AdminLogsQuery = ServerLogsQuery
 export type AdminLogsResult = ServerLogsResult

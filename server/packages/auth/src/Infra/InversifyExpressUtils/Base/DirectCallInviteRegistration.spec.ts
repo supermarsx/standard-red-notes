@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { ControllerContainer } from '@standardnotes/domain-core'
+import { ControllerContainer } from '@standardrednotes/domain-core'
 
 import { BaseAdminController } from './BaseAdminController'
 import { BaseMeInviteLinksController } from './BaseMeInviteLinksController'

@@ -1,5 +1,5 @@
-import { TimerInterface } from '@standardnotes/time'
-import { Result, RoleName } from '@standardnotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
+import { Result, RoleName } from '@standardrednotes/domain-core'
 
 import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVaultRepositoryInterface'
 import { AddUserToSharedVault } from '../AddUserToSharedVault/AddUserToSharedVault'

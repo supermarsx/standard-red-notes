@@ -1,4 +1,4 @@
-import { Timestamps, MapperInterface, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { Timestamps, MapperInterface, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { SharedVault } from '../../Domain/SharedVault/SharedVault'
 import { TypeORMSharedVault } from '../../Infra/TypeORM/TypeORMSharedVault'

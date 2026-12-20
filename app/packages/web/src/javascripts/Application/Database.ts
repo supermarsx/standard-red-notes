@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isString, uniqueArray } from '@standardnotes/snjs'
+import { isString, uniqueArray } from '@standardrednotes/snjs'
 import englishErrors from '../Internationalization/Resources/en/errors'
 import { reportLocalStorageHealth } from '../Utils/LocalStorageHealthEvents'
 

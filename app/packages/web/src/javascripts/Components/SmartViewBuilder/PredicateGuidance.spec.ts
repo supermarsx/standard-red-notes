@@ -1,4 +1,4 @@
-import { predicateFromJson } from '@standardnotes/snjs'
+import { predicateFromJson } from '@standardrednotes/snjs'
 import { getPredicatePresets, presetToJsonString, validatePredicateJsonString } from './PredicateGuidance'
 
 describe('PredicateGuidance', () => {

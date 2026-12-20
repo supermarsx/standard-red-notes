@@ -1,4 +1,4 @@
-import { ItemManagerInterface, SNFolder, SNTag } from '@standardnotes/snjs'
+import { ItemManagerInterface, SNFolder, SNTag } from '@standardrednotes/snjs'
 import { action, makeAutoObservable, observableRef } from 'mobx'
 
 export class TagsCountsState {

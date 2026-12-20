@@ -1,9 +1,9 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import {
   DomainEventHandlerInterface,
   DomainEventPublisherInterface,
   DuplicateItemSyncedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'
 import { ItemRepositoryInterface } from '../Item/ItemRepositoryInterface'

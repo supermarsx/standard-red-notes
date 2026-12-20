@@ -1,5 +1,5 @@
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
-import { ContentType, NoteContent, SNNote } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
+import { ContentType, NoteContent, SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from './WebApplication'
 import i18n from '@/Internationalization/i18n'
 import { loadLocaleTranslations } from '@/Internationalization/loadLocaleTranslations'

@@ -3,8 +3,8 @@ import {
   SharedVaultValetTokenData,
   TokenEncoderInterface,
   ValetTokenOperation,
-} from '@standardnotes/security'
-import { Result, SharedVaultUserPermission, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+} from '@standardrednotes/security'
+import { Result, SharedVaultUserPermission, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVaultRepositoryInterface'
 import { SharedVaultUserRepositoryInterface } from '../../../SharedVault/User/SharedVaultUserRepositoryInterface'

@@ -1,6 +1,6 @@
-import { SubscriptionName } from '@standardnotes/common'
-import { TimerInterface } from '@standardnotes/time'
-import { TokenEncoderInterface, ValetTokenData } from '@standardnotes/security'
+import { SubscriptionName } from '@standardrednotes/common'
+import { TimerInterface } from '@standardrednotes/time'
+import { TokenEncoderInterface, ValetTokenData } from '@standardrednotes/security'
 import { CreateValetTokenResponseData } from '@standardnotes/responses'
 
 import { UseCaseInterface } from '../UseCaseInterface'
@@ -11,7 +11,7 @@ import { CreateValetTokenPayload } from '../../ValetToken/CreateValetTokenPayloa
 import { GetRegularSubscriptionForUser } from '../GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { GetSharedSubscriptionForUser } from '../GetSharedSubscriptionForUser/GetSharedSubscriptionForUser'
 import { GetSubscriptionSetting } from '../GetSubscriptionSetting/GetSubscriptionSetting'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 import { UserSubscription } from '../../Subscription/UserSubscription'
 
 export class CreateValetToken implements UseCaseInterface {

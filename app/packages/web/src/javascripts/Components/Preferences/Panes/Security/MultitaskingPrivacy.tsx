@@ -1,12 +1,12 @@
 import { observer } from 'mobx-react-lite'
 import { WebApplication } from '@/Application/WebApplication'
 import { useEffect, useState } from 'react'
-import { MobileDeviceInterface } from '@standardnotes/services'
+import { MobileDeviceInterface } from '@standardrednotes/services'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import { Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Button from '@/Components/Button/Button'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
-import { isIOS } from '@standardnotes/ui-services'
+import { isIOS } from '@standardrednotes/ui-services'
 import { useTranslation } from 'react-i18next'
 
 type Props = {

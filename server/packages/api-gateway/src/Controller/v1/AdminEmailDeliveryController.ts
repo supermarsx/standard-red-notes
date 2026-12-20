@@ -1,5 +1,5 @@
-import { RoleName, isTrustedInsecureRelayHost, validateEmailRecipient } from '@standardnotes/domain-core'
-import { Role } from '@standardnotes/security'
+import { RoleName, isTrustedInsecureRelayHost, validateEmailRecipient } from '@standardrednotes/domain-core'
+import { Role } from '@standardrednotes/security'
 import { Request, Response } from 'express'
 
 import {

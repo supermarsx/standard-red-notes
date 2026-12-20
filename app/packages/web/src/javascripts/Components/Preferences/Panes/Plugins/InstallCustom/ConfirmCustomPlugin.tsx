@@ -1,4 +1,4 @@
-import { ContentType, ThirdPartyFeatureDescription } from '@standardnotes/snjs'
+import { ContentType, ThirdPartyFeatureDescription } from '@standardrednotes/snjs'
 import Button from '@/Components/Button/Button'
 import { Fragment, FunctionComponent } from 'react'
 import { useTranslation } from 'react-i18next'

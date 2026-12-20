@@ -1,4 +1,4 @@
-import { RootKeyInterface } from '@standardnotes/models'
+import { RootKeyInterface } from '@standardrednotes/models'
 
 export type ValidateAccountPasswordResult =
   | {

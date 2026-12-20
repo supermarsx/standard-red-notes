@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { MapperInterface, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Uuid } from '@standardrednotes/domain-core'
 import { Repository, SelectQueryBuilder } from 'typeorm'
 
 import { RevenueModification } from '../../Domain/Revenue/RevenueModification'

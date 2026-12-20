@@ -1,4 +1,4 @@
-import { DomainEventPublisherInterface, InviteRealtimeInvalidationRequestedEvent } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, InviteRealtimeInvalidationRequestedEvent } from '@standardrednotes/domain-events'
 
 import { InviteEventOutboxDispatcher } from './InviteEventOutboxDispatcher'
 import { InviteEventOutboxRepositoryInterface } from './InviteEventOutboxRepositoryInterface'

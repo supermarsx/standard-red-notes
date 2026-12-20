@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { INVALID_PASSWORD } from '@standardnotes/services'
+import { INVALID_PASSWORD } from '@standardrednotes/services'
 import i18n from '@/Internationalization/i18n'
 import Button from '@/Components/Button/Button'
 import { WebApplication } from '@/Application/WebApplication'

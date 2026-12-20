@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 
 export class generateUserServerKey1629215600192 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {

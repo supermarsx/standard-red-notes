@@ -25,7 +25,7 @@
  * that typechecked, tested clean and appeared nowhere, so the real <General>
  * pane is mounted and its "Notes & editor" subtab actually opened.
  */
-import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
+import { ApplicationEvent, PrefKey } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { initializeI18n } from '@/Internationalization/i18n'

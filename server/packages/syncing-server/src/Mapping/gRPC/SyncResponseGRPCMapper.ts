@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import {
   ItemConflictRepresentation,
   ItemHashRepresentation,
@@ -10,7 +10,7 @@ import {
   SharedVaultRepresentation,
   SyncResponse,
   SyncCommandResponseMetadata,
-} from '@standardnotes/grpc'
+} from '@standardrednotes/grpc'
 
 import { ItemHttpRepresentation } from '../Http/ItemHttpRepresentation'
 import { SyncResponse20200115 } from '../../Domain/Item/SyncResponse/SyncResponse20200115'

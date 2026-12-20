@@ -1,6 +1,6 @@
 import { $getRoot, $isElementNode, $isTextNode, EditorState, ElementNode, LexicalNode, TextNode } from 'lexical'
 import i18n from '@/Internationalization/i18n'
-import { alertDialog } from '@standardnotes/ui-services'
+import { alertDialog } from '@standardrednotes/ui-services'
 
 export function truncateString(string: string, limit: number) {
   if (string.length <= limit) {

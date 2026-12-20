@@ -1,5 +1,5 @@
 import * as crypto from 'crypto'
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { AuthSessionGenerationService } from '../../Session/AuthSessionGenerationService'
 import { Session } from '../../Session/Session'

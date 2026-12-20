@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { safeErrorLogMetadata, MapperInterface } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, MapperInterface } from '@standardrednotes/domain-core'
 
 import '../src/Infra/InversifyExpressUtils/AnnotatedHealthCheckController'
 import '../src/Infra/InversifyExpressUtils/AnnotatedItemsController'
@@ -17,7 +17,7 @@ import * as grpc from '@grpc/grpc-js'
 import { urlencoded, json, Request, Response, NextFunction } from 'express'
 import * as winston from 'winston'
 import { InversifyExpressServer } from 'inversify-express-utils'
-import { SyncResponse, SyncingService } from '@standardnotes/grpc'
+import { SyncResponse, SyncingService } from '@standardrednotes/grpc'
 
 import TYPES from '../src/Bootstrap/Types'
 import { Env } from '../src/Bootstrap/Env'

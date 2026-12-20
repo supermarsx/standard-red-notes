@@ -1,7 +1,7 @@
 import { downloadBlobOnAndroid } from '@/NativeMobileWeb/DownloadBlobOnAndroid'
 import { shareBlobOnMobile } from '@/NativeMobileWeb/ShareBlobOnMobile'
-import { MobileDeviceInterface, Platform } from '@standardnotes/snjs'
-import { ArchiveManager } from '@standardnotes/ui-services'
+import { MobileDeviceInterface, Platform } from '@standardrednotes/snjs'
+import { ArchiveManager } from '@standardrednotes/ui-services'
 
 export const downloadOrShareBlobBasedOnPlatform = async (dto: {
   archiveService: ArchiveManager

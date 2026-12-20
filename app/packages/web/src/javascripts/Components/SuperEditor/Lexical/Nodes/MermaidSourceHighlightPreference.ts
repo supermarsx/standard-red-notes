@@ -7,8 +7,8 @@
  *
  * Same reason as `checklistBackfill.ts` and `todoFilters.ts`, which document it
  * at length: web consumes `PrefKey`'s RUNTIME value from
- * `@standardnotes/snjs/dist/snjs.js`, a webpack bundle that INLINES
- * `@standardnotes/models`. A brand-new enum member therefore reads `undefined`
+ * `@standardrednotes/snjs/dist/snjs.js`, a webpack bundle that INLINES
+ * `@standardrednotes/models`. A brand-new enum member therefore reads `undefined`
  * in the browser until BOTH `models` and `snjs` have been rebuilt — and
  * `getPreference(undefined, …)` does not fail, it quietly returns the default
  * forever, which looks exactly like "the setting does nothing". A string enum
@@ -31,7 +31,7 @@
  * client that has never heard of this key, and a corrupted value all read as ON,
  * which is the behaviour a user who never opted out expects.
  */
-import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
+import { ApplicationEvent, PrefKey } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 import { useApplicationOrNull } from '@/Components/ApplicationProvider'
 

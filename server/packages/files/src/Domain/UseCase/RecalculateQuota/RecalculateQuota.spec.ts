@@ -1,4 +1,4 @@
-import { DomainEventPublisherInterface, FileQuotaRecalculatedEvent } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, FileQuotaRecalculatedEvent } from '@standardrednotes/domain-events'
 import { FileDownloaderInterface } from '../../Services/FileDownloaderInterface'
 import { RecalculateQuota } from './RecalculateQuota'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'

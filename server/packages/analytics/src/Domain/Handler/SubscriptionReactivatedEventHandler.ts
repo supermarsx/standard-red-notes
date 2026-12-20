@@ -1,5 +1,5 @@
-import { DomainEventHandlerInterface, SubscriptionReactivatedEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventHandlerInterface, SubscriptionReactivatedEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable, optional } from 'inversify'
 import { Mixpanel } from 'mixpanel'
 

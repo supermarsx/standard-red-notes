@@ -16,7 +16,7 @@ import {
   InternalFeature,
   PreferenceServiceInterface,
   Result,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { FilesController } from './FilesController'
 import { ItemListController } from './ItemList/ItemListController'
 import { LinkingController } from './LinkingController'

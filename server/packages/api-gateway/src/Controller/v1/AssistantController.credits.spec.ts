@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Request, Response } from 'express'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import { AssistantController } from './AssistantController'
 import { AssistantProviderConfig } from '../../Service/Assistant/providers/factory'

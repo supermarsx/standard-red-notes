@@ -1,4 +1,4 @@
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import dayjs from 'dayjs'
 
 import { inject, injectable } from 'inversify'
@@ -7,7 +7,7 @@ import TYPES from '../../Bootstrap/Types'
 
 import { Session } from '../../Domain/Session/Session'
 import { SessionRepositoryInterface } from '../../Domain/Session/SessionRepositoryInterface'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 
 @injectable()
 export class TypeORMSessionRepository implements SessionRepositoryInterface {

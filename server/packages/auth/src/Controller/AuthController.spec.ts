@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { HttpStatusCode } from '@standardnotes/responses'
 
 import { SECURITY_STEP_UP_UPDATE_REQUIRED_MESSAGE } from '../Domain/Auth/SecurityStepUp'

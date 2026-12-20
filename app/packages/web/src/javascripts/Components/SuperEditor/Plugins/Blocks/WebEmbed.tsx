@@ -1,6 +1,6 @@
 import { LexicalEditor } from 'lexical'
 import { $insertNodeToNearestRoot } from '@lexical/utils'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { $createWebEmbedNode } from '../../Lexical/Nodes/WebEmbedNode'
 import { achievements, METRICS } from '@/Achievements'

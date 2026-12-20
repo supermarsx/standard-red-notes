@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto'
 import { existsSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 import { DataSource } from 'typeorm'
 
 import { AppDataSource } from '../../Bootstrap/DataSource'

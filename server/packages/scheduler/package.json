@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/scheduler-server",
+  "name": "@standardrednotes/scheduler-server",
   "version": "1.27.24",
   "engines": {
     "node": ">=26.0.0"
@@ -29,12 +29,12 @@
   "dependencies": {
     "@aws-sdk/client-sns": "^3.1194.0",
     "@aws-sdk/client-sqs": "^3.1194.0",
-    "@standardnotes/common": "workspace:^",
-    "@standardnotes/domain-core": "workspace:^",
-    "@standardnotes/domain-events": "workspace:*",
-    "@standardnotes/domain-events-infra": "workspace:*",
-    "@standardnotes/predicates": "workspace:*",
-    "@standardnotes/time": "workspace:*",
+    "@standardrednotes/common": "workspace:^",
+    "@standardrednotes/domain-core": "workspace:^",
+    "@standardrednotes/domain-events": "workspace:*",
+    "@standardrednotes/domain-events-infra": "workspace:*",
+    "@standardrednotes/predicates": "workspace:*",
+    "@standardrednotes/time": "workspace:*",
     "dayjs": "^1.11.23",
     "dotenv": "^18.0.10",
     "inversify": "^8.3.1",

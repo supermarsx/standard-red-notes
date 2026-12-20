@@ -3,8 +3,8 @@
 global.CSS = {}
 
 jest.mock('@/Achievements', () => ({ achievements: { increment: jest.fn() }, METRICS: { manualSyncTotal: 'manual' } }))
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
   ToastType: { Success: 'success', Error: 'error', Progress: 'progress' },
   addToast: jest.fn(),
   updateToast: jest.fn(),
@@ -26,8 +26,8 @@ jest.mock('./ConnectionStatus', () => () => null)
 
 import { act, createRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ApplicationEvent, StatusService, WebAppEvent } from '@standardnotes/snjs'
-import { addToast, dismissToast, updateToast } from '@standardnotes/toast'
+import { ApplicationEvent, StatusService, WebAppEvent } from '@standardrednotes/snjs'
+import { addToast, dismissToast, updateToast } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import Footer from './Footer'
 

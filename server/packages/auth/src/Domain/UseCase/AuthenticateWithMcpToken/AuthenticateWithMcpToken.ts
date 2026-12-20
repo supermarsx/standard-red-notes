@@ -1,5 +1,5 @@
 import * as bcrypt from 'bcryptjs'
-import { Result, UniqueEntityId, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
 

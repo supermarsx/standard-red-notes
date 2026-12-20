@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { PredicateCompoundOperator, PredicateJsonForm, PredicateOperator } from '@standardnotes/snjs'
+import { PredicateCompoundOperator, PredicateJsonForm, PredicateOperator } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import Button from '../Button/Button'
 import Icon from '../Icon/Icon'

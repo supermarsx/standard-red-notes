@@ -1,4 +1,4 @@
-import { FileItem, DecryptedItemInterface, SNNote } from '@standardnotes/snjs'
+import { FileItem, DecryptedItemInterface, SNNote } from '@standardrednotes/snjs'
 import { RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import FileMenuOptions from '../FileContextMenu/FileMenuOptions'

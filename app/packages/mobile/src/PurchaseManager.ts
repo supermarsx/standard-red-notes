@@ -1,4 +1,4 @@
-import { AppleIAPProductId, AppleIAPReceipt } from '@standardnotes/snjs'
+import { AppleIAPProductId, AppleIAPReceipt } from '@standardrednotes/snjs'
 
 /**
  * IAP subscriptions are not used in this self-hosted "included features" fork. The

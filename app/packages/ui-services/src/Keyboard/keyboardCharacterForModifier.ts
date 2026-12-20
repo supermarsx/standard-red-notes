@@ -1,4 +1,4 @@
-import { Platform } from '@standardnotes/snjs'
+import { Platform } from '@standardrednotes/snjs'
 import { KeyboardModifier } from './KeyboardModifier'
 
 function isMacPlatform(platform: Platform) {

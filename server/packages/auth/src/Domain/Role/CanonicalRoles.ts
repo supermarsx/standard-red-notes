@@ -1,4 +1,4 @@
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 /**
  * Standard Red Notes: the DEFINITIVE role taxonomy surfaced to the admin panel.

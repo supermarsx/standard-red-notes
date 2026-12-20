@@ -1,4 +1,4 @@
-import { EditorLineWidth } from '@standardnotes/snjs'
+import { EditorLineWidth } from '@standardrednotes/snjs'
 
 export const EditorMaxWidths: { [k in EditorLineWidth]: string } = {
   [EditorLineWidth.Narrow]: '512px',

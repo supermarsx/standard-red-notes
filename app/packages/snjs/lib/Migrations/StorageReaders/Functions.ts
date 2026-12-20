@@ -1,6 +1,6 @@
-import { Environment, ApplicationIdentifier } from '@standardnotes/models'
+import { Environment, ApplicationIdentifier } from '@standardrednotes/models'
 import { compareSemVersions, isRightVersionGreaterThanLeft } from '@Lib/Version'
-import { DeviceInterface } from '@standardnotes/services'
+import { DeviceInterface } from '@standardrednotes/services'
 import { StorageReader } from './Reader'
 import * as ReaderClasses from './Versions'
 

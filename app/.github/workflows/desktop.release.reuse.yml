@@ -68,7 +68,7 @@ jobs:
           python-version: '3.10'
       - run: yarn install --immutable
       - name: Rebuild Electron Native Modules
-        run: yarn workspace @standardnotes/desktop rebuild:home-server
+        run: yarn workspace @standardrednotes/desktop rebuild:home-server
       - run: yarn build:desktop
       - run: echo APP_VERSION=$(node -p "require('./../web/package.json').version") >> $GITHUB_ENV
 
@@ -236,7 +236,7 @@ jobs:
           python-version: '3.10'
       - run: yarn install --immutable
       - name: Rebuild Electron Native Modules
-        run: yarn workspace @standardnotes/desktop rebuild:home-server
+        run: yarn workspace @standardrednotes/desktop rebuild:home-server
       - run: yarn build:desktop
       - name: Export app version
         shell: pwsh
@@ -395,7 +395,7 @@ jobs:
       - run: yarn install --immutable
 
       - name: Rebuild Electron Native Modules
-        run: yarn workspace @standardnotes/desktop rebuild:home-server
+        run: yarn workspace @standardrednotes/desktop rebuild:home-server
 
       - run: yarn build:desktop
 
@@ -466,7 +466,7 @@ jobs:
       - run: yarn install --immutable
 
       - name: Rebuild Electron Native Modules
-        run: yarn workspace @standardnotes/desktop rebuild:home-server
+        run: yarn workspace @standardrednotes/desktop rebuild:home-server
 
       - run: yarn build:desktop
 
@@ -537,7 +537,7 @@ jobs:
       - run: yarn install --immutable
 
       - name: Rebuild Electron Native Modules
-        run: yarn workspace @standardnotes/desktop rebuild:home-server
+        run: yarn workspace @standardrednotes/desktop rebuild:home-server
 
       - run: yarn build:desktop
 
@@ -584,7 +584,7 @@ jobs:
       - run: yarn install --immutable
 
       - name: Rebuild Electron Native Modules
-        run: yarn workspace @standardnotes/desktop rebuild:home-server
+        run: yarn workspace @standardrednotes/desktop rebuild:home-server
 
       - run: yarn build:desktop
 
@@ -742,7 +742,7 @@ jobs:
           version="$(node -p "require('./packages/web/package.json').version")"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]
           echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "tag=@standardnotes/desktop@${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=@standardrednotes/desktop@${version}" >> "$GITHUB_OUTPUT"
 
       - name: Download macOS artifacts into an isolated namespace
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

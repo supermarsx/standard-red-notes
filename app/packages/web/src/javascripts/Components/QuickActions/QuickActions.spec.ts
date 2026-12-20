@@ -4,7 +4,7 @@
  * Quick-actions: local persistence + "most recent note in a collection" resolution.
  *
  * Persistence uses localStorage (not a synced PrefKey) because adding a PrefKey would
- * require touching @standardnotes/models, which is off-limits for this web-only change.
+ * require touching @standardrednotes/models, which is off-limits for this web-only change.
  * The resolver mirrors how the bar opens the newest note in a tag: it sorts the notes
  * referencing the tag by `userModifiedDate` descending and returns the newest.
  */

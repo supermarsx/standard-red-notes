@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import {
   EDITOR_VIEW_CHANGED,

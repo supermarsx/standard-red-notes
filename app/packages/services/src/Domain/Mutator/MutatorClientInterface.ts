@@ -19,7 +19,7 @@ import {
   SNTag,
   TransactionalMutation,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export interface MutatorClientInterface {
   /**

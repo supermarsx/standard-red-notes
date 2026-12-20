@@ -1,5 +1,5 @@
 import { Logger } from 'winston'
-import { Result, UniqueEntityId } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { EmailReminder } from '../../EmailReminder/EmailReminder'
 import { EmailReminderRepositoryInterface } from '../../EmailReminder/EmailReminderRepositoryInterface'

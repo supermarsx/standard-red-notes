@@ -13,7 +13,7 @@ import { $createParagraphNode, $createTextNode, $getRoot, ElementNode, LexicalEd
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { createFlushableDebounce, getFirstTextNodes, handleEditorChange } from './Utils'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 const makeEditor = (): LexicalEditor =>
   createHeadlessEditor({

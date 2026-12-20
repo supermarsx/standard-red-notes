@@ -1,4 +1,4 @@
-import { parseFileName } from '@standardnotes/utils'
+import { parseFileName } from '@standardrednotes/utils'
 import { Converter } from '../Converter'
 
 export class HTMLConverter implements Converter {

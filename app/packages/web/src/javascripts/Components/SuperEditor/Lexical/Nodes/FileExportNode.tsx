@@ -1,6 +1,6 @@
 import { DecoratorBlockNode, SerializedDecoratorBlockNode } from '@lexical/react/LexicalDecoratorBlockNode'
 import React from 'react'
-import { parseAndCreateZippableFileName } from '@standardnotes/utils'
+import { parseAndCreateZippableFileName } from '@standardrednotes/utils'
 import { DOMExportOutput, ElementFormatType, NodeKey, Spread } from 'lexical'
 
 type SerializedFileExportNode = Spread<

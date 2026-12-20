@@ -1,4 +1,4 @@
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
 import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 import {

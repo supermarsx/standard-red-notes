@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { DomainEventInterface, DomainEventMessageHandlerInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventMessageHandlerInterface } from '@standardrednotes/domain-events'
 
 import { DirectCallDomainEventPublisher } from './DirectCallDomainEventPublisher'
 

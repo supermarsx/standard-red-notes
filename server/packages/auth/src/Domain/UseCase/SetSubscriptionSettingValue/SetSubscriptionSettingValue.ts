@@ -1,5 +1,5 @@
-import { Result, SettingName, Timestamps, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, SettingName, Timestamps, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { SetSubscriptionSettingValueDTO } from './SetSubscriptionSettingValueDTO'
 import { SubscriptionSettingRepositoryInterface } from '../../Setting/SubscriptionSettingRepositoryInterface'

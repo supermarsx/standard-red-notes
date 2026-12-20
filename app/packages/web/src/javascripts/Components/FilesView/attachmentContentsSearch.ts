@@ -1,6 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { concatenateUint8Arrays } from '@/Utils'
-import { FileItem, isFile } from '@standardnotes/snjs'
+import { FileItem, isFile } from '@standardrednotes/snjs'
 import { resolvePreviewKind } from '../FilePreview/isFilePreviewable'
 import { buildOcrFileKey, readOcrCache } from '../FilePreview/pdfOcr'
 import type { PdfPageText } from '../FilePreview/pdfSearch'

@@ -7,7 +7,7 @@ import { WebSocketsConnectionRepositoryInterface } from '../../WebSockets/WebSoc
 import { SendMessageToClient } from './SendMessageToClient'
 import { Logger } from 'winston'
 import { Connection } from '../../Connection/Connection'
-import { Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 describe('SendMessageToClient', () => {
   let webSocketsConnectionRepository: WebSocketsConnectionRepositoryInterface

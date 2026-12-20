@@ -10,14 +10,14 @@ import {
   createEditor,
   TextNode,
 } from 'lexical'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { useElementResize } from '@/Hooks/useElementRect'
 import LinkEditor from './LinkEditor'
 import LinkViewer from './LinkViewer'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 jest.mock('@/Hooks/useElementRect', () => ({ useElementResize: jest.fn() }))
 jest.mock('@/Hooks/useMediaQuery', () => ({
   useMediaQuery: () => false,

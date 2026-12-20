@@ -11,8 +11,8 @@ import {
   SNTag,
   SystemViewId,
   VaultLockServiceEvent,
-} from '@standardnotes/snjs'
-import { InternalEventBus, ItemManagerInterface } from '@standardnotes/services'
+} from '@standardrednotes/snjs'
+import { InternalEventBus, ItemManagerInterface } from '@standardrednotes/services'
 import { WebApplication } from '@/Application/WebApplication'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'
 import { NavigationController } from '../Navigation/NavigationController'
@@ -20,7 +20,7 @@ import { NotesController } from '../NotesController/NotesController'
 import { SearchOptionsController } from '../SearchOptionsController'
 import { ItemListController } from './ItemListController'
 import { ItemsReloadSource } from './ItemsReloadSource'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
 import { runInAction } from 'mobx'
 import { ThreadedSearchIndex } from '@/Utils/Items/Search/ThreadedSearchIndex'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

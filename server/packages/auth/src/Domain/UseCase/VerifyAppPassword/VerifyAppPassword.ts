@@ -1,5 +1,5 @@
 import * as bcrypt from 'bcryptjs'
-import { Result, UseCaseInterface, Username, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Username, Uuid } from '@standardrednotes/domain-core'
 
 import { AppPasswordRepositoryInterface } from '../../AppPassword/AppPasswordRepositoryInterface'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'

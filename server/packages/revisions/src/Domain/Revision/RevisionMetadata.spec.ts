@@ -1,4 +1,4 @@
-import { ContentType, Dates, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { ContentType, Dates, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { RevisionMetadata } from './RevisionMetadata'
 

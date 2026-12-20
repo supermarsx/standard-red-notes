@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Setting } from '../../Domain/Setting/Setting'
 import { SettingHttpRepresentation } from './SettingHttpRepresentation'

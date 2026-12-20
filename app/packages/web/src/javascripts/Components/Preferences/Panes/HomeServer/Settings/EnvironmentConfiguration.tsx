@@ -7,7 +7,7 @@ import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegmen
 import { Subtitle } from '../../../PreferencesComponents/Content'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Button from '@/Components/Button/Button'
-import { HomeServerEnvironmentConfiguration } from '@standardnotes/snjs'
+import { HomeServerEnvironmentConfiguration } from '@standardrednotes/snjs'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 
 type Props = {

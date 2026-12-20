@@ -1,11 +1,11 @@
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import Icon from '@/Components/Icon/Icon'
 import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import englishLogCopy from '@/Internationalization/Resources/en/adminLogDetails'
-import { ApplicationEvent, isErrorResponse } from '@standardnotes/snjs'
+import { ApplicationEvent, isErrorResponse } from '@standardrednotes/snjs'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'

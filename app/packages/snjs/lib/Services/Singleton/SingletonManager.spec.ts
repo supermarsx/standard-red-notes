@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { DecryptedItemInterface, FillItemContent, Predicate } from '@standardnotes/models'
+import { DecryptedItemInterface, FillItemContent, Predicate } from '@standardrednotes/models'
 import { ItemManager } from '../Items/ItemManager'
 import { PayloadManager } from '../Payloads/PayloadManager'
 import { SyncService } from '../Sync/SyncService'

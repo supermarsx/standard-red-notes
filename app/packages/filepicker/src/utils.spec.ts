@@ -1,5 +1,5 @@
 import { formatSizeToReadableString, readFile, saveFile } from './utils'
-import { parseFileName } from '@standardnotes/utils'
+import { parseFileName } from '@standardrednotes/utils'
 
 describe('utils', () => {
   describe('readFile', () => {

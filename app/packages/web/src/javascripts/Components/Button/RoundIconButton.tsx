@@ -1,6 +1,6 @@
 import { ComponentPropsWithoutRef, ForwardedRef, forwardRef, MouseEventHandler } from 'react'
 import Icon from '@/Components/Icon/Icon'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
 
 type Props = {

@@ -1,5 +1,5 @@
-import { doesPayloadRequireSigning } from '@standardnotes/encryption/src/Domain/Operator/004/V004AlgorithmHelpers'
-import { DecryptedItemInterface, PayloadSource, PublicKeyTrustStatus } from '@standardnotes/models'
+import { doesPayloadRequireSigning } from '@standardrednotes/encryption/src/Domain/Operator/004/V004AlgorithmHelpers'
+import { DecryptedItemInterface, PayloadSource, PublicKeyTrustStatus } from '@standardrednotes/models'
 import { ItemSignatureValidationResult } from './Types/ItemSignatureValidationResult'
 import { FindContact } from './FindContact'
 

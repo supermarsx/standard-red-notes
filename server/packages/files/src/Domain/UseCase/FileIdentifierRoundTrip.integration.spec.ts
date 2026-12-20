@@ -4,8 +4,8 @@ import { createReadStream, fsync, mkdtempSync, promises, readFileSync, rmSync } 
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { Logger } from 'winston'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { FSFileUploader, FSFileUploadOperations } from '../../Infra/FS/FSFileUploader'
 import { FSFileDownloader } from '../../Infra/FS/FSFileDownloader'

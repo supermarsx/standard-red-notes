@@ -15,9 +15,9 @@ import {
   KeySystemRootKeyParamsInterface,
   PortablePublicKeySet,
   ProtocolVersionLength,
-} from '@standardnotes/models'
-import { PkcKeyPair, PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { firstHalfOfString, secondHalfOfString, splitString, UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { PkcKeyPair, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { firstHalfOfString, secondHalfOfString, splitString, UuidGenerator } from '@standardrednotes/utils'
 import { V001Algorithm } from '../../Algorithm'
 import { isItemsKey } from '../../Keys/ItemsKey/ItemsKey'
 /**
@@ -32,7 +32,7 @@ import { isItemsKey } from '../../Keys/ItemsKey/ItemsKey'
  * It used to be reachable only through the package index (`Domain/index.ts`), which made
  * correctness a property of the caller's import path; this package is already deep-imported past
  * that index in three places elsewhere in the repo. Importing it here makes the operator
- * self-sufficient from any entry point, and resolves `@standardnotes/models` through the same
+ * self-sufficient from any entry point, and resolves `@standardrednotes/models` through the same
  * module instance this file uses, so the registration cannot land in a different registry than
  * the factory reads. No cycle: this module reaches only `models` and `domain-core`, neither of
  * which depends on this package.

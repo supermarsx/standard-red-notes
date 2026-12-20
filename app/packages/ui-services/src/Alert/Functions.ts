@@ -1,5 +1,5 @@
-import { escapeHtmlString, sanitizeHtmlString } from '@standardnotes/utils'
-import { SKAlert } from '@standardnotes/styles'
+import { escapeHtmlString, sanitizeHtmlString } from '@standardrednotes/utils'
+import { SKAlert } from '@standardrednotes/styles'
 
 type AlertActionLabels = { confirm: string; cancel: string; acknowledge: string; close: string }
 export type DialogText = string | (() => string)

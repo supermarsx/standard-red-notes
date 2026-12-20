@@ -1,5 +1,5 @@
 import { ConflictType } from '@standardnotes/responses'
-import { ContentType, Result, SharedVaultUserPermission, Uuid } from '@standardnotes/domain-core'
+import { ContentType, Result, SharedVaultUserPermission, Uuid } from '@standardrednotes/domain-core'
 
 import { ItemSaveValidationDTO } from '../SaveValidator/ItemSaveValidationDTO'
 import { ItemSaveRuleResult } from './ItemSaveRuleResult'

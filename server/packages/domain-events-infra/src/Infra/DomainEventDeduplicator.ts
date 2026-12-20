@@ -1,4 +1,4 @@
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 /**
  * Suppresses immediate broker redelivery after a handler completed but before

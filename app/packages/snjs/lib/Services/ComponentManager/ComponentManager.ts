@@ -16,7 +16,7 @@ import {
   SNTag,
   DeletedItemInterface,
   EncryptedItemInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   ComponentArea,
   FindNativeFeature,
@@ -29,8 +29,8 @@ import {
   GetNativeThemes,
   NativeFeatureIdentifier,
   GetDeprecatedEditors,
-} from '@standardnotes/features'
-import { Copy, removeFromArray, sleep, isNotUndefined, LoggerInterface, blobToBase64 } from '@standardnotes/utils'
+} from '@standardrednotes/features'
+import { Copy, removeFromArray, sleep, isNotUndefined, LoggerInterface, blobToBase64 } from '@standardrednotes/utils'
 import { ComponentViewer } from '@Lib/Services/ComponentManager/ComponentViewer'
 import {
   AbstractService,
@@ -49,7 +49,7 @@ import {
   SyncServiceInterface,
   FeatureStatus,
   LocalPrefKey,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { GetFeatureUrl } from './UseCase/GetFeatureUrl'
 import { ComponentManagerEventData } from './ComponentManagerEventData'
 import { ComponentManagerEvent } from './ComponentManagerEvent'

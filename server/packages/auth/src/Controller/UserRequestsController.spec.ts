@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { UserRequestType } from '@standardnotes/common'
+import { UserRequestType } from '@standardrednotes/common'
 
 import { ProcessUserRequest } from '../Domain/UseCase/ProcessUserRequest/ProcessUserRequest'
 

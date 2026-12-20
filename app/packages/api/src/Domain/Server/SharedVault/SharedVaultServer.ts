@@ -1,4 +1,4 @@
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import { HttpServiceInterface } from '../../Http'
 import { SharedVaultServerInterface } from './SharedVaultServerInterface'
 import { SharedVaultsPaths } from './Paths'

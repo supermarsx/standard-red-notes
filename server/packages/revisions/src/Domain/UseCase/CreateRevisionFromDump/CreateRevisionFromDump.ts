@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Validator } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Validator } from '@standardrednotes/domain-core'
 
 import { DumpRepositoryInterface } from '../../Dump/DumpRepositoryInterface'
 import { CreateRevisionFromDumpDTO } from './CreateRevisionFromDumpDTO'

@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import * as Models from '@standardnotes/models'
+import * as Models from '@standardrednotes/models'
 
 export const createNote = (payload?: Partial<Models.NoteContent>): Models.SNNote => {
   return new Models.SNNote(

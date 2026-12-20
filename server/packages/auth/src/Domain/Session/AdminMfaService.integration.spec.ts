@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm'
-import { Result, SettingName } from '@standardnotes/domain-core'
+import { Result, SettingName } from '@standardrednotes/domain-core'
 import { Session } from './Session'
 import { runAuthTypeORMTransaction } from '../../Infra/TypeORM/AuthTypeORMTransactionCoordinator'
 import { AdminMfaService } from './AdminMfaService'

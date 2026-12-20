@@ -4,7 +4,7 @@ import { AddressInfo, Socket } from 'node:net'
 
 import { SNSClient } from '@aws-sdk/client-sns'
 import { NodeHttpHandler } from '@smithy/node-http-handler'
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 import { Env } from './Env'
 import {

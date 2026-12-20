@@ -1,13 +1,13 @@
 import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useState } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
-import { MobileDeviceInterface } from '@standardnotes/services'
-import { MobileUnlockTiming } from '@standardnotes/snjs'
+import { MobileDeviceInterface } from '@standardrednotes/services'
+import { MobileUnlockTiming } from '@standardrednotes/snjs'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import { Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import Button from '@/Components/Button/Button'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { useTranslation } from 'react-i18next'
 
 type Props = {

@@ -4,7 +4,7 @@ import { ApiVersion } from '../../Api/ApiVersion'
 import { Item } from '../Item'
 
 import { OwnershipFilter } from './OwnershipFilter'
-import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId } from '@standardnotes/domain-core'
+import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId } from '@standardrednotes/domain-core'
 import { ItemHash } from '../ItemHash'
 
 describe('OwnershipFilter', () => {

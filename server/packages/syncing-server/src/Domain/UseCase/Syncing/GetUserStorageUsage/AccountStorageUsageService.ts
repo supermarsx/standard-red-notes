@@ -5,7 +5,7 @@ import {
   Uuid,
   storageUsageSignature,
   validStorageComponent,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { SQLItemRepository } from '../../../../Infra/TypeORM/SQLItemRepository'
 import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVaultRepositoryInterface'
 

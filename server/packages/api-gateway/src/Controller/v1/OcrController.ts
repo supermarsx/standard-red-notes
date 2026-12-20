@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import { inject, optional } from 'inversify'
 import { BaseHttpController, controller, httpGet, httpPost } from 'inversify-express-utils'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 import { TYPES } from '../../Bootstrap/Types'
 import { OcrLimitError, OcrPageImage, OcrService } from '../../Service/Ocr/OcrService'

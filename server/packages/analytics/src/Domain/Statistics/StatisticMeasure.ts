@@ -1,4 +1,4 @@
-import { Result, Entity, UniqueEntityId } from '@standardnotes/domain-core'
+import { Result, Entity, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { StatisticMeasureProps } from './StatisticMeasureProps'
 

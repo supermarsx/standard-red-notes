@@ -1,4 +1,4 @@
-import { WebAlertService } from '@standardnotes/ui-services'
+import { WebAlertService } from '@standardrednotes/ui-services'
 import {
   ButtonType,
   SignInStrings,
@@ -9,8 +9,8 @@ import {
   type OperationFailure,
   type ProtectionOperation,
   type VaultMoveFailure,
-} from '@standardnotes/services'
-import { escapeHtmlString } from '@standardnotes/utils'
+} from '@standardrednotes/services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import i18n from '@/Internationalization/i18n'
 import { fileDeletionCopy } from '@/Utils/FileErrorMessage'
 

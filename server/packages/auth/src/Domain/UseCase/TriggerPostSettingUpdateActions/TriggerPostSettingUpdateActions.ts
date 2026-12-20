@@ -1,6 +1,6 @@
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { EmailLevel, Result, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { EmailBackupFrequency, LogSessionUserAgentOption } from '@standardnotes/settings'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { EmailLevel, Result, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { EmailBackupFrequency, LogSessionUserAgentOption } from '@standardrednotes/settings'
 
 import { TriggerPostSettingUpdateActionsDTO } from './TriggerPostSettingUpdateActionsDTO'
 import { cancelDurableEmailDelivery } from '../../Email/DurableEmailCancellation'

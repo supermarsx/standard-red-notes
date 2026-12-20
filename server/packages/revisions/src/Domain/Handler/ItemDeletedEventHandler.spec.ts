@@ -1,5 +1,5 @@
-import { Result } from '@standardnotes/domain-core'
-import { ItemDeletedEvent } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { ItemDeletedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DeleteRevisions } from '../UseCase/DeleteRevisions/DeleteRevisions'

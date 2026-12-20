@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, SharedVaultFileUploadedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SharedVaultFileUploadedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { UpdateStorageQuotaUsedForUser } from '../UseCase/UpdateStorageQuotaUsedForUser/UpdateStorageQuotaUsedForUser'

@@ -1,4 +1,4 @@
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import { AcceptInviteRequestParams } from '../../Request/SharedVaultInvites/AcceptInviteRequestParams'
 import { AcceptInviteResponse } from '../../Response/SharedVaultInvites/AcceptInviteResponse'
 import { CreateSharedVaultInviteParams } from '../../Request/SharedVaultInvites/CreateSharedVaultInviteParams'

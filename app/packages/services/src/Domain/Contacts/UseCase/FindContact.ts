@@ -1,4 +1,4 @@
-import { Predicate, TrustedContactInterface } from '@standardnotes/models'
+import { Predicate, TrustedContactInterface } from '@standardrednotes/models'
 import { ItemManagerInterface } from '../../Item/ItemManagerInterface'
 import { FindContactQuery } from './Types/FindContactQuery'
 import { ContentType, Result, SyncUseCaseInterface } from '@standardnotes/domain-core'

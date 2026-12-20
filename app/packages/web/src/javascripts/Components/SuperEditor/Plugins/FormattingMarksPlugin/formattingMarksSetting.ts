@@ -4,7 +4,7 @@
  * arrows, and space middots purely on-screen).
  *
  * This is intentionally NOT a synced preference. The app's synced/local PrefKeys
- * live in @standardnotes/snjs (the models/services packages), which are off
+ * live in @standardrednotes/snjs (the models/services packages), which are off
  * limits for the web-only workstream. So we persist the toggle directly in
  * localStorage, mirroring the existing CheckListAutoMovePlugin/autoMoveSetting
  * pattern already used in this editor.

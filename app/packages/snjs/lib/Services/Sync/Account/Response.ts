@@ -12,15 +12,15 @@ import {
   getErrorFromErrorResponse,
   ConflictType,
   ServerItemResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import {
   FilterDisallowedRemotePayloadsAndMap,
   CreateServerSyncSavedPayload,
   ServerSyncSavedContextualPayload,
   FilteredServerItem,
   TrustedConflictParams,
-} from '@standardnotes/models'
-import { deepFreeze } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { deepFreeze } from '@standardrednotes/utils'
 import { TrustedServerConflictMap } from './ServerConflictMap'
 
 export class ServerSyncResponse {

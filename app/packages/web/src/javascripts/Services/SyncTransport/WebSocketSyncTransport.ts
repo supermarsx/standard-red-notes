@@ -7,8 +7,8 @@ import type {
   AccountSyncTransportRequest,
   AccountSyncTransportResult,
   InviteRealtimeBatch,
-} from '@standardnotes/services'
-import type { HttpResponse, RawSyncResponse } from '@standardnotes/snjs'
+} from '@standardrednotes/services'
+import type { HttpResponse, RawSyncResponse } from '@standardrednotes/snjs'
 import * as SyncTransportWorkerModule from './syncTransport.worker'
 import sharedSyncWorkerUrl from './syncTransport.sharedworker'
 import { SharedSyncWorkerClient } from './SharedSyncWorkerClient'
@@ -45,7 +45,7 @@ import {
 import { LANE_STATE_CARRIER, LaneDegradationLedger, type LaneLedgerReading } from './LaneDegradationLedger'
 import { OWNER_LEASE_TTL_MS } from './SyncTransportOutbox'
 import { showCollaborationThrottle } from '../../Components/SuperEditor/Collaboration/CollaborationThrottle'
-import { authoredLogMessage } from '@standardnotes/utils'
+import { authoredLogMessage } from '@standardrednotes/utils'
 import { reportLocalStorageHealth } from '@/Utils/LocalStorageHealth'
 
 /**

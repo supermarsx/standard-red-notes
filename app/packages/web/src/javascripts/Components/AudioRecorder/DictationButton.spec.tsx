@@ -16,7 +16,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import DictationButton from '@/Components/AudioRecorder/DictationButton'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -42,7 +42,7 @@ jest.mock('@/Assistant/transcription', () => ({
 jest.mock('@/Assistant/insertEditorText', () => ({
   insertTextIntoActiveEditor: () => true,
 }))
-jest.mock('@standardnotes/toast', () => {
+jest.mock('@standardrednotes/toast', () => {
   type Toast = { id: string; message: string }
   let toasts: Toast[] = []
   const listeners = new Set<(value: Toast[]) => void>()

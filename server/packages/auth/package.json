@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/auth-server",
+  "name": "@standardrednotes/auth-server",
   "version": "1.178.7",
   "engines": {
     "node": ">=26.0.0"
@@ -58,8 +58,16 @@
     "@standardnotes/security": "workspace:*",
     "@standardnotes/settings": "workspace:*",
     "@standardnotes/sncrypto-common": "^1.13.8",
-    "@standardnotes/sncrypto-node": "workspace:*",
-    "@standardnotes/time": "workspace:*",
+    "@standardrednotes/common": "workspace:*",
+    "@standardrednotes/domain-core": "workspace:^",
+    "@standardrednotes/domain-events": "workspace:*",
+    "@standardrednotes/domain-events-infra": "workspace:*",
+    "@standardrednotes/grpc": "workspace:^",
+    "@standardrednotes/predicates": "workspace:*",
+    "@standardrednotes/security": "workspace:*",
+    "@standardrednotes/settings": "workspace:*",
+    "@standardrednotes/sncrypto-node": "workspace:*",
+    "@standardrednotes/time": "workspace:*",
     "@types/semver": "^7.8.0",
     "agentkeepalive": "^4.6.0",
     "axios": "^1.22.0",

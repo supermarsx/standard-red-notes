@@ -2,7 +2,7 @@
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { ViewTab } from '@/Controllers/PaneController/ViewTab'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

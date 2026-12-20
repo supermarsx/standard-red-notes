@@ -1,4 +1,4 @@
-import { DecryptedPayloadInterface, EncryptedPayloadInterface, PayloadInterface } from '@standardnotes/models'
+import { DecryptedPayloadInterface, EncryptedPayloadInterface, PayloadInterface } from '@standardrednotes/models'
 import { EncryptionTypeSplit } from './EncryptionTypeSplit'
 import { KeyedDecryptionSplit } from './KeyedDecryptionSplit'
 import { KeyedEncryptionSplit } from './KeyedEncryptionSplit'

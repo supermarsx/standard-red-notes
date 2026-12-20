@@ -1,4 +1,4 @@
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import english from '@/Internationalization/Resources/en/assistantExtras'
 import { normalizeOpenAICompatibleBaseURL } from './OpenAICompatibleEndpoint'

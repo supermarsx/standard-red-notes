@@ -1,5 +1,5 @@
 import { isEqual } from 'lodash'
-import { omitInPlace } from '@standardnotes/utils'
+import { omitInPlace } from '@standardrednotes/utils'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { DefaultAppDomain } from '../../Abstract/Item/Types/DefaultAppDomain'
 import { AppDataField } from '../../Abstract/Item/Types/AppDataField'

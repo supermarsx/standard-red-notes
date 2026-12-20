@@ -1,5 +1,5 @@
-import { Environment, LegacyApiServiceInterface, Result, UseCaseInterface } from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { Environment, LegacyApiServiceInterface, Result, UseCaseInterface } from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 export class OpenSubscriptionDashboard implements UseCaseInterface<void> {
   constructor(

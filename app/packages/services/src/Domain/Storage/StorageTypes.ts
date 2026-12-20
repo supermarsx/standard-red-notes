@@ -1,4 +1,4 @@
-import { LocalStorageEncryptedContextualPayload, LocalStorageDecryptedContextualPayload } from '@standardnotes/models'
+import { LocalStorageEncryptedContextualPayload, LocalStorageDecryptedContextualPayload } from '@standardrednotes/models'
 
 /* istanbul ignore file */
 

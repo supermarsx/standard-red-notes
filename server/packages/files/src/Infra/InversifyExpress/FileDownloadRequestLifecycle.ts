@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 import { Readable, Writable } from 'stream'
 import { Logger } from 'winston'

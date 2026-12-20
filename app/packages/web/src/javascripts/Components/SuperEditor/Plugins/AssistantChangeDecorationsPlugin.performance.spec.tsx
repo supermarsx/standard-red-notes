@@ -7,7 +7,7 @@ import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $createParagraphNode, $createTextNode, $getRoot, LexicalEditor } from 'lexical'
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ASSISTANT_CHANGE_DECORATION_MS, AssistantChangeDecorationsPlugin } from './AssistantChangeDecorationsPlugin'
 

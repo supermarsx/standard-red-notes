@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, RefundProcessedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, RefundProcessedEvent } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
 import { Mixpanel } from 'mixpanel'
 

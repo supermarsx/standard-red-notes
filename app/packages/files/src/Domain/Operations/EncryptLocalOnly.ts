@@ -1,5 +1,5 @@
-import { FileContent } from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { FileContent } from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 import { FileEncryptor } from '../UseCase/FileEncryptor'
 import { EncryptedBytes } from '../Types/EncryptedBytes'

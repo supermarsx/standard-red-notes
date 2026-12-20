@@ -1,4 +1,4 @@
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { readDisplayNoteComments } from '@/Comments/CommentAuthorship'
 import { ALL_NOTE_MEMBERS_RECIPIENT } from '@/Comments/CommentPreferences'

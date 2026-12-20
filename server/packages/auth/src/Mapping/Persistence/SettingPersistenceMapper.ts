@@ -1,4 +1,4 @@
-import { MapperInterface, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 import { Setting } from '../../Domain/Setting/Setting'
 import { TypeORMSetting } from '../../Infra/TypeORM/TypeORMSetting'
 

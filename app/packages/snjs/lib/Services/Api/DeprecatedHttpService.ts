@@ -4,16 +4,16 @@ import {
   HttpRequestParams,
   HttpVerb,
   HttpRequest,
-} from '@standardnotes/responses'
-import { isString } from '@standardnotes/utils'
+} from '@standardrednotes/responses'
+import { isString } from '@standardrednotes/utils'
 import { SnjsVersion } from '@Lib/Version'
 import {
   AbstractService,
   API_MESSAGE_RATE_LIMITED,
   InternalEventBusInterface,
   UNKNOWN_ERROR,
-} from '@standardnotes/services'
-import { Environment } from '@standardnotes/models'
+} from '@standardrednotes/services'
+import { Environment } from '@standardrednotes/models'
 
 const REQUEST_READY_STATE_COMPLETED = 4
 

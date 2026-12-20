@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { forwardRef, Fragment, KeyboardEventHandler, Ref, useCallback } from 'react'
 import { DecoratedInputProps } from './DecoratedInputProps'
 

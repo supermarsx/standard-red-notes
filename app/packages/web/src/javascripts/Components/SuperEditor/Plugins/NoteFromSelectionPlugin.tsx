@@ -2,7 +2,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $getSelection, $isRangeSelection, COMMAND_PRIORITY_EDITOR, createCommand } from 'lexical'
 import { useEffect } from 'react'
 import { useApplication } from '../../ApplicationProvider'
-import { NativeFeatureIdentifier, SNNote } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier, SNNote } from '@standardrednotes/snjs'
 import { $generateJSONFromSelectedNodes } from '@lexical/clipboard'
 import { HeadlessSuperConverter } from '../Tools/HeadlessSuperConverter'
 import { INSERT_BUBBLE_COMMAND } from './Commands'

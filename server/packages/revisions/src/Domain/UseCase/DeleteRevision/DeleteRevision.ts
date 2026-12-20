@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { DeleteRevisionDTO } from './DeleteRevisionDTO'
 import { RevisionRepositoryInterface } from '../../Revision/RevisionRepositoryInterface'

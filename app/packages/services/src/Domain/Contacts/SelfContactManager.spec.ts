@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { TrustedContactInterface } from '@standardnotes/models'
+import { TrustedContactInterface } from '@standardrednotes/models'
 import { SelfContactManager } from './SelfContactManager'
 import { InternalFeature } from '../InternalFeatures/InternalFeature'
 import { InternalFeatureService } from '../InternalFeatures/InternalFeatureService'

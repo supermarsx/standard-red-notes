@@ -1,4 +1,4 @@
-import { ApplicationIdentifier } from '@standardnotes/snjs'
+import { ApplicationIdentifier } from '@standardrednotes/snjs'
 
 /**
  * This identifier was the database name used in Standard Notes web/desktop.

@@ -6,8 +6,8 @@ import { observer } from 'mobx-react-lite'
 import ConfirmCustomPlugin from './ConfirmCustomPlugin'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { ThirdPartyFeatureDescription } from '@standardnotes/snjs'
-import { alertDialog } from '@standardnotes/ui-services'
+import { ThirdPartyFeatureDescription } from '@standardrednotes/snjs'
+import { alertDialog } from '@standardrednotes/ui-services'
 import { achievements, METRICS } from '@/Achievements'
 
 type Props = {

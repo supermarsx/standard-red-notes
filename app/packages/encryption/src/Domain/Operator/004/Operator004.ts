@@ -13,9 +13,9 @@ import {
   RootKeyInterface,
   KeySystemRootKeyParamsInterface,
   PortablePublicKeySet,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { KeyParamsOrigination, ProtocolVersion } from '@standardnotes/common'
-import { HexString, PkcKeyPair, PureCryptoInterface, Utf8String } from '@standardnotes/sncrypto-common'
+import { HexString, PkcKeyPair, PureCryptoInterface, Utf8String } from '@standardrednotes/sncrypto-common'
 import { V004Algorithm } from '../../Algorithm'
 import { SNRootKeyParams } from '../../Keys/RootKey/RootKeyParams'
 import {
@@ -39,7 +39,7 @@ import { GenerateEncryptedParametersUseCase } from './UseCase/Symmetric/Generate
 import { DeriveRootKeyUseCase } from './UseCase/RootKey/DeriveRootKey'
 import { GetPayloadAuthenticatedDataDetachedUseCase } from './UseCase/Symmetric/GetPayloadAuthenticatedDataDetached'
 import { CreateRootKeyUseCase } from './UseCase/RootKey/CreateRootKey'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { CreateKeySystemItemsKeyUseCase } from './UseCase/KeySystem/CreateKeySystemItemsKey'
 import { AsymmetricDecryptResult } from '../Types/AsymmetricDecryptResult'
 import { CreateRandomKeySystemRootKey } from './UseCase/KeySystem/CreateRandomKeySystemRootKey'

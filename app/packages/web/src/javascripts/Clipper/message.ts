@@ -1,4 +1,4 @@
-import { HttpRequest } from '@standardnotes/snjs'
+import { HttpRequest } from '@standardrednotes/snjs'
 
 export const RuntimeMessageTypes = {
   GetArticle: 'get-article',

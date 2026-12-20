@@ -1,8 +1,8 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { ContainerConfigLoader } from '../src/Bootstrap/Container'
 import TYPES from '../src/Bootstrap/Types'

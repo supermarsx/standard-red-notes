@@ -1,6 +1,6 @@
-import { Result, SubscriptionPlanName, UseCaseInterface } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, SubscriptionPlanName, UseCaseInterface } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { SessionTraceRepositoryInterface } from '../../Session/SessionTraceRepositoryInterface'

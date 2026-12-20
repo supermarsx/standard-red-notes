@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { reaction } from 'mobx'
 import { useEffect, useRef, useState } from 'react'
 

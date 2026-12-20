@@ -82,7 +82,7 @@
  * `snfile` node and no file uuid at all.
  */
 
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import { formatSizeToReadableString } from '@standardrednotes/filepicker'
 
 import { resolvePreviewKind } from '@/Components/FilePreview/isFilePreviewable'
 import {

@@ -5,7 +5,7 @@ import { ReviewTools } from './ReviewTools'
 import { mutatePrivateNoteComments } from '@/Comments/PrivateNoteComments'
 import { COMMENT_INDICATORS_PREF_KEY } from '@/Comments/CommentPreferences'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import type { ToolbarButtonProps } from './ToolbarButton'
 
 let mockOwner = false
@@ -25,9 +25,9 @@ const mockApplication = {
   notesController: { purgeNoteComments: jest.fn() },
   historyModalController: { openModal: jest.fn() },
 }
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   confirmDialog: jest.fn(),
 }))
 
@@ -194,7 +194,7 @@ it('updates a visible Review error and the distinct purge confirmations in the a
     expect(alert()).toBe('Não foi possível guardar a preferência de apresentação dos comentários.')
 
     const actualConfirm =
-      jest.requireActual<typeof import('@standardnotes/ui-services')>('@standardnotes/ui-services').confirmDialog
+      jest.requireActual<typeof import('@standardrednotes/ui-services')>('@standardrednotes/ui-services').confirmDialog
     jest.mocked(confirmDialog).mockImplementationOnce(actualConfirm)
     await view.click('Eliminar os meus comentários')
     const dialog = document.querySelector('.sk-modal')

@@ -1,6 +1,6 @@
 import { ChallengeArtifacts } from './Types/ChallengeArtifacts'
 import { ChallengeValue } from './Types/ChallengeValue'
-import { RootKeyInterface } from '@standardnotes/models'
+import { RootKeyInterface } from '@standardrednotes/models'
 
 import { AbstractService } from '../Service/AbstractService'
 import { ChallengeInterface, type KeyRecoveryPrompt } from './ChallengeInterface'

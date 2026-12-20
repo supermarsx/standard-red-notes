@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import Icon from '../Icon/Icon'
 import { ComponentPropsWithoutRef } from 'react'
 

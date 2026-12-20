@@ -2,7 +2,7 @@ import { AdminNotice } from './AdminNotice'
 import DevicePairing from '../Assistant/DevicePairing'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { escapeHtmlString } from '@standardrednotes/utils'
 
 import { AssistantSubscriptionStatus, WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -10,8 +10,8 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
-import { ToastType } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { ToastType } from '@standardrednotes/toast'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import {
   assistantAuthorizeOrigin,

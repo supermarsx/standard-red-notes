@@ -1,4 +1,4 @@
-import { runSharedSqliteTransaction } from '@standardnotes/domain-core'
+import { runSharedSqliteTransaction } from '@standardrednotes/domain-core'
 import { ObjectLiteral, QueryRunner, Repository } from 'typeorm'
 
 /** Authorization-sensitive reads must observe committed revocations. A command

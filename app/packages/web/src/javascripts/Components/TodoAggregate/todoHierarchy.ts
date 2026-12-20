@@ -1,4 +1,4 @@
-import type { PrefKey } from '@standardnotes/snjs'
+import type { PrefKey } from '@standardrednotes/snjs'
 
 /**
  * Standard Red Notes: heading-derived structure for the Todos view.

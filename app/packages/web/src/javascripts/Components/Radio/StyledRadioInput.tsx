@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { ComponentPropsWithoutRef } from 'react'
 import RadioIndicator from './RadioIndicator'
 

@@ -5,7 +5,7 @@ import {
   TrustedContactContent,
   TrustedContactContentSpecialized,
   TrustedContactInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { FindContact } from './FindContact'
 import { UnknownContactName } from '../UnknownContactName'
 import { EditContact } from './EditContact'

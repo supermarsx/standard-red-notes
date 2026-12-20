@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { Result } from '@standardnotes/domain-core'
-import { SessionCreatedEvent } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { SessionCreatedEvent } from '@standardrednotes/domain-events'
 import { Mixpanel } from 'mixpanel'
 
 import { GetUserAnalyticsId } from '../UseCase/GetUserAnalyticsId/GetUserAnalyticsId'

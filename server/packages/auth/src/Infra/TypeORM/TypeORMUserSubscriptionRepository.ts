@@ -1,5 +1,5 @@
-import { SubscriptionPlanName } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { SubscriptionPlanName } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable } from 'inversify'
 import { Repository } from 'typeorm'
 import TYPES from '../../Bootstrap/Types'

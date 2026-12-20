@@ -1,4 +1,4 @@
-import { ControllerContainerInterface, RoleName } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, RoleName } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 
 import { AuthenticateRequest } from '../../../Domain/UseCase/AuthenticateRequest'

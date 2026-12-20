@@ -23,18 +23,18 @@
  * The repo has no @testing-library, so React is driven directly with
  * react-dom/client's createRoot + act (mirroring TrustedDevices.spec).
  */
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 // Plain (non-jest.fn) functions: this workspace's jest config resets mocks before
 // every test, which would wipe a jest.fn implementation and leave these returning
 // undefined — `WebSocketsServiceEvent.MfaApprovalResolved` would become undefined
 // and every frame assertion below would pass for the wrong reason.
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   WebSocketsServiceEvent: {
     MfaApprovalRequested: 'MfaApprovalRequested',

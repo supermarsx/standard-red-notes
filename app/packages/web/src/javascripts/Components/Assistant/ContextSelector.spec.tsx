@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ContentType, FolderContentType } from '@standardnotes/snjs'
+import { ContentType, FolderContentType } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ContextSelector from './ContextSelector'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

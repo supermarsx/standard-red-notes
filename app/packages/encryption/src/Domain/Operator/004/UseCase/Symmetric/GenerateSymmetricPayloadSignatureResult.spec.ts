@@ -1,11 +1,11 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { getMockedCrypto } from '../../MockedCrypto'
 import { EncryptedInputParameters, EncryptedOutputParameters } from '../../../../Types/EncryptedParameters'
 import { GenerateSymmetricPayloadSignatureResultUseCase } from './GenerateSymmetricPayloadSignatureResult'
 import { GenerateSymmetricAdditionalDataUseCase } from './GenerateSymmetricAdditionalData'
 import { CreateConsistentBase64JsonPayloadUseCase } from '../Utils/CreateConsistentBase64JsonPayload'
 import { doesPayloadRequireSigning } from '../../V004AlgorithmHelpers'
-import { PersistentSignatureData } from '@standardnotes/models'
+import { PersistentSignatureData } from '@standardrednotes/models'
 import { HashStringUseCase } from '../Hash/HashString'
 import { HashingKey } from '../Hash/HashingKey'
 

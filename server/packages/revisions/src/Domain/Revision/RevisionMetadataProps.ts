@@ -1,4 +1,4 @@
-import { ContentType, Dates, Uuid } from '@standardnotes/domain-core'
+import { ContentType, Dates, Uuid } from '@standardrednotes/domain-core'
 
 export interface RevisionMetadataProps {
   coalescedChanges?: number

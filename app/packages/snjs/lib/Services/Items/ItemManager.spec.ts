@@ -1,9 +1,9 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { AlertService, InternalEventBusInterface, ItemRelationshipDirection } from '@standardnotes/services'
+import { AlertService, InternalEventBusInterface, ItemRelationshipDirection } from '@standardrednotes/services'
 import { ItemManager } from './ItemManager'
 import { PayloadManager } from '../Payloads/PayloadManager'
-import { LoggerInterface, UuidGenerator, assert } from '@standardnotes/utils'
-import * as Models from '@standardnotes/models'
+import { LoggerInterface, UuidGenerator, assert } from '@standardrednotes/utils'
+import * as Models from '@standardrednotes/models'
 import {
   DecryptedPayload,
   DeletedPayload,
@@ -13,7 +13,7 @@ import {
   NoteContent,
   SmartView,
   SystemViewId,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { createNoteWithTitle } from '../../Spec/SpecUtils'
 import { MutatorService } from '../Mutator'
 

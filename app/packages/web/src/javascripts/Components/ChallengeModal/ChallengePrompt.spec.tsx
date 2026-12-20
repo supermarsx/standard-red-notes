@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChallengePrompt, ChallengeValidation, UnprotectedAccessSecondsDuration } from '@standardnotes/snjs'
+import { ChallengePrompt, ChallengeValidation, UnprotectedAccessSecondsDuration } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ChallengeModalPrompt from './ChallengePrompt'

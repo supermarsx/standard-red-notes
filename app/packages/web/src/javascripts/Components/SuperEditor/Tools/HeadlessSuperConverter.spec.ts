@@ -31,7 +31,7 @@ import BlocksEditorTheme from '../Lexical/Theme/Theme'
 import { $createFileNode } from '../Plugins/EncryptedFilePlugin/Nodes/FileUtils'
 import { $createBubbleNode } from '../Plugins/ItemBubblePlugin/Nodes/BubbleUtils'
 import { $createRemoteImageNode } from '../Plugins/RemoteImagePlugin/RemoteImageNode'
-import type { FileItem } from '@standardnotes/snjs'
+import type { FileItem } from '@standardrednotes/snjs'
 
 function checklistDocument(): string {
   const editor = createEditor({ nodes: [ListNode, ListItemNode] })

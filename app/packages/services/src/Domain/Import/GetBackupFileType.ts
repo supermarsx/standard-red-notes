@@ -1,6 +1,6 @@
 import { ContentType, Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { BackupFileType } from '@standardnotes/encryption'
-import { BackupFile, PayloadInterface, isDecryptedPayload, isEncryptedPayload } from '@standardnotes/models'
+import { BackupFileType } from '@standardrednotes/encryption'
+import { BackupFile, PayloadInterface, isDecryptedPayload, isEncryptedPayload } from '@standardrednotes/models'
 
 export class GetBackupFileType implements SyncUseCaseInterface<BackupFileType> {
   execute(file: BackupFile, payloads: PayloadInterface[]): Result<BackupFileType> {

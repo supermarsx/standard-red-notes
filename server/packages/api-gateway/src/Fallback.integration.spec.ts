@@ -8,7 +8,7 @@ import * as path from 'path'
 import { Request, Response } from 'express'
 import { Container } from 'inversify'
 import { controller, httpGet, InversifyExpressServer } from 'inversify-express-utils'
-import { EMAIL_LOCALES } from '@standardnotes/domain-core'
+import { EMAIL_LOCALES } from '@standardrednotes/domain-core'
 
 import { TYPES } from './Bootstrap/Types'
 import { registerCaldavRoutes } from './Caldav/registerCaldavRoutes'

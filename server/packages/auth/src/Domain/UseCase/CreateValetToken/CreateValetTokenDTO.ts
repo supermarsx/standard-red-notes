@@ -1,4 +1,4 @@
-import { ValetTokenOperation } from '@standardnotes/security'
+import { ValetTokenOperation } from '@standardrednotes/security'
 
 export type CreateValetTokenDTO = {
   operation: ValetTokenOperation

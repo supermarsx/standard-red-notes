@@ -1,5 +1,5 @@
 import { KeyParamsData } from '@standardnotes/responses'
-import { safeErrorLogMetadata, MapperInterface } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, MapperInterface } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { Item } from '../../Domain/Item/Item'

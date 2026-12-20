@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, FileQuotaRecalculatedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, FileQuotaRecalculatedEvent } from '@standardrednotes/domain-events'
 import { UpdateStorageQuotaUsedForUser } from '../UseCase/UpdateStorageQuotaUsedForUser/UpdateStorageQuotaUsedForUser'
 import { Logger } from 'winston'
 

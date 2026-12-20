@@ -1,4 +1,4 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { EncryptedOutputParameters } from '../../../../Types/EncryptedParameters'
 import { RootKeyEncryptedAuthenticatedData } from '../../../../Types/RootKeyEncryptedAuthenticatedData'
 import { ItemAuthenticatedData } from '../../../../Types/ItemAuthenticatedData'

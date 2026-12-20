@@ -1,5 +1,5 @@
-import { InternalEventBusInterface, SNNote } from '@standardnotes/snjs'
-import { OPEN_NOTE_HISTORY_COMMAND } from '@standardnotes/ui-services'
+import { InternalEventBusInterface, SNNote } from '@standardrednotes/snjs'
+import { OPEN_NOTE_HISTORY_COMMAND } from '@standardrednotes/ui-services'
 import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from '../Abstract/AbstractViewController'
 import { NotesControllerInterface } from '../NotesController/NotesControllerInterface'

@@ -1,4 +1,4 @@
-import { DecryptedItemMutator, KeySystemItemsKeyContent, RegisterItemClass } from '@standardnotes/models'
+import { DecryptedItemMutator, KeySystemItemsKeyContent, RegisterItemClass } from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 
 import { KeySystemItemsKey } from './KeySystemItemsKey'

@@ -1,5 +1,5 @@
 import * as crypto from 'crypto'
-import { assertPublicHttpUrl, Result, SsrfValidationError, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { assertPublicHttpUrl, Result, SsrfValidationError, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { Webhook } from '../../Webhook/Webhook'
 import { WebhookRepositoryInterface } from '../../Webhook/WebhookRepositoryInterface'

@@ -2,7 +2,7 @@ import { createHmac } from 'crypto'
 import axios from 'axios'
 import { EntityManager, Repository } from 'typeorm'
 import { Logger } from 'winston'
-import { runSharedSqliteTransaction, Uuid } from '@standardnotes/domain-core'
+import { runSharedSqliteTransaction, Uuid } from '@standardrednotes/domain-core'
 import { TypeORMSharedVaultUser } from './TypeORM/TypeORMSharedVaultUser'
 import { runAuthTypeORMTransaction } from './TypeORM/AuthTypeORMTransactionCoordinator'
 

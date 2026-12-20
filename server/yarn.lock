@@ -4481,17 +4481,133 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/analytics@workspace:packages/analytics":
+"@standardnotes/api@npm:^1.26.95":
+  version: 1.26.95
+  resolution: "@standardnotes/api@npm:1.26.95"
+  dependencies:
+    "@standardnotes/common": "npm:^1.50.0"
+    "@standardnotes/domain-core": "npm:^1.40.0"
+    "@standardnotes/models": "npm:1.58.2"
+    "@standardnotes/responses": "npm:1.13.56"
+    "@standardnotes/utils": "npm:1.17.15"
+    reflect-metadata: "npm:^0.1.13"
+  checksum: 10/1dd2d57f540e97d8a505c5eda038c2b384dd5818fa03875b509181463f3c9b8b9a5096952bc22654a9bc28d74fbc9b2abb4439551f727fde54d1028418fde2d9
+  languageName: node
+  linkType: hard
+
+"@standardnotes/common@workspace:packages/common, @standardrednotes/common@workspace:*, @standardrednotes/common@workspace:^, @standardrednotes/common@workspace:packages/common":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/analytics@workspace:packages/analytics"
+  resolution: "@standardrednotes/common@workspace:packages/common"
+  dependencies:
+    "@swc/core": "npm:^1.16.31"
+    "@swc/jest": "npm:^0.2.39"
+    "@types/jest": "npm:^30.0.0"
+    "@types/node": "npm:^26.6.12"
+    eslint: "npm:^10.17.0"
+    jest: "npm:^30.5.2"
+    jest-util: "npm:^30.5.1"
+    reflect-metadata: "npm:^0.2.2"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardnotes/domain-core@workspace:packages/domain-core, @standardrednotes/domain-core@workspace:*, @standardrednotes/domain-core@workspace:^, @standardrednotes/domain-core@workspace:packages/domain-core":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/domain-core@workspace:packages/domain-core"
+  dependencies:
+    "@swc/core": "npm:^1.16.31"
+    "@swc/jest": "npm:^0.2.39"
+    "@types/jest": "npm:^30.0.0"
+    "@types/node": "npm:^26.6.12"
+    eslint: "npm:^10.17.0"
+    jest: "npm:^30.5.2"
+    jest-util: "npm:^30.5.1"
+    typescript: "npm:6.0.3"
+    uuid: "npm:^14.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardnotes/features@npm:1.61.3":
+  version: 1.61.3
+  resolution: "@standardnotes/features@npm:1.61.3"
+  dependencies:
+    "@standardnotes/common": "npm:^1.50.0"
+    "@standardnotes/domain-core": "npm:^1.40.0"
+    reflect-metadata: "npm:^0.1.13"
+  checksum: 10/67473cae39c484c76b616fe1278216248d36a042a9c0c3b08c55fca6369bd02a9d04f4fffe620cb241a66fd25034fe99b2d0082977aaaeb6299708080e1ed020
+  languageName: node
+  linkType: hard
+
+"@standardnotes/features@npm:^1.61.8":
+  version: 1.61.8
+  resolution: "@standardnotes/features@npm:1.61.8"
+  dependencies:
+    "@standardnotes/common": "npm:^1.50.0"
+    "@standardnotes/domain-core": "npm:^1.40.0"
+    reflect-metadata: "npm:^0.1.13"
+    ttag: "npm:^1.8.12"
+  checksum: 10/7efc0ef8b07f7dd1bdae334cc8403dc8016c67161e01bf89462ad88c42f949f0a0c63ce7e60c73735f618515cf472b1442f0eefa373586d0378a3ed11c2342e1
+  languageName: node
+  linkType: hard
+
+"@standardnotes/models@npm:1.58.2":
+  version: 1.58.2
+  resolution: "@standardnotes/models@npm:1.58.2"
+  dependencies:
+    "@standardnotes/common": "npm:^1.50.0"
+    "@standardnotes/domain-core": "npm:^1.40.0"
+    "@standardnotes/features": "npm:1.61.3"
+    "@standardnotes/responses": "npm:1.13.56"
+    "@standardnotes/sncrypto-common": "npm:^1.13.8"
+    "@standardnotes/utils": "npm:^1.17.15"
+    lodash: "npm:^4.17.21"
+  checksum: 10/7275f289c876c6c2f2cf86b81336dde84e1cb07b687a70c26a1d1ad76104d19a0f168dbfd7e31c7ca2716fe5a991f15fa9a009802daf0085a344fc416ff154e2
+  languageName: node
+  linkType: hard
+
+"@standardnotes/responses@npm:1.13.56, @standardnotes/responses@npm:^1.13.56":
+  version: 1.13.56
+  resolution: "@standardnotes/responses@npm:1.13.56"
+  dependencies:
+    "@standardnotes/common": "npm:^1.50.0"
+    "@standardnotes/features": "npm:1.61.3"
+    reflect-metadata: "npm:^0.1.13"
+  checksum: 10/cf68623010a9188e22adf378487dc5b887c3af7356ec749a294a9a87a50427392427f842150bda120f5421715987499812c390ca2478a315ce04e4ade93eb1fc
+  languageName: node
+  linkType: hard
+
+"@standardnotes/sncrypto-common@npm:^1.13.8":
+  version: 1.13.8
+  resolution: "@standardnotes/sncrypto-common@npm:1.13.8"
+  dependencies:
+    reflect-metadata: "npm:^0.1.13"
+  checksum: 10/5d81e8b5c5f79fdef85583d9a2f6354fa7139b11b5430d782f51f2f9ad76e5daa4d48a9ce95a473feb9a03b3075d9de4632aaaf0f78c0c3166bc73411fa53960
+  languageName: node
+  linkType: hard
+
+"@standardnotes/utils@npm:1.17.15, @standardnotes/utils@npm:^1.17.15":
+  version: 1.17.15
+  resolution: "@standardnotes/utils@npm:1.17.15"
+  dependencies:
+    "@standardnotes/common": "npm:^1.50.0"
+    dompurify: "npm:^2.4.1"
+    lodash: "npm:^4.17.21"
+    reflect-metadata: "npm:^0.1.13"
+  checksum: 10/b2174dfc40052795856f0eded225619c9199653bb1a15a2e238111e3dd0e7de9cfb08802f65523cb0d148de5c1cd80481951d2a4602b9506ae6265acd9125a36
+  languageName: node
+  linkType: hard
+
+"@standardrednotes/analytics@workspace:packages/analytics":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/analytics@workspace:packages/analytics"
   dependencies:
     "@aws-sdk/client-sns": "npm:^3.1194.0"
     "@aws-sdk/client-sqs": "npm:^3.1194.0"
-    "@standardnotes/common": "workspace:*"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:*"
-    "@standardnotes/domain-events-infra": "workspace:*"
-    "@standardnotes/time": "workspace:*"
+    "@standardrednotes/common": "workspace:*"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-events-infra": "workspace:*"
+    "@standardrednotes/time": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/jest": "npm:^30.0.0"
@@ -4513,21 +4629,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/api-gateway@workspace:^, @standardnotes/api-gateway@workspace:packages/api-gateway":
+"@standardrednotes/api-gateway@workspace:^, @standardrednotes/api-gateway@workspace:packages/api-gateway":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/api-gateway@workspace:packages/api-gateway"
+  resolution: "@standardrednotes/api-gateway@workspace:packages/api-gateway"
   dependencies:
     "@anthropic-ai/sdk": "npm:1.23.0"
     "@aws-sdk/client-sesv2": "npm:3.1194.0"
     "@aws-sdk/client-sns": "npm:^3.1194.0"
     "@grpc/grpc-js": "npm:1.14.7"
     "@standard-red-notes/websocket-gateway": "workspace:*"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:*"
-    "@standardnotes/domain-events-infra": "workspace:*"
-    "@standardnotes/grpc": "workspace:^"
-    "@standardnotes/security": "workspace:*"
-    "@standardnotes/time": "workspace:*"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-events-infra": "workspace:*"
+    "@standardrednotes/grpc": "workspace:^"
+    "@standardrednotes/security": "workspace:*"
+    "@standardrednotes/time": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/cookie-parser": "npm:^1.4.10"
@@ -4561,23 +4677,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/api@npm:^1.26.95":
-  version: 1.26.95
-  resolution: "@standardnotes/api@npm:1.26.95"
-  dependencies:
-    "@standardnotes/common": "npm:^1.50.0"
-    "@standardnotes/domain-core": "npm:^1.40.0"
-    "@standardnotes/models": "npm:1.58.2"
-    "@standardnotes/responses": "npm:1.13.56"
-    "@standardnotes/utils": "npm:1.17.15"
-    reflect-metadata: "npm:^0.1.13"
-  checksum: 10/1dd2d57f540e97d8a505c5eda038c2b384dd5818fa03875b509181463f3c9b8b9a5096952bc22654a9bc28d74fbc9b2abb4439551f727fde54d1028418fde2d9
-  languageName: node
-  linkType: hard
-
-"@standardnotes/auth-server@workspace:^, @standardnotes/auth-server@workspace:packages/auth":
+"@standardrednotes/auth-server@workspace:^, @standardrednotes/auth-server@workspace:packages/auth":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/auth-server@workspace:packages/auth"
+  resolution: "@standardrednotes/auth-server@workspace:packages/auth"
   dependencies:
     "@aws-sdk/client-s3": "npm:^3.1194.0"
     "@aws-sdk/client-sns": "npm:^3.1194.0"
@@ -4588,19 +4690,19 @@ __metadata:
     "@simplewebauthn/server": "npm:^14.2.1"
     "@smithy/node-http-handler": "npm:^4.14.2"
     "@standardnotes/api": "npm:^1.26.95"
-    "@standardnotes/common": "workspace:*"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:*"
-    "@standardnotes/domain-events-infra": "workspace:*"
     "@standardnotes/features": "npm:^1.61.8"
-    "@standardnotes/grpc": "workspace:^"
-    "@standardnotes/predicates": "workspace:*"
     "@standardnotes/responses": "npm:^1.13.56"
-    "@standardnotes/security": "workspace:*"
-    "@standardnotes/settings": "workspace:*"
     "@standardnotes/sncrypto-common": "npm:^1.13.8"
-    "@standardnotes/sncrypto-node": "workspace:*"
-    "@standardnotes/time": "workspace:*"
+    "@standardrednotes/common": "workspace:*"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-events-infra": "workspace:*"
+    "@standardrednotes/grpc": "workspace:^"
+    "@standardrednotes/predicates": "workspace:*"
+    "@standardrednotes/security": "workspace:*"
+    "@standardrednotes/settings": "workspace:*"
+    "@standardrednotes/sncrypto-node": "workspace:*"
+    "@standardrednotes/time": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/cookie-parser": "npm:^1.4.10"
@@ -4641,41 +4743,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/common@npm:^1.50.0, @standardnotes/common@workspace:*, @standardnotes/common@workspace:^, @standardnotes/common@workspace:packages/common":
+"@standardrednotes/domain-events-infra@workspace:*, @standardrednotes/domain-events-infra@workspace:^, @standardrednotes/domain-events-infra@workspace:packages/domain-events-infra":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/common@workspace:packages/common"
-  dependencies:
-    "@swc/core": "npm:^1.16.31"
-    "@swc/jest": "npm:^0.2.39"
-    "@types/jest": "npm:^30.0.0"
-    "@types/node": "npm:^26.6.12"
-    eslint: "npm:^10.17.0"
-    jest: "npm:^30.5.2"
-    jest-util: "npm:^30.5.1"
-    reflect-metadata: "npm:^0.2.2"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@standardnotes/domain-core@npm:^1.40.0, @standardnotes/domain-core@workspace:*, @standardnotes/domain-core@workspace:^, @standardnotes/domain-core@workspace:packages/domain-core":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/domain-core@workspace:packages/domain-core"
-  dependencies:
-    "@swc/core": "npm:^1.16.31"
-    "@swc/jest": "npm:^0.2.39"
-    "@types/jest": "npm:^30.0.0"
-    "@types/node": "npm:^26.6.12"
-    eslint: "npm:^10.17.0"
-    jest: "npm:^30.5.2"
-    jest-util: "npm:^30.5.1"
-    typescript: "npm:6.0.3"
-    uuid: "npm:^14.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@standardnotes/domain-events-infra@workspace:*, @standardnotes/domain-events-infra@workspace:^, @standardnotes/domain-events-infra@workspace:packages/domain-events-infra":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/domain-events-infra@workspace:packages/domain-events-infra"
+  resolution: "@standardrednotes/domain-events-infra@workspace:packages/domain-events-infra"
   dependencies:
     "@aws-sdk/client-sns": "npm:^3.1194.0"
     "@aws-sdk/client-sqs": "npm:^3.1194.0"
@@ -4697,8 +4767,8 @@ __metadata:
     "@opentelemetry/sdk-node": "npm:^0.303.0"
     "@opentelemetry/sdk-trace": "npm:^3.2.0"
     "@opentelemetry/semantic-conventions": "npm:^1.45.0"
-    "@standardnotes/domain-core": "workspace:*"
-    "@standardnotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-core": "workspace:*"
+    "@standardrednotes/domain-events": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/jest": "npm:^30.0.0"
@@ -4714,12 +4784,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/domain-events@workspace:*, @standardnotes/domain-events@workspace:^, @standardnotes/domain-events@workspace:packages/domain-events":
+"@standardrednotes/domain-events@workspace:*, @standardrednotes/domain-events@workspace:^, @standardrednotes/domain-events@workspace:packages/domain-events":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/domain-events@workspace:packages/domain-events"
+  resolution: "@standardrednotes/domain-events@workspace:packages/domain-events"
   dependencies:
-    "@standardnotes/predicates": "workspace:*"
-    "@standardnotes/security": "workspace:*"
+    "@standardrednotes/predicates": "workspace:*"
+    "@standardrednotes/security": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/jest": "npm:^30.0.0"
@@ -4731,43 +4801,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/features@npm:1.61.3":
-  version: 1.61.3
-  resolution: "@standardnotes/features@npm:1.61.3"
-  dependencies:
-    "@standardnotes/common": "npm:^1.50.0"
-    "@standardnotes/domain-core": "npm:^1.40.0"
-    reflect-metadata: "npm:^0.1.13"
-  checksum: 10/67473cae39c484c76b616fe1278216248d36a042a9c0c3b08c55fca6369bd02a9d04f4fffe620cb241a66fd25034fe99b2d0082977aaaeb6299708080e1ed020
-  languageName: node
-  linkType: hard
-
-"@standardnotes/features@npm:^1.61.8":
-  version: 1.61.8
-  resolution: "@standardnotes/features@npm:1.61.8"
-  dependencies:
-    "@standardnotes/common": "npm:^1.50.0"
-    "@standardnotes/domain-core": "npm:^1.40.0"
-    reflect-metadata: "npm:^0.1.13"
-    ttag: "npm:^1.8.12"
-  checksum: 10/7efc0ef8b07f7dd1bdae334cc8403dc8016c67161e01bf89462ad88c42f949f0a0c63ce7e60c73735f618515cf472b1442f0eefa373586d0378a3ed11c2342e1
-  languageName: node
-  linkType: hard
-
-"@standardnotes/files-server@workspace:^, @standardnotes/files-server@workspace:packages/files":
+"@standardrednotes/files-server@workspace:^, @standardrednotes/files-server@workspace:packages/files":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/files-server@workspace:packages/files"
+  resolution: "@standardrednotes/files-server@workspace:packages/files"
   dependencies:
     "@aws-sdk/client-s3": "npm:^3.1194.0"
     "@aws-sdk/client-sns": "npm:^3.1194.0"
     "@aws-sdk/client-sqs": "npm:^3.1194.0"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:*"
-    "@standardnotes/domain-events-infra": "workspace:*"
-    "@standardnotes/security": "workspace:*"
     "@standardnotes/sncrypto-common": "npm:^1.13.8"
-    "@standardnotes/sncrypto-node": "workspace:*"
-    "@standardnotes/time": "workspace:*"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-events-infra": "workspace:*"
+    "@standardrednotes/security": "workspace:*"
+    "@standardrednotes/sncrypto-node": "workspace:*"
+    "@standardrednotes/time": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/connect-busboy": "npm:^1.0.3"
@@ -4799,9 +4846,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/grpc@workspace:^, @standardnotes/grpc@workspace:packages/grpc":
+"@standardrednotes/grpc@workspace:^, @standardrednotes/grpc@workspace:packages/grpc":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/grpc@workspace:packages/grpc"
+  resolution: "@standardrednotes/grpc@workspace:packages/grpc"
   dependencies:
     "@grpc/grpc-js": "npm:1.14.7"
     "@types/google-protobuf": "npm:^3.15.12"
@@ -4814,19 +4861,19 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/home-server@workspace:packages/home-server":
+"@standardrednotes/home-server@workspace:packages/home-server":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/home-server@workspace:packages/home-server"
+  resolution: "@standardrednotes/home-server@workspace:packages/home-server"
   dependencies:
     "@standard-red-notes/websocket-gateway": "workspace:*"
-    "@standardnotes/api-gateway": "workspace:^"
-    "@standardnotes/auth-server": "workspace:^"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:^"
-    "@standardnotes/domain-events-infra": "workspace:^"
-    "@standardnotes/files-server": "workspace:^"
-    "@standardnotes/revisions-server": "workspace:^"
-    "@standardnotes/syncing-server": "workspace:^"
+    "@standardrednotes/api-gateway": "workspace:^"
+    "@standardrednotes/auth-server": "workspace:^"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:^"
+    "@standardrednotes/domain-events-infra": "workspace:^"
+    "@standardrednotes/files-server": "workspace:^"
+    "@standardrednotes/revisions-server": "workspace:^"
+    "@standardrednotes/syncing-server": "workspace:^"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/cookie-parser": "npm:^1.4.10"
@@ -4852,24 +4899,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/models@npm:1.58.2":
-  version: 1.58.2
-  resolution: "@standardnotes/models@npm:1.58.2"
-  dependencies:
-    "@standardnotes/common": "npm:^1.50.0"
-    "@standardnotes/domain-core": "npm:^1.40.0"
-    "@standardnotes/features": "npm:1.61.3"
-    "@standardnotes/responses": "npm:1.13.56"
-    "@standardnotes/sncrypto-common": "npm:^1.13.8"
-    "@standardnotes/utils": "npm:^1.17.15"
-    lodash: "npm:^4.17.21"
-  checksum: 10/7275f289c876c6c2f2cf86b81336dde84e1cb07b687a70c26a1d1ad76104d19a0f168dbfd7e31c7ca2716fe5a991f15fa9a009802daf0085a344fc416ff154e2
-  languageName: node
-  linkType: hard
-
-"@standardnotes/predicates@workspace:*, @standardnotes/predicates@workspace:packages/predicates":
+"@standardrednotes/predicates@workspace:*, @standardrednotes/predicates@workspace:packages/predicates":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/predicates@workspace:packages/predicates"
+  resolution: "@standardrednotes/predicates@workspace:packages/predicates"
   dependencies:
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
@@ -4882,32 +4914,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/responses@npm:1.13.56, @standardnotes/responses@npm:^1.13.56":
-  version: 1.13.56
-  resolution: "@standardnotes/responses@npm:1.13.56"
-  dependencies:
-    "@standardnotes/common": "npm:^1.50.0"
-    "@standardnotes/features": "npm:1.61.3"
-    reflect-metadata: "npm:^0.1.13"
-  checksum: 10/cf68623010a9188e22adf378487dc5b887c3af7356ec749a294a9a87a50427392427f842150bda120f5421715987499812c390ca2478a315ce04e4ade93eb1fc
-  languageName: node
-  linkType: hard
-
-"@standardnotes/revisions-server@workspace:^, @standardnotes/revisions-server@workspace:packages/revisions":
+"@standardrednotes/revisions-server@workspace:^, @standardrednotes/revisions-server@workspace:packages/revisions":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/revisions-server@workspace:packages/revisions"
+  resolution: "@standardrednotes/revisions-server@workspace:packages/revisions"
   dependencies:
     "@aws-sdk/client-s3": "npm:^3.1194.0"
     "@aws-sdk/client-sns": "npm:^3.1194.0"
     "@aws-sdk/client-sqs": "npm:^3.1194.0"
     "@standardnotes/api": "npm:^1.26.95"
-    "@standardnotes/common": "workspace:^"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:*"
-    "@standardnotes/domain-events-infra": "workspace:*"
     "@standardnotes/responses": "npm:^1.13.56"
-    "@standardnotes/security": "workspace:^"
-    "@standardnotes/time": "workspace:^"
+    "@standardrednotes/common": "workspace:^"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-events-infra": "workspace:*"
+    "@standardrednotes/security": "workspace:^"
+    "@standardrednotes/time": "workspace:^"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/cors": "npm:^2.8.19"
@@ -4932,18 +4953,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/scheduler-server@workspace:packages/scheduler":
+"@standardrednotes/scheduler-server@workspace:packages/scheduler":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/scheduler-server@workspace:packages/scheduler"
+  resolution: "@standardrednotes/scheduler-server@workspace:packages/scheduler"
   dependencies:
     "@aws-sdk/client-sns": "npm:^3.1194.0"
     "@aws-sdk/client-sqs": "npm:^3.1194.0"
-    "@standardnotes/common": "workspace:^"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:*"
-    "@standardnotes/domain-events-infra": "workspace:*"
-    "@standardnotes/predicates": "workspace:*"
-    "@standardnotes/time": "workspace:*"
+    "@standardrednotes/common": "workspace:^"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-events-infra": "workspace:*"
+    "@standardrednotes/predicates": "workspace:*"
+    "@standardrednotes/time": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/jest": "npm:^30.0.0"
@@ -4963,9 +4984,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/security@workspace:*, @standardnotes/security@workspace:^, @standardnotes/security@workspace:packages/security":
+"@standardrednotes/security@workspace:*, @standardrednotes/security@workspace:^, @standardrednotes/security@workspace:packages/security":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/security@workspace:packages/security"
+  resolution: "@standardrednotes/security@workspace:packages/security"
   dependencies:
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
@@ -4981,11 +5002,11 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/settings@workspace:*, @standardnotes/settings@workspace:packages/settings":
+"@standardrednotes/settings@workspace:*, @standardrednotes/settings@workspace:packages/settings":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/settings@workspace:packages/settings"
+  resolution: "@standardrednotes/settings@workspace:packages/settings"
   dependencies:
-    "@standardnotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-core": "workspace:^"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/jest": "npm:^30.0.0"
@@ -4998,18 +5019,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/sncrypto-common@npm:^1.13.8":
-  version: 1.13.8
-  resolution: "@standardnotes/sncrypto-common@npm:1.13.8"
-  dependencies:
-    reflect-metadata: "npm:^0.1.13"
-  checksum: 10/5d81e8b5c5f79fdef85583d9a2f6354fa7139b11b5430d782f51f2f9ad76e5daa4d48a9ce95a473feb9a03b3075d9de4632aaaf0f78c0c3166bc73411fa53960
-  languageName: node
-  linkType: hard
-
-"@standardnotes/sncrypto-node@workspace:*, @standardnotes/sncrypto-node@workspace:packages/sncrypto-node":
+"@standardrednotes/sncrypto-node@workspace:*, @standardrednotes/sncrypto-node@workspace:packages/sncrypto-node":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/sncrypto-node@workspace:packages/sncrypto-node"
+  resolution: "@standardrednotes/sncrypto-node@workspace:packages/sncrypto-node"
   dependencies:
     "@standardnotes/sncrypto-common": "npm:^1.13.8"
     "@swc/core": "npm:^1.16.31"
@@ -5027,9 +5039,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/syncing-server@workspace:^, @standardnotes/syncing-server@workspace:packages/syncing-server":
+"@standardrednotes/syncing-server@workspace:^, @standardrednotes/syncing-server@workspace:packages/syncing-server":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/syncing-server@workspace:packages/syncing-server"
+  resolution: "@standardrednotes/syncing-server@workspace:packages/syncing-server"
   dependencies:
     "@aws-sdk/client-cloudwatch": "npm:^3.1194.0"
     "@aws-sdk/client-s3": "npm:^3.1194.0"
@@ -5037,16 +5049,16 @@ __metadata:
     "@aws-sdk/client-sqs": "npm:^3.1194.0"
     "@grpc/grpc-js": "npm:1.14.7"
     "@standardnotes/api": "npm:^1.26.95"
-    "@standardnotes/common": "workspace:*"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:*"
-    "@standardnotes/domain-events-infra": "workspace:*"
-    "@standardnotes/grpc": "workspace:^"
     "@standardnotes/responses": "npm:^1.13.56"
-    "@standardnotes/security": "workspace:*"
-    "@standardnotes/settings": "workspace:*"
-    "@standardnotes/sncrypto-node": "workspace:*"
-    "@standardnotes/time": "workspace:*"
+    "@standardrednotes/common": "workspace:*"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:*"
+    "@standardrednotes/domain-events-infra": "workspace:*"
+    "@standardrednotes/grpc": "workspace:^"
+    "@standardrednotes/security": "workspace:*"
+    "@standardrednotes/settings": "workspace:*"
+    "@standardrednotes/sncrypto-node": "workspace:*"
+    "@standardrednotes/time": "workspace:*"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/cors": "npm:^2.8.19"
@@ -5080,9 +5092,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/time@workspace:*, @standardnotes/time@workspace:^, @standardnotes/time@workspace:packages/time":
+"@standardrednotes/time@workspace:*, @standardrednotes/time@workspace:^, @standardrednotes/time@workspace:packages/time":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/time@workspace:packages/time"
+  resolution: "@standardrednotes/time@workspace:packages/time"
   dependencies:
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
@@ -5097,31 +5109,19 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/utils@npm:1.17.15, @standardnotes/utils@npm:^1.17.15":
-  version: 1.17.15
-  resolution: "@standardnotes/utils@npm:1.17.15"
-  dependencies:
-    "@standardnotes/common": "npm:^1.50.0"
-    dompurify: "npm:^2.4.1"
-    lodash: "npm:^4.17.21"
-    reflect-metadata: "npm:^0.1.13"
-  checksum: 10/b2174dfc40052795856f0eded225619c9199653bb1a15a2e238111e3dd0e7de9cfb08802f65523cb0d148de5c1cd80481951d2a4602b9506ae6265acd9125a36
-  languageName: node
-  linkType: hard
-
-"@standardnotes/websockets-server@workspace:packages/websockets":
+"@standardrednotes/websockets-server@workspace:packages/websockets":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/websockets-server@workspace:packages/websockets"
+  resolution: "@standardrednotes/websockets-server@workspace:packages/websockets"
   dependencies:
     "@aws-sdk/client-apigatewaymanagementapi": "npm:^3.1194.0"
     "@aws-sdk/client-sqs": "npm:^3.1194.0"
-    "@standardnotes/common": "workspace:^"
-    "@standardnotes/domain-core": "workspace:^"
-    "@standardnotes/domain-events": "workspace:^"
-    "@standardnotes/domain-events-infra": "workspace:^"
     "@standardnotes/responses": "npm:^1.13.56"
-    "@standardnotes/security": "workspace:^"
-    "@standardnotes/time": "workspace:^"
+    "@standardrednotes/common": "workspace:^"
+    "@standardrednotes/domain-core": "workspace:^"
+    "@standardrednotes/domain-events": "workspace:^"
+    "@standardrednotes/domain-events-infra": "workspace:^"
+    "@standardrednotes/security": "workspace:^"
+    "@standardrednotes/time": "workspace:^"
     "@swc/core": "npm:^1.16.31"
     "@swc/jest": "npm:^0.2.39"
     "@types/cors": "npm:^2.8.19"

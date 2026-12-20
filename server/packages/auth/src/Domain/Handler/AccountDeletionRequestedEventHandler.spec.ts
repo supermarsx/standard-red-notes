@@ -1,5 +1,5 @@
-import { AccountDeletionRequestedEvent } from '@standardnotes/domain-events'
-import { DeletedAccountMarkers, Uuid } from '@standardnotes/domain-core'
+import { AccountDeletionRequestedEvent } from '@standardrednotes/domain-events'
+import { DeletedAccountMarkers, Uuid } from '@standardrednotes/domain-core'
 import { promises as fs } from 'fs'
 import * as os from 'os'
 import * as path from 'path'

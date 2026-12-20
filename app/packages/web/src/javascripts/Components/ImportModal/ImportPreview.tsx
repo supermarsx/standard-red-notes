@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import type { ImportFilePreview } from './ImportModalController'
 import { describeImportFailure, describeImportFailureName } from './importFailureCopy'
 

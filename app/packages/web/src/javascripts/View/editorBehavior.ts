@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ApplicationEvent } from '@standardnotes/snjs'
-import { PrefKey } from '@standardnotes/models'
+import { ApplicationEvent } from '@standardrednotes/snjs'
+import { PrefKey } from '@standardrednotes/models'
 import type { WebApplication } from '@/Application/WebApplication'
 
 export const HIDE_SINGLE_TAB = PrefKey.HideSingleWorkspaceTab

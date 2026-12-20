@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { useTranslation } from 'react-i18next'
 

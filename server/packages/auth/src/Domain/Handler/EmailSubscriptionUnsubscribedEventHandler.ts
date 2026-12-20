@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, EmailSubscriptionUnsubscribedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, EmailSubscriptionUnsubscribedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { DisableEmailSettingBasedOnEmailSubscription } from '../UseCase/DisableEmailSettingBasedOnEmailSubscription/DisableEmailSettingBasedOnEmailSubscription'
 

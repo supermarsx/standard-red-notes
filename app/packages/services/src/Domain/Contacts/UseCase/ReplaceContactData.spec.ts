@@ -10,7 +10,7 @@ import {
   TrustedContactContentSpecialized,
   TrustedContactInterface,
   TrustedContactMutator,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { SyncServiceInterface } from '../../Sync/SyncServiceInterface'

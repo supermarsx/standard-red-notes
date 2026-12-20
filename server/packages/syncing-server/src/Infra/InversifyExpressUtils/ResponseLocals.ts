@@ -1,4 +1,4 @@
-import { Role } from '@standardnotes/security'
+import { Role } from '@standardrednotes/security'
 
 export interface ResponseLocals {
   user: {

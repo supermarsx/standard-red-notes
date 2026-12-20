@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { Share } from '../Domain/Share/Share'
 import { TypeORMShare } from '../Infra/TypeORM/TypeORMShare'

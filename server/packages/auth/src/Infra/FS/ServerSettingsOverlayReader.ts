@@ -7,7 +7,7 @@ import {
   RegistrationConfigOverlay,
 } from '../../Domain/Registration/RegistrationConfig'
 import { SignupLimitsConfigOverlay } from '../../Domain/Registration/SignupLimitsConfig'
-import { EMAIL_DELIVERY_TLS_MODES, EmailDeliveryConfig } from '@standardnotes/domain-core'
+import { EMAIL_DELIVERY_TLS_MODES, EmailDeliveryConfig } from '@standardrednotes/domain-core'
 
 /**
  * Standard Red Notes: read-only view of the api-gateway's persisted runtime

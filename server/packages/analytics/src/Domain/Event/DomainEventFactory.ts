@@ -1,5 +1,5 @@
-import { DomainEventService, EmailRequestedEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventService, EmailRequestedEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable } from 'inversify'
 import TYPES from '../../Bootstrap/Types'
 import { DomainEventFactoryInterface } from './DomainEventFactoryInterface'

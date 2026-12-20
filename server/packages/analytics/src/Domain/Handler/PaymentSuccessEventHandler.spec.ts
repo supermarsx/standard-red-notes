@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 
-import { PaymentType, SubscriptionBillingFrequency, SubscriptionName } from '@standardnotes/common'
-import { Result } from '@standardnotes/domain-core'
-import { PaymentSuccessEvent } from '@standardnotes/domain-events'
+import { PaymentType, SubscriptionBillingFrequency, SubscriptionName } from '@standardrednotes/common'
+import { Result } from '@standardrednotes/domain-core'
+import { PaymentSuccessEvent } from '@standardrednotes/domain-events'
 import { Mixpanel } from 'mixpanel'
 import { Logger } from 'winston'
 

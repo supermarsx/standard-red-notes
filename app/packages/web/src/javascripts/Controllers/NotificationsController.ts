@@ -1,5 +1,5 @@
-import { ApplicationEvent, ContentType, SNNote, VaultLockServiceEvent } from '@standardnotes/snjs'
-import { dismissToast, ToastType } from '@standardnotes/toast'
+import { ApplicationEvent, ContentType, SNNote, VaultLockServiceEvent } from '@standardrednotes/snjs'
+import { dismissToast, ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { action, computed, makeObservable, observable, observableShallow, reaction, runInAction } from 'mobx'
 import type { ReactNode } from 'react'

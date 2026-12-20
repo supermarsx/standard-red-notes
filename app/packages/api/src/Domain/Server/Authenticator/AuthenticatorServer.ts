@@ -5,7 +5,7 @@ import {
   DeleteAuthenticatorRequestParams,
   VerifyAuthenticatorRegistrationResponseRequestParams,
 } from '../../Request'
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import {
   ListAuthenticatorsResponseBody,
   DeleteAuthenticatorResponseBody,

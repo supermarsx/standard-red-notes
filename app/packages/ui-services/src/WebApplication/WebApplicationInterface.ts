@@ -4,7 +4,7 @@ import {
   DesktopManagerInterface,
   MobileDeviceInterface,
   WebAppEvent,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { KeyboardService } from '../Keyboard/KeyboardService'
 import { RouteServiceInterface } from '../Route/RouteServiceInterface'
 

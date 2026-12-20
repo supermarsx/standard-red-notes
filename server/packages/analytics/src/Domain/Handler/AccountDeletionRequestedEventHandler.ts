@@ -1,5 +1,5 @@
-import { AccountDeletionRequestedEvent, DomainEventHandlerInterface } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { AccountDeletionRequestedEvent, DomainEventHandlerInterface } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable, optional } from 'inversify'
 import { Mixpanel } from 'mixpanel'
 

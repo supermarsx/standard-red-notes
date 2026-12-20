@@ -1,5 +1,5 @@
-import { Result, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { Result, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { GenerateRecoveryCodesDTO } from './GenerateRecoveryCodesDTO'
 import { SetSettingValue } from '../SetSettingValue/SetSettingValue'

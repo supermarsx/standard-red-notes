@@ -1,6 +1,6 @@
-import { ComponentInterface } from '@standardnotes/models'
+import { ComponentInterface } from '@standardrednotes/models'
 import { PluginListing, PluginsList } from './PluginListing'
-import { ThirdPartyFeatureDescription } from '@standardnotes/features'
+import { ThirdPartyFeatureDescription } from '@standardrednotes/features'
 
 export interface PluginsServiceInterface {
   getInstallablePlugins(): Promise<PluginsList>

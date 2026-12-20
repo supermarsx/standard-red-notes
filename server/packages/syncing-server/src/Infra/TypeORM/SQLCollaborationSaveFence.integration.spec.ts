@@ -10,7 +10,7 @@ import {
   UniqueEntityId,
   Uuid,
   runSharedSqliteTransaction,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { mkdtempSync, unlinkSync, rmdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'

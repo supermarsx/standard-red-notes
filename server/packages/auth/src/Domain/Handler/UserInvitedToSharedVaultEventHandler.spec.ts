@@ -1,5 +1,5 @@
-import { DomainEventPublisherInterface, UserInvitedToSharedVaultEvent } from '@standardnotes/domain-events'
-import { EmailLevel, Result, SettingName, Uuid } from '@standardnotes/domain-core'
+import { DomainEventPublisherInterface, UserInvitedToSharedVaultEvent } from '@standardrednotes/domain-events'
+import { EmailLevel, Result, SettingName, Uuid } from '@standardrednotes/domain-core'
 
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'
 import { getBody, getSubject } from '../Email/UserInvitedToSharedVault'

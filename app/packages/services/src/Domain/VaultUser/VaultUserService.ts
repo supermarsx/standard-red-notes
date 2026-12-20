@@ -5,9 +5,9 @@ import { InternalEventBusInterface } from './../Internal/InternalEventBusInterfa
 import { RemoveVaultMember } from './UseCase/RemoveSharedVaultMember'
 import { VaultServiceInterface } from '../Vault/VaultServiceInterface'
 import { GetVaultUsers } from './UseCase/GetVaultUsers'
-import { SharedVaultListingInterface, VaultListingInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface, VaultListingInterface } from '@standardrednotes/models'
 import { VaultUserServiceInterface } from './VaultUserServiceInterface'
-import { ClientDisplayableError, SharedVaultUserServerHash, isClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError, SharedVaultUserServerHash, isClientDisplayableError } from '@standardrednotes/responses'
 import { AbstractService } from './../Service/AbstractService'
 import { VaultUserServiceEvent } from './VaultUserServiceEvent'
 import { Result } from '@standardnotes/domain-core'
@@ -16,7 +16,7 @@ import { IsReadonlyVaultMember } from './UseCase/IsReadonlyVaultMember'
 import { IsVaultAdmin } from './UseCase/IsVaultAdmin'
 import { DesignateSurvivor } from './UseCase/DesignateSurvivor/DesignateSurvivor'
 import { ChangeVaultMemberPermission } from './UseCase/ChangeVaultMemberPermission'
-import { SharedVaultUserPermissionValue } from '@standardnotes/api'
+import { SharedVaultUserPermissionValue } from '@standardrednotes/api'
 
 export class VaultUserService extends AbstractService<VaultUserServiceEvent> implements VaultUserServiceInterface {
   constructor(

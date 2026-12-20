@@ -8,11 +8,11 @@ import {
   isKeySystemRootKey,
   KeySystemRootKeyInterface,
   KeySystemItemsKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { EncryptionProviderInterface } from '../Encryption/EncryptionProviderInterface'
 import { DetermineKeyToUse } from './DetermineKeyToUse'
-import { isItemsKey, isKeySystemItemsKey } from '@standardnotes/encryption'
-import { LoggerInterface } from '@standardnotes/utils'
+import { isItemsKey, isKeySystemItemsKey } from '@standardrednotes/encryption'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 type EncryptedOrDecrypted = (DecryptedPayloadInterface | EncryptedPayloadInterface)[]
 

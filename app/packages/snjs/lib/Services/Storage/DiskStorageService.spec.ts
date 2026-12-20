@@ -4,8 +4,8 @@ import {
   DeviceInterface,
   InternalEventBusInterface,
   StoragePersistencePolicies,
-} from '@standardnotes/services'
-import { UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/services'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { SNLog } from '../../Log'
 
 describe('diskStorageService', () => {

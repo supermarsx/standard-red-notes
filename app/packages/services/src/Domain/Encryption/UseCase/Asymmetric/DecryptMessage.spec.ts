@@ -4,9 +4,9 @@ import {
   PublicKeyTrustStatus,
   TrustedContactInterface,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { DecryptMessage } from './DecryptMessage'
-import { OperatorInterface, EncryptionOperatorsInterface } from '@standardnotes/encryption'
+import { OperatorInterface, EncryptionOperatorsInterface } from '@standardrednotes/encryption'
 
 function createMockPublicKeySetChain(): ContactPublicKeySetInterface {
   const nMinusOne = new ContactPublicKeySet({

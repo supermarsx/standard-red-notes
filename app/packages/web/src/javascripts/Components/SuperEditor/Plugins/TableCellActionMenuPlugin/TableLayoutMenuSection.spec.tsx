@@ -27,7 +27,7 @@ import {
   TableCellNode,
   TableNode,
 } from '@lexical/table'
-import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardrednotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'

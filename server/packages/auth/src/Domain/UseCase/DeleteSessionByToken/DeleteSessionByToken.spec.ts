@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { EphemeralSessionRepositoryInterface } from '../../Session/EphemeralSessionRepositoryInterface'
 import { SessionRepositoryInterface } from '../../Session/SessionRepositoryInterface'
 import { GetSessionFromToken } from '../GetSessionFromToken/GetSessionFromToken'

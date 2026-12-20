@@ -7,14 +7,14 @@ import {
   IAuthServer,
   SessionValidationResponse,
   WebsocketConnectionAuthorizationHeader,
-} from '@standardnotes/grpc'
+} from '@standardrednotes/grpc'
 
 import { AuthenticateRequest } from '../../Domain/UseCase/AuthenticateRequest'
 import { User } from '../../Domain/User/User'
 import { CreateCrossServiceToken } from '../../Domain/UseCase/CreateCrossServiceToken/CreateCrossServiceToken'
 import { Logger } from 'winston'
 import { ErrorTag } from '@standardnotes/responses'
-import { TokenDecoderInterface, WebSocketConnectionTokenData } from '@standardnotes/security'
+import { TokenDecoderInterface, WebSocketConnectionTokenData } from '@standardrednotes/security'
 import { safeErrorLogMetadata } from '../../Domain/Logging/SafeLog'
 
 export class AuthServer implements IAuthServer {

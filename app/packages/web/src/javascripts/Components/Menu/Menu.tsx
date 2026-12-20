@@ -6,7 +6,7 @@ import {
   useImperativeHandle,
   useState,
 } from 'react'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'
 import { mergeRefs } from '@/Hooks/mergeRefs'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import {
   AutoEmptyTrashInterval,
   DEFAULT_AUTO_EMPTY_TRASH_INTERVAL_MS,

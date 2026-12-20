@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { AnyFeatureDescription } from '@standardnotes/features'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import { GetUserFeatures } from './GetUserFeatures'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'

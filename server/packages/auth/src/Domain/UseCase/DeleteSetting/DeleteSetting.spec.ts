@@ -1,12 +1,12 @@
 import 'reflect-metadata'
 
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { Setting } from '../../Setting/Setting'
 import { SettingRepositoryInterface } from '../../Setting/SettingRepositoryInterface'
 
 import { DeleteSetting } from './DeleteSetting'
-import { SettingName, Timestamps, Uuid, Result } from '@standardnotes/domain-core'
+import { SettingName, Timestamps, Uuid, Result } from '@standardrednotes/domain-core'
 import { VerifyUserServerPassword } from '../VerifyUserServerPassword/VerifyUserServerPassword'
 import { SECURITY_STEP_UP_UPDATE_REQUIRED_MESSAGE } from '../../Auth/SecurityStepUp'
 import { SettingsAssociationServiceInterface } from '../../Setting/SettingsAssociationServiceInterface'

@@ -2,10 +2,10 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast, updateToast } from '@standardnotes/toast'
+import { addToast, updateToast } from '@standardrednotes/toast'
 import ProfileAssignmentsSection from './ProfileAssignmentsSection'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },

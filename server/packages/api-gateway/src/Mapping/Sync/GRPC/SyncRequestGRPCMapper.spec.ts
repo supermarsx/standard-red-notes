@@ -1,4 +1,4 @@
-import { SyncRequest } from '@standardnotes/grpc'
+import { SyncRequest } from '@standardrednotes/grpc'
 import { SyncRequestGRPCMapper } from './SyncRequestGRPCMapper'
 
 describe('revision hints on the gRPC sync path', () => {

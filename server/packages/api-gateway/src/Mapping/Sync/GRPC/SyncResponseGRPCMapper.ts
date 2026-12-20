@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import {
   ItemConflictRepresentation,
   ItemHashRepresentation,
@@ -9,7 +9,7 @@ import {
   SharedVaultInviteRepresentation,
   SharedVaultRepresentation,
   SyncResponse,
-} from '@standardnotes/grpc'
+} from '@standardrednotes/grpc'
 
 import { ItemHttpRepresentation } from '../Http/ItemHttpRepresentation'
 import { SavedItemHttpRepresentation } from '../Http/SavedItemHttpRepresentation'

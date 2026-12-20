@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { LockRepositoryInterface } from '../User/LockRepositoryInterface'

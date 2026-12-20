@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { DataSource } from 'typeorm'
 
 import { AUTH_TYPEORM_ENTITIES } from '../../Bootstrap/DataSource'

@@ -26,7 +26,7 @@ import { observable, runInAction } from 'mobx'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
 jest.mock('@/Components/Popover/Popover', () => () => null)
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'

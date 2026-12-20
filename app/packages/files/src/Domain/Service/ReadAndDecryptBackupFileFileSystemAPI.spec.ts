@@ -1,4 +1,4 @@
-import { PureCryptoInterface, SodiumTag } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface, SodiumTag } from '@standardrednotes/sncrypto-common'
 import { FileSystemApi } from '../Api/FileSystemApi'
 import { FileHandleRead } from '../Api/FileHandleRead'
 import { readAndDecryptBackupFileUsingFileSystemAPI } from './ReadAndDecryptBackupFileFileSystemAPI'

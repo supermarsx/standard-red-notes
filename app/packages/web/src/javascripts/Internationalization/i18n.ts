@@ -1,5 +1,5 @@
 import i18n, { type i18n as I18nInstance } from 'i18next'
-import { configureAlertActionLabels } from '@standardnotes/ui-services'
+import { configureAlertActionLabels } from '@standardrednotes/ui-services'
 import { initReactI18next } from 'react-i18next'
 import { buildI18nResources, DEFAULT_NAMESPACE, NAMESPACES } from './Resources'
 import { DEFAULT_LOCALE, SUPPORTED_LOCALE_CODES } from './Locales'

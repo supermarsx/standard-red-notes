@@ -1,4 +1,4 @@
-import { NoteType, SNNote } from '@standardnotes/snjs'
+import { NoteType, SNNote } from '@standardrednotes/snjs'
 import { parseSuperChecklistDocument } from './superChecklistDocument'
 import type { ChecklistRecurrence } from '../SuperEditor/Checklist/checklistRecurrence'
 import type { ChecklistOccurrenceSummaryState } from '../SuperEditor/Lexical/Nodes/ChecklistItemNode'

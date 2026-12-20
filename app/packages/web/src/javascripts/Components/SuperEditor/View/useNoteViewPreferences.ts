@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { ApplicationEvent, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, SNNote } from '@standardrednotes/snjs'
 import {
   EDITOR_VIEW_CHANGED,
   EditorViewPreferences,

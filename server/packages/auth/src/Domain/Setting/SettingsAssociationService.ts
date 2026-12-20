@@ -1,6 +1,6 @@
 import { PermissionName } from '@standardnotes/features'
-import { SettingName } from '@standardnotes/domain-core'
-import { LogSessionUserAgentOption, MuteMarketingEmailsOption } from '@standardnotes/settings'
+import { SettingName } from '@standardrednotes/domain-core'
+import { LogSessionUserAgentOption, MuteMarketingEmailsOption } from '@standardrednotes/settings'
 import { injectable } from 'inversify'
 
 import { EncryptionVersion } from '../Encryption/EncryptionVersion'

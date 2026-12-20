@@ -1,7 +1,7 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { FunctionComponent, useCallback, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { isSameDay } from '@/Utils'
 import Button from '@/Components/Button/Button'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'

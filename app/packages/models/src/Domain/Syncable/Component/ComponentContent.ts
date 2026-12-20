@@ -1,4 +1,4 @@
-import { ComponentArea, ComponentPermission } from '@standardnotes/features'
+import { ComponentArea, ComponentPermission } from '@standardrednotes/features'
 import { ComponentPackageInfo } from './PackageInfo'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 

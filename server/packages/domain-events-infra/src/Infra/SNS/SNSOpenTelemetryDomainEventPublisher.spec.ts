@@ -3,7 +3,7 @@ import 'reflect-metadata'
 import * as zlib from 'zlib'
 import { PublishCommand, SNSClient } from '@aws-sdk/client-sns'
 
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 import { SNSOpenTelemetryDomainEventPublisher } from './SNSOpenTelemetryDomainEventPublisher'
 

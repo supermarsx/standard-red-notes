@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FunctionComponent } from 'react'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { LargeNoteThreshold } from '@/Constants/Constants'
 import HorizontalSeparator from '../Shared/HorizontalSeparator'
 

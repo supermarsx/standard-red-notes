@@ -1,6 +1,6 @@
 import { isMobileScreen, isTabletOrMobileScreen, isTabletScreen } from '@/Utils'
-import { Environment, Result, SyncUseCaseInterface } from '@standardnotes/snjs'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { Environment, Result, SyncUseCaseInterface } from '@standardrednotes/snjs'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
 
 type ReturnType = {
   isTabletOrMobile: boolean

@@ -3,7 +3,7 @@
 import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ApplicationEvent, FeatureStatus, NoteType, SNNote, SNTag, UuidGenerator } from '@standardnotes/snjs'
+import { ApplicationEvent, FeatureStatus, NoteType, SNNote, SNTag, UuidGenerator } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'

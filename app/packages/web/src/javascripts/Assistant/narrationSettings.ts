@@ -1,5 +1,5 @@
 // Local, unsynced narration preferences. These live in localStorage rather than a
-// synced PrefKey because adding a PrefKey would require touching @standardnotes/models
+// synced PrefKey because adding a PrefKey would require touching @standardrednotes/models
 // (off-limits for this web-only change). They are device-local UI preferences anyway:
 // the chosen narration style, the TTS voice, and the speaking rate.
 

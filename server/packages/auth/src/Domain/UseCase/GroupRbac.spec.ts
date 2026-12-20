@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { RoleName, UniqueEntityId } from '@standardnotes/domain-core'
+import { RoleName, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { Group } from '../Group/Group'
 import { GroupRepositoryInterface } from '../Group/GroupRepositoryInterface'

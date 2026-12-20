@@ -6,7 +6,7 @@ import sodium from 'libsodium-wrappers-sumo'
 import { decryptShare, encryptShare, ShareCrypto, ShareDecryptError, SharePayload } from './shareCrypto'
 
 /**
- * Real libsodium-backed crypto that mirrors `@standardnotes/sncrypto-web`'s
+ * Real libsodium-backed crypto that mirrors `@standardrednotes/sncrypto-web`'s
  * `SNWebCrypto` primitives byte-for-byte (XChaCha20-Poly1305 IETF, ORIGINAL
  * base64, hex encodings).
  *

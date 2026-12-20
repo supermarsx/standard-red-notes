@@ -3,7 +3,7 @@ import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import AutoVaultRuleControl from './AutoVaultRuleControl'
-import type { SNTag } from '@standardnotes/snjs'
+import type { SNTag } from '@standardrednotes/snjs'
 import { useApplication } from '../ApplicationProvider'
 jest.mock('../ApplicationProvider', () => ({ useApplication: jest.fn() }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

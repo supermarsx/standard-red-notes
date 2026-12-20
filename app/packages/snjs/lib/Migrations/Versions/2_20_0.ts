@@ -1,5 +1,5 @@
 import { Migration } from '@Lib/Migrations/Migration'
-import { ApplicationStage } from '@standardnotes/services'
+import { ApplicationStage } from '@standardrednotes/services'
 
 export class Migration2_20_0 extends Migration {
   static override version(): string {

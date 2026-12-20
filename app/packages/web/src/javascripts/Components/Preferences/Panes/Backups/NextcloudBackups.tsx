@@ -1,7 +1,7 @@
 import i18n from '@/Internationalization/i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { alertDialog } from '@standardnotes/ui-services'
+import { alertDialog } from '@standardrednotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'

@@ -15,7 +15,7 @@
  * model has a catalog entry. Adding a new `BlockTypeKey` without giving it an
  * entry here is now a `tsc` error, so that class of bug cannot recur silently.
  */
-import type { BlockTypeKey } from '@standardnotes/models'
+import type { BlockTypeKey } from '@standardrednotes/models'
 
 /** Which group a block belongs to in the selection tree. */
 export type BlockGroupId = 'blocks' | 'variants'

@@ -7,7 +7,7 @@ import {
   UniqueEntityId,
   Uuid,
   SharedVaultUser,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { ConflictType } from '@standardnotes/responses'
 import { SharedVaultUserRepositoryInterface } from '../../SharedVault/User/SharedVaultUserRepositoryInterface'
 import { DetermineSharedVaultOperationOnItem } from '../../UseCase/SharedVaults/DetermineSharedVaultOperationOnItem/DetermineSharedVaultOperationOnItem'

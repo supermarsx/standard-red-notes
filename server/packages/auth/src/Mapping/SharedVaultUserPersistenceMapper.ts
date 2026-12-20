@@ -5,7 +5,7 @@ import {
   Uuid,
   SharedVaultUserPermission,
   SharedVaultUser,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { TypeORMSharedVaultUser } from '../Infra/TypeORM/TypeORMSharedVaultUser'
 

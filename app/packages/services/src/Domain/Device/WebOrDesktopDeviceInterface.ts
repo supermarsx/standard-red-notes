@@ -1,6 +1,6 @@
 import { ApplicationInterface } from './../Application/ApplicationInterface'
 import { DeviceInterface } from './DeviceInterface'
-import { RawKeychainValue } from '@standardnotes/models'
+import { RawKeychainValue } from '@standardrednotes/models'
 
 export interface WebOrDesktopDeviceInterface extends DeviceInterface {
   readonly appVersion: string

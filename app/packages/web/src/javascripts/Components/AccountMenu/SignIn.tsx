@@ -16,7 +16,7 @@ import {
   getCaptchaHeader,
   type RecoverAccountResult,
   type Result,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { useApplication } from '../ApplicationProvider'
 import { useCaptcha } from '@/Hooks/useCaptcha'
 import MergeLocalDataCheckbox from './MergeLocalDataCheckbox'

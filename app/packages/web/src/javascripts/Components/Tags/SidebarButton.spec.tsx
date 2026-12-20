@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { SystemViewId } from '@standardnotes/snjs'
+import { SystemViewId } from '@standardrednotes/snjs'
 import SmartViewsListItem from './SmartViewsListItem'
 import NotificationsSectionButton from '../Notifications/NotificationsSectionButton'
 import HomeSectionButton from '../Home/HomeSectionButton'

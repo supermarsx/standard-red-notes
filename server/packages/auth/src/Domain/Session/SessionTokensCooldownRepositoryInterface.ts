@@ -1,4 +1,4 @@
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 
 export interface SessionTokensCooldownRepositoryInterface {
   setCooldown(dto: {

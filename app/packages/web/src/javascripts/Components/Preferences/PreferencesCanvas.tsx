@@ -5,7 +5,7 @@ import PreferencesMenuView from './PreferencesMenuView'
 import PaneSelector from './PaneSelector'
 import { PreferencesProps } from './PreferencesProps'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { WidePaneContext } from './PreferencesComponents/WidePaneContext'
 
 type Props = PreferencesProps & {

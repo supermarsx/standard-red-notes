@@ -1,5 +1,5 @@
 import { useApplication } from '@/Components/ApplicationProvider'
-import { DecryptedItemInterface, LiveItem } from '@standardnotes/snjs'
+import { DecryptedItemInterface, LiveItem } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 
 const useItem = <T extends DecryptedItemInterface>(uuid: string | undefined) => {

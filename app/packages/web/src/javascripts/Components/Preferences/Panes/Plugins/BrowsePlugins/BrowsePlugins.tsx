@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { PluginsList } from '@standardnotes/ui-services'
+import { PluginsList } from '@standardrednotes/ui-services'
 import PluginRowView from './PluginRowView'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import { Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 
 const BrowsePlugins: FunctionComponent = () => {

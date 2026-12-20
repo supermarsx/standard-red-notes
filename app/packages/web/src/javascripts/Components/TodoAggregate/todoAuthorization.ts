@@ -1,4 +1,4 @@
-import { FeatureStatus, isLitePayload, NativeFeatureIdentifier, NoteType, SNNote } from '@standardnotes/snjs'
+import { FeatureStatus, isLitePayload, NativeFeatureIdentifier, NoteType, SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { collectAllTodos, NoteTodos } from './allTodos'
 import type { TodoHierarchyOptions } from './todoHierarchy'

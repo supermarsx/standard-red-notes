@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { SubscriptionName } from '@standardnotes/common'
-import { RoleName, SettingName } from '@standardnotes/domain-core'
+import { SubscriptionName } from '@standardrednotes/common'
+import { RoleName, SettingName } from '@standardrednotes/domain-core'
 import { PermissionName } from '@standardnotes/features'
 
 import { RoleRepositoryInterface } from '../Role/RoleRepositoryInterface'

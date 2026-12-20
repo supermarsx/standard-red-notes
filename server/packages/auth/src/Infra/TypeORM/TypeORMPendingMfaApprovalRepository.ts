@@ -1,4 +1,4 @@
-import { MapperInterface, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Uuid } from '@standardrednotes/domain-core'
 import { Repository } from 'typeorm'
 
 import { PendingMfaApproval } from '../../Domain/PendingMfaApproval/PendingMfaApproval'

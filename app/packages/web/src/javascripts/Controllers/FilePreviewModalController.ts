@@ -7,7 +7,7 @@ import {
   VaultLockServiceEventPayload,
   VaultLockServiceInterface,
   VaultServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { action, makeObservable, observable, observableRef } from 'mobx'
 import { PdfDeepLinkTarget } from '@/Components/FilePreview/PdfDeepLink'
 

@@ -1,5 +1,5 @@
 import { useAssistantCopy } from './useAssistantCopy'
-import { NoteType } from '@standardnotes/features'
+import { NoteType } from '@standardrednotes/features'
 import { useRef, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 import {

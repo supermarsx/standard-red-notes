@@ -15,7 +15,7 @@ import {
   jsonArrayData,
 } from './testData'
 import { GoogleKeepConverter, keepNoteToImported } from './GoogleKeepConverter'
-import { ContentType, SNNote, SNTag } from '@standardnotes/snjs'
+import { ContentType, SNNote, SNTag } from '@standardrednotes/snjs'
 import { InsertNoteFn, InsertTagFn } from '../Converter'
 
 describe('GoogleKeepConverter', () => {

@@ -6,7 +6,7 @@ import {
   type SharedVaultListingInterface,
   type SharedVaultUserServerHash,
   type SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import Button from '../Button/Button'
 import Modal from '../Modal/Modal'

@@ -28,7 +28,7 @@ import {
   type BlockStyle,
   type BlockTypeKey,
   type TypographyProfile,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { isBlockStyleEmpty, newProfileId, sanitizeBlockStyle, uniqueProfileName } from './typographyProfileEditor'
 import { BLOCK_CATALOG_KEYS, blockLabel, isBlockCatalogKey } from './typographyProfileBlockCatalog'
 

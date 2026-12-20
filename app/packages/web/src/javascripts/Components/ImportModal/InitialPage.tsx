@@ -4,7 +4,7 @@ import Button from '../Button/Button'
 import Icon from '../Icon/Icon'
 import { useApplication } from '../ApplicationProvider'
 import { FeatureName } from '@/Controllers/FeatureName'
-import { NativeFeatureIdentifier, FeatureStatus } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier, FeatureStatus } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 
 type Props = {

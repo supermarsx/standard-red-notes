@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 
-import type { FileItem } from '@standardnotes/snjs'
+import type { FileItem } from '@standardrednotes/snjs'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

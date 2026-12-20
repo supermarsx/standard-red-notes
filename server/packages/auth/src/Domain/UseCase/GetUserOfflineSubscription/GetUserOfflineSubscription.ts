@@ -4,8 +4,8 @@ import TYPES from '../../../Bootstrap/Types'
 import { GetUserOfflineSubscriptionDto } from './GetUserOfflineSubscriptionDto'
 import { GetUserOfflineSubscriptionResponse } from './GetUserOfflineSubscriptionResponse'
 import { OfflineUserSubscriptionRepositoryInterface } from '../../Subscription/OfflineUserSubscriptionRepositoryInterface'
-import { SubscriptionName } from '@standardnotes/common'
-import { TimerInterface } from '@standardnotes/time'
+import { SubscriptionName } from '@standardrednotes/common'
+import { TimerInterface } from '@standardrednotes/time'
 import { OfflineUserSubscription } from '../../Subscription/OfflineUserSubscription'
 
 @injectable()

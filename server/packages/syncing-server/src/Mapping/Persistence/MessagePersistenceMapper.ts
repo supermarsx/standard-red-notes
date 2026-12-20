@@ -1,4 +1,4 @@
-import { Timestamps, MapperInterface, UniqueEntityId, Uuid, Validator } from '@standardnotes/domain-core'
+import { Timestamps, MapperInterface, UniqueEntityId, Uuid, Validator } from '@standardrednotes/domain-core'
 
 import { Message } from '../../Domain/Message/Message'
 

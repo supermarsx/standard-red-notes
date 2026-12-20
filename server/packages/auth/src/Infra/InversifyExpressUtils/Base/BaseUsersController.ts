@@ -1,4 +1,4 @@
-import { ControllerContainerInterface, Username } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, Username } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 import { BaseHttpController, results } from 'inversify-express-utils'
 

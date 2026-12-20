@@ -1,4 +1,4 @@
-import { SettingName, Uuid } from '@standardnotes/domain-core'
+import { SettingName, Uuid } from '@standardrednotes/domain-core'
 
 import { User } from '../../Domain/User/User'
 import { TypeORMSetting } from './TypeORMSetting'

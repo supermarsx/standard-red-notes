@@ -1,5 +1,5 @@
-import { ErrorTag } from '@standardnotes/responses'
-import { ProofOfWorkSolverInterface } from '@standardnotes/services'
+import { ErrorTag } from '@standardrednotes/responses'
+import { ProofOfWorkSolverInterface } from '@standardrednotes/services'
 
 import { SessionManager } from './SessionManager'
 

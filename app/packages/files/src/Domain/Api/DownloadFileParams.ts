@@ -1,4 +1,4 @@
-import { FileContent } from '@standardnotes/models'
+import { FileContent } from '@standardrednotes/models'
 import { FileOwnershipType } from './FileOwnershipType'
 
 export type DownloadFileParams = {

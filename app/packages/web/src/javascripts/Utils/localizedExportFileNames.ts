@@ -1,6 +1,6 @@
 import i18n from '@/Internationalization/i18n'
 import english from '@/Internationalization/Resources/en/exportNotes'
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 
 export function exportNoteBaseName(
   { title }: { title: string },

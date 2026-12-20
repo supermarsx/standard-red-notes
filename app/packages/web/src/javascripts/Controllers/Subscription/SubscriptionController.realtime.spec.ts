@@ -5,7 +5,7 @@ import {
   SessionsClientInterface,
   SubscriptionManagerEvent,
   SubscriptionManagerInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 import { SubscriptionController } from './SubscriptionController'
 

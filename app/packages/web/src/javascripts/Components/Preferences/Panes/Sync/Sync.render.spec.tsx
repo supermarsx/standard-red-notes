@@ -24,7 +24,7 @@ beforeAll(() => {
   initializeI18n()
 })
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 jest.mock('@/Achievements', () => ({
   achievements: { increment: () => undefined },
@@ -52,7 +52,7 @@ jest.mock('@/Components/Preferences/Panes/Conflicts/Conflicts', () => ({
 
 import Sync from './Sync'
 import { ClientSyncDiagnostics } from '@/Services/SyncTransport/ClientSyncDiagnostics'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const makeApplication = () =>

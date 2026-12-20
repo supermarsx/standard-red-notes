@@ -1,6 +1,6 @@
 import { LexicalEditor } from 'lexical'
 import { INSERT_COLLAPSIBLE_COMMAND } from '../../Plugins/CollapsiblePlugin'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 
 export const CollapsibleBlock = {

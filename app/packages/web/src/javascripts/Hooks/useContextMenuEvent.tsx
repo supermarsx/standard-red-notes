@@ -1,6 +1,6 @@
 import { RefObject, useCallback, useEffect } from 'react'
 import { useLongPressEvent } from './useLongPress'
-import { isIOS } from '@standardnotes/ui-services'
+import { isIOS } from '@standardrednotes/ui-services'
 
 export const useContextMenuEvent = (
   elementRef: RefObject<HTMLElement | null>,

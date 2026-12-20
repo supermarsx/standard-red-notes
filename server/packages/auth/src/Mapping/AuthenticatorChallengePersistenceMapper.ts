@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { AuthenticatorChallenge } from '../Domain/Authenticator/AuthenticatorChallenge'
 import { TypeORMAuthenticatorChallenge } from '../Infra/TypeORM/TypeORMAuthenticatorChallenge'

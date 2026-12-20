@@ -1,4 +1,4 @@
-import { formatUtcReminderTimestamp, type EmailLocale } from '@standardnotes/domain-core'
+import { formatUtcReminderTimestamp, type EmailLocale } from '@standardrednotes/domain-core'
 
 const english = { subject: 'Reminder', due: 'Reminder (due {{date}})' }
 

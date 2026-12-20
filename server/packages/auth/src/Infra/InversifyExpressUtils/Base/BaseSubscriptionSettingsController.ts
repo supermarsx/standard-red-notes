@@ -1,9 +1,9 @@
-import { ControllerContainerInterface, MapperInterface, SettingName } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, MapperInterface, SettingName } from '@standardrednotes/domain-core'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { Request, Response } from 'express'
 import { Logger } from 'winston'
 import { ErrorTag } from '@standardnotes/responses'
-import { SubscriptionName } from '@standardnotes/common'
+import { SubscriptionName } from '@standardrednotes/common'
 
 import { GetSubscriptionSetting } from '../../../Domain/UseCase/GetSubscriptionSetting/GetSubscriptionSetting'
 import { GetSharedOrRegularSubscriptionForUser } from '../../../Domain/UseCase/GetSharedOrRegularSubscriptionForUser/GetSharedOrRegularSubscriptionForUser'

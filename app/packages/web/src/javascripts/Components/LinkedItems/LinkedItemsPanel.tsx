@@ -1,5 +1,5 @@
 import { FeatureName } from '@/Controllers/FeatureName'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { getLinkingSearchResults } from '@/Utils/Items/Search/getSearchResults'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useRef, useState } from 'react'
@@ -10,7 +10,7 @@ import Icon from '../Icon/Icon'
 import DecoratedInput from '../Input/DecoratedInput'
 import LinkedItemSearchResults from './LinkedItemSearchResults'
 import { LinkedItemsSectionItem } from './LinkedItemsSectionItem'
-import { DecryptedItem, SNNote } from '@standardnotes/snjs'
+import { DecryptedItem, SNNote } from '@standardrednotes/snjs'
 import { useItemLinks } from '@/Hooks/useItemLinks'
 
 const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {

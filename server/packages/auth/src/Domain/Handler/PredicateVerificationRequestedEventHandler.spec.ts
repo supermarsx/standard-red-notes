@@ -1,5 +1,5 @@
-import { DomainEventPublisherInterface, PredicateVerificationRequestedEvent } from '@standardnotes/domain-events'
-import { PredicateVerificationResult } from '@standardnotes/predicates'
+import { DomainEventPublisherInterface, PredicateVerificationRequestedEvent } from '@standardrednotes/domain-events'
+import { PredicateVerificationResult } from '@standardrednotes/predicates'
 import { Logger } from 'winston'
 
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'

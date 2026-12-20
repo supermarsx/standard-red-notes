@@ -8,9 +8,9 @@ import {
   Timestamps,
   UseCaseInterface,
   Uuid,
-} from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 import { AddUserToSharedVaultDTO } from './AddUserToSharedVaultDTO'
 import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVaultRepositoryInterface'

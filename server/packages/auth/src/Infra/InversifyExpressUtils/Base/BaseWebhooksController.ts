@@ -1,6 +1,6 @@
-import { ControllerContainerInterface, RoleName } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, RoleName } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
-import { Role } from '@standardnotes/security'
+import { Role } from '@standardrednotes/security'
 import { BaseHttpController, results } from 'inversify-express-utils'
 
 import { WebhooksController } from '../../../Controller/WebhooksController'

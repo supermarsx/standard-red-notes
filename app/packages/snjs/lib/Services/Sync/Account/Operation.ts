@@ -1,5 +1,5 @@
-import { ServerSyncPushContextualPayload } from '@standardnotes/models'
-import { authoredLogMessage, nonSecureRandomIdentifier } from '@standardnotes/utils'
+import { ServerSyncPushContextualPayload } from '@standardrednotes/models'
+import { authoredLogMessage, nonSecureRandomIdentifier } from '@standardrednotes/utils'
 import { ServerSyncResponse } from '@Lib/Services/Sync/Account/Response'
 import { ResponseSignalReceiver, SyncSignal } from '@Lib/Services/Sync/Signals'
 import { LegacyApiService } from '../../Api/ApiService'
@@ -7,8 +7,8 @@ import {
   AccountSyncTransportInterface,
   AccountSyncTransportRequest,
   AccountSyncCommandMetadata,
-} from '@standardnotes/services'
-import { HttpResponse, RawSyncResponse } from '@standardnotes/responses'
+} from '@standardrednotes/services'
+import { HttpResponse, RawSyncResponse } from '@standardrednotes/responses'
 
 export const SyncUpDownLimit = 150
 const MaxPendingTransportRecoveries = 8

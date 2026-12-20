@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { McpToken } from '../Domain/McpToken/McpToken'
 import { McpTokenHttpProjection } from '../Infra/Http/Projection/McpTokenHttpProjection'

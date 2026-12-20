@@ -5,7 +5,7 @@ import { Logger } from 'winston'
 import { ContainerConfigLoader } from '../src/Bootstrap/Container'
 import TYPES from '../src/Bootstrap/Types'
 import { Env } from '../src/Bootstrap/Env'
-import { DomainEventSubscriberInterface } from '@standardnotes/domain-events'
+import { DomainEventSubscriberInterface } from '@standardrednotes/domain-events'
 
 const container = new ContainerConfigLoader('worker')
 void container.load().then((container) => {

@@ -7,9 +7,9 @@ import {
   ChallengeValue,
   removeFromArray,
   SessionStrings,
-} from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { ProtectedIllustration } from '@standardnotes/icons'
+} from '@standardrednotes/snjs'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { ProtectedIllustration } from '@standardrednotes/icons'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
@@ -19,7 +19,7 @@ import LockscreenWorkspaceSwitcher from './LockscreenWorkspaceSwitcher'
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
 import { ChallengeModalValues } from './ChallengeModalValues'
 import { InputValue } from './InputValue'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import ModalOverlay from '../Modal/ModalOverlay'
 import Modal from '../Modal/Modal'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'

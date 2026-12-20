@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { NativeFeatureIdentifier, NoteType, type SNNote } from '@standardnotes/snjs'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { NativeFeatureIdentifier, NoteType, type SNNote } from '@standardrednotes/snjs'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
 import { HeadlessSuperConverter } from './Tools/HeadlessSuperConverter'
@@ -34,7 +34,7 @@ jest.mock('./Plugins/MarkdownPreviewPlugin/MarkdownPreviewPlugin', () => ({
 }))
 jest.mock('./Tools/HeadlessSuperConverter', () => ({ HeadlessSuperConverter: jest.fn() }))
 jest.mock('../NoteView/Controller/NoteViewController', () => ({ NoteViewController: jest.fn() }))
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

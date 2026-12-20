@@ -1,4 +1,4 @@
-import { Result, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { GetSettingDto } from './GetSettingDto'
 import { SettingRepositoryInterface } from '../../Setting/SettingRepositoryInterface'
 import { Setting } from '../../Setting/Setting'

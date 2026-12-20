@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import { Brackets, Repository } from 'typeorm'
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 import {
   ClaimedSyncCommandOutboxEvent,

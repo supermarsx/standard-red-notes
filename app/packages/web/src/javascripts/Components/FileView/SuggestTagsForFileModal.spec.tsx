@@ -18,10 +18,10 @@ import { AssistantCompletionError, assistantProviderFailure } from '@/Assistant/
 import { assistantHttpErrorDescription } from '@/Assistant/AssistantHttpError'
 
 // --- Mocks (hoisted) --------------------------------------------------------
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: () => '2 KB' }))
+jest.mock('@standardrednotes/filepicker', () => ({ formatSizeToReadableString: () => '2 KB' }))
 
 const addToastMock = jest.fn()
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: (...args: unknown[]) => addToastMock(...args),
   ToastType: { Success: 'success', Error: 'error', Regular: 'regular' },
 }))

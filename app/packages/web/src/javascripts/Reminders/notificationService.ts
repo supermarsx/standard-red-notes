@@ -1,4 +1,4 @@
-import { addToast, ToastType } from '@standardnotes/toast'
+import { addToast, ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import i18n from '@/Internationalization/i18n'
 import { getLocaleDirection } from '@/Internationalization/Locales'

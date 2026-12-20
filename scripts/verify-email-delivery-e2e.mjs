@@ -167,11 +167,11 @@ function buildEmailPackages() {
     );
   }
   runCorepackYarn(
-    ["--cwd", SERVER_ROOT, "workspace", "@standardnotes/domain-core", "build"],
+    ["--cwd", SERVER_ROOT, "workspace", "@standardrednotes/domain-core", "build"],
     { stdio: "inherit" },
   );
   runCorepackYarn(
-    ["--cwd", SERVER_ROOT, "workspace", "@standardnotes/api-gateway", "build"],
+    ["--cwd", SERVER_ROOT, "workspace", "@standardrednotes/api-gateway", "build"],
     { stdio: "inherit" },
   );
 }
@@ -182,7 +182,7 @@ function runServerNodeWorker(redisUrl) {
       "--cwd",
       SERVER_ROOT,
       "workspace",
-      "@standardnotes/api-gateway",
+      "@standardrednotes/api-gateway",
       "node",
       SCRIPT_PATH,
       "--worker",
@@ -210,7 +210,7 @@ async function runWorker(redisUrl) {
     emailQueueRedisKeys,
     emailQueueWorkerReadinessKey,
     emailQueueWorkerReadinessValue,
-  } = requireFromGateway("@standardnotes/domain-core");
+  } = requireFromGateway("@standardrednotes/domain-core");
   const {
     DefaultAdminEmailDeliveryService,
     DefaultEmailRelayFactory,

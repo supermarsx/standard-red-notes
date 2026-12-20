@@ -1,4 +1,4 @@
-import { PinnedHttpError, PinnedHttpResponse, SsrfValidationError } from '@standardnotes/domain-core'
+import { PinnedHttpError, PinnedHttpResponse, SsrfValidationError } from '@standardrednotes/domain-core'
 
 import { DavAccountPin, DavCredentialKind } from './DavAccountStore'
 import { DavBridgeRefusal, davRefusal } from './DavBridgeRefusal'

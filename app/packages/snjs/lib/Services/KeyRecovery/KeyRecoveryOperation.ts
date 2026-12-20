@@ -1,13 +1,13 @@
-import { ItemsKeyInterface } from '@standardnotes/models'
-import { dateSorted } from '@standardnotes/utils'
-import { SNRootKeyParams } from '@standardnotes/encryption'
+import { ItemsKeyInterface } from '@standardrednotes/models'
+import { dateSorted } from '@standardrednotes/utils'
+import { SNRootKeyParams } from '@standardrednotes/encryption'
 import { DecryptionQueueItem, KeyRecoveryOperationResult } from './Types'
 import { serverKeyParamsAreSafe } from './Utils'
 import {
   ChallengeServiceInterface,
   DecryptItemsKeyByPromptingUser,
   EncryptionProviderInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ItemManager } from '../Items'
 import { ContentType } from '@standardnotes/domain-core'
 

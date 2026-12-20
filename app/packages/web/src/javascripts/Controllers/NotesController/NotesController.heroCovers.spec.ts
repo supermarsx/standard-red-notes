@@ -13,12 +13,12 @@
  * shut. A single guard in the shared writer would have broken exactly that, and
  * it would have type-checked.
  */
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { NotesController } from './NotesController'
 import { NOTE_COVERS_ENABLED_PREF_KEY } from '../../HeroHeader/noteCoversPreference'
 import { HeroHeader } from '../../HeroHeader/heroHeader'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   dismissToast: jest.fn(),
   updateToast: jest.fn(),

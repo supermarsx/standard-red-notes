@@ -1,4 +1,4 @@
-import { isValidUrl } from '@standardnotes/utils'
+import { isValidUrl } from '@standardrednotes/utils'
 import {
   ThirdPartyFeatureDescription,
   ComponentArea,
@@ -7,7 +7,7 @@ import {
   FindNativeFeature,
   NoteType,
   isEditorFeatureDescription,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import { AppDataField } from '../../Abstract/Item/Types/AppDataField'
 import { ComponentContent } from './ComponentContent'
 import { ComponentInterface } from './ComponentInterface'

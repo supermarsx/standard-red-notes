@@ -1,5 +1,5 @@
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { Timer, TimerInterface } from '@standardnotes/time'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { Timer, TimerInterface } from '@standardrednotes/time'
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
 import { Item } from '../../../Item/Item'
 import { ItemHash } from '../../../Item/ItemHash'
@@ -13,7 +13,7 @@ import {
   UniqueEntityId,
   Result,
   NotificationPayload,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { SharedVaultAssociation } from '../../../SharedVault/SharedVaultAssociation'
 import { KeySystemAssociation } from '../../../KeySystem/KeySystemAssociation'
 import { DetermineSharedVaultOperationOnItem } from '../../SharedVaults/DetermineSharedVaultOperationOnItem/DetermineSharedVaultOperationOnItem'

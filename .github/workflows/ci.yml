@@ -162,7 +162,7 @@ jobs:
       # .orchestration/logs/t99/t99-e4.md for what it does and does not catch.
       - name: Guard against known-bad CSS declarations in our stylesheets
         working-directory: app
-        run: yarn workspace @standardnotes/web run lint:scss
+        run: yarn workspace @standardrednotes/web run lint:scss
       - name: Install server dependencies immutably
         working-directory: server
         run: yarn install --immutable
@@ -270,9 +270,9 @@ jobs:
       - name: Configure Electron sandbox
         working-directory: app
         run: |
-          electron_package="$(yarn workspace @standardnotes/desktop node -p "require.resolve('electron/package.json')")"
+          electron_package="$(yarn workspace @standardrednotes/desktop node -p "require.resolve('electron/package.json')")"
           electron_dir="$(dirname "$electron_package")"
-          yarn workspace @standardnotes/desktop node "$electron_dir/install.js"
+          yarn workspace @standardrednotes/desktop node "$electron_dir/install.js"
           sandbox="$electron_dir/dist/chrome-sandbox"
           test -f "$sandbox"
           sudo chown root:root "$sandbox"
@@ -282,7 +282,7 @@ jobs:
         working-directory: app
         run: >-
           xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24"
-          yarn workspace @standardnotes/desktop ava:electron
+          yarn workspace @standardrednotes/desktop ava:electron
 
   container-smoke:
     name: disposable stack, Redis, restore, and hardening

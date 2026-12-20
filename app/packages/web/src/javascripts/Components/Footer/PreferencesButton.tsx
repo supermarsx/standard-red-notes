@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { compareSemVersions, PrefKey, StatusServiceEvent } from '@standardnotes/snjs'
-import { OPEN_PREFERENCES_COMMAND } from '@standardnotes/ui-services'
+import { compareSemVersions, PrefKey, StatusServiceEvent } from '@standardrednotes/snjs'
+import { OPEN_PREFERENCES_COMMAND } from '@standardrednotes/ui-services'
 import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApplication } from '../ApplicationProvider'

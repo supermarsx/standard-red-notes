@@ -1,8 +1,8 @@
 import { Request, Response } from 'express'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { HttpStatusCode } from '@standardnotes/responses'
-import { ControllerContainerInterface, MapperInterface, SharedVaultUser } from '@standardnotes/domain-core'
-import { Role } from '@standardnotes/security'
+import { ControllerContainerInterface, MapperInterface, SharedVaultUser } from '@standardrednotes/domain-core'
+import { Role } from '@standardrednotes/security'
 
 import { GetSharedVaults } from '../../../Domain/UseCase/SharedVaults/GetSharedVaults/GetSharedVaults'
 import { SharedVault } from '../../../Domain/SharedVault/SharedVault'

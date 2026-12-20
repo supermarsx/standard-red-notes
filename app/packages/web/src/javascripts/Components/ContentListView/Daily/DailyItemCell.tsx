@@ -1,5 +1,5 @@
 import { formatDateAndTimeForNote, getWeekdayName } from '@/Utils/DateUtils'
-import { isNote, SNTag } from '@standardnotes/snjs'
+import { isNote, SNTag } from '@standardrednotes/snjs'
 import { ComponentPropsWithoutRef, forwardRef, FunctionComponent, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import ListItemFlagIcons from '../ListItemFlagIcons'

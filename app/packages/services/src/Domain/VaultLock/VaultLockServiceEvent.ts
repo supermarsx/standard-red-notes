@@ -1,4 +1,4 @@
-import { VaultListingInterface } from '@standardnotes/models'
+import { VaultListingInterface } from '@standardrednotes/models'
 
 export enum VaultLockServiceEvent {
   VaultUnlocked = 'VaultUnlocked',

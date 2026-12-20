@@ -1,4 +1,4 @@
-import { Dates, MapperInterface, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { Dates, MapperInterface, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { Authenticator } from '../Domain/Authenticator/Authenticator'
 import { TypeORMAuthenticator } from '../Infra/TypeORM/TypeORMAuthenticator'

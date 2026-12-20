@@ -1,4 +1,4 @@
-import { NoteContent, NoteType } from '@standardnotes/snjs'
+import { NoteContent, NoteType } from '@standardrednotes/snjs'
 
 export type DiffLineType = 'context' | 'added' | 'removed'
 

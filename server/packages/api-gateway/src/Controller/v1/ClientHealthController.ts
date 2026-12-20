@@ -3,7 +3,7 @@ import { Request, Response } from 'express'
 import { inject, optional } from 'inversify'
 import { BaseHttpController, controller, httpGet, httpPost } from 'inversify-express-utils'
 import type { Redis } from 'ioredis'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 import { TYPES } from '../../Bootstrap/Types'
 import type { ResponseLocals } from '../ResponseLocals'
 

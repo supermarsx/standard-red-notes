@@ -10,7 +10,7 @@ import {
   PreferenceServiceInterface,
   ThemeFeatureDescription,
   UIFeature,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { CustomTheme, CustomThemesState } from './CustomThemes/CustomTheme'
 import {

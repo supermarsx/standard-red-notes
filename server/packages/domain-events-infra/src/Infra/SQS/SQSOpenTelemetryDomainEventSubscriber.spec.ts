@@ -5,7 +5,7 @@ import { Message, SQSClient } from '@aws-sdk/client-sqs'
 import { Consumer } from 'sqs-consumer'
 import { Logger } from 'winston'
 
-import { DomainEventMessageHandlerInterface } from '@standardnotes/domain-events'
+import { DomainEventMessageHandlerInterface } from '@standardrednotes/domain-events'
 
 import { SQSOpenTelemetryDomainEventSubscriber } from './SQSOpenTelemetryDomainEventSubscriber'
 

@@ -1,7 +1,7 @@
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { DomainEventFactoryInterface } from './DomainEventFactoryInterface'
-import { ContentSizesFixRequestedEvent, DomainEventService } from '@standardnotes/domain-events'
+import { ContentSizesFixRequestedEvent, DomainEventService } from '@standardrednotes/domain-events'
 
 export class DomainEventFactory implements DomainEventFactoryInterface {
   constructor(private timer: TimerInterface) {}

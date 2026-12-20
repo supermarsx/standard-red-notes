@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite'
-import { SNTag } from '@standardnotes/snjs'
+import { SNTag } from '@standardrednotes/snjs'
 import TagContextMenu from './TagContextMenu'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import { FeaturesController } from '@/Controllers/FeaturesController'

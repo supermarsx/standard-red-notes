@@ -4,7 +4,7 @@ import { Item } from '../Item'
 import { ItemHash } from '../ItemHash'
 import { SyncResponseFactory20161215 } from './SyncResponseFactory20161215'
 import { ConflictType } from '@standardnotes/responses'
-import { ContentType, Dates, MapperInterface, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { ContentType, Dates, MapperInterface, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 import { ItemHttpRepresentation } from '../../../Mapping/Http/ItemHttpRepresentation'
 
 describe('SyncResponseFactory20161215', () => {

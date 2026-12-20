@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { McpToken } from '../Domain/McpToken/McpToken'
 import { TypeORMMcpToken } from '../Infra/TypeORM/TypeORMMcpToken'

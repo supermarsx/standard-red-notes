@@ -3,7 +3,7 @@ import { GetOwnedSharedVaults } from './../../SharedVaults/UseCase/GetOwnedShare
 import { SyncServiceInterface } from './../../Sync/SyncServiceInterface'
 import { MutatorClientInterface } from './../../Mutator/MutatorClientInterface'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { TrustedContactInterface } from '@standardnotes/models'
+import { TrustedContactInterface } from '@standardrednotes/models'
 
 export class DeleteContact implements UseCaseInterface<void> {
   constructor(

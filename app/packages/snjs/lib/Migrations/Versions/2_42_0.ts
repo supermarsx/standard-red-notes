@@ -1,7 +1,7 @@
-import { ApplicationStage } from '@standardnotes/services'
+import { ApplicationStage } from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
 import { ContentType } from '@standardnotes/domain-core'
-import { ComponentInterface } from '@standardnotes/models'
+import { ComponentInterface } from '@standardrednotes/models'
 
 const NoDistractionIdentifier = 'org.standardnotes.theme-no-distraction'
 

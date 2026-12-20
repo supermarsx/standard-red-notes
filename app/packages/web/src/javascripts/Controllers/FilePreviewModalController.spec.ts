@@ -5,7 +5,7 @@ import {
   VaultLockServiceEvent,
   VaultLockServiceInterface,
   VaultServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { FilePreviewModalController } from './FilePreviewModalController'
 
 describe('FilePreviewModalController secure lifecycle', () => {

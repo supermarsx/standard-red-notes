@@ -12,7 +12,7 @@ import {
   ItemManagerInterface,
   SNNote,
   SNTag,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { AccountMenuPane } from '@/Components/AccountMenu/AccountMenuPane'
 import { AbstractViewController } from '../Abstract/AbstractViewController'
 

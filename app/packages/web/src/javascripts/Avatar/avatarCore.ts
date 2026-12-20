@@ -13,7 +13,7 @@
  *  - deriving display initials from an email/name, and
  *  - the constants (max bytes, target square size) the picker enforces.
  *
- * Where the avatar lives (web-only, no `@standardnotes/models` changes):
+ * Where the avatar lives (web-only, no `@standardrednotes/models` changes):
  *  - The data URL is stored via the app's storage K/V
  *    (`application.getValue`/`setValue`) under a local key — the same local-store
  *    precedent used by the diary / email-backup / app-lock-passkey features,

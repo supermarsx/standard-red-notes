@@ -1,7 +1,7 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
-import { DecryptedItemInterface, FileItem } from '@standardnotes/models'
+import { ClientDisplayableError } from '@standardrednotes/responses'
+import { DecryptedItemInterface, FileItem } from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
-import { FilesClientInterface } from '@standardnotes/files'
+import { FilesClientInterface } from '@standardrednotes/files'
 
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { SyncServiceInterface } from '../../Sync/SyncServiceInterface'

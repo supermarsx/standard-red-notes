@@ -1,4 +1,4 @@
-import { ValueObject, Result } from '@standardnotes/domain-core'
+import { ValueObject, Result } from '@standardrednotes/domain-core'
 
 import { SubscriptionEventTypeProps } from './SubscriptionEventTypeProps'
 

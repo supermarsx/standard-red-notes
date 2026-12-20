@@ -3,7 +3,7 @@ import {
   HttpResponse,
   StartUploadSessionResponse,
   ValetTokenOperation,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { DownloadFileParams } from './DownloadFileParams'
 import { FileOwnershipType } from './FileOwnershipType'
 import { FilesApiInterface } from './FilesApiInterface'

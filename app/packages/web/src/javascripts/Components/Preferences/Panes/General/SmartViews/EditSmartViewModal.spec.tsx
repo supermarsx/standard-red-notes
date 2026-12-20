@@ -2,7 +2,7 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import type { ModalAction } from '@/Components/Modal/Modal'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { Platform, type SmartView } from '@standardnotes/snjs'
+import { Platform, type SmartView } from '@standardrednotes/snjs'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import EditSmartViewModal from './EditSmartViewModal'
@@ -23,7 +23,7 @@ jest.mock('@/Components/Modal/Modal', () => ({
     </section>
   ),
 }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

@@ -25,15 +25,15 @@
  * `PaneController` — a copied method body cannot catch a launch decision that
  * stops reading a preference.
  */
-import { LocalPrefDefaults, LocalPrefKey, PreferenceServiceInterface } from '@standardnotes/services'
+import { LocalPrefDefaults, LocalPrefKey, PreferenceServiceInterface } from '@standardrednotes/services'
 import {
   ApplicationEvent,
   InternalEventBusInterface,
   PrefDefaults,
   PrefKey,
   removeFromArray,
-} from '@standardnotes/snjs'
-import { KeyboardService } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { KeyboardService } from '@standardrednotes/ui-services'
 import { AppPaneId } from '../../Components/Panes/AppPaneMetadata'
 import { CommandService } from '../../Components/CommandPalette/CommandService'
 import { IsTabletOrMobileScreen } from '../../Application/UseCase/IsTabletOrMobileScreen'

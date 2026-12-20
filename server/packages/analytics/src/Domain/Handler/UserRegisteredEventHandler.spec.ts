@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { UserRegisteredEvent } from '@standardnotes/domain-events'
+import { UserRegisteredEvent } from '@standardrednotes/domain-events'
 import { Mixpanel } from 'mixpanel'
 
 import { AnalyticsActivity } from '../Analytics/AnalyticsActivity'

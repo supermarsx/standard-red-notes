@@ -28,7 +28,7 @@ import {
   ItemContent,
   PayloadDecryptionPoolInterface,
   PooledDecryptionJob,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { DecryptionWorkerRequest, DecryptionWorkerResponse } from './decryptionWorkerProtocol'
 import * as DecryptionWorkerModule from './decryption.worker'
 

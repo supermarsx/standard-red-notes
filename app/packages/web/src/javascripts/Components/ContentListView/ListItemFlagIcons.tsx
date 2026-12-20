@@ -2,7 +2,7 @@ import { FunctionComponent } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { ListableContentItem } from './Types/ListableContentItem'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 type Props = {
   item: {

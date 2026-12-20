@@ -6,12 +6,12 @@ import {
   DeletedItemInterface,
   FullyFormedPayloadInterface,
   SyncConflictPolicy,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { SyncOptions } from './SyncOptions'
 import { AbstractService } from '../Service/AbstractService'
 import { SyncEvent } from '../Event/SyncEvent'
 import { SyncOpStatus } from './SyncOpStatus'
-import { HttpRequest, HttpResponse, RawSyncResponse } from '@standardnotes/responses'
+import { HttpRequest, HttpResponse, RawSyncResponse } from '@standardrednotes/responses'
 import { AccountSyncTransportInterface } from './AccountSyncTransport'
 
 export interface SyncServiceInterface extends AbstractService<SyncEvent> {

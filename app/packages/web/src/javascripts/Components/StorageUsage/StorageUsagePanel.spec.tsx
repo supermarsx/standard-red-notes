@@ -4,7 +4,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import StorageUsagePanel from './StorageUsagePanel'
 import { storageBytes } from './storageUsage'
-jest.mock('@standardnotes/snjs', () => ({ isErrorResponse: (value: { error?: unknown }) => Boolean(value.error) }))
+jest.mock('@standardrednotes/snjs', () => ({ isErrorResponse: (value: { error?: unknown }) => Boolean(value.error) }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement, root: Root
 beforeEach(async () => {

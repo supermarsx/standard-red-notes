@@ -6,8 +6,8 @@ jest.mock('otplib', () => ({
 }))
 
 import { generateSync as totpGenerateSync } from 'otplib'
-import { SelectorInterface } from '@standardnotes/security'
-import { Result, SettingName, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { SelectorInterface } from '@standardrednotes/security'
+import { Result, SettingName, Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 import { User } from '../User/User'
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'

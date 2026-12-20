@@ -1,4 +1,4 @@
-import { safeHtml } from '@standardnotes/common'
+import { safeHtml } from '@standardrednotes/common'
 
 // Paid-tier / subscription upsell emails are no longer a thing in this self-hosted fork
 // (there is no paid tier). This template is intentionally inert: the original Standard Notes

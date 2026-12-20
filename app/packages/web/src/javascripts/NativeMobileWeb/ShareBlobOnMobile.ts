@@ -1,5 +1,5 @@
 import { getBase64FromBlob } from '@/Utils'
-import { MobileDeviceInterface } from '@standardnotes/snjs'
+import { MobileDeviceInterface } from '@standardrednotes/snjs'
 
 export const shareBlobOnMobile = async (
   mobileDevice: MobileDeviceInterface,

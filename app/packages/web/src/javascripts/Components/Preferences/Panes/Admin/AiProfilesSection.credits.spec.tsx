@@ -11,11 +11,11 @@
  * figure (always with its age). Three separate bugs this week rendered a failure
  * as a blank or as a wrong claim; a blank would pass a weaker test than this.
  */
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 import AiProfilesSection from './AiProfilesSection'
 import { MaskedAiProfile } from './aiProfiles'

@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { SNSClient } from '@aws-sdk/client-sns'
-import { SNSDomainEventPublisher } from '@standardnotes/domain-events-infra'
+import { SNSDomainEventPublisher } from '@standardrednotes/domain-events-infra'
 
 import { SNS_PUBLISH_TIMEOUT_MILLISECONDS, createSNSDomainEventPublisher } from './Container'
 

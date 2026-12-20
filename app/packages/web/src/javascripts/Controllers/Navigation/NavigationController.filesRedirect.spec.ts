@@ -1,4 +1,4 @@
-import { SystemViewId } from '@standardnotes/snjs'
+import { SystemViewId } from '@standardrednotes/snjs'
 import { NavigationController } from './NavigationController'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 

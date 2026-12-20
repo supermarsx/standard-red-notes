@@ -1,6 +1,6 @@
 import { AnyKeyParamsContent, ProtocolVersion } from '@standardnotes/common'
-import { RootKeyContentSpecialized } from '@standardnotes/models'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { RootKeyContentSpecialized } from '@standardrednotes/models'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 
 export const ACCOUNT_RECOVERY_ESCROW_SETTING_NAME = 'ACCOUNT_RECOVERY_ESCROW'
 export const ACCOUNT_RECOVERY_VERSION = 2 as const

@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { AuditLogRepositoryInterface } from '../../AuditLog/AuditLogRepositoryInterface'
 import { AuditLogQuery } from '../../AuditLog/AuditLogQuery'

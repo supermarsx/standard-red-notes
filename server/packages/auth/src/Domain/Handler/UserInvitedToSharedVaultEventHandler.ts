@@ -2,8 +2,8 @@ import {
   DomainEventHandlerInterface,
   DomainEventPublisherInterface,
   UserInvitedToSharedVaultEvent,
-} from '@standardnotes/domain-events'
-import { EmailLevel, Uuid } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { EmailLevel, Uuid } from '@standardrednotes/domain-core'
 
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'

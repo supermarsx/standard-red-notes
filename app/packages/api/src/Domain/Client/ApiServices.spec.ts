@@ -1,4 +1,4 @@
-import { ApiEndpointParam } from '@standardnotes/responses'
+import { ApiEndpointParam } from '@standardrednotes/responses'
 import { ApiVersion } from '../Api/ApiVersion'
 import { ApiCallError } from '../Error/ApiCallError'
 import { ErrorMessage } from '../Error/ErrorMessage'

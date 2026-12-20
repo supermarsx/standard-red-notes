@@ -11,7 +11,7 @@ import {
   SNTag,
   TagContent,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   SyncServiceInterface,
   ItemManagerInterface,
@@ -34,7 +34,7 @@ import {
 } from '../..'
 import { AuthorizeVaultDeletion } from './UseCase/AuthorizeVaultDeletion'
 import { ContentType, Result } from '@standardnotes/domain-core'
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 
 let currentId = 0
 

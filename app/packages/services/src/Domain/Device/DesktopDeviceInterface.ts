@@ -1,4 +1,4 @@
-import { Environment } from '@standardnotes/models'
+import { Environment } from '@standardrednotes/models'
 
 import { HomeServerManagerInterface } from '../HomeServer/HomeServerManagerInterface'
 

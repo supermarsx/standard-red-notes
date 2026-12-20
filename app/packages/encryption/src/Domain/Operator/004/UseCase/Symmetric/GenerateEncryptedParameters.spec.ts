@@ -1,4 +1,4 @@
-import { PkcKeyPair, PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { getMockedCrypto } from '../../MockedCrypto'
 import { AnyKeyParamsContent, ProtocolVersion } from '@standardnotes/common'
 import { GenerateEncryptedParametersUseCase } from './GenerateEncryptedParameters'
@@ -7,7 +7,7 @@ import {
   ItemsKeyInterface,
   KeySystemRootKeyInterface,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { deconstructEncryptedPayloadString } from '../../V004AlgorithmHelpers'
 import { ParseConsistentBase64JsonPayloadUseCase } from '../Utils/ParseConsistentBase64JsonPayload'
 import { SymmetricItemAdditionalData } from '../../../../Types/EncryptionAdditionalData'

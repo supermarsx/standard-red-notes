@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Request, Response } from 'express'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 import { WorkflowsController } from './WorkflowsController'
 import { WorkflowsService } from '../../Service/Workflows/WorkflowsService'

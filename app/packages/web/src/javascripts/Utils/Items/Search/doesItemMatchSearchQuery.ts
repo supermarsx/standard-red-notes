@@ -1,5 +1,5 @@
-import { DecryptedItemInterface, ItemContent, isNote, isTag } from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { DecryptedItemInterface, ItemContent, isNote, isTag } from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 export function getItemTitleInContextOfLinkBubble(
   item: DecryptedItemInterface<ItemContent>,

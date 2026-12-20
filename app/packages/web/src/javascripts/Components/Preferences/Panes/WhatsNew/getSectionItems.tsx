@@ -1,4 +1,4 @@
-import { ChangelogVersion } from '@standardnotes/ui-services'
+import { ChangelogVersion } from '@standardrednotes/ui-services'
 import { SectionKey } from './SectionKey'
 import { IgnoreScopes } from './IgnoreScopes'
 

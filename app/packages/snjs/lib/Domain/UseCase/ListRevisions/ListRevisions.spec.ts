@@ -1,4 +1,4 @@
-import { RevisionClientInterface } from '@standardnotes/services'
+import { RevisionClientInterface } from '@standardrednotes/services'
 
 import { ListRevisions } from './ListRevisions'
 

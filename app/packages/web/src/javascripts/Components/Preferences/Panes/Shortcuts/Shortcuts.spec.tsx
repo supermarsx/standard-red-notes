@@ -2,8 +2,8 @@
 import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { KeyboardService, FORMATTING_COMMANDS } from '@standardnotes/ui-services'
-import { Environment, Platform } from '@standardnotes/snjs'
+import { KeyboardService, FORMATTING_COMMANDS } from '@standardrednotes/ui-services'
+import { Environment, Platform } from '@standardrednotes/snjs'
 import Shortcuts from './Shortcuts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

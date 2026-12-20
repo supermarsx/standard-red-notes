@@ -5,8 +5,8 @@ import {
   EncryptedPayload,
   EncryptedPayloadInterface,
   PayloadTimestampDefaults,
-} from '@standardnotes/models'
-import type { KeyedDecryptionSplit, KeyedEncryptionSplit } from '@standardnotes/encryption'
+} from '@standardrednotes/models'
+import type { KeyedDecryptionSplit, KeyedEncryptionSplit } from '@standardrednotes/encryption'
 import { EncryptionService } from './EncryptionService'
 
 const precedence = [

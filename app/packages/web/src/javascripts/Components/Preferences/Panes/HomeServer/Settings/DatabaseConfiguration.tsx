@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { HomeServerEnvironmentConfiguration } from '@standardnotes/snjs'
+import { HomeServerEnvironmentConfiguration } from '@standardrednotes/snjs'
 
 import AccordionItem from '@/Components/Shared/AccordionItem'
 import PreferencesGroup from '../../../PreferencesComponents/PreferencesGroup'

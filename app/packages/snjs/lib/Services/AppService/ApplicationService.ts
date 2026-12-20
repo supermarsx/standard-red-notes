@@ -3,7 +3,7 @@ import {
   ApplicationEvent,
   ApplicationInterface,
   InternalEventBusInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 export class ApplicationService extends AbstractService {
   private unsubApp!: () => void

@@ -5,8 +5,8 @@ import {
   KeySystemItemsKeyInterface,
   KeySystemRootKeyInterface,
   RootKeyInterface,
-} from '@standardnotes/models'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/models'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { EncryptedOutputParameters, ErrorDecryptingParameters } from '../../Types/EncryptedParameters'
 import { DecryptedParameters } from '../../Types/DecryptedParameters'
 

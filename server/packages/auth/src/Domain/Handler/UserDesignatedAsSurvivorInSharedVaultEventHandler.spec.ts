@@ -1,5 +1,5 @@
-import { UserDesignatedAsSurvivorInSharedVaultEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { UserDesignatedAsSurvivorInSharedVaultEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { DesignateSurvivor } from '../UseCase/DesignateSurvivor/DesignateSurvivor'

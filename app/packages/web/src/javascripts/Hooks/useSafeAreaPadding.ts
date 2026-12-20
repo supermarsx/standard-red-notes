@@ -1,4 +1,4 @@
-import { ReactNativeToWebEvent } from '@standardnotes/snjs'
+import { ReactNativeToWebEvent } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useEffect, useState } from 'react'
 

@@ -4,7 +4,7 @@ import {
   DomainEventService,
   InviteRealtimeEventAction,
   InviteRealtimeInvalidationRequestedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 import { InviteEventOutboxRepositoryInterface } from './InviteEventOutboxRepositoryInterface'
 import { AuthInviteEventTransactionContext } from '../../Infra/TypeORM/AuthInviteEventTransactionContext'

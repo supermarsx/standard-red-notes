@@ -155,7 +155,7 @@ const securityManifestDeclarations = Object.freeze([
   // pin forward without hand-editing this strict-equality declaration, and the
   // resulting structural red is what kept the whole vulnerability scan dark until
   // 9e5dcb10. dompurify here is the production HTML sanitizer behind
-  // @standardnotes/utils, so the declaration follows the manifest upward; it is
+  // @standardrednotes/utils, so the declaration follows the manifest upward; it is
   // never lowered to make this gate pass.
   Object.freeze({
     file: "server/package.json",

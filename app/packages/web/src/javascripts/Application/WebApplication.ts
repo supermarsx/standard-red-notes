@@ -27,7 +27,7 @@ import {
   DesktopManagerInterface,
   FileItem,
   ApiVersion,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { action, computed, makeObservable, observable } from 'mobx'
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { PanelResizedData } from '@/Types/PanelResizedData'
@@ -48,7 +48,7 @@ import {
   VaultDisplayServiceInterface,
   WebApplicationInterface,
   alertDialog,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import {
   InviteRealtimeEvent,
   InviteRealtimeEventConsumer,
@@ -58,7 +58,7 @@ import {
   InviteRealtimeSubscriptionCoordinator,
   PreferencePaneId,
   SyncEvent,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { MobileWebReceiver, NativeMobileEventListener } from '../NativeMobileWeb/MobileWebReceiver'
 import { setCustomViewportHeight } from '@/setViewportHeightWithFallback'
 import { FeatureName } from '@/Controllers/FeatureName'
@@ -66,7 +66,7 @@ import { getManualSyncModeEnabled, subscribeManualSyncMode } from '@/Utils/Manua
 import { VisibilityObserver } from './VisibilityObserver'
 import { LocalizedWebAlertService } from './LocalizedWebAlertService'
 import { DevMode } from './DevMode'
-import { ToastType, dismissToast } from '@standardnotes/toast'
+import { ToastType, dismissToast } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebDependencies } from './Dependencies/WebDependencies'
@@ -97,7 +97,7 @@ import { NoAccountWarningController } from '@/Controllers/NoAccountWarningContro
 import { NotificationsController } from '@/Controllers/NotificationsController'
 import { SearchOptionsController } from '@/Controllers/SearchOptionsController'
 import { PersistenceService } from '@/Controllers/Abstract/PersistenceService'
-import { escapeHtmlString, removeFromArray } from '@standardnotes/utils'
+import { escapeHtmlString, removeFromArray } from '@standardrednotes/utils'
 import { FileItemActionType } from '@/Components/AttachedFilesPopover/PopoverFileItemAction'
 import { RecentActionsState } from './Recents'
 import { RecentNotesState } from '@/Components/Preferences/Panes/RecentNotes/RecentNotesState'

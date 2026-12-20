@@ -4,7 +4,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm'
 import { Setting } from '../../src/Domain/Setting/Setting'
 import { User } from '../../src/Domain/User/User'
 import { EncryptionVersion } from '../../src/Domain/Encryption/EncryptionVersion'
-import { SettingName, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { SettingName, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 export class moveMfaItemsToUserSettings1627638504691 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {

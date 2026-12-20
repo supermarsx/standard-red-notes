@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { ButtonStyle, getColorsForPrimaryVariant } from '../Button/Button'
 import Icon from '../Icon/Icon'
 import { useAvailableSafeAreaPadding } from '@/Hooks/useSafeAreaPadding'

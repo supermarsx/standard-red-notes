@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FunctionComponent, useCallback } from 'react'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { iconClass } from './ClassNames'
 import { getNoteAppearanceColors, noteHasCustomAppearance, NoteAppearancePresets } from '@/Utils/NoteAppearance'

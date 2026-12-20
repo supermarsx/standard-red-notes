@@ -5,8 +5,8 @@ import { NoteContent } from '../../Syncable/Note'
 import { PayloadCollection } from '../Collection/Payload/PayloadCollection'
 import { DeltaRemoteRejected } from './RemoteRejected'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
-import { ConflictParams, ConflictType } from '@standardnotes/responses'
-import { UuidGenerator } from '@standardnotes/utils'
+import { ConflictParams, ConflictType } from '@standardrednotes/responses'
+import { UuidGenerator } from '@standardrednotes/utils'
 
 UuidGenerator.SetGenerator(() => String(Math.random()))
 

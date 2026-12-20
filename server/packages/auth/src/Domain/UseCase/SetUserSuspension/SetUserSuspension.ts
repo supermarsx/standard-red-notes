@@ -1,5 +1,5 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'

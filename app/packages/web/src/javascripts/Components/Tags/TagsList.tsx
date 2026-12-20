@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { SNFolder, SNTag } from '@standardnotes/snjs'
+import { SNFolder, SNTag } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import RootTagDropZone from './RootTagDropZone'

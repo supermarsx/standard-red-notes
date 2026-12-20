@@ -1,4 +1,4 @@
-import { HttpStatusCode, User } from '@standardnotes/responses'
+import { HttpStatusCode, User } from '@standardrednotes/responses'
 import { SettingsGateway } from './SettingsGateway'
 import { SettingsList } from './SettingsList'
 import { SettingsServerInterface } from './SettingsServerInterface'

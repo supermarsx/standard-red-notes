@@ -24,7 +24,7 @@ import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import {
   UIFeature,
@@ -38,7 +38,7 @@ import {
   LocalPrefKey,
   PrefKey,
   PrefDefaults,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { EditorMenuItem } from '@/Components/NotesOptions/EditorMenuItem'
 import { createEditorMenuItems, getEditorMenuItemGroup } from '@/Utils/createEditorMenuGroups'

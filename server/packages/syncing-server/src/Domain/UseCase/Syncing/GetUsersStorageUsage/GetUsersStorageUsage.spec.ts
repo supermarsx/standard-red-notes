@@ -1,4 +1,4 @@
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 
 import { GetUsersStorageUsage } from './GetUsersStorageUsage'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'

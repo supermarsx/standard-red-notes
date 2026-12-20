@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm'
-import { UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 import { TypeORMShare } from './TypeORMShare'
 import { TypeORMShareRepository } from './TypeORMShareRepository'
 import { SharePersistenceMapper } from '../../Mapping/SharePersistenceMapper'

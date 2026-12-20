@@ -1,5 +1,5 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { sortedCopy } from '@standardnotes/utils'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { sortedCopy } from '@standardrednotes/utils'
 import { RootKeyEncryptedAuthenticatedData } from './../../../../Types/RootKeyEncryptedAuthenticatedData'
 import { ItemAuthenticatedData } from './../../../../Types/ItemAuthenticatedData'
 

@@ -5,7 +5,7 @@ import {
   EncryptedPayloadInterface,
   FullyFormedPayloadInterface,
   PayloadEmitSource,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export type EmitQueue<P extends FullyFormedPayloadInterface> = QueueElement<P>[]
 

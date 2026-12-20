@@ -1,4 +1,4 @@
-import { SharedVaultUserPermission, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { SharedVaultUserPermission, Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 import { SharedVaultInvite } from './SharedVaultInvite'
 

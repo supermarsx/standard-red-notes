@@ -15,7 +15,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { FileItem, SNNote } from '@standardnotes/snjs'
+import { FileItem, SNNote } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { FilesController } from '@/Controllers/FilesController'

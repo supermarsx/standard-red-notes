@@ -2,7 +2,7 @@ import 'reflect-metadata'
 
 import { AxiosError, AxiosInstance } from 'axios'
 import { Request, Response } from 'express'
-import { IAuthClient } from '@standardnotes/grpc'
+import { IAuthClient } from '@standardrednotes/grpc'
 import { Status } from '@grpc/grpc-js/build/src/constants'
 import type { AttachedGateway } from '@standard-red-notes/websocket-gateway'
 

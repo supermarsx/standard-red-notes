@@ -1,5 +1,5 @@
-import { alertDialog } from '@standardnotes/ui-services'
-import { BackupFile } from '@standardnotes/snjs'
+import { alertDialog } from '@standardrednotes/ui-services'
+import { BackupFile } from '@standardrednotes/snjs'
 import { ChangeEventHandler, MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'

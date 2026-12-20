@@ -4,7 +4,7 @@ import {
   DomainEventInterface,
   DomainEventPublisherInterface,
   WebSocketMessageRequestedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
 import { SendEventToClient } from './SendEventToClient'
 import { Logger } from 'winston'

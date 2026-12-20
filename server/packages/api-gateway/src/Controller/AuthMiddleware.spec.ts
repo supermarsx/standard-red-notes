@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 
 import { NextFunction, Request, Response } from 'express'
-import { SettingName } from '@standardnotes/domain-core'
-import { CrossServiceTokenData } from '@standardnotes/security'
+import { SettingName } from '@standardrednotes/domain-core'
+import { CrossServiceTokenData } from '@standardrednotes/security'
 
 import { CrossServiceTokenCacheInterface } from '../Service/Cache/CrossServiceTokenCacheInterface'
 import { ServiceProxyInterface } from '../Service/Proxy/ServiceProxyInterface'

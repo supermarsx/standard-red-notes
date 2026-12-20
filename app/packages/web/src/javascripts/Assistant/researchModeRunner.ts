@@ -3,7 +3,7 @@
 // Uses the existing provider, optional approved server-mediated web evidence,
 // and the pure report assembly, then creates a note on the initiating account.
 
-import { ContentType, NoteContent, SNNote } from '@standardnotes/snjs'
+import { ContentType, NoteContent, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { getSelectionAIAvailability, runOneShotCompletion } from './selectionActions'
 import { runResearchMode, ResearchModeOptions, ResearchModeResult } from './researchMode'

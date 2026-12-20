@@ -1,4 +1,4 @@
-import { HomeServerEnvironmentConfiguration } from '@standardnotes/snjs'
+import { HomeServerEnvironmentConfiguration } from '@standardrednotes/snjs'
 
 export interface HomeServerConfigurationFile {
   version: '1.0.0'

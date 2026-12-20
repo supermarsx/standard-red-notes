@@ -1,10 +1,10 @@
 import 'reflect-metadata'
 
-import { ProtocolVersion } from '@standardnotes/common'
-import { DomainEventInterface } from '@standardnotes/domain-events'
-import { PredicateAuthority, PredicateName, PredicateVerificationResult } from '@standardnotes/predicates'
+import { ProtocolVersion } from '@standardrednotes/common'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
+import { PredicateAuthority, PredicateName, PredicateVerificationResult } from '@standardrednotes/predicates'
 import { KeyParamsData } from '@standardnotes/responses'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { InviteeIdentifierType } from '../SharedSubscription/InviteeIdentifierType'
 import { DomainEventFactory } from './DomainEventFactory'

@@ -1,4 +1,4 @@
-import { TransferPayload } from '@standardnotes/models'
+import { TransferPayload } from '@standardrednotes/models'
 import { SyncEvent } from '../Event/SyncEvent'
 
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
@@ -7,8 +7,8 @@ import { SyncSource } from '../Sync/SyncSource'
 import { IntegrityApiInterface } from './IntegrityApiInterface'
 import { IntegrityService } from './IntegrityService'
 import { PayloadManagerInterface } from '../Payloads/PayloadManagerInterface'
-import { IntegrityPayload } from '@standardnotes/responses'
-import { LoggerInterface } from '@standardnotes/utils'
+import { IntegrityPayload } from '@standardrednotes/responses'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 describe('IntegrityService', () => {
   let integrityApi: IntegrityApiInterface

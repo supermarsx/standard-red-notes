@@ -11,7 +11,7 @@ import {
  * The impure counterpart to `timezone.ts`: reads/writes the preferred-timezone
  * setting from the app storage K/V (via `application.getValue`/`setValue`) under
  * {@link TimeZoneSettingKey}, mirroring the local-store precedent used by Diary
- * mode (no `@standardnotes/models` / `PrefKey` changes).
+ * mode (no `@standardrednotes/models` / `PrefKey` changes).
  */
 
 export const TimeZoneSettingKey = 'PreferredTimeZone'

@@ -1,4 +1,4 @@
-import type { EmailLocale } from '@standardnotes/domain-core'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 
 const english = {
   subject: 'New sign-in for {{email}}',

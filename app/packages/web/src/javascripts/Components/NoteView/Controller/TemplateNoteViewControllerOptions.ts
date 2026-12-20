@@ -1,4 +1,4 @@
-import { UuidString, VaultListingInterface } from '@standardnotes/snjs'
+import { UuidString, VaultListingInterface } from '@standardrednotes/snjs'
 
 export type TemplateNoteViewControllerOptions = {
   title?: string

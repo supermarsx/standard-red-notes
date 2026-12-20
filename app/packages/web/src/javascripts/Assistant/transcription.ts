@@ -16,7 +16,7 @@
 // server endpoint), so model STT is reported unavailable and we fall back to Web
 // Speech. See decideSttBackend() for the decision.
 
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { resolveDirectAuth } from './selectionActions'
 import { loadDictationSettings } from './dictationSettings'

@@ -19,8 +19,8 @@ import {
   UserPermissionChangedInSharedVaultEvent,
   UserRemovedFromSharedVaultEvent,
   WebSocketMessageRequestedEvent,
-} from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { DomainEventFactoryInterface } from './DomainEventFactoryInterface'
 
 export class DomainEventFactory implements DomainEventFactoryInterface {

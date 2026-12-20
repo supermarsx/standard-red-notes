@@ -1,6 +1,6 @@
 import { Repository } from 'typeorm'
 import { readFromPrimary } from './readFromPrimary'
-import { MapperInterface, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { MessageRepositoryInterface } from '../../Domain/Message/MessageRepositoryInterface'
 import { TypeORMMessage } from './TypeORMMessage'

@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { SessionTokenData, TokenDecoderInterface } from '@standardnotes/security'
+import { SessionTokenData, TokenDecoderInterface } from '@standardrednotes/security'
 
 import { RevokedSession } from '../Session/RevokedSession'
 import { Session } from '../Session/Session'
@@ -11,7 +11,7 @@ import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { AuthenticationMethodResolver } from './AuthenticationMethodResolver'
 import { Logger } from 'winston'
 import { GetSessionFromToken } from '../UseCase/GetSessionFromToken/GetSessionFromToken'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 
 describe('AuthenticationMethodResolver', () => {
   let userRepository: UserRepositoryInterface

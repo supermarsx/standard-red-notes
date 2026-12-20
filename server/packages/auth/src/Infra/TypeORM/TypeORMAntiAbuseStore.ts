@@ -1,5 +1,5 @@
-import { CacheEntry, CacheEntryRepositoryInterface } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { CacheEntry, CacheEntryRepositoryInterface } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 /**
  * Standard Red Notes: THE IP ALLOW/BLOCK LISTS AND THROTTLE TELEMETRY FOR

@@ -1,6 +1,6 @@
-import { ClientDisplayableError, isErrorResponse } from '@standardnotes/responses'
-import { SharedVaultServerInterface } from '@standardnotes/api'
-import { SharedVaultListingInterface } from '@standardnotes/models'
+import { ClientDisplayableError, isErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultServerInterface } from '@standardrednotes/api'
+import { SharedVaultListingInterface } from '@standardrednotes/models'
 import { SyncServiceInterface } from '../../Sync/SyncServiceInterface'
 import { DeleteVault } from '../../Vault/UseCase/DeleteVault'
 

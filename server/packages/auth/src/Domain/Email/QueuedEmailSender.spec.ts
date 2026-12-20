@@ -1,4 +1,4 @@
-import { decryptEmailQueuePayload, emailQueueWorkerReadinessValue } from '@standardnotes/domain-core'
+import { decryptEmailQueuePayload, emailQueueWorkerReadinessValue } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { EmailSenderInterface } from './EmailSenderInterface'

@@ -1,4 +1,4 @@
-import { SharedVaultUserServerHash } from '@standardnotes/responses'
+import { SharedVaultUserServerHash } from '@standardrednotes/responses'
 
 type SharedVaultUuid = string
 

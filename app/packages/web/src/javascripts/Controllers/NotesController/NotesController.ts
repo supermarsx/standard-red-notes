@@ -8,7 +8,7 @@ import {
   IsGlobalSpellcheckEnabled,
   PIN_NOTE_COMMAND,
   STAR_NOTE_COMMAND,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import {
   SNNote,
   NoteMutator,
@@ -32,13 +32,13 @@ import {
   SyncMode,
   SyncQueueStrategy,
   escapeHtmlString,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { NotePart, SplitNoteOptions, splitNoteContent } from '../../Utils/NoteSplitting/splitNoteContent'
 import { makeObservable, observable, action, computed, runInAction, reaction } from 'mobx'
 import { AbstractViewController } from '../Abstract/AbstractViewController'
 import { BulkNoteMutationResult, NotesControllerInterface } from './NotesControllerInterface'
 import { CrossControllerEvent } from '../CrossControllerEvent'
-import { dismissToast, ToastType } from '@standardnotes/toast'
+import { dismissToast, ToastType } from '@standardrednotes/toast'
 import { createNoteExport, createQuickPdfExport } from '../../Utils/NoteExportUtils'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { PageGeometryError } from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'

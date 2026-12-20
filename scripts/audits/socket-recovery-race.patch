@@ -4,7 +4,7 @@ index 00000000..3ac16767
 --- /dev/null
 +++ b/app/packages/web/src/javascripts/Services/SyncTransport/SyncTransportWorkerRuntime.recoveryAudit.spec.ts
 @@ -0,0 +1,351 @@
-+import type { AccountSyncTransportRequest } from '@standardnotes/services'
++import type { AccountSyncTransportRequest } from '@standardrednotes/services'
 +import { LaneDegradationLedger } from './LaneDegradationLedger'
 +import {
 +  OwnerRenewalOutcome,

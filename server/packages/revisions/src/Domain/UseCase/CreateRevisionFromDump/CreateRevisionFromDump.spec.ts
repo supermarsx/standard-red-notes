@@ -1,4 +1,4 @@
-import { Uuid, ContentType, Dates, Result } from '@standardnotes/domain-core'
+import { Uuid, ContentType, Dates, Result } from '@standardrednotes/domain-core'
 
 import { DumpRepositoryInterface } from '../../Dump/DumpRepositoryInterface'
 import { Revision } from '../../Revision/Revision'

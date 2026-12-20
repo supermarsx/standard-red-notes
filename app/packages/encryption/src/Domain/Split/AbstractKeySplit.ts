@@ -5,7 +5,7 @@ import {
   ItemsKeyInterface,
   RootKeyInterface,
   KeySystemItemsKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export interface AbstractKeySplit<T = EncryptedPayloadInterface | DecryptedPayloadInterface> {
   usesRootKey?: {

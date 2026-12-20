@@ -1,5 +1,5 @@
-import { MapperInterface } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { MapperInterface } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { Item } from '../../Domain/Item/Item'
 import { SavedItemHttpRepresentation } from './SavedItemHttpRepresentation'

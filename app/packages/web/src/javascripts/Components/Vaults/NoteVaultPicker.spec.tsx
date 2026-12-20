@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { Result } from '@standardnotes/snjs'
-import { alertDialog } from '@standardnotes/ui-services'
+import { Result } from '@standardrednotes/snjs'
+import { alertDialog } from '@standardrednotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import NoteVaultPicker from './NoteVaultPicker'
 
@@ -44,8 +44,8 @@ const mockApp = {
   vaultDisplayService: { unlockVault: jest.fn().mockResolvedValue(false) },
 }
 jest.mock('../ApplicationProvider', () => ({ useApplication: () => mockApp }))
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   alertDialog: jest.fn().mockResolvedValue(undefined),
 }))
 jest.mock('../Popover/Popover', () => ({

@@ -1,4 +1,4 @@
-import { ControllerContainerInterface, MapperInterface, SettingName } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, MapperInterface, SettingName } from '@standardrednotes/domain-core'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { ErrorTag } from '@standardnotes/responses'
 import { Request, Response } from 'express'

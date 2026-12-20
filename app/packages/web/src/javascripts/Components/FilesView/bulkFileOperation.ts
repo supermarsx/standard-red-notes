@@ -1,5 +1,5 @@
-import { FileItem } from '@standardnotes/snjs'
-import { isFileDeletionError, type DeleteFileFailure } from '@standardnotes/services'
+import { FileItem } from '@standardrednotes/snjs'
+import { isFileDeletionError, type DeleteFileFailure } from '@standardrednotes/services'
 import { fileStorageErrorKey } from '@/Utils/FileErrorMessage'
 
 export type BulkFileFailure = {

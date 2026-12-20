@@ -7,7 +7,7 @@
  * removed so it cannot bleed into another account.
  */
 
-import { ApplicationEvent, LocalPrefKey, PreferenceServiceInterface } from '@standardnotes/snjs'
+import { ApplicationEvent, LocalPrefKey, PreferenceServiceInterface } from '@standardrednotes/snjs'
 import { CustomTheme, CustomThemesState, buildCustomThemeCss, normalizeCustomThemeList } from './CustomTheme'
 
 export const LEGACY_CUSTOM_THEMES_STORAGE_KEY = 'sn-custom-themes'

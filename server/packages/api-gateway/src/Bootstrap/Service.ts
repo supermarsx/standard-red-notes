@@ -3,7 +3,7 @@ import {
   ServiceContainerInterface,
   ServiceIdentifier,
   ServiceInterface,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { ContainerConfigLoader } from './Container'
 

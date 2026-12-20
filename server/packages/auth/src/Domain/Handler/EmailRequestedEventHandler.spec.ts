@@ -1,7 +1,7 @@
-import { EMAIL_LOCALES, Result, SettingName } from '@standardnotes/domain-core'
-import { DomainEventService, EmailRequestedEvent } from '@standardnotes/domain-events'
-import { EmailMessageIdentifier, renderBackupEncouragementEmail } from '@standardnotes/common'
-import { TimerInterface } from '@standardnotes/time'
+import { EMAIL_LOCALES, Result, SettingName } from '@standardrednotes/domain-core'
+import { DomainEventService, EmailRequestedEvent } from '@standardrednotes/domain-events'
+import { EmailMessageIdentifier, renderBackupEncouragementEmail } from '@standardrednotes/common'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 
 import {

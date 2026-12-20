@@ -1,5 +1,5 @@
 import { FunctionComponent, ReactNode } from 'react'
-import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 
 import TabList from '@/Components/Tabs/TabList'
 import Tab from '@/Components/Tabs/Tab'

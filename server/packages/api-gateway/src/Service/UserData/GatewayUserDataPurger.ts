@@ -1,5 +1,5 @@
 import { Response } from 'express'
-import { DeletedAccountMarkers, deletedAccountMarkersDirectory } from '@standardnotes/domain-core'
+import { DeletedAccountMarkers, deletedAccountMarkersDirectory } from '@standardrednotes/domain-core'
 
 /**
  * Standard Red Notes: what the api-gateway holds about a user, and removes

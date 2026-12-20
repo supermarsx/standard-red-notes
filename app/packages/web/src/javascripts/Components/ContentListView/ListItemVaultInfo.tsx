@@ -1,5 +1,5 @@
 import { FunctionComponent } from 'react'
-import { DecryptedItemInterface, classNames } from '@standardnotes/snjs'
+import { DecryptedItemInterface, classNames } from '@standardrednotes/snjs'
 import VaultNameBadge from '../Vaults/VaultNameBadge'
 import SharedByContactBadge from '../Vaults/SharedByContactBadge'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'

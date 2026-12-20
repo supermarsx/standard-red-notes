@@ -11,8 +11,8 @@ import {
   DomainEventMessageHandlerInterface,
   DomainEventPublisherInterface,
   DomainEventSubscriberInterface,
-} from '@standardnotes/domain-events'
-import { TimerInterface, Timer } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { TimerInterface, Timer } from '@standardrednotes/time'
 import { UAParser } from 'ua-parser-js'
 type UAParserInstance = InstanceType<typeof UAParser>
 
@@ -66,7 +66,7 @@ import { Setting } from '../Domain/Setting/Setting'
 import { TypeORMSettingRepository } from '../Infra/TypeORM/TypeORMSettingRepository'
 import { CrypterInterface } from '../Domain/Encryption/CrypterInterface'
 import { CrypterNode } from '../Domain/Encryption/CrypterNode'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { GetSetting } from '../Domain/UseCase/GetSetting/GetSetting'
 import { GetAccountRecoveryEscrow } from '../Domain/UseCase/GetAccountRecoveryEscrow/GetAccountRecoveryEscrow'
 import { AccountDeletionRequestedEventHandler } from '../Domain/Handler/AccountDeletionRequestedEventHandler'
@@ -95,7 +95,7 @@ import {
   DirectCallEventMessageHandler,
   SQSDomainEventSubscriber,
   SQSEventMessageHandler,
-} from '@standardnotes/domain-events-infra'
+} from '@standardrednotes/domain-events-infra'
 import { GetUserSubscription } from '../Domain/UseCase/GetUserSubscription/GetUserSubscription'
 import { ChangeCredentials } from '../Domain/UseCase/ChangeCredentials/ChangeCredentials'
 import { SubscriptionReassignedEventHandler } from '../Domain/Handler/SubscriptionReassignedEventHandler'
@@ -118,7 +118,7 @@ import { RedisOfflineSubscriptionTokenRepository } from '../Infra/Redis/RedisOff
 import { CreateOfflineSubscriptionToken } from '../Domain/UseCase/CreateOfflineSubscriptionToken/CreateOfflineSubscriptionToken'
 import { AuthenticateOfflineSubscriptionToken } from '../Domain/UseCase/AuthenticateOfflineSubscriptionToken/AuthenticateOfflineSubscriptionToken'
 import { SubscriptionCancelledEventHandler } from '../Domain/Handler/SubscriptionCancelledEventHandler'
-import { ContentDecoder, ContentDecoderInterface, ProtocolVersion } from '@standardnotes/common'
+import { ContentDecoder, ContentDecoderInterface, ProtocolVersion } from '@standardrednotes/common'
 import { GetUserOfflineSubscription } from '../Domain/UseCase/GetUserOfflineSubscription/GetUserOfflineSubscription'
 import { SettingsAssociationServiceInterface } from '../Domain/Setting/SettingsAssociationServiceInterface'
 import { SettingsAssociationService } from '../Domain/Setting/SettingsAssociationService'
@@ -135,7 +135,7 @@ import {
   TokenEncoderInterface,
   ValetTokenData,
   WebSocketConnectionTokenData,
-} from '@standardnotes/security'
+} from '@standardrednotes/security'
 import { FileUploadedEventHandler } from '../Domain/Handler/FileUploadedEventHandler'
 import { CreateValetToken } from '../Domain/UseCase/CreateValetToken/CreateValetToken'
 import { FileRemovedEventHandler } from '../Domain/Handler/FileRemovedEventHandler'
@@ -199,7 +199,7 @@ import {
   ServerSettingsLogLevelResolver,
   SharedVaultUser,
   isRedisClusterTopology,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { SessionTracePersistenceMapper } from '../Mapping/SessionTracePersistenceMapper'
 import { SessionTrace } from '../Domain/Session/SessionTrace'
 import { TypeORMSessionTrace } from '../Infra/TypeORM/TypeORMSessionTrace'

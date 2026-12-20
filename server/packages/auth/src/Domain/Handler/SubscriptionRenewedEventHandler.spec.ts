@@ -1,4 +1,4 @@
-import { SubscriptionRenewedEvent } from '@standardnotes/domain-events'
+import { SubscriptionRenewedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { OfflineUserSubscription } from '../Subscription/OfflineUserSubscription'

@@ -1,5 +1,5 @@
-import { FileItem } from '@standardnotes/snjs'
-import { classNames } from '@standardnotes/utils'
+import { FileItem } from '@standardrednotes/snjs'
+import { classNames } from '@standardrednotes/utils'
 import { AbstractComponent } from '@/Components/Abstract/PureComponent'
 import MultipleSelectedNotes from '@/Components/MultipleSelectedNotes/MultipleSelectedNotes'
 import MultipleSelectedFiles from '../MultipleSelectedFiles/MultipleSelectedFiles'

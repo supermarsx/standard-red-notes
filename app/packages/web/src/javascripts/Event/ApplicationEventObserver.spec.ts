@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 
-import { RootQueryParam, RouteServiceInterface, RouteParserInterface, RouteType } from '@standardnotes/ui-services'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { RootQueryParam, RouteServiceInterface, RouteParserInterface, RouteType } from '@standardrednotes/ui-services'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import {
   ApplicationEvent,
   SessionsClientInterface,
@@ -12,7 +12,7 @@ import {
   SyncServiceInterface,
   User,
   UserServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { UserRequestType } from '@standardnotes/common'
 
 import { AccountMenuController } from '@/Controllers/AccountMenu/AccountMenuController'
@@ -25,7 +25,7 @@ import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ApplicationEventObserver } from './ApplicationEventObserver'
 import { WebApplication } from '@/Application/WebApplication'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 describe('ApplicationEventObserver', () => {
   let application: WebApplication

@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 
-import { FindNativeTheme, NativeFeatureIdentifier, ThemeFeatureDescription } from '@standardnotes/features'
-import { UIFeature } from '@standardnotes/models'
+import { FindNativeTheme, NativeFeatureIdentifier, ThemeFeatureDescription } from '@standardrednotes/features'
+import { UIFeature } from '@standardrednotes/models'
 import {
   ApplicationEvent,
   ComponentManagerInterface,
@@ -12,7 +12,7 @@ import {
   LocalPrefDefaults,
   LocalPrefKey,
   PreferenceServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ThemeManager } from './ThemeManager'
 
 type PreferenceValues = Map<LocalPrefKey, unknown>

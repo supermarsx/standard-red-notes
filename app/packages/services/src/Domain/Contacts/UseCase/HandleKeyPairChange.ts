@@ -1,15 +1,15 @@
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { ReuploadAllInvites } from '../../VaultInvite/UseCase/ReuploadAllInvites'
 import { ResendAllMessages } from '../../AsymmetricMessage/UseCase/ResendAllMessages'
 import { SelfContactManager } from '../SelfContactManager'
 import { GetAllContacts } from './GetAllContacts'
 import { SendOwnContactChangeMessage } from './SendOwnContactChangeMessage'
-import { AsymmetricMessageServer, SharedVaultInvitesServer } from '@standardnotes/api'
-import { PortablePublicKeySet } from '@standardnotes/models'
+import { AsymmetricMessageServer, SharedVaultInvitesServer } from '@standardrednotes/api'
+import { PortablePublicKeySet } from '@standardrednotes/models'
 import { CreateOrEditContact } from './CreateOrEditContact'
-import { isErrorResponse } from '@standardnotes/responses'
-import { LoggerInterface } from '@standardnotes/utils'
+import { isErrorResponse } from '@standardrednotes/responses'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 type Dto = {
   newKeys: {

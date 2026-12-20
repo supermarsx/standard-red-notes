@@ -1,10 +1,10 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { EmailConfirmationTokenRepositoryInterface } from '../../EmailConfirmation/EmailConfirmationTokenRepositoryInterface'
 import { hashEmailConfirmationToken } from '../../EmailConfirmation/hashEmailConfirmationToken'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { VerifyEmailConfirmationDTO } from './VerifyEmailConfirmationDTO'
 import { VerifyEmailConfirmationResponse } from './VerifyEmailConfirmationResponse'

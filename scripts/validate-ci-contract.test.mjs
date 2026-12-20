@@ -1765,8 +1765,8 @@ test("the desktop lane configures the Electron sandbox safely", () => {
     ".github/workflows/ci.yml",
     (content) =>
       content.replace(
-        '          yarn workspace @standardnotes/desktop node "$electron_dir/install.js"\n          sandbox="$electron_dir/dist/chrome-sandbox"\n          test -f "$sandbox"',
-        '          sandbox="$electron_dir/dist/chrome-sandbox"\n          test -f "$sandbox"\n          yarn workspace @standardnotes/desktop node "$electron_dir/install.js"',
+        '          yarn workspace @standardrednotes/desktop node "$electron_dir/install.js"\n          sandbox="$electron_dir/dist/chrome-sandbox"\n          test -f "$sandbox"',
+        '          sandbox="$electron_dir/dist/chrome-sandbox"\n          test -f "$sandbox"\n          yarn workspace @standardrednotes/desktop node "$electron_dir/install.js"',
       ),
   );
   assert.match(
@@ -1781,9 +1781,9 @@ test("the desktop lane configures the Electron sandbox safely", () => {
   const sandboxStep = `      - name: Configure Electron sandbox
         working-directory: app
         run: |
-          electron_package="$(yarn workspace @standardnotes/desktop node -p "require.resolve('electron/package.json')")"
+          electron_package="$(yarn workspace @standardrednotes/desktop node -p "require.resolve('electron/package.json')")"
           electron_dir="$(dirname "$electron_package")"
-          yarn workspace @standardnotes/desktop node "$electron_dir/install.js"
+          yarn workspace @standardrednotes/desktop node "$electron_dir/install.js"
           sandbox="$electron_dir/dist/chrome-sandbox"
           test -f "$sandbox"
           sudo chown root:root "$sandbox"
@@ -2520,12 +2520,12 @@ test("the eslint aggregates themselves cannot be narrowed", () => {
     ],
     [
       "app/package.json",
-      "yarn workspace @standardnotes/web lint",
+      "yarn workspace @standardrednotes/web lint",
       /^app\/package\.json: lint script must be/m,
     ],
     [
       "server/package.json",
-      "yarn workspace @standardnotes/api-gateway lint",
+      "yarn workspace @standardrednotes/api-gateway lint",
       /^server\/package\.json: lint script must be/m,
     ],
   ]) {

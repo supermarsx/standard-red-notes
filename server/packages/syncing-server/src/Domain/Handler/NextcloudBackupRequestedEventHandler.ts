@@ -3,8 +3,8 @@ import {
   DomainEventPublisherInterface,
   DomainEventService,
   NextcloudBackupRequestedEvent,
-} from '@standardnotes/domain-events'
-import { Uuid } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { Uuid } from '@standardrednotes/domain-core'
 import { KeyParamsData } from '@standardnotes/responses'
 import { v5 as uuidv5 } from 'uuid'
 import { Logger } from 'winston'

@@ -3,7 +3,7 @@ import { ContentType } from '@standardnotes/domain-core'
 import { FillItemContent } from '../../Abstract/Content/ItemContent'
 import { DecryptedPayload, PayloadTimestampDefaults } from '../../Abstract/Payload'
 import { FileContent, FileItem, MAX_FILE_DESCRIPTION_LENGTH, normalizeFileDescription } from './File'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 
 UuidGenerator.SetGenerator(() => String(Math.random()))
 

@@ -1,6 +1,6 @@
 import * as crypto from 'crypto'
 import * as bcrypt from 'bcryptjs'
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { McpToken } from '../../McpToken/McpToken'
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'

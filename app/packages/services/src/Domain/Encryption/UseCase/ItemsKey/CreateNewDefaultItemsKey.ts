@@ -1,4 +1,4 @@
-import { EncryptionOperatorsInterface } from '@standardnotes/encryption'
+import { EncryptionOperatorsInterface } from '@standardrednotes/encryption'
 import {
   ProtocolVersionLastNonrootItemsKey,
   ProtocolVersionLatest,
@@ -10,8 +10,8 @@ import {
   ItemsKeyContentSpecialized,
   ItemsKeyInterface,
   PayloadTimestampDefaults,
-} from '@standardnotes/models'
-import { UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { MutatorClientInterface } from '../../../Mutator/MutatorClientInterface'
 import { ItemManagerInterface } from '../../../Item/ItemManagerInterface'
 import { RootKeyManager } from '../../../RootKeyManager/RootKeyManager'

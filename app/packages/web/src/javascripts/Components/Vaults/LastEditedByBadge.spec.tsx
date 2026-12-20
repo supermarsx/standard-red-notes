@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { TrustedContactInterface } from '@standardnotes/models'
+import type { TrustedContactInterface } from '@standardrednotes/models'
 import LastEditedByBadge from './LastEditedByBadge'
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))

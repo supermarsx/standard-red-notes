@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 import { ADMIN_MANAGEABLE_SETTINGS } from '../../Infra/InversifyExpressUtils/Base/BaseAdminController'
 import { isWritableByItsOwner, settingsWrittenBy, writerOfSetting } from './SettingWriter'

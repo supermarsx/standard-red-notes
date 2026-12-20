@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, UserDisabledSessionUserAgentLoggingEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, UserDisabledSessionUserAgentLoggingEvent } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
 
 import TYPES from '../../Bootstrap/Types'

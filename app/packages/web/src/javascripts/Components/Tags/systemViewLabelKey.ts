@@ -1,4 +1,4 @@
-import { SystemViewId } from '@standardnotes/snjs'
+import { SystemViewId } from '@standardrednotes/snjs'
 
 const labels = {
   [SystemViewId.AllNotes]: 'notes',

@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import Modal, { ModalAction } from '../../Modal/Modal'

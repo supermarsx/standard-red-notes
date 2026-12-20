@@ -4,7 +4,7 @@ import {
   ItemsKeyContent,
   PayloadTimestampDefaults,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 import { decryptPayload } from './OperatorWrapper'
 import { EncryptionOperatorsInterface } from './EncryptionOperatorsInterface'

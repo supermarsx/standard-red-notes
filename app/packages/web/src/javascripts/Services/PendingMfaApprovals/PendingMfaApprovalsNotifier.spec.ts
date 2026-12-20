@@ -1,6 +1,6 @@
 /**
- * `@standardnotes/snjs` resolves to its PREBUILT `dist/snjs.js` here, not to the
- * `@standardnotes/services` source the types come from. A member added to
+ * `@standardrednotes/snjs` resolves to its PREBUILT `dist/snjs.js` here, not to the
+ * `@standardrednotes/services` source the types come from. A member added to
  * `WebSocketsServiceEvent` therefore typechecks while being `undefined` at test
  * runtime until snjs is rebuilt — so a frame assertion written against the real enum
  * can pass for the wrong reason (comparing `undefined === undefined`) or fail on a
@@ -11,7 +11,7 @@
  * The literals below are the enum's own values; `isErrorResponse` keeps its real
  * contract (an explicit error field is an error, a 200 payload is not).
  */
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   WebSocketsServiceEvent: {
     MfaApprovalRequested: 'MfaApprovalRequested',
@@ -19,8 +19,8 @@ jest.mock('@standardnotes/snjs', () => ({
   },
 }))
 
-import { WebSocketsServiceEvent } from '@standardnotes/snjs'
-import { addToast, dismissToast, updateToast } from '@standardnotes/toast'
+import { WebSocketsServiceEvent } from '@standardrednotes/snjs'
+import { addToast, dismissToast, updateToast } from '@standardrednotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
@@ -30,7 +30,7 @@ import {
   PendingMfaApprovalsNotifier,
 } from './PendingMfaApprovalsNotifier'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   ToastType: { Regular: 'regular' },
   addToast: jest.fn(),
   dismissToast: jest.fn(),

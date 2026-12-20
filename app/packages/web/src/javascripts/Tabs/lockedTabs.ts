@@ -1,4 +1,4 @@
-import type { LocalPrefKey, LocalPrefValue, PreferenceServiceInterface } from '@standardnotes/snjs'
+import type { LocalPrefKey, LocalPrefValue, PreferenceServiceInterface } from '@standardrednotes/snjs'
 
 /**
  * Standard Red Notes: LOCKED editor tabs.
@@ -23,7 +23,7 @@ import type { LocalPrefKey, LocalPrefValue, PreferenceServiceInterface } from '@
  *
  * ## Why the key is a pinned string literal
  * Web consumes `LocalPrefKey`'s runtime value AND its type from the generated
- * `@standardnotes/snjs` bundle (`"types": "dist/@types"`), where a newly added
+ * `@standardrednotes/snjs` bundle (`"types": "dist/@types"`), where a newly added
  * member is absent until that shared artifact is rebuilt. Writing
  * `LocalPrefKey.LockedEditorTabs` would therefore not even typecheck today, and
  * reading through a missing member would silently resolve `undefined` and make

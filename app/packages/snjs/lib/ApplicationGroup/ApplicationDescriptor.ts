@@ -1,4 +1,4 @@
-import { ApplicationIdentifier } from '@standardnotes/models'
+import { ApplicationIdentifier } from '@standardrednotes/models'
 
 export type ApplicationDescriptor = {
   identifier: ApplicationIdentifier

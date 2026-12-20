@@ -1,4 +1,4 @@
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import { WebSocketConnectionTokenResponseBody, CollaborationAuthorizationResponseBody } from '../../Response'
 
 export interface WebSocketApiServiceInterface {

@@ -5,8 +5,8 @@ import {
   ContentType,
   PreferencesServiceEvent,
   ThemeFeatureDescription,
-} from '@standardnotes/snjs'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +19,7 @@ import Menu from '../Menu/Menu'
 import MenuSwitchButtonItem from '../Menu/MenuSwitchButtonItem'
 import MenuRadioButtonItem from '../Menu/MenuRadioButtonItem'
 import { useApplication } from '../ApplicationProvider'
-import { GetAllThemesUseCase } from '@standardnotes/ui-services'
+import { GetAllThemesUseCase } from '@standardrednotes/ui-services'
 import MenuSection from '../Menu/MenuSection'
 import { loadCustomThemesState } from '../Preferences/Panes/Appearance/CustomThemes/CustomThemeManager'
 import {

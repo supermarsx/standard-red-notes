@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/home-server",
+  "name": "@standardrednotes/home-server",
   "version": "1.23.3",
   "engines": {
     "node": ">=26.0.0"
@@ -30,14 +30,14 @@
   },
   "dependencies": {
     "@standard-red-notes/websocket-gateway": "workspace:*",
-    "@standardnotes/api-gateway": "workspace:^",
-    "@standardnotes/auth-server": "workspace:^",
-    "@standardnotes/domain-core": "workspace:^",
-    "@standardnotes/domain-events": "workspace:^",
-    "@standardnotes/domain-events-infra": "workspace:^",
-    "@standardnotes/files-server": "workspace:^",
-    "@standardnotes/revisions-server": "workspace:^",
-    "@standardnotes/syncing-server": "workspace:^",
+    "@standardrednotes/api-gateway": "workspace:^",
+    "@standardrednotes/auth-server": "workspace:^",
+    "@standardrednotes/domain-core": "workspace:^",
+    "@standardrednotes/domain-events": "workspace:^",
+    "@standardrednotes/domain-events-infra": "workspace:^",
+    "@standardrednotes/files-server": "workspace:^",
+    "@standardrednotes/revisions-server": "workspace:^",
+    "@standardrednotes/syncing-server": "workspace:^",
     "cookie-parser": "^1.4.7",
     "cors": "2.8.6",
     "dotenv": "^18.0.10",

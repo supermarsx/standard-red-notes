@@ -5,7 +5,7 @@ import {
   VaultDisplayService,
   VaultDisplayServiceEvent,
   type WebAlertService,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { SMART_TAGS_FEATURE_NAME } from '@/Constants/Constants'
 import i18n from '@/Internationalization/i18n'
 import {
@@ -45,11 +45,11 @@ import {
   ProtectionsClientInterface,
   VaultListingInterface,
   escapeHtmlString,
-  // Taken from snjs, not '@standardnotes/utils': the prebuilt snjs bundle inlines its own copy of
+  // Taken from snjs, not '@standardrednotes/utils': the prebuilt snjs bundle inlines its own copy of
   // utils, and UuidGenerator's installed generator lives on static state that is per-copy. The copy
   // EncryptionService initialises is the snjs one, so reading through any other copy is unreliable.
   UuidGenerator,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { action, computed, makeObservable, observable, observableRef, reaction, runInAction } from 'mobx'
 import { FeaturesController } from '../FeaturesController'
 import { debounce, destroyAllObjectProperties } from '@/Utils'

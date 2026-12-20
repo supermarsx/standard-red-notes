@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { classNames } from '@standardnotes/utils'
-import { EmojiString, Platform, VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/utils'
+import { EmojiString, Platform, VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 import { ForwardedRef, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Dropdown from '../Dropdown/Dropdown'
 import { DropdownItem } from '../Dropdown/DropdownItem'

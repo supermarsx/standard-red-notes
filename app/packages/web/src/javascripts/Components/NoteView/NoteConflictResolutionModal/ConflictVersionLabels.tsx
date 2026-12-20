@@ -1,4 +1,4 @@
-import { SNNote, classNames } from '@standardnotes/snjs'
+import { SNNote, classNames } from '@standardrednotes/snjs'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'

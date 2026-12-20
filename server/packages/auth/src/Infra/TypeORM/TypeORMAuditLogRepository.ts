@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { Repository } from 'typeorm'
 
 import { AuditLogEntry } from '../../Domain/AuditLog/AuditLogEntry'

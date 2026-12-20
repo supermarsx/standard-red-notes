@@ -1,5 +1,5 @@
-import { AsymmetricMessageSharedVaultInvite } from '@standardnotes/models'
-import { SharedVaultInviteServerHash } from '@standardnotes/responses'
+import { AsymmetricMessageSharedVaultInvite } from '@standardrednotes/models'
+import { SharedVaultInviteServerHash } from '@standardrednotes/responses'
 
 export type InviteRecord = {
   invite: SharedVaultInviteServerHash

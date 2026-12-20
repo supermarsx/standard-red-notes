@@ -1,4 +1,4 @@
-import { DomainEventPublisherInterface, PredicateVerificationRequestedEvent } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, PredicateVerificationRequestedEvent } from '@standardrednotes/domain-events'
 import 'reflect-metadata'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { Job } from '../../Job/Job'

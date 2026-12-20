@@ -1,5 +1,5 @@
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
-import { EditorFontSize } from '@standardnotes/snjs'
+import { EditorFontSize } from '@standardrednotes/snjs'
 
 export const useResponsiveEditorFontSize = (key: EditorFontSize, useTailwindClasses = true): string => {
   const desktopMapping: Record<EditorFontSize, string> = {

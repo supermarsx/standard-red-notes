@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { getBody, getSubject } from './DailyAnalyticsReport'
 import { html } from './daily-analytics-report.html'

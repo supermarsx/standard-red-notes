@@ -1,4 +1,4 @@
-import { UniqueEntityId } from '@standardnotes/domain-core'
+import { UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { AppPassword } from '../../AppPassword/AppPassword'
 import { AppPasswordRepositoryInterface } from '../../AppPassword/AppPasswordRepositoryInterface'

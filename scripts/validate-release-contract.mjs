@@ -6266,7 +6266,7 @@ export function validateReleaseContract(files) {
   ]) {
     requireFragment(errors, rootMobileFile, rootMobile, fragment, description);
   }
-  if (pushBlock(rootMobile).includes("@standardnotes/mobile@*")) {
+  if (pushBlock(rootMobile).includes("@standardrednotes/mobile@*")) {
     errors.push(
       `${rootMobileFile}: workflow-created mobile tags must not recursively trigger mobile publication`,
     );

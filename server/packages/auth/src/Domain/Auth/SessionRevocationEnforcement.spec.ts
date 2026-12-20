@@ -2,8 +2,8 @@ import 'reflect-metadata'
 
 import * as crypto from 'crypto'
 
-import { Result } from '@standardnotes/domain-core'
-import { SessionTokenData, TokenDecoderInterface } from '@standardnotes/security'
+import { Result } from '@standardrednotes/domain-core'
+import { SessionTokenData, TokenDecoderInterface } from '@standardrednotes/security'
 import { Logger } from 'winston'
 
 import { Session } from '../Session/Session'

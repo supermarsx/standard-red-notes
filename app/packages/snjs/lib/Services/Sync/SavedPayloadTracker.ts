@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { DecryptedPayloadInterface } from '@standardnotes/models'
+import { DecryptedPayloadInterface } from '@standardrednotes/models'
 
 export type SavedPayloadListener = (payload: DecryptedPayloadInterface, acknowledgedServerRevision?: number) => void
 

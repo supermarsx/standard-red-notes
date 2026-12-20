@@ -36,9 +36,9 @@ import {
   IsApplicationUsingThirdPartyHost,
   WebSocketsService,
   RevokeAllOtherSessionsResult,
-} from '@standardnotes/services'
-import { Base64String, PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { sleep } from '@standardnotes/utils'
+} from '@standardrednotes/services'
+import { Base64String, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { sleep } from '@standardrednotes/utils'
 import {
   SessionBody,
   ErrorTag,
@@ -52,14 +52,14 @@ import {
   SessionListResponse,
   HttpSuccessResponse,
   getErrorFromErrorResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import {
   CopyPayloadWithContentOverride,
   RootKeyWithKeyPairsInterface,
   isProtocolVersionExpired,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { LegacySession, MapperInterface, Result, Session, SessionToken } from '@standardnotes/domain-core'
-import { KeyParamsFromApiResponse, SNRootKeyParams, SNRootKey } from '@standardnotes/encryption'
+import { KeyParamsFromApiResponse, SNRootKeyParams, SNRootKey } from '@standardrednotes/encryption'
 import * as Common from '@standardnotes/common'
 
 import { RawStorageValue } from './Sessions/Types'
@@ -75,7 +75,7 @@ import {
   HttpServiceInterface,
   UserApiServiceInterface,
   UserRegistrationResponseBody,
-} from '@standardnotes/api'
+} from '@standardrednotes/api'
 import { cleanedEmailString } from './cleanedEmailString'
 
 export const MINIMUM_PASSWORD_LENGTH = 8

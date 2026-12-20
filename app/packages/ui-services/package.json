@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/ui-services",
+  "name": "@standardrednotes/ui-services",
   "version": "1.39.4",
   "engines": {
     "node": ">=22.0.0"
@@ -17,13 +17,13 @@
   "dependencies": {
     "@standardnotes/common": "^1.52.4",
     "@standardnotes/domain-core": "^1.41.9",
-    "@standardnotes/features": "workspace:*",
-    "@standardnotes/filepicker": "workspace:*",
-    "@standardnotes/models": "workspace:*",
-    "@standardnotes/services": "workspace:*",
-    "@standardnotes/styles": "workspace:*",
-    "@standardnotes/toast": "workspace:*",
-    "@standardnotes/utils": "workspace:*",
+    "@standardrednotes/features": "workspace:*",
+    "@standardrednotes/filepicker": "workspace:*",
+    "@standardrednotes/models": "workspace:*",
+    "@standardrednotes/services": "workspace:*",
+    "@standardrednotes/styles": "workspace:*",
+    "@standardrednotes/toast": "workspace:*",
+    "@standardrednotes/utils": "workspace:*",
     "mobx": "^7.1.8"
   },
   "devDependencies": {

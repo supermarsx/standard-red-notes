@@ -1,12 +1,12 @@
-import { parseFileName } from '@standardnotes/utils'
+import { parseFileName } from '@standardrednotes/utils'
 import {
   FeatureStatus,
   FeaturesClientInterface,
   GenerateUuid,
   ItemManagerInterface,
   MutatorClientInterface,
-} from '@standardnotes/services'
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
+} from '@standardrednotes/services'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
 import { AegisToAuthenticatorConverter } from './AegisConverter/AegisToAuthenticatorConverter'
 import { EvernoteConverter } from './EvernoteConverter/EvernoteConverter'
 import { GoogleKeepConverter } from './GoogleKeepConverter/GoogleKeepConverter'
@@ -24,7 +24,7 @@ import {
   SNTag,
   TagContent,
   isFile,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { HTMLConverter } from './HTMLConverter/HTMLConverter'
 import { OneNoteConverter } from './OneNoteConverter/OneNoteConverter'
 import { ZohoNotebookConverter } from './ZohoNotebookConverter/ZohoNotebookConverter'
@@ -41,7 +41,7 @@ import {
   UploadFileFn,
 } from './Converter'
 import { ConversionResult } from './ConversionResult'
-import { FilesClientInterface, SuperConverterHTMLOptions, SuperConverterServiceInterface } from '@standardnotes/files'
+import { FilesClientInterface, SuperConverterHTMLOptions, SuperConverterServiceInterface } from '@standardrednotes/files'
 import { ContentType } from '@standardnotes/domain-core'
 
 const BytesInOneMegabyte = 1_000_000

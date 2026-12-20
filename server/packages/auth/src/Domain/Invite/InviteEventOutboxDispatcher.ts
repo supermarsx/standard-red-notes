@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { safeErrorLogMetadata } from '../Logging/SafeLog'

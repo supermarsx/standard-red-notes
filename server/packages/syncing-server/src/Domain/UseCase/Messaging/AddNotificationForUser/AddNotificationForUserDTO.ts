@@ -1,4 +1,4 @@
-import { NotificationPayload } from '@standardnotes/domain-core'
+import { NotificationPayload } from '@standardrednotes/domain-core'
 
 export interface AddNotificationForUserDTO {
   version: string

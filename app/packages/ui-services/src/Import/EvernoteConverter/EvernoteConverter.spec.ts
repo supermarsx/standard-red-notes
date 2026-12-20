@@ -3,11 +3,11 @@
  */
 
 import { ContentType } from '@standardnotes/domain-core'
-import { SNNote, SNTag } from '@standardnotes/models'
+import { SNNote, SNTag } from '@standardrednotes/models'
 import { EvernoteConverter, EvernoteResource } from './EvernoteConverter'
 import { createTestResourceElement, enex } from './testData'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { GenerateUuid } from '@standardnotes/services'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { GenerateUuid } from '@standardrednotes/services'
 import { Converter } from '../Converter'
 
 // Mock dayjs so dayjs.extend() doesn't throw an error in EvernoteConverter.ts

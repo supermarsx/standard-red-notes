@@ -1,4 +1,4 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { deconstructEncryptedPayloadString } from '../../V004AlgorithmHelpers'
 import {
   ItemContent,
@@ -6,7 +6,7 @@ import {
   KeySystemItemsKeyInterface,
   KeySystemRootKeyInterface,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { SNRootKey } from '../../../../Keys/RootKey/RootKey'
 import { SNRootKeyParams } from '../../../../Keys/RootKey/RootKeyParams'
 import { RootKeyEncryptedAuthenticatedData } from '../../../../Types/RootKeyEncryptedAuthenticatedData'

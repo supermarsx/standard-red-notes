@@ -1,4 +1,4 @@
-import { PreferencePaneId } from '@standardnotes/services'
+import { PreferencePaneId } from '@standardrednotes/services'
 import type english from '@/Internationalization/Resources/en'
 
 type SearchLabelKey =

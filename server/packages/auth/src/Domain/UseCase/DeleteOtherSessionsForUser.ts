@@ -1,5 +1,5 @@
 import { inject, injectable, optional } from 'inversify'
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import TYPES from '../../Bootstrap/Types'
 import { EphemeralSession } from '../Session/EphemeralSession'

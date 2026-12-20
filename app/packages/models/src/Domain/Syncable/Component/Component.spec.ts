@@ -5,7 +5,7 @@ import { FillItemContent } from '../../Abstract/Content/ItemContent'
 import { ComponentItem } from './Component'
 import { ComponentContent } from './ComponentContent'
 import { PayloadTimestampDefaults } from '../../Abstract/Payload'
-import { NoteType } from '@standardnotes/features'
+import { NoteType } from '@standardrednotes/features'
 
 describe('component model', () => {
   it('valid hosted url should ignore url', () => {

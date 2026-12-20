@@ -11,7 +11,7 @@ import MenuItem from '../Menu/MenuItem'
 import { storage as extensionStorage, runtime, windows } from 'webextension-polyfill'
 import sendMessageToActiveTab from '@/Clipper/sendMessageToActiveTab'
 import { ClipPayload, RuntimeMessageTypes } from '@/Clipper/message'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import {
   ApplicationEvent,
   ContentType,
@@ -24,8 +24,8 @@ import {
   SNNote,
   SNTag,
   classNames,
-} from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+} from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { getSuperJSONFromClipPayload } from './getSuperJSONFromClipHTML'
 import ClippedNoteView from './ClippedNoteView'

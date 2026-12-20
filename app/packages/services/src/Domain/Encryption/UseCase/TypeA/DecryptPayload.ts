@@ -3,13 +3,13 @@ import {
   ErrorDecryptingParameters,
   decryptPayload,
   EncryptionOperatorsInterface,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import {
   EncryptedPayloadInterface,
   ItemContent,
   KeySystemRootKeyInterface,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export class DecryptTypeAPayload {
   constructor(private operatorManager: EncryptionOperatorsInterface) {}

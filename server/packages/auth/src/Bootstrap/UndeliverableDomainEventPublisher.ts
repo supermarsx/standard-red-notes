@@ -1,4 +1,4 @@
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 /**
  * Standard Red Notes: raised when the process doing the publishing has no way

@@ -1,4 +1,4 @@
-import { escapeHtmlString, Platform, SNApplication } from '@standardnotes/snjs'
+import { escapeHtmlString, Platform, SNApplication } from '@standardrednotes/snjs'
 import { getPlatform, isDesktopApplication } from '../Utils'
 import { c } from 'ttag'
 

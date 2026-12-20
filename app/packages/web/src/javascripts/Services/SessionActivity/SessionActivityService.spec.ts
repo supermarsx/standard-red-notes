@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { SessionActivityService } from './SessionActivityService'
 import type { WebApplication } from '@/Application/WebApplication'
 

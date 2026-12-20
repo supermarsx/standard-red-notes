@@ -9,7 +9,7 @@ import { HistoryMap } from '../History'
 import { extendSyncDelta, SyncDeltaEmit } from './Abstract/DeltaEmit'
 import { SyncDeltaInterface } from './Abstract/SyncDeltaInterface'
 import { payloadByFinalizingSyncState } from './Utilities/ApplyDirtyState'
-import { ConflictConflictingDataParams } from '@standardnotes/responses'
+import { ConflictConflictingDataParams } from '@standardrednotes/responses'
 
 export class DeltaRemoteDataConflicts implements SyncDeltaInterface {
   constructor(

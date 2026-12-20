@@ -1,5 +1,5 @@
-import { CrossServiceTokenData } from '@standardnotes/security'
-import { TimerInterface } from '@standardnotes/time'
+import { CrossServiceTokenData } from '@standardrednotes/security'
+import { TimerInterface } from '@standardrednotes/time'
 import { NextFunction, Request, Response } from 'express'
 import { BaseMiddleware, sanitizeRequestUrlForLogging } from 'inversify-express-utils'
 import { verify } from 'jsonwebtoken'
@@ -9,7 +9,7 @@ import { CrossServiceTokenCacheInterface } from '../Service/Cache/CrossServiceTo
 import { ServiceProxyInterface } from '../Service/Proxy/ServiceProxyInterface'
 import { ResponseLocals } from './ResponseLocals'
 import { resolveClientIpFromRequest } from './ClientIp'
-import { RoleName, SettingName } from '@standardnotes/domain-core'
+import { RoleName, SettingName } from '@standardrednotes/domain-core'
 import { PublicServiceFailure, publicHttpErrorStatus, safeHttpErrorLogMetadata } from '../Service/Logging/SafeLog'
 
 const isPositiveSafeInteger = (value: unknown): value is number =>

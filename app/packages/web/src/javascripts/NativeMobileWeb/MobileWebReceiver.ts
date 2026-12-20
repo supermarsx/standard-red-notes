@@ -1,5 +1,5 @@
-import { ReactNativeToWebEvent } from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { ReactNativeToWebEvent } from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 export type NativeMobileEventListener = (event: ReactNativeToWebEvent) => void
 

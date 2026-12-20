@@ -1,5 +1,5 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import { captureAssistantCommentTarget, registerCommentTargetBridge } from './CommentTargets'
 
 function fixture() {

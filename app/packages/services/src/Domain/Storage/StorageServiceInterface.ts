@@ -3,7 +3,7 @@ import {
   PayloadInterface,
   RootKeyInterface,
   FullyFormedTransferPayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { StoragePersistencePolicies, StorageValueModes } from './StorageTypes'
 
 export interface StorageServiceInterface {

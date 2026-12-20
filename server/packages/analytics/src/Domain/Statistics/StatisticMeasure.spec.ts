@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { UniqueEntityId } from '@standardnotes/domain-core'
+import { UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { StatisticMeasure } from './StatisticMeasure'
 import { StatisticMeasureName } from './StatisticMeasureName'

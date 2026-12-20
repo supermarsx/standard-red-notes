@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite'
-import { isFolderItem } from '@standardnotes/snjs'
+import { isFolderItem } from '@standardrednotes/snjs'
 import FolderContextMenu from './FolderContextMenu'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import { FeaturesController } from '@/Controllers/FeaturesController'

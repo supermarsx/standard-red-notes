@@ -7,9 +7,9 @@ import {
   GetSuperNoteFeature,
   IframeComponentFeatureDescription,
   NoteType,
-} from '@standardnotes/features'
-import { ComponentInterface, SNNote, UIFeature } from '@standardnotes/models'
-import { ItemManagerInterface } from '@standardnotes/services'
+} from '@standardrednotes/features'
+import { ComponentInterface, SNNote, UIFeature } from '@standardrednotes/models'
+import { ItemManagerInterface } from '@standardrednotes/services'
 
 export class EditorForNoteUseCase {
   constructor(private items: ItemManagerInterface) {}

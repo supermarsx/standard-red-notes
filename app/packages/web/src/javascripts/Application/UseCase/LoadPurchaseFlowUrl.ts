@@ -1,6 +1,6 @@
-import { Environment, Result, UseCaseInterface } from '@standardnotes/snjs'
+import { Environment, Result, UseCaseInterface } from '@standardrednotes/snjs'
 import { GetPurchaseFlowUrl } from './GetPurchaseFlowUrl'
-import { RouteType, WebApplicationInterface } from '@standardnotes/ui-services'
+import { RouteType, WebApplicationInterface } from '@standardrednotes/ui-services'
 
 export class LoadPurchaseFlowUrl implements UseCaseInterface<void> {
   constructor(

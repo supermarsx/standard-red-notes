@@ -1,4 +1,4 @@
-import { SubscriptionPlanName } from '@standardnotes/domain-core'
+import { SubscriptionPlanName } from '@standardrednotes/domain-core'
 import { UserSubscription } from './UserSubscription'
 import { UserSubscriptionType } from './UserSubscriptionType'
 

@@ -1,4 +1,4 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 import { getMockedCrypto } from '../../MockedCrypto'
 import { GenerateSymmetricAdditionalDataUseCase } from './GenerateSymmetricAdditionalData'

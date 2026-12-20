@@ -66,7 +66,7 @@ jobs:
           [[ "$manifest_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
 
           version="$manifest_version"
-          tag="@standardnotes/mobile@$version"
+          tag="@standardrednotes/mobile@$version"
           tag_exists=false
           if git show-ref --verify --quiet "refs/tags/$tag"; then tag_exists=true; fi
 

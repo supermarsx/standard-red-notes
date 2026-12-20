@@ -4,20 +4,20 @@
  * THE ONE THAT MATTERS is the first describe: that the pinned literal and the
  * hardcoded default agree with `PrefKey` and `PrefDefaults`. The pin exists
  * because web reads `PrefKey`'s RUNTIME value out of the webpack-bundled
- * `@standardnotes/snjs`, where a brand-new member is `undefined` until both
+ * `@standardrednotes/snjs`, where a brand-new member is `undefined` until both
  * `models` and `snjs` have been rebuilt. That makes the pin correct in the
  * browser and makes a typo in it INVISIBLE — a misspelled key reads and writes
  * consistently, so the toggle appears to work while storing a value nothing
  * reads. These two assertions are the only thing standing between that and a
  * shipped no-op.
  *
- * Note what they are asserted AGAINST: `@standardnotes/snjs`, i.e. the same
+ * Note what they are asserted AGAINST: `@standardrednotes/snjs`, i.e. the same
  * import the application uses, not `models/src`. Under jest that resolves
  * through the same `moduleNameMapper` web's runtime resolution uses, so if the
  * built artifact lacks the member these fail rather than passing against a
  * source file the browser never loads.
  */
-import { PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import { PrefDefaults, PrefKey } from '@standardrednotes/snjs'
 import {
   DEFAULT_MERMAID_SOURCE_HIGHLIGHT,
   MERMAID_SOURCE_HIGHLIGHT_PREF_KEY,

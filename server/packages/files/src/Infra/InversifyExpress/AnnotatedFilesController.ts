@@ -1,9 +1,9 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { BaseHttpController, controller, httpDelete, httpGet, httpPost, results } from 'inversify-express-utils'
 import { Request, Response } from 'express'
 import { inject } from 'inversify'
 import { Writable } from 'stream'
-import { ValetTokenOperation } from '@standardnotes/security'
+import { ValetTokenOperation } from '@standardrednotes/security'
 import { Logger } from 'winston'
 
 import TYPES from '../../Bootstrap/Types'

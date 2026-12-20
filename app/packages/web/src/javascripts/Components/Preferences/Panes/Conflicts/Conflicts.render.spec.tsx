@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { NoteType, type SNNote } from '@standardnotes/snjs'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { NoteType, type SNNote } from '@standardrednotes/snjs'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
@@ -22,7 +22,7 @@ jest.mock('@/Assistant/selectionActions', () => ({
   getSelectionAIAvailability: jest.fn().mockReturnValue({ available: false }),
 }))
 jest.mock('./conflictMerge', () => ({ runAiConflictMerge: jest.fn() }))
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

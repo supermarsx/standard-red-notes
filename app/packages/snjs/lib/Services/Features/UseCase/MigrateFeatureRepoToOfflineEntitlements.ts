@@ -1,5 +1,5 @@
-import { SNFeatureRepo } from '@standardnotes/models'
-import { MutatorClientInterface } from '@standardnotes/services'
+import { SNFeatureRepo } from '@standardrednotes/models'
+import { MutatorClientInterface } from '@standardrednotes/services'
 
 export class MigrateFeatureRepoToOfflineEntitlementsUseCase {
   private readonly LEGACY_PROD_EXT_ORIGIN = 'https://extensions.standardnotes.org'

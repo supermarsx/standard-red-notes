@@ -19,7 +19,7 @@ import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@l
 import { $createTextNode, $getRoot, type LexicalEditor } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { FeatureStatus, NoteType } from '@standardnotes/snjs'
+import { FeatureStatus, NoteType } from '@standardrednotes/snjs'
 import { CheckListPlugin } from './CheckListPlugin'
 import { createChecklistRecurrence } from '../Checklist/checklistRecurrence'
 import { $getChecklistDueAt, $getChecklistRecurrence, $setChecklistSchedule } from '../Lexical/Nodes/ChecklistItemNode'

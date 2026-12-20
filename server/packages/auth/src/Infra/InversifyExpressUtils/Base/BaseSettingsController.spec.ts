@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { Result, SettingName } from '@standardnotes/domain-core'
+import { Result, SettingName } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 
 import { BaseSettingsController } from './BaseSettingsController'

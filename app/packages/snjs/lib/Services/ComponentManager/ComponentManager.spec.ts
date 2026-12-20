@@ -1,5 +1,5 @@
 import { PreferencesService } from '../Preferences/PreferencesService'
-import { GenericItem, Environment, Platform } from '@standardnotes/models'
+import { GenericItem, Environment, Platform } from '@standardrednotes/models'
 import {
   InternalEventBusInterface,
   AlertService,
@@ -8,12 +8,12 @@ import {
   ItemManagerInterface,
   SyncServiceInterface,
   PreferenceServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { FeaturesService } from '@Lib/Services/Features/FeaturesService'
 import { ComponentManager } from './ComponentManager'
 import { SyncService } from '../Sync/SyncService'
-import { LoggerInterface } from '@standardnotes/utils'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 describe('featuresService', () => {
   let items: ItemManagerInterface

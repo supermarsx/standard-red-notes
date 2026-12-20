@@ -8,7 +8,7 @@ import {
   SNFolder,
   VaultListingInterface,
   isDeletedItem,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { makeObservable, observableShallow, runInAction } from 'mobx'
 import type { WebApplication } from '@/Application/WebApplication'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'

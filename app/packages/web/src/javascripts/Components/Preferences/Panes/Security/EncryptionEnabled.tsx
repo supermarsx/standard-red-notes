@@ -1,6 +1,6 @@
 import { useApplication } from '@/Components/ApplicationProvider'
 import Icon from '@/Components/Icon/Icon'
-import { ContentType, StaticItemCounter } from '@standardnotes/snjs'
+import { ContentType, StaticItemCounter } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
 import { useTranslation } from 'react-i18next'

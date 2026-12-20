@@ -1,4 +1,4 @@
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 import { getTextDirection } from 'lexical'
 import i18n from '@/Internationalization/i18n'
 import { gridToAOA, gridToStringRows, parseSpreadsheetGrids, SpreadsheetGrid } from './spreadsheetGrid'

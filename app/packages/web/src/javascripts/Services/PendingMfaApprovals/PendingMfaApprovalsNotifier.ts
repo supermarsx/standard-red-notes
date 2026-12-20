@@ -1,5 +1,5 @@
-import { WebSocketsServiceEvent, isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast, dismissToast, updateToast } from '@standardnotes/toast'
+import { WebSocketsServiceEvent, isErrorResponse } from '@standardrednotes/snjs'
+import { ToastType, addToast, dismissToast, updateToast } from '@standardrednotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
 import {

@@ -10,8 +10,8 @@ import {
   PreferencesServiceEvent,
   ThemeFeatureDescription,
   UIFeature,
-} from '@standardnotes/snjs'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CustomThemesState } from './CustomThemes/CustomTheme'

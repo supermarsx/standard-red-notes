@@ -3,14 +3,14 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { API_MESSAGE_GENERIC_SYNC_FAIL } from '@standardnotes/services'
-import { ApiCallError } from '@standardnotes/snjs'
+import { API_MESSAGE_GENERIC_SYNC_FAIL } from '@standardrednotes/services'
+import { ApiCallError } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import SignOutView from '../Preferences/Panes/Account/SignOutView'
 
 import OtherSessionsSignOut from './OtherSessionsSignOut'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

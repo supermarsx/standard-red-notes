@@ -1,5 +1,5 @@
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 

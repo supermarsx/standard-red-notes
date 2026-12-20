@@ -6,7 +6,7 @@ import {
   KeySystemRootKeyStorageMode,
   SharedVaultListingInterface,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { AbstractService } from '../Service/AbstractService'
 import { VaultServiceEvent, VaultServiceEventPayload } from './VaultServiceEvent'
 import { ChangeVaultKeyOptionsDTO } from './UseCase/ChangeVaultKeyOptionsDTO'

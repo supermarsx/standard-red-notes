@@ -1,5 +1,5 @@
-import type { AccountSyncTransportRequest } from '@standardnotes/services'
-import type { HttpResponse, RawSyncResponse } from '@standardnotes/snjs'
+import type { AccountSyncTransportRequest } from '@standardrednotes/services'
+import type { HttpResponse, RawSyncResponse } from '@standardrednotes/snjs'
 import { MainToSyncWorkerMessage, SyncWorkerToMainMessage } from './syncTransportProtocol'
 import {
   SyncSaveLane,

@@ -10,8 +10,8 @@ import {
   WebAppEvent,
   StatusServiceEvent,
   HttpErrorResponseBody,
-} from '@standardnotes/snjs'
-import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { alertDialog, confirmDialog } from '@standardrednotes/ui-services'
 import Icon from '@/Components/Icon/Icon'
 import SyncResolutionMenu from '@/Components/SyncResolutionMenu/SyncResolutionMenu'
 import { Translation } from 'react-i18next'
@@ -30,7 +30,7 @@ import PanelToggleButtons from './PanelToggleButtons'
 import NoteStats from './NoteStats'
 import NotesFolderCounter from './NotesFolderCounter'
 import AssistantUsage from './AssistantUsage'
-import { ToastType, addToast, updateToast, dismissToast } from '@standardnotes/toast'
+import { ToastType, addToast, updateToast, dismissToast } from '@standardrednotes/toast'
 import { achievements, METRICS } from '@/Achievements'
 import { getManualSyncModeEnabled, subscribeManualSyncMode } from '@/Utils/ManualSyncSetting'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'

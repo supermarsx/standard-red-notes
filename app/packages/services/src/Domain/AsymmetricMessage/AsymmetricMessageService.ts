@@ -1,6 +1,6 @@
 import { MessageSentToUserEvent } from '@standardnotes/domain-events'
-import { AsymmetricMessageServerHash } from '@standardnotes/responses'
-import { AsymmetricMessageServer } from '@standardnotes/api'
+import { AsymmetricMessageServerHash } from '@standardrednotes/responses'
+import { AsymmetricMessageServer } from '@standardrednotes/api'
 import {
   AsymmetricMessageSharedVaultRootKeyChanged,
   AsymmetricMessagePayloadType,
@@ -12,7 +12,7 @@ import {
   MutationType,
   PayloadEmitSource,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { Result } from '@standardnotes/domain-core'
 
 import { GetKeyPairs } from './../Encryption/UseCase/GetKeyPairs'

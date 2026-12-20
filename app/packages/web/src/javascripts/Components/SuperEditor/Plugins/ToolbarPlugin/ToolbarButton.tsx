@@ -3,7 +3,7 @@ import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { ToolbarItem } from '@ariakit/react'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { ComponentPropsWithoutRef, ForwardedRef, ReactNode, forwardRef } from 'react'
 
 export interface ToolbarButtonProps extends Omit<ComponentPropsWithoutRef<'button'>, 'name'> {

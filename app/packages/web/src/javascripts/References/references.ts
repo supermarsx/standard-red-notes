@@ -1,4 +1,4 @@
-import { AppDataField, MutationType, NoteMutator, SNNote } from '@standardnotes/snjs'
+import { AppDataField, MutationType, NoteMutator, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 
 /**

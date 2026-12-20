@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { NativeFeatureIdentifier, FeatureStatus, NoteType } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier, FeatureStatus, NoteType } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import {
   CalendarEditorIdentifier,

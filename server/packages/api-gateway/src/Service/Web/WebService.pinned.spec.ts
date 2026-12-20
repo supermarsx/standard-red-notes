@@ -3,7 +3,7 @@ import { ClientRequest, IncomingMessage } from 'http'
 import { Readable } from 'stream'
 import { gzipSync } from 'zlib'
 
-import { PinnedHttpTransport, PinnedRequestFactory } from '@standardnotes/domain-core'
+import { PinnedHttpTransport, PinnedRequestFactory } from '@standardrednotes/domain-core'
 
 import { WebFetchLike, WebService } from './WebService'
 

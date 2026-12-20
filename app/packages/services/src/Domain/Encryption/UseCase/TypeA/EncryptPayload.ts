@@ -1,6 +1,6 @@
-import { EncryptedOutputParameters, EncryptionOperatorsInterface, encryptPayload } from '@standardnotes/encryption'
-import { DecryptedPayloadInterface, KeySystemRootKeyInterface, RootKeyInterface } from '@standardnotes/models'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { EncryptedOutputParameters, EncryptionOperatorsInterface, encryptPayload } from '@standardrednotes/encryption'
+import { DecryptedPayloadInterface, KeySystemRootKeyInterface, RootKeyInterface } from '@standardrednotes/models'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 
 export class EncryptTypeAPayload {
   constructor(private operators: EncryptionOperatorsInterface) {}

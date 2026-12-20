@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { WebApplication } from '@/Application/WebApplication'
-import { PayloadEmitSource, SNNote } from '@standardnotes/snjs'
-import { Deferred } from '@standardnotes/utils'
+import { PayloadEmitSource, SNNote } from '@standardrednotes/snjs'
+import { Deferred } from '@standardrednotes/utils'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NoteViewController } from '../Controller/NoteViewController'

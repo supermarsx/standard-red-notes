@@ -1,6 +1,6 @@
 import { UserServiceInterface } from './../../User/UserServiceInterface'
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { VaultListingInterface } from '@standardnotes/models'
+import { VaultListingInterface } from '@standardrednotes/models'
 
 export class IsVaultOwner implements SyncUseCaseInterface<boolean> {
   constructor(private users: UserServiceInterface) {}

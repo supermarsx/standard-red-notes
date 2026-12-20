@@ -1,4 +1,4 @@
-import { extendArray } from '@standardnotes/utils'
+import { extendArray } from '@standardrednotes/utils'
 import { EncryptedPayloadInterface, FullyFormedPayloadInterface, PayloadEmitSource } from '../../../Abstract/Payload'
 import { SyncResolvedPayload } from '../Utilities/SyncResolvedPayload'
 

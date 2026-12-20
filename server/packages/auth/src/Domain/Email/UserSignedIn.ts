@@ -1,4 +1,4 @@
-import type { EmailLocale } from '@standardnotes/domain-core'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 import { SIGN_IN_EMAIL_COPY } from './SignInEmailCopy'
 import { html } from './user-signed-in.html'
 

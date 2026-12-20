@@ -5,8 +5,8 @@ import {
   readSharedServerAccessKey,
   persistSharedServerAccessKey,
   clearSharedServerAccessKey,
-} from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+} from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import i18n from '@/Internationalization/i18n'
 

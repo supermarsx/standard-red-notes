@@ -4,10 +4,10 @@ import {
   ServiceConfiguration,
   ServiceContainerInterface,
   ServiceIdentifier,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { ContainerConfigLoader } from './Container'
-import { DirectCallDomainEventPublisher } from '@standardnotes/domain-events-infra'
+import { DirectCallDomainEventPublisher } from '@standardrednotes/domain-events-infra'
 import TYPES from './Types'
 import { Container } from 'inversify'
 import { ActivatePremiumFeatures } from '../Domain/UseCase/ActivatePremiumFeatures/ActivatePremiumFeatures'

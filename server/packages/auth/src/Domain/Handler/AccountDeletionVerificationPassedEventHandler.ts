@@ -1,4 +1,4 @@
-import { AccountDeletionVerificationPassedEvent, DomainEventHandlerInterface } from '@standardnotes/domain-events'
+import { AccountDeletionVerificationPassedEvent, DomainEventHandlerInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DeleteAccount } from '../UseCase/DeleteAccount/DeleteAccount'

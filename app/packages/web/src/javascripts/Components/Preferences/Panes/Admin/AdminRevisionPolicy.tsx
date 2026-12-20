@@ -1,10 +1,10 @@
 import { AdminNotice } from './AdminNotice'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { isErrorResponse } from '@standardnotes/snjs'
+import { isErrorResponse } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 type Limits = Record<string, number>

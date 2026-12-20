@@ -1,7 +1,7 @@
 import Spinner from '@/Components/Spinner/Spinner'
 import { forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import Button from '../Button/Button'
 import Icon from '../Icon/Icon'
 import { CollaboratorAvatar } from './CollaboratorAvatars'

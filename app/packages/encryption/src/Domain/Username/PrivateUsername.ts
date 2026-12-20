@@ -1,4 +1,4 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 const PrivateUserNameV1 = 'StandardNotes-PrivateUsername-V1'
 

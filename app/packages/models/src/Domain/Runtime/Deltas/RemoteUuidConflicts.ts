@@ -5,7 +5,7 @@ import { FullyFormedPayloadInterface, PayloadEmitSource } from '../../Abstract/P
 import { SyncDeltaEmit } from './Abstract/DeltaEmit'
 import { SyncDeltaInterface } from './Abstract/SyncDeltaInterface'
 import { SyncResolvedPayload } from './Utilities/SyncResolvedPayload'
-import { ConflictUuidConflictParams } from '@standardnotes/responses'
+import { ConflictUuidConflictParams } from '@standardrednotes/responses'
 
 /**
  * UUID conflicts can occur if a user attmpts to import an old data

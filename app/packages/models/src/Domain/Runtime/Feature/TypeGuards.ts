@@ -4,7 +4,7 @@ import {
   IframeComponentFeatureDescription,
   UIFeatureDescriptionTypes,
   isIframeComponentFeatureDescription,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import { UIFeatureInterface } from './UIFeatureInterface'
 import { ComponentInterface } from '../../Syncable/Component'
 

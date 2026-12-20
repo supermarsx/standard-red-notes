@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { PredicateName, PredicateVerificationResult, PredicateAuthority } from '@standardnotes/predicates'
+import { PredicateName, PredicateVerificationResult, PredicateAuthority } from '@standardrednotes/predicates'
 
 import { Setting } from '../../Setting/Setting'
 import { SettingRepositoryInterface } from '../../Setting/SettingRepositoryInterface'
@@ -8,8 +8,8 @@ import { UserSubscription } from '../../Subscription/UserSubscription'
 import { UserSubscriptionRepositoryInterface } from '../../Subscription/UserSubscriptionRepositoryInterface'
 
 import { VerifyPredicate } from './VerifyPredicate'
-import { EmailBackupFrequency } from '@standardnotes/settings'
-import { Uuid, Timestamps, SettingName } from '@standardnotes/domain-core'
+import { EmailBackupFrequency } from '@standardrednotes/settings'
+import { Uuid, Timestamps, SettingName } from '@standardrednotes/domain-core'
 
 describe('VerifyPredicate', () => {
   let settingRepository: SettingRepositoryInterface

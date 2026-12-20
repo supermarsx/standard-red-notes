@@ -1,4 +1,4 @@
-import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { EmailReminderRepositoryInterface } from '../../EmailReminder/EmailReminderRepositoryInterface'
 import { cancelDurableEmailDelivery } from '../../Email/DurableEmailCancellation'

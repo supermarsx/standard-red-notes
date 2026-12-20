@@ -1,4 +1,4 @@
-import { compareValues } from '@standardnotes/utils'
+import { compareValues } from '@standardrednotes/utils'
 import { isDeletedItem, isEncryptedItem } from '../../Abstract/Item'
 import { ItemDelta } from '../Index/ItemDelta'
 import { AnyDisplayOptions, DisplayControllerDisplayOptions, GenericDisplayOptions } from './DisplayOptions'

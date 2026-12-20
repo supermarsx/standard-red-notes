@@ -1,4 +1,4 @@
-import { EMAIL_LOCALES, EmailLocale, isEmailLocale } from '@standardnotes/domain-core'
+import { EMAIL_LOCALES, EmailLocale, isEmailLocale } from '@standardrednotes/domain-core'
 import type { Request } from 'express'
 
 export function requestEmailLocale(request: Request, requested: unknown): EmailLocale | undefined {

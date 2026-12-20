@@ -1,10 +1,10 @@
 import { MigrateFeatureRepoToUserSettingUseCase } from './UseCase/MigrateFeatureRepoToUserSetting'
-import { arraysEqual, removeFromArray, lastElement, LoggerInterface } from '@standardnotes/utils'
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { arraysEqual, removeFromArray, lastElement, LoggerInterface } from '@standardrednotes/utils'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 import { RoleName, ContentType, Uuid } from '@standardnotes/domain-core'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { UserRolesChangedEvent } from '@standardnotes/domain-events'
-import { ExperimentalFeatures, FindNativeFeature, NativeFeatureIdentifier } from '@standardnotes/features'
+import { ExperimentalFeatures, FindNativeFeature, NativeFeatureIdentifier } from '@standardrednotes/features'
 import {
   SNFeatureRepo,
   FeatureRepoContent,
@@ -12,7 +12,7 @@ import {
   PayloadEmitSource,
   ComponentInterface,
   DecryptedItemInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   AbstractService,
   AlertService,
@@ -44,7 +44,7 @@ import {
   IsApplicationUsingThirdPartyHost,
   WebSocketsServiceEvent,
   WebSocketsService,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 import { MigrateFeatureRepoToOfflineEntitlementsUseCase } from './UseCase/MigrateFeatureRepoToOfflineEntitlements'
 import { GetFeatureStatusUseCase } from './UseCase/GetFeatureStatus'

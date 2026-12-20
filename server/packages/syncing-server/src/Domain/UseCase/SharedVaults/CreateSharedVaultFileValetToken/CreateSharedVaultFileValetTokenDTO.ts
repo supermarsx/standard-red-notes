@@ -1,4 +1,4 @@
-import { SharedVaultMoveType, ValetTokenOperation } from '@standardnotes/security'
+import { SharedVaultMoveType, ValetTokenOperation } from '@standardrednotes/security'
 
 export interface CreateSharedVaultFileValetTokenDTO {
   userUuid: string

@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { AppPassword } from '../Domain/AppPassword/AppPassword'
 import { CreateAppPassword } from '../Domain/UseCase/CreateAppPassword/CreateAppPassword'

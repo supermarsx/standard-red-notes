@@ -1,5 +1,5 @@
-import { Environment, ApplicationIdentifier } from '@standardnotes/models'
-import { DeviceInterface } from '@standardnotes/services'
+import { Environment, ApplicationIdentifier } from '@standardrednotes/models'
+import { DeviceInterface } from '@standardrednotes/services'
 
 /**
  * A storage reader reads storage via a device interface

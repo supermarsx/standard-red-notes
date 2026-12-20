@@ -1,5 +1,5 @@
-import { Result, SettingName, UseCaseInterface } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, SettingName, UseCaseInterface } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 
 import { BackupAttachmentStorageInterface } from '../../Email/BackupAttachmentStorageInterface'

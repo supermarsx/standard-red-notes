@@ -1,4 +1,4 @@
-import { Uuid, Timestamps, SettingName } from '@standardnotes/domain-core'
+import { Uuid, Timestamps, SettingName } from '@standardrednotes/domain-core'
 import { Setting } from '../../Setting/Setting'
 import { SettingCrypterInterface } from '../../Setting/SettingCrypterInterface'
 import { SettingRepositoryInterface } from '../../Setting/SettingRepositoryInterface'

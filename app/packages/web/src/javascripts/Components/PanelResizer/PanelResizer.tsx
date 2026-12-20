@@ -1,6 +1,6 @@
 import { Component, createRef, MouseEvent as ReactMouseEvent, MouseEventHandler } from 'react'
 import { debounce } from '@/Utils'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import Icon from '@/Components/Icon/Icon'
 import { isInterfaceRTL } from '@/Hooks/useInterfaceRTL'
 import { Translation } from 'react-i18next'

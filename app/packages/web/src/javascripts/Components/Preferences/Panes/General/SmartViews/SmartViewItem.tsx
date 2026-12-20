@@ -1,6 +1,6 @@
 import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
-import { SmartView } from '@standardnotes/snjs'
+import { SmartView } from '@standardrednotes/snjs'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 

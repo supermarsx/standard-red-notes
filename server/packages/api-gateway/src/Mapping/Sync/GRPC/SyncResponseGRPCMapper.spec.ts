@@ -1,4 +1,4 @@
-import { SyncCommandResponseMetadata, SyncResponse } from '@standardnotes/grpc'
+import { SyncCommandResponseMetadata, SyncResponse } from '@standardrednotes/grpc'
 
 import { SyncResponseGRPCMapper } from './SyncResponseGRPCMapper'
 

@@ -1,5 +1,5 @@
-import { Platform } from '@standardnotes/models'
-import { ApplicationStage, StorageKey, isDesktopDevice } from '@standardnotes/services'
+import { Platform } from '@standardrednotes/models'
+import { ApplicationStage, StorageKey, isDesktopDevice } from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
 
 export class Migration2_168_6 extends Migration {

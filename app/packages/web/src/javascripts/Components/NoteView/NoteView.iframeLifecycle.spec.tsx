@@ -2,7 +2,7 @@
 // @ts-expect-error CSS is not defined in jsdom and NoteView's import graph reads it.
 global.CSS = {}
 
-import { ComponentArea, ContentType, NoteType, type ComponentViewerInterface } from '@standardnotes/snjs'
+import { ComponentArea, ContentType, NoteType, type ComponentViewerInterface } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { NoteViewController } from './Controller/NoteViewController'
 import NoteView from './NoteView'

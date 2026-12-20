@@ -1,9 +1,9 @@
 /** @jest-environment jsdom */
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import type { DeleteFileFailure } from '@standardnotes/services'
+import type { DeleteFileFailure } from '@standardrednotes/services'
 import { LocalizedWebAlertService } from './LocalizedWebAlertService'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 const service = new LocalizedWebAlertService()
 

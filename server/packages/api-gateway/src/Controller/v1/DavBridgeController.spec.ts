@@ -2,7 +2,7 @@ import 'reflect-metadata'
 
 import { EventEmitter } from 'events'
 import { Request, Response } from 'express'
-import { RoleName, SettingName } from '@standardnotes/domain-core'
+import { RoleName, SettingName } from '@standardrednotes/domain-core'
 
 import { davRefusal } from '../../Service/DavBridge/DavBridgeRefusal'
 import { DavBridgeCaller, DavBridgeService } from '../../Service/DavBridge/DavBridgeService'

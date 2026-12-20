@@ -1,6 +1,6 @@
 import i18n from '@/Internationalization/i18n'
-import type { DeleteFileFailure, DeleteFileFailureKind, FileStorageFailure } from '@standardnotes/services'
-import type { FileDownloadFailure, FileUploadFailure } from '@standardnotes/files'
+import type { DeleteFileFailure, DeleteFileFailureKind, FileStorageFailure } from '@standardrednotes/services'
+import type { FileDownloadFailure, FileUploadFailure } from '@standardrednotes/files'
 import type { TFunction } from 'i18next'
 
 const MAX_FILE_ERROR_DETAIL_LENGTH = 300

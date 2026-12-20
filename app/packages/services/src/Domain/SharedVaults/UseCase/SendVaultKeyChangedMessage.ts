@@ -4,10 +4,10 @@ import {
   AsymmetricMessageSharedVaultRootKeyChanged,
   KeySystemIdentifier,
   TrustedContactInterface,
-} from '@standardnotes/models'
-import { AsymmetricMessageServerHash } from '@standardnotes/responses'
+} from '@standardrednotes/models'
+import { AsymmetricMessageServerHash } from '@standardrednotes/responses'
 import { GetVaultUsers } from '../../VaultUser/UseCase/GetVaultUsers'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { SendMessage } from '../../AsymmetricMessage/UseCase/SendMessage'
 import { EncryptMessage } from '../../Encryption/UseCase/Asymmetric/EncryptMessage'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'

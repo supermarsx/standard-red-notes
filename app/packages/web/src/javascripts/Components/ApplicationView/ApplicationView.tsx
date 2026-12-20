@@ -12,7 +12,7 @@ import {
   LocalPrefKey,
   LocalPrefDefaults,
   ContentType,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { applyEditorFont } from '@/Utils/editorFont'
 import { achievements, METRICS } from '@/Achievements'
 import { startAppUsageTimeTracking } from '@/Services/AppUsageTime/AppUsageTimeTracker'
@@ -27,7 +27,7 @@ import {
   OPEN_PREFERENCES_COMMAND,
   RootQueryParam,
   RouteType,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import InviteLanding from '../AccountMenu/InviteLanding'
 import { WebApplication } from '@/Application/WebApplication'
 import Footer from '@/Components/Footer/Footer'
@@ -48,7 +48,7 @@ import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/Componen
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import RevisionHistoryModal from '@/Components/RevisionHistoryModal/RevisionHistoryModal'
 import ConfirmSignoutContainer from '@/Components/ConfirmSignoutModal/ConfirmSignoutModal'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { LocalizedToastContainer } from './LocalizedToastContainer'
 import {
@@ -77,7 +77,7 @@ import ImportModal from '../ImportModal/ImportModal'
 import ExportModal from '../ExportModal/ExportModal'
 import IosKeyboardClose from '../IosKeyboardClose/IosKeyboardClose'
 import EditorWidthSelectionModalWrapper from '../EditorWidthSelectionModal/EditorWidthSelectionModal'
-import { ProtectionEvent } from '@standardnotes/services'
+import { ProtectionEvent } from '@standardrednotes/services'
 import KeyboardShortcutsModal from '../KeyboardShortcutsHelpModal/KeyboardShortcutsHelpModal'
 import CommandPalette from '../CommandPalette/CommandPalette'
 import SuperExportModal from '../NotesOptions/SuperExportModal'

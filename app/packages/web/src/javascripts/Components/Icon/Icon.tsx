@@ -1,7 +1,7 @@
 import { FunctionComponent } from 'react'
-import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 import { IconNameToSvgMapping } from './IconNameToSvgMapping'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { LexicalIconName, LexicalIconNameToSvgMapping } from './LexicalIcons'
 
 type Size = 'small' | 'medium' | 'normal' | 'large' | 'custom'

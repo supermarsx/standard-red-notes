@@ -1,5 +1,5 @@
 import SidebarButton from './SidebarButton'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import { useEffect, useState, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'

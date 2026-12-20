@@ -17,7 +17,7 @@
  * lookup and a ref are indistinguishable.
  */
 import { WebApplication } from '@/Application/WebApplication'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { act, createElement, createRef, RefObject } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NoteViewController } from '../Controller/NoteViewController'

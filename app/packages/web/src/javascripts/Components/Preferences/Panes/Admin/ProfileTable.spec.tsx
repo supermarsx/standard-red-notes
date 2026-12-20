@@ -5,7 +5,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import AiProfilesSection from './AiProfilesSection'
 import BackendProfilesSection from './BackendProfilesSection'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

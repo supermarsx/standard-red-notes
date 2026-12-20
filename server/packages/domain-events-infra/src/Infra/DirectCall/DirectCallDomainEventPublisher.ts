@@ -2,7 +2,7 @@ import {
   DomainEventInterface,
   DomainEventMessageHandlerInterface,
   DomainEventPublisherInterface,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 export class DirectCallDomainEventPublisher implements DomainEventPublisherInterface {
   private handlers: Array<DomainEventMessageHandlerInterface> = []

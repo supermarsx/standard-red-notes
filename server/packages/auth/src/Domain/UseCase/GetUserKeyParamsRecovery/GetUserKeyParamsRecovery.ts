@@ -1,5 +1,5 @@
 import { KeyParamsData } from '@standardnotes/responses'
-import { Result, SettingName, UseCaseInterface, Username, Validator } from '@standardnotes/domain-core'
+import { Result, SettingName, UseCaseInterface, Username, Validator } from '@standardrednotes/domain-core'
 
 import { KeyParamsFactoryInterface } from '../../User/KeyParamsFactoryInterface'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'

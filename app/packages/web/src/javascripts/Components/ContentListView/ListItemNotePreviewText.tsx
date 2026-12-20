@@ -1,4 +1,4 @@
-import { classNames, sanitizeHtmlString, SNNote } from '@standardnotes/snjs'
+import { classNames, sanitizeHtmlString, SNNote } from '@standardrednotes/snjs'
 import { FunctionComponent, useMemo } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useApplication } from '@/Components/ApplicationProvider'

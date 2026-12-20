@@ -1,6 +1,6 @@
-import { SubscriptionBillingFrequency, SubscriptionName } from '@standardnotes/common'
+import { SubscriptionBillingFrequency, SubscriptionName } from '@standardrednotes/common'
 import { inject, injectable } from 'inversify'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 
 import TYPES from '../../../Bootstrap/Types'
 import { MonthlyRevenue } from '../../Revenue/MonthlyRevenue'

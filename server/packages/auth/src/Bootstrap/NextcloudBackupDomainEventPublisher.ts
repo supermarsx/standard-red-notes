@@ -1,4 +1,4 @@
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 const SNS_TOPIC_ARN_PATTERN = /^arn:(?:aws|aws-cn|aws-us-gov):sns:[^:]+:\d{12}:[A-Za-z0-9_.-]+$/
 

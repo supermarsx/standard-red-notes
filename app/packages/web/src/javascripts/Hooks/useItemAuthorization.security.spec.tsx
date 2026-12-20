@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, FileItem, VaultLockServiceEvent } from '@standardnotes/snjs'
+import { ContentType, FileItem, VaultLockServiceEvent } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { useItemAuthorization } from './useItemAuthorization'

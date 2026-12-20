@@ -3,10 +3,10 @@ import {
   ComponentContentSpecialized,
   ComponentInterface,
   FillItemContentSpecialized,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { PluginListing, PluginsList } from './PluginListing'
 import { ContentType } from '@standardnotes/domain-core'
-import { FindNativeFeature, GetFeatures, ThirdPartyFeatureDescription } from '@standardnotes/features'
+import { FindNativeFeature, GetFeatures, ThirdPartyFeatureDescription } from '@standardrednotes/features'
 import {
   API_MESSAGE_FAILED_DOWNLOADING_EXTENSION,
   AlertService,
@@ -14,10 +14,10 @@ import {
   LegacyApiServiceInterface,
   MutatorClientInterface,
   SyncServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { PluginsServiceInterface } from './PluginsServiceInterface'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { isString } from '@standardnotes/utils'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { isString } from '@standardrednotes/utils'
 
 type DownloadedPackages = {
   [key: string]: PluginListing

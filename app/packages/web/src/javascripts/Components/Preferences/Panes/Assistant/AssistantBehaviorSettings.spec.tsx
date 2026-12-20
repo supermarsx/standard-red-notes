@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { AssistantToolPermissionMode } from '@/Assistant/assistantActionReview'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

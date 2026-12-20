@@ -1,4 +1,4 @@
-import { ProofOfWorkSolverInterface } from '@standardnotes/snjs'
+import { ProofOfWorkSolverInterface } from '@standardrednotes/snjs'
 
 import { ThreadedPowSolver } from './ThreadedPowSolver'
 

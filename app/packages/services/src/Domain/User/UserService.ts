@@ -1,15 +1,15 @@
-import { Base64String } from '@standardnotes/sncrypto-common'
-import { SNRootKey, SNRootKeyParams } from '@standardnotes/encryption'
+import { Base64String } from '@standardrednotes/sncrypto-common'
+import { SNRootKey, SNRootKeyParams } from '@standardrednotes/encryption'
 import {
   HttpResponse,
   SignInResponse,
   User,
   getErrorFromErrorResponse,
   isErrorResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { KeyParamsOrigination, UserRequestType } from '@standardnotes/common'
-import { UuidGenerator } from '@standardnotes/utils'
-import { UserApiServiceInterface, UserRegistrationResponseBody } from '@standardnotes/api'
+import { UuidGenerator } from '@standardrednotes/utils'
+import { UserApiServiceInterface, UserRegistrationResponseBody } from '@standardrednotes/api'
 import * as Messages from '../Strings/Messages'
 import { InfoStrings } from '../Strings/InfoStrings'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
@@ -54,7 +54,7 @@ import {
   isDecryptedPayload,
   isEncryptedTransferPayload,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 const cleanedEmailString = (email: string) => {
   return email.trim().toLowerCase()

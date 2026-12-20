@@ -2,8 +2,8 @@ import { JsSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import { WebApplication } from '@/Application/WebApplication'
 import { staticAssetBase } from '@/Constants/StaticAssetBase'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
-import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
-import { classNames } from '@standardnotes/utils'
+import { isPayloadSourceRetrieved } from '@standardrednotes/snjs'
+import { classNames } from '@standardrednotes/utils'
 import {
   FunctionComponent,
   KeyboardEvent as ReactKeyboardEvent,

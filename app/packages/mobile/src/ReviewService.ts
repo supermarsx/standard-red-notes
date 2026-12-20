@@ -1,4 +1,4 @@
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { MobileDevice } from 'Lib/MobileDevice'
 import * as StoreReview from 'react-native-store-review'
 

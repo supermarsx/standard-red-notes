@@ -1,5 +1,5 @@
 import * as IORedis from 'ioredis'
-import { readFromReadyRedis } from '@standardnotes/domain-core'
+import { readFromReadyRedis } from '@standardrednotes/domain-core'
 
 import { inject, injectable } from 'inversify'
 import TYPES from '../../Bootstrap/Types'

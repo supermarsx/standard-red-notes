@@ -17,7 +17,7 @@ import {
   PrefKey,
   Uuid,
   classNames,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
 import { noteTitleFormatOptions } from '@/Components/ContentListView/Header/NoteTitleFormatOptions'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'

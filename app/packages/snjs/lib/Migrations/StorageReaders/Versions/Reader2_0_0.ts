@@ -1,5 +1,5 @@
-import { isNullOrUndefined } from '@standardnotes/utils'
-import { RawStorageKey, StorageKey, namespacedKey, ValueModesKeys } from '@standardnotes/services'
+import { isNullOrUndefined } from '@standardrednotes/utils'
+import { RawStorageKey, StorageKey, namespacedKey, ValueModesKeys } from '@standardrednotes/services'
 import { StorageReader } from '../Reader'
 import { PreviousSnjsVersion2_0_0 } from '@Lib/Version'
 

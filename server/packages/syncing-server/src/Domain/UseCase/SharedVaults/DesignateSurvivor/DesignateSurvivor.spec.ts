@@ -5,12 +5,12 @@ import {
   SharedVaultUserPermission,
   Timestamps,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { SharedVaultUserRepositoryInterface } from '../../../SharedVault/User/SharedVaultUserRepositoryInterface'
 import { DesignateSurvivor } from './DesignateSurvivor'
-import { TimerInterface } from '@standardnotes/time'
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
 import { SharedVault } from '../../../SharedVault/SharedVault'
 import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVaultRepositoryInterface'

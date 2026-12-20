@@ -1,6 +1,6 @@
 import { SettingsList } from './SettingsList'
-import { API_MESSAGE_INVALID_SESSION } from '@standardnotes/services'
-import { getErrorFromErrorResponse, HttpStatusCode, isErrorResponse, User } from '@standardnotes/responses'
+import { API_MESSAGE_INVALID_SESSION } from '@standardrednotes/services'
+import { getErrorFromErrorResponse, HttpStatusCode, isErrorResponse, User } from '@standardrednotes/responses'
 import { SettingsServerInterface } from './SettingsServerInterface'
 import { SettingName } from '@standardnotes/domain-core'
 

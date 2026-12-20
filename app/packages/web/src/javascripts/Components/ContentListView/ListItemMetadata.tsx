@@ -1,4 +1,4 @@
-import { CollectionSort, CollectionSortProperty } from '@standardnotes/snjs'
+import { CollectionSort, CollectionSortProperty } from '@standardrednotes/snjs'
 import { FunctionComponent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListableContentItem } from './Types/ListableContentItem'

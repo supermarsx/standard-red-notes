@@ -1,4 +1,4 @@
-import { SNTag } from '@standardnotes/snjs'
+import { SNTag } from '@standardrednotes/snjs'
 import { AbstractListItemProps } from './AbstractListItemProps'
 import { ListableContentItem } from './ListableContentItem'
 

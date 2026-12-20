@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ChallengePrompt } from '@standardnotes/services'
+import { ChallengePrompt } from '@standardrednotes/services'
 import { RefObject, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '../Button/Button'

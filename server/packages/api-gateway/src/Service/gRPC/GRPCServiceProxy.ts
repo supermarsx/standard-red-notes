@@ -1,8 +1,8 @@
 import { AxiosInstance, AxiosResponse, Method } from 'axios'
 import { Request, Response } from 'express'
 import { Logger } from 'winston'
-import { TimerInterface } from '@standardnotes/time'
-import { Cookie, IAuthClient, RequestValidationOptions, SessionValidationResponse } from '@standardnotes/grpc'
+import { TimerInterface } from '@standardrednotes/time'
+import { Cookie, IAuthClient, RequestValidationOptions, SessionValidationResponse } from '@standardrednotes/grpc'
 import * as grpc from '@grpc/grpc-js'
 
 import { CrossServiceTokenCacheInterface } from '../Cache/CrossServiceTokenCacheInterface'

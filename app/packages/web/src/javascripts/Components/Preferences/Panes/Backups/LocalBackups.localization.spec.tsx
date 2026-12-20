@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ClassicFileReader } from '@standardnotes/filepicker'
-import type { BackupServiceInterface } from '@standardnotes/snjs'
+import { ClassicFileReader } from '@standardrednotes/filepicker'
+import type { BackupServiceInterface } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import ApplicationProvider from '@/Components/ApplicationProvider'
@@ -10,7 +10,7 @@ import FileBackupsDesktop from './Files/FileBackupsDesktop'
 import PlaintextBackupsDesktop from './PlaintextBackups/PlaintextBackupsDesktop'
 import TextBackupsDesktop from './TextBackups/TextBackupsDesktop'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

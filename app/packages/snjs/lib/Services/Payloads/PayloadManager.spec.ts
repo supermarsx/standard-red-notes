@@ -5,11 +5,11 @@ import {
   NoteContent,
   PayloadEmitSource,
   PayloadTimestampDefaults,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { PayloadManager } from './PayloadManager'
-import { InternalEventBusInterface } from '@standardnotes/services'
+import { InternalEventBusInterface } from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
-import { LoggerInterface } from '@standardnotes/utils'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 describe('payload manager', () => {
   let payloadManager: PayloadManager

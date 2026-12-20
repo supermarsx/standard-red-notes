@@ -1,6 +1,6 @@
 import { NoteCommentError } from '@/Comments/NoteCommentError'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ContentType, SNNote } from '@standardnotes/snjs'
+import { ContentType, SNNote } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { generateCommentId, NoteComment, normalizeComment } from './comments'
 import { extractMentionedUuids } from './mentions'

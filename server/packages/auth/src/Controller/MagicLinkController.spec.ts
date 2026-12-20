@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { HttpStatusCode } from '@standardnotes/responses'
 
 import { GenerateMagicLinkCode } from '../Domain/UseCase/GenerateMagicLinkCode/GenerateMagicLinkCode'

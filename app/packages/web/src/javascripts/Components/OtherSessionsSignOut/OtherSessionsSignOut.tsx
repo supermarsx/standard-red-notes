@@ -5,9 +5,9 @@ import {
   API_MESSAGE_GENERIC_SYNC_FAIL,
   API_MESSAGE_INVALID_SESSION,
   API_MESSAGE_RATE_LIMITED,
-} from '@standardnotes/services'
-import { ApiCallError, HttpStatusCode } from '@standardnotes/snjs'
-import { alertDialog } from '@standardnotes/ui-services'
+} from '@standardrednotes/services'
+import { ApiCallError, HttpStatusCode } from '@standardrednotes/snjs'
+import { alertDialog } from '@standardrednotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
 import { observer } from 'mobx-react-lite'

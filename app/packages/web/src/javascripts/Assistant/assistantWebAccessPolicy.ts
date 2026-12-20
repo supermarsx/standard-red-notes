@@ -1,4 +1,4 @@
-import type { PrefKey } from '@standardnotes/snjs'
+import type { PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 
 export type AssistantWebAccessMode = 'allow' | 'safe' | 'strict'

@@ -1,5 +1,5 @@
 import { useAvailableSafeAreaPadding } from '@/Hooks/useSafeAreaPadding'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { FunctionComponent, ReactNode } from 'react'
 
 type Props = {

@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { PaneLayout } from '@/Controllers/PaneController/PaneLayout'
-import { isNote, isTag, SmartView, SNNote, SNTag } from '@standardnotes/snjs'
+import { isNote, isTag, SmartView, SNNote, SNTag } from '@standardrednotes/snjs'
 import { QuickAction } from './quickActionsStorage'
 import { resolveMostRecentSNNote } from './resolveMostRecentNote'
 

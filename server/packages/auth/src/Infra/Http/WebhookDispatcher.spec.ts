@@ -1,7 +1,7 @@
 import { Logger } from 'winston'
 
-jest.mock('@standardnotes/domain-core', () => {
-  const actual = jest.requireActual('@standardnotes/domain-core')
+jest.mock('@standardrednotes/domain-core', () => {
+  const actual = jest.requireActual('@standardrednotes/domain-core')
 
   return {
     ...actual,
@@ -14,7 +14,7 @@ import {
   PinnedHttpResponse,
   PinnedHttpTransport,
   SsrfValidationError,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { Webhook } from '../../Domain/Webhook/Webhook'
 import { WebhookProps } from '../../Domain/Webhook/WebhookProps'

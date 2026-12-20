@@ -1,6 +1,6 @@
 import { ComponentPropsWithoutRef, ForwardedRef, forwardRef, MouseEventHandler } from 'react'
 import Icon from '@/Components/Icon/Icon'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 
 interface Props extends ComponentPropsWithoutRef<'button'> {
   onClick: MouseEventHandler<HTMLButtonElement>

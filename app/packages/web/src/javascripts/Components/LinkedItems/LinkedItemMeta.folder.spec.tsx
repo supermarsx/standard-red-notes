@@ -11,7 +11,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { FolderContentType } from '@standardnotes/snjs'
+import { FolderContentType } from '@standardrednotes/snjs'
 import LinkedItemMeta from './LinkedItemMeta'
 import { LinkableItem } from '@/Utils/Items/Search/LinkableItem'
 

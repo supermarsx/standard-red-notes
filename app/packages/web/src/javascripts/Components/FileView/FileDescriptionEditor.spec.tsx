@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { FileItem, MAX_FILE_DESCRIPTION_LENGTH } from '@standardnotes/models'
+import { FileItem, MAX_FILE_DESCRIPTION_LENGTH } from '@standardrednotes/models'
 import FileDescriptionEditor, { FileDescriptionSaveDebounceMs } from './FileDescriptionEditor'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

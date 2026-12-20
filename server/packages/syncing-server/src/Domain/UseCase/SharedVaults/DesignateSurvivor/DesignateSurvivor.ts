@@ -1,5 +1,5 @@
-import { TimerInterface } from '@standardnotes/time'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import {
   NotificationPayload,
   NotificationPayloadIdentifierType,
@@ -10,7 +10,7 @@ import {
   Timestamps,
   UseCaseInterface,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { SharedVaultUserRepositoryInterface } from '../../../SharedVault/User/SharedVaultUserRepositoryInterface'
 import { DesignateSurvivorDTO } from './DesignateSurvivorDTO'

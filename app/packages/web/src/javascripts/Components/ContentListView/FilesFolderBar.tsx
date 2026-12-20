@@ -1,8 +1,8 @@
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { classNames, FileItem, SNFolder } from '@standardnotes/snjs'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { classNames, FileItem, SNFolder } from '@standardrednotes/snjs'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 import Icon from '../Icon/Icon'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 

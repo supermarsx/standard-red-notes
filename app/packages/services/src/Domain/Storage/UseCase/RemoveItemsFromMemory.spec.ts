@@ -2,8 +2,8 @@ import { RemoveItemsFromMemory } from './RemoveItemsFromMemory'
 import { ItemManagerInterface } from '../../Item/ItemManagerInterface'
 import { StorageServiceInterface } from '../StorageServiceInterface'
 import { PayloadManagerInterface } from '../../Payloads/PayloadManagerInterface'
-import { PayloadEmitSource, DecryptedItemInterface } from '@standardnotes/models'
-import { Uuids } from '@standardnotes/utils'
+import { PayloadEmitSource, DecryptedItemInterface } from '@standardrednotes/models'
+import { Uuids } from '@standardrednotes/utils'
 
 describe('RemoveItemsFromMemory', () => {
   let storage: StorageServiceInterface

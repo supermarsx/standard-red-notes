@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { CalendarEditorIdentifier } from '../NoteView/CalendarEditor/CalendarEditor'
 import { serializeCalendarDocument } from '../NoteView/CalendarEditor/CalendarDocument'
 import { collectAllCalendarEvents, indexCalendarEventsByDate, isCalendarNote } from './allCalendarEvents'

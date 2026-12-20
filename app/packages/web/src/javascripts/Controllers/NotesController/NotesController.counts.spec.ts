@@ -13,17 +13,17 @@ import {
   PayloadManager,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { NotesController } from './NotesController'
 
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   confirmDialog: jest.fn(),
 }))
 jest.mock('@/Achievements', () => ({ achievements: { increment: jest.fn() }, METRICS: {} }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 const setup = async () => {
   const events = { publish: jest.fn(), publishSync: jest.fn(), addEventHandler: jest.fn() }
@@ -163,7 +163,7 @@ it('retranslates PDF compatibility warnings and rechecks the note after confirma
   initializeI18n()
   localizeAlertActions()
   await changeLanguage('en-US')
-  jest.mocked(confirmDialog).mockImplementationOnce(jest.requireActual('@standardnotes/ui-services').confirmDialog)
+  jest.mocked(confirmDialog).mockImplementationOnce(jest.requireActual('@standardrednotes/ui-services').confirmDialog)
   const { controller, items, payloads, mutator } = await setup()
   let completion: Promise<void> | undefined
   const dialog = () => document.querySelector('.sk-modal')

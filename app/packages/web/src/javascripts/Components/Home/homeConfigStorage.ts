@@ -1,5 +1,5 @@
 // Local, unsynced home-page configuration. This lives in localStorage rather than a
-// synced PrefKey because adding a PrefKey would require touching @standardnotes/models
+// synced PrefKey because adding a PrefKey would require touching @standardrednotes/models
 // (off-limits for this web-only change). It mirrors the QuickActions storage pattern:
 // the email-backup / large-file features likewise avoided published-models PrefKeys.
 //
@@ -8,7 +8,7 @@
 // - `note`:    render one chosen note as the landing page.
 // - `cards`:   a user-built grid of tiles, each opening a note or selecting a tag/view.
 
-import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 
 const STORAGE_KEY = 'standardnotes.homeConfig.v1'
 

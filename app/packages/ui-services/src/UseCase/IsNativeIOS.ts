@@ -1,5 +1,5 @@
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { Environment, Platform } from '@standardnotes/models'
+import { Environment, Platform } from '@standardrednotes/models'
 
 export class IsNativeIOS implements SyncUseCaseInterface<boolean> {
   constructor(

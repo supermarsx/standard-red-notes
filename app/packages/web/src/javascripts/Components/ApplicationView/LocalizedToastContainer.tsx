@@ -1,4 +1,4 @@
-import { ToastContainer } from '@standardnotes/toast'
+import { ToastContainer } from '@standardrednotes/toast'
 import { useTranslation } from 'react-i18next'
 
 export function LocalizedToastContainer() {

@@ -4,7 +4,7 @@ import {
   KeySystemRootKeyStorageMode,
   VaultListingInterface,
   VaultLockServiceEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { useState, useEffect, useCallback } from 'react'
 
 export const useVault = (vault: VaultListingInterface) => {

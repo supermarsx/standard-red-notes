@@ -23,15 +23,15 @@ import {
   PayloadTimestampDefaults,
   SNNote,
   createLitePayloadFromDecrypted,
-} from '@standardnotes/snjs'
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { addToast, dismissToast, ToastType } from '@standardrednotes/toast'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { NotesController } from './NotesController'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
   addToast: jest.fn(),
   dismissToast: jest.fn(),
   updateToast: jest.fn(),
@@ -40,8 +40,8 @@ jest.mock('@standardnotes/toast', () => ({
 
 jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
 
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   confirmDialog: jest.fn(),
 }))
 
@@ -385,7 +385,7 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
     const harness = createHarness()
     Object.assign(harness.controller, { trashedNotesCount_: 3 })
     const { confirmDialog: realConfirmDialog } =
-      jest.requireActual<typeof import('@standardnotes/ui-services')>('@standardnotes/ui-services')
+      jest.requireActual<typeof import('@standardrednotes/ui-services')>('@standardrednotes/ui-services')
     mockedConfirmDialog.mockImplementationOnce(realConfirmDialog)
 
     const completion = harness.controller.emptyTrash()

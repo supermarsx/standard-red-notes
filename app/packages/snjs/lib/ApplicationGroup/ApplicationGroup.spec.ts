@@ -1,5 +1,5 @@
-import { AppGroupManagedApplication, DeinitMode, DeinitSource, DeviceInterface } from '@standardnotes/services'
-import { Environment } from '@standardnotes/models'
+import { AppGroupManagedApplication, DeinitMode, DeinitSource, DeviceInterface } from '@standardrednotes/services'
+import { Environment } from '@standardrednotes/models'
 import { ApplicationGroupEvent } from './ApplicationGroupEvent'
 import { SNApplicationGroup } from './ApplicationGroup'
 

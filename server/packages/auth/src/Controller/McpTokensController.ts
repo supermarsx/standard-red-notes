@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { MapperInterface, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { McpToken } from '../Domain/McpToken/McpToken'
 import { CreateMcpToken } from '../Domain/UseCase/CreateMcpToken/CreateMcpToken'

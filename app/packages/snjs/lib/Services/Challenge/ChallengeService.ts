@@ -1,6 +1,6 @@
-import { RootKeyInterface } from '@standardnotes/models'
+import { RootKeyInterface } from '@standardrednotes/models'
 import { DiskStorageService } from '../Storage/DiskStorageService'
-import { removeFromArray } from '@standardnotes/utils'
+import { removeFromArray } from '@standardrednotes/utils'
 import { isValidProtectionSessionLength } from '../Protection/isValidProtectionSessionLength'
 import {
   AbstractService,
@@ -18,7 +18,7 @@ import {
   ChallengeStrings,
   ChallengeObserver,
   type KeyRecoveryPrompt,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ChallengeResponse } from './ChallengeResponse'
 import { ChallengeOperation } from './ChallengeOperation'
 

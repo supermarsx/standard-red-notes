@@ -1,3 +1,3 @@
-import { DecryptedItemMutator, KeySystemItemsKeyContent } from '@standardnotes/models'
+import { DecryptedItemMutator, KeySystemItemsKeyContent } from '@standardrednotes/models'
 
 export class KeySystemItemsKeyMutator extends DecryptedItemMutator<KeySystemItemsKeyContent> {}

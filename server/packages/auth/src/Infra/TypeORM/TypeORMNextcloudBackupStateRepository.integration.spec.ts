@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { spawn } from 'node:child_process'
 
-import { SettingName } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { SettingName } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 import { DataSource } from 'typeorm'
 import { Logger } from 'winston'
 

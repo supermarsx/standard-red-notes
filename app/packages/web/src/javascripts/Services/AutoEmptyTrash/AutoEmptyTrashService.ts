@@ -1,4 +1,4 @@
-import { ApplicationEvent, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { achievements, METRICS } from '@/Achievements'
 
@@ -12,7 +12,7 @@ import { achievements, METRICS } from '@/Achievements'
  * ever acts on items that are actually trashed (`item.trashed === true`).
  *
  * Storage: the chosen interval lives in scoped localStorage (web-only), deliberately NOT
- * in the published `@standardnotes/models` PrefKey enum, so this stays a web-only
+ * in the published `@standardrednotes/models` PrefKey enum, so this stays a web-only
  * change (no build:snjs / models edits). It is therefore per-device, which is the
  * right scope for a destructive maintenance action.
  *

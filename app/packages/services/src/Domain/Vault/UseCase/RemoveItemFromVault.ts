@@ -1,8 +1,8 @@
-import { MutatorClientInterface, SyncServiceInterface } from '@standardnotes/services'
-import { ClientDisplayableError } from '@standardnotes/responses'
-import { DecryptedItemInterface, FileItem } from '@standardnotes/models'
+import { MutatorClientInterface, SyncServiceInterface } from '@standardrednotes/services'
+import { ClientDisplayableError } from '@standardrednotes/responses'
+import { DecryptedItemInterface, FileItem } from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
-import { FilesClientInterface } from '@standardnotes/files'
+import { FilesClientInterface } from '@standardrednotes/files'
 
 export class RemoveItemFromVault {
   constructor(

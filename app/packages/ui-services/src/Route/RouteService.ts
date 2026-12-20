@@ -3,7 +3,7 @@ import {
   ApplicationEvent,
   ApplicationInterface,
   InternalEventBusInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 import { RootQueryParam } from './RootQueryParam'
 import { RouteParser } from './RouteParser'

@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { request as expressRequest, Request, Response } from 'express'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import { AssistantController } from './AssistantController'
 import { PAIRING_PAGE_COPY, PAIRING_PAGE_LOCALES, PairingPageLocale } from './AssistantPairingPageCopy'

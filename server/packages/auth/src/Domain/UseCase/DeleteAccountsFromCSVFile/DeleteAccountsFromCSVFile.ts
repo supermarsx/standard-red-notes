@@ -1,5 +1,5 @@
-import { Result, UseCaseInterface, Username } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { Result, UseCaseInterface, Username } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { CSVFileReaderInterface } from '../../CSV/CSVFileReaderInterface'

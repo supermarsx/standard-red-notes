@@ -1,4 +1,4 @@
-import { Uuid, Dates } from '@standardnotes/domain-core'
+import { Uuid, Dates } from '@standardrednotes/domain-core'
 import * as simeplWebAuthnServer from '@simplewebauthn/server'
 
 jest.mock('@simplewebauthn/server', () => ({

@@ -1,4 +1,4 @@
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { CleanupSyncCommands } from './CleanupSyncCommands'

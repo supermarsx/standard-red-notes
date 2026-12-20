@@ -19,7 +19,7 @@ import {
   AsymmetricSignatureVerificationDetachedResult,
   AsymmetricallyEncryptedString,
   EncryptionOperatorsInterface,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import {
   DecryptedPayload,
   DecryptedPayloadInterface,
@@ -38,15 +38,15 @@ import {
   isVersionLessThanOrEqualTo,
   ProtocolVersionLastNonrootItemsKey,
   ProtocolVersionLatest,
-} from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import {
   extendArray,
   isNullOrUndefined,
   isReactNativeEnvironment,
   isWebCryptoAvailable,
   UuidGenerator,
-} from '@standardnotes/utils'
+} from '@standardrednotes/utils'
 import { AnyKeyParamsContent, KeyParamsOrigination, ProtocolVersion } from '@standardnotes/common'
 
 import { AbstractService } from '../Service/AbstractService'
@@ -56,7 +56,7 @@ import { PayloadManagerInterface } from '../Payloads/PayloadManagerInterface'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { SyncEvent } from '../Event/SyncEvent'
 import { EncryptionServiceEvent } from './EncryptionServiceEvent'
-import { DecryptedParameters } from '@standardnotes/encryption/src/Domain/Types/DecryptedParameters'
+import { DecryptedParameters } from '@standardrednotes/encryption/src/Domain/Types/DecryptedParameters'
 import { RootKeyManager } from '../RootKeyManager/RootKeyManager'
 import { RootKeyManagerEvent } from '../RootKeyManager/RootKeyManagerEvent'
 import { CreateNewItemsKeyWithRollback } from './UseCase/ItemsKey/CreateNewItemsKeyWithRollback'

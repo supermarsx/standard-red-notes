@@ -1,4 +1,4 @@
-import type { AdminUserTokenUsageWindow, AdminUserUsageResponse } from '@standardnotes/snjs'
+import type { AdminUserTokenUsageWindow, AdminUserUsageResponse } from '@standardrednotes/snjs'
 import {
   adminTokenUsageProgress,
   describeAdminTokenRollOff,

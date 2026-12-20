@@ -1,4 +1,4 @@
-import { Platform } from '@standardnotes/snjs'
+import { Platform } from '@standardrednotes/snjs'
 
 export const setDefaultMonospaceFont = (platform?: Platform) => {
   if (platform === Platform.Android) {

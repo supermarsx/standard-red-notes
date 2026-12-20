@@ -1,5 +1,5 @@
 import { action, makeObservable, observable, runInAction } from 'mobx'
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import {
   DEFAULT_SEARCH_INDEX_SETTINGS,
@@ -32,7 +32,7 @@ import {
  * happens and WHAT the scope is. When disabled or stopped, search transparently
  * falls back to the existing on-demand index/substring path in the controller.
  *
- * Settings persist via the app-storage K/V (no @standardnotes/models changes).
+ * Settings persist via the app-storage K/V (no @standardrednotes/models changes).
  */
 export class SearchIndexRunner {
   settings: SearchIndexSettings = DEFAULT_SEARCH_INDEX_SETTINGS

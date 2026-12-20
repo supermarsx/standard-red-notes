@@ -13,8 +13,8 @@ import {
   Uuid,
   validateEmailRecipient,
   validRevisionPolicy,
-} from '@standardnotes/domain-core'
-import { Role } from '@standardnotes/security'
+} from '@standardrednotes/domain-core'
+import { Role } from '@standardrednotes/security'
 import { TYPES } from '../../Bootstrap/Types'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'

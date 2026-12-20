@@ -1,5 +1,5 @@
 import { LoginGrantScope } from './LoginGrantScope'
-import { SettingName, Uuid } from '@standardnotes/domain-core'
+import { SettingName, Uuid } from '@standardrednotes/domain-core'
 import { User } from './User'
 import { SettingRepositoryInterface } from '../Setting/SettingRepositoryInterface'
 import { AuthenticatorRepositoryInterface } from '../Authenticator/AuthenticatorRepositoryInterface'

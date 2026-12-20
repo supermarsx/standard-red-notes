@@ -1,6 +1,6 @@
 import { SyncServiceInterface } from './../../Sync/SyncServiceInterface'
 import { ItemManagerInterface } from '../../Item/ItemManagerInterface'
-import { AnyItemInterface, VaultListingInterface } from '@standardnotes/models'
+import { AnyItemInterface, VaultListingInterface } from '@standardrednotes/models'
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { DiscardItemsLocally } from '../../UseCase/DiscardItemsLocally'
 import { KeySystemKeyManagerInterface } from '../../KeySystem/KeySystemKeyManagerInterface'

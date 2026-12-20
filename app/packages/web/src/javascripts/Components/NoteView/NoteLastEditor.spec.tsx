@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CollectionSort, type SNNote } from '@standardnotes/snjs'
+import { CollectionSort, type SNNote } from '@standardrednotes/snjs'
 import NoteLastEditor from './NoteLastEditor'
 import ListItemMetadata from '../ContentListView/ListItemMetadata'
 import { noteChangeAuthorRecord, readNoteChangeAuthor } from './noteChangeAuthor'

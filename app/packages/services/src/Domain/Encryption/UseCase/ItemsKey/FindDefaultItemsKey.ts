@@ -1,5 +1,5 @@
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { ItemsKeyInterface } from '@standardnotes/models'
+import { ItemsKeyInterface } from '@standardrednotes/models'
 
 export class FindDefaultItemsKey implements SyncUseCaseInterface<ItemsKeyInterface | undefined> {
   execute(itemsKeys: ItemsKeyInterface[]): Result<ItemsKeyInterface | undefined> {

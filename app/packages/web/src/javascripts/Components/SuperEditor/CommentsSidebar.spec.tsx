@@ -8,7 +8,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { CommentsSidebar } from './CommentsSidebar'
 import { createEditorControlsState, EditorControlsProvider, useEditorControlsState } from './EditorControlsContext'
 import { $setChecklistTodoId } from './Lexical/Nodes/ChecklistItemNode'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import type { CommentAnchor } from '@/Comments/comments'
 import * as CommentTargets from '@/Comments/CommentTargets'
 let mockCommentsFailure = false

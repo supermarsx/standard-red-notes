@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/models'
+import { SNNote } from '@standardrednotes/models'
 import { SimplenoteConverter } from './SimplenoteConverter'
 import data from './testData'
 import { ContentType } from '@standardnotes/domain-core'

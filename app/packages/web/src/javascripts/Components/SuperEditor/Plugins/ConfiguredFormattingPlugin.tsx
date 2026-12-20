@@ -21,7 +21,7 @@ import {
   FORMATTING_COMMANDS,
   type FormattingAction,
   type KeyboardService,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 
 const textFormats = new Set<FormattingAction>([
   'bold',

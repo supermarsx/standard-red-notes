@@ -1,6 +1,6 @@
 import Icon from '@/Components/Icon/Icon'
 import { FunctionComponent } from 'react'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { ErrorCircle } from '@/Components/UIElements/ErrorCircle'
 import CountBubble from './CountBubble'
 

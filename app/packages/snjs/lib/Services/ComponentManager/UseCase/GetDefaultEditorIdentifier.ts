@@ -1,7 +1,7 @@
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { ComponentArea, NativeFeatureIdentifier } from '@standardnotes/features'
-import { ComponentInterface, PrefKey, SNTag } from '@standardnotes/models'
-import { ItemManagerInterface, PreferenceServiceInterface } from '@standardnotes/services'
+import { ComponentArea, NativeFeatureIdentifier } from '@standardrednotes/features'
+import { ComponentInterface, PrefKey, SNTag } from '@standardrednotes/models'
+import { ItemManagerInterface, PreferenceServiceInterface } from '@standardrednotes/services'
 
 export class GetDefaultEditorIdentifier implements SyncUseCaseInterface<string> {
   constructor(

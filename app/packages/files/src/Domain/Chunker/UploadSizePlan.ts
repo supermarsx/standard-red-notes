@@ -1,4 +1,4 @@
-import { SodiumConstant } from '@standardnotes/sncrypto-common'
+import { SodiumConstant } from '@standardrednotes/sncrypto-common'
 
 export class UploadSizePlanError extends Error {}
 

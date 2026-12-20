@@ -1,6 +1,6 @@
 import { getNoteTypePickerMetadata, readNoteTypePickerCopy, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { ContentType, NoteContent, NoteType, SNNote, isUIFeatureAnIframeFeature } from '@standardnotes/snjs'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { ContentType, NoteContent, NoteType, SNNote, isUIFeatureAnIframeFeature } from '@standardrednotes/snjs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'

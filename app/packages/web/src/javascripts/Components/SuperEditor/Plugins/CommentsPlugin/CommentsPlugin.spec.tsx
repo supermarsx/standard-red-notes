@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { $createParagraphNode, $createTextNode, $getRoot, $isElementNode, createEditor, LexicalEditor } from 'lexical'
 import { CommentsPlugin } from './CommentsPlugin'
 import type { CommentAnchor } from '@/Comments/comments'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 
 let mockEditor: LexicalEditor
 let mockVisible = true

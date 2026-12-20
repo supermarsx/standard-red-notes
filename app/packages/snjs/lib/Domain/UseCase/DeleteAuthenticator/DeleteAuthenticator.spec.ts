@@ -1,4 +1,4 @@
-import { AuthenticatorClientInterface } from '@standardnotes/services'
+import { AuthenticatorClientInterface } from '@standardrednotes/services'
 
 import { DeleteAuthenticator } from './DeleteAuthenticator'
 

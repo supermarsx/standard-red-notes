@@ -88,7 +88,7 @@ jobs:
           echo "APPLICATION_VERSION_THRESHOLD_FOR_TOKEN_VERSION_3=0.0.0" >> packages/home-server/.env
 
       - name: Run Server
-        run: nohup yarn workspace @standardnotes/home-server start > logs/output.log 2>&1 &
+        run: nohup yarn workspace @standardrednotes/home-server start > logs/output.log 2>&1 &
         env:
           PORT: 3123
 

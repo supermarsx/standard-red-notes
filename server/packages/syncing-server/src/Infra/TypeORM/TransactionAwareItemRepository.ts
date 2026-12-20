@@ -1,4 +1,4 @@
-import { MapperInterface, safeErrorLogMetadata, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, safeErrorLogMetadata, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { ExtendedIntegrityPayload } from '../../Domain/Item/ExtendedIntegrityPayload'

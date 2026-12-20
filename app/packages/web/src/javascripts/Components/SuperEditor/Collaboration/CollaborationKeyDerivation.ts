@@ -1,4 +1,4 @@
-import { isLitePayload, type SNNote, type KeySystemRootKeyInterface, type RootKeyInterface } from '@standardnotes/snjs'
+import { isLitePayload, type SNNote, type KeySystemRootKeyInterface, type RootKeyInterface } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { collabSessionSetupReasons } from '@/Internationalization/Resources/en/collabSession'
 import {

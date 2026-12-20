@@ -2,9 +2,9 @@ import {
   DomainEventHandlerInterface,
   DomainEventService,
   NextcloudBackupCompletedEvent,
-} from '@standardnotes/domain-events'
-import { Uuid } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { Uuid } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 
 import {

@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, SharedSubscriptionInvitationCreatedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SharedSubscriptionInvitationCreatedEvent } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
 
 import TYPES from '../../Bootstrap/Types'

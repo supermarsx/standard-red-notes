@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, SubscriptionReassignedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SubscriptionReassignedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { RoleServiceInterface } from '../Role/RoleServiceInterface'
@@ -7,7 +7,7 @@ import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { UserSubscription } from '../Subscription/UserSubscription'
 import { UserSubscriptionRepositoryInterface } from '../Subscription/UserSubscriptionRepositoryInterface'
 import { UserSubscriptionType } from '../Subscription/UserSubscriptionType'
-import { SettingName, Username } from '@standardnotes/domain-core'
+import { SettingName, Username } from '@standardrednotes/domain-core'
 import { ApplyDefaultSubscriptionSettings } from '../UseCase/ApplyDefaultSubscriptionSettings/ApplyDefaultSubscriptionSettings'
 import { SetSettingValue } from '../UseCase/SetSettingValue/SetSettingValue'
 

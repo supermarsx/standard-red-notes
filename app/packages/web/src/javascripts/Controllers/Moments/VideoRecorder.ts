@@ -1,4 +1,4 @@
-import { Deferred } from '@standardnotes/snjs'
+import { Deferred } from '@standardrednotes/snjs'
 
 export class VideoRecorder {
   public video!: HTMLVideoElement

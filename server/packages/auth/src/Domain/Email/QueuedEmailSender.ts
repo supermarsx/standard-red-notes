@@ -7,7 +7,7 @@ import {
   RedisEncryptedEmailQueueProducerOptions,
   ValidatedEmailQueueProducerLimits,
   validateEmailQueueProducerLimits,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import {

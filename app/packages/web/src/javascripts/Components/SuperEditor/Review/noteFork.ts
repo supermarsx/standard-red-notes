@@ -9,9 +9,9 @@ import {
   type NoteContent,
   type NoteMutator,
   type SNNote,
-} from '@standardnotes/snjs'
-import { PayloadEmitSource } from '@standardnotes/models'
-import { NoteType } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { PayloadEmitSource } from '@standardrednotes/models'
+import { NoteType } from '@standardrednotes/features'
 import type { WebApplication } from '@/Application/WebApplication'
 import { flushAssistantNoteEditors } from '@/Assistant/assistantNoteChanges'
 import { stripPrivateReviewMetadata } from '@/Components/SharedView/stripPrivateReviewMetadata'

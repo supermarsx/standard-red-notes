@@ -1,5 +1,5 @@
 import { VisuallyHidden, Radio, RadioGroup, useRadioStore } from '@ariakit/react'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 
 type Props<Value extends string> = {
   items: { label: string; value: Value }[]

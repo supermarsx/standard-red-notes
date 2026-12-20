@@ -1,12 +1,12 @@
 import { isStaticDemo } from '@/Application/StaticDemo'
-import { storage, StorageKey } from '@standardnotes/ui-services'
+import { storage, StorageKey } from '@standardrednotes/ui-services'
 import {
   ApplicationEvent,
   InternalEventBusInterface,
   InternalEventHandlerInterface,
   InternalEventInterface,
   SessionsClientInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { runInAction, makeObservable, observable, action } from 'mobx'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 

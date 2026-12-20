@@ -48,7 +48,7 @@ directory is shown.
   dependency gate compensates by pinning its exact URL, version, Yarn checksum,
   and fail-closed immutable-install configuration.
 - The filepicker example uses published packages rather than parent-workspace
-  references. `@standardnotes/snjs` is set to `^2.211.6`, the latest published
+  references. `@standardrednotes/snjs` is set to `^2.211.6`, the latest published
   npm release; `2.211.7` has no published candidate.
 
 Mutable lockfile regeneration:

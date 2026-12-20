@@ -3,16 +3,16 @@ import {
   ComponentFeatureDescription,
   ComponentPermission,
   FindNativeFeature,
-} from '@standardnotes/features'
-import { ComponentInterface, ComponentMutator, PermissionDialog, UIFeature } from '@standardnotes/models'
+} from '@standardrednotes/features'
+import { ComponentInterface, ComponentMutator, PermissionDialog, UIFeature } from '@standardrednotes/models'
 import {
   AlertService,
   ItemManagerInterface,
   MutatorClientInterface,
   SyncServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { AllowedBatchContentTypes, AllowedBatchStreaming } from '../Types'
-import { Copy, filterFromArray, removeFromArray, uniqueArray } from '@standardnotes/utils'
+import { Copy, filterFromArray, removeFromArray, uniqueArray } from '@standardrednotes/utils'
 import { permissionsStringForPermissions } from '../permissionsStringForPermissions'
 
 export class RunWithPermissionsUseCase {

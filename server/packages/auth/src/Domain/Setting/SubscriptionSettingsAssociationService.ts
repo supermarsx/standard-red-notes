@@ -1,5 +1,5 @@
-import { SubscriptionName } from '@standardnotes/common'
-import { SettingName } from '@standardnotes/domain-core'
+import { SubscriptionName } from '@standardrednotes/common'
+import { SettingName } from '@standardrednotes/domain-core'
 import { PermissionName } from '@standardnotes/features'
 import { inject, injectable } from 'inversify'
 

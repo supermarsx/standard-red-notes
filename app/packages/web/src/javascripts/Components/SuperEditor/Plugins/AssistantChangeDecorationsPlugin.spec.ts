@@ -1,7 +1,7 @@
 import { AssistantChangeRecord } from '@/Assistant/assistantChangeLedger'
 import { createHeadlessEditor } from '@lexical/headless'
 import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@lexical/list'
-import { NoteType, SNNote } from '@standardnotes/snjs'
+import { NoteType, SNNote } from '@standardrednotes/snjs'
 import { $createParagraphNode, $createTextNode, $getRoot, $isElementNode } from 'lexical'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

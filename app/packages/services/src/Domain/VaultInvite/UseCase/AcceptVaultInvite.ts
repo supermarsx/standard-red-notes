@@ -1,6 +1,6 @@
-import { AsymmetricMessageSharedVaultInvite } from '@standardnotes/models'
-import { SharedVaultInvitesServerInterface } from '@standardnotes/api'
-import { SharedVaultInviteServerHash, getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/responses'
+import { AsymmetricMessageSharedVaultInvite } from '@standardrednotes/models'
+import { SharedVaultInvitesServerInterface } from '@standardrednotes/api'
+import { SharedVaultInviteServerHash, getErrorFromErrorResponse, isErrorResponse } from '@standardrednotes/responses'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 
 import { ProcessAcceptedVaultInvite } from '../../AsymmetricMessage/UseCase/ProcessAcceptedVaultInvite'

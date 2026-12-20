@@ -1,9 +1,9 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { UuidGenerator } from '@standardnotes/snjs'
-import { FileDeletionError } from '@standardnotes/services'
-import { toastStore } from '@standardnotes/toast'
+import { UuidGenerator } from '@standardrednotes/snjs'
+import { FileDeletionError } from '@standardrednotes/services'
+import { toastStore } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import FilesView from './FilesView'
 import { BulkFileDownloadError, describeBulkFileError } from './bulkFileOperation'
@@ -14,7 +14,7 @@ import { Table as TableContract } from '@/Components/Table/CommonTypes'
 let mockRenderedTable: TableContract<unknown> | undefined
 
 jest.mock('mobx-react-lite', () => ({ observer: (component: unknown) => component }))
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
+jest.mock('@standardrednotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
 jest.mock('@/Components/Icon/Icon', () => () => null)
 jest.mock('@/Components/FilePreview/getFileIconComponent', () => ({ getFileIconComponent: () => null }))
 jest.mock('@/Utils/Items/Icons/getIconForFileType', () => ({ getIconForFileType: () => 'file' }))
@@ -33,7 +33,7 @@ jest.mock('@/Components/FileDragNDropProvider', () => ({
   useFileDragNDrop: () => ({ addDragTarget: jest.fn(), removeDragTarget: jest.fn() }),
 }))
 jest.mock('@/Utils/DateUtils', () => ({ formatDateForContextMenu: () => 'Jan 1, 2026' }))
-jest.mock('@standardnotes/toast', () => {
+jest.mock('@standardrednotes/toast', () => {
   type Toast = { id: string; type: string; message: string }
   let toasts: Toast[] = []
   let nextId = 0

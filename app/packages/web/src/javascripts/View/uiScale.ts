@@ -1,4 +1,4 @@
-import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
+import { ApplicationEvent, PrefKey } from '@standardrednotes/snjs'
 import { useLayoutEffect } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 

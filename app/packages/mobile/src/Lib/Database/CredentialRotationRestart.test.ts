@@ -1,8 +1,8 @@
 /// <reference types="jest" />
 
-import { GetSortedPayloadsByPriority } from '@standardnotes/snjs'
+import { GetSortedPayloadsByPriority } from '@standardrednotes/snjs'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { EncryptedTransferPayload, PayloadInterface, RootKeyInterface, TransferPayload } from '@standardnotes/models'
+import { EncryptedTransferPayload, PayloadInterface, RootKeyInterface, TransferPayload } from '@standardrednotes/models'
 import { createMMKV } from 'react-native-mmkv'
 import { ApplicationStage } from '../../../../services/src/Domain/Application/ApplicationStage'
 import { EncryptionProviderInterface } from '../../../../services/src/Domain/Encryption/EncryptionProviderInterface'
@@ -29,7 +29,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   GetSortedPayloadsByPriority: jest.fn(),
   isNotUndefined: (value: unknown) => value !== undefined,
 }))

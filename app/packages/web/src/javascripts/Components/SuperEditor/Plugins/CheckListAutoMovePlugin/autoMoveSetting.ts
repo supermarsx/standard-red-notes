@@ -3,7 +3,7 @@
  * move out of the way" behavior (GitHub forum issue 3928).
  *
  * This is intentionally NOT a synced preference. The app's synced/local PrefKeys
- * live in @standardnotes/snjs (the models/services packages), which are off
+ * live in @standardrednotes/snjs (the models/services packages), which are off
  * limits for the web-only workstream (changing them needs build:snjs). So we
  * persist the opt-in toggle directly in localStorage, mirroring the
  * trusted-device-token pattern already used in the web client.

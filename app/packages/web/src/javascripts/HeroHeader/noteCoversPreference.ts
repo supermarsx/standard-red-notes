@@ -1,4 +1,4 @@
-import type { PrefKey, SNNote } from '@standardnotes/snjs'
+import type { PrefKey, SNNote } from '@standardrednotes/snjs'
 import { noteHasHeroHeader } from './heroHeader'
 
 /**

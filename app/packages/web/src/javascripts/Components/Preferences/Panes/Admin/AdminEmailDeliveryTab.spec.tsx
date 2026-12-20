@@ -1,12 +1,12 @@
 /** @jest-environment jsdom */
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
 }))

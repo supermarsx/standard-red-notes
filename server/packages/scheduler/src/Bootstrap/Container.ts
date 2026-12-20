@@ -8,7 +8,7 @@ import {
   DomainEventMessageHandlerInterface,
   DomainEventPublisherInterface,
   DomainEventSubscriberInterface,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 import { Env } from './Env'
 import TYPES from './Types'
@@ -18,8 +18,8 @@ import {
   SNSDomainEventPublisher,
   SQSDomainEventSubscriber,
   SQSEventMessageHandler,
-} from '@standardnotes/domain-events-infra'
-import { Timer, TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events-infra'
+import { Timer, TimerInterface } from '@standardrednotes/time'
 import { PredicateRepositoryInterface } from '../Domain/Predicate/PredicateRepositoryInterface'
 import { MySQLPredicateRepository } from '../Infra/MySQL/MySQLPredicateRepository'
 import { JobRepositoryInterface } from '../Domain/Job/JobRepositoryInterface'

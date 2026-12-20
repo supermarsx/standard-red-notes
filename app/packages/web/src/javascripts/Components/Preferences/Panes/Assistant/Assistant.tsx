@@ -13,7 +13,7 @@ import {
 } from '@/Assistant/assistantWebAccessPolicy'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { ApplicationEvent, isErrorResponse, PrefKey, VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { ApplicationEvent, isErrorResponse, PrefKey, VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 import { AssistantSubscriptionStatus, WebApplication } from '@/Application/WebApplication'
 import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
@@ -58,7 +58,7 @@ import {
   formatSubscriptionExpiry,
   subscriptionStatusTranslationKey,
 } from '@/Assistant/subscriptionPairing'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import {
   createPersonaProfile,
   getAssistantAccountScope,

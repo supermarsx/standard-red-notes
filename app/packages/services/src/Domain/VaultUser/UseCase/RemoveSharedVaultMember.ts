@@ -1,5 +1,5 @@
-import { getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/responses'
-import { SharedVaultUsersServerInterface } from '@standardnotes/api'
+import { getErrorFromErrorResponse, isErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultUsersServerInterface } from '@standardrednotes/api'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 
 export class RemoveVaultMember implements UseCaseInterface<void> {

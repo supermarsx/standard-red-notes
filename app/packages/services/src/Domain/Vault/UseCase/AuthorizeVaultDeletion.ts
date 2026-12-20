@@ -1,4 +1,4 @@
-import { VaultListingInterface } from '@standardnotes/models'
+import { VaultListingInterface } from '@standardrednotes/models'
 import { ProtectionsClientInterface } from '../../Protection/ProtectionClientInterface'
 import { VaultLockServiceInterface } from '../../VaultLock/VaultLockServiceInterface'
 import {

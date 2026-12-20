@@ -1,9 +1,9 @@
-import { AuthClientInterface, EncryptionService } from '@standardnotes/services'
+import { AuthClientInterface, EncryptionService } from '@standardrednotes/services'
 import { Result, SettingName, UseCaseInterface } from '@standardnotes/domain-core'
 
 import { SettingsClientInterface } from '@Lib/Services/Settings/SettingsClientInterface'
 import { GetRecoveryCodesDTO } from './GetRecoveryCodesDTO'
-import { SNRootKeyParams } from '@standardnotes/encryption'
+import { SNRootKeyParams } from '@standardrednotes/encryption'
 
 export class GetRecoveryCodes implements UseCaseInterface<string> {
   constructor(

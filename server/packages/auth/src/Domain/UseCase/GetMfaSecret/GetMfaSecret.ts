@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { Logger } from 'winston'
-import { Result, SettingName, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, SettingName, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { GetMfaSecretDto } from './GetMfaSecretDto'
 import { MfaSecretRepositoryInterface } from '../../Mfa/MfaSecretRepositoryInterface'

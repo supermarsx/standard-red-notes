@@ -1,6 +1,6 @@
 import { getAssistantCopy, useAssistantCopy } from './useAssistantCopy'
 import { ReactNode, RefObject, useCallback, useRef, useState } from 'react'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'

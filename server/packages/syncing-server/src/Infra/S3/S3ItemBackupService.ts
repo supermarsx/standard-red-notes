@@ -6,7 +6,7 @@ import { Logger } from 'winston'
 import { Item } from '../../Domain/Item/Item'
 import { BackupContentTooLargeError } from '../../Domain/Item/BackupContentTooLargeError'
 import { ItemBackupServiceInterface } from '../../Domain/Item/ItemBackupServiceInterface'
-import { MapperInterface, Result } from '@standardnotes/domain-core'
+import { MapperInterface, Result } from '@standardrednotes/domain-core'
 import { ItemBackupRepresentation } from '../../Mapping/Backup/ItemBackupRepresentation'
 import { ItemHttpRepresentation } from '../../Mapping/Http/ItemHttpRepresentation'
 

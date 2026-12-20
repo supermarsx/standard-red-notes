@@ -1,13 +1,13 @@
 import * as http from 'http'
 
-jest.mock('@standardnotes/auth-server', () => ({
+jest.mock('@standardrednotes/auth-server', () => ({
   Service: jest.fn(),
 }))
 
 import express, { NextFunction, Request, Response } from 'express'
 
 import { aggregateReadinessRequestHandler } from './HomeServer'
-import type { AggregateReadinessReport } from '@standardnotes/api-gateway'
+import type { AggregateReadinessReport } from '@standardrednotes/api-gateway'
 
 /**
  * Standard Red Notes: the PUBLIC app's `/healthcheck/readiness` route, exercised

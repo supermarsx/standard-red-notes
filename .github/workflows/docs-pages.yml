@@ -54,7 +54,7 @@ jobs:
       - name: Build app workspace packages
         if: startsWith(matrix.shard, 'app')
         working-directory: app
-        run: yarn workspaces foreach -pt --topological-dev --verbose -R --from @standardnotes/web --exclude @standardnotes/web run build
+        run: yarn workspaces foreach -pt --topological-dev --verbose -R --from @standardrednotes/web --exclude @standardrednotes/web run build
       - name: Collect ${{ matrix.shard }} Jest coverage
         run: yarn coverage:collect:${{ matrix.shard }}
       - name: Upload raw ${{ matrix.shard }} coverage
@@ -84,10 +84,10 @@ jobs:
         run: yarn install --immutable
       - name: Build demo dependencies
         working-directory: app
-        run: yarn workspaces foreach -pt --topological-dev --verbose -R --from @standardnotes/web --exclude @standardnotes/web run build
+        run: yarn workspaces foreach -pt --topological-dev --verbose -R --from @standardrednotes/web --exclude @standardrednotes/web run build
       - name: Build the Pages demo
         working-directory: app
-        run: yarn workspace @standardnotes/web build:demo
+        run: yarn workspace @standardrednotes/web build:demo
       - name: Install the smoke-test browser
         run: |
           npm ci --prefix e2e

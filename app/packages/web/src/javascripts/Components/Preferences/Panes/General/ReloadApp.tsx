@@ -1,7 +1,7 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { Trans, useTranslation } from 'react-i18next'
-import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { alertDialog, confirmDialog } from '@standardrednotes/ui-services'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Button from '@/Components/Button/Button'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'

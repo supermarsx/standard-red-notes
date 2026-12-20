@@ -1,4 +1,4 @@
-import { ApplicationEvent, ContentType, PrefKey, RecentNoteEntry, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, PrefKey, RecentNoteEntry, SNNote } from '@standardrednotes/snjs'
 import { runInAction } from 'mobx'
 import { WebApplication } from '@/Application/WebApplication'
 import { ItemGroupController } from '@/Components/NoteView/Controller/ItemGroupController'

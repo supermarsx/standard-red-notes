@@ -1,4 +1,4 @@
-import { SharedVaultValetTokenData } from '@standardnotes/security'
+import { SharedVaultValetTokenData } from '@standardrednotes/security'
 
 export interface SharedVaultValetTokenResponseLocals {
   valetToken: string

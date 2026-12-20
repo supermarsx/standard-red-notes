@@ -23,11 +23,11 @@ import {
   MutationType,
   PayloadEmitSource,
   isLitePayload,
-} from '@standardnotes/snjs'
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
 import { WebApplication } from '@/Application/WebApplication'
 import { doesItemMatchSearchQuery } from '@/Utils/Items/Search/doesItemMatchSearchQuery'
-import { GetAllThemesUseCase } from '@standardnotes/ui-services'
+import { GetAllThemesUseCase } from '@standardrednotes/ui-services'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { sheetTools, runSheetTool, chartKinds } from '../Components/SuperEditor/Lexical/Nodes/SpreadsheetTools'
 import { ToolDefinition, ToolSession } from './types'

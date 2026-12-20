@@ -1,4 +1,4 @@
-import { RoleName, Username } from '@standardnotes/domain-core'
+import { RoleName, Username } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { SessionRepositoryInterface } from '../Session/SessionRepositoryInterface'

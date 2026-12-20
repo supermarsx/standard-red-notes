@@ -1,5 +1,5 @@
-import { IconType } from '@standardnotes/snjs'
-import { classNames } from '@standardnotes/utils'
+import { IconType } from '@standardrednotes/snjs'
+import { classNames } from '@standardrednotes/utils'
 import { observer } from 'mobx-react-lite'
 import Icon from '../Icon/Icon'
 import type { LexicalIconName } from '../Icon/LexicalIcons'

@@ -1,4 +1,4 @@
-import { VaultListingInterface } from '@standardnotes/snjs'
+import { VaultListingInterface } from '@standardrednotes/snjs'
 import Menu from '../Menu/Menu'
 import MenuItem from '../Menu/MenuItem'
 import Icon from '../Icon/Icon'

@@ -4,11 +4,11 @@ import {
   GetIframeAndNativeEditors,
   NativeFeatureIdentifier,
   NoteType,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import { getIconAndTintForNoteType } from './Items/Icons/getIconAndTintForNoteType'
 import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
-import { classNames } from '@standardnotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
+import { classNames } from '@standardrednotes/snjs'
 import { isStructuredNoteEditor, structuredNoteEditors } from '@/Constants/StructuredNoteEditors'
 import { isLegacyNoteEditor } from './noteTypeVisibility'
 import { getEditorPickerGroupId, groupEditorChoices, type EditorPickerGroupId } from './editorPickerGroups'

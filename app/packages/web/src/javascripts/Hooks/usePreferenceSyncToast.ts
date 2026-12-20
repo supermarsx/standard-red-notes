@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, DecryptedItemInterface, PayloadEmitSource } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+import { ContentType, DecryptedItemInterface, PayloadEmitSource } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { useEffect } from 'react'

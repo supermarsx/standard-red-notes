@@ -1,5 +1,5 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import { isLiteNote, rehydrateNoteForEditing } from './rehydrateLazyDecryptedNote'
 
 // Multiple copies share an original. A conflict tab and the Settings pane can be open together.

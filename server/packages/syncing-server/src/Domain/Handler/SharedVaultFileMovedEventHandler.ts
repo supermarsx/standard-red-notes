@@ -1,11 +1,11 @@
-import { DomainEventHandlerInterface, SharedVaultFileMovedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SharedVaultFileMovedEvent } from '@standardrednotes/domain-events'
 import {
   safeErrorLogMetadata,
   NotificationPayload,
   NotificationPayloadIdentifierType,
   NotificationType,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { UpdateStorageQuotaUsedInSharedVault } from '../UseCase/SharedVaults/UpdateStorageQuotaUsedInSharedVault/UpdateStorageQuotaUsedInSharedVault'

@@ -10,7 +10,7 @@ module.exports = () => {
       extensions: ['.ts', '.tsx', '.js'],
     },
     externals: {
-      '@standardnotes/icons': path.resolve(__dirname, './node_modules/@standardnotes/icons'),
+      '@standardrednotes/icons': path.resolve(__dirname, './node_modules/@standardrednotes/icons'),
     },
     module: {
       rules: [

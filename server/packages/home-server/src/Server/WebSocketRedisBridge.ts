@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
-import { DomainEventInterface, DomainEventMessageHandlerInterface } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
+import { DomainEventInterface, DomainEventMessageHandlerInterface } from '@standardrednotes/domain-events'
 import {
   createLogThrottle,
   namespacedPushChannel,

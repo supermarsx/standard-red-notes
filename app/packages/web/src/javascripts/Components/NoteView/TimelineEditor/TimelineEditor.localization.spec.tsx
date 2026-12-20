@@ -12,7 +12,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import type { NoteViewController } from '../Controller/NoteViewController'
 import { parseTimelineDocument, serializeTimelineDocument, TIMELINE_DOCUMENT_VERSION } from './TimelineDocument'
 import { TimelineEditor } from './TimelineEditor'

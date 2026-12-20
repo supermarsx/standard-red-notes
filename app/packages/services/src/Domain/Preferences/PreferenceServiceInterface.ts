@@ -1,4 +1,4 @@
-import { PrefKey, PrefValue } from '@standardnotes/models'
+import { PrefKey, PrefValue } from '@standardrednotes/models'
 import { AbstractService } from '../Service/AbstractService'
 import { LocalPrefKey, LocalPrefValue } from './LocalPrefKey'
 

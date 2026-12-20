@@ -327,7 +327,7 @@ log "Building the web app bundle"
 (
   cd "${DEPLOY_ROOT}/app"
   printf -- '--ignore-engines true\n' > "${HOME:-/root}/.yarnrc"
-  CI=true yarn workspaces focus @standardnotes/web
+  CI=true yarn workspaces focus @standardrednotes/web
   # The revision reaches the BUILD, not only the sealed marker: the bundle
   # compiles it in, which is how a running tab can be told apart from a stale
   # one, and the service worker keys its cache name on it. Both image builds

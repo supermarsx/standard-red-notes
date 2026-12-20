@@ -1,5 +1,5 @@
-import { ApplicationEvent, PrefKey, PrefDefaults, UpdateCheckIntervalValue } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+import { ApplicationEvent, PrefKey, PrefDefaults, UpdateCheckIntervalValue } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebApplication } from '@/Application/WebApplication'

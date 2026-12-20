@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ApplicationEvent, ContentType } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType } from '@standardrednotes/snjs'
 import { PRIVATE_COMMENT_CONTENT_TYPE } from './PrivateCommentOperations'
 import { usePrivateNoteComments } from './usePrivateNoteComments'
 

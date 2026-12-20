@@ -1,7 +1,7 @@
-import { NativeFeatureIdentifier } from '@standardnotes/features'
-import { FeatureStatus, ItemManagerInterface } from '@standardnotes/services'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
+import { FeatureStatus, ItemManagerInterface } from '@standardrednotes/services'
 import { GetFeatureStatusUseCase } from './GetFeatureStatus'
-import { ComponentInterface } from '@standardnotes/models'
+import { ComponentInterface } from '@standardrednotes/models'
 import { Uuid } from '@standardnotes/domain-core'
 
 describe('GetFeatureStatusUseCase', () => {

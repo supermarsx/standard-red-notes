@@ -1,4 +1,4 @@
-import { ProtocolVersion } from '@standardnotes/models'
+import { ProtocolVersion } from '@standardrednotes/models'
 import { AnyOperatorInterface } from './OperatorInterface/TypeCheck'
 
 export interface EncryptionOperatorsInterface {

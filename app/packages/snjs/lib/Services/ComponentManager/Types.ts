@@ -1,5 +1,5 @@
-import { ComponentArea, ComponentAction, NativeFeatureIdentifier } from '@standardnotes/features'
-import { ComponentMessage, MessageData, OutgoingItemMessagePayload } from '@standardnotes/models'
+import { ComponentArea, ComponentAction, NativeFeatureIdentifier } from '@standardrednotes/features'
+import { ComponentMessage, MessageData, OutgoingItemMessagePayload } from '@standardrednotes/models'
 import { UuidString } from '@Lib/Types/UuidString'
 import { ContentType } from '@standardnotes/domain-core'
 

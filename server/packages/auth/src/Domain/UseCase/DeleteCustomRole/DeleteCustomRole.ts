@@ -1,4 +1,4 @@
-import { Result, RoleName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, RoleName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { RoleRepositoryInterface } from '../../Role/RoleRepositoryInterface'
 import { GroupRepositoryInterface } from '../../Group/GroupRepositoryInterface'

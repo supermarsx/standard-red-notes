@@ -1,5 +1,5 @@
 import * as http from 'http'
-import { isLoopbackReadinessCaller } from '@standardnotes/api-gateway'
+import { isLoopbackReadinessCaller } from '@standardrednotes/api-gateway'
 import type { Request } from 'express'
 
 /**

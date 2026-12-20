@@ -1,7 +1,7 @@
 import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { escapeHtmlString } from '@standardrednotes/utils'
 
 import {
   WebApplication,
@@ -12,10 +12,10 @@ import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/C
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import Button from '@/Components/Button/Button'
 import { formatResetDuration } from '@/Assistant/usageMeter'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import adminI18n from '@/Internationalization/i18n'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 
 type Props = {
   application: WebApplication

@@ -16,7 +16,7 @@
 import { KeyboardEvent, ReactNode, useCallback, useId, useRef, useState } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import MenuListItem from '@/Components/Menu/MenuListItem'
 
 export function TableActionSubmenu({

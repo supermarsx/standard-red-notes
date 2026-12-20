@@ -1,6 +1,6 @@
 import { FunctionComponent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ColorSchemeMode, LocalPrefKey } from '@standardnotes/snjs'
+import { ColorSchemeMode, LocalPrefKey } from '@standardrednotes/snjs'
 import RadioButtonGroup from '@/Components/RadioButtonGroup/RadioButtonGroup'
 import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import { useLocalPreference } from '@/Hooks/usePreference'

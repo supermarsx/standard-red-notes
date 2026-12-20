@@ -2,7 +2,7 @@ import { AdminNotice } from './AdminNotice'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useState } from 'react'
-import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'

@@ -3414,8 +3414,8 @@ test("product tag profiles and workspace classification cannot drift", () => {
   const files = withFileChanged(file, (content) =>
     content
       .replace(
-        '  "srn-mobile": {\n    ...appProductConfig,\n    tagPrefix: "@standardnotes/mobile@",\n    versioning: "semver",',
-        '  "srn-mobile": {\n    ...appProductConfig,\n    tagPrefix: "@standardnotes/mobile@",\n    versioning: "rolling-year",',
+        '  "srn-mobile": {\n    ...appProductConfig,\n    tagPrefix: "@standardrednotes/mobile@",\n    versioning: "semver",',
+        '  "srn-mobile": {\n    ...appProductConfig,\n    tagPrefix: "@standardrednotes/mobile@",\n    versioning: "rolling-year",',
       )
       .replace(
         "    const releaseTargets = releaseTargetsForPackage(packageName);",
@@ -3491,7 +3491,7 @@ test("computed dependency closure must remain covered by publisher paths", () =>
 
   assert.match(
     validateReleaseContract(files).join("\n"),
-    /srn-mobile\.yml: push paths do not cover release dependency '@standardnotes\/api' at 'app\/packages\/api\/\*\*'/,
+    /srn-mobile\.yml: push paths do not cover release dependency '@standardrednotes\/api' at 'app\/packages\/api\/\*\*'/,
   );
 });
 
@@ -3601,8 +3601,8 @@ test("workflow-created mobile tags cannot recursively trigger publication", () =
   const file = ".github/workflows/srn-mobile.yml";
   const files = withFileChanged(file, (content) =>
     content.replace(
-      '      - "@standardnotes/web@*"\n',
-      '      - "@standardnotes/web@*"\n      - "@standardnotes/mobile@*"\n',
+      '      - "@standardrednotes/web@*"\n',
+      '      - "@standardrednotes/web@*"\n      - "@standardrednotes/mobile@*"\n',
     ),
   );
 

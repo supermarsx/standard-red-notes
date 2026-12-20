@@ -17,7 +17,7 @@ import {
   removeFromArray,
   TransferPayload,
   UuidString,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { ColorSchemeObserverService } from 'ColorSchemeObserverService'
 import {
   Alert,

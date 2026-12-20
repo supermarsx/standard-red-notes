@@ -1,5 +1,5 @@
-import { ClientDisplayableError, HttpErrorResponse } from '@standardnotes/responses'
-import { spaceSeparatedStrings } from '@standardnotes/utils'
+import { ClientDisplayableError, HttpErrorResponse } from '@standardrednotes/responses'
+import { spaceSeparatedStrings } from '@standardrednotes/utils'
 
 /**
  * Why a server-side file delete failed, and — the part that matters — whether

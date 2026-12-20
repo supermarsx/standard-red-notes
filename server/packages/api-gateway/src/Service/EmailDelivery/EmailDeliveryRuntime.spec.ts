@@ -4,7 +4,7 @@ import {
   emailQueueWorkerReadinessValue,
   emailQueueCompatibleKeyPrefix,
   emailQueueWorkerReadinessKey,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import {
   EmailDeliveryRuntime,

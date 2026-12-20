@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MfaServiceInterface } from '@standardnotes/snjs'
+import { MfaServiceInterface } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { TwoFactorActivation } from './TwoFactorActivation'
 import SaveSecretKey from './SaveSecretKey'

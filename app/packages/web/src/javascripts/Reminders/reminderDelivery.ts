@@ -1,4 +1,4 @@
-import { SettingName, isErrorResponse } from '@standardnotes/snjs'
+import { SettingName, isErrorResponse } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
 import { detectInterfaceLanguage } from '@/Internationalization/Locales'

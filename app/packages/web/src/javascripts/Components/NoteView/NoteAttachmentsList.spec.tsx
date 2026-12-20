@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 
-import { FileItem, SNNote } from '@standardnotes/snjs'
+import { FileItem, SNNote } from '@standardrednotes/snjs'
 import { act, ButtonHTMLAttributes, createElement, ForwardedRef, forwardRef, Fragment, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'

@@ -1,4 +1,4 @@
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { extractPlaintextFromNoteText } from '@/Utils/NoteStats'
 
 export type SplitMode = 'headings' | 'hr' | 'delimiter'

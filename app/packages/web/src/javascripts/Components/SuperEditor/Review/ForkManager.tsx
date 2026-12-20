@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ApplicationEvent, ContentType, VaultLockServiceEvent, type SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, VaultLockServiceEvent, type SNNote } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Modal from '@/Components/Modal/Modal'

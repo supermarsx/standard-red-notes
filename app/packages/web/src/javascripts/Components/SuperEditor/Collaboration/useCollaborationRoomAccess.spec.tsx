@@ -4,7 +4,7 @@
 import { webcrypto } from 'node:crypto'
 import { act, createElement, startTransition, StrictMode, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ApplicationEvent, ContentType, WebSocketsServiceEvent, VaultUserServiceEvent } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, WebSocketsServiceEvent, VaultUserServiceEvent } from '@standardrednotes/snjs'
 import { CollaborativeDocumentRegistry } from './CollaborativeDocumentRegistry'
 import { createCollaborationRevisionStamp } from './CollaborationRevisionStamp'
 import { prepareCollaborationAccess, resolveCollaborationKeySource } from './CollaborationKeyDerivation'

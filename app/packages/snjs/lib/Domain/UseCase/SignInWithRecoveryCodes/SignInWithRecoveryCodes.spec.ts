@@ -4,11 +4,11 @@ import {
   InternalEventBusInterface,
   KeyValueStoreInterface,
   SessionsClientInterface,
-} from '@standardnotes/services'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/services'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { AnyKeyParamsContent } from '@standardnotes/common'
-import { DecryptedPayloadInterface, RootKeyContent, RootKeyInterface } from '@standardnotes/models'
-import { SessionBody } from '@standardnotes/responses'
+import { DecryptedPayloadInterface, RootKeyContent, RootKeyInterface } from '@standardrednotes/models'
+import { SessionBody } from '@standardrednotes/responses'
 
 import { SignInWithRecoveryCodes } from './SignInWithRecoveryCodes'
 

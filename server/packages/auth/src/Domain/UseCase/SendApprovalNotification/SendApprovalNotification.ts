@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { EmailSenderInterface } from '../../Email/EmailSenderInterface'

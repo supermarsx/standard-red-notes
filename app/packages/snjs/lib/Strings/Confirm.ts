@@ -1,4 +1,4 @@
-import { ProtocolExpirationDates, ProtocolVersion } from '@standardnotes/models'
+import { ProtocolExpirationDates, ProtocolVersion } from '@standardrednotes/models'
 
 export const ConfirmStrings = {
   ProtocolVersionExpired(version: ProtocolVersion) {

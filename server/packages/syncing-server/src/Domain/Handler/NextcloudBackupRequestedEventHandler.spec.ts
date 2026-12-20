@@ -3,7 +3,7 @@ import {
   DomainEventPublisherInterface,
   DomainEventService,
   NextcloudBackupRequestedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { Item } from '../Item/Item'

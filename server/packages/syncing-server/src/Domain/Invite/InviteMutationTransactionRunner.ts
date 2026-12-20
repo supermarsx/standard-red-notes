@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { DataSource } from 'typeorm'
 
 import { SyncCommandTransactionContext } from '../../Infra/TypeORM/SyncCommandTransactionContext'

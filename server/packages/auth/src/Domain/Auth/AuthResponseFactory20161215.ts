@@ -1,5 +1,5 @@
-import { SessionTokenData, TokenEncoderInterface } from '@standardnotes/security'
-import { ProtocolVersion } from '@standardnotes/common'
+import { SessionTokenData, TokenEncoderInterface } from '@standardrednotes/security'
+import { ProtocolVersion } from '@standardrednotes/common'
 import * as crypto from 'crypto'
 
 import { inject, injectable, optional } from 'inversify'

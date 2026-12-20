@@ -1,4 +1,4 @@
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 
 import { PendingMfaApproval } from './PendingMfaApproval'
 

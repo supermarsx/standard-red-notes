@@ -1,4 +1,4 @@
-import { ControllerContainerInterface } from '@standardnotes/domain-core'
+import { ControllerContainerInterface } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { ApiVersion } from '@standardnotes/api'
@@ -6,7 +6,7 @@ import { ErrorTag } from '@standardnotes/responses'
 
 import { SubscriptionInvitesController } from '../../../Controller/SubscriptionInvitesController'
 import { ResponseLocals } from '../ResponseLocals'
-import { Role } from '@standardnotes/security'
+import { Role } from '@standardrednotes/security'
 
 export class BaseSubscriptionInvitesController extends BaseHttpController {
   constructor(

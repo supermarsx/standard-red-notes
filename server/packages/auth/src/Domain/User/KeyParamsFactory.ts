@@ -1,12 +1,12 @@
 import * as crypto from 'crypto'
 import { KeyParamsData } from '@standardnotes/responses'
-import { KeyParamsOrigination, ProtocolVersion } from '@standardnotes/common'
+import { KeyParamsOrigination, ProtocolVersion } from '@standardrednotes/common'
 
 import { inject, injectable } from 'inversify'
 import TYPES from '../../Bootstrap/Types'
 import { KeyParamsFactoryInterface } from './KeyParamsFactoryInterface'
 import { User } from './User'
-import { SelectorInterface } from '@standardnotes/security'
+import { SelectorInterface } from '@standardrednotes/security'
 
 @injectable()
 export class KeyParamsFactory implements KeyParamsFactoryInterface {

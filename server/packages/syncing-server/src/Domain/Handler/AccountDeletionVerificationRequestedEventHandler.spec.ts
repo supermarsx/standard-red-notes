@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { AccountDeletionVerificationRequestedEvent, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { AccountDeletionVerificationRequestedEvent, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'

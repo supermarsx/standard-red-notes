@@ -2,9 +2,9 @@ import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 're
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
-import { ContentType, SNNote, isErrorResponse } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { ContentType, SNNote, isErrorResponse } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
+import { confirmDialog } from '@standardrednotes/ui-services'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'

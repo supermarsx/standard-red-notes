@@ -1,6 +1,6 @@
 import 'reflect-metadata'
-import { NotificationType, Result } from '@standardnotes/domain-core'
-import { SharedVaultFileRemovedEvent } from '@standardnotes/domain-events'
+import { NotificationType, Result } from '@standardrednotes/domain-core'
+import { SharedVaultFileRemovedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { AddNotificationsForUsers } from '../UseCase/Messaging/AddNotificationsForUsers/AddNotificationsForUsers'

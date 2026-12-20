@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, ItemDeletedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, ItemDeletedEvent } from '@standardrednotes/domain-events'
 
 import { WebhookDispatcherInterface } from '../Webhook/WebhookDispatcherInterface'
 import { WebhookEvent } from '../Webhook/WebhookEvent'

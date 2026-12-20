@@ -8,7 +8,7 @@ import {
   ResolveHost,
   resolveHttpUrlForOutboundConnection,
   SsrfValidationError,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { DavBridgeRefusal, davRefusal } from './DavBridgeRefusal'
 

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { $createTextNode, $getRoot, createEditor } from 'lexical'
 import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@lexical/list'
-import { ContentType, NoteType } from '@standardnotes/snjs'
+import { ContentType, NoteType } from '@standardrednotes/snjs'
 import {
   $setChecklistPerPerson,
   $setChecklistPersonalTick,

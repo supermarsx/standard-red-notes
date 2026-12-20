@@ -4,10 +4,10 @@ import {
   MutatorClientInterface,
   ItemRelationshipDirection,
   AlertService,
-} from '@standardnotes/services'
-import { FilesClientInterface } from '@standardnotes/files'
-import { isClientDisplayableError } from '@standardnotes/responses'
-import { ItemsKeyMutator, SNItemsKey } from '@standardnotes/encryption'
+} from '@standardrednotes/services'
+import { FilesClientInterface } from '@standardrednotes/files'
+import { isClientDisplayableError } from '@standardrednotes/responses'
+import { ItemsKeyMutator, SNItemsKey } from '@standardrednotes/encryption'
 import { ContentType } from '@standardnotes/domain-core'
 import { ItemManager } from '../Items'
 import { PayloadManager } from '../Payloads/PayloadManager'
@@ -52,8 +52,8 @@ import {
   TagMutator,
   TransactionalMutation,
   VaultListingInterface,
-} from '@standardnotes/models'
-import { safeErrorLogMetadata, UuidGenerator, Uuids } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { safeErrorLogMetadata, UuidGenerator, Uuids } from '@standardrednotes/utils'
 
 export class MutatorService extends AbstractService implements MutatorClientInterface {
   /**

@@ -8,12 +8,12 @@ import {
   UPDATE_CHECK_NEVER_MS,
   UpdateCheckService,
 } from './UpdateCheckService'
-import { PrefDefaults, PrefKey } from '@standardnotes/snjs'
-import { addToast, toastStore, updateToast } from '@standardnotes/toast'
+import { PrefDefaults, PrefKey } from '@standardrednotes/snjs'
+import { addToast, toastStore, updateToast } from '@standardrednotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: jest.fn(),
   toastStore: { listen: jest.fn() },

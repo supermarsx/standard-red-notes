@@ -1,6 +1,6 @@
 import { controller, httpDelete, httpGet, httpPatch, httpPost, results } from 'inversify-express-utils'
 import { inject } from 'inversify'
-import { MapperInterface, SharedVaultUser } from '@standardnotes/domain-core'
+import { MapperInterface, SharedVaultUser } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 
 import { BaseSharedVaultUsersController } from './Base/BaseSharedVaultUsersController'

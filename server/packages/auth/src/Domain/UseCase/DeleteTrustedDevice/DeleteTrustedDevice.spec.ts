@@ -1,4 +1,4 @@
-import { UniqueEntityId } from '@standardnotes/domain-core'
+import { UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { TrustedDevice } from '../../TrustedDevice/TrustedDevice'
 import { TrustedDeviceRepositoryInterface } from '../../TrustedDevice/TrustedDeviceRepositoryInterface'

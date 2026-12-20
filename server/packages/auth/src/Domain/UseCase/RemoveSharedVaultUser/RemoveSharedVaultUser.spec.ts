@@ -1,4 +1,4 @@
-import { SharedVaultUser } from '@standardnotes/domain-core'
+import { SharedVaultUser } from '@standardrednotes/domain-core'
 
 import { SharedVaultUserRepositoryInterface } from '../../SharedVault/SharedVaultUserRepositoryInterface'
 import { RemoveSharedVaultUser } from './RemoveSharedVaultUser'

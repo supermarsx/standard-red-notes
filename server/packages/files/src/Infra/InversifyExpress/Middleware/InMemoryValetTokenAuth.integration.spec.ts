@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { TimerInterface } from '@standardnotes/time'
-import { TokenDecoderInterface, ValetTokenData } from '@standardnotes/security'
+import { TimerInterface } from '@standardrednotes/time'
+import { TokenDecoderInterface, ValetTokenData } from '@standardrednotes/security'
 import { NextFunction, Request, Response } from 'express'
 import { Logger } from 'winston'
 

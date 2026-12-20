@@ -23,7 +23,7 @@
  * rate limiter.
  */
 
-import { readFromReadyRedis, RedisReadConnection } from '@standardnotes/domain-core'
+import { readFromReadyRedis, RedisReadConnection } from '@standardrednotes/domain-core'
 
 export const IP_ACL_ALLOW_KEY = 'rl:acl:allow'
 export const IP_ACL_BLOCK_KEY = 'rl:acl:block'

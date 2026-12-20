@@ -7,11 +7,11 @@ import {
   ComponentInterface,
   NativeFeatureIdentifier,
   SubscriptionManagerEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
-import { FindNativeFeature } from '@standardnotes/features'
+import { FindNativeFeature } from '@standardrednotes/features'
 import OfflineRestricted from '@/Components/ComponentView/OfflineRestricted'
 import UrlMissing from '@/Components/ComponentView/UrlMissing'
 import IsDeprecated from '@/Components/ComponentView/IsDeprecated'

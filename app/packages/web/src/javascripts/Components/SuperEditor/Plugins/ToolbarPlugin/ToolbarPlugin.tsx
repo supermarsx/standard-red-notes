@@ -74,8 +74,8 @@ import { IndentBlock, OutdentBlock } from '../Blocks/IndentOutdent'
 import { ParagraphBlock } from '../Blocks/Paragraph'
 import { QuoteBlock } from '../Blocks/Quote'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
-import { LocalPrefKey, PrefKey, SNNote, SuperToolbarIconSize, classNames } from '@standardnotes/snjs'
-import { SUPER_TOGGLE_TOOLBAR } from '@standardnotes/ui-services'
+import { LocalPrefKey, PrefKey, SNNote, SuperToolbarIconSize, classNames } from '@standardrednotes/snjs'
+import { SUPER_TOGGLE_TOOLBAR } from '@standardrednotes/ui-services'
 import {
   OPEN_SUPER_SEARCH_COMMAND,
   OPEN_SUPER_SEARCH_REPLACE_COMMAND,

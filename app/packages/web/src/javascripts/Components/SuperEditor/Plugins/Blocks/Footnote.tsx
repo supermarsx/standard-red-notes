@@ -1,5 +1,5 @@
 import { LexicalEditor } from 'lexical'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { INSERT_FOOTNOTE_COMMAND } from '../FootnotePlugin/FootnotePlugin'
 

@@ -1,5 +1,5 @@
 import { Repository } from 'typeorm'
-import { StorageComponent, StorageScope } from '@standardnotes/domain-core'
+import { StorageComponent, StorageScope } from '@standardrednotes/domain-core'
 import { SQLRevision } from './SQLRevision'
 
 export class RevisionStorageUsage {

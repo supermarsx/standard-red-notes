@@ -1,11 +1,11 @@
 import { DecryptOwnMessage } from './../../Encryption/UseCase/Asymmetric/DecryptOwnMessage'
-import { AsymmetricMessageServerHash, isErrorResponse } from '@standardnotes/responses'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { AsymmetricMessageServerHash, isErrorResponse } from '@standardrednotes/responses'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { AsymmetricMessageServerInterface } from '@standardnotes/api'
+import { AsymmetricMessageServerInterface } from '@standardrednotes/api'
 import { ResendMessage } from './ResendMessage'
 import { FindContact } from '../../Contacts/UseCase/FindContact'
-import { AsymmetricMessagePayload, AsymmetricMessagePayloadType } from '@standardnotes/models'
+import { AsymmetricMessagePayload, AsymmetricMessagePayloadType } from '@standardrednotes/models'
 
 export class ResendAllMessages implements UseCaseInterface<void> {
   constructor(

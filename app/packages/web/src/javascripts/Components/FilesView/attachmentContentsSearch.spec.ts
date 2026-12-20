@@ -1,4 +1,4 @@
-import { ContentType, FileItem } from '@standardnotes/snjs'
+import { ContentType, FileItem } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { TextDecoder as NodeTextDecoder } from 'node:util'
 import { buildOcrFileKey, writeOcrCache } from '../FilePreview/pdfOcr'

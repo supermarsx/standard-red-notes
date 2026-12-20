@@ -1,4 +1,4 @@
-import { PrefKey, SortableItem, SystemViewId } from '@standardnotes/snjs'
+import { PrefKey, SortableItem, SystemViewId } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { FilesSortBy } from '@/Utils/Items/sortFiles'
 import { filesSortByForTableSortBy, tableSortByForFilesSortBy } from './FilesViewTableUtils'

@@ -1,8 +1,8 @@
 import { Request, Response } from 'express'
 import { verify } from 'jsonwebtoken'
 import { signCollaborationSaveProof } from './CollaborationSaveFenceDispatch'
-import { CrossServiceTokenData } from '@standardnotes/security'
-import { RoleName } from '@standardnotes/domain-core'
+import { CrossServiceTokenData } from '@standardrednotes/security'
+import { RoleName } from '@standardrednotes/domain-core'
 import {
   classifyPresentedSessionCredential,
   credentialCanAuthenticateSession,

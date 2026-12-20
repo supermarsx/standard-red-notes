@@ -5,7 +5,7 @@ import {
   KeySystemRootKeyStorageMode,
   Result,
   type VaultListingInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { formatBytes } from '@/Utils/StorageQuota'
@@ -20,7 +20,7 @@ jest.mock('./VaultModal/EditVaultModal', () => ({
 }))
 jest.mock('../Invites/ContactInviteModal', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/Components/Modal/ModalOverlay', () => ({ __esModule: true, default: () => null }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 const dialog = () => document.querySelector('.sk-modal')
 const clickDialog = (index: number) =>

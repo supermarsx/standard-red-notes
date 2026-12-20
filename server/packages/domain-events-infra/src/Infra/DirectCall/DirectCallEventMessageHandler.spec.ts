@@ -2,7 +2,7 @@ import 'reflect-metadata'
 
 import { Logger } from 'winston'
 
-import { DomainEventHandlerInterface, DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, DomainEventInterface } from '@standardrednotes/domain-events'
 
 import { DirectCallEventMessageHandler } from './DirectCallEventMessageHandler'
 

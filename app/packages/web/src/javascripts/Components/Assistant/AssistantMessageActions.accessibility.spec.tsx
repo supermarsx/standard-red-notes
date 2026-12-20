@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { isIOS } from '@standardnotes/ui-services'
+import { isIOS } from '@standardrednotes/ui-services'
 
 import AssistantMessageActions from './AssistantMessageActions'
 
@@ -10,8 +10,8 @@ jest.mock('@/Utils/copyTextToClipboard', () => ({ copyTextToClipboard: jest.fn()
 jest.mock('@/NativeMobileWeb/useAndroidBackHandler', () => ({
   useAndroidBackHandler: () => () => () => undefined,
 }))
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   isIOS: jest.fn(() => true),
 }))
 

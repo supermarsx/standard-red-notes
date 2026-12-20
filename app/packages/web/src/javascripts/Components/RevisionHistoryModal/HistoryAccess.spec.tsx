@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Result, type RevisionMetadata, type SNNote } from '@standardnotes/snjs'
+import { Result, type RevisionMetadata, type SNNote } from '@standardrednotes/snjs'
 import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryController'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import RemoteHistoryList from './RemoteHistoryList'

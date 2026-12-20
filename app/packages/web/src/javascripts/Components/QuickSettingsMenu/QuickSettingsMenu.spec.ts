@@ -1,5 +1,5 @@
-import { ThemeFeatureDescription, UIFeature } from '@standardnotes/snjs'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+import { ThemeFeatureDescription, UIFeature } from '@standardrednotes/snjs'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import { excludeFirstClassStandardRed, isStandardRedSelectionActive, isStandardRedTheme } from './QuickSettingsMenu'
 
 type FakeTheme = UIFeature<ThemeFeatureDescription>

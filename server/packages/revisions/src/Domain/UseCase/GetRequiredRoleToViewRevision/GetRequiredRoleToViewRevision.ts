@@ -1,5 +1,5 @@
-import { Result, RoleName, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, RoleName, SyncUseCaseInterface } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { GetRequiredRoleToViewRevisionDTO } from './GetRequiredRoleToViewRevisionDTO'
 

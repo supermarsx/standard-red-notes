@@ -1,9 +1,9 @@
-import { ApplicationStage } from '@standardnotes/services'
+import { ApplicationStage } from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
 import { ContentType } from '@standardnotes/domain-core'
-import { AllComponentPreferences, ComponentInterface, PrefKey } from '@standardnotes/models'
-import { Copy, Uuids } from '@standardnotes/utils'
-import { FindNativeFeature } from '@standardnotes/features'
+import { AllComponentPreferences, ComponentInterface, PrefKey } from '@standardrednotes/models'
+import { Copy, Uuids } from '@standardrednotes/utils'
+import { FindNativeFeature } from '@standardrednotes/features'
 
 export class Migration2_202_1 extends Migration {
   static override version(): string {

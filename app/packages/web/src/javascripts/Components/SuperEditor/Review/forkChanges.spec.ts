@@ -1,4 +1,4 @@
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { compareForkBodies } from './forkChanges'
 
 test('applies selected text changes without altering unselected mixed line endings', () => {

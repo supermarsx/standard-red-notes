@@ -1,6 +1,6 @@
 import { useAssistantCopy } from './useAssistantCopy'
 import { memo, useState } from 'react'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { ASSISTANT_DIFF_TRUNCATION_MARKER } from '@/Assistant/assistantNoteChanges'
 
 /** Collapsed changes must not allocate a DOM row for every line of a large note. */

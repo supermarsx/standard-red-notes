@@ -1,4 +1,4 @@
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import {
@@ -7,9 +7,9 @@ import {
   type SNFolder,
   isErrorResponse,
   type KeySystemItemsKeyInterface,
-} from '@standardnotes/snjs'
-import { SNWebCrypto } from '@standardnotes/sncrypto-web'
-import { ToastType } from '@standardnotes/toast'
+} from '@standardrednotes/snjs'
+import { SNWebCrypto } from '@standardrednotes/sncrypto-web'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import appI18n from '@/Internationalization/i18n'
 import { Trans, useTranslation } from 'react-i18next'

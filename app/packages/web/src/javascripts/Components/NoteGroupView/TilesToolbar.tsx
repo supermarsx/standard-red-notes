@@ -1,6 +1,6 @@
 import { FunctionComponent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import Icon from '../Icon/Icon'
 import { TileLayout } from './TileLayout'
 

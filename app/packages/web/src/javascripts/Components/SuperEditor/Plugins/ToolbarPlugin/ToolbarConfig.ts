@@ -635,7 +635,7 @@ export function groupsBySuperGroup<T extends { id: ToolbarGroupId | string }>(
  * buttons the user has turned off. Empty arrays == full default set (no-op).
  *
  * Kept as plain `string[]` to structurally match the `SuperToolbarConfig` local
- * pref declared in @standardnotes/services (which can't import these web-side
+ * pref declared in @standardrednotes/services (which can't import these web-side
  * enums). Values are always one of the `ToolbarGroupId` / `ToolbarButtonId`
  * string literals; `normalizeToolbarConfig` guarantees that at runtime.
  */

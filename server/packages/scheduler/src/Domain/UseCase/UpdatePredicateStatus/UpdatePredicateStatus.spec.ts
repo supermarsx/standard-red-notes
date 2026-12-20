@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { PredicateAuthority, PredicateName, PredicateVerificationResult } from '@standardnotes/predicates'
+import { PredicateAuthority, PredicateName, PredicateVerificationResult } from '@standardrednotes/predicates'
 
 import { Predicate } from '../../Predicate/Predicate'
 import { PredicateRepositoryInterface } from '../../Predicate/PredicateRepositoryInterface'

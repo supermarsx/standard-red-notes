@@ -82,7 +82,7 @@ jest.mock('@/Hooks/useItemVaultInfo', () => ({
   useItemVaultInfo: () => ({ vault: undefined, lastEditedByContact: undefined }),
 }))
 jest.mock('../Panes/ResponsivePaneProvider', () => ({ useResponsiveAppPane: () => ({ toggleAppPane: jest.fn() }) }))
-jest.mock('@standardnotes/ui-services', () => ({
+jest.mock('@standardrednotes/ui-services', () => ({
   FOCUS_TAGS_INPUT_COMMAND: 'focus-tags-input',
   keyboardStringForShortcut: () => 'Ctrl+L',
 }))

@@ -1,4 +1,4 @@
-import { safeHtml } from '@standardnotes/common'
+import { safeHtml } from '@standardrednotes/common'
 
 // The exit-interview email is part of the paid-tier subscription-cancellation flow, which does
 // not exist in this self-hosted fork (no paid tier). It is only scheduled from

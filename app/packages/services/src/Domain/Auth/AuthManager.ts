@@ -1,6 +1,6 @@
-import { AuthApiServiceInterface } from '@standardnotes/api'
+import { AuthApiServiceInterface } from '@standardrednotes/api'
 import { AnyKeyParamsContent } from '@standardnotes/common'
-import { isErrorResponse, getCaptchaHeader } from '@standardnotes/responses'
+import { isErrorResponse, getCaptchaHeader } from '@standardrednotes/responses'
 
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { AbstractService } from '../Service/AbstractService'

@@ -10,7 +10,7 @@ import {
   NoteType,
   PrefDefaults,
   PrefKey,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { getBase64FromBlob } from './Utils'
 import { isLiteNote } from './Items/rehydrateLazyDecryptedNote'
 import { exportNoteBaseName, localizedArchiveFileName } from './localizedExportFileNames'

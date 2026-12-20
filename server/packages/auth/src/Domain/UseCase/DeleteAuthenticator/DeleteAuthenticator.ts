@@ -1,4 +1,4 @@
-import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { NativeFeatureIdentifier } from '@standardnotes/features'
 
 import { AuthenticatorRepositoryInterface } from '../../Authenticator/AuthenticatorRepositoryInterface'

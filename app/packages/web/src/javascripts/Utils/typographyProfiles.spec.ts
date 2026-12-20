@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { DEFAULT_TYPOGRAPHY_PROFILE, type TypographyProfile } from '@standardnotes/models'
+import { DEFAULT_TYPOGRAPHY_PROFILE, type TypographyProfile } from '@standardrednotes/models'
 import {
   TYPOGRAPHY_SCOPE_SELECTOR,
   TYPOGRAPHY_STYLE_ELEMENT_ID,

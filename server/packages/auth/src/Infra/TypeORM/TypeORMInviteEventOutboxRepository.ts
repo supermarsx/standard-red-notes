@@ -4,7 +4,7 @@ import {
   DomainEventService,
   InviteRealtimeInvalidationRequestedEvent,
   isInviteRealtimeInvalidationRequestedEventPayload,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { Brackets, Repository } from 'typeorm'
 
 import {

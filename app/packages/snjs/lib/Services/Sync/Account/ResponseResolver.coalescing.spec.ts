@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { ConflictType, ConflictConflictingDataParams } from '@standardnotes/responses'
+import { ConflictType, ConflictConflictingDataParams } from '@standardrednotes/responses'
 import {
   DecryptedPayload,
   DeletedPayload,
@@ -10,7 +10,7 @@ import {
   ServerSyncSavedContextualPayload,
   PayloadTimestampDefaults,
   isDecryptedPayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ServerSyncResponseResolver } from './ResponseResolver'
 
 function note(uuid: string, timestamp = 100, links: string[] = []) {

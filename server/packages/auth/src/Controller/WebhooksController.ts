@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Webhook } from '../Domain/Webhook/Webhook'
 import { RegisterWebhook } from '../Domain/UseCase/RegisterWebhook/RegisterWebhook'

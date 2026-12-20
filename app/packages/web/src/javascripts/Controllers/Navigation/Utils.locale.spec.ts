@@ -1,9 +1,9 @@
 /** @jest-environment jsdom */
-import type { SNTag } from '@standardnotes/snjs'
+import type { SNTag } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { isValidFutureSiblings } from './Utils'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 it('keeps the duplicate-topic notice translated and displays the topic name as text', async () => {
   initializeI18n()

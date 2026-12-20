@@ -1,12 +1,12 @@
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { MessageRepositoryInterface } from '../../../Message/MessageRepositoryInterface'
 import { SendMessageToUser } from './SendMessageToUser'
 import { Message } from '../../../Message/Message'
-import { Result, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, Timestamps, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
 import { SendEventToClient } from '../../Syncing/SendEventToClient/SendEventToClient'
-import { MessageSentToUserEvent } from '@standardnotes/domain-events'
+import { MessageSentToUserEvent } from '@standardrednotes/domain-events'
 
 describe('SendMessageToUser', () => {
   let messageRepository: MessageRepositoryInterface

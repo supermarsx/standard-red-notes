@@ -1,4 +1,4 @@
-import { NoteContent, NoteType, classNames } from '@standardnotes/snjs'
+import { NoteContent, NoteType, classNames } from '@standardrednotes/snjs'
 import { CSSProperties, FunctionComponent, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {

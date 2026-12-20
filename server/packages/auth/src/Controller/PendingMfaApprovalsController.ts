@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { PendingMfaApproval } from '../Domain/PendingMfaApproval/PendingMfaApproval'
 import { ListPendingMfaApprovals } from '../Domain/UseCase/ListPendingMfaApprovals/ListPendingMfaApprovals'

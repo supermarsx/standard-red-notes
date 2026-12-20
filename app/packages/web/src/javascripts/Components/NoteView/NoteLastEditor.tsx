@@ -1,6 +1,6 @@
 import { useApplication } from '../ApplicationProvider'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import { readNoteChangeAuthor } from './noteChangeAuthor'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'

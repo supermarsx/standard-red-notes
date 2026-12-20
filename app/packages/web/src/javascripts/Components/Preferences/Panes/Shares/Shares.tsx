@@ -1,9 +1,9 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
-import { isErrorResponse } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { isErrorResponse } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import i18n from '@/Internationalization/i18n'
 

@@ -1,6 +1,6 @@
 import Icon from '@/Components/Icon/Icon'
-import { KeyboardKey } from '@standardnotes/ui-services'
-import { ApplicationDescriptor } from '@standardnotes/snjs'
+import { KeyboardKey } from '@standardrednotes/ui-services'
+import { ApplicationDescriptor } from '@standardrednotes/snjs'
 import {
   ChangeEventHandler,
   FocusEventHandler,

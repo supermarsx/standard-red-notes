@@ -1,4 +1,4 @@
-import { Dates, Result, Uuid } from '@standardnotes/domain-core'
+import { Dates, Result, Uuid } from '@standardrednotes/domain-core'
 import { Authenticator } from '../../Authenticator/Authenticator'
 
 import { AuthenticatorChallenge } from '../../Authenticator/AuthenticatorChallenge'

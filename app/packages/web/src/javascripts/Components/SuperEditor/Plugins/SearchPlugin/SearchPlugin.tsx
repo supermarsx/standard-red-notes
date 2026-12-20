@@ -10,14 +10,14 @@ import {
   SUPER_SEARCH_NEXT_RESULT,
   SUPER_SEARCH_PREVIOUS_RESULT,
   KeyboardKey,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { TranslateFromTopAnimation, TranslateToTopAnimation } from '../../../../Constants/AnimationConfigs'
 import { useLifecycleAnimation } from '../../../../Hooks/useLifecycleAnimation'
-import { classNames, debounce } from '@standardnotes/utils'
+import { classNames, debounce } from '@standardrednotes/utils'
 import DecoratedInput from '../../../Input/DecoratedInput'
 import { searchInElement } from './searchInElement'
 import { useKeyboardService } from '../../../KeyboardServiceProvider'
-import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, CloseIcon } from '@standardnotes/icons'
+import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, CloseIcon } from '@standardrednotes/icons'
 import Button from '../../../Button/Button'
 import { canUseCSSHiglights, SearchHighlightRenderer, SearchHighlightRendererMethods } from './SearchHighlightRenderer'
 import { useStateRef } from '../../../../Hooks/useStateRef'

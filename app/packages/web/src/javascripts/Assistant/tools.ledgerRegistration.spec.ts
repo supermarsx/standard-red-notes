@@ -14,7 +14,7 @@ import {
   SNNote,
   FeatureStatus,
   NativeFeatureIdentifier,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { webcrypto } from 'node:crypto'
 import { TextEncoder } from 'node:util'
 import type { WebApplication } from '@/Application/WebApplication'

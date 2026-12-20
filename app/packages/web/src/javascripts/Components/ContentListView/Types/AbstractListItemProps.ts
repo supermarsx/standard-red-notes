@@ -1,7 +1,7 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { FilesController } from '@/Controllers/FilesController'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
-import { CollectionSortProperty, SNTag, Uuids } from '@standardnotes/snjs'
+import { CollectionSortProperty, SNTag, Uuids } from '@standardrednotes/snjs'
 import { ListableContentItem } from './ListableContentItem'
 
 type KeysOfUnion<T> = T extends T ? keyof T : never

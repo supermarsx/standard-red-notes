@@ -1,5 +1,5 @@
 import { SettingName } from '@standardnotes/domain-core'
-import { SettingData } from '@standardnotes/responses'
+import { SettingData } from '@standardrednotes/responses'
 import {
   MuteSignInEmailsOption,
   EmailBackupFrequency,

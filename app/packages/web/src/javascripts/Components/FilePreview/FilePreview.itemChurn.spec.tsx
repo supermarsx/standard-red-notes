@@ -3,9 +3,9 @@
  */
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { ClientDisplayableError, ContentType, FileDownloadProgress, FileItem } from '@standardnotes/snjs'
-import { FileDownloadError } from '@standardnotes/files'
-import { FileStorageError } from '@standardnotes/services'
+import { ClientDisplayableError, ContentType, FileDownloadProgress, FileItem } from '@standardrednotes/snjs'
+import { FileDownloadError } from '@standardrednotes/files'
+import { FileStorageError } from '@standardrednotes/services'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import FilePreview, { PREVIEW_DOWNLOAD_IDLE_TIMEOUT_MS, PREVIEW_TOTAL_DEADLINE_MS } from './FilePreview'
@@ -18,7 +18,7 @@ jest.mock('./PreviewComponent', () => ({
   },
 }))
 jest.mock('@/Components/Spinner/Spinner', () => ({ __esModule: true, default: () => 'spinner' }))
-jest.mock('@standardnotes/icons', () => ({
+jest.mock('@standardrednotes/icons', () => ({
   ProtectedIllustration: () => 'protected',
   NoPreviewIllustration: () => null,
 }))

@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express'
 
-import { ServiceIdentifier, type ServiceContainerInterface, type ServiceInterface } from '@standardnotes/domain-core'
-import { createDirectCallResponse } from '@standardnotes/api-gateway'
+import { ServiceIdentifier, type ServiceContainerInterface, type ServiceInterface } from '@standardrednotes/domain-core'
+import { createDirectCallResponse } from '@standardrednotes/api-gateway'
 import {
   classifyPresentedSessionCredential,
   credentialCanAuthenticateSession,
@@ -503,7 +503,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
  * the same thing.
  *
  * Deliberately a local twin of api-gateway's `sessionCookiesToMap` rather than
- * an import: that module is not part of `@standardnotes/api-gateway`'s public
+ * an import: that module is not part of `@standardrednotes/api-gateway`'s public
  * entry point, and the shape both sides must agree on is the port type above,
  * which this file owns. Returns undefined for an empty capture so the `cookies`
  * key is omitted entirely rather than sent empty.

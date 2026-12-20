@@ -1,8 +1,8 @@
 import { ComponentProps, ComponentPropsWithoutRef, forwardRef, MouseEventHandler, ReactNode, Ref } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
-import { classNames } from '@standardnotes/utils'
-import { PlatformedKeyboardShortcut } from '@standardnotes/ui-services'
+import { classNames } from '@standardrednotes/utils'
+import { PlatformedKeyboardShortcut } from '@standardrednotes/ui-services'
 import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/KeyboardShortcutIndicator'
 import MenuListItem from './MenuListItem'
 

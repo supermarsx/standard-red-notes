@@ -1,6 +1,6 @@
 import { FunctionComponent, RefObject, useEffect } from 'react'
 import { observer } from 'mobx-react-lite'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import Popover from '@/Components/Popover/Popover'

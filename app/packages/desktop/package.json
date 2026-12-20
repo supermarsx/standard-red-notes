@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/desktop",
+  "name": "@standardrednotes/desktop",
   "main": "./app/dist/index.js",
   "version": "3.110.192",
   "license": "AGPL-3.0",
@@ -41,9 +41,9 @@
   "dependencies": {
     "@standardnotes/domain-core": "^1.41.9",
     "@standardnotes/electron-clear-data": "1.1.1",
-    "@standardnotes/snjs": "workspace:*",
-    "@standardnotes/utils": "workspace:*",
-    "@standardnotes/web": "workspace:*",
+    "@standardrednotes/snjs": "workspace:*",
+    "@standardrednotes/utils": "workspace:*",
+    "@standardrednotes/web": "workspace:*",
     "axios": "^1.22.0",
     "compare-versions": "^6.1.1",
     "decrypt": "https://github.com/standardnotes/decrypt/archive/83e11f45c1461a7a1bde5a8bbc1ada4c4c712797.tar.gz",

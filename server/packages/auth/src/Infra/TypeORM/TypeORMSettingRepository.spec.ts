@@ -1,4 +1,4 @@
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 import { DataSource, Repository } from 'typeorm'
 
 import { SettingPersistenceMapper } from '../../Mapping/Persistence/SettingPersistenceMapper'

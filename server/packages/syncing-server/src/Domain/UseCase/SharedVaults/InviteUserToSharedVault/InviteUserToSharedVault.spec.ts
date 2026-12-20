@@ -1,6 +1,6 @@
-import { TimerInterface } from '@standardnotes/time'
-import { Uuid, Timestamps, Result, SharedVaultUserPermission, SharedVaultUser } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface, UserInvitedToSharedVaultEvent } from '@standardnotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
+import { Uuid, Timestamps, Result, SharedVaultUserPermission, SharedVaultUser } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface, UserInvitedToSharedVaultEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVaultRepositoryInterface'

@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Notification } from '../../Domain/Notifications/Notification'
 import { NotificationHttpRepresentation } from './NotificationHttpRepresentation'

@@ -15,7 +15,7 @@ import {
   PayloadManagerInterface,
   PayloadTimestampDefaults,
   StorageServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { reloadForeignDatabasePayloads } from './ReloadForeignDatabasePayloads'
 
 const NOTE_UUID = 'peer-saved-note-uuid'

@@ -10,8 +10,8 @@ import {
   isFutureUserAppearancePreference,
   normalizeUserAppearancePreference,
   UserAppearancePreference,
-} from '@standardnotes/models'
-import { FindNativeTheme } from '@standardnotes/features'
+} from '@standardrednotes/models'
+import { FindNativeTheme } from '@standardrednotes/features'
 import { ItemManager } from '../Items/ItemManager'
 import { SingletonManager } from '../Singleton/SingletonManager'
 import { SyncService } from '../Sync/SyncService'
@@ -36,9 +36,9 @@ import {
   LocalPreferenceWriteOptions,
   CurrentColorSchemeModeVersion,
   ColorSchemeMode,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
-import { safeErrorLogMetadata } from '@standardnotes/utils'
+import { safeErrorLogMetadata } from '@standardrednotes/utils'
 
 export class PreferencesService
   extends AbstractService<PreferencesServiceEvent>

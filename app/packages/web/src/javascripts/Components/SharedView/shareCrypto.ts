@@ -14,11 +14,11 @@
  * satisfies the interface, and unit tests can inject a libsodium-backed adapter.
  */
 
-import { SNWebCrypto } from '@standardnotes/sncrypto-web'
+import { SNWebCrypto } from '@standardrednotes/sncrypto-web'
 import { stripPrivateReviewMetadata } from './stripPrivateReviewMetadata'
 
 /**
- * Minimal structural subset of `@standardnotes/sncrypto-common`'s
+ * Minimal structural subset of `@standardrednotes/sncrypto-common`'s
  * `PureCryptoInterface` needed for share encryption. Both `SNWebCrypto` and the
  * test adapter satisfy it.
  */

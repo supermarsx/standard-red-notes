@@ -1,4 +1,4 @@
-import { NoteType, SNNote } from '@standardnotes/snjs'
+import { NoteType, SNNote } from '@standardrednotes/snjs'
 import {
   buildConflictPairs,
   canMergeConflict,

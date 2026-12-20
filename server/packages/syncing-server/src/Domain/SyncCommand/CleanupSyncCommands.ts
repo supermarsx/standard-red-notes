@@ -1,6 +1,6 @@
 import { SyncCommandOutboxRepositoryInterface } from './SyncCommandOutboxRepositoryInterface'
 import { SyncCommandRepositoryInterface } from './SyncCommandRepositoryInterface'
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 export class CleanupSyncCommands {

@@ -1,4 +1,4 @@
-import { useBoolean } from '@standardnotes/utils'
+import { useBoolean } from '@standardrednotes/utils'
 import { DecryptedItem } from '../../Abstract/Item/Implementations/DecryptedItem'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 

@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/models'
+import { SNNote } from '@standardrednotes/models'
 
 export interface NotesControllerInterface {
   get firstSelectedNote(): SNNote | undefined

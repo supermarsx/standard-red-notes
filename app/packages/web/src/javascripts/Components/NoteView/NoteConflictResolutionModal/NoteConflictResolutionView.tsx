@@ -1,13 +1,13 @@
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { loadConflictNote } from '@/Utils/Items/loadConflictNote'
 import { isLiteNote } from '@/Utils/Items/rehydrateLazyDecryptedNote'
-import { NoteType, SNNote, classNames } from '@standardnotes/snjs'
+import { NoteType, SNNote, classNames } from '@standardrednotes/snjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { useApplication } from '../../ApplicationProvider'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'
 import {
   Checkbox,

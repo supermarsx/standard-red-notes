@@ -18,4 +18,4 @@ export {
   HomeServerEnvironmentConfiguration,
   DirectoryManagerInterface,
   Result,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'

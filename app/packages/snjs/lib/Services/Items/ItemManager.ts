@@ -1,12 +1,12 @@
-import { assert, naturalSort, removeFromArray, UuidGenerator, Uuids } from '@standardnotes/utils'
-import { SNItemsKey } from '@standardnotes/encryption'
+import { assert, naturalSort, removeFromArray, UuidGenerator, Uuids } from '@standardrednotes/utils'
+import { SNItemsKey } from '@standardrednotes/encryption'
 import { PayloadManager } from '../Payloads/PayloadManager'
 import { TagsToFoldersMigrationApplicator } from '../../Migrations/Applicators/TagsToFolders'
 import { UuidString } from '../../Types/UuidString'
-import * as Models from '@standardnotes/models'
-import * as Services from '@standardnotes/services'
+import * as Models from '@standardrednotes/models'
+import * as Services from '@standardrednotes/services'
 import { PayloadManagerChangeData } from '../Payloads'
-import { ItemRelationshipDirection } from '@standardnotes/services'
+import { ItemRelationshipDirection } from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
 
 type ItemsChangeObserver<I extends Models.DecryptedItemInterface = Models.DecryptedItemInterface> = {

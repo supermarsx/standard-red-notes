@@ -1,4 +1,4 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 export class ParseConsistentBase64JsonPayloadUseCase {
   constructor(private readonly crypto: PureCryptoInterface) {}

@@ -1,4 +1,4 @@
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import {
   isDeletableStorageItem,
   isExportableStorageItem,

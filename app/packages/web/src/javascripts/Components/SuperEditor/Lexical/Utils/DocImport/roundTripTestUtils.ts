@@ -8,7 +8,7 @@
  * handful of Super/Lexical JSON tree assertions (find-by-type, text collection,
  * formatted-run + image-node checks).
  */
-import type { Converter } from '@standardnotes/ui-services'
+import type { Converter } from '@standardrednotes/ui-services'
 
 /** Lexical TextNode format bitmask. */
 export const FORMAT = {

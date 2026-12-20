@@ -1,5 +1,5 @@
 import { FilesController } from '@/Controllers/FilesController'
-import { FileItem } from '@standardnotes/snjs'
+import { FileItem } from '@standardrednotes/snjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'

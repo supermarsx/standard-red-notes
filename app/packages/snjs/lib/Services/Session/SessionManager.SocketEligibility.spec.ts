@@ -1,6 +1,6 @@
 import { SessionManager } from './SessionManager'
 import { Session, SessionToken } from '@standardnotes/domain-core'
-import { WebSocketsService } from '@standardnotes/services'
+import { WebSocketsService } from '@standardrednotes/services'
 
 describe('SessionManager websocket eligibility', () => {
   type SocketsLike = {

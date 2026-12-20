@@ -4,8 +4,8 @@ import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { User } from '../../User/User'
 import { UserSubscriptionRepositoryInterface } from '../../Subscription/UserSubscriptionRepositoryInterface'
 import { UserSubscription } from '../../Subscription/UserSubscription'
-import { SubscriptionName } from '@standardnotes/common'
-import { TimerInterface } from '@standardnotes/time'
+import { SubscriptionName } from '@standardrednotes/common'
+import { TimerInterface } from '@standardrednotes/time'
 import { UserSubscriptionType } from '../../Subscription/UserSubscriptionType'
 
 describe('GetUserSubscription', () => {

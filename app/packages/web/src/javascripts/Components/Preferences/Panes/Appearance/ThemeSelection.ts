@@ -1,4 +1,4 @@
-import { ColorSchemeMode, ThemeFeatureDescription, UIFeature } from '@standardnotes/snjs'
+import { ColorSchemeMode, ThemeFeatureDescription, UIFeature } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import {
   applyCustomThemeFromState,

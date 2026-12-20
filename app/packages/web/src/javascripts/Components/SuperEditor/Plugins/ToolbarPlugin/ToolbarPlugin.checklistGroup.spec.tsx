@@ -38,7 +38,7 @@ import {
   PrefDefaults,
   PrefKey,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
 import { ChecklistTotalsPlugin } from '../../Checklist/ChecklistTotalsPlugin'

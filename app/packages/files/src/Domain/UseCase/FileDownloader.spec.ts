@@ -1,4 +1,4 @@
-import { FileContent } from '@standardnotes/models'
+import { FileContent } from '@standardrednotes/models'
 
 import { DownloadFileParams } from '../Api/DownloadFileParams'
 import { FilesApiInterface } from '../Api/FilesApiInterface'

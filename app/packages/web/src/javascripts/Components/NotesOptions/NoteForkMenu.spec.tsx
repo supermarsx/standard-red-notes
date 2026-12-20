@@ -2,8 +2,8 @@
 
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import type { SNNote } from '@standardnotes/snjs'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import type { SNNote } from '@standardrednotes/snjs'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { canForkNote, forkNote, resolveForkSourceNote } from '@/Components/SuperEditor/Review/noteFork'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import NoteForkMenu from './NoteForkMenu'
@@ -31,7 +31,7 @@ jest.mock('@/Components/Popover/Popover', () => ({
   __esModule: true,
   default: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? children : null),
 }))
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 const note = { uuid: 'first', title: 'Release notes', trashed: false } as SNNote
 const fork = { uuid: 'fork', title: 'Release notes (fork)', trashed: false } as SNNote

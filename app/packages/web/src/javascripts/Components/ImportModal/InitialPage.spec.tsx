@@ -9,7 +9,7 @@
  */
 import { createElement, act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { FeatureStatus } from '@standardnotes/snjs'
+import { FeatureStatus } from '@standardrednotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import InitialPage from './InitialPage'

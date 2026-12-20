@@ -27,7 +27,7 @@
  * leftovers that nothing has ever deleted. Seeding only settings keys would have let a
  * credential survive without any test noticing.
  */
-import { namespacedKey, RawStorageKey } from '@standardnotes/snjs'
+import { namespacedKey, RawStorageKey } from '@standardrednotes/snjs'
 
 import { WebDevice } from './WebDevice'
 import { ownStorageKeysIn } from './OwnedStorageKeys'

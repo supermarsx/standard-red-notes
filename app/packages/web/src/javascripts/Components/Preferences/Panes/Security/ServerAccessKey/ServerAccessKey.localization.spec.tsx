@@ -1,12 +1,12 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { clearSharedServerAccessKey, readSharedServerAccessKey } from '@standardnotes/snjs'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { clearSharedServerAccessKey, readSharedServerAccessKey } from '@standardrednotes/snjs'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ServerAccessKey from './ServerAccessKey'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

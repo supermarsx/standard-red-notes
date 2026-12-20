@@ -1,10 +1,10 @@
 import SidebarButton from '../Tags/SidebarButton'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
-import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { navigationEntryProjection, useNavigationMini } from '../Tags/navigationMini'
 

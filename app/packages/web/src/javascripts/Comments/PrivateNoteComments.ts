@@ -1,5 +1,5 @@
 import { NoteCommentError } from '@/Comments/NoteCommentError'
-import { ContentType, PrefKey, SNNote, SNUserPrefs, DecryptedItemInterface, ItemContent } from '@standardnotes/snjs'
+import { ContentType, PrefKey, SNNote, SNUserPrefs, DecryptedItemInterface, ItemContent } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { NoteComment, normalizeComment, MAX_NOTE_COMMENTS, utf8ByteLength, generateCommentId } from './comments'
 

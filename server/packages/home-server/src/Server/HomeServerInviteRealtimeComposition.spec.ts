@@ -246,13 +246,13 @@ jest.mock('ioredis', () => ({
   Redis: RedisDouble,
 }))
 
-jest.mock('@standardnotes/domain-events-infra', () => ({
+jest.mock('@standardrednotes/domain-events-infra', () => ({
   DirectCallDomainEventPublisher: DirectCallDomainEventPublisherDouble,
 }))
 
 const mockCreateFallbackHandler = jest.fn(() => jest.fn())
 
-jest.mock('@standardnotes/api-gateway', () => ({
+jest.mock('@standardrednotes/api-gateway', () => ({
   Service: ServiceDouble,
   TYPES: mockTypes,
   CollaborationAuthorizationService: class {},
@@ -274,8 +274,8 @@ jest.mock('@standardnotes/api-gateway', () => ({
   // it in the tree and this is it.
   createDirectCallResponse: (
     jest.requireActual(
-      '@standardnotes/api-gateway/dist/src/Service/Sync/DirectCallResponse',
-    ) as typeof import('@standardnotes/api-gateway/dist/src/Service/Sync/DirectCallResponse')
+      '@standardrednotes/api-gateway/dist/src/Service/Sync/DirectCallResponse',
+    ) as typeof import('@standardrednotes/api-gateway/dist/src/Service/Sync/DirectCallResponse')
   ).createDirectCallResponse,
   decideCorsOrigin: jest.fn(() => ({ allow: true })),
   // The boot log's precondition diagnosis. Stubbed like every other collaborator
@@ -361,8 +361,8 @@ jest.mock('@standard-red-notes/websocket-gateway', () => ({
   }),
 }))
 
-jest.mock('@standardnotes/domain-core', () => ({
-  ...jest.requireActual<typeof import('@standardnotes/domain-core')>('@standardnotes/domain-core'),
+jest.mock('@standardrednotes/domain-core', () => ({
+  ...jest.requireActual<typeof import('@standardrednotes/domain-core')>('@standardrednotes/domain-core'),
   ServiceContainer: ServiceContainerDouble,
 }))
 
@@ -389,7 +389,7 @@ const mockAuthReadinessUnavailableReport = jest.fn(() => ({
   status: 'unavailable',
   checks: { db: false, redis: false },
 }))
-jest.mock('@standardnotes/auth-server', () => ({
+jest.mock('@standardrednotes/auth-server', () => ({
   Service: ServiceDouble,
   SharedVaultMembershipReconciler: MembershipReconcilerDouble,
   SessionInactivityService: SessionInactivityDouble,
@@ -418,12 +418,12 @@ jest.mock('./InternalDiagnosticsListener', () => ({
   ...jest.requireActual<typeof import('./InternalDiagnosticsListener')>('./InternalDiagnosticsListener'),
   startInternalDiagnosticsListener: mockStartInternalDiagnosticsListener,
 }))
-jest.mock('@standardnotes/files-server', () => ({ Service: ServiceDouble, FileStorageUsage: FileStorageUsageDouble }))
-jest.mock('@standardnotes/revisions-server', () => ({
+jest.mock('@standardrednotes/files-server', () => ({ Service: ServiceDouble, FileStorageUsage: FileStorageUsageDouble }))
+jest.mock('@standardrednotes/revisions-server', () => ({
   Service: ServiceDouble,
   RevisionStorageUsage: RevisionStorageUsageDouble,
 }))
-jest.mock('@standardnotes/syncing-server', () => ({
+jest.mock('@standardrednotes/syncing-server', () => ({
   Service: ServiceDouble,
   AccountStorageUsageService: AccountStorageUsageDouble,
   SharedVaultMembershipAuthority: MembershipAuthorityDouble,

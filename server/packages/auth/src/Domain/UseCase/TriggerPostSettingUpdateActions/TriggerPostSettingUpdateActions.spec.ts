@@ -3,9 +3,9 @@ import {
   EmailBackupRequestedEvent,
   MuteEmailsSettingChangedEvent,
   UserDisabledSessionUserAgentLoggingEvent,
-} from '@standardnotes/domain-events'
-import { EmailBackupFrequency, LogSessionUserAgentOption, MuteMarketingEmailsOption } from '@standardnotes/settings'
-import { SettingName, Result, UniqueEntityId } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { EmailBackupFrequency, LogSessionUserAgentOption, MuteMarketingEmailsOption } from '@standardrednotes/settings'
+import { SettingName, Result, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { GenerateRecoveryCodes } from '../GenerateRecoveryCodes/GenerateRecoveryCodes'
 import { TriggerPostSettingUpdateActions } from './TriggerPostSettingUpdateActions'

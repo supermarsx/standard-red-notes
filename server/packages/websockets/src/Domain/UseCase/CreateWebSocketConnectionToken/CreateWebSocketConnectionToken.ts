@@ -1,4 +1,4 @@
-import { TokenEncoderInterface, WebSocketConnectionTokenData } from '@standardnotes/security'
+import { TokenEncoderInterface, WebSocketConnectionTokenData } from '@standardrednotes/security'
 import { inject, injectable } from 'inversify'
 
 import TYPES from '../../../Bootstrap/Types'

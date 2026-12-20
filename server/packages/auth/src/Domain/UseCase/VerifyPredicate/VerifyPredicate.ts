@@ -1,5 +1,5 @@
-import { PredicateName, PredicateVerificationResult } from '@standardnotes/predicates'
-import { EmailBackupFrequency } from '@standardnotes/settings'
+import { PredicateName, PredicateVerificationResult } from '@standardrednotes/predicates'
+import { EmailBackupFrequency } from '@standardrednotes/settings'
 import { inject, injectable } from 'inversify'
 
 import TYPES from '../../../Bootstrap/Types'
@@ -9,7 +9,7 @@ import { UseCaseInterface } from '../UseCaseInterface'
 
 import { VerifyPredicateDTO } from './VerifyPredicateDTO'
 import { VerifyPredicateResponse } from './VerifyPredicateResponse'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 @injectable()
 export class VerifyPredicate implements UseCaseInterface {

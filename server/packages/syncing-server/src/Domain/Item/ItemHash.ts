@@ -1,4 +1,4 @@
-import { Result, Uuid, ValueObject } from '@standardnotes/domain-core'
+import { Result, Uuid, ValueObject } from '@standardrednotes/domain-core'
 
 import { ItemHashProps } from './ItemHashProps'
 

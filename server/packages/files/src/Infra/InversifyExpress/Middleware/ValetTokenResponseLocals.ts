@@ -1,4 +1,4 @@
-import { ValetTokenOperation } from '@standardnotes/security'
+import { ValetTokenOperation } from '@standardrednotes/security'
 
 export interface ValetTokenResponseLocals {
   valetToken: string

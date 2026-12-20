@@ -1,4 +1,4 @@
-import { IlNotesIcon } from '@standardnotes/icons'
+import { IlNotesIcon } from '@standardrednotes/icons'
 import { observer } from 'mobx-react-lite'
 import Button from '../Button/Button'
 import { useCallback } from 'react'

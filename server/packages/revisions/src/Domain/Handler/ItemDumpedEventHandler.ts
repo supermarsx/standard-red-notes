@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
-import { DomainEventHandlerInterface, ItemDumpedEvent } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
+import { DomainEventHandlerInterface, ItemDumpedEvent } from '@standardrednotes/domain-events'
 
 import { Logger } from 'winston'
 import { CreateRevisionFromDump } from '../UseCase/CreateRevisionFromDump/CreateRevisionFromDump'

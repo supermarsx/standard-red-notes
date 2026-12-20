@@ -1,5 +1,5 @@
 import { KeyParamsData } from '@standardnotes/responses'
-import { MapperInterface, Result } from '@standardnotes/domain-core'
+import { MapperInterface, Result } from '@standardrednotes/domain-core'
 import { promises } from 'fs'
 import { FileHandle } from 'fs/promises'
 import * as uuid from 'uuid'

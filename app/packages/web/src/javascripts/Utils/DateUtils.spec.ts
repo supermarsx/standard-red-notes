@@ -1,4 +1,4 @@
-import { addDaysToDate } from '@standardnotes/utils'
+import { addDaysToDate } from '@standardrednotes/utils'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { getDayjsFormattedString } from './GetDayjsFormattedString'
 import {

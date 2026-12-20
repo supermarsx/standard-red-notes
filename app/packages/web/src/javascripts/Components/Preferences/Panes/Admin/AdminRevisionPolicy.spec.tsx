@@ -1,4 +1,4 @@
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -6,9 +6,9 @@ import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import AdminRevisionPolicy, { AdminUserRevisionPolicy } from './AdminRevisionPolicy'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (value: { error?: unknown }) => Boolean(value.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
 }))

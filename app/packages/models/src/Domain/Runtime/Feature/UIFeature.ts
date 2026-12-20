@@ -10,7 +10,7 @@ import {
   isEditorFeatureDescription,
   isIframeComponentFeatureDescription,
   isThemeFeatureDescription,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import { ComponentInterface } from '../../Syncable/Component/ComponentInterface'
 import { isItemBasedFeature, isNativeFeature } from './TypeGuards'
 import { UIFeatureInterface } from './UIFeatureInterface'

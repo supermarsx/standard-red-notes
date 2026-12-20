@@ -4,15 +4,15 @@ import {
   DomainEventPublisherInterface,
   SharedSubscriptionInvitationCreatedEvent,
   EmailRequestedEvent,
-} from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { SharedSubscriptionInvitationRepositoryInterface } from '../../SharedSubscription/SharedSubscriptionInvitationRepositoryInterface'
 
 import { InviteToSharedSubscription } from './InviteToSharedSubscription'
 import { UserSubscriptionRepositoryInterface } from '../../Subscription/UserSubscriptionRepositoryInterface'
 import { UserSubscription } from '../../Subscription/UserSubscription'
-import { Result, RoleName, SettingName } from '@standardnotes/domain-core'
+import { Result, RoleName, SettingName } from '@standardrednotes/domain-core'
 import { UserSubscriptionType } from '../../Subscription/UserSubscriptionType'
 import { SharedSubscriptionInvitation } from '../../SharedSubscription/SharedSubscriptionInvitation'
 import { InvitationStatus } from '../../SharedSubscription/InvitationStatus'

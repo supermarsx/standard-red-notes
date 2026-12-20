@@ -1,4 +1,4 @@
-import { NotificationServerHash } from '@standardnotes/responses'
+import { NotificationServerHash } from '@standardrednotes/responses'
 import { NotificationAddedForUserEvent } from '@standardnotes/domain-events'
 import { SyncEvent, SyncEventReceivedNotificationsData } from '../Event/SyncEvent'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'

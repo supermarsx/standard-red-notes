@@ -1,6 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { canChangeTrashItem, trashSelection } from './trashSelection'
-import { ContentType, FileItem } from '@standardnotes/snjs'
+import { ContentType, FileItem } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

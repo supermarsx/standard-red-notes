@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { NativeFeatureIdentifier, FeatureStatus } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier, FeatureStatus } from '@standardrednotes/snjs'
 import { FunctionComponent, useEffect, useState } from 'react'
 
 import { WebApplication } from '@/Application/WebApplication'

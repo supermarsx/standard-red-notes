@@ -1,4 +1,4 @@
-import { SessionTokenData, TokenEncoderInterface } from '@standardnotes/security'
+import { SessionTokenData, TokenEncoderInterface } from '@standardrednotes/security'
 import 'reflect-metadata'
 import { Logger } from 'winston'
 

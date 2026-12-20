@@ -3,7 +3,7 @@ import {
   ApplicationEvent,
   ApplicationInterface,
   InternalEventBusInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 const MILLISECONDS_PER_SECOND = 1000
 const POLL_INTERVAL = 50

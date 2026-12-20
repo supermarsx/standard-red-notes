@@ -1,5 +1,5 @@
-import { Result } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Result } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { SessionTrace } from '../../Session/SessionTrace'
 import { SessionTraceRepositoryInterface } from '../../Session/SessionTraceRepositoryInterface'

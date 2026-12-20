@@ -4,7 +4,7 @@ import {
   DomainEventPublisherInterface,
   FileRemovedEvent,
   SharedVaultFileRemovedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 

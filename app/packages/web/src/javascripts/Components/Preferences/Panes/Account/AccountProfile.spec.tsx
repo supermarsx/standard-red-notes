@@ -9,7 +9,7 @@ import { accountProfile } from '@/Internationalization/Resources/en/accountProfi
 import AccountProfile from './AccountProfile'
 import User from '@/Components/AccountMenu/User'
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   PrefKey: { AccountProfile: 'accountProfile' },
   PrefDefaults: { accountProfile: {} },
   ApplicationEvent: { PreferencesChanged: 'preferences-changed' },

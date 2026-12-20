@@ -1,4 +1,4 @@
-import { Result, SharedVaultUserPermission, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, SharedVaultUserPermission, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { createHash } from 'node:crypto'
 
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'

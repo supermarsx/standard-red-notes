@@ -1,9 +1,9 @@
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
-import { ToastType } from '@standardnotes/toast'
-import { AccountRecoveryStatus } from '@standardnotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
+import { AccountRecoveryStatus } from '@standardrednotes/snjs'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'

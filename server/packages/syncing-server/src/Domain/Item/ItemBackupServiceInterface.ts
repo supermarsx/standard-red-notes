@@ -1,5 +1,5 @@
 import { KeyParamsData } from '@standardnotes/responses'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 
 import { Item } from './Item'
 

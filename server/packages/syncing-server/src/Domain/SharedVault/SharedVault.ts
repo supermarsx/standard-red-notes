@@ -1,4 +1,4 @@
-import { Entity, Result, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { Entity, Result, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { SharedVaultProps } from './SharedVaultProps'
 

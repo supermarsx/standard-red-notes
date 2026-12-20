@@ -1,5 +1,5 @@
-import { DecryptedItemInterface } from '@standardnotes/models'
-import { ItemManagerInterface } from '@standardnotes/services'
+import { DecryptedItemInterface } from '@standardrednotes/models'
+import { ItemManagerInterface } from '@standardrednotes/services'
 
 /** Keeps an item reference up to date with changes */
 export class LiveItem<T extends DecryptedItemInterface> {

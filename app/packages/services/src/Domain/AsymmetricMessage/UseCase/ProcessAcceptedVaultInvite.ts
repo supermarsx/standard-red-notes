@@ -7,7 +7,7 @@ import {
   FillItemContentSpecialized,
   VaultListingContentSpecialized,
   KeySystemRootKeyStorageMode,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { ContentType } from '@standardnotes/domain-core'
 import { CreateOrEditContact } from '../../Contacts/UseCase/CreateOrEditContact'

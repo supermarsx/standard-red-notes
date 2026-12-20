@@ -1,9 +1,9 @@
 import { UserServiceInterface } from './../../User/UserServiceInterface'
-import { ClientDisplayableError, isErrorResponse } from '@standardnotes/responses'
-import { SharedVaultUsersServerInterface } from '@standardnotes/api'
+import { ClientDisplayableError, isErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultUsersServerInterface } from '@standardrednotes/api'
 import { DeleteThirdPartyVault } from '../../SharedVaults/UseCase/DeleteExternalSharedVault'
 import { ItemManagerInterface } from '../../Item/ItemManagerInterface'
-import { SharedVaultListingInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface } from '@standardrednotes/models'
 
 export class LeaveVault {
   constructor(

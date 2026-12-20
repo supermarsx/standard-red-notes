@@ -8,8 +8,8 @@ import {
   ImmutablePayloadCollection,
   PayloadTimestampDefaults,
   type NoteContent,
-} from '@standardnotes/models'
-import { UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { collaborationConflictPolicy } from './CollaborationConflictPolicy'
 import { CollaborationSaverRegistry } from './CollaborationSaverElection'
 import { CollaborativeDocumentRegistry, documentStateOf } from './CollaborativeDocumentRegistry'

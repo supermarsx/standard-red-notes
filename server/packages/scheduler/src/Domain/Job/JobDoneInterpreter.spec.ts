@@ -4,9 +4,9 @@ import {
   DomainEventPublisherInterface,
   EmailRequestedEvent,
   ExitDiscountWithdrawRequestedEvent,
-} from '@standardnotes/domain-events'
-import { PredicateName } from '@standardnotes/predicates'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { PredicateName } from '@standardrednotes/predicates'
+import { TimerInterface } from '@standardrednotes/time'
 import 'reflect-metadata'
 import { Logger } from 'winston'
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'

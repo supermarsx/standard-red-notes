@@ -1,6 +1,6 @@
-import { ExtensionKeyGrantedEvent } from '@standardnotes/domain-events'
-import { Result, SettingName } from '@standardnotes/domain-core'
-import { ContentDecoderInterface } from '@standardnotes/common'
+import { ExtensionKeyGrantedEvent } from '@standardrednotes/domain-events'
+import { Result, SettingName } from '@standardrednotes/domain-core'
+import { ContentDecoderInterface } from '@standardrednotes/common'
 import { Logger } from 'winston'
 
 import { OfflineSettingName } from '../Setting/OfflineSettingName'

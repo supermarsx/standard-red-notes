@@ -6,8 +6,8 @@ import {
   ItemContent,
   ItemsKeyContent,
   PayloadTimestampDefaults,
-} from '@standardnotes/models'
-import { splitString } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { splitString } from '@standardrednotes/utils'
 import { V003Algorithm } from '../../Algorithm'
 import { SNItemsKey } from '../../Keys/ItemsKey/ItemsKey'
 import { Create003KeyParams } from '../../Keys/RootKey/KeyParamsFunctions'

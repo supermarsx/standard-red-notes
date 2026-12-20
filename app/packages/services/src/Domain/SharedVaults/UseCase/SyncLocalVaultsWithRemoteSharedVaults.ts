@@ -1,7 +1,7 @@
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { SharedVaultServerInterface } from '@standardnotes/api'
-import { HttpError, isErrorResponse } from '@standardnotes/responses'
-import { SharedVaultListingInterface, VaultListingInterface, VaultListingMutator } from '@standardnotes/models'
+import { SharedVaultServerInterface } from '@standardrednotes/api'
+import { HttpError, isErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultListingInterface, VaultListingInterface, VaultListingMutator } from '@standardrednotes/models'
 
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 

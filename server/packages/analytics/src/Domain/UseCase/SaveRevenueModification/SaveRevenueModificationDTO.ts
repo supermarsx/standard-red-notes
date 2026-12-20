@@ -1,4 +1,4 @@
-import { Username, Uuid } from '@standardnotes/domain-core'
+import { Username, Uuid } from '@standardrednotes/domain-core'
 
 import { SubscriptionEventType } from '../../Subscription/SubscriptionEventType'
 import { SubscriptionPlanName } from '../../Subscription/SubscriptionPlanName'

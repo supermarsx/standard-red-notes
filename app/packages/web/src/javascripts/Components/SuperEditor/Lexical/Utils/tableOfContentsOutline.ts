@@ -9,7 +9,7 @@ import {
   LexicalNode,
 } from 'lexical'
 import { $isHeadingNode } from '@lexical/rich-text'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 
 // Node keys are session-local. This identity travels with headings through JSON,
 // Yjs, renaming and section moves; it is assigned only when an order is edited.

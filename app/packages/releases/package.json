@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/releases",
+  "name": "@standardrednotes/releases",
   "version": "1.4.894",
   "repository": {
     "type": "git",
@@ -22,9 +22,9 @@
     "version": "yarn build"
   },
   "devDependencies": {
-    "@standardnotes/desktop": "workspace:*",
-    "@standardnotes/mobile": "workspace:*",
-    "@standardnotes/web": "workspace:*",
+    "@standardrednotes/desktop": "workspace:*",
+    "@standardrednotes/mobile": "workspace:*",
+    "@standardrednotes/web": "workspace:*",
     "@types/node": "^26.6.12",
     "typescript": "6.0.3"
   }

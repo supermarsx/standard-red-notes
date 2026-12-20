@@ -1,4 +1,4 @@
-import { Email, EmailLocale, isEmailLocale, SettingName } from '@standardnotes/domain-core'
+import { Email, EmailLocale, isEmailLocale, SettingName } from '@standardrednotes/domain-core'
 import { GetSetting } from '../UseCase/GetSetting/GetSetting'
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 

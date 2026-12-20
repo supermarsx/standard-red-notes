@@ -9,7 +9,7 @@ import {
   emailQueueRedisKeys,
   emailQueueSupersessionIdentity,
   validateEmailQueueProducerLimits,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import {
   ClaimedEmail,

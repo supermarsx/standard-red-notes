@@ -5,7 +5,7 @@ import { AddressInfo } from 'net'
 import * as os from 'os'
 import * as path from 'path'
 
-import { PinnedRequestFactory, ResolveHost } from '@standardnotes/domain-core'
+import { PinnedRequestFactory, ResolveHost } from '@standardrednotes/domain-core'
 
 import { ServerSettingsStore } from '../ServerSettings/ServerSettingsStore'
 import { DavAccountStore } from './DavAccountStore'

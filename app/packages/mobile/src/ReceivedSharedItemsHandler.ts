@@ -1,4 +1,4 @@
-import { ReactNativeToWebEvent } from '@standardnotes/snjs'
+import { ReactNativeToWebEvent } from '@standardrednotes/snjs'
 import type { RefObject } from 'react'
 import { AppState, Linking, NativeEventSubscription, NativeModules, Platform } from 'react-native'
 import { readFile } from 'react-native-fs'

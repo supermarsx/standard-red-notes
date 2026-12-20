@@ -1,4 +1,4 @@
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import { NoteType } from './NoteType'
 import { noteTypeForEditorIdentifier } from './NoteTypeForEditorIdentifier'
 

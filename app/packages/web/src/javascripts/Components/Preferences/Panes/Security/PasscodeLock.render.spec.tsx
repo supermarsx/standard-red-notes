@@ -1,13 +1,13 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { LockInterval } from '@standardnotes/ui-services'
-import { MobileUnlockTiming } from '@standardnotes/snjs'
+import { LockInterval } from '@standardrednotes/ui-services'
+import { MobileUnlockTiming } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import PasscodeLock from './PasscodeLock'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 jest.mock('@/AppLockPasskey/appLockPasskeyService', () => ({
   removeAppLockPasskey: jest.fn(async () => undefined),

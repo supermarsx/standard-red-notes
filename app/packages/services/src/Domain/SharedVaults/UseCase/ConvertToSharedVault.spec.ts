@@ -1,6 +1,6 @@
-import { SharedVaultServerInterface } from '@standardnotes/api'
-import { DecryptedItemInterface, SharedVaultListingInterface, VaultListingInterface } from '@standardnotes/models'
-import { ClientDisplayableError, HttpStatusCode } from '@standardnotes/responses'
+import { SharedVaultServerInterface } from '@standardrednotes/api'
+import { DecryptedItemInterface, SharedVaultListingInterface, VaultListingInterface } from '@standardrednotes/models'
+import { ClientDisplayableError, HttpStatusCode } from '@standardrednotes/responses'
 
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { GetVaultItems } from '../../Vault/UseCase/GetVaultItems'

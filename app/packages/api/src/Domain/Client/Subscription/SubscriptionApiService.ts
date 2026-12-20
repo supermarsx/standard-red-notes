@@ -13,7 +13,7 @@ import {
   ApiEndpointParam,
   GetSubscriptionResponse,
   GetAvailableSubscriptionsResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 
 import { SubscriptionApiServiceInterface } from './SubscriptionApiServiceInterface'
 import { SubscriptionApiOperations } from './SubscriptionApiOperations'

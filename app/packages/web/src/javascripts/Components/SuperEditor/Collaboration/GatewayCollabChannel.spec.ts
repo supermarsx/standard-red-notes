@@ -1,4 +1,4 @@
-import { WebSocketsServiceEvent } from '@standardnotes/snjs'
+import { WebSocketsServiceEvent } from '@standardrednotes/snjs'
 import { createGatewayCollabChannel } from './GatewayCollabChannel'
 
 /**

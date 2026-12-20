@@ -1,4 +1,4 @@
-import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 
 /**

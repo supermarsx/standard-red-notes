@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { SNNote, SNTag } from '@standardnotes/models'
+import { SNNote, SNTag } from '@standardrednotes/models'
 import { StaticItemCounter } from './StaticItemCounter'
 
 describe('ItemCounter', () => {

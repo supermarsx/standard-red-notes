@@ -1,7 +1,7 @@
-import { ChallengeReason, ChallengeStrings, SessionStrings, type Challenge } from '@standardnotes/snjs'
+import { ChallengeReason, ChallengeStrings, SessionStrings, type Challenge } from '@standardrednotes/snjs'
 import { KeyParamsOrigination } from '@standardnotes/common'
-import { KeyRecoveryStrings } from '@standardnotes/encryption'
-import type { KeyRecoveryPrompt } from '@standardnotes/services'
+import { KeyRecoveryStrings } from '@standardrednotes/encryption'
+import type { KeyRecoveryPrompt } from '@standardrednotes/services'
 import type { TFunction } from 'i18next'
 
 // Shared clients provide these default English descriptions. Localize recognized messages

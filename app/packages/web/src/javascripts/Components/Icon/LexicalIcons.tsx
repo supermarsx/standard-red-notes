@@ -1,4 +1,4 @@
-import * as icons from '@standardnotes/icons'
+import * as icons from '@standardrednotes/icons'
 import { CollapseNotesPaneIcon, CollapseTopicsPaneIcon, ExpandNotesPaneIcon, ExpandTopicsPaneIcon } from './PaneIcons'
 import {
   AssistantIcon,

@@ -1,11 +1,11 @@
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
 import { ItemBackupServiceInterface } from '../../../Item/ItemBackupServiceInterface'
 import { DumpItem } from './DumpItem'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'
 import { Item } from '../../../Item/Item'
-import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId, Result } from '@standardnotes/domain-core'
+import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId, Result } from '@standardrednotes/domain-core'
 
 describe('DumpItem', () => {
   let itemRepository: ItemRepositoryInterface

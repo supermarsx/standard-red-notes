@@ -1,4 +1,4 @@
-import { Platform } from '@standardnotes/snjs'
+import { Platform } from '@standardrednotes/snjs'
 import { KeyboardCommand } from './KeyboardCommands'
 import { KeyboardKey } from './KeyboardKey'
 import { KeyboardModifier } from './KeyboardModifier'

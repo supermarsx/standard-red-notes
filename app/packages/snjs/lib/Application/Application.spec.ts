@@ -1,4 +1,4 @@
-import { Environment, Platform } from '@standardnotes/models'
+import { Environment, Platform } from '@standardrednotes/models'
 import { SNApplication } from './Application'
 import { SNLog } from '../Log'
 

@@ -1,6 +1,6 @@
-import { isErrorResponse } from '@standardnotes/responses'
+import { isErrorResponse } from '@standardrednotes/responses'
 import { DomainEventInterface } from '@standardnotes/domain-events'
-import { WebSocketApiServiceInterface } from '@standardnotes/api'
+import { WebSocketApiServiceInterface } from '@standardrednotes/api'
 import { WebSocketsServiceEvent } from './WebSocketsServiceEvent'
 import { StorageServiceInterface } from '../Storage/StorageServiceInterface'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'

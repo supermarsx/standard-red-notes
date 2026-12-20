@@ -1,4 +1,4 @@
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { ProtocolVersion, AnyKeyParamsContent } from '@standardnotes/common'
 

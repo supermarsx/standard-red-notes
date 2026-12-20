@@ -1,4 +1,4 @@
-import { ComponentFeatureDescription, ThemeFeatureDescription } from '@standardnotes/features'
+import { ComponentFeatureDescription, ThemeFeatureDescription } from '@standardrednotes/features'
 
 type ThirdPartyPackageInfo = {
   version: string

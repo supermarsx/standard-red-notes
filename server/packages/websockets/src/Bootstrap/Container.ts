@@ -6,14 +6,14 @@ import {
   DomainEventHandlerInterface,
   DomainEventMessageHandlerInterface,
   DomainEventSubscriberInterface,
-} from '@standardnotes/domain-events'
-import { TimerInterface, Timer } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { TimerInterface, Timer } from '@standardrednotes/time'
 import { Env } from './Env'
 import TYPES from './Types'
 import { WebSocketsConnectionRepositoryInterface } from '../Domain/WebSockets/WebSocketsConnectionRepositoryInterface'
 import { AddWebSocketsConnection } from '../Domain/UseCase/AddWebSocketsConnection/AddWebSocketsConnection'
 import { RemoveWebSocketsConnection } from '../Domain/UseCase/RemoveWebSocketsConnection/RemoveWebSocketsConnection'
-import { SQSDomainEventSubscriber, SQSEventMessageHandler } from '@standardnotes/domain-events-infra'
+import { SQSDomainEventSubscriber, SQSEventMessageHandler } from '@standardrednotes/domain-events-infra'
 import { ApiGatewayAuthMiddleware } from '../Infra/InversifyExpressUtils/Middleware/ApiGatewayAuthMiddleware'
 import {
   CrossServiceTokenData,
@@ -22,13 +22,13 @@ import {
   TokenEncoder,
   TokenEncoderInterface,
   WebSocketConnectionTokenData,
-} from '@standardnotes/security'
+} from '@standardrednotes/security'
 import { CreateWebSocketConnectionToken } from '../Domain/UseCase/CreateWebSocketConnectionToken/CreateWebSocketConnectionToken'
 import { WebSocketMessageRequestedEventHandler } from '../Domain/Handler/WebSocketMessageRequestedEventHandler'
 import { SQLConnectionRepository } from '../Infra/TypeORM/SQLConnectionRepository'
 import { Connection } from '../Domain/Connection/Connection'
 import { SQLConnection } from '../Infra/TypeORM/SQLConnection'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { Repository } from 'typeorm'
 import { ConnectionPersistenceMapper } from '../Mapping/SQL/ConnectionPersistenceMapper'
 import { AppDataSource } from './DataSource'

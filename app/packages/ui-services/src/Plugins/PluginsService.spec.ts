@@ -1,4 +1,4 @@
-import { ItemInterface } from '@standardnotes/models'
+import { ItemInterface } from '@standardrednotes/models'
 import { PluginsService } from './PluginsService'
 import {
   AlertService,
@@ -6,9 +6,9 @@ import {
   LegacyApiServiceInterface,
   MutatorClientInterface,
   SyncServiceInterface,
-} from '@standardnotes/services'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { ThirdPartyFeatureDescription } from '@standardnotes/features'
+} from '@standardrednotes/services'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { ThirdPartyFeatureDescription } from '@standardrednotes/features'
 
 describe('Plugins Service', () => {
   let itemManager: ItemManagerInterface

@@ -1,4 +1,4 @@
-import { Environment, Platform, UuidGenerator } from '@standardnotes/snjs'
+import { Environment, Platform, UuidGenerator } from '@standardrednotes/snjs'
 import { eventMatchesKeyAndModifiers } from './eventMatchesKeyAndModifiers'
 import { KeyboardCommand } from './KeyboardCommands'
 import { KeyboardKeyEvent } from './KeyboardKeyEvent'

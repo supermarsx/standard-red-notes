@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { EmailLocale, SettingName } from '@standardnotes/domain-core'
+import { EmailLocale, SettingName } from '@standardrednotes/domain-core'
 
 import { GenerateMagicLinkCode } from '../Domain/UseCase/GenerateMagicLinkCode/GenerateMagicLinkCode'
 import { SetSettingValue } from '../Domain/UseCase/SetSettingValue/SetSettingValue'

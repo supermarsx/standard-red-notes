@@ -4,7 +4,7 @@ import {
   PersistentSignatureData,
   PublicKeyTrustStatus,
   TrustedContactInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ValidateItemSigner } from './ValidateItemSigner'
 import { FindContact } from './FindContact'
 import { ItemSignatureValidationResult } from './Types/ItemSignatureValidationResult'

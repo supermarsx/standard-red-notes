@@ -1,7 +1,7 @@
-import { MutatorClientInterface } from '@standardnotes/services'
-import { SNTag, TagMutator, TagFolderDelimitter } from '@standardnotes/models'
+import { MutatorClientInterface } from '@standardrednotes/services'
+import { SNTag, TagMutator, TagFolderDelimitter } from '@standardrednotes/models'
 import { ItemManager } from '@Lib/Services'
-import { lastElement, sortByKey, withoutLastElement } from '@standardnotes/utils'
+import { lastElement, sortByKey, withoutLastElement } from '@standardrednotes/utils'
 import { ContentType } from '@standardnotes/domain-core'
 
 export class TagsToFoldersMigrationApplicator {

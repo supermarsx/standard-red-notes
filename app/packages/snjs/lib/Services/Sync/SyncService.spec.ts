@@ -1,5 +1,5 @@
-import { authoredLogMessage, LoggerInterface } from '@standardnotes/utils'
-import { StorageKey, SyncEvent, SyncMode, SyncSource, WebSocketsServiceEvent } from '@standardnotes/services'
+import { authoredLogMessage, LoggerInterface } from '@standardrednotes/utils'
+import { StorageKey, SyncEvent, SyncMode, SyncSource, WebSocketsServiceEvent } from '@standardrednotes/services'
 import { SyncService } from './SyncService'
 import { AccountSyncOperation } from './Account/Operation'
 import { SNLog } from '../../Log'
@@ -21,7 +21,7 @@ import {
   getCurrentDirtyIndex,
   getIncrementedDirtyIndex,
   isLitePayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 
 function createDeferred<T = void>() {

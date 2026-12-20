@@ -7,7 +7,7 @@ import {
 jest.mock('@simplewebauthn/server', () => ({
   verifyRegistrationResponse: jest.fn(),
 }))
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Authenticator } from '../../Authenticator/Authenticator'
 
 import { AuthenticatorChallenge } from '../../Authenticator/AuthenticatorChallenge'

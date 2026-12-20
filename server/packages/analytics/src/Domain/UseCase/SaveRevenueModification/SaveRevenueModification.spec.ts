@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { TimerInterface } from '@standardnotes/time'
-import { Result, Username, Uuid } from '@standardnotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
+import { Result, Username, Uuid } from '@standardrednotes/domain-core'
 
 import { MonthlyRevenue } from '../../Revenue/MonthlyRevenue'
 

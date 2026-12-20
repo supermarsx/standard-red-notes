@@ -1,5 +1,5 @@
-import { safeHtml } from '@standardnotes/common'
-import type { EmailLocale } from '@standardnotes/domain-core'
+import { safeHtml } from '@standardrednotes/common'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 import { SIGN_IN_EMAIL_COPY } from './SignInEmailCopy'
 
 export function html(email: string, device: string, browser: string, timeAndDate: string, locale: EmailLocale) {

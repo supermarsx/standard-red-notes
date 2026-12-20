@@ -1,6 +1,6 @@
 import { controller, httpDelete, httpGet, httpPost, results } from 'inversify-express-utils'
 import { inject } from 'inversify'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 
 import TYPES from '../../Bootstrap/Types'

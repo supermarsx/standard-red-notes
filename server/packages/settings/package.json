@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/settings",
+  "name": "@standardrednotes/settings",
   "version": "1.23.5",
   "engines": {
     "node": ">=26.0.0"
@@ -41,7 +41,7 @@
     "typescript": "6.0.3"
   },
   "dependencies": {
-    "@standardnotes/domain-core": "workspace:^",
+    "@standardrednotes/domain-core": "workspace:^",
     "reflect-metadata": "^0.2.2"
   }
 }

@@ -1,5 +1,5 @@
-import { NativeFeatureIdentifier } from '@standardnotes/features'
-import { NoteType, PredicateCompoundOperator, PredicateJsonForm } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
+import { NoteType, PredicateCompoundOperator, PredicateJsonForm } from '@standardrednotes/snjs'
 import { makeObservable, observable, action } from 'mobx'
 import { PredicateKeypath, PredicateKeypathTypes } from './PredicateKeypaths'
 

@@ -1,4 +1,4 @@
-import { HttpServiceInterface } from '@standardnotes/api'
+import { HttpServiceInterface } from '@standardrednotes/api'
 import { LegacyApiServiceInterface } from '../Api/LegacyApiServiceInterface'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 

@@ -1,4 +1,4 @@
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import type { WebDeploymentAnnouncement } from '@/Services/SyncTransport/syncTransportProtocol'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
 import type { WebApplication } from '@/Application/WebApplication'

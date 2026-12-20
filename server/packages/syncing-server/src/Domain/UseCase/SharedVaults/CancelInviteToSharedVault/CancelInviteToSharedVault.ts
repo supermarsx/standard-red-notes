@@ -5,7 +5,7 @@ import {
   Result,
   UseCaseInterface,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { CancelInviteToSharedVaultDTO } from './CancelInviteToSharedVaultDTO'
 import { SharedVaultInviteRepositoryInterface } from '../../../SharedVault/User/Invite/SharedVaultInviteRepositoryInterface'

@@ -3,7 +3,7 @@ import {
   ServiceIdentifier,
   type ServiceConfiguration,
   type ServiceInterface,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { SESSION_ACCESS_TOKEN_COOKIE_PREFIX, type SyncTicketIdentity } from '@standard-red-notes/websocket-gateway'
 
 import {

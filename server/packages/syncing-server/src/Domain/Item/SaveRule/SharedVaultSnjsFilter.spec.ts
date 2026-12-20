@@ -1,4 +1,4 @@
-import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId } from '@standardnotes/domain-core'
+import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { SharedVaultAssociation } from '../../SharedVault/SharedVaultAssociation'
 import { Item } from '../Item'

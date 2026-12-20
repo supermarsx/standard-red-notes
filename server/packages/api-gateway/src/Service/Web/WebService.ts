@@ -20,7 +20,7 @@ import { isIP } from 'net'
 import {
   isBlockedHostname as isSharedBlockedHostname,
   isBlockedIp as isSharedBlockedIp,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 export type WebFetchLike = (
   url: string,

@@ -6,7 +6,7 @@ import {
   FeatureStatus,
   NativeFeatureIdentifier,
   type ComponentViewerInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import IframeFeatureView from './IframeFeatureView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'

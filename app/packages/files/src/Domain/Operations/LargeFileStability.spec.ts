@@ -1,4 +1,4 @@
-import { PureCryptoInterface, StreamEncryptor } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface, StreamEncryptor } from '@standardrednotes/sncrypto-common'
 
 import { ByteChunker } from '../Chunker/ByteChunker'
 import { LocalOnlyFileUploadOperation } from './EncryptLocalOnly'

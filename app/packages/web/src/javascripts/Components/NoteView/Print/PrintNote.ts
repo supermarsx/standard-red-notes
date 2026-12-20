@@ -15,7 +15,7 @@ import {
   NoteContent,
   NoteType,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 export const PRINT_ROOT_ID = 'srn-print-root'
 export const PRINT_TITLE_ID = 'srn-print-title'

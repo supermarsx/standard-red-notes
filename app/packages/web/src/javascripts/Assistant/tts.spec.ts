@@ -1,4 +1,4 @@
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { playNarration, splitIntoSpeechChunks, type TtsIssue } from './tts'

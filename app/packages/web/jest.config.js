@@ -102,13 +102,13 @@ module.exports = {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     // Deep imports of pure toast modules resolve to real sources (unit-testable);
     // the package root stays proxied since its index pulls in React components.
-    '^@standardnotes/toast/src/(.*)$': '<rootDir>/../toast/src/$1',
-    '@standardnotes/toast': 'identity-obj-proxy',
+    '^@standardrednotes/toast/src/(.*)$': '<rootDir>/../toast/src/$1',
+    '@standardrednotes/toast': 'identity-obj-proxy',
     // Same arrangement for styles: SKAlert is a plain DOM class with no React in
     // it, so a deep import resolves to the real source and is testable, while the
     // package root stays proxied (its index pulls in stylesheets).
-    '^@standardnotes/styles/src/(.*)$': '<rootDir>/../styles/src/$1',
-    '@standardnotes/styles': 'identity-obj-proxy',
+    '^@standardrednotes/styles/src/(.*)$': '<rootDir>/../styles/src/$1',
+    '@standardrednotes/styles': 'identity-obj-proxy',
     '@simplewebauthn/browser': 'identity-obj-proxy',
     '^@lexical/headless$': '<rootDir>/../../node_modules/@lexical/headless/dist/LexicalHeadless.js',
     // pdfkit (bundled inside @react-pdf/renderer) loads its standard font metrics

@@ -1,11 +1,11 @@
-import { CurrentUserAppearancePreferenceVersion, PrefKey, UserAppearancePreference } from '@standardnotes/models'
+import { CurrentUserAppearancePreferenceVersion, PrefKey, UserAppearancePreference } from '@standardrednotes/models'
 import {
   ApplicationStage,
   CurrentColorSchemeModeVersion,
   LocalPrefKey,
   LocalPrefValue,
   PreferenceServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { MigrationServices } from '../MigrationServices'
 import { Migration2_208_0 } from './2_208_0'
 

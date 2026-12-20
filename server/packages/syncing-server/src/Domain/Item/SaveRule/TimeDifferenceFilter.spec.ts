@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { Time, Timer, TimerInterface } from '@standardnotes/time'
-import { ContentType, Dates, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { Time, Timer, TimerInterface } from '@standardrednotes/time'
+import { ContentType, Dates, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { ApiVersion } from '../../Api/ApiVersion'
 

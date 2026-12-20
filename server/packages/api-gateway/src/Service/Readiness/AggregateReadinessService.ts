@@ -1,4 +1,4 @@
-import { readFromReadyRedis, RedisReadConnection } from '@standardnotes/domain-core'
+import { readFromReadyRedis, RedisReadConnection } from '@standardrednotes/domain-core'
 import { DEFAULT_CONTROLLABLE_PROGRAMS, ServiceControlService } from '../ServiceControl/ServiceControlService'
 import { DeploymentIdentity, verifiedDeploymentIdentity } from './DeploymentIdentity'
 import { ReadinessState } from './ReadinessState'

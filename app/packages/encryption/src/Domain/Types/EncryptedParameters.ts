@@ -3,7 +3,7 @@ import {
   DecryptedPayloadInterface,
   PersistentSignatureData,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { DecryptedParameters } from './DecryptedParameters'
 
 export type EncryptedOutputParameters = {

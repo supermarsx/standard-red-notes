@@ -13,14 +13,14 @@ import {
   RootKeyContentSpecialized,
   RootKeyInterface,
   RootKeyParamsInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   CreateNewRootKey,
   CreateAnyKeyParams,
   SNRootKey,
   isErrorDecryptingParameters,
   EncryptionOperatorsInterface,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import { DeviceInterface } from '../Device/DeviceInterface'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { StorageKey } from '../Storage/StorageKeys'
@@ -34,7 +34,7 @@ import { ValidatePasscodeResult } from './ValidatePasscodeResult'
 import { ValidateAccountPasswordResult } from './ValidateAccountPasswordResult'
 import { KeyMode } from './KeyMode'
 import { ReencryptTypeAItems } from '../Encryption/UseCase/TypeA/ReencryptTypeAItems'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { ContentType } from '@standardnotes/domain-core'
 import {
   CredentialRotationBundleContent,

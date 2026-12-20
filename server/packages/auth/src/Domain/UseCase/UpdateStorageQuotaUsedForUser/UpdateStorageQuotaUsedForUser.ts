@@ -1,4 +1,4 @@
-import { Result, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { safeErrorLogMetadata } from '../../Logging/SafeLog'
 import { UserSubscription } from '../../Subscription/UserSubscription'
@@ -10,7 +10,7 @@ import { SetSubscriptionSettingValue } from '../SetSubscriptionSettingValue/SetS
 import { Logger } from 'winston'
 import { GetSharedSubscriptionForUser } from '../GetSharedSubscriptionForUser/GetSharedSubscriptionForUser'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 export class UpdateStorageQuotaUsedForUser implements UseCaseInterface<void> {
   constructor(

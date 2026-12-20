@@ -4,7 +4,7 @@ import { createRoot, Root } from 'react-dom/client'
 import SessionsModal from './SessionsModal'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import type { SessionListEntry } from '@standardnotes/responses'
+import type { SessionListEntry } from '@standardrednotes/responses'
 jest.mock('../Modal/ModalOverlay', () => ({
   __esModule: true,
   default: ({ children }: { children: ReactNode }) => createElement('div', null, children),

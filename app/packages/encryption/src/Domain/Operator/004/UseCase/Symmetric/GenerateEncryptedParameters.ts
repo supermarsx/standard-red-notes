@@ -1,4 +1,4 @@
-import { PkcKeyPair, PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import {
   DecryptedPayloadInterface,
   ItemsKeyInterface,
@@ -6,7 +6,7 @@ import {
   KeySystemRootKeyInterface,
   RootKeyInterface,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { CreateConsistentBase64JsonPayloadUseCase } from '../Utils/CreateConsistentBase64JsonPayload'
 import { doesPayloadRequireSigning } from '../../V004AlgorithmHelpers'
 import { EncryptedOutputParameters } from '../../../../Types/EncryptedParameters'

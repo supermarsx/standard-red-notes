@@ -18,8 +18,8 @@
  */
 import { CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TypographyProfile } from '@standardnotes/models'
-import { classNames } from '@standardnotes/snjs'
+import type { TypographyProfile } from '@standardrednotes/models'
+import { classNames } from '@standardrednotes/snjs'
 import Icon from '@/Components/Icon/Icon'
 import Popover from '@/Components/Popover/Popover'
 import { blockStyleToInlineStyle } from '@/Utils/typographyProfiles'

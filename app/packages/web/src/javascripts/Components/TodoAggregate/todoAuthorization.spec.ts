@@ -1,4 +1,4 @@
-import { FeatureStatus, NoteType, SNNote } from '@standardnotes/snjs'
+import { FeatureStatus, NoteType, SNNote } from '@standardrednotes/snjs'
 import { canDisplayTodoNote, canMutateSuperChecklistNote, collectAuthorizedTodoGroups } from './todoAuthorization'
 
 const checklistText = JSON.stringify({

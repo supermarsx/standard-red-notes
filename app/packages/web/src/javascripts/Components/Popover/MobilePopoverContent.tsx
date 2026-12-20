@@ -1,5 +1,5 @@
 import { useDisableBodyScrollOnMobile } from '@/Hooks/useDisableBodyScrollOnMobile'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { ReactNode, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import Portal from '../Portal/Portal'

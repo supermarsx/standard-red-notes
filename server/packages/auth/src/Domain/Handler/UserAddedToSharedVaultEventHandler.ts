@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, UserAddedToSharedVaultEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, UserAddedToSharedVaultEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { AddSharedVaultUser } from '../UseCase/AddSharedVaultUser/AddSharedVaultUser'
 

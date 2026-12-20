@@ -1,4 +1,4 @@
-import { MapperInterface, SyncUseCaseInterface } from '@standardnotes/domain-core'
+import { MapperInterface, SyncUseCaseInterface } from '@standardrednotes/domain-core'
 
 import { RevisionMetadata } from '../../Domain/Revision/RevisionMetadata'
 import { RevisionMetadataHttpRepresentation } from './RevisionMetadataHttpRepresentation'

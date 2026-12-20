@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, UserPermissionChangedInSharedVaultEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, UserPermissionChangedInSharedVaultEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { UpdateSharedVaultUserPermission } from '../UseCase/UpdateSharedVaultUserPermission/UpdateSharedVaultUserPermission'

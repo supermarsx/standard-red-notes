@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/domain-events-infra",
+  "name": "@standardrednotes/domain-events-infra",
   "version": "1.23.5",
   "engines": {
     "node": ">=26.0.0"
@@ -50,8 +50,8 @@
     "@opentelemetry/sdk-node": "^0.303.0",
     "@opentelemetry/sdk-trace": "^3.2.0",
     "@opentelemetry/semantic-conventions": "^1.45.0",
-    "@standardnotes/domain-core": "workspace:*",
-    "@standardnotes/domain-events": "workspace:*",
+    "@standardrednotes/domain-core": "workspace:*",
+    "@standardrednotes/domain-events": "workspace:*",
     "ioredis": "^6.2.0",
     "reflect-metadata": "^0.2.2",
     "sqs-consumer": "^15.0.5",

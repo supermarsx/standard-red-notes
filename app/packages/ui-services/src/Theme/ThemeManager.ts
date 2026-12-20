@@ -4,7 +4,7 @@ import {
   LocalStorageDecryptedContextualPayload,
   PrefDefaults,
   ComponentInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   InternalEventBusInterface,
   ApplicationEvent,
@@ -15,8 +15,8 @@ import {
   LocalPrefKey,
   ColorSchemeMode,
   CurrentColorSchemeModeVersion,
-} from '@standardnotes/services'
-import { NativeFeatureIdentifier, FindNativeTheme, ThemeFeatureDescription } from '@standardnotes/features'
+} from '@standardrednotes/services'
+import { NativeFeatureIdentifier, FindNativeTheme, ThemeFeatureDescription } from '@standardrednotes/features'
 import { WebApplicationInterface } from '../WebApplication/WebApplicationInterface'
 import { AbstractUIService } from '../Abstract/AbstractUIService'
 import { GetAllThemesUseCase } from './GetAllThemesUseCase'

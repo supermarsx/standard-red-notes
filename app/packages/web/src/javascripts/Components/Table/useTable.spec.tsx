@@ -4,7 +4,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { Table } from './CommonTypes'
 import { useTable } from './useTable'
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   UuidGenerator: { GenerateUuid: () => 'table-test-id' },
 }))
 

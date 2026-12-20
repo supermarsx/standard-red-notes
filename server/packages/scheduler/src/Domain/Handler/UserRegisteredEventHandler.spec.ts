@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { UserRegisteredEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { UserRegisteredEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { JobRepositoryInterface } from '../Job/JobRepositoryInterface'
 import { PredicateRepositoryInterface } from '../Predicate/PredicateRepositoryInterface'

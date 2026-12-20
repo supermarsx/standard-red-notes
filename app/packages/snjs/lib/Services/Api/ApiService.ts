@@ -1,4 +1,4 @@
-import { joinPaths } from '@standardnotes/utils'
+import { joinPaths } from '@standardrednotes/utils'
 import {
   AbstractService,
   LegacyApiServiceInterface,
@@ -27,15 +27,15 @@ import {
   ApiServiceEventData,
   AccountSyncCommandMetadata,
   AccountSyncTransportRequest,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import {
   DownloadFileParams,
   FileDownloadError,
   FileOwnershipType,
   FileUploadError,
   FilesApiInterface,
-} from '@standardnotes/files'
-import { ServerSyncPushContextualPayload, SNFeatureRepo } from '@standardnotes/models'
+} from '@standardrednotes/files'
+import { ServerSyncPushContextualPayload, SNFeatureRepo } from '@standardrednotes/models'
 import {
   User,
   HttpStatusCode,
@@ -76,17 +76,17 @@ import {
   ValetTokenOperation,
   MetaEndpointResponse,
   SessionDeviceDetails,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { LegacySession, MapperInterface, Session, SessionToken } from '@standardnotes/domain-core'
-import { HttpServiceInterface } from '@standardnotes/api'
-import { SNRootKeyParams } from '@standardnotes/encryption'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { HttpServiceInterface } from '@standardrednotes/api'
+import { SNRootKeyParams } from '@standardrednotes/encryption'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { Paths } from './Paths'
 import { DiskStorageService } from '../Storage/DiskStorageService'
 import { UuidString } from '../../Types/UuidString'
 import { SettingsServerInterface, MfaSecretResponse } from '../Settings/SettingsServerInterface'
 import { Strings } from '@Lib/Strings'
-import { AnyFeatureDescription } from '@standardnotes/features'
+import { AnyFeatureDescription } from '@standardrednotes/features'
 
 /** Legacy api version field to be specified in params when calling v0 APIs. */
 const V0_API_VERSION = '20240226'
@@ -805,7 +805,7 @@ export class LegacyApiService
   /**
    * @deprecated
    *
-   * This function should be replaced with @standardnotes/api's `HttpService::refreshSession` function.
+   * This function should be replaced with @standardrednotes/api's `HttpService::refreshSession` function.
    */
   async deprecatedRefreshSessionOnlyUsedInE2eTests(): Promise<HttpResponse<SessionRenewalResponse>> {
     const preprocessingError = this.preprocessingError()

@@ -1,6 +1,6 @@
 import { FunctionComponent, ReactNode, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'

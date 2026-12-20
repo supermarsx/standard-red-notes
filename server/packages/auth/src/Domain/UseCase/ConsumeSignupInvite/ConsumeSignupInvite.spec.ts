@@ -5,7 +5,7 @@ import { SignupInviteUseRepositoryInterface } from '../../SignupInvite/SignupInv
 import { SignupInviteLink } from '../../SignupInvite/SignupInviteLink'
 import { SignupInviteLinkProps } from '../../SignupInvite/SignupInviteLinkProps'
 import { SignupInviteUse } from '../../SignupInvite/SignupInviteUse'
-import { UniqueEntityId } from '@standardnotes/domain-core'
+import { UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { ConsumeSignupInvite } from './ConsumeSignupInvite'
 

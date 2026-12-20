@@ -2,7 +2,7 @@ import {
   DomainEventPublisherInterface,
   DomainEventService,
   InviteRealtimeInvalidationRequestedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { DataSource } from 'typeorm'
 
 import { InviteEventOutboxDispatcher } from '../../Domain/Invite/InviteEventOutboxDispatcher'

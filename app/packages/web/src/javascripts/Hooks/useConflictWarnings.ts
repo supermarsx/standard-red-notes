@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, isNote, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
-import { dismissToast, ToastType, type ToastAction } from '@standardnotes/toast'
+import { ContentType, isNote, PayloadEmitSource, SNNote } from '@standardrednotes/snjs'
+import { dismissToast, ToastType, type ToastAction } from '@standardrednotes/toast'
 import { useEffect } from 'react'
 import { canMergeConflict } from '@/Components/Preferences/Panes/Conflicts/useConflicts'
 import { getPhraseChoices } from '@/Components/Preferences/Panes/Conflicts/mergeText'

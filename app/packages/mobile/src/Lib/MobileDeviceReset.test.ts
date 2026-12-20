@@ -6,7 +6,7 @@ jest.mock('@standardnotes/react-native-utils', () => ({
   __esModule: true,
   default: { exitApp: jest.fn() },
 }))
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   Environment: { Mobile: 'mobile' },
   Platform: { Android: 'android', Ios: 'ios' },
   RawStorageKey: {},

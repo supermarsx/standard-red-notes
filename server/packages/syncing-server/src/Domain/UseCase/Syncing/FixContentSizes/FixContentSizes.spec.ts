@@ -1,7 +1,7 @@
 import { Logger } from 'winston'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'
 import { FixContentSizes } from './FixContentSizes'
-import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId } from '@standardnotes/domain-core'
+import { Uuid, ContentType, Dates, Timestamps, UniqueEntityId } from '@standardrednotes/domain-core'
 import { Item } from '../../../Item/Item'
 
 describe('FixContentSizes', () => {

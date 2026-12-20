@@ -1,4 +1,4 @@
-import { PredicateVerificationResult } from '@standardnotes/predicates'
+import { PredicateVerificationResult } from '@standardrednotes/predicates'
 
 export type VerifyPredicateResponse = {
   predicateVerificationResult: PredicateVerificationResult

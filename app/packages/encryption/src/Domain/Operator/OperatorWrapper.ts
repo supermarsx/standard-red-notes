@@ -7,14 +7,14 @@ import {
   KeySystemItemsKeyInterface,
   KeySystemRootKeyInterface,
   compareVersions,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   EncryptedOutputParameters,
   encryptedInputParametersFromPayload,
   ErrorDecryptingParameters,
 } from '../Types/EncryptedParameters'
 import { DecryptedParameters } from '../Types/DecryptedParameters'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { isAsyncOperator } from './OperatorInterface/TypeCheck'
 import { EncryptionOperatorsInterface } from './EncryptionOperatorsInterface'
 

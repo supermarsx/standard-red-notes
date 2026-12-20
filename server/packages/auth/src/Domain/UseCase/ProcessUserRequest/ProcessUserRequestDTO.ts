@@ -1,4 +1,4 @@
-import { UserRequestType } from '@standardnotes/common'
+import { UserRequestType } from '@standardrednotes/common'
 
 export type ProcessUserRequestDTO = {
   userUuid: string

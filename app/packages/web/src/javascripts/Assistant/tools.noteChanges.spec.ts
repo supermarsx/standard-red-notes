@@ -11,7 +11,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { webcrypto } from 'node:crypto'
 import { TextEncoder as NodeTextEncoder } from 'node:util'
 import { WebApplication } from '@/Application/WebApplication'

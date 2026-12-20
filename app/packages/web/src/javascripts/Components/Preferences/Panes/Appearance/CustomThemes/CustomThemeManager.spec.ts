@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-import { ApplicationEvent, LocalPrefKey, PreferenceServiceInterface } from '@standardnotes/snjs'
+import { ApplicationEvent, LocalPrefKey, PreferenceServiceInterface } from '@standardrednotes/snjs'
 import { CustomTheme, CustomThemesState } from './CustomTheme'
 import {
   applyCurrentAccountCustomTheme,

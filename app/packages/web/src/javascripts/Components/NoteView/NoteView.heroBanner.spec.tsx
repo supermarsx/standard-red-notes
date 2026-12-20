@@ -21,7 +21,7 @@
 global.CSS = {}
 
 import { ReactElement, ReactNode, isValidElement } from 'react'
-import { NoteType, SNNote } from '@standardnotes/snjs'
+import { NoteType, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { NoteViewController } from './Controller/NoteViewController'
 import { ElementIds } from '@/Constants/ElementIDs'

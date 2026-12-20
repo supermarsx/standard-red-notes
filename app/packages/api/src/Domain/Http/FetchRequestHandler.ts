@@ -6,12 +6,12 @@ import {
   HttpStatusCode,
   HttpVerb,
   isErrorResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { RequestHandlerInterface } from './RequestHandlerInterface'
-import { Environment } from '@standardnotes/models'
+import { Environment } from '@standardrednotes/models'
 import { isString } from 'lodash'
 import { ErrorMessage } from '../Error'
-import { LoggerInterface, safeErrorLogMetadata } from '@standardnotes/utils'
+import { LoggerInterface, safeErrorLogMetadata } from '@standardrednotes/utils'
 import { readSharedServerAccessKey, SHARED_SERVER_ACCESS_KEY_HEADER } from './SharedServerAccessKey'
 
 /**

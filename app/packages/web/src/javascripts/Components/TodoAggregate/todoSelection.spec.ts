@@ -1,4 +1,4 @@
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import type { NoteTodos, TodoItem } from './allTodos'
 import { pruneTodoSelection, selectableTodoKey, todoSelectionKey } from './todoSelection'
 

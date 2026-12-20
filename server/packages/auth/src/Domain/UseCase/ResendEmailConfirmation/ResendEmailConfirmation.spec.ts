@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { User } from '../../User/User'

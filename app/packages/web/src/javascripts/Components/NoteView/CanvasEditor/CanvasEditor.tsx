@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
+import { isPayloadSourceRetrieved } from '@standardrednotes/snjs'
 import {
   FunctionComponent,
   MouseEvent as ReactMouseEvent,
@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { useEditorPersistenceDebounce } from '../useEditorPersistenceDebounce'
 import Icon from '@/Components/Icon/Icon'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import {
   CanvasDocument,
   CanvasEdge,

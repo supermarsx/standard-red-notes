@@ -1,4 +1,4 @@
-import { DecryptedPayloadInterface, EncryptedPayloadInterface } from '@standardnotes/models'
+import { DecryptedPayloadInterface, EncryptedPayloadInterface } from '@standardrednotes/models'
 
 export interface EncryptionTypeSplit<T = EncryptedPayloadInterface | DecryptedPayloadInterface> {
   rootKeyEncryption?: T[]

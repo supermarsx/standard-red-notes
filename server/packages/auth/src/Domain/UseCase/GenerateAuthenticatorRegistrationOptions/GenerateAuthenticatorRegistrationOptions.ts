@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Username, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Username, Uuid } from '@standardrednotes/domain-core'
 import {
   type AuthenticatorTransport,
   type PublicKeyCredentialCreationOptionsJSON,

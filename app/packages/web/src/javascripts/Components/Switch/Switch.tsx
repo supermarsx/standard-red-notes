@@ -1,5 +1,5 @@
 import { Checkbox, VisuallyHidden } from '@ariakit/react'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 const Switch = ({
   checked,

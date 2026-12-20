@@ -1,5 +1,5 @@
 import { DataSource, EntityManager } from 'typeorm'
-import { runSharedSqliteTransaction } from '@standardnotes/domain-core'
+import { runSharedSqliteTransaction } from '@standardrednotes/domain-core'
 
 /** SQLite uses one shared connection: concurrent async transactions must not nest. */
 export function inSyncingTransaction<T>(

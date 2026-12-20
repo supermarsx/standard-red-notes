@@ -1,11 +1,11 @@
-import { SNRootKeyParams } from '@standardnotes/encryption'
+import { SNRootKeyParams } from '@standardrednotes/encryption'
 import {
   EncryptedTransferPayload,
   EncryptedPayloadInterface,
   DecryptedPayloadInterface,
   ItemsKeyContent,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { UuidString } from '@Lib/Types'
 
 export type UndecryptableItemsStorage = Record<UuidString, EncryptedTransferPayload>

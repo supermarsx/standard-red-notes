@@ -1,5 +1,5 @@
-import { SessionTokenData, TokenEncoderInterface } from '@standardnotes/security'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { SessionTokenData, TokenEncoderInterface } from '@standardrednotes/security'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
 import { Logger } from 'winston'
 

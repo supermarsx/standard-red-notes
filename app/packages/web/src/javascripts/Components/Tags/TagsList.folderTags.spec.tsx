@@ -2,7 +2,7 @@
 import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ApplicationEvent, ContentType } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType } from '@standardrednotes/snjs'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import TagsList from './TagsList'
 

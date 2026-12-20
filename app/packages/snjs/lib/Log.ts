@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { redactLogValue, safeErrorLogMetadata } from '@standardnotes/utils'
+import { redactLogValue, safeErrorLogMetadata } from '@standardrednotes/utils'
 
 function safeSNLogValue(value: unknown): unknown {
   return value instanceof Error ? safeErrorLogMetadata(value) : redactLogValue(value)

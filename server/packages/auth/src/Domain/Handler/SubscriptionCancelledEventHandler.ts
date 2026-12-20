@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, SubscriptionCancelledEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SubscriptionCancelledEvent } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
 
 import TYPES from '../../Bootstrap/Types'

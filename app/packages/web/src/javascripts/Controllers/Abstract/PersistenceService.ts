@@ -8,8 +8,8 @@ import {
   ItemManagerInterface,
   StorageServiceInterface,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
-import { PersistedStateValue, PersistenceKey, StorageKey } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { PersistedStateValue, PersistenceKey, StorageKey } from '@standardrednotes/ui-services'
 import { CrossControllerEvent } from '../CrossControllerEvent'
 import { NavigationController } from '../Navigation/NavigationController'
 import { ItemListController } from '../ItemList/ItemListController'

@@ -13,11 +13,11 @@ import { ReplaceContactData } from './../Contacts/UseCase/ReplaceContactData'
 import { FindContact } from './../Contacts/UseCase/FindContact'
 import { CreateOrEditContact } from './../Contacts/UseCase/CreateOrEditContact'
 import { MutatorClientInterface } from './../Mutator/MutatorClientInterface'
-import { AsymmetricMessageServer } from '@standardnotes/api'
+import { AsymmetricMessageServer } from '@standardrednotes/api'
 import { AsymmetricMessageService } from './AsymmetricMessageService'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
-import { AsymmetricMessageServerHash } from '@standardnotes/responses'
+import { AsymmetricMessageServerHash } from '@standardrednotes/responses'
 import {
   AsymmetricMessagePayloadType,
   AsymmetricMessageSenderKeypairChanged,
@@ -41,8 +41,8 @@ import {
   VaultListing,
   VaultListingContentSpecialized,
   VaultListingInterface,
-} from '@standardnotes/models'
-import { SharedVaultUserServerHash } from '@standardnotes/responses'
+} from '@standardrednotes/models'
+import { SharedVaultUserServerHash } from '@standardrednotes/responses'
 import { ContentType, Result } from '@standardnotes/domain-core'
 
 describe('AsymmetricMessageService', () => {

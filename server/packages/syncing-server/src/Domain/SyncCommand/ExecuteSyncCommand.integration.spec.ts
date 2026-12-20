@@ -1,5 +1,5 @@
-import { MapperInterface, Uuid } from '@standardnotes/domain-core'
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { MapperInterface, Uuid } from '@standardrednotes/domain-core'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Column, DataSource, Entity, PrimaryColumn } from 'typeorm'
 import { Logger } from 'winston'
 

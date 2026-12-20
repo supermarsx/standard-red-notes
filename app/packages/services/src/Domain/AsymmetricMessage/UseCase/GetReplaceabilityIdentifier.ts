@@ -1,4 +1,4 @@
-import { AsymmetricMessagePayloadType } from '@standardnotes/models'
+import { AsymmetricMessagePayloadType } from '@standardrednotes/models'
 
 const TypesUsingReplaceableIdentifiers = [
   AsymmetricMessagePayloadType.SharedVaultRootKeyChanged,

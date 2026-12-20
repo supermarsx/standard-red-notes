@@ -1,8 +1,8 @@
 import * as grpc from '@grpc/grpc-js'
 import { Status } from '@grpc/grpc-js/build/src/constants'
-import { SyncCommandStatusRequest, SyncCommandStatusResponse, SyncRequest, SyncResponse } from '@standardnotes/grpc'
+import { SyncCommandStatusRequest, SyncCommandStatusResponse, SyncRequest, SyncResponse } from '@standardrednotes/grpc'
 import { Logger } from 'winston'
-import { safeErrorLogMetadata, MapperInterface } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, MapperInterface } from '@standardrednotes/domain-core'
 
 import { ItemHash } from '../../Domain/Item/ItemHash'
 import { SyncItems } from '../../Domain/UseCase/Syncing/SyncItems/SyncItems'
@@ -15,7 +15,7 @@ import { Metric } from '../../Domain/Metrics/Metric'
 import { ExecuteSyncCommand } from '../../Domain/SyncCommand/ExecuteSyncCommand'
 import { GetSyncCommandStatus } from '../../Domain/SyncCommand/GetSyncCommandStatus'
 import { SyncCommandProtocolError } from '../../Domain/SyncCommand/SyncCommandTypes'
-import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcAuthScope, InternalGrpcServiceAuth } from '@standardnotes/security'
+import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcAuthScope, InternalGrpcServiceAuth } from '@standardrednotes/security'
 import { SQLCollaborationSaveFence } from '../TypeORM/SQLCollaborationSaveFence'
 
 export class SyncingServer {

@@ -8,7 +8,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import {
   applyAssistantNoteChange,

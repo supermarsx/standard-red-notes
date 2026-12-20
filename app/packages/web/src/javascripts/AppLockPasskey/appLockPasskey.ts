@@ -25,7 +25,7 @@
  *    authenticator (Touch ID / Windows Hello / etc.) gates user verification and
  *    that unlock is bound to the specific registered credential id.
  *
- * Where things live (web-only, no `@standardnotes/models` changes):
+ * Where things live (web-only, no `@standardrednotes/models` changes):
  *  - The registered credential (id + metadata) is persisted via the app storage
  *    K/V (`application.getValue`/`setValue`) under {@link AppLockPasskeyStorageKey}
  *    — the same local-store precedent used by the Diary / email-backup features,

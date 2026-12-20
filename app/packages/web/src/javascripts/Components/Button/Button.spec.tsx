@@ -14,7 +14,7 @@ import { createElement, act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import Button from '@/Components/Button/Button'
 import IconButton from '@/Components/Button/IconButton'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLElement

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ContentType, Dates, Result, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
-import { Timer } from '@standardnotes/time'
+import { ContentType, Dates, Result, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
+import { Timer } from '@standardrednotes/time'
 import { ConflictType } from '@standardnotes/responses'
 import { DataSource } from 'typeorm'
 import { Logger } from 'winston'

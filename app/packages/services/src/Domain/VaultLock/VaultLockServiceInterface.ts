@@ -1,4 +1,4 @@
-import { KeySystemRootKeyInterface, VaultListingInterface } from '@standardnotes/models'
+import { KeySystemRootKeyInterface, VaultListingInterface } from '@standardrednotes/models'
 import { AbstractService } from '../Service/AbstractService'
 import { VaultLockServiceEvent, VaultLockServiceEventPayload } from './VaultLockServiceEvent'
 

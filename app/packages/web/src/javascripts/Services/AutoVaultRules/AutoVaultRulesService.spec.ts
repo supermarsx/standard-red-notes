@@ -4,7 +4,7 @@ import type { AutoVaultRule } from './autoVaultRules'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   ApplicationEvent: {
     LocalDataLoaded: 'loaded',
     CompletedFullSync: 'sync',

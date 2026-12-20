@@ -1,6 +1,6 @@
 import { inject, injectable } from 'inversify'
-import { SettingName, Timestamps } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { SettingName, Timestamps } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { DeleteSettingDto } from './DeleteSettingDto'
 import { DeleteSettingResponse } from './DeleteSettingResponse'

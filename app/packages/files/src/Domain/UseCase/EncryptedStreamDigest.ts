@@ -1,4 +1,4 @@
-import { HexString, PureCryptoInterface, StreamingHash } from '@standardnotes/sncrypto-common'
+import { HexString, PureCryptoInterface, StreamingHash } from '@standardrednotes/sncrypto-common'
 
 export class EncryptedStreamDigestError extends Error {}
 

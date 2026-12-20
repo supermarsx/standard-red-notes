@@ -15,12 +15,12 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
 }))
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
 }))
@@ -58,7 +58,7 @@ jest.mock('@/Components/Dropdown/Dropdown', () => {
 })
 
 import AdminServerTab from './AdminServerTab'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

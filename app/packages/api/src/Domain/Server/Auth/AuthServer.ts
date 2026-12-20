@@ -4,7 +4,7 @@ import {
   RecoveryKeyParamsRequestParams,
   SignInWithRecoveryCodesRequestParams,
 } from '../../Request'
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import {
   AccountRecoveryLookupResponseBody,
   GenerateRecoveryCodesResponseBody,

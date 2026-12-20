@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { Message } from '../../../Message/Message'
 import { MessageRepositoryInterface } from '../../../Message/MessageRepositoryInterface'

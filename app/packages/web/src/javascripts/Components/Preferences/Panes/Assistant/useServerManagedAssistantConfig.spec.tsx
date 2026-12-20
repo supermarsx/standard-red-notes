@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { AssistantConfigHttpError } from '@/Assistant/AssistantHttpError'
 import { ServerManagedAssistantConfig, useServerManagedAssistantConfig } from './useServerManagedAssistantConfig'

@@ -1,5 +1,5 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
-import { KeyRecoveryStrings } from '@standardnotes/encryption'
+import { ClientDisplayableError } from '@standardrednotes/responses'
+import { KeyRecoveryStrings } from '@standardrednotes/encryption'
 import type { DeleteFileFailure } from '../Files/DeleteFileFailure'
 import {
   CHANGING_PASSCODE,

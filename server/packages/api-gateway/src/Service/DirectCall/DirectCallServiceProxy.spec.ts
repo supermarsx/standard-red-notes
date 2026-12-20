@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Request, Response } from 'express'
-import { ServiceContainerInterface, ServiceIdentifier } from '@standardnotes/domain-core'
+import { ServiceContainerInterface, ServiceIdentifier } from '@standardrednotes/domain-core'
 import type { AttachedGateway } from '@standard-red-notes/websocket-gateway'
 
 import { DirectCallServiceProxy } from './DirectCallServiceProxy'

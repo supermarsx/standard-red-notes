@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { DomainEventPublisherInterface, EmailRequestedEvent } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, EmailRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { AuthResponseFactoryInterface } from '../Auth/AuthResponseFactoryInterface'
@@ -12,11 +12,11 @@ import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { SignIn } from './SignIn'
 import { PKCERepositoryInterface } from '../User/PKCERepositoryInterface'
 import { CrypterInterface } from '../Encryption/CrypterInterface'
-import { ProtocolVersion } from '@standardnotes/common'
+import { ProtocolVersion } from '@standardrednotes/common'
 import { Session } from '../Session/Session'
 import { LockRepositoryInterface } from '../User/LockRepositoryInterface'
 import { VerifyHumanInteraction } from './VerifyHumanInteraction/VerifyHumanInteraction'
-import { Result, SettingName } from '@standardnotes/domain-core'
+import { Result, SettingName } from '@standardrednotes/domain-core'
 import { AuthGenerationChangedError } from '../Session/AuthSessionGenerationService'
 import { GetSetting } from './GetSetting/GetSetting'
 

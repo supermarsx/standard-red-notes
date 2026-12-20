@@ -1,7 +1,7 @@
 import { FunctionComponent, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { Subtitle, Text, SmallText } from '@/Components/Preferences/PreferencesComponents/Content'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
@@ -17,7 +17,7 @@ import {
 import { loadCustomThemesState, normalizeCustomThemesState } from './CustomThemeManager'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useLocalPreference } from '@/Hooks/usePreference'
-import { LocalPrefKey } from '@standardnotes/snjs'
+import { LocalPrefKey } from '@standardrednotes/snjs'
 import { persistAndApplyCustomThemesState } from '../ThemeSelection'
 
 const COLOR_FIELDS = [

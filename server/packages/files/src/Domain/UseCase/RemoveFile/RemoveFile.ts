@@ -1,4 +1,4 @@
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 
@@ -8,7 +8,7 @@ import { FileRemoverInterface } from '../../Services/FileRemoverInterface'
 import { isObjectAbsentError } from '../../Services/isObjectAbsentError'
 import { RemoveFileDTO } from './RemoveFileDTO'
 import { FileRemovalOutcome } from './FileRemovalOutcome'
-import { safeErrorLogMetadata, Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Result, UseCaseInterface } from '@standardrednotes/domain-core'
 import { ValetTokenRepositoryInterface } from '../../ValetToken/ValetTokenRepositoryInterface'
 
 export const REMOVE_FILE_STORAGE_FAILURE_MESSAGE = 'Could not remove the file from server storage'

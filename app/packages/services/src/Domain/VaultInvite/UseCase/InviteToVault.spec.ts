@@ -1,5 +1,5 @@
 import { Result } from '@standardnotes/domain-core'
-import { SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface, TrustedContactInterface } from '@standardrednotes/models'
 import { InviteFailure, InviteToVault } from './InviteToVault'
 
 /**

@@ -2,7 +2,7 @@ import { NoteMutator } from './NoteMutator'
 import { createNote } from './../../Utilities/Test/SpecUtils'
 import { MutationType, AppDataField } from '../../Abstract/Item'
 import { DecryptedPayload, PayloadSource } from '../../Abstract/Payload'
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
 import { SNNote } from './Note'
 
 describe('note mutator', () => {

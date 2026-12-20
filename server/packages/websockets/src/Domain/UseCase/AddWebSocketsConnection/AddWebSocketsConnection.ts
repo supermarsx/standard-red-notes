@@ -1,6 +1,6 @@
 import { Logger } from 'winston'
-import { safeErrorLogMetadata, Result, Timestamps, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { safeErrorLogMetadata, Result, Timestamps, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { WebSocketsConnectionRepositoryInterface } from '../../WebSockets/WebSocketsConnectionRepositoryInterface'
 import { AddWebSocketsConnectionDTO } from './AddWebSocketsConnectionDTO'

@@ -1,8 +1,8 @@
 import * as bcrypt from 'bcryptjs'
-import { DomainEventPublisherInterface, UserEmailChangedEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
-import { EmailLevel, Result, UseCaseInterface, Username, Uuid } from '@standardnotes/domain-core'
-import { ProtocolVersion } from '@standardnotes/common'
+import { DomainEventPublisherInterface, UserEmailChangedEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
+import { EmailLevel, Result, UseCaseInterface, Username, Uuid } from '@standardrednotes/domain-core'
+import { ProtocolVersion } from '@standardrednotes/common'
 
 import { AuthResponseFactoryResolverInterface } from '../../Auth/AuthResponseFactoryResolverInterface'
 import { User } from '../../User/User'

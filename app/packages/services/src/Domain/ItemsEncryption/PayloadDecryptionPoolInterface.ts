@@ -1,5 +1,5 @@
-import { DecryptedParameters, EncryptedInputParameters, ErrorDecryptingParameters } from '@standardnotes/encryption'
-import { ItemContent } from '@standardnotes/models'
+import { DecryptedParameters, EncryptedInputParameters, ErrorDecryptingParameters } from '@standardrednotes/encryption'
+import { ItemContent } from '@standardrednotes/models'
 
 /**
  * A single unit of work for the off-main-thread decryption pool: the fully

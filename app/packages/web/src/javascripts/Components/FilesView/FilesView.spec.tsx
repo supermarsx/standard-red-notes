@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { UuidGenerator } from '@standardnotes/snjs'
+import { UuidGenerator } from '@standardrednotes/snjs'
 import FilesView from './FilesView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { Table as TableContract } from '@/Components/Table/CommonTypes'
@@ -19,7 +19,7 @@ let mockEllipsisItems: unknown[] = []
 let mockRowMenuProps: { items: unknown[]; closeMenu: () => void; anchorPoint: { x: number; y: number } } | undefined
 
 jest.mock('mobx-react-lite', () => ({ observer: (component: unknown) => component }))
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
+jest.mock('@standardrednotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
 jest.mock('@/Components/Icon/Icon', () => () => null)
 // Reads the app from context; these cases render FilesView without a provider.
 jest.mock('@/Components/ContentListView/ListItemVaultInfo', () => ({ __esModule: true, default: () => null }))

@@ -1,4 +1,4 @@
-import { SNNote, ComponentMutator, TransactionalMutation, ItemMutator, ComponentInterface } from '@standardnotes/snjs'
+import { SNNote, ComponentMutator, TransactionalMutation, ItemMutator, ComponentInterface } from '@standardrednotes/snjs'
 
 export const transactionForAssociateComponentWithCurrentNote = (component: ComponentInterface, note: SNNote) => {
   const transaction: TransactionalMutation = {

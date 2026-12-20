@@ -3,7 +3,7 @@
 import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import {
   DEFAULT_TODO_FILTERS,
   TODO_MAX_INDENT_LEVEL,

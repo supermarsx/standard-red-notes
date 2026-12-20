@@ -1,4 +1,4 @@
-import { EmailBackupFrequency } from '@standardnotes/settings'
+import { EmailBackupFrequency } from '@standardrednotes/settings'
 
 /**
  * Standard Red Notes: pure due-calculation for scheduled email backups.

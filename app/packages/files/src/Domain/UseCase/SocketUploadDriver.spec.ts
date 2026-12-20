@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
-import { ClientDisplayableError } from '@standardnotes/responses'
-import { PureCryptoInterface, StreamEncryptor, StreamingHash } from '@standardnotes/sncrypto-common'
-import { VaultListingInterface } from '@standardnotes/models'
+import { ClientDisplayableError } from '@standardrednotes/responses'
+import { PureCryptoInterface, StreamEncryptor, StreamingHash } from '@standardrednotes/sncrypto-common'
+import { VaultListingInterface } from '@standardrednotes/models'
 
 import {
   SocketFileUploadChunkOutcome,

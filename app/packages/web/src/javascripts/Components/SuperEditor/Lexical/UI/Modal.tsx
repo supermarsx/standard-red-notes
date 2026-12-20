@@ -10,7 +10,7 @@ import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 
 function PortalImpl({
   onClose,

@@ -6,13 +6,13 @@ import {
   SyncCommandStatusResponse,
   SyncRequest,
   SyncResponse,
-} from '@standardnotes/grpc'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { MapperInterface } from '@standardnotes/domain-core'
+} from '@standardrednotes/grpc'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { Metadata } from '@grpc/grpc-js'
 import { Status } from '@grpc/grpc-js/build/src/constants'
 import { Logger } from 'winston'
-import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcAuthScope, InternalGrpcServiceAuth } from '@standardnotes/security'
+import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcAuthScope, InternalGrpcServiceAuth } from '@standardrednotes/security'
 
 import { SyncResponseHttpRepresentation } from '../../Mapping/Sync/Http/SyncResponseHttpRepresentation'
 import { ResponseLocals } from '../../Controller/ResponseLocals'

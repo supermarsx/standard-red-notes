@@ -1,6 +1,6 @@
 import { isStaticDemo } from '@/Application/StaticDemo'
 import { useEffect, useState } from 'react'
-import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
+import { ApplicationEvent, PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import {
   browserLanguages,

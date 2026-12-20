@@ -1,7 +1,7 @@
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { lazy, Suspense } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 
 /** Code is fetched once on demand; closed dialogs do no work during unlock or note navigation. */
 export const NOTE_DIALOG_LOADERS = {

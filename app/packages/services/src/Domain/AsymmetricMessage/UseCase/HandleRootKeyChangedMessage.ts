@@ -8,7 +8,7 @@ import {
   VaultListingMutator,
   VaultListingInterface,
   SharedVaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 import { ContentType } from '@standardnotes/domain-core'
 import { GetVault } from '../../Vault/UseCase/GetVault'

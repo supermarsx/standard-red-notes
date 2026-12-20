@@ -1,10 +1,10 @@
-import { Result, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { NextcloudBackupFrequency } from '@standardnotes/settings'
+import { Result, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { NextcloudBackupFrequency } from '@standardrednotes/settings'
 
 import { TriggerNextcloudBackupForUserDTO } from './TriggerNextcloudBackupForUserDTO'
 import { GetUserKeyParams } from '../GetUserKeyParams/GetUserKeyParams'
 import { GetSetting } from '../GetSetting/GetSetting'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 
 /**

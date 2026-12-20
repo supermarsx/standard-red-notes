@@ -1,4 +1,4 @@
-import { predicateFromJson } from '@standardnotes/snjs'
+import { predicateFromJson } from '@standardrednotes/snjs'
 import { PredicateKeypath, predicateFieldLabelKeys, PredicateKeypathTypes } from './PredicateKeypaths'
 import {
   booleanValueIsTrue,

@@ -1,4 +1,4 @@
-import { PredicateVerifiedEvent, DomainEventHandlerInterface } from '@standardnotes/domain-events'
+import { PredicateVerifiedEvent, DomainEventHandlerInterface } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 

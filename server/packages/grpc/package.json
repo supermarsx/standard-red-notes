@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/grpc",
+  "name": "@standardrednotes/grpc",
   "version": "1.4.3",
   "engines": {
     "node": ">=26.0.0"

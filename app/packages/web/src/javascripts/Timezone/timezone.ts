@@ -12,7 +12,7 @@
  *  - `formatInstantInZone`, the `Intl.DateTimeFormat`-based formatter the clock
  *    widget uses to render a fixed instant in a given zone.
  *
- * Where the setting lives (web-only, no `@standardnotes/models` changes): the
+ * Where the setting lives (web-only, no `@standardrednotes/models` changes): the
  * preferred timezone is stored via the app's storage K/V
  * (`application.getValue`/`setValue`) under {@link TimeZoneSettingKey} — the same
  * local-store precedent used by Diary mode / email-backup, which deliberately

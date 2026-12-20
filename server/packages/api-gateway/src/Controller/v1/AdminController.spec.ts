@@ -4,7 +4,7 @@ import { promises as fs } from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { Request, Response } from 'express'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import { AdminController, ReadinessFetchLike, ServiceStatusEntry } from './AdminController'
 import { AssistantProviderConfig } from '../../Service/Assistant/providers/factory'

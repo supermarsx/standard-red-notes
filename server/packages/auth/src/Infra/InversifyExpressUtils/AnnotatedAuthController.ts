@@ -12,7 +12,7 @@ import { GetUserKeyParams } from '../../Domain/UseCase/GetUserKeyParams/GetUserK
 import { AuthController } from '../../Controller/AuthController'
 import { inject } from 'inversify'
 import { BaseAuthController } from './Base/BaseAuthController'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../Domain/Event/DomainEventFactoryInterface'
 import { Register } from '../../Domain/UseCase/Register'
 import { SessionServiceInterface } from '../../Domain/Session/SessionServiceInterface'

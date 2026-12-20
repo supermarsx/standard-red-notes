@@ -1,5 +1,5 @@
 import { NotesController } from './NotesController'
-import { DefaultAppDomain } from '@standardnotes/snjs'
+import { DefaultAppDomain } from '@standardrednotes/snjs'
 import { WebCrypto } from '@/Application/Crypto'
 import {
   MAX_COMMENT_MUTATION_RECORDS,

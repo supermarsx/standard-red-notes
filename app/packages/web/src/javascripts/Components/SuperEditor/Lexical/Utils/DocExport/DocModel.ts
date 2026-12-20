@@ -33,7 +33,7 @@ import {
   getTextDirection,
   LexicalNode,
 } from 'lexical'
-import { PrefKey, PrefValue, FileItem } from '@standardnotes/snjs'
+import { PrefKey, PrefValue, FileItem } from '@standardrednotes/snjs'
 import { $isHeadingNode, $isQuoteNode } from '@lexical/rich-text'
 import { $isListNode, $isListItemNode, ListNode, ListItemNode } from '@lexical/list'
 import { $isCodeNode } from '@lexical/code'
@@ -54,7 +54,7 @@ import { $isInlineFileNode, $createInlineFileNode } from '../../../Plugins/Inlin
 import { $isRemoteImageNode } from '../../../Plugins/RemoteImagePlugin/RemoteImageNode'
 import { $createFileExportNode } from '../../Nodes/FileExportNode'
 import { $isFileNode } from '../../../Plugins/EncryptedFilePlugin/Nodes/FileUtils'
-import { parseFileName } from '@standardnotes/utils'
+import { parseFileName } from '@standardrednotes/utils'
 import { $getChecklistDueAt, $getChecklistRecurrence, $isChecklistItemNode } from '../../Nodes/ChecklistItemNode'
 import { checklistExportLabels } from '../../../Checklist/checklistSchedulePresentation'
 import { $projectChecklistTotalsForPortableExport } from '../../../Checklist/ChecklistPortableExport'

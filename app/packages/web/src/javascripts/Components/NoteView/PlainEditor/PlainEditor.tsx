@@ -4,7 +4,7 @@ import { ElementIds } from '@/Constants/ElementIDs'
 import { log, LoggingDomain } from '@/Logging'
 import { Disposer } from '@/Types/Disposer'
 import { EditorEventSource } from '@/Types/EditorEventSource'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { useResponsiveEditorFontSize } from '@/Utils/getPlaintextFontSize'
 import {
   ApplicationEvent,
@@ -15,10 +15,10 @@ import {
   PrefDefaults,
   LocalPrefKey,
   sanitizeHtmlString,
-} from '@standardnotes/snjs'
-import { PayloadEmitSource } from '@standardnotes/models'
+} from '@standardrednotes/snjs'
+import { PayloadEmitSource } from '@standardrednotes/models'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
-import { TAB_COMMAND } from '@standardnotes/ui-services'
+import { TAB_COMMAND } from '@standardrednotes/ui-services'
 import {
   ChangeEventHandler,
   forwardRef,

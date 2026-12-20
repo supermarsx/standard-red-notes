@@ -1,13 +1,13 @@
-import { parseFileName, createZippableFileName, sanitizeFileName } from '@standardnotes/utils'
+import { parseFileName, createZippableFileName, sanitizeFileName } from '@standardrednotes/utils'
 import { createBackupFileName, type BackupEntryNames } from './BackupFileName'
 import {
   BackupFile,
   BackupFileDecryptedContextualPayload,
   EncryptedItemInterface,
   NoteContent,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
-import { ApplicationInterface } from '@standardnotes/services'
+import { ApplicationInterface } from '@standardrednotes/services'
 
 type ZippableData = {
   name: string

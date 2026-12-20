@@ -1,5 +1,5 @@
 import { FunctionComponent, lazy, Suspense } from 'react'
-import { NoteType, SNNote } from '@standardnotes/snjs'
+import { NoteType, SNNote } from '@standardrednotes/snjs'
 import CollaborationStatusIndicator from './CollaborationStatusIndicator'
 import NoteStatusIndicator, { NoteStatus } from './NoteStatusIndicator'
 import type { NoteViewController } from './Controller/NoteViewController'

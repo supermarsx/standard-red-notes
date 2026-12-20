@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import TrashActionsBar from './TrashActionsBar'
-jest.mock('@standardnotes/snjs', () => ({ ContentType: { TYPES: { File: 'File' } } }))
+jest.mock('@standardrednotes/snjs', () => ({ ContentType: { TYPES: { File: 'File' } } }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement, root: Root
 beforeAll(() => {

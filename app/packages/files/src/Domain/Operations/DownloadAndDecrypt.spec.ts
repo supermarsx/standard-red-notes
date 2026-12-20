@@ -1,8 +1,8 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
-import { PureCryptoInterface, SodiumTag, StreamEncryptor } from '@standardnotes/sncrypto-common'
+import { ClientDisplayableError } from '@standardrednotes/responses'
+import { PureCryptoInterface, SodiumTag, StreamEncryptor } from '@standardrednotes/sncrypto-common'
 import { FileDownloadProgress } from '../Types/FileDownloadProgress'
 import { DownloadAndDecryptFileOperation } from './DownloadAndDecrypt'
-import { FileContent } from '@standardnotes/models'
+import { FileContent } from '@standardrednotes/models'
 import { FilesApiInterface } from '../Api/FilesApiInterface'
 
 describe('download and decrypt', () => {

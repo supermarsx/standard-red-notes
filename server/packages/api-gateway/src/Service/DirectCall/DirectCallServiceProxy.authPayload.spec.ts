@@ -8,7 +8,7 @@ import {
   type ControllerContainerInterface,
   type ServiceConfiguration,
   type ServiceInterface,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { DirectCallServiceProxy } from './DirectCallServiceProxy'
 import { SessionsController } from '../../Controller/v1/SessionsController'

@@ -19,7 +19,7 @@ import {
   RevisionPolicyPatch,
   REVISION_POLICY_DEFAULTS,
   validRevisionPolicy,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import {
   ASSIGNABLE_ROLE_NAMES,
   ASSISTANT_PROFILE_LIMITS,

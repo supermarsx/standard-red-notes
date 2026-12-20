@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApplicationEvent, ContentType, FileItem, FolderContentType, VaultLockServiceEvent } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, FileItem, FolderContentType, VaultLockServiceEvent } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'
 import Modal from '../Modal/Modal'

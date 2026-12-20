@@ -8,8 +8,8 @@ import {
   PREVIOUS_LIST_ITEM_KEYBOARD_COMMAND,
   SUPER_TOGGLE_SEARCH,
   TOGGLE_KEYBOARD_SHORTCUTS_MODAL,
-} from '@standardnotes/ui-services'
-import { Environment, Platform } from '@standardnotes/snjs'
+} from '@standardrednotes/ui-services'
+import { Environment, Platform } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import KeyboardShortcutsHelpModal from './KeyboardShortcutsHelpModal'
 import type { ModalAction } from '../Modal/Modal'

@@ -1,4 +1,4 @@
-import { ContentType, SessionListEntry } from '@standardnotes/snjs'
+import { ContentType, SessionListEntry } from '@standardrednotes/snjs'
 import { computeAccountStatistics, deriveLastLoginFromSessions } from './Statistics'
 import { WebApplication } from '@/Application/WebApplication'
 

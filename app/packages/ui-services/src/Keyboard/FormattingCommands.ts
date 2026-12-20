@@ -1,7 +1,7 @@
 import { KeyboardCommand } from './KeyboardCommands'
 import { KeyboardModifier, getPrimaryModifier } from './KeyboardModifier'
 import { KeyboardShortcut } from './KeyboardShortcut'
-import { Platform } from '@standardnotes/models'
+import { Platform } from '@standardrednotes/models'
 
 const actions = [
   ['bold', 'Bold'],

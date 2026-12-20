@@ -1,4 +1,4 @@
-import { ThirdPartyFeatureDescription } from '@standardnotes/features'
+import { ThirdPartyFeatureDescription } from '@standardrednotes/features'
 
 export type PluginListing = ThirdPartyFeatureDescription & {
   publisher: string

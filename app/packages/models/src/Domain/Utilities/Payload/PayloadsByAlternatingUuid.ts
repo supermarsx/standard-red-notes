@@ -1,5 +1,5 @@
 import { DeletedPayload } from '../../Abstract/Payload/Implementations/DeletedPayload'
-import { extendArray, UuidGenerator } from '@standardnotes/utils'
+import { extendArray, UuidGenerator } from '@standardrednotes/utils'
 import { ImmutablePayloadCollection } from '../../Runtime/Collection/Payload/ImmutablePayloadCollection'
 import { DecryptedPayloadInterface } from '../../Abstract/Payload/Interfaces/DecryptedPayload'
 import { isEncryptedPayload } from '../../Abstract/Payload/Interfaces/TypeCheck'

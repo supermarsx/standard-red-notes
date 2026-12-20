@@ -1,4 +1,4 @@
-import { SessionRefreshedEvent, DomainEventHandlerInterface } from '@standardnotes/domain-events'
+import { SessionRefreshedEvent, DomainEventHandlerInterface } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
 import { Mixpanel } from 'mixpanel'
 

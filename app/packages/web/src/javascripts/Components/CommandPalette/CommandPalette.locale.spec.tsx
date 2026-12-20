@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { TOGGLE_COMMAND_PALETTE } from '@standardnotes/ui-services'
+import { TOGGLE_COMMAND_PALETTE } from '@standardrednotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CommandService } from './CommandService'
 import CommandPalette from './CommandPalette'

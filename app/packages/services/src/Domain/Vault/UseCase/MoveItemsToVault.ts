@@ -1,13 +1,13 @@
-import { ItemManagerInterface, MutatorClientInterface, SyncServiceInterface } from '@standardnotes/services'
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ItemManagerInterface, MutatorClientInterface, SyncServiceInterface } from '@standardrednotes/services'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 import {
   DecryptedItemInterface,
   FileItem,
   FolderContentType,
   requiresItemPasscode,
   VaultListingInterface,
-} from '@standardnotes/models'
-import { FilesClientInterface } from '@standardnotes/files'
+} from '@standardrednotes/models'
+import { FilesClientInterface } from '@standardrednotes/files'
 import { ContentType } from '@standardnotes/domain-core'
 
 const PasscodeProtectedMoveError =

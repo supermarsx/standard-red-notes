@@ -1,6 +1,6 @@
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { PrefDefaults, PrefKey } from '@standardnotes/models'
-import { PreferenceServiceInterface } from '@standardnotes/services'
+import { PrefDefaults, PrefKey } from '@standardrednotes/models'
+import { PreferenceServiceInterface } from '@standardrednotes/services'
 
 export class IsGlobalSpellcheckEnabled implements SyncUseCaseInterface<boolean> {
   constructor(private preferences: PreferenceServiceInterface) {}

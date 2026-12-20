@@ -12,8 +12,8 @@
  * (registered via `WebDependencies`, never in `ui-services`) so the mobile
  * bundle stays clean.
  */
-import { parseFileName } from '@standardnotes/utils'
-import { Converter } from '@standardnotes/ui-services'
+import { parseFileName } from '@standardrednotes/utils'
+import { Converter } from '@standardrednotes/ui-services'
 import { prepareDocxEquations } from './docxEquationImport'
 import { DocumentImportError } from './DocumentImportError'
 

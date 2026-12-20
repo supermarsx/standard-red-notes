@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { HttpStatusCode } from '@standardnotes/responses'
 
 import { DeadManSwitchesController } from './DeadManSwitchesController'

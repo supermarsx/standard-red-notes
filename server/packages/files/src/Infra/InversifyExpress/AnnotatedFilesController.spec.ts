@@ -1,9 +1,9 @@
 import 'reflect-metadata'
 
-import { ValetTokenOperation } from '@standardnotes/security'
+import { ValetTokenOperation } from '@standardrednotes/security'
 import { results } from 'inversify-express-utils'
 const { BadRequestErrorMessageResult } = results
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 import { Request, Response } from 'express'
 import { Writable, Readable } from 'stream'

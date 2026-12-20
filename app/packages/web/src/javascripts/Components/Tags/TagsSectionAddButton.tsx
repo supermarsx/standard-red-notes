@@ -1,5 +1,5 @@
 import IconButton from '@/Components/Button/IconButton'
-import { CREATE_NEW_TAG_COMMAND } from '@standardnotes/ui-services'
+import { CREATE_NEW_TAG_COMMAND } from '@standardrednotes/ui-services'
 import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useMemo } from 'react'

@@ -1,5 +1,5 @@
-import { VaultListingInterface, isClientDisplayableError } from '@standardnotes/snjs'
-import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { VaultListingInterface, isClientDisplayableError } from '@standardrednotes/snjs'
+import { alertDialog, confirmDialog } from '@standardrednotes/ui-services'
 import { useCallback, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 

@@ -1,5 +1,5 @@
 import { AnyKeyParamsContent } from '@standardnotes/common'
-import { SessionBody } from '@standardnotes/responses'
+import { SessionBody } from '@standardrednotes/responses'
 
 export interface AuthClientInterface {
   accountRecoveryLookup(dto: { userUuid: string }): Promise<

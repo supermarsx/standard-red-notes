@@ -8,7 +8,7 @@ import {
   HistoryEntryInterface,
   KeySystemItemsKeyContent,
   KeySystemItemsKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export function isKeySystemItemsKey(x: unknown): x is KeySystemItemsKeyInterface {
   return (x as KeySystemItemsKeyInterface).content_type === ContentType.TYPES.KeySystemItemsKey

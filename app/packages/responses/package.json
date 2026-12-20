@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/responses",
+  "name": "@standardrednotes/responses",
   "version": "1.13.57",
   "engines": {
     "node": ">=22.0.0"
@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@standardnotes/common": "^1.52.4",
-    "@standardnotes/features": "workspace:*",
+    "@standardrednotes/features": "workspace:*",
     "reflect-metadata": "^0.2.2"
   }
 }

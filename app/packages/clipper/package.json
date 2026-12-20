@@ -1,12 +1,12 @@
 {
-  "name": "@standardnotes/clipper",
+  "name": "@standardrednotes/clipper",
   "description": "Web clipper browser extension for Standard Red Notes",
   "version": "1.1.587",
   "private": true,
   "scripts": {
     "build-mv2": "yarn clean && webpack --config ./webpack.config.prod.js",
     "build-mv3": "yarn clean && MANIFEST_VERSION=3 webpack --config ./webpack.config.prod.js",
-    "watch:web": "BUILD_TARGET=clipper yarn workspace @standardnotes/web run watch",
+    "watch:web": "BUILD_TARGET=clipper yarn workspace @standardrednotes/web run watch",
     "watch-mv2": "webpack --config ./webpack.config.dev.js --watch",
     "watch-mv3": "MANIFEST_VERSION=3 webpack --config ./webpack.config.dev.js --watch",
     "build-firefox": "BUILD_TARGET=clipper yarn build:web && EXT_TARGET=firefox yarn build-mv2 && web-ext build --source-dir ./dist --overwrite-dest",
@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@babel/core": "^8.1.9",
-    "@standardnotes/web": "workspace:*",
+    "@standardrednotes/web": "workspace:*",
     "@types/webextension-polyfill": "^0.12.6",
     "babel-loader": "^10.1.1",
     "copy-webpack-plugin": "14.0.0",
@@ -34,6 +34,6 @@
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
-    "@standardnotes/snjs": "workspace:*"
+    "@standardrednotes/snjs": "workspace:*"
   }
 }

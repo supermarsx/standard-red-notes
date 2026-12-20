@@ -1,4 +1,4 @@
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { computePlaintextStats, extractPlaintextFromNoteText, NOTE_STATS_MAX_SCAN_LENGTH } from './NoteStats'
 
 describe('computePlaintextStats', () => {

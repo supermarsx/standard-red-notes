@@ -1,6 +1,6 @@
 import { action, makeAutoObservable, observable } from 'mobx'
 import { TwoFactorActivation } from './TwoFactorActivation'
-import { MfaServiceInterface, SessionsClientInterface } from '@standardnotes/snjs'
+import { MfaServiceInterface, SessionsClientInterface } from '@standardrednotes/snjs'
 
 type TwoFactorStatus = 'two-factor-enabled' | TwoFactorActivation | 'two-factor-disabled'
 type TwoFactorDisplayStatus = TwoFactorStatus | 'fetching' | 'unavailable'

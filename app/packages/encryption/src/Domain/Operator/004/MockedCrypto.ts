@@ -1,4 +1,4 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 export function getMockedCrypto(): PureCryptoInterface {
   const crypto = {} as jest.Mocked<PureCryptoInterface>

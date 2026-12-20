@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 
-import { Result, Username, Uuid } from '@standardnotes/domain-core'
-import { SubscriptionCancelledEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, Username, Uuid } from '@standardrednotes/domain-core'
+import { SubscriptionCancelledEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { Mixpanel } from 'mixpanel'
 import { Logger } from 'winston'
 

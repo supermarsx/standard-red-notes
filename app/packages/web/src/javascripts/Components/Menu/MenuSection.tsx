@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { ReactNode } from 'react'
 
 const MenuSection = ({

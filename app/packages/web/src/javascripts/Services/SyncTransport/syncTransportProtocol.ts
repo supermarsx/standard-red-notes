@@ -3,7 +3,7 @@ import type {
   AccountSyncTransportContext,
   AccountSyncTransportRequest,
   InviteRealtimeBatch,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 export const SYNC_PROTOCOL_VERSION = 1 as const
 export const SYNC_CHANNEL = 'sync' as const

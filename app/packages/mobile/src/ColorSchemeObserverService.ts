@@ -1,4 +1,4 @@
-import { AbstractService, InternalEventBus, ReactNativeToWebEvent } from '@standardnotes/snjs'
+import { AbstractService, InternalEventBus, ReactNativeToWebEvent } from '@standardrednotes/snjs'
 import { Appearance, NativeEventSubscription } from 'react-native'
 
 export class ColorSchemeObserverService extends AbstractService<ReactNativeToWebEvent> {

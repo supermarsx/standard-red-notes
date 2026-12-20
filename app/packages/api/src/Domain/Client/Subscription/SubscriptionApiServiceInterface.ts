@@ -4,7 +4,7 @@ import { SubscriptionInviteAcceptResponseBody } from '../../Response/Subscriptio
 import { SubscriptionInviteCancelResponseBody } from '../../Response/Subscription/SubscriptionInviteCancelResponseBody'
 import { SubscriptionInviteListResponseBody } from '../../Response/Subscription/SubscriptionInviteListResponseBody'
 import { SubscriptionInviteResponseBody } from '../../Response/Subscription/SubscriptionInviteResponseBody'
-import { GetAvailableSubscriptionsResponse, GetSubscriptionResponse, HttpResponse } from '@standardnotes/responses'
+import { GetAvailableSubscriptionsResponse, GetSubscriptionResponse, HttpResponse } from '@standardrednotes/responses'
 import { GetUserSubscriptionRequestParams } from '../../Request/Subscription/GetUserSubscriptionRequestParams'
 
 export interface SubscriptionApiServiceInterface {

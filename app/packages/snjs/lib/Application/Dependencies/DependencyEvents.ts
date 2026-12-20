@@ -8,7 +8,7 @@ import {
   SessionEvent,
   SyncEvent,
   WebSocketsServiceEvent,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { Dependencies } from './Dependencies'
 import { TYPES } from './Types'
 

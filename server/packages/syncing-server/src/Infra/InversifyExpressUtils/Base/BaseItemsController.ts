@@ -4,7 +4,7 @@ import {
   MapperInterface,
   RoleName,
   Validator,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { Request, Response } from 'express'
 import { HttpStatusCode } from '@standardnotes/responses'

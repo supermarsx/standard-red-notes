@@ -1,4 +1,4 @@
-import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { alertDialog, confirmDialog } from '@standardrednotes/ui-services'
 import { readNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 
 export const warnEditorChangeLocked = () => alertDialog({ text: () => readNoteTypePickerCopy('noteTypePickerLocked') })

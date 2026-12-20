@@ -1,6 +1,6 @@
 import { Logger } from 'winston'
-import { Result } from '@standardnotes/domain-core'
-import { AccountDeletionVerificationRequestedEvent, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { AccountDeletionVerificationRequestedEvent, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 import { CSVFileReaderInterface } from '../../CSV/CSVFileReaderInterface'
 import { DeleteAccountsFromCSVFile } from './DeleteAccountsFromCSVFile'

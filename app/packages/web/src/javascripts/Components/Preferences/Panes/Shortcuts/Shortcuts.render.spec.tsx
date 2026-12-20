@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { Environment, Platform } from '@standardnotes/snjs'
-import { KeyboardService } from '@standardnotes/ui-services'
+import { Environment, Platform } from '@standardrednotes/snjs'
+import { KeyboardService } from '@standardrednotes/ui-services'
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import Shortcuts from './Shortcuts'

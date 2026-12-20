@@ -440,7 +440,7 @@ a display:
 ```bash
 cd app
 yarn build:desktop
-yarn workspace @standardnotes/desktop ava:electron
+yarn workspace @standardrednotes/desktop ava:electron
 ```
 
 On headless Linux, prefix the final command with `xvfb-run --auto-servernum`.

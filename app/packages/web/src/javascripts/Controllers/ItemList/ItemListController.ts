@@ -65,7 +65,7 @@ import {
   VaultListingInterface,
   VaultLockServiceEvent,
   VaultLockServiceEventPayload,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { getFullNoteText } from '@/Utils/Items/rehydrateLazyDecryptedNote'
 import {
   action,
@@ -89,7 +89,7 @@ import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewCon
 import { FileViewController } from '@/Components/NoteView/Controller/FileViewController'
 import { TemplateNoteViewAutofocusBehavior } from '@/Components/NoteView/Controller/TemplateNoteViewControllerOptions'
 import { ItemsReloadSource } from './ItemsReloadSource'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import {
@@ -98,7 +98,7 @@ import {
   SelectionControllerPersistableValue,
   VaultDisplayServiceEvent,
   VaultDisplayServiceInterface,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { getDayjsFormattedString } from '@/Utils/GetDayjsFormattedString'
 import {
   ChecklistEditorOpeningCanceledError,

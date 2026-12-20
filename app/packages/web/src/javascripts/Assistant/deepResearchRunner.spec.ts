@@ -3,7 +3,7 @@ import { DeepResearchReport, runDeepResearch } from './deepResearch'
 import { runDeepResearchForApplication } from './deepResearchRunner'
 import { getSelectionAIAvailability, runOneShotCompletion } from './selectionActions'
 import { gatherResearchWebEvidence } from './researchWebEvidence'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 
 jest.mock('./researchWebEvidence', () => ({
   ...jest.requireActual('./researchWebEvidence'),

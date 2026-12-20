@@ -1,7 +1,7 @@
 import { MutatorClientInterface } from './../../../Mutator/MutatorClientInterface'
 import { ItemManagerInterface } from './../../../Item/ItemManagerInterface'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { ContentTypesUsingRootKeyEncryption } from '@standardnotes/models'
+import { ContentTypesUsingRootKeyEncryption } from '@standardrednotes/models'
 
 /**
  * When the user root key changes, we must re-encrypt all relevant items with this new root key (by simply re-syncing).

@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import type { WebApplication } from '@/Application/WebApplication'
-import { ApplicationEvent, ContentType } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType } from '@standardrednotes/snjs'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { WorkspaceStartupService } from './WorkspaceStartupService'
 import { STARTUP_BEHAVIOR_KEY, STARTUP_VIEW_KEY, WORKSPACE_STATE_KEY } from './workspaceState'

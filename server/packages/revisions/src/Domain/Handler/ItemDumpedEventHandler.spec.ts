@@ -1,5 +1,5 @@
-import { Result } from '@standardnotes/domain-core'
-import { ItemDumpedEvent } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { ItemDumpedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { CreateRevisionFromDump } from '../UseCase/CreateRevisionFromDump/CreateRevisionFromDump'

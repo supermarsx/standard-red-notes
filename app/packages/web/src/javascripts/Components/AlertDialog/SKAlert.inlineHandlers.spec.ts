@@ -17,11 +17,11 @@
  * source text, so they keep holding however the markup is spelled.
  */
 
-import { SKAlert } from '@standardnotes/styles/src/Alert/Alert'
-import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { SKAlert } from '@standardrednotes/styles/src/Alert/Alert'
+import { alertDialog, confirmDialog } from '@standardrednotes/ui-services'
 import i18n, { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 const inlineHandlerAttributes = (root: ParentNode): string[] => {
   const found: string[] = []

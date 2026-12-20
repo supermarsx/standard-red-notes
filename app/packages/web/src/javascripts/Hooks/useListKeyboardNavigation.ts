@@ -1,4 +1,4 @@
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
 import { useCallback, useEffect, useRef } from 'react'
 

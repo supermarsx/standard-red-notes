@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, NoteContent, SNNote } from '@standardnotes/snjs'
+import { ContentType, NoteContent, SNNote } from '@standardrednotes/snjs'
 import { DiarySettings, dateKeyForDate, diaryTitleForDate, normalizeDiarySettings } from './diary'
 
 /**
@@ -9,7 +9,7 @@ import { DiarySettings, dateKeyForDate, diaryTitleForDate, normalizeDiarySetting
  * Diary settings and the per-day dedupe marker, finds/creates the dated diary
  * note inside a dedicated "Diary" tag, and opens it.
  *
- * Storage choices (web-only, no `@standardnotes/models` changes):
+ * Storage choices (web-only, no `@standardrednotes/models` changes):
  *  - Settings (enable flag + prompt time) live in the app storage K/V via
  *    `application.getValue`/`setValue` under {@link DiarySettingsKey} — the same
  *    local-store precedent used by email-backup/large-file, which avoided adding

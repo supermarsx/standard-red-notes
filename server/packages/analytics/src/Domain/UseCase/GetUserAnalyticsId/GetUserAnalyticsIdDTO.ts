@@ -1,4 +1,4 @@
-import { Either } from '@standardnotes/common'
+import { Either } from '@standardrednotes/common'
 
 export type GetUserAnalyticsIdDTO = Either<
   {

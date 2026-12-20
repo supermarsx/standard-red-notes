@@ -1,6 +1,6 @@
-import { ControllerContainerInterface, SettingName } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, SettingName } from '@standardrednotes/domain-core'
 import { ErrorTag } from '@standardnotes/responses'
-import { Role, TokenEncoderInterface, CrossServiceTokenData } from '@standardnotes/security'
+import { Role, TokenEncoderInterface, CrossServiceTokenData } from '@standardrednotes/security'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { Request, Response } from 'express'
 

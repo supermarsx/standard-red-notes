@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata, Result, Timestamps, UseCaseInterface, Uuid, Validator } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { safeErrorLogMetadata, Result, Timestamps, UseCaseInterface, Uuid, Validator } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { SendMessageToUserDTO } from './SendMessageToUserDTO'
 import { MessageRepositoryInterface } from '../../../Message/MessageRepositoryInterface'

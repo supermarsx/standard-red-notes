@@ -1,5 +1,5 @@
 import { Aes256GcmEncrypted, Base64String, HexString, Utf8String } from '@standardnotes/sncrypto-common'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 import TYPES from '../../Bootstrap/Types'

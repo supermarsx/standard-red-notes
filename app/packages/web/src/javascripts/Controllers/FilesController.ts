@@ -1,4 +1,4 @@
-import { FileDownloadProgress, FilesClientInterface, OnChunkCallbackNoProgress } from '@standardnotes/files'
+import { FileDownloadProgress, FilesClientInterface, OnChunkCallbackNoProgress } from '@standardrednotes/files'
 import { FilePreviewModalController } from './FilePreviewModalController'
 import { FileItemAction, FileItemActionType } from '@/Components/AttachedFilesPopover/PopoverFileItemAction'
 import { parsePdfDeepLink } from '@/Components/FilePreview/PdfDeepLink'
@@ -10,11 +10,11 @@ import {
   IsNativeMobileWeb,
   VaultDisplayServiceInterface,
   type WebAlertService,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { concatenateUint8Arrays } from '@/Utils/ConcatenateUint8Arrays'
-import { ClassicFileReader, StreamingFileReader, StreamingFileSaver, ClassicFileSaver } from '@standardnotes/filepicker'
-import { parseAndCreateZippableFileName, parseFileName } from '@standardnotes/utils'
-import { isClientDisplayableError } from '@standardnotes/responses'
+import { ClassicFileReader, StreamingFileReader, StreamingFileSaver, ClassicFileSaver } from '@standardrednotes/filepicker'
+import { parseAndCreateZippableFileName, parseFileName } from '@standardrednotes/utils'
+import { isClientDisplayableError } from '@standardrednotes/responses'
 import {
   ChallengeReason,
   ClientDisplayableError,
@@ -32,8 +32,8 @@ import {
   SyncServiceInterface,
   UuidGenerator,
   VaultServiceInterface,
-} from '@standardnotes/snjs'
-import { dismissToast, ToastType, updateToast } from '@standardnotes/toast'
+} from '@standardrednotes/snjs'
+import { dismissToast, ToastType, updateToast } from '@standardrednotes/toast'
 import { action, makeObservable, observable, reaction } from 'mobx'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { NotesController } from './NotesController/NotesController'

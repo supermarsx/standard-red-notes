@@ -1,4 +1,4 @@
-import { ContentType, MutationType, NoteMutator, NoteType, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
+import { ContentType, MutationType, NoteMutator, NoteType, PayloadEmitSource, SNNote } from '@standardrednotes/snjs'
 import { TextEncoder as NodeTextEncoder } from 'node:util'
 import { WebApplication } from '@/Application/WebApplication'
 import { buildAssistantNoteChange, createAssistantNoteSnapshot } from './assistantNoteChanges'

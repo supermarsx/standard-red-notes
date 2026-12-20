@@ -1,4 +1,4 @@
-import type { PrefKey, SNNote, TodoFiltersPreference } from '@standardnotes/snjs'
+import type { PrefKey, SNNote, TodoFiltersPreference } from '@standardrednotes/snjs'
 import { MAX_ADVANCED_GROUP_NAME_LENGTH, type NoteTodos, type TodoItem } from './allTodos'
 import { isCountableTodoItem, isTodoHeadingItem, todoRowDepth } from './todoHierarchy'
 
@@ -67,7 +67,7 @@ export const DUE_FILTER_KEYS: Record<TodoDueFilter, string> = {
 export const CURRENT_TODO_FILTERS_VERSION = 1
 
 /**
- * The persisted shape is owned by `@standardnotes/models` — it is a SYNCED
+ * The persisted shape is owned by `@standardrednotes/models` — it is a SYNCED
  * preference value — so it is re-exported here rather than redeclared, keeping
  * one source of truth for what gets written to the account.
  */

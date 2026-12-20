@@ -1,13 +1,13 @@
 import type { ChangeEditorFunction } from '../Plugins/ChangeContentCallback/ChangeContentCallback'
 import type { NoteEncryptionIdentity } from './CollaborationKeyDerivation'
-import { persistedJsonValuesEqual } from '@standardnotes/utils'
+import { persistedJsonValuesEqual } from '@standardrednotes/utils'
 import {
   isLitePayload,
   PayloadSource,
   type DecryptedPayloadInterface,
   type FullyFormedPayloadInterface,
   type NoteContent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 type AttachedCollaboration = {
   isAttached(): boolean

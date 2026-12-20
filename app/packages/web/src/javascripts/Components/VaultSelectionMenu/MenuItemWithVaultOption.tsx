@@ -1,4 +1,4 @@
-import { VaultListingInterface, classNames } from '@standardnotes/snjs'
+import { VaultListingInterface, classNames } from '@standardrednotes/snjs'
 import { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'

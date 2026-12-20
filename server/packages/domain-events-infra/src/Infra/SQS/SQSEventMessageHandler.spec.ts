@@ -3,7 +3,7 @@ import 'reflect-metadata'
 import * as zlib from 'zlib'
 import { Logger } from 'winston'
 
-import { DomainEventHandlerInterface } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface } from '@standardrednotes/domain-events'
 
 import { SQSEventMessageHandler } from './SQSEventMessageHandler'
 

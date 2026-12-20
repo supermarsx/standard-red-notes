@@ -9,9 +9,9 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
-import { PayloadEmitSource } from '@standardnotes/models'
-import { NoteType } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { PayloadEmitSource } from '@standardrednotes/models'
+import { NoteType } from '@standardrednotes/features'
 import type { WebApplication } from '@/Application/WebApplication'
 import { buildForkContent, canMergeFork, listForkRelations, mergeForkSelection, readForkPair } from './noteFork'
 

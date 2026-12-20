@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Message } from '../../Domain/Message/Message'
 import { MessageHttpRepresentation } from './MessageHttpRepresentation'

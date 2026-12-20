@@ -1,8 +1,8 @@
-import { DeviceInterface, MobileDeviceInterface, Platform, platformFromString } from '@standardnotes/snjs'
+import { DeviceInterface, MobileDeviceInterface, Platform, platformFromString } from '@standardrednotes/snjs'
 import { IsDesktopPlatform, IsWebPlatform } from '@/Constants/Version'
 import { EMAIL_REGEX } from '../Constants/Constants'
 import { MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
-import { isAndroid, isIOS } from '@standardnotes/ui-services'
+import { isAndroid, isIOS } from '@standardrednotes/ui-services'
 
 declare const process: {
   env: {

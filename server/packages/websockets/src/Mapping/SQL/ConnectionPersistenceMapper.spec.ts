@@ -1,4 +1,4 @@
-import { Result, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 import { Connection } from '../../Domain/Connection/Connection'
 import { SQLConnection } from '../../Infra/TypeORM/SQLConnection'

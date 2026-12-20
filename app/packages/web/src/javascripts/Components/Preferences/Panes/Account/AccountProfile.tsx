@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { type AccountProfilePreference, PrefKey } from '@standardnotes/snjs'
+import { type AccountProfilePreference, PrefKey } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 import { type WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'

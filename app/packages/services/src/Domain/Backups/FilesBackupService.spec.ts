@@ -6,13 +6,13 @@ import { StorageServiceInterface } from '../Storage/StorageServiceInterface'
 import { SessionsClientInterface } from '../Session/SessionsClientInterface'
 import { StatusServiceInterface } from '../Status/StatusServiceInterface'
 import { FilesBackupService } from './FilesBackupService'
-import { PureCryptoInterface, StreamEncryptor } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface, StreamEncryptor } from '@standardrednotes/sncrypto-common'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
 import { InternalEventBusInterface } from '..'
 import { AlertService } from '../Alert/AlertService'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
-import { DirectoryManagerInterface, FileBackupsDevice } from '@standardnotes/files'
-import { FileItem } from '@standardnotes/models'
+import { DirectoryManagerInterface, FileBackupsDevice } from '@standardrednotes/files'
+import { FileItem } from '@standardrednotes/models'
 
 describe('backup service', () => {
   let apiService: LegacyApiServiceInterface

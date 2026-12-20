@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { SignupInviteLink } from '../Domain/SignupInvite/SignupInviteLink'
 import { SignupInviteLinkCreatorKind } from '../Domain/SignupInvite/SignupInviteLinkProps'

@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 import { computePlaintextStats, extractPlaintextFromNoteText, NoteStats } from '@/Utils/NoteStats'
 

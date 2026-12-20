@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { isErrorResponse, SessionListEntry } from '@standardnotes/snjs'
+import { isErrorResponse, SessionListEntry } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
 import Spinner from '@/Components/Spinner/Spinner'

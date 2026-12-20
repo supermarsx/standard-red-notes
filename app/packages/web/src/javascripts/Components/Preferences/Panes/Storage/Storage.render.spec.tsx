@@ -2,14 +2,14 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { estimateStorage } from '@/Utils/StorageQuota'
-import { ContentType, PrefKey } from '@standardnotes/snjs'
+import { ContentType, PrefKey } from '@standardrednotes/snjs'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import Storage from './Storage'
 import { BYTES_PER_GB, BYTES_PER_MB } from './storageCap'
 import { cacheKeyFor, saveCachedSnapshot } from './storageDisplay'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 jest.mock('@/Hooks/usePreference', () => ({
   __esModule: true,
   default: () => 2.5 * 1024 * 1024 * 1024,

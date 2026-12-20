@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Share } from '../Domain/Share/Share'
 import { CreateShare } from '../Domain/UseCase/CreateShare/CreateShare'

@@ -1,6 +1,6 @@
 import { DialogWithClose } from '@/Utils/CloseOpenModalsAndPopovers'
 import { Dialog, DialogStoreProps, useDialogStore } from '@ariakit/react'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { ReactNode, useCallback } from 'react'
 
 const AlertDialog = ({

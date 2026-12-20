@@ -19,7 +19,7 @@
  * Run just this file with:
  *   yarn jest --config jest.config.js SearchIndex.bench
  */
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { extractPlaintextFromNoteText } from '@/Utils/NoteStats'
 import { rankNotesByRelevance } from './RelevanceScore'
 import { IndexableNote, SearchIndex } from './SearchIndex'

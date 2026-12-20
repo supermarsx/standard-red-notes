@@ -14,9 +14,9 @@
  */
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useMemo, useState } from 'react'
-import { PrefKey } from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { PrefKey } from '@standardrednotes/snjs'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { useApplication } from '@/Components/ApplicationProvider'
 import usePreference from '@/Hooks/usePreference'
 import { Subtitle, Text, SmallText } from '@/Components/Preferences/PreferencesComponents/Content'

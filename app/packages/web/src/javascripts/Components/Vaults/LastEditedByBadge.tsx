@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { TrustedContactInterface } from '@standardnotes/models'
+import { TrustedContactInterface } from '@standardrednotes/models'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'
 

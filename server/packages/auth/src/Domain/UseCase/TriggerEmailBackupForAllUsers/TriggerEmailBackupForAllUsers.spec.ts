@@ -4,11 +4,11 @@ import { TriggerEmailBackupForUser } from '../TriggerEmailBackupForUser/TriggerE
 import { GetSetting } from '../GetSetting/GetSetting'
 import { TriggerEmailBackupForAllUsers } from './TriggerEmailBackupForAllUsers'
 import { EncryptionVersion } from '../../Encryption/EncryptionVersion'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { ReconcilePendingEmailBackupForUser } from '../ReconcilePendingEmailBackupForUser/ReconcilePendingEmailBackupForUser'
 
 import { Setting } from '../../Setting/Setting'
-import { Result, SettingName, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 describe('TriggerEmailBackupForAllUsers', () => {
   let settingRepository: SettingRepositoryInterface

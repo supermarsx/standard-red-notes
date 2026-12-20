@@ -1,6 +1,6 @@
 import { DecryptedItemInterface } from './../Interfaces/DecryptedItem'
 import { linkNoteEdit } from '../../../Runtime/Deltas/NoteRevisionTree'
-import { Copy } from '@standardnotes/utils'
+import { Copy } from '@standardrednotes/utils'
 import { MutationType } from '../Types/MutationType'
 import { PrefKey } from '../../../Syncable/UserPrefs/PrefKey'
 import { ItemContent } from '../../Content/ItemContent'

@@ -1,4 +1,4 @@
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 
 export interface ToastServiceInterface {
   showToast(type: ToastType, message: string): string

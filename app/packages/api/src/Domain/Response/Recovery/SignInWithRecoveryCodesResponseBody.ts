@@ -1,4 +1,4 @@
-import { KeyParamsData, SessionBody } from '@standardnotes/responses'
+import { KeyParamsData, SessionBody } from '@standardrednotes/responses'
 
 export interface SignInWithRecoveryCodesResponseBody {
   session: SessionBody

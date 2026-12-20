@@ -9,7 +9,7 @@ import {
   SYNC_HOST_REMEDIES,
   syncGateDiagnostics,
   syncWebSocketAccessService,
-} from '@standardnotes/api-gateway'
+} from '@standardrednotes/api-gateway'
 import type { SyncCommandBackendAdapter, SyncLiveAuthorizationAdapter } from '@standard-red-notes/websocket-gateway'
 
 import { HomeServerRuntime } from './HomeServerRuntime'
@@ -27,7 +27,7 @@ import {
   waitForRedisReady,
 } from './HomeServer'
 
-jest.mock('@standardnotes/auth-server', () => ({
+jest.mock('@standardrednotes/auth-server', () => ({
   Service: jest.fn(),
 }))
 

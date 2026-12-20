@@ -1,4 +1,4 @@
-import { AuthenticatorClientInterface } from '@standardnotes/services'
+import { AuthenticatorClientInterface } from '@standardrednotes/services'
 import { Result, UseCaseInterface, Username } from '@standardnotes/domain-core'
 
 import { GetAuthenticatorAuthenticationOptionsDTO } from './GetAuthenticatorAuthenticationOptionsDTO'

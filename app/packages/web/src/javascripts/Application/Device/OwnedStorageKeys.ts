@@ -1,4 +1,4 @@
-import { ApplicationIdentifier, namespacedKey } from '@standardnotes/snjs'
+import { ApplicationIdentifier, namespacedKey } from '@standardrednotes/snjs'
 
 /**
  * Standard Red Notes: which `localStorage` keys on this origin belong to THIS application.

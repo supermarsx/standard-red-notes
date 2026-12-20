@@ -6,8 +6,8 @@ import {
   RootKeyContent,
   RootKeyContentInStorage,
   RootKeyInterface,
-} from '@standardnotes/models'
-import { PkcKeyPair, timingSafeEqual } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/models'
+import { PkcKeyPair, timingSafeEqual } from '@standardrednotes/sncrypto-common'
 import { SNRootKeyParams } from './RootKeyParams'
 
 /**

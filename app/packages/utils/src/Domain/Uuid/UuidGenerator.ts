@@ -58,7 +58,7 @@ export class UuidGenerator {
    *
    * This static field is per-module-instance, and bundling can produce more than one instance of
    * this module in a single runtime (the prebuilt snjs bundle inlines its own copy, while app
-   * source importing '@standardnotes/utils' gets another). A reader holding an instance that
+   * source importing '@standardrednotes/utils' gets another). A reader holding an instance that
    * never had SetGenerator called on it must still return a real, unique uuid rather than throw
    * or return a placeholder, since these ids end up on synced items.
    */

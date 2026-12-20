@@ -1,5 +1,5 @@
 import { Container } from 'inversify'
-import { readFromReadyRedis, RedisReadConnection } from '@standardnotes/domain-core'
+import { readFromReadyRedis, RedisReadConnection } from '@standardrednotes/domain-core'
 
 import TYPES from '../../Bootstrap/Types'
 

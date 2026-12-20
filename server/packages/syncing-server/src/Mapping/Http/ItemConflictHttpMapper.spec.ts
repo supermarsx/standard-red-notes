@@ -1,5 +1,5 @@
 import { ConflictType } from '@standardnotes/responses'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Item } from '../../Domain/Item/Item'
 import { ItemHash } from '../../Domain/Item/ItemHash'

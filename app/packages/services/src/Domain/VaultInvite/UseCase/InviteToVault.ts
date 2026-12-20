@@ -1,12 +1,12 @@
-import { SharedVaultInviteServerHash } from '@standardnotes/responses'
+import { SharedVaultInviteServerHash } from '@standardrednotes/responses'
 import {
   TrustedContactInterface,
   SharedVaultListingInterface,
   AsymmetricMessagePayloadType,
   VaultInviteDelegatedContact,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { SendVaultInvite } from './SendVaultInvite'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { EncryptMessage } from '../../Encryption/UseCase/Asymmetric/EncryptMessage'
 import { Result, SharedVaultUserPermission, UseCaseInterface } from '@standardnotes/domain-core'
 import { ShareContactWithVault } from '../../SharedVaults/UseCase/ShareContactWithVault'

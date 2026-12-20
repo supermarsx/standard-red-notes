@@ -1,4 +1,4 @@
-import { ContentType } from '@standardnotes/domain-core'
+import { ContentType } from '@standardrednotes/domain-core'
 import { ItemHash } from './ItemHash'
 
 describe('ItemHash', () => {

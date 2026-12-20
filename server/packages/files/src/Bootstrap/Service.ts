@@ -3,8 +3,8 @@ import {
   ServiceContainerInterface,
   ServiceIdentifier,
   ServiceInterface,
-} from '@standardnotes/domain-core'
-import { DirectCallDomainEventPublisher } from '@standardnotes/domain-events-infra'
+} from '@standardrednotes/domain-core'
+import { DirectCallDomainEventPublisher } from '@standardrednotes/domain-events-infra'
 
 import { ContainerConfigLoader } from './Container'
 

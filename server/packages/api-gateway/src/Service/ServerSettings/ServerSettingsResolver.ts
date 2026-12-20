@@ -16,7 +16,7 @@ import {
   RevisionPolicyLimits,
   revisionPolicyBaseline,
   effectiveRevisionPolicy,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { openAiCompatibleConfigured } from '../Assistant/providers/openaiAuth'
 import {
   AssistantProfileAssignments,

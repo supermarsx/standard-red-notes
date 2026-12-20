@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import {
   NOTE_COVERS_ENABLED_DEFAULT,
   NOTE_COVERS_ENABLED_PREF_KEY,

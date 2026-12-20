@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { DomainEventService, NextcloudBackupCompletedEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventService, NextcloudBackupCompletedEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 
 import {

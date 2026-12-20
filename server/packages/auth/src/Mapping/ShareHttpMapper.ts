@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Share } from '../Domain/Share/Share'
 import { ShareHttpProjection } from '../Infra/Http/Projection/ShareHttpProjection'

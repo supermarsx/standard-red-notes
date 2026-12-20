@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 import { results } from 'inversify-express-utils'
 
@@ -14,7 +14,7 @@ import { AnnotatedWebSocketsController } from './AnnotatedWebSocketsController'
  * at all and was outside this package's coverage denominator, behind a flat
  * `'/InversifyExpressUtils/'` entry in `coveragePathIgnorePatterns`.
  *
- * The real `Result` from `@standardnotes/domain-core` is used throughout rather
+ * The real `Result` from `@standardrednotes/domain-core` is used throughout rather
  * than a hand-rolled `{ isFailed: () => true }`: a fake would make these tests
  * pass against a controller that read some other field, and `Result` is frozen
  * in its own constructor, so only the real class behaves like the real thing.

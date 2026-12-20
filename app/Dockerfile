@@ -100,7 +100,7 @@ COPY packages/web/package.json packages/web/
 # packs the desktop (`decrypt` → node-sass) and mobile (react-native forks) git
 # deps, whose native builds aren't needed for the web image; focusing skips them.
 RUN --mount=type=cache,target=/opt/standard-red-notes/app/.yarn/cache,sharing=locked \
-  yarn workspaces focus @standardnotes/web
+  yarn workspaces focus @standardrednotes/web
 
 # --- Library source + build layer ---------------------------------------------
 # Keep web source out of this layer: a UI-only change must not recompile every
@@ -130,7 +130,7 @@ COPY packages/utils/ packages/utils/
 # Bound simultaneous TypeScript/library compilers on large CPU hosts.
 ARG SRN_BUILD_JOBS=2
 RUN node -e 'const n=Number(process.env.SRN_BUILD_JOBS); if (!Number.isInteger(n) || n < 1 || n > 64) throw new Error("SRN_BUILD_JOBS must be an integer from 1 to 64")'
-RUN yarn workspaces foreach -pt --jobs "${SRN_BUILD_JOBS}" --topological-dev --verbose -R --from @standardnotes/web --exclude @standardnotes/web run build
+RUN yarn workspaces foreach -pt --jobs "${SRN_BUILD_JOBS}" --topological-dev --verbose -R --from @standardrednotes/web --exclude @standardrednotes/web run build
 # --- Web source + build layer -------------------------------------------------
 # Build output/node_modules are excluded by .dockerignore, so this overlay keeps
 # the freshly compiled libraries while admitting every current web/build input.
@@ -169,7 +169,7 @@ COPY . .
 ARG SRN_DEPLOY_REVISION
 ARG WEBPACK_PARALLELISM=32
 ARG WEBPACK_MINIFY_WORKERS=2
-RUN SRN_DEPLOY_REVISION="${SRN_DEPLOY_REVISION}" WEBPACK_PARALLELISM="${WEBPACK_PARALLELISM}" WEBPACK_MINIFY_WORKERS="${WEBPACK_MINIFY_WORKERS}" yarn workspace @standardnotes/web build
+RUN SRN_DEPLOY_REVISION="${SRN_DEPLOY_REVISION}" WEBPACK_PARALLELISM="${WEBPACK_PARALLELISM}" WEBPACK_MINIFY_WORKERS="${WEBPACK_MINIFY_WORKERS}" yarn workspace @standardrednotes/web build
 RUN node packages/web/scripts/PrecompressWebBundles.mjs
 
 # Hardening: run the runtime image as a NON-ROOT user. The unprivileged nginx

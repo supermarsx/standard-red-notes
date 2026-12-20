@@ -1,4 +1,4 @@
-import { WebAppEvent } from '@standardnotes/snjs'
+import { WebAppEvent } from '@standardrednotes/snjs'
 
 export class VisibilityObserver {
   private raceTimeout?: ReturnType<typeof setTimeout>

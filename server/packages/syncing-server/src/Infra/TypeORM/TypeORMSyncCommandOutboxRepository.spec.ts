@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { DataSource } from 'typeorm'
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 import { SyncCommandTransactionContext } from './SyncCommandTransactionContext'
 import { TypeORMSyncCommandOutbox } from './TypeORMSyncCommandOutbox'

@@ -1,7 +1,7 @@
 /* global __DEV__, console */
 /* eslint-disable no-console */
 
-import { SNLog, redactLogValue, safeErrorLogMetadata } from '@standardnotes/snjs'
+import { SNLog, redactLogValue, safeErrorLogMetadata } from '@standardrednotes/snjs'
 import { AppRegistry } from 'react-native'
 import { name as appName } from './app.json'
 import { MobileWebApp } from './src/MobileWebApp'

@@ -1,7 +1,7 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { Consumer } from 'sqs-consumer'
 import { Message, SQSClient } from '@aws-sdk/client-sqs'
-import { DomainEventSubscriberInterface, DomainEventMessageHandlerInterface } from '@standardnotes/domain-events'
+import { DomainEventSubscriberInterface, DomainEventMessageHandlerInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 export class SQSDomainEventSubscriber implements DomainEventSubscriberInterface {

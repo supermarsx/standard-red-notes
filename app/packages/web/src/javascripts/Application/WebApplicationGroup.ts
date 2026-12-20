@@ -1,5 +1,5 @@
 import { WebApplication } from './WebApplication'
-import { ApplicationDescriptor, SNApplicationGroup } from '@standardnotes/snjs'
+import { ApplicationDescriptor, SNApplicationGroup } from '@standardrednotes/snjs'
 import { getPlatform, isDesktopApplication } from '@/Utils'
 import { WebOrDesktopDevice } from '@/Application/Device/WebOrDesktopDevice'
 

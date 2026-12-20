@@ -1,5 +1,5 @@
 import { PermissionName } from '@standardnotes/features'
-import { RoleName, Uuid } from '@standardnotes/domain-core'
+import { RoleName, Uuid } from '@standardrednotes/domain-core'
 import { OfflineUserSubscription } from '../Subscription/OfflineUserSubscription'
 import { User } from '../User/User'
 

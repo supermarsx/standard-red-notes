@@ -5,10 +5,10 @@ import {
   PREVIOUS_LIST_ITEM_KEYBOARD_COMMAND,
   SEARCH_KEYBOARD_COMMAND,
   SELECT_ALL_ITEMS_KEYBOARD_COMMAND,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { PANEL_NAME_NOTES } from '@/Constants/Constants'
-import { FileItem, Platform, PrefKey, WebAppEvent, SystemViewId } from '@standardnotes/snjs'
+import { FileItem, Platform, PrefKey, WebAppEvent, SystemViewId } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +21,7 @@ import ContentListHeader from './Header/ContentListHeader'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import SearchBar from '../SearchBar/SearchBar'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { useFileDragNDrop } from '../FileDragNDropProvider'
 import DailyContentList from './Daily/DailyContentList'
 import { ListableContentItem } from './Types/ListableContentItem'

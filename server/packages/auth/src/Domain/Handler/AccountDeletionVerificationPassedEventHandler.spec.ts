@@ -1,5 +1,5 @@
-import { AccountDeletionVerificationPassedEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { AccountDeletionVerificationPassedEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { DeleteAccount } from '../UseCase/DeleteAccount/DeleteAccount'

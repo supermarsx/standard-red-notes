@@ -2,7 +2,7 @@ import {
   DomainEventPublisherInterface,
   FileUploadedEvent,
   SharedVaultFileUploadedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { FileUploaderInterface } from '../../Services/FileUploaderInterface'

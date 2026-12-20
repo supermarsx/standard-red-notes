@@ -1,7 +1,7 @@
-import { ApiVersion } from '@standardnotes/api'
-import { Environment, Platform, ApplicationIdentifier } from '@standardnotes/models'
-import { AlertService, DeviceInterface } from '@standardnotes/services'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { ApiVersion } from '@standardrednotes/api'
+import { Environment, Platform, ApplicationIdentifier } from '@standardrednotes/models'
+import { AlertService, DeviceInterface } from '@standardrednotes/services'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 export interface RequiredApplicationOptions {
   /**

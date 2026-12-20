@@ -1,5 +1,5 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import { isErrorResponse, type AccountStorageUsage } from '@standardnotes/snjs'
+import { isErrorResponse, type AccountStorageUsage } from '@standardrednotes/snjs'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'

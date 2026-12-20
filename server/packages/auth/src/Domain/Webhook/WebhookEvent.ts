@@ -2,7 +2,7 @@
  * Standard Red Notes: canonical set of outbound-webhook event names. These are
  * the stable, public identifiers a webhook subscribes to (the `events[]` column
  * and the `event` field of the dispatched JSON payload). They are intentionally
- * decoupled from the internal `@standardnotes/domain-events` TYPE strings so the
+ * decoupled from the internal `@standardrednotes/domain-events` TYPE strings so the
  * public contract (consumed by n8n / Zapier / Typeform) does not leak internal
  * event-bus naming and stays stable across refactors.
  */

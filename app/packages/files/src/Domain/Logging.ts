@@ -1,4 +1,4 @@
-import { logWithColor } from '@standardnotes/utils'
+import { logWithColor } from '@standardrednotes/utils'
 
 declare const process: {
   env: {

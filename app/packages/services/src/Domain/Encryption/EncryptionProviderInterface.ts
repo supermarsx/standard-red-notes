@@ -5,7 +5,7 @@ import {
   KeyedEncryptionSplit,
   ItemAuthenticatedData,
   AsymmetricallyEncryptedString,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import { KeyParamsOrigination, ProtocolVersion } from '@standardnotes/common'
 import {
   DecryptedPayloadInterface,
@@ -18,7 +18,7 @@ import {
   KeySystemRootKeyInterface,
   KeySystemRootKeyParamsInterface,
   PortablePublicKeySet,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   CredentialRotationJournal,
   CredentialRotationPhase,

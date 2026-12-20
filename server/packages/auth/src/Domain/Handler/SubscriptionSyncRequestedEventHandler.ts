@@ -1,7 +1,7 @@
-import { OfflineFeaturesTokenData } from '@standardnotes/security'
-import { SettingName, Username } from '@standardnotes/domain-core'
-import { ContentDecoderInterface } from '@standardnotes/common'
-import { DomainEventHandlerInterface, SubscriptionSyncRequestedEvent } from '@standardnotes/domain-events'
+import { OfflineFeaturesTokenData } from '@standardrednotes/security'
+import { SettingName, Username } from '@standardrednotes/domain-core'
+import { ContentDecoderInterface } from '@standardrednotes/common'
+import { DomainEventHandlerInterface, SubscriptionSyncRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { RoleServiceInterface } from '../Role/RoleServiceInterface'

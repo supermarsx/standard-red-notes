@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { NoteType, type SNNote } from '@standardnotes/snjs'
+import { NoteType, type SNNote } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ForkManager } from './ForkManager'
 import { canMergeFork, listForkRelations, mergeForkSelection, readForkPair } from './noteFork'

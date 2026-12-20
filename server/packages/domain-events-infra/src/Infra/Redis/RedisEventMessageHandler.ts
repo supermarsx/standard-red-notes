@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import * as zlib from 'zlib'
 import { Logger } from 'winston'
 
@@ -6,7 +6,7 @@ import {
   DomainEventMessageHandlerInterface,
   DomainEventHandlerInterface,
   DomainEventInterface,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { DomainEventDeduplicator } from '../DomainEventDeduplicator'
 
 export class RedisEventMessageHandler implements DomainEventMessageHandlerInterface {

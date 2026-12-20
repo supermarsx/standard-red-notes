@@ -13,7 +13,7 @@
  */
 import { $getSelection, $isRangeSelection, HISTORY_PUSH_TAG, LexicalEditor } from 'lexical'
 import { $isListItemNode, $isListNode } from '@lexical/list'
-import type { BlockStyle, BlockTypeKey, TypographyProfile } from '@standardnotes/models'
+import type { BlockStyle, BlockTypeKey, TypographyProfile } from '@standardrednotes/models'
 import { blockStyleToStyleEntries, getProfileBlockStyle, isSafeCssValue } from '@/Utils/typographyProfiles'
 import { $collectFormatBlocks, parseStyleString, serializeStyleMap } from './blockFormatting'
 import { $writeBlockStyle } from './persistedBlockStyle'

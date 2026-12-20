@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/sncrypto-node",
+  "name": "@standardrednotes/sncrypto-node",
   "version": "1.16.4",
   "engines": {
     "node": ">=26.0.0"

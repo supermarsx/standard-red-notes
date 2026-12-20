@@ -5,7 +5,7 @@ import {
   ServerLogsQuery,
   ServerLogsResult,
   ServerLogFileSystem,
-} from '@standardnotes/domain-core/dist/src/ServerLogs'
+} from '@standardrednotes/domain-core/dist/src/ServerLogs'
 
 /**
  * Standard Red Notes: pure helpers for the srn-admin in-container CLI

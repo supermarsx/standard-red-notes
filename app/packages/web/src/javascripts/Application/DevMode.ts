@@ -1,5 +1,5 @@
-import { InternalFeature, InternalFeatureService } from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { InternalFeature, InternalFeatureService } from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 export class DevMode {
   constructor(private application: WebApplicationInterface) {

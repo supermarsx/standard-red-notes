@@ -1,4 +1,4 @@
-import { HttpResponse } from '@standardnotes/snjs'
+import { HttpResponse } from '@standardrednotes/snjs'
 import {
   activeInviteLinkCount,
   buildCreateInviteBody,

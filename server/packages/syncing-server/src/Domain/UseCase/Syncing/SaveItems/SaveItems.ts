@@ -5,7 +5,7 @@ import {
   Result,
   UseCaseInterface,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { SaveItemsResult } from './SaveItemsResult'
 import { SaveItemsDTO } from './SaveItemsDTO'
@@ -13,7 +13,7 @@ import { Item } from '../../../Item/Item'
 import { ItemConflict } from '../../../Item/ItemConflict'
 import { ItemHash } from '../../../Item/ItemHash'
 import { ConflictType } from '@standardnotes/responses'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 import { ItemSaveValidatorInterface } from '../../../Item/SaveValidator/ItemSaveValidatorInterface'
 import { SaveNewItem } from '../SaveNewItem/SaveNewItem'
@@ -24,7 +24,7 @@ import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryIn
 import { SendEventToClients } from '../SendEventToClients/SendEventToClients'
 import { CheckForContentLimit } from '../CheckForContentLimit/CheckForContentLimit'
 import { ItemHttpRepresentation } from '../../../../Mapping/Http/ItemHttpRepresentation'
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 import { ConcurrentItemUpdateError } from '../../../Item/ConcurrentItemUpdateError'
 import { encodeSyncToken } from '../SyncToken'
 import { SQLCollaborationSaveFence } from '../../../../Infra/TypeORM/SQLCollaborationSaveFence'

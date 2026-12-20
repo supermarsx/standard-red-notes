@@ -1,7 +1,7 @@
-import { DomainEventHandlerInterface, ExtensionKeyGrantedEvent } from '@standardnotes/domain-events'
-import { SettingName, Username } from '@standardnotes/domain-core'
-import { OfflineFeaturesTokenData } from '@standardnotes/security'
-import { ContentDecoderInterface } from '@standardnotes/common'
+import { DomainEventHandlerInterface, ExtensionKeyGrantedEvent } from '@standardrednotes/domain-events'
+import { SettingName, Username } from '@standardrednotes/domain-core'
+import { OfflineFeaturesTokenData } from '@standardrednotes/security'
+import { ContentDecoderInterface } from '@standardrednotes/common'
 import { Logger } from 'winston'
 
 import { OfflineSettingServiceInterface } from '../Setting/OfflineSettingServiceInterface'

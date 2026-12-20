@@ -7,7 +7,7 @@ import {
   FindNativeFeature,
   PrefKey,
   PrefDefaults,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { Fragment, FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
 import PreferencesGroup from '../../../PreferencesComponents/PreferencesGroup'

@@ -14,7 +14,7 @@ import {
   NoteType,
   SNNote,
   NativeFeatureIdentifier,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { useCallback, useMemo, useState } from 'react'
 import Icon from '../Icon/Icon'
 import Menu from '../Menu/Menu'

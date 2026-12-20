@@ -1,6 +1,6 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { ConflictType } from '@standardnotes/responses'
-import { UuidGenerator } from '@standardnotes/utils'
+import { ConflictType } from '@standardrednotes/responses'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { FillItemContent } from '../../Abstract/Content/ItemContent'
 import { ServerSyncPushContextualPayload } from '../../Abstract/Contextual/ServerSyncPush'
 import { DecryptedPayload, PayloadTimestampDefaults } from '../../Abstract/Payload'

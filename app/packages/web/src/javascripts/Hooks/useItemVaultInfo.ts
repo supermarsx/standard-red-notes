@@ -4,7 +4,7 @@ import {
   DecryptedItemInterface,
   TrustedContactInterface,
   VaultListingInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStateRef } from './useStateRef'
 

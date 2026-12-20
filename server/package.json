@@ -23,8 +23,8 @@
     "release": "lerna version --conventional-graduate --conventional-commits --yes -m \"chore(release): publish new version\"",
     "publish": "lerna publish from-git --yes --no-verify-access --loglevel verbose",
     "postversion": "./scripts/push-tags-one-by-one.sh",
-    "e2e": "yarn build && PORT=3123 yarn workspace @standardnotes/home-server start",
-    "start": "yarn build && yarn workspace @standardnotes/home-server start"
+    "e2e": "yarn build && PORT=3123 yarn workspace @standardrednotes/home-server start",
+    "start": "yarn build && yarn workspace @standardrednotes/home-server start"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -50,6 +50,8 @@
   "packageManager": "yarn@4.19.0",
   "resolutions": {
     "@mapbox/node-pre-gyp": "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch",
+    "@standardnotes/common": "workspace:packages/common",
+    "@standardnotes/domain-core": "workspace:packages/domain-core",
     "node-gyp@npm:^12.1.0": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch",
     "node-gyp@npm:latest": "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch",
     "pacote": "patch:pacote@npm%3A21.5.3#~/.yarn/patches/pacote-21.5.3-tar8.patch",

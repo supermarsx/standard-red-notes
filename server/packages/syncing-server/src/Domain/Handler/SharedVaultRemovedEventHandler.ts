@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
-import { DomainEventHandlerInterface, SharedVaultRemovedEvent } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
+import { DomainEventHandlerInterface, SharedVaultRemovedEvent } from '@standardrednotes/domain-events'
 import { RemoveItemsFromSharedVault } from '../UseCase/SharedVaults/RemoveItemsFromSharedVault/RemoveItemsFromSharedVault'
 import { Logger } from 'winston'
 

@@ -6,8 +6,8 @@ import {
   SharedVaultFileRemovedEvent,
   SharedVaultFileMovedEvent,
   FileQuotaRecalculatedEvent,
-} from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { DomainEventFactoryInterface } from './DomainEventFactoryInterface'
 

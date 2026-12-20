@@ -1,5 +1,5 @@
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
-import { TrustedContactInterface, TrustedContactMutator } from '@standardnotes/models'
+import { TrustedContactInterface, TrustedContactMutator } from '@standardrednotes/models'
 
 export class EditContact {
   constructor(private mutator: MutatorClientInterface) {}

@@ -1,4 +1,4 @@
-import { NoteType } from '@standardnotes/features'
+import { NoteType } from '@standardrednotes/features'
 import {
   BaseEditorIdentifier,
   CalendarEditorIdentifier,

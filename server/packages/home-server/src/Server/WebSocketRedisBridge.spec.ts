@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Logger } from 'winston'
 import Redis from 'ioredis'
-import { DomainEventService, WebSocketMessageRequestedEvent } from '@standardnotes/domain-events'
+import { DomainEventService, WebSocketMessageRequestedEvent } from '@standardrednotes/domain-events'
 import { createLogThrottle } from '@standard-red-notes/websocket-gateway'
 
 import { WebSocketRedisBridge, WebSocketRedisPublisher } from './WebSocketRedisBridge'

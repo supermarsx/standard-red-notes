@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken'
 import type { Request, Response } from 'express'
-import { ServiceContainer, ServiceIdentifier } from '@standardnotes/domain-core'
+import { ServiceContainer, ServiceIdentifier } from '@standardrednotes/domain-core'
 import type { SyncTicketIdentity } from '@standard-red-notes/websocket-gateway'
 
 import { ServiceProxyInterface } from '../Proxy/ServiceProxyInterface'

@@ -1,4 +1,4 @@
-import { ComponentInterface } from '@standardnotes/models'
+import { ComponentInterface } from '@standardrednotes/models'
 
 export interface DesktopManagerInterface {
   syncComponentsInstallation(components: ComponentInterface[]): void

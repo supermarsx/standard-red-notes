@@ -1,4 +1,4 @@
-import { ChallengePrompt } from '@standardnotes/snjs'
+import { ChallengePrompt } from '@standardrednotes/snjs'
 
 export type InputValue = {
   prompt: ChallengePrompt

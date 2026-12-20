@@ -2,7 +2,7 @@ import LinkedItemMeta from '@/Components/LinkedItems/LinkedItemMeta'
 import { LinkedItemSearchResultsAddTagOption } from '@/Components/LinkedItems/LinkedItemSearchResultsAddTagOption'
 import { PopoverItemClassNames } from '../ClassNames'
 import { ItemOption } from './ItemOption'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 type Props = {
   index: number

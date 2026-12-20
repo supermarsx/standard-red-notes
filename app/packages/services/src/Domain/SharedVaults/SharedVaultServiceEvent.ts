@@ -1,4 +1,4 @@
-import { KeySystemIdentifier } from '@standardnotes/models'
+import { KeySystemIdentifier } from '@standardrednotes/models'
 
 export enum SharedVaultServiceEvent {
   SharedVaultStatusChanged = 'SharedVaultStatusChanged',

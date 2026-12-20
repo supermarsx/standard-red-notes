@@ -1,11 +1,11 @@
-import { alertDialog } from '@standardnotes/ui-services'
+import { alertDialog } from '@standardrednotes/ui-services'
 import {
   NativeFeatureIdentifier,
   FeatureStatus,
   MuteMarketingEmailsOption,
   MuteSignInEmailsOption,
   SettingName,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 

@@ -1,7 +1,7 @@
 /*
  * Standard Red - complete first-class dark theme.
  *
- * Keep the core token declarations in parity with @standardnotes/styles'
+ * Keep the core token declarations in parity with @standardrednotes/styles'
  * _colors.scss. The base protects first paint; this asset makes the theme
  * explicit, portable to component frames, and safely re-applicable after a
  * light or third-party theme has been active.

@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/common",
+  "name": "@standardrednotes/common",
   "version": "1.52.5",
   "engines": {
     "node": ">=26.0.0"

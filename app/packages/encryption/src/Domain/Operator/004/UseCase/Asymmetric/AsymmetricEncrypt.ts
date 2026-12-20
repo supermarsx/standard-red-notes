@@ -1,4 +1,4 @@
-import { HexString, PkcKeyPair, PureCryptoInterface, Utf8String } from '@standardnotes/sncrypto-common'
+import { HexString, PkcKeyPair, PureCryptoInterface, Utf8String } from '@standardrednotes/sncrypto-common'
 import { AsymmetricallyEncryptedString } from '../../../Types/Types'
 import { V004Algorithm } from '../../../../Algorithm'
 import { V004AsymmetricCiphertextPrefix, V004AsymmetricStringComponents } from '../../V004AlgorithmTypes'

@@ -23,7 +23,7 @@ import {
   ComponentInterface,
   ItemStream,
   TagsAndViewsDisplayOptions,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { AbstractService } from '../Service/AbstractService'
 
 export type ItemManagerChangeData<I extends DecryptedItemInterface = DecryptedItemInterface> = {

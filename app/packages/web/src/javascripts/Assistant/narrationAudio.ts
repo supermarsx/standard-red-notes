@@ -10,8 +10,8 @@
 // Only model-TTS produces a downloadable audio Blob. Web Speech synthesizes on the
 // device with no capturable stream, so there is nothing to attach for that backend.
 
-import { FileItem, SNNote } from '@standardnotes/snjs'
-import { sanitizeFileName } from '@standardnotes/utils'
+import { FileItem, SNNote } from '@standardrednotes/snjs'
+import { sanitizeFileName } from '@standardrednotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import { FilesController } from '@/Controllers/FilesController'
 import i18n from '@/Internationalization/i18n'

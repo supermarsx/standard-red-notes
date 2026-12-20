@@ -1,7 +1,7 @@
 import { AssistantCompletionError } from './AssistantCompletionError'
 import { getAssistantUsageService } from './AssistantUsageService'
 import { declaredDirectImageSupport } from './attachments'
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { DirectProvider } from './DirectProvider'
 import { directEndpointConfigurationError } from './OpenAICompatibleEndpoint'

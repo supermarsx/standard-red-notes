@@ -1,5 +1,5 @@
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 export class GenerateUuid implements SyncUseCaseInterface<string> {
   constructor(private crypto: PureCryptoInterface) {}

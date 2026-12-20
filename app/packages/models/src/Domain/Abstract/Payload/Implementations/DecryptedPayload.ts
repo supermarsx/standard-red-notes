@@ -1,4 +1,4 @@
-import { Copy } from '@standardnotes/utils'
+import { Copy } from '@standardrednotes/utils'
 import { SyncResolvedParams, SyncResolvedPayload } from '../../../Runtime/Deltas/Utilities/SyncResolvedPayload'
 import { FillItemContent, ItemContent } from '../../Content/ItemContent'
 import { ContentReference } from '../../Reference/ContentReference'

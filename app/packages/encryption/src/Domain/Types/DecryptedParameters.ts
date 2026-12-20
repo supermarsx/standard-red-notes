@@ -1,4 +1,4 @@
-import { ItemContent, PersistentSignatureData } from '@standardnotes/models'
+import { ItemContent, PersistentSignatureData } from '@standardrednotes/models'
 
 export type DecryptedParameters<C extends ItemContent = ItemContent> = {
   uuid: string

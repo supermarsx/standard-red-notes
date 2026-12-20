@@ -1,4 +1,4 @@
-import { DecryptedItemInterface, VaultDisplayOptions, VaultListingInterface } from '@standardnotes/models'
+import { DecryptedItemInterface, VaultDisplayOptions, VaultListingInterface } from '@standardrednotes/models'
 import { AbstractUIServiceInterface } from '../Abstract/AbstractUIServiceInterface'
 
 export interface VaultDisplayServiceInterface extends AbstractUIServiceInterface {

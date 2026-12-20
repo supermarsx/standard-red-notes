@@ -6,7 +6,7 @@ import {
   MapperInterface,
   RuntimeLogLevelApplier,
   ServerSettingsLogLevelResolver,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { Container, ResolutionContext } from 'inversify'
 import { Repository } from 'typeorm'
 import * as winston from 'winston'
@@ -17,8 +17,8 @@ import { RevisionRepositoryInterface } from '../Domain/Revision/RevisionReposito
 import { AppDataSource } from './DataSource'
 import { Env } from './Env'
 import TYPES from './Types'
-import { TokenDecoderInterface, CrossServiceTokenData, TokenDecoder } from '@standardnotes/security'
-import { TimerInterface, Timer } from '@standardnotes/time'
+import { TokenDecoderInterface, CrossServiceTokenData, TokenDecoder } from '@standardrednotes/security'
+import { TimerInterface, Timer } from '@standardrednotes/time'
 import { ApiGatewayAuthMiddleware } from '../Infra/InversifyExpress/Middleware/ApiGatewayAuthMiddleware'
 import { DeleteRevision } from '../Domain/UseCase/DeleteRevision/DeleteRevision'
 import { GetRequiredRoleToViewRevision } from '../Domain/UseCase/GetRequiredRoleToViewRevision/GetRequiredRoleToViewRevision'
@@ -32,13 +32,13 @@ import {
   DomainEventHandlerInterface,
   DomainEventPublisherInterface,
   DomainEventSubscriberInterface,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import {
   SQSEventMessageHandler,
   DirectCallEventMessageHandler,
   DirectCallDomainEventPublisher,
   SQSDomainEventSubscriber,
-} from '@standardnotes/domain-events-infra'
+} from '@standardrednotes/domain-events-infra'
 import { DumpRepositoryInterface } from '../Domain/Dump/DumpRepositoryInterface'
 import { AccountDeletionRequestedEventHandler } from '../Domain/Handler/AccountDeletionRequestedEventHandler'
 import { ItemDumpedEventHandler } from '../Domain/Handler/ItemDumpedEventHandler'

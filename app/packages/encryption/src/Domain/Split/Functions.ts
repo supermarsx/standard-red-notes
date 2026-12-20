@@ -3,7 +3,7 @@ import {
   EncryptedPayloadInterface,
   ContentTypeUsesKeySystemRootKeyEncryption,
   ContentTypeUsesRootKeyEncryption,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { EncryptionTypeSplit } from './EncryptionTypeSplit'
 
 export function SplitPayloadsByEncryptionType<T extends EncryptedPayloadInterface | DecryptedPayloadInterface>(

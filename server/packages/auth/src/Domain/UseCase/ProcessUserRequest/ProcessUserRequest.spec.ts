@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { DomainEventPublisherInterface, ExitDiscountApplyRequestedEvent } from '@standardnotes/domain-events'
-import { UserRequestType } from '@standardnotes/common'
+import { DomainEventPublisherInterface, ExitDiscountApplyRequestedEvent } from '@standardrednotes/domain-events'
+import { UserRequestType } from '@standardrednotes/common'
 
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { UserSubscription } from '../../Subscription/UserSubscription'

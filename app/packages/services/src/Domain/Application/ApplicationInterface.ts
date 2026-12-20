@@ -13,7 +13,7 @@ import {
   MfaServiceInterface,
   GenerateUuid,
   CreateDecryptedBackupFile,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { VaultLockServiceInterface } from './../VaultLock/VaultLockServiceInterface'
 import { HistoryServiceInterface } from './../History/HistoryServiceInterface'
 import { InternalEventBusInterface } from './../Internal/InternalEventBusInterface'
@@ -22,8 +22,8 @@ import { AsymmetricMessageServiceInterface } from './../AsymmetricMessage/Asymme
 import { ImportDataResult } from '../Import/ImportDataResult'
 import { ChallengeServiceInterface } from './../Challenge/ChallengeServiceInterface'
 import { VaultServiceInterface } from '../Vault/VaultServiceInterface'
-import { BackupFile, Environment, Platform, PrefKey, PrefValue, ApplicationIdentifier } from '@standardnotes/models'
-import { BackupServiceInterface, FilesClientInterface } from '@standardnotes/files'
+import { BackupFile, Environment, Platform, PrefKey, PrefValue, ApplicationIdentifier } from '@standardrednotes/models'
+import { BackupServiceInterface, FilesClientInterface } from '@standardrednotes/files'
 
 import { AlertService } from '../Alert/AlertService'
 import { ComponentManagerInterface } from '../Component/ComponentManagerInterface'

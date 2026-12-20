@@ -6,8 +6,8 @@ import {
   SharedVaultUserPermission,
   SharedVaultUser,
   UniqueEntityId,
-} from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { InviteRealtimeDomainEventProducer } from '../../../Invite/InviteRealtimeDomainEventProducer'
 import { SharedVault } from '../../../SharedVault/SharedVault'
@@ -15,7 +15,7 @@ import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVault
 import { SharedVaultUserRepositoryInterface } from '../../../SharedVault/User/SharedVaultUserRepositoryInterface'
 import { RemoveUserFromSharedVault } from './RemoveUserFromSharedVault'
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { AddNotificationsForUsers } from '../../Messaging/AddNotificationsForUsers/AddNotificationsForUsers'
 import { AddNotificationForUser } from '../../Messaging/AddNotificationForUser/AddNotificationForUser'
 

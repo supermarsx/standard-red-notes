@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { Result, UniqueEntityId, Username } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId, Username } from '@standardrednotes/domain-core'
 
 import { TypeORMRevenueModification } from '../../Infra/TypeORM/TypeORMRevenueModification'
 import { MonthlyRevenue } from '../Revenue/MonthlyRevenue'

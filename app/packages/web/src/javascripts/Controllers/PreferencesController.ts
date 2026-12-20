@@ -1,8 +1,8 @@
-import { InternalEventBusInterface } from '@standardnotes/snjs'
+import { InternalEventBusInterface } from '@standardrednotes/snjs'
 import { action, makeObservable, observable, reaction } from 'mobx'
-import { RootQueryParam, RouteServiceInterface } from '@standardnotes/ui-services'
+import { RootQueryParam, RouteServiceInterface } from '@standardrednotes/ui-services'
 import { AbstractViewController } from './Abstract/AbstractViewController'
-import { PreferencePaneId } from '@standardnotes/services'
+import { PreferencePaneId } from '@standardrednotes/services'
 import type { PaneController } from './PaneController/PaneController'
 import { SETTINGS_TAB_ID } from './PaneController/ViewTab'
 

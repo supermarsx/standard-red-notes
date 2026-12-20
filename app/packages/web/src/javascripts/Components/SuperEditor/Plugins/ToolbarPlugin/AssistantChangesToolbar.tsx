@@ -15,7 +15,7 @@ import { ASSISTANT_DIFF_TRUNCATION_MARKER } from '@/Assistant/assistantNoteChang
 import { useApplication } from '@/Components/ApplicationProvider'
 import Icon from '@/Components/Icon/Icon'
 import Popover from '@/Components/Popover/Popover'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { ToolbarItem } from '@ariakit/react'
 import { LexicalEditor } from 'lexical'
 import { useCallback, useRef, useState } from 'react'

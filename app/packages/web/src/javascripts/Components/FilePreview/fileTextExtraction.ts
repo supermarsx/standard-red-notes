@@ -16,7 +16,7 @@
 
 import { WebApplication } from '@/Application/WebApplication'
 import { concatenateUint8Arrays } from '@/Utils'
-import { FileItem } from '@standardnotes/snjs'
+import { FileItem } from '@standardrednotes/snjs'
 import { DEFAULT_TAG_INPUT_BUDGET, prepareTagInputText } from '@/Assistant/tagSuggestions'
 import { buildOcrFileKey, getOcrServerConfig, joinPageTexts, readOcrCache } from './pdfOcr'
 

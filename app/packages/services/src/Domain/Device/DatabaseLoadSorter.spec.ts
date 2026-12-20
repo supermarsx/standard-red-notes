@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { FullyFormedPayloadInterface } from '@standardnotes/models'
+import { FullyFormedPayloadInterface } from '@standardrednotes/models'
 import { GetSortedPayloadsByPriority } from './DatabaseLoadSorter'
 
 describe('GetSortedPayloadsByPriority', () => {

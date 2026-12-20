@@ -14,7 +14,7 @@
  */
 import { createElement, act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { NoteType, PrefKey, PrefDefaults } from '@standardnotes/snjs'
+import { NoteType, PrefKey, PrefDefaults } from '@standardrednotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

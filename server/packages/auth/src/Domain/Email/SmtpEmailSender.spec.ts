@@ -1,6 +1,6 @@
 import * as nodemailer from 'nodemailer'
 import { Logger } from 'winston'
-import { EmailDeliveryConfig } from '@standardnotes/domain-core'
+import { EmailDeliveryConfig } from '@standardrednotes/domain-core'
 
 import { SmtpEmailSender } from './SmtpEmailSender'
 

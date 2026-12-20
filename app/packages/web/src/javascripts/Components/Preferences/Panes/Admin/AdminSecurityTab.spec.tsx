@@ -7,18 +7,18 @@
  * click every subtab, and assert each subtab label + a piece of its panel content
  * mounts — tsc/jest green is not proof a restructured panel actually renders.
  */
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
   ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
 }))
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
 }))

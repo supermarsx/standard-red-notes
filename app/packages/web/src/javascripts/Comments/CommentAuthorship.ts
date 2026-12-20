@@ -2,7 +2,7 @@ import { WebCrypto } from '@/Application/Crypto'
 import { bindCommentRange, hasValidCommentRangeDigest } from './CommentRangeAnchor'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { NoteEncryptionIdentity } from '@/Components/SuperEditor/Collaboration/CollaborationKeyDerivation'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import {
   COMMENT_AUTHORSHIP_VERSION,
   COMMENT_MUTATION_AUTHORSHIP_VERSION,

@@ -35,7 +35,7 @@ import type { PDFDataNode, PDFWorkerInterface } from './PDFWorker.worker'
 import { renderPDFInWorker } from './PDFWorkerClient'
 import { withExportTimeout } from './exportTimeout'
 import { withExportLocale } from '../ExportLocale'
-import { PrefKey, PrefValue } from '@standardnotes/snjs'
+import { PrefKey, PrefValue } from '@standardrednotes/snjs'
 import {
   FALLBACK_FONT_FAMILY,
   FALLBACK_FONT_SOURCE,

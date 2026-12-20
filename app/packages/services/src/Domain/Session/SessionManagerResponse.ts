@@ -1,6 +1,6 @@
-import { HttpResponse, SignInResponse } from '@standardnotes/responses'
+import { HttpResponse, SignInResponse } from '@standardrednotes/responses'
 import { AnyKeyParamsContent } from '@standardnotes/common'
-import { RootKeyInterface } from '@standardnotes/models'
+import { RootKeyInterface } from '@standardrednotes/models'
 
 export type SessionManagerResponse = {
   response: HttpResponse<SignInResponse>

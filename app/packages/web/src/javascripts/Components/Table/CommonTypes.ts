@@ -1,4 +1,4 @@
-import { SortableItem } from '@standardnotes/snjs'
+import { SortableItem } from '@standardrednotes/snjs'
 import { ReactNode } from 'react'
 
 export type TableSortBy = keyof SortableItem

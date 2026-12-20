@@ -1,4 +1,4 @@
-import { classNames, VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { classNames, VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 import Tab from './Tab'
 import TabList from './TabList'
 import { TabState } from './useTabState'

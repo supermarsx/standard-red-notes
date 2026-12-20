@@ -1,4 +1,4 @@
-import { ControllerContainer } from '@standardnotes/domain-core'
+import { ControllerContainer } from '@standardrednotes/domain-core'
 
 import { BaseSharedVaultInvitesController } from './BaseSharedVaultInvitesController'
 import { BaseSharedVaultUsersController } from './BaseSharedVaultUsersController'

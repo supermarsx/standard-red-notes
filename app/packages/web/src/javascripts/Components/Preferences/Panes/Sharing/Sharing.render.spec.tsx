@@ -18,13 +18,13 @@
  * child is stubbed here and covered separately.
  */
 import { initializeI18n, changeLanguage, localizeAlertActions } from '@/Internationalization/i18n'
-import { ClientDisplayableError, Result } from '@standardnotes/snjs'
+import { ClientDisplayableError, Result } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
 }))
 
 // The Share links subtab reuses the standalone Shares pane as-is; stub it with a

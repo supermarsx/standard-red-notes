@@ -1,7 +1,7 @@
 import { SVGProps } from 'react'
 
 /**
- * Local media-transport + AI glyphs. The shared @standardnotes/icons set has no
+ * Local media-transport + AI glyphs. The shared @standardrednotes/icons set has no
  * play/pause/stop/sparkle, so these are defined here and registered as Lexical
  * icon names. They inherit `fill-current` from the Icon wrapper.
  */
@@ -50,7 +50,7 @@ export const MicIcon = (props: SVGProps<SVGSVGElement>) => (
 
 /**
  * Calendar glyph for the Super-editor Calendar block. The shared
- * @standardnotes/icons set has no calendar, so it lives here. A framed month
+ * @standardrednotes/icons set has no calendar, so it lives here. A framed month
  * grid with two hanging rings — clearly a calendar at the visual weight of the
  * neighboring block icons.
  */
@@ -85,7 +85,7 @@ export const CalendarIcon = (props: SVGProps<SVGSVGElement>) => (
 
 /**
  * Highlighter / marker pen glyph for the Super-editor "Highlight color" toolbar
- * button. The shared @standardnotes/icons set has no highlighter, so it lives
+ * button. The shared @standardrednotes/icons set has no highlighter, so it lives
  * here. A chisel-tip marker drawn on a diagonal, with a wide nib and a short
  * stroke of laid-down ink beneath it — clearly reads as a highlighter and is
  * visually distinct from the plain "A" used for the (text) Font color button.
@@ -170,7 +170,7 @@ export const InlineCodeIcon = (props: SVGProps<SVGSVGElement>) => (
 
 /**
  * Node-graph glyph for the Super-editor "Mermaid Diagram" toolbar button. The
- * shared @standardnotes/icons set has no diagram/flowchart glyph (the Insert
+ * shared @standardrednotes/icons set has no diagram/flowchart glyph (the Insert
  * catalog entry falls back to the generic `code` icon), so it lives here with the
  * other locally-drawn editor glyphs.
  *

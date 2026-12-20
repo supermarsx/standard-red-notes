@@ -3,7 +3,7 @@ import 'reflect-metadata'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 import { Logger } from 'winston'
 

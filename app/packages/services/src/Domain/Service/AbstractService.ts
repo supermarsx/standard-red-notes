@@ -1,6 +1,6 @@
 /* istanbul ignore file */
 
-import { removeFromArray } from '@standardnotes/utils'
+import { removeFromArray } from '@standardrednotes/utils'
 import { EventObserver } from '../Event/EventObserver'
 import { ApplicationServiceInterface } from './ApplicationServiceInterface'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'

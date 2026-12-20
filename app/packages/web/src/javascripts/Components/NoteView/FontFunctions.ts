@@ -1,6 +1,6 @@
 import { applyEditorFont, applyEditorLigatures } from '@/Utils/editorFont'
 import { applyTypographyProfile, resolveActiveTypographyProfile } from '@/Utils/typographyProfiles'
-import type { TypographyProfile } from '@standardnotes/models'
+import type { TypographyProfile } from '@standardrednotes/models'
 
 /**
  * Applies the editor font CSS variable.

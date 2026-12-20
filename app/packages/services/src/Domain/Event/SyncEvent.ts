@@ -3,7 +3,7 @@ import {
   SharedVaultInviteServerHash,
   SharedVaultServerHash,
   NotificationServerHash,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 
 /* istanbul ignore file */
 export enum SyncEvent {

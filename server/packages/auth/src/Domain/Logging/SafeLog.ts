@@ -1,5 +1,5 @@
 import { format } from 'winston'
-import { safeErrorLogMetadata as sharedSafeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata as sharedSafeErrorLogMetadata } from '@standardrednotes/domain-core'
 
 const Redacted = '[REDACTED]'
 const Circular = '[Circular]'

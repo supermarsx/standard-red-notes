@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { Webhook } from '../Domain/Webhook/Webhook'
 import { TypeORMWebhook } from '../Infra/TypeORM/TypeORMWebhook'

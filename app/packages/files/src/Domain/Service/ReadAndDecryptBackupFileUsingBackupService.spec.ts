@@ -1,4 +1,4 @@
-import { PureCryptoInterface, SodiumTag } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface, SodiumTag } from '@standardrednotes/sncrypto-common'
 import { BackupServiceInterface } from './BackupServiceInterface'
 import { readAndDecryptBackupFileUsingBackupService } from './ReadAndDecryptBackupFileUsingBackupService'
 

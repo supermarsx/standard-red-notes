@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/encryption",
+  "name": "@standardrednotes/encryption",
   "version": "1.21.113",
   "engines": {
     "node": ">=22.0.0"
@@ -30,10 +30,10 @@
   "dependencies": {
     "@standardnotes/common": "^1.52.4",
     "@standardnotes/domain-core": "^1.41.9",
-    "@standardnotes/models": "workspace:*",
-    "@standardnotes/responses": "workspace:*",
-    "@standardnotes/sncrypto-common": "workspace:*",
-    "@standardnotes/utils": "workspace:*",
+    "@standardrednotes/models": "workspace:*",
+    "@standardrednotes/responses": "workspace:*",
+    "@standardrednotes/sncrypto-common": "workspace:*",
+    "@standardrednotes/utils": "workspace:*",
     "reflect-metadata": "^0.2.2"
   }
 }

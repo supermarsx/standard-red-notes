@@ -1,4 +1,4 @@
-import type { LocalPrefKey, LocalPrefValue, PreferenceServiceInterface } from '@standardnotes/snjs'
+import type { LocalPrefKey, LocalPrefValue, PreferenceServiceInterface } from '@standardrednotes/snjs'
 import {
   LOCKED_EDITOR_TABS_PREF_KEY,
   MAX_LOCKED_TAB_UUIDS,

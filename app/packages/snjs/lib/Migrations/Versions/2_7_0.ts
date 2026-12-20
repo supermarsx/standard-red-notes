@@ -1,6 +1,6 @@
-import { CompoundPredicate, Predicate, ComponentItem } from '@standardnotes/models'
+import { CompoundPredicate, Predicate, ComponentItem } from '@standardrednotes/models'
 import { Migration } from '@Lib/Migrations/Migration'
-import { ApplicationStage } from '@standardnotes/services'
+import { ApplicationStage } from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
 
 export class Migration2_7_0 extends Migration {

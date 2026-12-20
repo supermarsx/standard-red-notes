@@ -1,4 +1,4 @@
-import { SharedVaultUserServerHash } from '@standardnotes/responses'
+import { SharedVaultUserServerHash } from '@standardrednotes/responses'
 
 export type GetSharedVaultUsersResponse = {
   users: SharedVaultUserServerHash[]

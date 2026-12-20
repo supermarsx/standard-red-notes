@@ -1,5 +1,5 @@
 import { ApplicationServiceInterface } from './../Service/ApplicationServiceInterface'
-import { DecryptedItem, DecryptedItemInterface, FileItem, SNNote } from '@standardnotes/models'
+import { DecryptedItem, DecryptedItemInterface, FileItem, SNNote } from '@standardrednotes/models'
 import { ChallengeInterface, ChallengeReason, ChallengeResponseInterface } from '../Challenge'
 import { MobileUnlockTiming } from './MobileUnlockTiming'
 import { TimingDisplayOption } from './TimingDisplayOption'

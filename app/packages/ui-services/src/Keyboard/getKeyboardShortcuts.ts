@@ -1,4 +1,4 @@
-import { Environment, Platform } from '@standardnotes/models'
+import { Environment, Platform } from '@standardrednotes/models'
 import {
   CREATE_NEW_NOTE_KEYBOARD_COMMAND,
   TOGGLE_LIST_PANE_KEYBOARD_COMMAND,

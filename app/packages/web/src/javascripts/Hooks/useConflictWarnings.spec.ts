@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { dismissToast, toastStore } from '@standardnotes/toast'
-import { ContentType, type SNNote } from '@standardnotes/snjs'
+import { dismissToast, toastStore } from '@standardrednotes/toast'
+import { ContentType, type SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
@@ -12,8 +12,8 @@ import {
   useConflictWarnings,
 } from './useConflictWarnings'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
   dismissToast: jest.fn(),
 }))
 

@@ -1,5 +1,5 @@
-import { FileUploadedEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { FileUploadedEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { UpdateStorageQuotaUsedForUser } from '../UseCase/UpdateStorageQuotaUsedForUser/UpdateStorageQuotaUsedForUser'

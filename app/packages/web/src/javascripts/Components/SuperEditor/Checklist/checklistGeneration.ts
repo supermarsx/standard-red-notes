@@ -33,7 +33,7 @@
  */
 import { $createListItemNode, $createListNode, $isListNode, ListItemNode, ListNode } from '@lexical/list'
 import { $copyNode, $createTextNode, $isElementNode, $isTextNode, type ElementNode } from 'lexical'
-import type { PrefKey } from '@standardnotes/snjs'
+import type { PrefKey } from '@standardrednotes/snjs'
 import {
   CHECKLIST_AUTO_GENERATE_RECURRENCES_PREF_KEY,
   CHECKLIST_GENERATE_CAP_PREF_KEY,
@@ -111,7 +111,7 @@ function addResults(first: ChecklistGenerationResult, second: ChecklistGeneratio
  * enum member yields `undefined`, the preference silently falls to its default
  * forever, and the setting looks like it does nothing. The literals come from
  * `checklistBackfill.ts` so there is one spelling of each in the tree; the cast
- * goes through `unknown` because web type-checks `@standardnotes/snjs` against a
+ * goes through `unknown` because web type-checks `@standardrednotes/snjs` against a
  * `models/dist` artifact that predates both members, so the direct
  * `as PrefKey.ChecklistGenerateCap` form does not compile yet.
  *

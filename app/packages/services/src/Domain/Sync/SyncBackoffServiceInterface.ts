@@ -1,4 +1,4 @@
-import { AnyItemInterface } from '@standardnotes/models'
+import { AnyItemInterface } from '@standardrednotes/models'
 
 export interface SyncBackoffServiceInterface {
   isItemInBackoff(item: AnyItemInterface): boolean

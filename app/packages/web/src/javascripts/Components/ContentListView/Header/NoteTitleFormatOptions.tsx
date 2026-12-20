@@ -1,4 +1,4 @@
-import { NewNoteTitleFormat } from '@standardnotes/snjs'
+import { NewNoteTitleFormat } from '@standardrednotes/snjs'
 import type { NoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 
 export const noteTitleFormatOptions = (copy: NoteTypePickerCopy) => [

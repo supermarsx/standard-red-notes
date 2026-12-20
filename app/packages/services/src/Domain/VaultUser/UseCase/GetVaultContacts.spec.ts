@@ -1,5 +1,5 @@
 import { Result } from '@standardnotes/domain-core'
-import { TrustedContactInterface } from '@standardnotes/models'
+import { TrustedContactInterface } from '@standardrednotes/models'
 import { GetVaultContacts } from './GetVaultContacts'
 
 /**

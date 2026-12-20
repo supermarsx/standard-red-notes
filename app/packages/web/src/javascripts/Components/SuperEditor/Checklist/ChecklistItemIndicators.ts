@@ -20,7 +20,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 
 /**
  * Touch screens show each badge as an icon only (lists.scss), on the row's text
- * line. The glyphs come from the app's icon set (`@standardnotes/icons`
+ * line. The glyphs come from the app's icon set (`@standardrednotes/icons`
  * ic-pin-filled / ic-check-circle; the spec checks the paths still match). The
  * set has no flag, so priority keeps the ⚑ the full badge already uses, drawn
  * by CSS. The icon and the tick count are drawn without text nodes, so the

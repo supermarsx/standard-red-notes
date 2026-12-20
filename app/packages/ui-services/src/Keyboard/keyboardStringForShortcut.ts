@@ -1,4 +1,4 @@
-import { isMacPlatform } from '@standardnotes/ui-services'
+import { isMacPlatform } from '@standardrednotes/ui-services'
 import { keyboardCharacterForModifier } from './keyboardCharacterForModifier'
 import { PlatformedKeyboardShortcut } from './KeyboardShortcut'
 

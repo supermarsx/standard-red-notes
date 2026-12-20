@@ -1,4 +1,4 @@
-import { ImportFileReadError, type ConversionResult } from '@standardnotes/ui-services'
+import { ImportFileReadError, type ConversionResult } from '@standardrednotes/ui-services'
 import type { TFunction } from 'i18next'
 import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 

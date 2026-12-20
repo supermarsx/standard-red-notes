@@ -1,4 +1,4 @@
-import { InviteRealtimeInvalidationRequestedEvent } from '@standardnotes/domain-events'
+import { InviteRealtimeInvalidationRequestedEvent } from '@standardrednotes/domain-events'
 
 import { SyncCommandOutboxRepositoryInterface } from '../SyncCommand/SyncCommandOutboxRepositoryInterface'
 import { CANONICAL_REVISION_PATTERN, InviteRealtimeDomainEventProducer } from './InviteRealtimeDomainEventProducer'

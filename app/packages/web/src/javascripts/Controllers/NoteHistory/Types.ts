@@ -1,6 +1,6 @@
 import { LegacyHistoryEntry, ListGroup, RemoteRevisionListGroup } from '@/Components/RevisionHistoryModal/utils'
 
-import { Action, HistoryEntry, NoteHistoryEntry, RevisionMetadata } from '@standardnotes/snjs'
+import { Action, HistoryEntry, NoteHistoryEntry, RevisionMetadata } from '@standardrednotes/snjs'
 
 export type RemoteHistory = RemoteRevisionListGroup[]
 

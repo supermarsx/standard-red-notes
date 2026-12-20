@@ -1,4 +1,4 @@
-import { Result, ServiceInterface } from '@standardnotes/domain-core'
+import { Result, ServiceInterface } from '@standardrednotes/domain-core'
 
 export interface AuthServiceInterface extends ServiceInterface {
   activatePremiumFeatures(dto: {

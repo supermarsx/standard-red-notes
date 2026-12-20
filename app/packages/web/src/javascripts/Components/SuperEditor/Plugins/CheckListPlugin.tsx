@@ -30,10 +30,10 @@ import {
 } from 'lexical'
 import { useEffect } from 'react'
 import { useApplication } from '../../ApplicationProvider'
-import { getPrimaryModifier } from '@standardnotes/ui-services'
+import { getPrimaryModifier } from '@standardrednotes/ui-services'
 import { $reorderCheckListForItem } from './CheckListAutoMovePlugin/reorderCheckList'
 import { getChecklistAutoMoveEnabled } from './CheckListAutoMovePlugin/autoMoveSetting'
-import { ApplicationEvent, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, SNNote } from '@standardrednotes/snjs'
 import {
   CHECKLIST_DUE_ACTION_ATTR,
   CHECKLIST_DUE_INPUT_ATTR,

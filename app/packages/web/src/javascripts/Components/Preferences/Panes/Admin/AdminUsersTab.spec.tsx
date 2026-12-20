@@ -14,24 +14,24 @@
  */
 import { act, createElement, useState } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { storageBytes } from '@/Components/StorageUsage/storageUsage'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
 }))
 
 // Treat a response as an error only when it carries an explicit error field.
 // `classNames` is re-exported from snjs and used by child components (Dropdown),
 // so keep a real implementation — mocking it away breaks the render tree.
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
 }))
 
-jest.mock('@standardnotes/filepicker', () => ({
+jest.mock('@standardrednotes/filepicker', () => ({
   formatSizeToReadableString: (bytes: number) => `${bytes} B`,
 }))
 

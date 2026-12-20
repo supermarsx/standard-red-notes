@@ -3,7 +3,7 @@ import {
   ChallengeValidation,
   ProtectionSessionDurations,
   ReactNativeToWebEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import DecoratedInput from '@/Components/Input/DecoratedInput'

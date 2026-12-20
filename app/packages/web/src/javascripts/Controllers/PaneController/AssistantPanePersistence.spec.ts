@@ -1,9 +1,9 @@
 /**
  * @jest-environment jsdom
  */
-import { LocalPrefDefaults, LocalPrefKey, PreferenceServiceInterface } from '@standardnotes/services'
-import { ApplicationEvent, InternalEventBusInterface } from '@standardnotes/snjs'
-import { KeyboardService } from '@standardnotes/ui-services'
+import { LocalPrefDefaults, LocalPrefKey, PreferenceServiceInterface } from '@standardrednotes/services'
+import { ApplicationEvent, InternalEventBusInterface } from '@standardrednotes/snjs'
+import { KeyboardService } from '@standardrednotes/ui-services'
 import { PanesForLayout } from '../../Application/UseCase/PanesForLayout'
 import { IsTabletOrMobileScreen } from '../../Application/UseCase/IsTabletOrMobileScreen'
 import { AppPaneId } from '../../Components/Panes/AppPaneMetadata'

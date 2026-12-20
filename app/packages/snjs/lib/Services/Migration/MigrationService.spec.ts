@@ -1,4 +1,4 @@
-import { ApplicationStage } from '@standardnotes/services'
+import { ApplicationStage } from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
 import { MigrationService } from './MigrationService'
 import { SnjsVersion, isRightVersionGreaterThanLeft } from '../../Version'

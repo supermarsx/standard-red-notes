@@ -1,4 +1,4 @@
-import { ApplicationEvent, ContentType, type SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, type SNNote } from '@standardrednotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'

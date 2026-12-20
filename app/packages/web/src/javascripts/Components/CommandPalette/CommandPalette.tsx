@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite'
 import React, { startTransition, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useKeyboardService } from '../KeyboardServiceProvider'
-import { PlatformedKeyboardShortcut, TOGGLE_COMMAND_PALETTE } from '@standardnotes/ui-services'
+import { PlatformedKeyboardShortcut, TOGGLE_COMMAND_PALETTE } from '@standardrednotes/ui-services'
 import {
   Combobox,
   ComboboxGroup,
@@ -18,7 +18,7 @@ import {
   useDialogStore,
   useTabContext,
 } from '@ariakit/react'
-import { classNames, DecryptedItemInterface, FileItem, SmartView, SNNote, SNTag } from '@standardnotes/snjs'
+import { classNames, DecryptedItemInterface, FileItem, SmartView, SNNote, SNTag } from '@standardrednotes/snjs'
 import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/KeyboardShortcutIndicator'
 import { useApplication } from '../ApplicationProvider'
 import Icon from '../Icon/Icon'

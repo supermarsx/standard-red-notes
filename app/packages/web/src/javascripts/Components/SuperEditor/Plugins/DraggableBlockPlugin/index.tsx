@@ -26,7 +26,7 @@ import {
 } from 'lexical'
 import { DragEvent as ReactDragEvent, TouchEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BlockIcon } from '@standardnotes/icons'
+import { BlockIcon } from '@standardrednotes/icons'
 
 import { useMediaQuery } from '@/Hooks/useMediaQuery'
 import { isHTMLElement } from '../../Lexical/Utils/guard'

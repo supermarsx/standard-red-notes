@@ -10,7 +10,7 @@ import {
   PayloadTimestampDefaults,
   SNNote,
   createLitePayloadFromDecrypted,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   getFullNoteText,
   isLiteNote,

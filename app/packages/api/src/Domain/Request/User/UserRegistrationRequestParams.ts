@@ -1,5 +1,5 @@
 import { AnyKeyParamsContent } from '@standardnotes/common'
-import { ApiEndpointParam } from '@standardnotes/responses'
+import { ApiEndpointParam } from '@standardrednotes/responses'
 
 export type UserRegistrationRequestParams = AnyKeyParamsContent & {
   [ApiEndpointParam.ApiVersion]: string

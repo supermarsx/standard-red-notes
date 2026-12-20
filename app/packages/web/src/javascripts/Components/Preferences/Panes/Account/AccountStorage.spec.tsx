@@ -5,7 +5,7 @@ import AccountStorage from './AccountStorage'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { storageBytes } from '@/Components/StorageUsage/storageUsage'
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (value: { error?: unknown }) => Boolean(value.error),
   SettingName: {
     NAMES: { FileUploadBytesUsed: 'quota-used', FileUploadBytesLimit: 'quota-limit' },

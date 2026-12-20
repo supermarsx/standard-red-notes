@@ -9,7 +9,7 @@ import {
   EncryptedOutputParameters,
   EncryptionOperatorsInterface,
   encryptedInputParametersFromPayload,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import { PayloadDecryptionPoolInterface, PooledDecryptionJob } from './PayloadDecryptionPoolInterface'
 import {
   ContentTypeUsesKeySystemRootKeyEncryption,
@@ -27,13 +27,13 @@ import {
   SureFindPayload,
   ProtocolVersion,
   ContentTypeUsesRootKeyEncryption,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
 import { PayloadManagerInterface } from '../Payloads/PayloadManagerInterface'
 import { AbstractService } from '../Service/AbstractService'
 import { StorageServiceInterface } from '../Storage/StorageServiceInterface'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { ContentType } from '@standardnotes/domain-core'
 import { KeySystemKeyManagerInterface } from '../KeySystem/KeySystemKeyManagerInterface'
 

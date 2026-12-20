@@ -17,7 +17,7 @@
  * client is itself in that room; otherwise the honest answer is "unknown", and
  * it is the same answer for a read-only member, who never joins the room at all.
  */
-import type { LocalPrefKey } from '@standardnotes/snjs'
+import type { LocalPrefKey } from '@standardrednotes/snjs'
 import type { TFunction } from 'i18next'
 import {
   collabSessionDenials,

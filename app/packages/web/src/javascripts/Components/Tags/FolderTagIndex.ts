@@ -8,7 +8,7 @@ import {
   SNNote,
   SNTag,
   VaultLockServiceEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { computed, observable, runInAction } from 'mobx'
 
 /** One index and one set of protection/item observers for the whole sidebar tree. */

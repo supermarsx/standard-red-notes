@@ -1,4 +1,4 @@
-import type { EmailLocale } from '@standardnotes/domain-core'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 import { SUBSCRIPTION_EMAIL_COPY } from './SubscriptionEmailCopy'
 import { html } from './offline-subscription-token-created.html'
 

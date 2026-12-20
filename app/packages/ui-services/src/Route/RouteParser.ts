@@ -1,5 +1,5 @@
 import { UserRequestType } from '@standardnotes/common'
-import { PreferencePaneId } from '@standardnotes/services'
+import { PreferencePaneId } from '@standardrednotes/services'
 import { AppViewRouteParam, ValidAppViewRoutes } from './Params/AppViewRouteParams'
 import { DemoParams } from './Params/DemoParams'
 import { OnboardingParams } from './Params/OnboardingParams'

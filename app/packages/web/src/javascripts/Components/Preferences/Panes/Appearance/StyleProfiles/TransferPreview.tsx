@@ -13,7 +13,7 @@
  */
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent } from 'react'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import Icon from '@/Components/Icon/Icon'
 import { localizedBlockLabel } from '@/Components/SuperEditor/Plugins/ToolbarPlugin/localizeGalleryBlock'
 import { isBlockCatalogKey } from '@/Utils/typographyProfileBlockCatalog'

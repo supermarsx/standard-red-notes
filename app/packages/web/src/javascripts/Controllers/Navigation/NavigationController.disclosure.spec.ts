@@ -1,4 +1,4 @@
-import type { SNFolder, SNTag } from '@standardnotes/snjs'
+import type { SNFolder, SNTag } from '@standardrednotes/snjs'
 import { NavigationController } from './NavigationController'
 
 it('reveals an explicitly created subfolder and the first dropped subtopic but skips redundant writes', async () => {

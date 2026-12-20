@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { DeadManSwitch } from '../Domain/DeadManSwitch/DeadManSwitch'
 import { CreateDeadManSwitch } from '../Domain/UseCase/CreateDeadManSwitch/CreateDeadManSwitch'

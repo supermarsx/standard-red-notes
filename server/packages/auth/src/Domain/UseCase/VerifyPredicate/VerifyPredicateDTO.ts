@@ -1,4 +1,4 @@
-import { Predicate } from '@standardnotes/predicates'
+import { Predicate } from '@standardrednotes/predicates'
 
 export type VerifyPredicateDTO = {
   predicate: Predicate

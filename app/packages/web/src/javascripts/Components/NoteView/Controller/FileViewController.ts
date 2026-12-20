@@ -1,7 +1,7 @@
-import { FileItem } from '@standardnotes/models'
+import { FileItem } from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 import { ItemViewControllerInterface } from './ItemViewControllerInterface'
-import { ItemManagerInterface } from '@standardnotes/snjs'
+import { ItemManagerInterface } from '@standardrednotes/snjs'
 
 export class FileViewController implements ItemViewControllerInterface {
   public dealloced = false

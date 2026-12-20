@@ -1,6 +1,6 @@
 import { ProtocolVersion } from '@standardnotes/common'
-import { ProtocolVersionLatest } from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { ProtocolVersionLatest } from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { createOperatorForVersion } from './Functions'
 import { AnyOperatorInterface } from './OperatorInterface/TypeCheck'
 import { EncryptionOperatorsInterface } from './EncryptionOperatorsInterface'

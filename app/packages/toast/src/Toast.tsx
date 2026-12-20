@@ -1,5 +1,5 @@
 import type { Toast as ToastPropType } from './types'
-import { CheckCircleFilledIcon, ClearCircleFilledIcon, CloseIcon, InfoIcon } from '@standardnotes/icons'
+import { CheckCircleFilledIcon, ClearCircleFilledIcon, CloseIcon, InfoIcon } from '@standardrednotes/icons'
 import { dismissToast } from './toastStore'
 import { ToastType } from './enums'
 import {

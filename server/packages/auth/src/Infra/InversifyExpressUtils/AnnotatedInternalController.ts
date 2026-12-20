@@ -4,7 +4,7 @@ import { BaseHttpController, controller, httpGet, results } from 'inversify-expr
 import TYPES from '../../Bootstrap/Types'
 import { GetSetting } from '../../Domain/UseCase/GetSetting/GetSetting'
 import { GetUserFeatures } from '../../Domain/UseCase/GetUserFeatures/GetUserFeatures'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { Setting } from '../../Domain/Setting/Setting'
 import { SettingHttpRepresentation } from '../../Mapping/Http/SettingHttpRepresentation'
 

@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Request, Response } from 'express'
-import { MapperInterface, Result, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Result, Timestamps, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { BaseSubscriptionSettingsController } from './BaseSubscriptionSettingsController'

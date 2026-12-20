@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Setting } from '../../Setting/Setting'
 import { KeyParamsFactoryInterface } from '../../User/KeyParamsFactoryInterface'
 import { PKCERepositoryInterface } from '../../User/PKCERepositoryInterface'

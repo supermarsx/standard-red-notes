@@ -9,8 +9,8 @@ import {
   PreferenceServiceInterface,
   SessionsClientInterface,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
 import { ItemGroupController } from './ItemGroupController'
 import { NoteViewController } from './NoteViewController'
 

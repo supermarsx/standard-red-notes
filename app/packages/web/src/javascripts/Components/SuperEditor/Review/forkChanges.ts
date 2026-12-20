@@ -1,5 +1,5 @@
-import { NoteType, type NoteContent } from '@standardnotes/snjs'
-import { noteTypeForEditorIdentifier } from '@standardnotes/features'
+import { NoteType, type NoteContent } from '@standardrednotes/snjs'
+import { noteTypeForEditorIdentifier } from '@standardrednotes/features'
 import { computeLineDiff, getDiffableTextFromContent } from '@/Components/RevisionHistoryModal/RevisionDiff'
 
 type ForkBody = Pick<NoteContent, 'text' | 'noteType' | 'editorIdentifier'>

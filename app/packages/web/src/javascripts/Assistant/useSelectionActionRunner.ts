@@ -1,5 +1,5 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { useResponsiveAppPane } from '@/Components/Panes/ResponsivePaneProvider'

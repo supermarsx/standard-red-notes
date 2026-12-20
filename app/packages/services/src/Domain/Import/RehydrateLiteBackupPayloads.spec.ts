@@ -1,4 +1,4 @@
-import { FullyFormedPayloadInterface } from '@standardnotes/models'
+import { FullyFormedPayloadInterface } from '@standardrednotes/models'
 import { rehydrateLiteBackupPayloads } from './RehydrateLiteBackupPayloads'
 
 describe('rehydrateLiteBackupPayloads', () => {

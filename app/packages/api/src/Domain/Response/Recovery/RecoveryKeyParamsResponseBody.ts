@@ -1,4 +1,4 @@
-import { KeyParamsData } from '@standardnotes/responses'
+import { KeyParamsData } from '@standardrednotes/responses'
 
 export interface RecoveryKeyParamsResponseBody {
   keyParams: KeyParamsData

@@ -1,6 +1,6 @@
-import { Challenge, ChallengeValue, ChallengeArtifacts, ChallengeValueCallback } from '@standardnotes/services'
+import { Challenge, ChallengeValue, ChallengeArtifacts, ChallengeValueCallback } from '@standardrednotes/services'
 import { ChallengeResponse } from './ChallengeResponse'
-import { removeFromArray } from '@standardnotes/utils'
+import { removeFromArray } from '@standardrednotes/utils'
 
 /**
  * A challenge operation stores user-submitted values and callbacks.

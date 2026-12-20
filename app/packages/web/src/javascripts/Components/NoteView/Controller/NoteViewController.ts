@@ -1,4 +1,4 @@
-import { noteTypeForEditorIdentifier, NoteType } from '@standardnotes/features'
+import { noteTypeForEditorIdentifier, NoteType } from '@standardrednotes/features'
 import { achievements, METRICS } from '@/Achievements'
 import {
   SNNote,
@@ -9,7 +9,7 @@ import {
   PrefKey,
   PayloadVaultOverrides,
   isLitePayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   AlertService,
   ComponentManagerInterface,
@@ -19,14 +19,14 @@ import {
   SessionsClientInterface,
   SyncServiceInterface,
   UuidString,
-} from '@standardnotes/snjs'
-import { removeFromArray } from '@standardnotes/utils'
+} from '@standardrednotes/snjs'
+import { removeFromArray } from '@standardrednotes/utils'
 import { ContentType } from '@standardnotes/domain-core'
 import { ItemViewControllerInterface } from './ItemViewControllerInterface'
 import { TemplateNoteViewControllerOptions } from './TemplateNoteViewControllerOptions'
 import { log, LoggingDomain } from '@/Logging'
 import { NoteSaveFunctionParams, NoteSyncController } from '../../../Controllers/NoteSyncController'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
 import { NoteStatus } from '../NoteStatusIndicator'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
 import { observable, runInAction } from 'mobx'

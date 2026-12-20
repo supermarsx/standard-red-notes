@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { useApplication } from '@/Components/ApplicationProvider'
-import { ContentType, DecryptedItemInterface } from '@standardnotes/snjs'
+import { ContentType, DecryptedItemInterface } from '@standardrednotes/snjs'
 import { act, createElement, useLayoutEffect } from 'react'
 import { Root, createRoot } from 'react-dom/client'
 import { useItemVaultInfo } from './useItemVaultInfo'

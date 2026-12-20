@@ -4,7 +4,7 @@ import {
   RevisionPolicyResolver,
   RevisionPolicySettings,
   runSharedSqliteTransaction,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { EntityManager, Repository, SelectQueryBuilder } from 'typeorm'
 import { SQLRevision } from './SQLRevision'
 

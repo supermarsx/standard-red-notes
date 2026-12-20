@@ -1,5 +1,5 @@
-import { confirmDialog } from '@standardnotes/ui-services'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { getAssistantCopy } from './useAssistantCopy'
 
 export function confirmAssistantWebRequest(

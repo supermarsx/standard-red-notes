@@ -16,10 +16,10 @@ import {
   RouteService,
   ThemeManager,
   VaultDisplayService,
-} from '@standardnotes/ui-services'
-import { DependencyContainer } from '@standardnotes/utils'
+} from '@standardrednotes/ui-services'
+import { DependencyContainer } from '@standardrednotes/utils'
 import { Web_TYPES } from './Types'
-import { BackupServiceInterface, GetHost, IsApplicationUsingThirdPartyHost, isDesktopDevice } from '@standardnotes/snjs'
+import { BackupServiceInterface, GetHost, IsApplicationUsingThirdPartyHost, isDesktopDevice } from '@standardrednotes/snjs'
 import { DesktopManager } from '../Device/DesktopManager'
 import { MomentsService } from '@/Controllers/Moments/MomentsService'
 import { PersistenceService } from '@/Controllers/Abstract/PersistenceService'

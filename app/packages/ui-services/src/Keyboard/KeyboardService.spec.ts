@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { Environment, Platform } from '@standardnotes/snjs'
+import { Environment, Platform } from '@standardrednotes/snjs'
 import { KeyboardService } from './KeyboardService'
 import { FORMATTING_COMMANDS } from './FormattingCommands'
 import { KeyboardModifier } from './KeyboardModifier'

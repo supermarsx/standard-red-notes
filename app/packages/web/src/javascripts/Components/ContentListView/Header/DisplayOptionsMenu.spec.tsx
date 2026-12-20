@@ -2,7 +2,7 @@
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import DisplayOptionsMenu from './DisplayOptionsMenu'
 import type { DisplayOptionsMenuProps } from './DisplayOptionsMenuProps'

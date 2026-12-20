@@ -1,5 +1,5 @@
-import { Environment } from '@standardnotes/models'
-import { StorageServiceInterface, StorageKey } from '@standardnotes/services'
+import { Environment } from '@standardrednotes/models'
+import { StorageServiceInterface, StorageKey } from '@standardrednotes/services'
 import { Changelog, ChangelogVersion } from './Changelog'
 import { ChangelogLastReadVersionListener, ChangelogServiceInterface } from './ChangelogServiceInterface'
 import { LegacyWebToDesktopVersionMapping } from './LegacyDesktopMapping'

@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react'
-import { FileItem, SNNote } from '@standardnotes/snjs'
+import { FileItem, SNNote } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 import type { FilesController } from '@/Controllers/FilesController'
 import { useItemLinks } from '@/Hooks/useItemLinks'

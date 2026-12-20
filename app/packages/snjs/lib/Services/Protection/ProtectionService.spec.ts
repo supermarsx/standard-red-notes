@@ -8,8 +8,8 @@ import {
   EncryptionService,
   ItemManagerInterface,
   MutatorClientInterface,
-} from '@standardnotes/services'
-import { UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/services'
+import { UuidGenerator } from '@standardrednotes/utils'
 import {
   ContentReferenceType,
   DecryptedPayload,
@@ -22,7 +22,7 @@ import {
   PayloadTimestampDefaults,
   SNFolder,
   SNNote,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 
 const setupRandomUuid = () => {

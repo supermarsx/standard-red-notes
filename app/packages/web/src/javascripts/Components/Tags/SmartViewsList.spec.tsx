@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { SystemViewId } from '@standardnotes/snjs'
+import { SystemViewId } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Components/Icon/Icon', () => ({

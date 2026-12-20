@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
+import { ApplicationEvent, PrefKey } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 import { AssistantUsage, getAssistantUsageService } from '@/Assistant/AssistantUsageService'
 import { ServerCap } from '@/Components/Footer/assistantUsageFormat'

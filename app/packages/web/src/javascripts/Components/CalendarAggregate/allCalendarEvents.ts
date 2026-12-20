@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { CalendarEvent, parseCalendarDocument } from '../NoteView/CalendarEditor/CalendarDocument'
 import { CalendarEditorIdentifier } from '../NoteView/CalendarEditor/CalendarEditor'
 

@@ -1,6 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { ChecklistEditorOpeningCanceledError } from '@/Components/NoteView/Controller/ItemGroupController'
-import { ApplicationEvent, ContentType, FileItem, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, FileItem, SNNote } from '@standardrednotes/snjs'
 import { reaction } from 'mobx'
 import {
   readWorkspaceState,

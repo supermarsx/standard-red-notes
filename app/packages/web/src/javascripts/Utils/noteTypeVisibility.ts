@@ -1,5 +1,5 @@
-import { NativeFeatureIdentifier } from '@standardnotes/features'
-import type { SNTag } from '@standardnotes/models'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
+import type { SNTag } from '@standardrednotes/models'
 import type { WebApplication } from '@/Application/WebApplication'
 import { legacyNoteTypesVisible } from '@/View/editorBehavior'
 

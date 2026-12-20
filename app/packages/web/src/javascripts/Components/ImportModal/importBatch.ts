@@ -1,5 +1,5 @@
-import { AppDataField, DecryptedItemInterface, DefaultAppDomain } from '@standardnotes/models'
-import { ContentType } from '@standardnotes/snjs'
+import { AppDataField, DecryptedItemInterface, DefaultAppDomain } from '@standardrednotes/models'
+import { ContentType } from '@standardrednotes/snjs'
 import { sha256, utf8Bytes } from '@/DavSync/hash/sha256'
 
 export type BatchItem = { uuid: string; fingerprint: string }

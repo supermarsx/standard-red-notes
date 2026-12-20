@@ -1,6 +1,6 @@
-import { Base64String, HexString, PureCryptoInterface, Utf8String } from '@standardnotes/sncrypto-common'
+import { Base64String, HexString, PureCryptoInterface, Utf8String } from '@standardrednotes/sncrypto-common'
 import { V004PartitionCharacter, V004StringComponents } from '../../V004AlgorithmTypes'
-import { ProtocolVersion } from '@standardnotes/models'
+import { ProtocolVersion } from '@standardrednotes/models'
 import { V004Algorithm } from '../../../../Algorithm'
 
 export class GenerateEncryptedProtocolStringUseCase {

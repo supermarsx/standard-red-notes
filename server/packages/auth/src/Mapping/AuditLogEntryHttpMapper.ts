@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { AuditLogEntry } from '../Domain/AuditLog/AuditLogEntry'
 import { AuditLogEntryHttpProjection } from '../Infra/Http/Projection/AuditLogEntryHttpProjection'

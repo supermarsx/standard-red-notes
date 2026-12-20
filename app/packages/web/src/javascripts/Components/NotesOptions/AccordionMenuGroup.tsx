@@ -1,4 +1,4 @@
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 
 export type AccordionMenuGroup<T> = {
   icon?: IconType

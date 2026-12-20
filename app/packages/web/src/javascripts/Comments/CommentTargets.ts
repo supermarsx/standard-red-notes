@@ -1,6 +1,6 @@
 import { NoteCommentError } from '@/Comments/NoteCommentError'
 import type { WebApplication } from '@/Application/WebApplication'
-import { isLitePayload, isNote, type SNNote } from '@standardnotes/snjs'
+import { isLitePayload, isNote, type SNNote } from '@standardrednotes/snjs'
 import type { CommentAnchor } from './comments'
 import {
   matchesNoteEncryptionIdentity,

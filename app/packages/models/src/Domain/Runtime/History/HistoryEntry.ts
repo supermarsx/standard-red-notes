@@ -1,6 +1,6 @@
 import { DecryptedItemInterface } from './../../Abstract/Item/Interfaces/DecryptedItem'
 import { DecryptedPayloadInterface } from './../../Abstract/Payload/Interfaces/DecryptedPayload'
-import { isNullOrUndefined } from '@standardnotes/utils'
+import { isNullOrUndefined } from '@standardrednotes/utils'
 import { CreateDecryptedItemFromPayload } from '../../Utilities/Item/ItemGenerator'
 import { NoteContent } from '../../Syncable/Note'
 import { HistoryEntryInterface } from './HistoryEntryInterface'

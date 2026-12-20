@@ -1,11 +1,11 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
 
 import TYPES from '../src/Bootstrap/Types'
 import { Env } from '../src/Bootstrap/Env'
-import { DomainEventSubscriberInterface } from '@standardnotes/domain-events'
+import { DomainEventSubscriberInterface } from '@standardrednotes/domain-events'
 import { ContainerConfigLoader } from '../src/Bootstrap/Container'
 
 // Standard Red Notes: fail-fast global crash handlers (see bin/server.ts). Log a

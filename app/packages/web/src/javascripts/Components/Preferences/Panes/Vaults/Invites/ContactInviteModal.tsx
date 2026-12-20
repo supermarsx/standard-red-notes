@@ -7,11 +7,11 @@ import {
   TrustedContactInterface,
   SharedVaultUserPermission,
   classNames,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import Spinner from '@/Components/Spinner/Spinner'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import i18n from '@/Internationalization/i18n'
-import { alertDialog } from '@standardnotes/ui-services'
+import { alertDialog } from '@standardrednotes/ui-services'
 import { describeContactInviteFailures, sendContactInvites } from './SendContactInvites'
 
 type Props = {

@@ -2,8 +2,8 @@ import {
   DomainEventHandlerInterface,
   DomainEventPublisherInterface,
   SharedVaultRemovedEvent,
-} from '@standardnotes/domain-events'
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { MarkFilesToBeRemoved } from '../UseCase/MarkFilesToBeRemoved/MarkFilesToBeRemoved'

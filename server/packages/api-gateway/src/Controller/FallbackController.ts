@@ -1,4 +1,4 @@
-import { EMAIL_LOCALES, isEmailLocale, type EmailLocale } from '@standardnotes/domain-core'
+import { EMAIL_LOCALES, isEmailLocale, type EmailLocale } from '@standardrednotes/domain-core'
 import type { NextFunction, Request, Response } from 'express'
 
 import { welcomePageCopy } from './welcomePageCopy'

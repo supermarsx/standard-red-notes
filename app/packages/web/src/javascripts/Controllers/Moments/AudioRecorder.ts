@@ -7,7 +7,7 @@
 // getUserMedia rejection (permission denied / no device) propagates so the caller can
 // show a friendly message.
 
-import { Deferred } from '@standardnotes/snjs'
+import { Deferred } from '@standardrednotes/snjs'
 
 /** Candidate MIME types in order of preference; first supported one wins. */
 const PREFERRED_MIME_TYPES = [

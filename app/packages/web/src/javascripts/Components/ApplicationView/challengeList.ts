@@ -1,4 +1,4 @@
-import { Challenge } from '@standardnotes/snjs'
+import { Challenge } from '@standardrednotes/snjs'
 
 /**
  * Pure reducers for ApplicationView's list of open (on-screen) challenges.

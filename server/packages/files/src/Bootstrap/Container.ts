@@ -4,15 +4,15 @@ import { SNSClient, SNSClientConfig } from '@aws-sdk/client-sns'
 import { SQSClient, SQSClientConfig } from '@aws-sdk/client-sqs'
 import { S3Client, S3ClientConfig } from '@aws-sdk/client-s3'
 import { Container } from 'inversify'
-import { RuntimeLogLevelApplier, ServerSettingsLogLevelResolver } from '@standardnotes/domain-core'
+import { RuntimeLogLevelApplier, ServerSettingsLogLevelResolver } from '@standardrednotes/domain-core'
 
 import { FileStorageUsage } from '../Domain/Services/FileStorageUsage'
 import { Env } from './Env'
 import TYPES from './Types'
 import { UploadFileChunk } from '../Domain/UseCase/UploadFileChunk/UploadFileChunk'
 import { ValetTokenAuthMiddleware } from '../Infra/InversifyExpress/Middleware/ValetTokenAuthMiddleware'
-import { TokenDecoder, TokenDecoderInterface, ValetTokenData } from '@standardnotes/security'
-import { Timer, TimerInterface } from '@standardnotes/time'
+import { TokenDecoder, TokenDecoderInterface, ValetTokenData } from '@standardrednotes/security'
+import { Timer, TimerInterface } from '@standardrednotes/time'
 import { DomainEventFactoryInterface } from '../Domain/Event/DomainEventFactoryInterface'
 import { DomainEventFactory } from '../Domain/Event/DomainEventFactory'
 import {
@@ -21,7 +21,7 @@ import {
   SNSDomainEventPublisher,
   SQSDomainEventSubscriber,
   SQSEventMessageHandler,
-} from '@standardnotes/domain-events-infra'
+} from '@standardrednotes/domain-events-infra'
 import { StreamDownloadFile } from '../Domain/UseCase/StreamDownloadFile/StreamDownloadFile'
 import { FileDownloaderInterface } from '../Domain/Services/FileDownloaderInterface'
 import { S3FileDownloader } from '../Infra/S3/S3FileDownloader'
@@ -43,7 +43,7 @@ import {
   DomainEventMessageHandlerInterface,
   DomainEventPublisherInterface,
   DomainEventSubscriberInterface,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { MarkFilesToBeRemoved } from '../Domain/UseCase/MarkFilesToBeRemoved/MarkFilesToBeRemoved'
 import { AccountDeletionRequestedEventHandler } from '../Domain/Handler/AccountDeletionRequestedEventHandler'
 import { SharedSubscriptionInvitationCanceledEventHandler } from '../Domain/Handler/SharedSubscriptionInvitationCanceledEventHandler'

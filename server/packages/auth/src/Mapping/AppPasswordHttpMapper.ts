@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { AppPassword } from '../Domain/AppPassword/AppPassword'
 import { AppPasswordHttpProjection } from '../Infra/Http/Projection/AppPasswordHttpProjection'

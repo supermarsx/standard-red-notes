@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { Logger } from 'winston'
 
 import { ValidateMfaToken } from './ValidateMfaToken'

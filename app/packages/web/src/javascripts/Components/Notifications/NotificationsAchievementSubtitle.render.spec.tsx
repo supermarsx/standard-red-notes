@@ -19,7 +19,7 @@
 import { act, createElement, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   ToastType: { Regular: 'regular', Success: 'success', Error: 'error' },
   addToast: jest.fn(() => 'toast-1'),
   dismissToast: jest.fn(),

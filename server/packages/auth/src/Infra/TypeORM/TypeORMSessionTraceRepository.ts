@@ -1,5 +1,5 @@
-import { MapperInterface, SubscriptionPlanName, Uuid } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { MapperInterface, SubscriptionPlanName, Uuid } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 import { Repository } from 'typeorm'
 
 import { SessionTrace } from '../../Domain/Session/SessionTrace'

@@ -1,4 +1,4 @@
-import { AccountDeletionRequestedEvent } from '@standardnotes/domain-events'
+import { AccountDeletionRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { RevisionRepositoryInterface } from '../Revision/RevisionRepositoryInterface'

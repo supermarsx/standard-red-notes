@@ -1,4 +1,4 @@
-import { FullyFormedTransferPayload } from '@standardnotes/models'
+import { FullyFormedTransferPayload } from '@standardrednotes/models'
 
 export type DatabaseKeysLoadChunk = {
   keys: string[]

@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { ComponentPropsWithoutRef, ForwardedRef, forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'

@@ -1,5 +1,5 @@
-import { GenerateUuid, IconType } from '@standardnotes/snjs'
-import { KeyboardCommand, KeyboardService, KeyboardShortcutCategory } from '@standardnotes/ui-services'
+import { GenerateUuid, IconType } from '@standardrednotes/snjs'
+import { KeyboardCommand, KeyboardService, KeyboardShortcutCategory } from '@standardrednotes/ui-services'
 import i18n from 'i18next'
 import mergeRegister from '../../Hooks/mergeRegister'
 

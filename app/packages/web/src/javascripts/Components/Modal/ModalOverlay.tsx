@@ -4,7 +4,7 @@ import { ForwardedRef, forwardRef, ReactNode, useCallback, useId } from 'react'
 import { useModalAnimation } from '../Modal/useModalAnimation'
 import { DialogWithClose } from '@/Utils/CloseOpenModalsAndPopovers'
 import { useMediaQuery, MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 type Props = {
   isOpen: boolean

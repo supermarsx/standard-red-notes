@@ -1,4 +1,4 @@
-import { DecryptedItemInterface } from '@standardnotes/snjs'
+import { DecryptedItemInterface } from '@standardrednotes/snjs'
 
 /**
  * Pure helper that, given a set of items and a target item, returns the items that

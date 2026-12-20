@@ -1,4 +1,4 @@
-import { ApiEndpointParam } from '@standardnotes/responses'
+import { ApiEndpointParam } from '@standardrednotes/responses'
 
 export type SubscriptionInviteDeclineRequestParams = {
   [ApiEndpointParam.ApiVersion]: string

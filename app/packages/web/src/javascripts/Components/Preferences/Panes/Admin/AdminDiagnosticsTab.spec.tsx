@@ -22,8 +22,8 @@
  * The UNAVAILABLE path is tested first and in most detail, because it is the
  * state this deployment is actually in.
  */
-import { toastStore } from '@standardnotes/toast'
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+import { toastStore } from '@standardrednotes/toast'
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
@@ -33,7 +33,7 @@ beforeAll(() => {
   return changeLanguage('en-US')
 })
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
   PrefKey: { StorageMaxUsageBytes: 'storageMaxUsageBytes' },
@@ -75,7 +75,7 @@ let mockOtherTabs: { otherTabs: number; othersOnSocket: number; othersStandingBy
 // tests here, and a reset `jest.fn` answers `undefined` instead of a promise.
 jest.mock('@/Utils/TabCensus', () => ({ takeTabCensus: async () => mockOtherTabs }))
 
-jest.mock('@standardnotes/ui-services', () => ({
+jest.mock('@standardrednotes/ui-services', () => ({
   confirmDialog: jest.fn().mockResolvedValue(true),
 }))
 

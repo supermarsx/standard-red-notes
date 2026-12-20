@@ -1,4 +1,4 @@
-import { Action } from '@standardnotes/snjs'
+import { Action } from '@standardrednotes/snjs'
 import { FunctionComponent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'

@@ -1,5 +1,5 @@
-import { Base64String, PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import * as Utils from '@standardnotes/utils'
+import { Base64String, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import * as Utils from '@standardrednotes/utils'
 
 export class CreateConsistentBase64JsonPayloadUseCase {
   constructor(private readonly crypto: PureCryptoInterface) {}

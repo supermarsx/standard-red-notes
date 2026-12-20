@@ -1,5 +1,5 @@
-import { AsymmetricMessageServerHash } from '@standardnotes/responses'
-import { AsymmetricMessagePayload, TrustedContactInterface } from '@standardnotes/models'
+import { AsymmetricMessageServerHash } from '@standardrednotes/responses'
+import { AsymmetricMessagePayload, TrustedContactInterface } from '@standardrednotes/models'
 import { DecryptMessage } from '../../Encryption/UseCase/Asymmetric/DecryptMessage'
 import { Result } from '@standardnotes/domain-core'
 import { GetTrustedPayload } from './GetTrustedPayload'

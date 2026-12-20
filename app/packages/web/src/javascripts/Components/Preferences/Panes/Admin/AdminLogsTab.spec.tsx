@@ -1,14 +1,14 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { toastStore } from '@standardnotes/toast'
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+import { toastStore } from '@standardrednotes/toast'
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 import AdminLogsTab from './AdminLogsTab'
 import { triggerBlobDownload } from './adminExportUtils'
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (value: { error?: unknown }) => Boolean(value.error),
   ApplicationEvent: { SignedIn: 'signed-in', SignedOut: 'signed-out' },
 }))

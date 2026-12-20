@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { Role } from '../../Role/Role'
 import { RoleRepositoryInterface } from '../../Role/RoleRepositoryInterface'

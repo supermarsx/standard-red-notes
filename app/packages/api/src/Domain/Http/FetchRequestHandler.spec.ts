@@ -1,10 +1,10 @@
-import { Environment } from '@standardnotes/models'
-import { HttpStatusCode, HttpVerb } from '@standardnotes/responses'
+import { Environment } from '@standardrednotes/models'
+import { HttpStatusCode, HttpVerb } from '@standardrednotes/responses'
 import { FetchRequestHandler, FETCH_REQUEST_TIMEOUT_MS, MAX_ERROR_RESPONSE_BYTES } from './FetchRequestHandler'
-import { HttpErrorResponseBody, HttpRequest } from '@standardnotes/responses'
+import { HttpErrorResponseBody, HttpRequest } from '@standardrednotes/responses'
 
 import { ErrorMessage } from '../Error'
-import { LoggerInterface } from '@standardnotes/utils'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 describe('FetchRequestHandler', () => {
   const snjsVersion = 'snjsVersion'

@@ -1,5 +1,5 @@
-import { getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/responses'
-import { SharedVaultUsersServerInterface, SharedVaultUserPermissionValue } from '@standardnotes/api'
+import { getErrorFromErrorResponse, isErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultUsersServerInterface, SharedVaultUserPermissionValue } from '@standardrednotes/api'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 
 /**

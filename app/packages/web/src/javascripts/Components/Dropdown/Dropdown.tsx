@@ -1,6 +1,6 @@
 import Icon from '@/Components/Icon/Icon'
 import { DropdownItem } from './DropdownItem'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import {
   Select,
   SelectGroup,
@@ -11,7 +11,7 @@ import {
   SelectStoreProps,
   useSelectStore,
 } from '@ariakit/react'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 
 export type DropdownGroup = { id: string; label: string; items: readonly DropdownItem[] }
 

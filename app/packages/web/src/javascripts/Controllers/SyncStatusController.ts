@@ -1,4 +1,4 @@
-import { SyncOpStatus } from '@standardnotes/snjs'
+import { SyncOpStatus } from '@standardrednotes/snjs'
 import { action, makeObservable, observable } from 'mobx'
 
 export class SyncStatusController {

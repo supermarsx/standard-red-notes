@@ -28,7 +28,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   COLLABORATION_REVISION_KEY,
   STAMP_SAVE_WINDOW_MS,

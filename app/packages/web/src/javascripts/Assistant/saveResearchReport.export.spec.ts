@@ -6,7 +6,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { saveResearchReport } from './saveResearchReport'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

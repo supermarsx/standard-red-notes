@@ -1,4 +1,4 @@
-import { ApplicationEvent, ContentType, VaultLockServiceEvent } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, VaultLockServiceEvent } from '@standardrednotes/snjs'
 import { readDisplayNoteComments } from '@/Comments/CommentAuthorship'
 import { ALL_NOTE_MEMBERS_RECIPIENT } from '@/Comments/CommentPreferences'
 import { WebApplication } from '@/Application/WebApplication'
@@ -7,10 +7,10 @@ import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
 import { listAchievementNotifications, recordAchievementNotification } from '@/Notifications/achievementNotifications'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { addToast, dismissToast, toastStore, updateToast } from '@standardnotes/toast/src/toastStore'
+import { addToast, dismissToast, toastStore, updateToast } from '@standardrednotes/toast/src/toastStore'
 jest.mock('@/Comments/CommentAuthorship', () => ({ readDisplayNoteComments: jest.fn() }))
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   ToastType: {
     Regular: 'regular',
     Success: 'success',
@@ -22,12 +22,12 @@ jest.mock('@standardnotes/toast', () => ({
   dismissToast: jest.fn(),
   updateToast: jest.fn(),
   get toastStore() {
-    return jest.requireActual('@standardnotes/toast/src/toastStore').toastStore
+    return jest.requireActual('@standardrednotes/toast/src/toastStore').toastStore
   },
 }))
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const toastMock = jest.requireMock('@standardnotes/toast') as {
+const toastMock = jest.requireMock('@standardrednotes/toast') as {
   addToast: jest.Mock
   dismissToast: jest.Mock
   updateToast: jest.Mock

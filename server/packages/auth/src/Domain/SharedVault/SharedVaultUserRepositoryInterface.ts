@@ -1,4 +1,4 @@
-import { SharedVaultUser, Uuid } from '@standardnotes/domain-core'
+import { SharedVaultUser, Uuid } from '@standardrednotes/domain-core'
 
 export interface SharedVaultUserRepositoryInterface {
   findByUserUuidAndSharedVaultUuid(dto: { userUuid: Uuid; sharedVaultUuid: Uuid }): Promise<SharedVaultUser | null>

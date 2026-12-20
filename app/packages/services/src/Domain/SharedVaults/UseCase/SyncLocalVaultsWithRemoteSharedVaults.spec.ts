@@ -1,4 +1,4 @@
-import { MutatorClientInterface, SharedVaultServerInterface, VaultListingInterface } from '@standardnotes/snjs'
+import { MutatorClientInterface, SharedVaultServerInterface, VaultListingInterface } from '@standardrednotes/snjs'
 import { SyncLocalVaultsWithRemoteSharedVaults } from './SyncLocalVaultsWithRemoteSharedVaults'
 
 describe('SyncLocalVaultsWithRemoteSharedVaults', () => {

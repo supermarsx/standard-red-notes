@@ -11,8 +11,8 @@
  * flattened to their text or dropped; the note's readable content and structure
  * survive. This mirrors the export fidelity boundary in `.orchestration/plans/t46.md`.
  */
-import { parseFileName } from '@standardnotes/utils'
-import { Converter } from '@standardnotes/ui-services'
+import { parseFileName } from '@standardrednotes/utils'
+import { Converter } from '@standardrednotes/ui-services'
 import { DocumentImportError } from './DocumentImportError'
 
 export const ODT_IMPORT_MIME_TYPE = 'application/vnd.oasis.opendocument.text'

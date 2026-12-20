@@ -1,6 +1,6 @@
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
-import { ApplicationDescriptor, ApplicationGroupEvent } from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { ApplicationDescriptor, ApplicationGroupEvent } from '@standardrednotes/snjs'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import Icon from '@/Components/Icon/Icon'

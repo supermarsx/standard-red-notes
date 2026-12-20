@@ -1,4 +1,4 @@
-import { HexString } from '@standardnotes/sncrypto-common'
+import { HexString } from '@standardrednotes/sncrypto-common'
 
 const HEX_SHA256 = /^[a-f0-9]{64}$/u
 

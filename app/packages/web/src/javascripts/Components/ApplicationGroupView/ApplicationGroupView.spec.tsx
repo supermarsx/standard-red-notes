@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { ApplicationGroupEvent, DeinitMode, DeinitSource, type ApplicationGroupEventData } from '@standardnotes/snjs'
+import { ApplicationGroupEvent, DeinitMode, DeinitSource, type ApplicationGroupEventData } from '@standardrednotes/snjs'
 import type { WebOrDesktopDevice } from '@/Application/Device/WebOrDesktopDevice'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ApplicationGroupView from './ApplicationGroupView'

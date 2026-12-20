@@ -3,7 +3,7 @@ import {
   ItemContent,
   RootKeyContentSpecialized,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export enum CredentialRotationPhase {
   Prepared = 'prepared',

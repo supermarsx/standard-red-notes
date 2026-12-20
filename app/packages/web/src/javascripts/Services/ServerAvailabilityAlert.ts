@@ -1,4 +1,4 @@
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { showCollaborationThrottle } from '@/Components/SuperEditor/Collaboration/CollaborationThrottle'

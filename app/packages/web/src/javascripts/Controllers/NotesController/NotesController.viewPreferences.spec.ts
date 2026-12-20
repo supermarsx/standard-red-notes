@@ -1,8 +1,8 @@
-import { MutationType, SNNote } from '@standardnotes/snjs'
+import { MutationType, SNNote } from '@standardrednotes/snjs'
 import { NotesController } from './NotesController'
 import { NOTE_VIEW_KEY } from '@/View/editorViewPreferences'
 
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: {} }))
+jest.mock('@standardrednotes/toast', () => ({ addToast: jest.fn(), ToastType: {} }))
 jest.mock('@/Achievements', () => ({ achievements: {}, METRICS: {} }))
 jest.mock('@/Services/Achievements/restoreCounter', () => ({ recordItemRestore: jest.fn() }))
 

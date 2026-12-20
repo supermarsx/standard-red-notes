@@ -7,7 +7,7 @@ import {
   PayloadTimestampDefaults,
   DecryptedPayloadInterface,
   EncryptedPayloadInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType, Result } from '@standardnotes/domain-core'
 import { ProtocolVersion } from '@standardnotes/common'
 

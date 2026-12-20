@@ -5,7 +5,7 @@ import * as winston from 'winston'
 import { InversifyExpressAuthMiddleware } from './InversifyExpressAuthMiddleware'
 import { NextFunction, Request, Response } from 'express'
 import { sign } from 'jsonwebtoken'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 describe('InversifyExpressAuthMiddleware', () => {
   let logger: winston.Logger

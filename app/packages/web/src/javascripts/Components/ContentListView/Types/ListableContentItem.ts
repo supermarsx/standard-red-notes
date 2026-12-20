@@ -1,3 +1,3 @@
-import { FileItem, SNNote } from '@standardnotes/snjs'
+import { FileItem, SNNote } from '@standardrednotes/snjs'
 
 export type ListableContentItem = SNNote | FileItem

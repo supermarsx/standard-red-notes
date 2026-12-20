@@ -1,15 +1,15 @@
 /** @jest-environment jsdom */
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   dismissToast: jest.fn(),
   updateToast: jest.fn(),
   ToastType: { Error: 1 },
 }))
 let health: typeof import('./LocalStorageHealth')
-let toast: typeof import('@standardnotes/toast')
+let toast: typeof import('@standardrednotes/toast')
 beforeEach(async () => {
   jest.resetModules()
-  toast = await import('@standardnotes/toast')
+  toast = await import('@standardrednotes/toast')
   jest.mocked(toast.addToast).mockReturnValue('storage-warning')
   health = await import('./LocalStorageHealth')
 })

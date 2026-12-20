@@ -1,5 +1,5 @@
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { RootKeyManager } from '../../RootKeyManager/RootKeyManager'
 
 type UsecaseResult = {

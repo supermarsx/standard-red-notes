@@ -4,7 +4,7 @@ import Icon from '../Icon/Icon'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import { observer } from 'mobx-react-lite'
 import { useApplication } from '../ApplicationProvider'
-import { SystemViewId, isSmartView } from '@standardnotes/snjs'
+import { SystemViewId, isSmartView } from '@standardrednotes/snjs'
 
 type Props = {
   notesController: NotesController

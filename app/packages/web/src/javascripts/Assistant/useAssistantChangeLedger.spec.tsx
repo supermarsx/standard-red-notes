@@ -3,7 +3,7 @@
  */
 import { WebApplication } from '@/Application/WebApplication'
 import ApplicationProvider from '@/Components/ApplicationProvider'
-import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, SNNote } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { useAssistantChangeLedger } from './useAssistantChangeLedger'

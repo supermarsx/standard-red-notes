@@ -1,4 +1,4 @@
-import { classNames, ReactNativeToWebEvent } from '@standardnotes/snjs'
+import { classNames, ReactNativeToWebEvent } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 import { useApplication } from '../ApplicationProvider'
 import Icon from '../Icon/Icon'

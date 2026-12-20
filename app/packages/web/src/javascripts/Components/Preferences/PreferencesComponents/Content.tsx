@@ -1,5 +1,5 @@
 import { ButtonStyle, getColorsForPrimaryVariant } from '@/Components/Button/Button'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { FunctionComponent, MouseEventHandler, ReactNode } from 'react'
 
 type Props = {

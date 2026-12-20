@@ -10,7 +10,7 @@
  * a value under a name no other client will ever look at.
  *
  * The agreement is checked against the models SOURCE FILES, read as text, and not
- * against `PrefKey` imported from `@standardnotes/snjs`. Imported, the member is
+ * against `PrefKey` imported from `@standardrednotes/snjs`. Imported, the member is
  * exactly the thing that may not exist yet — the comparison would be against
  * `undefined` on any machine whose bundle predates the member, and on a default-OFF
  * boolean a check that degrades to `undefined` is a check that passes for the

@@ -7,7 +7,7 @@ Cryptographic primitives as a web library (UMD) - used by [SNJS](https://github.
 ## Installing
 
 ```
-yarn add @standardnotes/sncrypto-web
+yarn add @standardrednotes/sncrypto-web
 ```
 
 ## Supported Algorithms

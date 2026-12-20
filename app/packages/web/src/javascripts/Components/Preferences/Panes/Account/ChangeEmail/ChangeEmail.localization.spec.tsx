@@ -22,7 +22,7 @@ jest.mock('@/Components/Modal/Modal', () => ({
 
 jest.mock('@/Components/Modal/ModalOverlay', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/Components/PasswordWizard/PasswordWizard', () => ({ __esModule: true, default: () => null }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

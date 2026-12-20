@@ -12,7 +12,7 @@
 
 import { createHeadlessEditor } from '@lexical/headless'
 import { $getRoot } from 'lexical'
-import { csvToDataTableSuperString, parseCsv } from '@standardnotes/ui-services'
+import { csvToDataTableSuperString, parseCsv } from '@standardrednotes/ui-services'
 import { DataTableNode, $isDataTableNode } from './DataTableNode'
 
 const editor = createHeadlessEditor({

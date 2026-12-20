@@ -1,4 +1,4 @@
-import { Challenge } from '@standardnotes/snjs'
+import { Challenge } from '@standardrednotes/snjs'
 import { addChallengeToList, removeChallengeFromList } from './challengeList'
 
 /**

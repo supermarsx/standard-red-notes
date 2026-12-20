@@ -1,7 +1,7 @@
 import { FunctionComponent, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
-import { FileItem, SNNote } from '@standardnotes/snjs'
+import { FileItem, SNNote } from '@standardrednotes/snjs'
 import { formatBytes } from '@/Utils/StorageQuota'
 import Modal from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'

@@ -6,7 +6,7 @@ import Icon from '@/Components/Icon/Icon'
 import { useApplication } from '../ApplicationProvider'
 import ServerPicker from './ServerPicker/ServerPicker'
 import { useTranslation } from 'react-i18next'
-import { alertDialog } from '@standardnotes/ui-services'
+import { alertDialog } from '@standardrednotes/ui-services'
 
 type Props = {
   allowServerSelection?: boolean

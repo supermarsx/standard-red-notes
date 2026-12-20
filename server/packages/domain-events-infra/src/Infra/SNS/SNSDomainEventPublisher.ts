@@ -1,7 +1,7 @@
 import * as zlib from 'zlib'
 import { MessageAttributeValue, PublishCommand, PublishCommandInput, SNSClient } from '@aws-sdk/client-sns'
 
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 export class SNSPublishTimeoutError extends Error {
   constructor(timeoutMs: number, options?: ErrorOptions) {

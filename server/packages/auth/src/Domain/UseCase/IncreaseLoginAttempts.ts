@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Username } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Username } from '@standardrednotes/domain-core'
 
 import { LockRepositoryInterface } from '../User/LockRepositoryInterface'
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'

@@ -1,6 +1,6 @@
-import { UIFeature, ComponentInterface } from '@standardnotes/models'
-import { ItemManagerInterface } from '@standardnotes/services'
-import { NativeFeatureIdentifier, FindNativeTheme, ThemeFeatureDescription } from '@standardnotes/features'
+import { UIFeature, ComponentInterface } from '@standardrednotes/models'
+import { ItemManagerInterface } from '@standardrednotes/services'
+import { NativeFeatureIdentifier, FindNativeTheme, ThemeFeatureDescription } from '@standardrednotes/features'
 import { Uuid } from '@standardnotes/domain-core'
 
 export class ActiveThemeList {

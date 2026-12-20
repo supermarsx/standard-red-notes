@@ -6,11 +6,11 @@
  */
 import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
 }))
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
   classNames: (...values: unknown[]) => values.filter(Boolean).join(' '),
   PrefKey: { StorageMaxUsageBytes: 'storageMaxUsageBytes' },
@@ -25,8 +25,8 @@ jest.mock('@standardnotes/snjs', () => ({
 jest.mock('@/Constants/BuildRevision', () => ({ WebBuildRevision: 'c'.repeat(40) }))
 jest.mock('@/Utils/TabCensus', () => ({ takeTabCensus: async () => undefined }))
 jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
-jest.mock('@standardnotes/ui-services', () => ({ confirmDialog: jest.fn().mockResolvedValue(true) }))
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: (bytes: number) => `${bytes} B` }))
+jest.mock('@standardrednotes/ui-services', () => ({ confirmDialog: jest.fn().mockResolvedValue(true) }))
+jest.mock('@standardrednotes/filepicker', () => ({ formatSizeToReadableString: (bytes: number) => `${bytes} B` }))
 
 import { sectionReason } from './AdminDiagnosticsTab'
 import { localizedByteUnit } from './AdminUsersTab'

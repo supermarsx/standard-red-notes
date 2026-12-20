@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { DEFAULT_SELECTION_ACTIONS } from '@/Assistant/selectionActions'
 import { ASSISTANT_WEB_ACCESS_MODE_PREF_KEY } from '@/Assistant/assistantWebAccessPolicy'

@@ -1,4 +1,4 @@
-import { AnyItemInterface } from '@standardnotes/models'
+import { AnyItemInterface } from '@standardrednotes/models'
 import { SyncBackoffService } from './SyncBackoffService'
 
 describe('SyncBackoffService', () => {

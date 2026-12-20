@@ -1,14 +1,14 @@
-import { EncryptedPayloadInterface, HistoryEntry } from '@standardnotes/models'
-import { EncryptionProviderInterface, RevisionClientInterface } from '@standardnotes/services'
-jest.mock('@standardnotes/models', () => {
-  const original = jest.requireActual('@standardnotes/models')
+import { EncryptedPayloadInterface, HistoryEntry } from '@standardrednotes/models'
+import { EncryptionProviderInterface, RevisionClientInterface } from '@standardrednotes/services'
+jest.mock('@standardrednotes/models', () => {
+  const original = jest.requireActual('@standardrednotes/models')
 
   return {
     ...original,
     checkRemotePayloadAllowed: jest.fn(),
   }
 })
-const checkRemotePayloadAllowed = require('@standardnotes/models').checkRemotePayloadAllowed
+const checkRemotePayloadAllowed = require('@standardrednotes/models').checkRemotePayloadAllowed
 
 import { Revision } from '../../Revision/Revision'
 

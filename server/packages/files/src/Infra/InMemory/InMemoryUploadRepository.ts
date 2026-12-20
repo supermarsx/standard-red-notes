@@ -1,4 +1,4 @@
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { UploadRepositoryInterface } from '../../Domain/Upload/UploadRepositoryInterface'
 import { UploadChunkResult } from '../../Domain/Upload/UploadChunkResult'

@@ -5,7 +5,7 @@ import {
   Timestamps,
   UniqueEntityId,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { SharedVaultUserRepositoryInterface } from '../../SharedVault/SharedVaultUserRepositoryInterface'
 import { AddSharedVaultUser } from './AddSharedVaultUser'
 

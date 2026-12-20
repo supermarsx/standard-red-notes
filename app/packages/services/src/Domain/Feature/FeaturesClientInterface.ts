@@ -1,7 +1,7 @@
-import { DecryptedItemInterface } from '@standardnotes/models'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+import { DecryptedItemInterface } from '@standardrednotes/models'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import { RoleName, Uuid } from '@standardnotes/domain-core'
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 
 import { FeatureStatus } from './FeatureStatus'
 import { SetOfflineFeaturesFunctionResponse } from './SetOfflineFeaturesFunctionResponse'

@@ -2,16 +2,16 @@
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { MobileDeviceInterface } from '@standardnotes/services'
-import { AppleIAPProductId, type InternalEventBusInterface } from '@standardnotes/snjs'
+import type { MobileDeviceInterface } from '@standardrednotes/services'
+import { AppleIAPProductId, type InternalEventBusInterface } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { WebAlertService } from '@standardnotes/ui-services'
+import { WebAlertService } from '@standardrednotes/ui-services'
 import { PurchaseFlowController } from '@/Controllers/PurchaseFlow/PurchaseFlowController'
 import { achievementUnlockToastIcon } from '@/Achievements/AchievementTrophy'
 import { calendarEventToICS, reminderToICS } from '@/Utils/ICS/icsAdapters'
 import { staticDemoNoteContents } from '@/Application/StaticDemoNotes'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

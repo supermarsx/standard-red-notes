@@ -7,8 +7,8 @@ import {
   KeyParamsOrigination,
   ProtocolVersion,
 } from '@standardnotes/common'
-import { RootKeyParamsInterface } from '@standardnotes/models'
-import { pickByCopy } from '@standardnotes/utils'
+import { RootKeyParamsInterface } from '@standardrednotes/models'
+import { pickByCopy } from '@standardrednotes/utils'
 import { ProtocolVersionForKeyParams } from './ProtocolVersionForKeyParams'
 import { ValidKeyParamsKeys } from './ValidKeyParamsKeys'
 

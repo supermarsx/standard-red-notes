@@ -7,7 +7,7 @@ import {
   ProtocolVersion,
   VaultListing,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { SyncServiceInterface } from '../../Sync/SyncServiceInterface'

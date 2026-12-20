@@ -5,8 +5,8 @@ import {
   EncryptedPayload,
   PayloadEmitSource,
   SureFindPayload,
-} from '@standardnotes/models'
-import { isErrorDecryptingParameters } from '@standardnotes/encryption'
+} from '@standardrednotes/models'
+import { isErrorDecryptingParameters } from '@standardrednotes/encryption'
 import { PayloadManagerInterface } from '../../../Payloads/PayloadManagerInterface'
 import { DecryptTypeAPayloadWithKeyLookup } from './DecryptPayloadWithKeyLookup'
 

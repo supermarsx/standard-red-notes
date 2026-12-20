@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { CredentialsChangeStrings } from '@standardnotes/services'
+import { CredentialsChangeStrings } from '@standardrednotes/services'
 import type { ModalAction } from '@/Components/Modal/Modal'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import PasswordWizard from './PasswordWizard'

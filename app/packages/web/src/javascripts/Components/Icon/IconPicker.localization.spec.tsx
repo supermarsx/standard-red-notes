@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Platform } from '@standardnotes/snjs'
+import { Platform } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { loadLocaleTranslations } from '@/Internationalization/loadLocaleTranslations'
 import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'

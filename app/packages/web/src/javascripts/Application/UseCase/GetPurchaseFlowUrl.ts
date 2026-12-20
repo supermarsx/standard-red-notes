@@ -5,7 +5,7 @@ import {
   LegacyApiServiceInterface,
   Result,
   UseCaseInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 export class GetPurchaseFlowUrl implements UseCaseInterface<string> {
   constructor(

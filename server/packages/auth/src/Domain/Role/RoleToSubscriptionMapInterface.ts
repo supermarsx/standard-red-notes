@@ -1,4 +1,4 @@
-import { SubscriptionName } from '@standardnotes/common'
+import { SubscriptionName } from '@standardrednotes/common'
 import { Role } from './Role'
 
 export interface RoleToSubscriptionMapInterface {

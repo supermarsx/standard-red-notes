@@ -7,8 +7,8 @@ import {
   ItemsKeyInterface,
   PayloadTimestampDefaults,
   RootKeyInterface,
-} from '@standardnotes/models'
-import { splitString, UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { splitString, UuidGenerator } from '@standardrednotes/utils'
 import { V003Algorithm } from '../../Algorithm'
 import { CreateNewRootKey } from '../../Keys/RootKey/Functions'
 import { Create003KeyParams } from '../../Keys/RootKey/KeyParamsFunctions'

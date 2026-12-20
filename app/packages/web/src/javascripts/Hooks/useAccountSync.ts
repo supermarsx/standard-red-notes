@@ -1,7 +1,7 @@
-import { alertDialog } from '@standardnotes/ui-services'
+import { alertDialog } from '@standardrednotes/ui-services'
 import type { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
-import { SyncQueueStrategy } from '@standardnotes/snjs'
+import { SyncQueueStrategy } from '@standardrednotes/snjs'
 import { useState } from 'react'
 
 export function useAccountSync(application: WebApplication) {

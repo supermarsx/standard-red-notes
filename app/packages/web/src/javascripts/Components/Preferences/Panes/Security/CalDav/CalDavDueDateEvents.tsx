@@ -2,8 +2,8 @@ import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 're
 import { caldavWriteErrorKey } from './caldavErrors'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
-import { isErrorResponse, PrefKey, SNNote } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+import { isErrorResponse, PrefKey, SNNote } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import appI18n from '@/Internationalization/i18n'
 

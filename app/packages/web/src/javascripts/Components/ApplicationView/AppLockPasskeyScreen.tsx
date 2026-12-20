@@ -1,12 +1,12 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
-import { ProtectedIllustration } from '@standardnotes/icons'
+import { ProtectedIllustration } from '@standardrednotes/icons'
 import Button from '@/Components/Button/Button'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import Modal from '@/Components/Modal/Modal'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import {
   authenticateAppLockPasskey,

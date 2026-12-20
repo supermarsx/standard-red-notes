@@ -1,4 +1,4 @@
-import { EmailQueueSource } from '@standardnotes/domain-core'
+import { EmailQueueSource } from '@standardrednotes/domain-core'
 
 export type EmailDeliveryStatus =
   'pending' | 'provider-accepted' | 'dead' | 'quarantined' | 'discarded' | 'superseded' | 'missing'

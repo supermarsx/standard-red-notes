@@ -1,5 +1,5 @@
-import { Result, SettingName } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface, EmailBackupRequestedEvent } from '@standardnotes/domain-events'
+import { Result, SettingName } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface, EmailBackupRequestedEvent } from '@standardrednotes/domain-events'
 
 import { RoleServiceInterface } from '../../Role/RoleServiceInterface'
 import { GetUserKeyParams } from '../GetUserKeyParams/GetUserKeyParams'

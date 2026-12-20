@@ -1,4 +1,4 @@
-import type { AccountSyncTransportRequest } from '@standardnotes/services'
+import type { AccountSyncTransportRequest } from '@standardrednotes/services'
 import { LaneDegradationLedger } from './LaneDegradationLedger'
 import {
   IndexedDbSyncOutbox,

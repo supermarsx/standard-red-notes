@@ -1,5 +1,5 @@
 import { Repository } from 'typeorm'
-import { MapperInterface, SharedVaultUser, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, SharedVaultUser, Uuid } from '@standardrednotes/domain-core'
 
 import { SharedVaultUserRepositoryInterface } from '../../Domain/SharedVault/SharedVaultUserRepositoryInterface'
 import { TypeORMSharedVaultUser } from './TypeORMSharedVaultUser'

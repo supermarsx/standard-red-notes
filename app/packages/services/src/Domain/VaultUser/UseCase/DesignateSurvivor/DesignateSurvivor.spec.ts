@@ -1,4 +1,4 @@
-import { SharedVaultUsersServerInterface } from '@standardnotes/api'
+import { SharedVaultUsersServerInterface } from '@standardrednotes/api'
 
 import { DesignateSurvivor } from './DesignateSurvivor'
 

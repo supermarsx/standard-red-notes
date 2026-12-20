@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { MessageBubble, ToolActivity, type ToolEntry } from './ConversationPanel'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { AssistantChangeActionError, assistantChangeActionErrorKey } from '@/Assistant/assistantChangeActionError'

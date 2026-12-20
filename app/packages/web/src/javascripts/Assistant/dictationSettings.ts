@@ -1,6 +1,6 @@
 // Local, unsynced dictation + speech-to-text preferences. These live in localStorage
 // rather than a synced PrefKey because adding a PrefKey would require touching
-// @standardnotes/models (off-limits for this web-only change). They are device-local
+// @standardrednotes/models (off-limits for this web-only change). They are device-local
 // UI preferences anyway: whether live dictation is enabled, the STT model override,
 // and the spoken language hint.
 //

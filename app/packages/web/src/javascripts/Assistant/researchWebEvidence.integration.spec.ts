@@ -1,8 +1,8 @@
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import type { WebApplication } from '@/Application/WebApplication'
 import { gatherResearchWebEvidence } from './researchWebEvidence'
 
-jest.mock('@standardnotes/ui-services', () => ({ confirmDialog: jest.fn() }))
+jest.mock('@standardrednotes/ui-services', () => ({ confirmDialog: jest.fn() }))
 
 it('uses authenticated server routes only after actual approval and preserves the abort signal', async () => {
   jest.mocked(confirmDialog).mockResolvedValue(true)

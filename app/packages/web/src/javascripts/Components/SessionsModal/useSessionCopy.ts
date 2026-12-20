@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SessionListEntry } from '@standardnotes/responses'
+import type { SessionListEntry } from '@standardrednotes/responses'
 import { presentActivity } from './sessionPresentation'
 
 export function useSessionCopy() {

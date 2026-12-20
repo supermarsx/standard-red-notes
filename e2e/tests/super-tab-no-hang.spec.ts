@@ -36,7 +36,7 @@ async function createAndOpenSuperNote(page: import('@playwright/test').Page): Pr
     const app = (window as any).mainApplicationGroup?.primaryApplication
     if (!app) throw new Error('window.mainApplicationGroup.primaryApplication not available')
 
-    // NoteType.Super / SuperEditor identifier come from @standardnotes/features;
+    // NoteType.Super / SuperEditor identifier come from @standardrednotes/features;
     // their string values are stable ('super' / 'com.standardnotes.super-editor').
     const template = app.items.createTemplateItem('Note', {
       title: `Tab-hang probe ${Date.now()}`,

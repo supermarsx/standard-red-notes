@@ -1,4 +1,4 @@
-import { AsymmetricMessageServerHash } from '@standardnotes/responses'
+import { AsymmetricMessageServerHash } from '@standardrednotes/responses'
 
 export type GetOutboundAsymmetricMessagesResponse = {
   messages: AsymmetricMessageServerHash[]

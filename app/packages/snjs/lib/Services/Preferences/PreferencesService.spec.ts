@@ -5,8 +5,8 @@ import {
   SNUserPrefs,
   UserAppearancePreference,
   UserPrefsMutator,
-} from '@standardnotes/models'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+} from '@standardrednotes/models'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import {
   ApplicationEvent,
   ApplicationStage,
@@ -18,7 +18,7 @@ import {
   StorageKey,
   StorageServiceInterface,
   SyncEvent,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ItemManager } from '../Items/ItemManager'
 import { SingletonManager } from '../Singleton/SingletonManager'
 import { SyncService } from '../Sync/SyncService'

@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { useMemo, FunctionComponent } from 'react'
-import { SNNote, classNames } from '@standardnotes/snjs'
+import { SNNote, classNames } from '@standardrednotes/snjs'
 import { formatDateForContextMenu } from '@/Utils/DateUtils'
 import { calculateReadTime } from './Utils/calculateReadTime'
 import { countNoteAttributes } from './Utils/countNoteAttributes'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
+import { formatSizeToReadableString } from '@standardrednotes/filepicker'
 import NoteLastEditor from '../NoteView/NoteLastEditor'
 
 export const useNoteAttributes = (application: WebApplicationInterface, note: SNNote) => {

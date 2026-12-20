@@ -1,5 +1,5 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { UuidGenerator, splitString, truncateHexString } from '@standardnotes/utils'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { UuidGenerator, splitString, truncateHexString } from '@standardrednotes/utils'
 import { V004PartitionCharacter } from '../../V004AlgorithmTypes'
 import { V004Algorithm } from '../../../../Algorithm'
 import {
@@ -12,7 +12,7 @@ import {
   PayloadTimestampDefaults,
   KeySystemRootKeyParamsInterface,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 
 export class DeriveKeySystemRootKeyUseCase {

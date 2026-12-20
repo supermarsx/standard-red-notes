@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { observable, runInAction } from 'mobx'
-import { ApplicationEvent, ApplicationStage, PreferencesService } from '@standardnotes/snjs'
+import { ApplicationEvent, ApplicationStage, PreferencesService } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ApplicationProvider from '../ApplicationProvider'

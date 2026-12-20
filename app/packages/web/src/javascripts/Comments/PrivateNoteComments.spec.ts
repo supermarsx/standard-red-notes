@@ -1,4 +1,4 @@
-import { ContentType, SNUserPrefs } from '@standardnotes/snjs'
+import { ContentType, SNUserPrefs } from '@standardrednotes/snjs'
 import {
   mutatePrivateNoteComments,
   normalizePrivateComments,

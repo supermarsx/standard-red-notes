@@ -6,7 +6,7 @@ import {
   KeySystemRootKeyInterface,
   KeySystemRootKeyStorageMode,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { VaultLockServiceInterface } from './VaultLockServiceInterface'
 import { VaultLockServiceEvent, VaultLockServiceEventPayload } from './VaultLockServiceEvent'
 import { AbstractService } from '../Service/AbstractService'

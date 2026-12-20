@@ -1,4 +1,4 @@
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import english from '@/Internationalization/Resources/en/appUpdateNotice'
 import { addAppUpdateToast, appUpdateNoticeText } from './appUpdateToast'
 import { refreshApplication } from './refreshApplication'

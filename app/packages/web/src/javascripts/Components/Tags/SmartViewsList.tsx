@@ -1,6 +1,6 @@
 import { FeaturesController } from '@/Controllers/FeaturesController'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
-import { SmartView, SystemViewId } from '@standardnotes/snjs'
+import { SmartView, SystemViewId } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'

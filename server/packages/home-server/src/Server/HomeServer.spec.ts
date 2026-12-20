@@ -1,6 +1,6 @@
 import * as winston from 'winston'
 
-jest.mock('@standardnotes/auth-server', () => ({
+jest.mock('@standardrednotes/auth-server', () => ({
   Service: jest.fn(),
 }))
 

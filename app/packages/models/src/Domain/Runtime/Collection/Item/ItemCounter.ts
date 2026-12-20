@@ -1,4 +1,4 @@
-import { removeFromArray } from '@standardnotes/utils'
+import { removeFromArray } from '@standardrednotes/utils'
 import { isTag, SNTag } from '../../../Syncable/Tag/Tag'
 import { SNIndex } from '../../Index/SNIndex'
 import { ItemCollection } from './ItemCollection'

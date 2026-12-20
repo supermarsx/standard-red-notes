@@ -10,13 +10,13 @@ import {
   LocalPrefKey,
   PrefKey,
   SuperToolbarIconSize,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { ChangeEventHandler, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Subtitle, Title, Text } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
-import { CHANGE_EDITOR_WIDTH_COMMAND } from '@standardnotes/ui-services'
+import { CHANGE_EDITOR_WIDTH_COMMAND } from '@standardrednotes/ui-services'
 import usePreference, { useLocalPreference } from '../../../../Hooks/usePreference'
 import {
   BuiltInEditorFonts,

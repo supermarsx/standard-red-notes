@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { SNNote } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+import { SNNote } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import appI18n from '@/Internationalization/i18n'
 import { useCallback } from 'react'

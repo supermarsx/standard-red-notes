@@ -1,5 +1,5 @@
-import { EditorFeatureDescription, IframeComponentFeatureDescription } from '@standardnotes/features'
-import { UIFeature } from '@standardnotes/models'
+import { EditorFeatureDescription, IframeComponentFeatureDescription } from '@standardrednotes/features'
+import { UIFeature } from '@standardrednotes/models'
 
 export class DoesEditorChangeRequireAlertUseCase {
   execute(

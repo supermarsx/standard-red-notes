@@ -1,6 +1,6 @@
 import { UserRequestType } from '@standardnotes/common'
-import { type RootKeyParamsInterface } from '@standardnotes/models'
-import { HttpResponse } from '@standardnotes/responses'
+import { type RootKeyParamsInterface } from '@standardrednotes/models'
+import { HttpResponse } from '@standardrednotes/responses'
 
 import { UserDeletionResponseBody } from '../../Response/User/UserDeletionResponseBody'
 import { UserRegistrationResponseBody } from '../../Response/User/UserRegistrationResponseBody'

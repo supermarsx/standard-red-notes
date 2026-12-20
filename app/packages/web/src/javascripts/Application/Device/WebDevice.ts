@@ -1,4 +1,4 @@
-import { Environment, RawKeychainValue } from '@standardnotes/snjs'
+import { Environment, RawKeychainValue } from '@standardrednotes/snjs'
 import { WebOrDesktopDevice } from './WebOrDesktopDevice'
 import { canonicalizeKeychainMaterial, CrossTabCoordinator } from '../CrossTab/CrossTabCoordinator'
 import {

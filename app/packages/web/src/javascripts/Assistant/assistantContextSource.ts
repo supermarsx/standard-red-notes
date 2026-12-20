@@ -3,7 +3,7 @@
 // touch `application.items`; the assembly itself (assistantContext.ts) stays a
 // pure, testable function with no app dependency.
 
-import { ContentType, SNNote, SNTag, SNFolder, isNote, isTag, isFolderItem, isLitePayload } from '@standardnotes/snjs'
+import { ContentType, SNNote, SNTag, SNFolder, isNote, isTag, isFolderItem, isLitePayload } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { extractPlaintextFromNoteText } from '@/Utils/NoteStats'
 import { doesItemMatchSearchQuery } from '@/Utils/Items/Search/doesItemMatchSearchQuery'

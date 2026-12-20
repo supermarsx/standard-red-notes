@@ -6,7 +6,7 @@ import { promises as fs } from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { AddressInfo } from 'net'
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 import { createCaldavRouter } from './createCaldavRouter'
 import { CaldavTokensController } from '../Controller/v1/CaldavTokensController'

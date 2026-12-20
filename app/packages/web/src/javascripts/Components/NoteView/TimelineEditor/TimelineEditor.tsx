@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
-import { classNames } from '@standardnotes/utils'
+import { isPayloadSourceRetrieved } from '@standardrednotes/snjs'
+import { classNames } from '@standardrednotes/utils'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NoteViewController } from '../Controller/NoteViewController'

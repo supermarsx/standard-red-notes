@@ -1,4 +1,4 @@
-import { NoteType, PrefKey, PrefValue } from '@standardnotes/snjs'
+import { NoteType, PrefKey, PrefValue } from '@standardrednotes/snjs'
 import { useApplication } from '../ApplicationProvider'
 import Modal from '../Modal/Modal'
 import usePreference from '@/Hooks/usePreference'

@@ -2,7 +2,7 @@ import { Linking, Platform } from 'react-native'
 import { readFile } from 'react-native-fs'
 import { ReceivedSharedItemsHandler } from './ReceivedSharedItemsHandler'
 
-jest.mock('@standardnotes/snjs', () => ({ ReactNativeToWebEvent: { ReceivedFile: 'received-file' } }))
+jest.mock('@standardrednotes/snjs', () => ({ ReactNativeToWebEvent: { ReceivedFile: 'received-file' } }))
 jest.mock('react-native', () => ({
   NativeModules: { ReceiveSharingIntent: { clearFileNames: jest.fn() } },
   AppState: { addEventListener: jest.fn() },

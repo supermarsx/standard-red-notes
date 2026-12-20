@@ -7,9 +7,9 @@ import {
   Timestamps,
   UniqueEntityId,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { ConflictType } from '@standardnotes/responses'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { Item } from '../Item'
 import { ItemHash } from '../ItemHash'

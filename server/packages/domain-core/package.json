@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/domain-core",
+  "name": "@standardrednotes/domain-core",
   "version": "1.41.4",
   "engines": {
     "node": ">=26.0.0"

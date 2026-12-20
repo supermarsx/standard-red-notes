@@ -1,5 +1,5 @@
-import { Result } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Result } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { GetRegularSubscriptionForUser } from '../GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { GetSharedSubscriptionForUser } from '../GetSharedSubscriptionForUser/GetSharedSubscriptionForUser'

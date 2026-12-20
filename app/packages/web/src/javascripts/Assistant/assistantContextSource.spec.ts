@@ -1,4 +1,4 @@
-import { ContentType, SNNote, SNTag } from '@standardnotes/snjs'
+import { ContentType, SNNote, SNTag } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { openAssistantEditorTab } from './assistantEditorNavigation'

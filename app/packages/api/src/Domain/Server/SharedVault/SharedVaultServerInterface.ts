@@ -1,4 +1,4 @@
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import { CreateSharedVaultResponse } from '../../Response/SharedVault/CreateSharedVaultResponse'
 
 import { GetSharedVaultsResponse } from '../../Response/SharedVault/GetSharedVaultsResponse'

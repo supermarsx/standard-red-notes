@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite'
-import { PrefKey, User as UserType } from '@standardnotes/snjs'
+import { PrefKey, User as UserType } from '@standardrednotes/snjs'
 import usePreference from '@/Hooks/usePreference'
 import { useApplication } from '../ApplicationProvider'
 import { useTranslation } from 'react-i18next'

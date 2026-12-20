@@ -1098,7 +1098,7 @@ export function validateCiContract(files) {
     ["run: yarn build:desktop", "desktop artifact build"],
     ["xvfb-run --auto-servernum", "virtual display"],
     [
-      "yarn workspace @standardnotes/desktop ava:electron",
+      "yarn workspace @standardrednotes/desktop ava:electron",
       "guarded real Electron suite",
     ],
   ]);
@@ -1115,7 +1115,7 @@ export function validateCiContract(files) {
   );
   const desktopBuild = desktopElectronBlock.indexOf("run: yarn build:desktop");
   const electronSuite = desktopElectronBlock.indexOf(
-    "yarn workspace @standardnotes/desktop ava:electron",
+    "yarn workspace @standardrednotes/desktop ava:electron",
   );
   if (
     electronInstall >= 0 &&

@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
-import { toastStore } from '@standardnotes/toast'
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+import { toastStore } from '@standardrednotes/toast'
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'

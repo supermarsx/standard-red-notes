@@ -1,4 +1,4 @@
-import { ContentType, SNNote, SNTag, FileItem, SessionListEntry } from '@standardnotes/snjs'
+import { ContentType, SNNote, SNTag, FileItem, SessionListEntry } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { computePlaintextStats, extractPlaintextFromNoteText } from '@/Utils/NoteStats'
 

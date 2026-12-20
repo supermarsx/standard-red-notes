@@ -8,7 +8,7 @@ import {
   ItemsKeyContent,
   ItemsKeyInterface,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export function isItemsKey(x: unknown): x is ItemsKeyInterface {
   return (x as ItemsKeyInterface).content_type === ContentType.TYPES.ItemsKey

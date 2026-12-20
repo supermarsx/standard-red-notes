@@ -1,4 +1,4 @@
-import type { PrefKey } from '@standardnotes/snjs'
+import type { PrefKey } from '@standardrednotes/snjs'
 
 // Literal keys also work before generated SDK bundles have been rebuilt.
 export const COMMENT_INDICATORS_PREF_KEY = 'showCommentIndicators' as unknown as PrefKey

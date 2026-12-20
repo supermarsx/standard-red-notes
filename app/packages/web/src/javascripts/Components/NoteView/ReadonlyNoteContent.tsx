@@ -7,7 +7,7 @@ import {
   SNNote,
   classNames,
   isUIFeatureAnIframeFeature,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { CSSProperties, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'

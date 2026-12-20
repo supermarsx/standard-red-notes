@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { ComponentAction, type ComponentPermission } from '@standardnotes/features'
-import { ContentType, type ComponentInterface, type PermissionDialog } from '@standardnotes/snjs'
+import { ComponentAction, type ComponentPermission } from '@standardrednotes/features'
+import { ContentType, type ComponentInterface, type PermissionDialog } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import PermissionsModalWrapper from './PermissionsModalWrapper'
 

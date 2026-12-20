@@ -14,7 +14,7 @@
 
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ContentType, SNNote } from '@standardnotes/snjs'
+import { ContentType, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 
 const noop = () => undefined

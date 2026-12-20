@@ -7,13 +7,13 @@ import {
   KeySystemIdentifier,
   KeySystemRootKeyParamsInterface,
   PortablePublicKeySet,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { SNRootKeyParams } from '../../Keys/RootKey/RootKeyParams'
 import { EncryptedOutputParameters } from '../../Types/EncryptedParameters'
 import { ItemAuthenticatedData } from '../../Types/ItemAuthenticatedData'
 import { LegacyAttachedData } from '../../Types/LegacyAttachedData'
 import { RootKeyEncryptedAuthenticatedData } from '../../Types/RootKeyEncryptedAuthenticatedData'
-import { HexString, PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { HexString, PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { AsymmetricallyEncryptedString } from '../Types/Types'
 import { AsymmetricDecryptResult } from '../Types/AsymmetricDecryptResult'
 import { AsymmetricSignatureVerificationDetachedResult } from '../Types/AsymmetricSignatureVerificationDetachedResult'

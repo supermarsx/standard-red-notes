@@ -1,6 +1,6 @@
 import { LexicalEditor } from 'lexical'
 import { $insertNodeToNearestRoot } from '@lexical/utils'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { $createClockNode } from '../../Lexical/Nodes/ClockNode'
 

@@ -12,8 +12,8 @@ import {
   NoteContent,
   NoteMutator,
   SNNote,
-} from '@standardnotes/snjs'
-import { PayloadEmitSource } from '@standardnotes/models'
+} from '@standardrednotes/snjs'
+import { PayloadEmitSource } from '@standardrednotes/models'
 import {
   CSSProperties,
   FocusEvent,
@@ -44,7 +44,7 @@ import {
   ChangeEditorFunction,
   registerLatestChangeEditorFunction,
 } from './Plugins/ChangeContentCallback/ChangeContentCallback'
-import { SUPER_SHOW_MARKDOWN_PREVIEW, getPrimaryModifier } from '@standardnotes/ui-services'
+import { SUPER_SHOW_MARKDOWN_PREVIEW, getPrimaryModifier } from '@standardrednotes/ui-services'
 import { SuperNoteMarkdownPreview } from './SuperNoteMarkdownPreview'
 import GetMarkdownPlugin, { GetMarkdownPluginInterface } from './Plugins/GetMarkdownPlugin/GetMarkdownPlugin'
 import { useResponsiveEditorFontSize } from '@/Utils/getPlaintextFontSize'

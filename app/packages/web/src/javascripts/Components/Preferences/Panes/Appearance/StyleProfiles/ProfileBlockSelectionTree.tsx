@@ -15,8 +15,8 @@
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent } from 'react'
 import { localizedBlockLabel } from '@/Components/SuperEditor/Plugins/ToolbarPlugin/localizeGalleryBlock'
-import type { BlockTypeKey, TypographyProfile } from '@standardnotes/models'
-import { classNames } from '@standardnotes/snjs'
+import type { BlockTypeKey, TypographyProfile } from '@standardrednotes/models'
+import { classNames } from '@standardrednotes/snjs'
 import { BLOCK_CATALOG_GROUPS } from '@/Utils/typographyProfileBlockCatalog'
 import {
   buildFullSelection,

@@ -2,7 +2,7 @@
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ApplicationEvent, SystemViewId } from '@standardnotes/snjs'
+import { ApplicationEvent, SystemViewId } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { AnyTag } from '@/Controllers/Navigation/AnyTagType'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

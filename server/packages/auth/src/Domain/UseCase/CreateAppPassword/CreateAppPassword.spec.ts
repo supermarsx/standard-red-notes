@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import * as bcrypt from 'bcryptjs'
 
 import { AppPassword } from '../../AppPassword/AppPassword'

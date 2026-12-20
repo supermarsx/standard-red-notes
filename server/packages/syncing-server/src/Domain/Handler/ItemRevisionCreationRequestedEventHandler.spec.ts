@@ -1,6 +1,6 @@
 import 'reflect-metadata'
-import { Result } from '@standardnotes/domain-core'
-import { ItemRevisionCreationRequestedEvent } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { ItemRevisionCreationRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DumpItem } from '../UseCase/Syncing/DumpItem/DumpItem'

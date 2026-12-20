@@ -1,4 +1,4 @@
-import { SNNote, classNames } from '@standardnotes/snjs'
+import { SNNote, classNames } from '@standardrednotes/snjs'
 import { MouseEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'

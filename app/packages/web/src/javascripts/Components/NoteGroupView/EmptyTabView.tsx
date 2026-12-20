@@ -1,6 +1,6 @@
 import { FunctionComponent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '../Icon/Icon'
 import Button from '../Button/Button'

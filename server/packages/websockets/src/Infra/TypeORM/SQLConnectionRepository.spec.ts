@@ -1,6 +1,6 @@
 import { Repository, SelectQueryBuilder } from 'typeorm'
 import { Logger } from 'winston'
-import { MapperInterface, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 import { Connection } from '../../Domain/Connection/Connection'
 import { SQLConnection } from './SQLConnection'

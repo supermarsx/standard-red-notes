@@ -29,7 +29,7 @@ function dismissNotice(): void {
 // A toast store that records what was shown, so "already on screen" and
 // "dismissed" mean what they mean in the real one. The implementation is
 // installed in beforeEach because this package's jest config resets mocks.
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: (id: string, options: Partial<ToastRecord>) => {
     const active = mockToasts.find((toast) => toast.id === id)
@@ -47,7 +47,7 @@ jest.mock('@standardnotes/toast', () => ({
   ToastType: { Error: 'error', Success: 'success', Loading: 'loading', Regular: 'regular' },
 }))
 
-import { addToast } from '@standardnotes/toast'
+import { addToast } from '@standardrednotes/toast'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import {

@@ -1,5 +1,5 @@
-import { FileQuotaRecalculatedEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { FileQuotaRecalculatedEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { UpdateStorageQuotaUsedForUser } from '../UseCase/UpdateStorageQuotaUsedForUser/UpdateStorageQuotaUsedForUser'

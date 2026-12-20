@@ -10,7 +10,7 @@ import {
   emailQueueWorkerReadinessValue,
   emailQueueWorkerReadinessKey,
   validateEmailQueueProducerLimits,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { reminderSubject } from '../ReminderDelivery/ReminderCopy'
 import {

@@ -4,7 +4,7 @@ import { EventEmitter } from 'events'
 import { HttpSyncAdmission } from '../Service/Sync/HttpSyncAdmission'
 import { AxiosError } from 'axios'
 import { NextFunction, Request, Response } from 'express'
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 import { verify } from 'jsonwebtoken'
 
 import { CrossServiceTokenCacheInterface } from '../Service/Cache/CrossServiceTokenCacheInterface'

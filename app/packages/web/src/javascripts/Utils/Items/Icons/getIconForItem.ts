@@ -8,10 +8,10 @@ import {
   isFolderItem,
   DefaultFolderIconName,
   VectorIconNameOrEmoji,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { getIconAndTintForNoteType } from './getIconAndTintForNoteType'
 import { getIconForFileType } from './getIconForFileType'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 import { IconNameToSvgMapping } from '@/Components/Icon/IconNameToSvgMapping'
 import { getEmojiLength } from '@/Components/Icon/EmojiLength'
 

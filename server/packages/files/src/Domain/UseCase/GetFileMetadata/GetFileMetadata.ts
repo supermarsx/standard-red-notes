@@ -1,7 +1,7 @@
 import { Logger } from 'winston'
 import { FileDownloaderInterface } from '../../Services/FileDownloaderInterface'
 import { GetFileMetadataDTO } from './GetFileMetadataDTO'
-import { Result, safeErrorLogMetadata, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, safeErrorLogMetadata, UseCaseInterface } from '@standardrednotes/domain-core'
 import { executeAbortable } from '../AbortableOperation'
 
 export const FILE_DATA_NOT_FOUND_MESSAGE = 'Encrypted file data was not found on this server.'

@@ -1,9 +1,9 @@
 import * as IORedis from 'ioredis'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { MetricsStoreInterface } from '../../Domain/Metrics/MetricsStoreInterface'
 import { Metric } from '../../Domain/Metrics/Metric'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import { MetricsSummary } from '../../Domain/Metrics/MetricsSummary'
 import { Logger } from 'winston'
 

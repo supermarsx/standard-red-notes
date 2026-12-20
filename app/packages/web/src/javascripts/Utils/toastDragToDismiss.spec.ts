@@ -1,6 +1,6 @@
 /**
  * Unit tests for the toast drag-right-to-dismiss decision logic
- * (@standardnotes/toast/src/dragToDismiss — pure, DOM-free).
+ * (@standardrednotes/toast/src/dragToDismiss — pure, DOM-free).
  */
 import {
   computeReleaseVelocity,
@@ -14,7 +14,7 @@ import {
   LEFTWARD_RESISTANCE,
   shouldDismissOnRelease,
   VELOCITY_WINDOW_MS,
-} from '@standardnotes/toast/src/dragToDismiss'
+} from '@standardrednotes/toast/src/dragToDismiss'
 
 describe('isDragActivated', () => {
   it('does not activate below the slop threshold (clicks stay clicks)', () => {

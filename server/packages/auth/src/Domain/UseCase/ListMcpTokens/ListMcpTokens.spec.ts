@@ -1,4 +1,4 @@
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 
 import { McpToken } from '../../McpToken/McpToken'
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'

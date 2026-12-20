@@ -1,6 +1,6 @@
-import { ComponentFeatureDescription } from '@standardnotes/features'
-import { Environment, Platform, UIFeature } from '@standardnotes/models'
-import { DesktopManagerInterface } from '@standardnotes/services'
+import { ComponentFeatureDescription } from '@standardrednotes/features'
+import { Environment, Platform, UIFeature } from '@standardrednotes/models'
+import { DesktopManagerInterface } from '@standardrednotes/services'
 
 const DESKTOP_URL_PREFIX = 'sn://'
 const LOCAL_HOST = 'localhost'

@@ -13,7 +13,7 @@ import { RawStorageKey } from '../Storage/StorageKeys'
 import { HOME_SERVER_LOCATION_CANCELLED, HomeServerServiceInterface } from './HomeServerServiceInterface'
 import { HomeServerEnvironmentConfiguration } from './HomeServerEnvironmentConfiguration'
 import { HomeServerStatus } from './HomeServerStatus'
-import { Platform } from '@standardnotes/models'
+import { Platform } from '@standardrednotes/models'
 
 export class HomeServerService
   extends AbstractService

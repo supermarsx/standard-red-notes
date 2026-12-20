@@ -22,7 +22,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { PrefKey, SystemViewId } from '@standardnotes/snjs'
+import { PrefKey, SystemViewId } from '@standardrednotes/snjs'
 
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { applyDeploymentBranding } from '@/Branding/DeploymentBranding'

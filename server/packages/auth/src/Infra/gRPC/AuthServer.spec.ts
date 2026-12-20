@@ -3,15 +3,15 @@ import 'reflect-metadata'
 import * as grpc from '@grpc/grpc-js'
 import { Status } from '@grpc/grpc-js/build/src/constants'
 import { Logger } from 'winston'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { ErrorTag } from '@standardnotes/responses'
 import {
   ConnectionValidationResponse,
   RequestValidationOptions,
   SessionValidationResponse,
   WebsocketConnectionAuthorizationHeader,
-} from '@standardnotes/grpc'
-import { TokenDecoderInterface, WebSocketConnectionTokenData } from '@standardnotes/security'
+} from '@standardrednotes/grpc'
+import { TokenDecoderInterface, WebSocketConnectionTokenData } from '@standardrednotes/security'
 
 import { AuthServer } from './AuthServer'
 import { AuthenticateRequest } from '../../Domain/UseCase/AuthenticateRequest'

@@ -14,8 +14,8 @@
  * too long.
  *
  * WHY THE FLAG IS READ THROUGH THIS MODULE RATHER THAN OFF THE MODEL. `hidden` is declared
- * on `TagContent`/`FolderContent` in `@standardnotes/models`, which web consumes through
- * the GENERATED `@standardnotes/snjs` bundle (its `types` are `dist/@types`, its `main` a
+ * on `TagContent`/`FolderContent` in `@standardrednotes/models`, which web consumes through
+ * the GENERATED `@standardrednotes/snjs` bundle (its `types` are `dist/@types`, its `main` a
  * prebuilt webpack bundle). A newly added field is absent from both until that shared
  * artifact is rebuilt, so `tag.hidden` is a type error at `yarn tsc` and `undefined` at
  * runtime in the meantime, and a mutator setter added in the same commit does not exist on

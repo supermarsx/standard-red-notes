@@ -1,4 +1,4 @@
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { RootKeyInterface } from './RootKeyInterface'
 
 export interface RootKeyWithKeyPairsInterface extends RootKeyInterface {

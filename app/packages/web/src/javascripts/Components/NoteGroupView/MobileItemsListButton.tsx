@@ -1,6 +1,6 @@
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
-import { classNames, IconType } from '@standardnotes/snjs'
+import { classNames, IconType } from '@standardrednotes/snjs'
 import RoundIconButton from '../Button/RoundIconButton'
 import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
 import { PaneLayout } from '@/Controllers/PaneController/PaneLayout'

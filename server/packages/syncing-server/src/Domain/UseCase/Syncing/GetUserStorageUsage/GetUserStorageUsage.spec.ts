@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'
 import { ItemStorageUsage } from '../../../Item/ItemStorageUsage'

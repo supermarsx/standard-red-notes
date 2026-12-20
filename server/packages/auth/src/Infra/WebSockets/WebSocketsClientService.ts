@@ -4,7 +4,7 @@ import TYPES from '../../Bootstrap/Types'
 import { DomainEventFactoryInterface } from '../../Domain/Event/DomainEventFactoryInterface'
 import { User } from '../../Domain/User/User'
 import { ClientServiceInterface } from '../../Domain/Client/ClientServiceInterface'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { DomainEventTransportUnavailableError } from '../../Bootstrap/UndeliverableDomainEventPublisher'
 

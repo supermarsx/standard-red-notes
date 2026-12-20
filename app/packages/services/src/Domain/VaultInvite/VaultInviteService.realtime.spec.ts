@@ -1,4 +1,4 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 
 import { InviteRealtimeEvent } from '../Invite/InviteRealtimeEvent'
 import { InviteRealtimeHandlerContext } from '../Invite/InviteRealtimeEventConsumer'

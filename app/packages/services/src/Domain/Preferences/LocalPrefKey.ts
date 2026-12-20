@@ -1,5 +1,5 @@
-import { EditorFontSize, EditorLineHeight, EditorLineWidth } from '@standardnotes/models'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+import { EditorFontSize, EditorLineHeight, EditorLineWidth } from '@standardrednotes/models'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 
 /**
  * Standard Red Notes: the user-facing base color-scheme mode.
@@ -95,11 +95,11 @@ export enum LocalPrefKey {
   EditorFontSize = 'editorFontSize',
   // Standard Red Notes: enables OpenType ligatures (common + contextual, plus
   // coding ligatures for monospace) across the editors. Web-only, stored
-  // locally to avoid touching the published @standardnotes/models package.
+  // locally to avoid touching the published @standardrednotes/models package.
   EditorLigaturesEnabled = 'editorLigaturesEnabled',
   // Standard Red Notes: user customization of the Super editor toolbar (which
   // buttons are shown + group order). JSON object, web-only, stored locally to
-  // avoid touching the published @standardnotes/models package.
+  // avoid touching the published @standardrednotes/models package.
   SuperToolbarConfig = 'superToolbarConfig',
 }
 

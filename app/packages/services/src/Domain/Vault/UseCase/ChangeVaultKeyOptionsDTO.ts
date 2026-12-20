@@ -1,4 +1,4 @@
-import { KeySystemPasswordType, KeySystemRootKeyStorageMode, VaultListingInterface } from '@standardnotes/models'
+import { KeySystemPasswordType, KeySystemRootKeyStorageMode, VaultListingInterface } from '@standardrednotes/models'
 
 export type ChangeVaultKeyOptionsDTO = {
   vault: VaultListingInterface

@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 
 import { GetSettings } from '../GetSettings/GetSettings'
 import { GetSubscriptionSettings } from '../GetSubscriptionSettings/GetSubscriptionSettings'

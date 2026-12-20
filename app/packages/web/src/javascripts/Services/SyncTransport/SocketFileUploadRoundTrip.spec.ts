@@ -76,9 +76,9 @@ import {
   OrderedByteChunker,
   SocketUploadDriver,
   planUploadSize,
-} from '@standardnotes/files'
-import type { PureCryptoInterface, StreamDecryptorResult, StreamEncryptor } from '@standardnotes/sncrypto-common'
-import { SodiumTag } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/files'
+import type { PureCryptoInterface, StreamDecryptorResult, StreamEncryptor } from '@standardrednotes/sncrypto-common'
+import { SodiumTag } from '@standardrednotes/sncrypto-common'
 
 import { OwnerRenewalOutcome, SyncOutboxRecord, SyncOutboxStore } from './SyncTransportOutbox'
 import { SyncSocketLike, SyncTransportWorkerRuntime } from './SyncTransportWorkerRuntime'

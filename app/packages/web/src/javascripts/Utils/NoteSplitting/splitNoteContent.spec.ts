@@ -1,4 +1,4 @@
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { splitNoteContent } from './splitNoteContent'
 
 describe('splitNoteContent', () => {

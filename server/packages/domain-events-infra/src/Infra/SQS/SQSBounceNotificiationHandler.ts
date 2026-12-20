@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import {
@@ -6,7 +6,7 @@ import {
   DomainEventMessageHandlerInterface,
   DomainEventService,
   EmailBouncedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 export class SQSBounceNotificiationHandler implements DomainEventMessageHandlerInterface {
   private readonly ALLOWED_NOTIFICATION_TYPES = ['Bounce']

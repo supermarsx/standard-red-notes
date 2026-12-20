@@ -1,4 +1,4 @@
-import { ApplicationEvent, ConflictType, SYNC_TRACE_ROUTES, type SyncRequestObservation } from '@standardnotes/snjs'
+import { ApplicationEvent, ConflictType, SYNC_TRACE_ROUTES, type SyncRequestObservation } from '@standardrednotes/snjs'
 import { SYNC_COMMAND_REFUSAL_CODES, SYNC_FALLBACK_REASON_EXPLANATIONS } from './syncTransportProtocol'
 import type { ItemDatabaseReadRetryCode, ItemDatabaseStallOperation } from '@/Application/Database'
 import type { WebApplication } from '@/Application/WebApplication'

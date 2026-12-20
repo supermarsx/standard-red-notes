@@ -4,7 +4,7 @@ import { ApiCallError } from '../../Error/ApiCallError'
 import { WebSocketApiServiceInterface } from './WebSocketApiServiceInterface'
 import { WebSocketApiOperations } from './WebSocketApiOperations'
 import { WebSocketServerInterface } from '../../Server'
-import { HttpResponse } from '@standardnotes/responses'
+import { HttpResponse } from '@standardrednotes/responses'
 import { WebSocketConnectionTokenResponseBody, CollaborationAuthorizationResponseBody } from '../../Response'
 
 export class WebSocketApiService implements WebSocketApiServiceInterface {

@@ -4,15 +4,15 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
   addToast: jest.fn(() => 'pairing-toast'),
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },
   ToastType: { Error: 'error', Success: 'success' },
 }))
 
-import { addToast, updateToast } from '@standardnotes/toast'
+import { addToast, updateToast } from '@standardrednotes/toast'
 function notices() {
   return [
     ...jest.mocked(addToast).mock.calls.map(([toast]) => toast.message),

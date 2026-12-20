@@ -1,4 +1,4 @@
-import { classNames, IconType } from '@standardnotes/snjs'
+import { classNames, IconType } from '@standardrednotes/snjs'
 import IconButton from '@/Components/Button/IconButton'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { ElementFormatType } from 'lexical'

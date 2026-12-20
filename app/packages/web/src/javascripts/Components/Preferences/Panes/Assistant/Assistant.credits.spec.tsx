@@ -15,12 +15,12 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   ToastType: { Error: 'error', Success: 'success', Regular: 'regular' },
 }))
 
-jest.mock('@standardnotes/ui-services', () => ({
+jest.mock('@standardrednotes/ui-services', () => ({
   confirmDialog: jest.fn().mockResolvedValue(true),
 }))
 

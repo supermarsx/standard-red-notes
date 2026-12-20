@@ -1,4 +1,4 @@
-import { ItemsKeyMutator } from '@standardnotes/encryption'
+import { ItemsKeyMutator } from '@standardrednotes/encryption'
 import { MutatorClientInterface } from '../../../Mutator/MutatorClientInterface'
 import { ItemManagerInterface } from '../../../Item/ItemManagerInterface'
 import { CreateNewDefaultItemsKey } from './CreateNewDefaultItemsKey'

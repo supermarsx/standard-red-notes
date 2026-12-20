@@ -12,7 +12,7 @@
  */
 
 /**
- * Minimal structural subset of `@standardnotes/sncrypto-common`'s
+ * Minimal structural subset of `@standardrednotes/sncrypto-common`'s
  * `PureCryptoInterface` needed for key wrapping. Declared structurally so this
  * file does not need a direct dependency on sncrypto-common; both `SNWebCrypto`
  * (web) and the bridge's crypto implementation satisfy it.

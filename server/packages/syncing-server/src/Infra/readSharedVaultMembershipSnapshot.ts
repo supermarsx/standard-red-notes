@@ -1,5 +1,5 @@
 import { Repository } from 'typeorm'
-import { runSharedSqliteTransaction } from '@standardnotes/domain-core'
+import { runSharedSqliteTransaction } from '@standardrednotes/domain-core'
 import { TypeORMSharedVaultUser } from './TypeORM/TypeORMSharedVaultUser'
 
 export class SharedVaultMembershipAuthority {

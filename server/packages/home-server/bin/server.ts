@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { Env } from '../src/Bootstrap/Env'
 import { boundedBootFailureText, HomeServer } from '../src/Server/HomeServer'
 

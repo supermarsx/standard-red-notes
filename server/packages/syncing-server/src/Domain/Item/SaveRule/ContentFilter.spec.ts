@@ -4,7 +4,7 @@ import { ApiVersion } from '../../Api/ApiVersion'
 import { Item } from '../Item'
 
 import { ContentFilter } from './ContentFilter'
-import { ContentType } from '@standardnotes/domain-core'
+import { ContentType } from '@standardrednotes/domain-core'
 import { ItemHash } from '../ItemHash'
 
 describe('ContentFilter', () => {

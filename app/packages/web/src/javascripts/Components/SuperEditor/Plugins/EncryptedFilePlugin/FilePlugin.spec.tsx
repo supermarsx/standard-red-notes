@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 
 import { createHeadlessEditor } from '@lexical/headless'
-import { FileItem, SNNote } from '@standardnotes/snjs'
+import { FileItem, SNNote } from '@standardrednotes/snjs'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

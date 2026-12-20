@@ -1,4 +1,4 @@
-import { ConflictType, HttpResponse, RawSyncResponse, ServerItemResponse } from '@standardnotes/responses'
+import { ConflictType, HttpResponse, RawSyncResponse, ServerItemResponse } from '@standardrednotes/responses'
 import { ServerSyncResponse } from './Response'
 
 /**

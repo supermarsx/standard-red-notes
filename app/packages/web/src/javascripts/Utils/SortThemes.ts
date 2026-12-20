@@ -1,4 +1,4 @@
-import { UIFeature, NativeFeatureIdentifier, ThemeFeatureDescription } from '@standardnotes/snjs'
+import { UIFeature, NativeFeatureIdentifier, ThemeFeatureDescription } from '@standardrednotes/snjs'
 
 const isDarkModeTheme = (theme: UIFeature<ThemeFeatureDescription>) =>
   theme.featureIdentifier === NativeFeatureIdentifier.TYPES.DarkTheme

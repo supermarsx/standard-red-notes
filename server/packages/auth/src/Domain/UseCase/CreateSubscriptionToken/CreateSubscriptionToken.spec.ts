@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { CryptoNode } from '@standardnotes/sncrypto-node'
-import { TimerInterface } from '@standardnotes/time'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
+import { TimerInterface } from '@standardrednotes/time'
 import { SubscriptionTokenRepositoryInterface } from '../../Subscription/SubscriptionTokenRepositoryInterface'
 
 import { CreateSubscriptionToken } from './CreateSubscriptionToken'

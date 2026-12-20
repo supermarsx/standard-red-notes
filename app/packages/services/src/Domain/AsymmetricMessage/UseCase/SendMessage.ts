@@ -1,5 +1,5 @@
-import { isErrorResponse, AsymmetricMessageServerHash, getErrorFromErrorResponse } from '@standardnotes/responses'
-import { AsymmetricMessageServerInterface } from '@standardnotes/api'
+import { isErrorResponse, AsymmetricMessageServerHash, getErrorFromErrorResponse } from '@standardrednotes/responses'
+import { AsymmetricMessageServerInterface } from '@standardrednotes/api'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 
 export class SendMessage implements UseCaseInterface<AsymmetricMessageServerHash> {

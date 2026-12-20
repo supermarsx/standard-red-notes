@@ -1,12 +1,12 @@
 import { DeleteContact } from './UseCase/DeleteContact'
 import { MutatorClientInterface } from './../Mutator/MutatorClientInterface'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import {
   ClientDisplayableError,
   SharedVaultInviteServerHash,
   SharedVaultUserServerHash,
-} from '@standardnotes/responses'
-import { TrustedContactInterface, TrustedContactMutator, DecryptedItemInterface } from '@standardnotes/models'
+} from '@standardrednotes/responses'
+import { TrustedContactInterface, TrustedContactMutator, DecryptedItemInterface } from '@standardrednotes/models'
 import { AbstractService } from '../Service/AbstractService'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
 import { SessionsClientInterface } from '../Session/SessionsClientInterface'

@@ -1,5 +1,5 @@
-import { ProtocolVersion } from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { ProtocolVersion } from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { ItemAuthenticatedData } from './../../../../Types/ItemAuthenticatedData'
 import { GenerateEncryptedProtocolStringUseCase } from './GenerateEncryptedProtocolString'
 import { AdditionalData } from '../../../../Types/EncryptionAdditionalData'

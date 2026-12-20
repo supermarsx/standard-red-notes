@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { SNNote, SNTag, ItemCounts } from '@standardnotes/models'
+import { SNNote, SNTag, ItemCounts } from '@standardrednotes/models'
 
 export class StaticItemCounter {
   countNotesAndTags(items: Array<SNNote | SNTag>): ItemCounts {

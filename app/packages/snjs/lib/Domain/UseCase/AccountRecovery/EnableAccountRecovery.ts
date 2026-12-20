@@ -1,6 +1,6 @@
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { EncryptionProviderInterface, SessionsClientInterface } from '@standardnotes/services'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { EncryptionProviderInterface, SessionsClientInterface } from '@standardrednotes/services'
 
 import { SettingsClientInterface } from '@Lib/Services/Settings/SettingsClientInterface'
 import {

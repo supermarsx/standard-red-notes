@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { PrefKey, SystemViewId } from '@standardnotes/snjs'
+import { PrefKey, SystemViewId } from '@standardrednotes/snjs'
 import FilesView from './FilesView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { Table as TableContract } from '@/Components/Table/CommonTypes'
@@ -14,7 +14,7 @@ beforeAll(async () => {
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 jest.mock('mobx-react-lite', () => ({ observer: (component: unknown) => component }))
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
+jest.mock('@standardrednotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
 jest.mock('@/Components/Icon/Icon', () => ({ type }: { type: string }) => <i data-icon={type} />)
 jest.mock('@/Components/FilePreview/getFileIconComponent', () => ({ getFileIconComponent: () => null }))
 jest.mock('@/Utils/Items/Icons/getIconForFileType', () => ({ getIconForFileType: () => 'file' }))
@@ -34,12 +34,12 @@ jest.mock('@/Components/FileDragNDropProvider', () => ({
   useFileDragNDrop: () => ({ addDragTarget: jest.fn(), removeDragTarget: jest.fn() }),
 }))
 jest.mock('@/Utils/DateUtils', () => ({ formatDateForContextMenu: () => 'Jan 1, 2026' }))
-jest.mock('@standardnotes/toast', () => ({ ToastType: { Success: 'success', Error: 'error' }, addToast: jest.fn() }))
+jest.mock('@standardrednotes/toast', () => ({ ToastType: { Success: 'success', Error: 'error' }, addToast: jest.fn() }))
 jest.mock('@/Hooks/useMediaQuery', () => ({
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md', lg: 'lg' },
   useMediaQuery: () => false,
 }))
-jest.mock('@standardnotes/icons', () => ({ FilesIllustration: () => <div data-testid="files-illustration" /> }))
+jest.mock('@standardrednotes/icons', () => ({ FilesIllustration: () => <div data-testid="files-illustration" /> }))
 // Marker rather than null, so the vault badge's presence in the name cell is provable.
 jest.mock('@/Components/ContentListView/ListItemVaultInfo', () => ({
   __esModule: true,

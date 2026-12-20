@@ -87,7 +87,7 @@ export const RELEASE_TARGETS = Object.freeze({
     ...serverProductConfig,
     tagPrefix: "srn-admin-v",
     versioning: "rolling-year",
-    packageNames: ["@standardnotes/auth-server"],
+    packageNames: ["@standardrednotes/auth-server"],
     configPaths: [
       ".github/workflows/srn-admin.yml",
       "scripts/native-cli-release.mjs",
@@ -119,7 +119,7 @@ export const RELEASE_TARGETS = Object.freeze({
     ...appProductConfig,
     tagPrefix: "srn-desktop-v",
     versioning: "rolling-year",
-    packageNames: ["@standardnotes/desktop"],
+    packageNames: ["@standardrednotes/desktop"],
     configPaths: [
       ".github/workflows/srn-desktop.yml",
       "app/.github/workflows/desktop.release.reuse.yml",
@@ -133,7 +133,7 @@ export const RELEASE_TARGETS = Object.freeze({
     ...serverProductConfig,
     tagPrefix: "srn-home-server-v",
     versioning: "rolling-year",
-    packageNames: ["@standardnotes/home-server"],
+    packageNames: ["@standardrednotes/home-server"],
     configPaths: [
       ".github/workflows/srn-home-server.yml",
       "scripts/native-cli-release.mjs",
@@ -158,9 +158,9 @@ export const RELEASE_TARGETS = Object.freeze({
   },
   "srn-mobile": {
     ...appProductConfig,
-    tagPrefix: "@standardnotes/mobile@",
+    tagPrefix: "@standardrednotes/mobile@",
     versioning: "semver",
-    packageNames: ["@standardnotes/mobile"],
+    packageNames: ["@standardrednotes/mobile"],
     configPaths: [
       ".github/workflows/srn-mobile.yml",
       "app/.github/workflows/mobile.release.prod.yml",
@@ -344,7 +344,7 @@ const SUPPORTING_RELEASE_WORKFLOWS = Object.freeze([
 const QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
   {
     path: "app/.github/upstream-workflows-disabled/clipper.release.prod.yml",
-    owner: "@standardnotes/clipper",
+    owner: "@standardrednotes/clipper",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -352,11 +352,11 @@ const QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: [
       "Firefox AMO",
       "Chrome Web Store extension heapafmadojoodklnkhjanbinemaagok",
-      "upstream @standardnotes/clipper GitHub Releases",
+      "upstream @standardrednotes/clipper GitHub Releases",
     ],
     reason:
       "The preserved workflow targets upstream browser-store listings and credentials and has no fork-owned release gate.",
-    workspacePackages: ["@standardnotes/clipper"],
+    workspacePackages: ["@standardrednotes/clipper"],
   },
   {
     path: "app/.github/upstream-workflows-disabled/git-sync.yml",
@@ -409,7 +409,7 @@ const QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
   },
   {
     path: "app/.github/upstream-workflows-disabled/web.release.prod.yml",
-    owner: "@standardnotes/web",
+    owner: "@standardrednotes/web",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -421,7 +421,7 @@ const QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     ],
     reason:
       "The preserved workflow deploys and deletes objects in upstream Standard Notes web infrastructure.",
-    workspacePackages: ["@standardnotes/web"],
+    workspacePackages: ["@standardrednotes/web"],
   },
 ]);
 
@@ -571,7 +571,7 @@ const SERVER_EMBEDDED_NONMUTATING_SUPPORT_WORKFLOWS = Object.freeze([
 const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
   {
     path: "server/.github/upstream-workflows-disabled/analytics.yml",
-    owner: "@standardnotes/analytics",
+    owner: "@standardrednotes/analytics",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -579,11 +579,11 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: ["Docker Hub standardnotes/analytics", "upstream Amazon ECR"],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/analytics"],
+    workspacePackages: ["@standardrednotes/analytics"],
   },
   {
     path: "server/.github/upstream-workflows-disabled/api-gateway.yml",
-    owner: "@standardnotes/api-gateway",
+    owner: "@standardrednotes/api-gateway",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -591,11 +591,11 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: ["Docker Hub standardnotes/api-gateway", "upstream Amazon ECR"],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/api-gateway"],
+    workspacePackages: ["@standardrednotes/api-gateway"],
   },
   {
     path: "server/.github/upstream-workflows-disabled/auth.yml",
-    owner: "@standardnotes/auth-server",
+    owner: "@standardrednotes/auth-server",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -603,7 +603,7 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: ["Docker Hub standardnotes/auth", "upstream Amazon ECR"],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/auth-server"],
+    workspacePackages: ["@standardrednotes/auth-server"],
   },
   {
     path: "server/.github/upstream-workflows-disabled/common-deploy.yml",
@@ -654,7 +654,7 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
   },
   {
     path: "server/.github/upstream-workflows-disabled/files.yml",
-    owner: "@standardnotes/files-server",
+    owner: "@standardrednotes/files-server",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -662,7 +662,7 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: ["Docker Hub standardnotes/files", "upstream Amazon ECR"],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/files-server"],
+    workspacePackages: ["@standardrednotes/files-server"],
   },
   {
     path: "server/.github/upstream-workflows-disabled/publish.yml",
@@ -681,7 +681,7 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
   },
   {
     path: "server/.github/upstream-workflows-disabled/revisions.yml",
-    owner: "@standardnotes/revisions-server",
+    owner: "@standardrednotes/revisions-server",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -689,11 +689,11 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: ["Docker Hub standardnotes/revisions", "upstream Amazon ECR"],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/revisions-server"],
+    workspacePackages: ["@standardrednotes/revisions-server"],
   },
   {
     path: "server/.github/upstream-workflows-disabled/scheduler.yml",
-    owner: "@standardnotes/scheduler-server",
+    owner: "@standardrednotes/scheduler-server",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -701,11 +701,11 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: ["Docker Hub standardnotes/scheduler", "upstream Amazon ECR"],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/scheduler-server"],
+    workspacePackages: ["@standardrednotes/scheduler-server"],
   },
   {
     path: "server/.github/upstream-workflows-disabled/syncing-server.yml",
-    owner: "@standardnotes/syncing-server",
+    owner: "@standardrednotes/syncing-server",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -716,11 +716,11 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     ],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/syncing-server"],
+    workspacePackages: ["@standardrednotes/syncing-server"],
   },
   {
     path: "server/.github/upstream-workflows-disabled/websockets.yml",
-    owner: "@standardnotes/websockets-server",
+    owner: "@standardrednotes/websockets-server",
     classification: "quarantined-upstream-mutation",
     status: "quarantined",
     activation: "disabled-directory",
@@ -728,12 +728,12 @@ const SERVER_QUARANTINED_UPSTREAM_WORKFLOWS = Object.freeze([
     targets: ["Docker Hub standardnotes/websockets", "upstream Amazon ECR"],
     reason:
       "The preserved tag/manual publisher inherits secrets into mutable upstream reusable workflows.",
-    workspacePackages: ["@standardnotes/websockets-server"],
+    workspacePackages: ["@standardrednotes/websockets-server"],
   },
 ]);
 
 const DISTRIBUTION_WORKSPACE_SURFACES = Object.freeze({
-  "@standardnotes/clipper": {
+  "@standardrednotes/clipper": {
     kind: "shipped-application",
     expectedPrivate: true,
     packagePublicationPolicy: "not-applicable-distribution-surface",
@@ -743,7 +743,7 @@ const DISTRIBUTION_WORKSPACE_SURFACES = Object.freeze({
     ],
     targets: ["Firefox add-on", "Chromium extension"],
   },
-  "@standardnotes/web": {
+  "@standardrednotes/web": {
     kind: "shipped-application",
     expectedPrivate: true,
     packagePublicationPolicy: "not-applicable-distribution-surface",
@@ -1623,12 +1623,24 @@ function packageSurfaceForDefinition(context, ref, definition, options = {}) {
   }
 
   const workspace = loadWorkspace(context, ref, definition.workspaceRoot);
+  // Follow a scope rename only at the same manifest location in the base.
+  // Dependency edges still use exact names from that revision's workspace.
+  const roots = definition.packageNames.map((name) => {
+    if (!options.headPackages || workspace.packages.has(name)) return name;
+    const head = options.headPackages.find((entry) => entry.name === name);
+    if (!head || !name.startsWith("@")) return name;
+    const previous = [...workspace.packages.values()].find(
+      (entry) =>
+        entry.directory === head.directory &&
+        entry.name.startsWith("@") &&
+        path.posix.basename(entry.name) === path.posix.basename(name),
+    );
+    return previous?.name ?? name;
+  });
   return {
-    packages: transitiveWorkspacePackages(
-      workspace,
-      definition.packageNames,
-      options,
-    ).map(({ name, directory }) => ({ name, directory })),
+    packages: transitiveWorkspacePackages(workspace, roots, options).map(
+      ({ name, directory }) => ({ name, directory }),
+    ),
     workspaceConfigPaths: workspace.definition.configPaths,
     workspaceConfigPrefixes: workspace.definition.configPrefixes,
   };
@@ -1865,6 +1877,7 @@ export function analyzeDefinitionImpact({
   const baseSurface = base.sha
     ? packageSurfaceForDefinition(context, base.sha, definition, {
         allowMissingRoot: true,
+        headPackages: headSurface.packages,
       })
     : {
         packages: [],
@@ -1872,14 +1885,14 @@ export function analyzeDefinitionImpact({
         workspaceConfigPrefixes: [],
       };
 
-  const packagesByName = new Map();
+  const packagesByDirectory = new Map();
   for (const workspacePackage of [
     ...baseSurface.packages,
     ...headSurface.packages,
   ]) {
-    packagesByName.set(workspacePackage.name, workspacePackage);
+    packagesByDirectory.set(workspacePackage.directory, workspacePackage);
   }
-  const packages = [...packagesByName.values()].sort((left, right) =>
+  const packages = [...packagesByDirectory.values()].sort((left, right) =>
     left.name.localeCompare(right.name),
   );
 
@@ -2032,7 +2045,7 @@ export function analyzeDefinitionImpact({
     divergentReleaseRefs: base.nonAncestorRefs,
     divergentNewerReleaseRefs: base.nonAncestorNewerRefs,
     packages,
-    dependencyClosure: packages.map(({ name }) => name),
+    dependencyClosure: [...new Set(packages.map(({ name }) => name))],
     configPaths,
     configPrefixes,
     changedFiles,

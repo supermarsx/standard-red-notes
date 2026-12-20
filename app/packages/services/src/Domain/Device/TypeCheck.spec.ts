@@ -1,4 +1,4 @@
-import { Environment } from '@standardnotes/models'
+import { Environment } from '@standardrednotes/models'
 
 import { DeviceInterface } from './DeviceInterface'
 import { MobileDeviceInterface } from './MobileDeviceInterface'

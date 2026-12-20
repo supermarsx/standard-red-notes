@@ -1,5 +1,5 @@
 import { FullyFormedPayloadInterface } from './../../../Abstract/Payload/Interfaces/UnionTypes'
-import { UuidMap } from '@standardnotes/utils'
+import { UuidMap } from '@standardrednotes/utils'
 import { PayloadCollection } from './PayloadCollection'
 
 export class ImmutablePayloadCollection<

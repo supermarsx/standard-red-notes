@@ -1,7 +1,7 @@
 import { ContentType } from '@standardnotes/domain-core'
 import type { NoteContent } from '../../../Syncable/Note/NoteContent'
 import { deferDeepFreeze } from '../../../Utilities/DeferredDeepFreeze'
-import { dateToLocalizedString } from '@standardnotes/utils'
+import { dateToLocalizedString } from '@standardrednotes/utils'
 import { TransferPayload } from './../../TransferPayload/Interfaces/TransferPayload'
 import { compareConflictContent } from '../../../Utilities/Item/ItemContentsEqual'
 import { ItemContentsDiffer } from '../../../Utilities/Item/ItemContentsDiffer'

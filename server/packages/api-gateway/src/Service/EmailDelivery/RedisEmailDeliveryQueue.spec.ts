@@ -1,7 +1,7 @@
 import { EmailQueueRedis, RedisEmailAttemptLog, RedisEmailDeliveryQueue } from './RedisEmailDeliveryQueue'
 import { RedisEmailProfileRateLimiter } from './RedisEmailProfileRateLimiter'
 import { EmailAttemptLog, QueuedEmail } from './Types'
-import { EmailQueueCipher } from '@standardnotes/domain-core'
+import { EmailQueueCipher } from '@standardrednotes/domain-core'
 
 const ENCRYPTION_KEY = '33'.repeat(32)
 const cipher = new EmailQueueCipher(ENCRYPTION_KEY)

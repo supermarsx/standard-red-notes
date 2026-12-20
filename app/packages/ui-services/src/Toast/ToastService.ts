@@ -1,4 +1,4 @@
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { addToast, dismissToast, ToastType } from '@standardrednotes/toast'
 
 import { ToastServiceInterface } from './ToastServiceInterface'
 

@@ -1,6 +1,6 @@
 import { IsVaultOwner } from './../../VaultUser/UseCase/IsVaultOwner'
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { SharedVaultListingInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface } from '@standardrednotes/models'
 import { GetSharedVaults } from './GetSharedVaults'
 
 export class GetOwnedSharedVaults implements SyncUseCaseInterface<SharedVaultListingInterface[]> {

@@ -1,4 +1,4 @@
-import { ContentType, Dates, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { ContentType, Dates, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { Item } from './Item'
 import { SharedVaultAssociation } from '../SharedVault/SharedVaultAssociation'
@@ -270,7 +270,7 @@ describe('Item', () => {
 
     // NOTE: this size tracks the JSON serialization of the whole Item aggregate,
     // which includes the ContentType value object's static displayNamesMap. When a
-    // new ContentType is added in @standardnotes/domain-core the serialized map
+    // new ContentType is added in @standardrednotes/domain-core the serialized map
     // grows and this constant must be updated to match (e.g. adding the "Folder"
     // content type added 18 bytes: 943 -> 961).
     expect(entity.calculateContentSize()).toEqual(961)

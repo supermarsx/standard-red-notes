@@ -17,7 +17,7 @@ import {
   isDecryptedPayload,
   isEncryptedPayload,
   isEncryptedTransferPayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 import { EncryptionProviderInterface } from '../Encryption/EncryptionProviderInterface'
 import { Strings } from './Strings'

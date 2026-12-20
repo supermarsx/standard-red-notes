@@ -24,7 +24,7 @@ jest.mock('react-i18next', () => ({
 jest.mock('@/Internationalization/i18n', () => ({ __esModule: true, default: { language: 'fr' } }))
 
 // Treat a response as an error only when it carries an explicit error field.
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   getCaptchaHeader: () => undefined,
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
 }))

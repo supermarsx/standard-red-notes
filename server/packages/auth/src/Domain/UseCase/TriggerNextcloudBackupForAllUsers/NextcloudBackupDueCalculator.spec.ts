@@ -1,4 +1,4 @@
-import { NextcloudBackupFrequency } from '@standardnotes/settings'
+import { NextcloudBackupFrequency } from '@standardrednotes/settings'
 import { isNextcloudBackupDue } from './NextcloudBackupDueCalculator'
 
 describe('isNextcloudBackupDue', () => {

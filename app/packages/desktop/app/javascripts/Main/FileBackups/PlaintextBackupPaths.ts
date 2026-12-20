@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
 import path from 'path'
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 
 const TextBackupFileExtension = '.txt'
 const MaxPlaintextBackupPathSegmentLength = 160

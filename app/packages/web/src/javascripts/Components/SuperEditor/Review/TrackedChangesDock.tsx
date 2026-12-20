@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import { useVaultRoster } from '@/Components/NoteView/useVaultRoster'
 import { TrackedChangesPanel } from './TrackedChangesPanel'
 import { SharedCommentActivity } from './SharedCommentActivity'

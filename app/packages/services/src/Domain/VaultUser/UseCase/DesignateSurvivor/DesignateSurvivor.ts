@@ -1,6 +1,6 @@
 import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { SharedVaultUsersServerInterface } from '@standardnotes/api'
-import { HttpStatusCode } from '@standardnotes/responses'
+import { SharedVaultUsersServerInterface } from '@standardrednotes/api'
+import { HttpStatusCode } from '@standardrednotes/responses'
 
 import { DesignateSurvivorDTO } from './DesignateSurvivorDTO'
 

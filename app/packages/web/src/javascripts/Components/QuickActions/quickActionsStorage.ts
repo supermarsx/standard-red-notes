@@ -1,9 +1,9 @@
 // Local, unsynced quick-action shortcuts. These live in localStorage rather than a
-// synced PrefKey because adding a PrefKey would require touching @standardnotes/models
+// synced PrefKey because adding a PrefKey would require touching @standardrednotes/models
 // (off-limits for this web-only change). They are device-local UI shortcuts: a small,
 // user-configurable row of fast actions shown above the notes list.
 
-import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 
 const STORAGE_KEY = 'standardnotes.quickActions.v1'
 

@@ -1,7 +1,7 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getSelection, $isRangeSelection, COMMAND_PRIORITY_EDITOR, createCommand } from 'lexical'
 import { useEffect } from 'react'
-import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, SNNote } from '@standardrednotes/snjs'
 import { useApplicationOrNull } from '@/Components/ApplicationProvider'
 import { PRIVATE_COMMENT_CONTENT_TYPE, privateCommentItemTouchesNote } from '@/Comments/PrivateCommentOperations'
 import { readPrivateNoteComments } from '@/Comments/PrivateNoteComments'

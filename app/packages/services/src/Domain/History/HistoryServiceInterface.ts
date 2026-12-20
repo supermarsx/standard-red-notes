@@ -1,4 +1,4 @@
-import { HistoryEntry, HistoryMap, SNNote } from '@standardnotes/models'
+import { HistoryEntry, HistoryMap, SNNote } from '@standardrednotes/models'
 
 export interface HistoryServiceInterface {
   getHistoryMapCopy(): HistoryMap

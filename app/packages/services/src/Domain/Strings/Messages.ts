@@ -1,4 +1,4 @@
-import { ProtocolVersion } from '@standardnotes/models'
+import { ProtocolVersion } from '@standardrednotes/models'
 
 export const API_MESSAGE_GENERIC_INVALID_LOGIN = 'A server error occurred while trying to sign in. Please try again.'
 export const API_MESSAGE_GENERIC_REGISTRATION_FAIL =

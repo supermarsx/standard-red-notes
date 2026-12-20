@@ -8,7 +8,7 @@ import {
   KeyboardShortcutCategory,
   KeyboardShortcutHelpItem,
   TOGGLE_KEYBOARD_SHORTCUTS_MODAL,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/KeyboardShortcutIndicator'
 import {

@@ -1,7 +1,7 @@
 import { ContentType } from '@standardnotes/domain-core'
 import { getItemTitleInContextOfLinkBubble, doesItemMatchSearchQuery } from './doesItemMatchSearchQuery'
-import { DecryptedItemInterface, ItemContent, SNNote, SNTag, isNote, isTag } from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { DecryptedItemInterface, ItemContent, SNNote, SNTag, isNote, isTag } from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 describe('getItemTitleInContextOfLinkBubble', () => {
   it('returns the title if present', () => {

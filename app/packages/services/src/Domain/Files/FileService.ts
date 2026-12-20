@@ -7,7 +7,7 @@ import {
   SharedVaultMoveType,
   StartUploadSessionResponse,
   ValetTokenOperation,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import {
   FileItem,
   FileProtocolV1Constants,
@@ -27,10 +27,10 @@ import {
   DecryptedItemInterface,
   AppDataField,
   DefaultAppDomain,
-} from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
-import { LoggerInterface, UuidGenerator } from '@standardnotes/utils'
-import { SNItemsKey } from '@standardnotes/encryption'
+} from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
+import { LoggerInterface, UuidGenerator } from '@standardrednotes/utils'
+import { SNItemsKey } from '@standardrednotes/encryption'
 import {
   DownloadAndDecryptFileOperation,
   DownloadAndDecryptResult,
@@ -67,14 +67,14 @@ import {
   SocketFileUploadSession,
   SocketUploadDriver,
   UploadSizePlan,
-} from '@standardnotes/files'
+} from '@standardrednotes/files'
 import { AlertService } from '../Alert/AlertService'
 import { ChallengeServiceInterface } from '../Challenge'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { AbstractService } from '../Service/AbstractService'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
 import { DecryptItemsKeyWithUserFallback } from '../Encryption/Functions'
-import { SharedVaultServer, SharedVaultServerInterface, HttpServiceInterface } from '@standardnotes/api'
+import { SharedVaultServer, SharedVaultServerInterface, HttpServiceInterface } from '@standardrednotes/api'
 import { ContentType } from '@standardnotes/domain-core'
 import { EncryptionProviderInterface } from '../Encryption/EncryptionProviderInterface'
 import { diagnoseDeleteFileFailure, FileDeletionError } from './DeleteFileFailure'

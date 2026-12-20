@@ -1,4 +1,4 @@
-import { CrossServiceTokenData, TokenEncoderInterface } from '@standardnotes/security'
+import { CrossServiceTokenData, TokenEncoderInterface } from '@standardrednotes/security'
 import { Request, Response } from 'express'
 import { inject } from 'inversify'
 import { controller, httpPost, results } from 'inversify-express-utils'

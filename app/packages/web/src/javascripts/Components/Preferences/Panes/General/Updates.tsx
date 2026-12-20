@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { PrefKey, UpdateCheckIntervalValue } from '@standardnotes/snjs'
+import { PrefKey, UpdateCheckIntervalValue } from '@standardrednotes/snjs'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { DropdownItem } from '@/Components/Dropdown/DropdownItem'

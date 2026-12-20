@@ -1,4 +1,4 @@
-import { ContentType, DecryptedItemInterface } from '@standardnotes/snjs'
+import { ContentType, DecryptedItemInterface } from '@standardrednotes/snjs'
 import { findItemsReferencingItem } from './findItemsReferencingItem'
 
 const makeItem = (uuid: string, referencedUuids: string[] = []): DecryptedItemInterface => {

@@ -1,4 +1,4 @@
-import { AuthClientInterface, EncryptionService } from '@standardnotes/services'
+import { AuthClientInterface, EncryptionService } from '@standardrednotes/services'
 import { SettingsClientInterface } from '@Lib/Services/Settings/SettingsClientInterface'
 
 import { GetRecoveryCodes } from './GetRecoveryCodes'

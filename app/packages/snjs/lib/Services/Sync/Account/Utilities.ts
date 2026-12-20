@@ -6,7 +6,7 @@ import {
   DeletedPayload,
   EncryptedPayload,
   FilteredServerItem,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export function CreatePayloadFromRawServerItem(
   rawItem: FilteredServerItem,

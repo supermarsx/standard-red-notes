@@ -16,7 +16,7 @@ import {
   PayloadTimestampDefaults,
   SNTag,
   TagContent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { NavigationController } from './NavigationController'
 
 const graph = () => {

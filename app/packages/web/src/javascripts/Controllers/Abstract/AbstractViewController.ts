@@ -1,5 +1,5 @@
 import { CrossControllerEvent } from '../CrossControllerEvent'
-import { InternalEventBusInterface, InternalEventPublishStrategy, removeFromArray } from '@standardnotes/snjs'
+import { InternalEventBusInterface, InternalEventPublishStrategy, removeFromArray } from '@standardrednotes/snjs'
 import { Disposer } from '@/Types/Disposer'
 
 type ControllerEventObserver<Event = void, EventData = void> = (event: Event, data: EventData) => void

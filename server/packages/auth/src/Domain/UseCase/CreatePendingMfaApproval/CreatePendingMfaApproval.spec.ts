@@ -1,5 +1,5 @@
-import { Result } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { PendingMfaApproval } from '../../PendingMfaApproval/PendingMfaApproval'

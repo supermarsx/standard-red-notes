@@ -1,4 +1,4 @@
-import { Time, TimerInterface } from '@standardnotes/time'
+import { Time, TimerInterface } from '@standardrednotes/time'
 
 import { ApiVersion } from '../../Api/ApiVersion'
 import { ItemHash } from '../ItemHash'

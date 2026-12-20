@@ -1,6 +1,6 @@
 import { SyncUseCaseInterface, Result } from '@standardnotes/domain-core'
-import { AsymmetricallyEncryptedString, EncryptionOperatorsInterface } from '@standardnotes/encryption'
-import { AsymmetricItemAdditionalData } from '@standardnotes/encryption/src/Domain/Types/EncryptionAdditionalData'
+import { AsymmetricallyEncryptedString, EncryptionOperatorsInterface } from '@standardrednotes/encryption'
+import { AsymmetricItemAdditionalData } from '@standardrednotes/encryption/src/Domain/Types/EncryptionAdditionalData'
 
 export class GetMessageAdditionalData implements SyncUseCaseInterface<AsymmetricItemAdditionalData> {
   constructor(private operators: EncryptionOperatorsInterface) {}

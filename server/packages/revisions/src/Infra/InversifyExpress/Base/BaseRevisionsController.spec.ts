@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Request, Response } from 'express'
-import { MapperInterface, Result } from '@standardnotes/domain-core'
+import { MapperInterface, Result } from '@standardrednotes/domain-core'
 
 import { BaseRevisionsController } from './BaseRevisionsController'
 import { DeleteRevision } from '../../../Domain/UseCase/DeleteRevision/DeleteRevision'

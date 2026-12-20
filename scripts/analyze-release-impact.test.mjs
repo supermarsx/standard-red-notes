@@ -43,47 +43,47 @@ const repositoryRoot = path.resolve(
 const EXPECTED_REPOSITORY_WORKSPACES = `
 root	@standard-red-notes/mcp	release-managed
 root	@standard-red-notes/openclaw	release-managed
-app	@standardnotes/api	publishable-unmanaged
-app	@standardnotes/clipper	distribution-surface
-app	@standardnotes/desktop	release-managed
-app	@standardnotes/encryption	private
-app	@standardnotes/features	publishable-unmanaged
-app	@standardnotes/filepicker	private
-app	@standardnotes/files	private
-app	@standardnotes/icons	private
-app	@standardnotes/mobile	release-managed
-app	@standardnotes/models	publishable-unmanaged
-app	@standardnotes/releases	publishable-unmanaged
-app	@standardnotes/responses	publishable-unmanaged
-app	@standardnotes/services	private
-app	@standardnotes/sncrypto-common	publishable-unmanaged
-app	@standardnotes/sncrypto-web	publishable-unmanaged
-app	@standardnotes/snjs	publishable-unmanaged
-app	@standardnotes/styles	publishable-unmanaged
-app	@standardnotes/toast	private
-app	@standardnotes/ui-services	private
-app	@standardnotes/utils	publishable-unmanaged
-app	@standardnotes/web	distribution-surface
+app	@standardrednotes/api	publishable-unmanaged
+app	@standardrednotes/clipper	distribution-surface
+app	@standardrednotes/desktop	release-managed
+app	@standardrednotes/encryption	private
+app	@standardrednotes/features	publishable-unmanaged
+app	@standardrednotes/filepicker	private
+app	@standardrednotes/files	private
+app	@standardrednotes/icons	private
+app	@standardrednotes/mobile	release-managed
+app	@standardrednotes/models	publishable-unmanaged
+app	@standardrednotes/releases	publishable-unmanaged
+app	@standardrednotes/responses	publishable-unmanaged
+app	@standardrednotes/services	private
+app	@standardrednotes/sncrypto-common	publishable-unmanaged
+app	@standardrednotes/sncrypto-web	publishable-unmanaged
+app	@standardrednotes/snjs	publishable-unmanaged
+app	@standardrednotes/styles	publishable-unmanaged
+app	@standardrednotes/toast	private
+app	@standardrednotes/ui-services	private
+app	@standardrednotes/utils	publishable-unmanaged
+app	@standardrednotes/web	distribution-surface
 server	@standard-red-notes/websocket-gateway	private
-server	@standardnotes/analytics	private
-server	@standardnotes/api-gateway	publishable-unmanaged
-server	@standardnotes/auth-server	release-managed
-server	@standardnotes/common	publishable-unmanaged
-server	@standardnotes/domain-core	publishable-unmanaged
-server	@standardnotes/domain-events	publishable-unmanaged
-server	@standardnotes/domain-events-infra	publishable-unmanaged
-server	@standardnotes/files-server	publishable-unmanaged
-server	@standardnotes/grpc	publishable-unmanaged
-server	@standardnotes/home-server	release-managed
-server	@standardnotes/predicates	publishable-unmanaged
-server	@standardnotes/revisions-server	publishable-unmanaged
-server	@standardnotes/scheduler-server	private
-server	@standardnotes/security	publishable-unmanaged
-server	@standardnotes/settings	publishable-unmanaged
-server	@standardnotes/sncrypto-node	publishable-unmanaged
-server	@standardnotes/syncing-server	publishable-unmanaged
-server	@standardnotes/time	publishable-unmanaged
-server	@standardnotes/websockets-server	private
+server	@standardrednotes/analytics	private
+server	@standardrednotes/api-gateway	publishable-unmanaged
+server	@standardrednotes/auth-server	release-managed
+server	@standardrednotes/common	publishable-unmanaged
+server	@standardrednotes/domain-core	publishable-unmanaged
+server	@standardrednotes/domain-events	publishable-unmanaged
+server	@standardrednotes/domain-events-infra	publishable-unmanaged
+server	@standardrednotes/files-server	publishable-unmanaged
+server	@standardrednotes/grpc	publishable-unmanaged
+server	@standardrednotes/home-server	release-managed
+server	@standardrednotes/predicates	publishable-unmanaged
+server	@standardrednotes/revisions-server	publishable-unmanaged
+server	@standardrednotes/scheduler-server	private
+server	@standardrednotes/security	publishable-unmanaged
+server	@standardrednotes/settings	publishable-unmanaged
+server	@standardrednotes/sncrypto-node	publishable-unmanaged
+server	@standardrednotes/syncing-server	publishable-unmanaged
+server	@standardrednotes/time	publishable-unmanaged
+server	@standardrednotes/websockets-server	private
 server	inversify-express-utils	private
 `
   .trim()
@@ -405,21 +405,21 @@ function repositoryFixture() {
     [
       "app",
       [
-        ["clipper", "@standardnotes/clipper", true],
-        ["desktop", "@standardnotes/desktop", true],
-        ["mobile", "@standardnotes/mobile", true],
-        ["web", "@standardnotes/web", true],
+        ["clipper", "@standardrednotes/clipper", true],
+        ["desktop", "@standardrednotes/desktop", true],
+        ["mobile", "@standardrednotes/mobile", true],
+        ["web", "@standardrednotes/web", true],
       ],
     ],
     [
       "server",
       [
-        ["auth", "@standardnotes/auth-server", false],
+        ["auth", "@standardrednotes/auth-server", false],
         [
           "home-server",
-          "@standardnotes/home-server",
+          "@standardrednotes/home-server",
           false,
-          { "@standardnotes/auth-server": "workspace:*" },
+          { "@standardrednotes/auth-server": "workspace:*" },
         ],
       ],
     ],
@@ -562,7 +562,7 @@ function tagReleasePackagingProducts(repo) {
   for (const target of RELEASE_PACKAGING_CONTRACT_PRODUCTS) {
     const tag =
       target === "srn-mobile"
-        ? "@standardnotes/mobile@1.0.0"
+        ? "@standardrednotes/mobile@1.0.0"
         : `${target}-v26.1`;
     git(repo, "tag", tag);
   }
@@ -631,6 +631,42 @@ test("a transitive workspace dependency change releases its consumer", () => {
         (reason) =>
           reason.code === "workspace-dependency-change" &&
           reason.package === "@fixture/b",
+      ),
+    );
+  } finally {
+    context.cleanup();
+  }
+});
+
+test("scope changes retain deleted dependencies from the prior release", () => {
+  const context = fixture();
+  try {
+    git(context.repo, "tag", "srn-fixture-v1.0.0");
+    write(context.repo, "packages/a/package.json", manifest("@renamed/a"));
+    rmSync(path.join(context.repo, "packages/b/src/index.js"));
+    commit(context.repo, "rescope product and drop dependency");
+
+    const result = analyzeDefinitionImpact({
+      repo: context.repo,
+      identity: "srn-fixture",
+      definition: {
+        workspaceRoot: "root",
+        packageNames: ["@renamed/a"],
+        tagPrefix: "srn-fixture-v",
+        versioning: "semver",
+      },
+    });
+
+    assert.deepEqual(result.dependencyClosure, ["@fixture/b", "@renamed/a"]);
+    assert.deepEqual(result.matchedFiles, [
+      "packages/a/package.json",
+      "packages/b/src/index.js",
+    ]);
+    assert.ok(
+      result.reasons.some(
+        (reason) =>
+          reason.code === "target-package-change" &&
+          reason.package === "@renamed/a",
       ),
     );
   } finally {
@@ -1248,7 +1284,7 @@ test("a migration-only dependency change selects the home-server product", () =>
       result.reasons.some(
         ({ code, package: changedPackage }) =>
           code === "workspace-dependency-change" &&
-          changedPackage === "@standardnotes/auth-server",
+          changedPackage === "@standardrednotes/auth-server",
       ),
     );
   } finally {
@@ -1821,11 +1857,11 @@ test("repository mode inventories every workspace without inventing publishers",
     assert.equal(privateWorkspace.changed, null);
     assert.equal(
       result.workspaces.find(
-        ({ identity }) => identity === "@standardnotes/desktop",
+        ({ identity }) => identity === "@standardrednotes/desktop",
       ).category,
       "release-managed",
     );
-    for (const identity of ["@standardnotes/clipper", "@standardnotes/web"]) {
+    for (const identity of ["@standardrednotes/clipper", "@standardrednotes/web"]) {
       const surface = result.workspaces.find(
         (entry) => entry.identity === identity,
       );
@@ -2216,7 +2252,7 @@ test("distribution surfaces reject a false private-package policy claim", () => 
     write(
       context.repo,
       "app/packages/clipper/package.json",
-      manifest("@standardnotes/clipper", {}, false),
+      manifest("@standardrednotes/clipper", {}, false),
     );
     commit(context.repo, "make clipper package publishable");
 
@@ -2479,24 +2515,24 @@ test("the mobile release trigger surface exposes its complete dependency closure
   });
 
   assert.deepEqual(surface.dependencyClosure, [
-    "@standardnotes/api",
-    "@standardnotes/encryption",
-    "@standardnotes/features",
-    "@standardnotes/filepicker",
-    "@standardnotes/files",
-    "@standardnotes/icons",
-    "@standardnotes/mobile",
-    "@standardnotes/models",
-    "@standardnotes/responses",
-    "@standardnotes/services",
-    "@standardnotes/sncrypto-common",
-    "@standardnotes/sncrypto-web",
-    "@standardnotes/snjs",
-    "@standardnotes/styles",
-    "@standardnotes/toast",
-    "@standardnotes/ui-services",
-    "@standardnotes/utils",
-    "@standardnotes/web",
+    "@standardrednotes/api",
+    "@standardrednotes/encryption",
+    "@standardrednotes/features",
+    "@standardrednotes/filepicker",
+    "@standardrednotes/files",
+    "@standardrednotes/icons",
+    "@standardrednotes/mobile",
+    "@standardrednotes/models",
+    "@standardrednotes/responses",
+    "@standardrednotes/services",
+    "@standardrednotes/sncrypto-common",
+    "@standardrednotes/sncrypto-web",
+    "@standardrednotes/snjs",
+    "@standardrednotes/styles",
+    "@standardrednotes/toast",
+    "@standardrednotes/ui-services",
+    "@standardrednotes/utils",
+    "@standardrednotes/web",
   ]);
   assert.ok(
     surface.configPaths.includes(

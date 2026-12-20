@@ -1,4 +1,4 @@
-import { KEYBOARD_COMMAND_CATALOG, KeyboardShortcutCategory } from '@standardnotes/ui-services'
+import { KEYBOARD_COMMAND_CATALOG, KeyboardShortcutCategory } from '@standardrednotes/ui-services'
 import { TFunction } from 'i18next'
 
 export const shortcutCategoryKeys = {

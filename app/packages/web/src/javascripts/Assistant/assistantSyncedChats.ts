@@ -6,7 +6,7 @@ import {
   type AssistantChatComposerState,
 } from './assistantChatComposerState'
 /** Account-private chat records travel through the ordinary E2E encrypted item/socket sync pipeline. */
-import { DecryptedItemInterface, DecryptedItemMutator, ItemContent } from '@standardnotes/snjs'
+import { DecryptedItemInterface, DecryptedItemMutator, ItemContent } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { PersistedAssistantMessage, sanitizeAssistantChatMessages } from './assistantChatHistory'
 import type { AssistantWorkTabKind, ChatTab } from './chatTabs'

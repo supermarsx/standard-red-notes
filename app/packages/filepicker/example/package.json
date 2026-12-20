@@ -40,8 +40,8 @@
     "webpack-dev-server": "^6.4.1"
   },
   "dependencies": {
-    "@standardnotes/sncrypto-web": "^1.14.11",
-    "@standardnotes/snjs": "^2.212.11",
+    "@standardrednotes/sncrypto-web": "^1.14.11",
+    "@standardrednotes/snjs": "^2.212.11",
     "regenerator-runtime": "^0.14.1"
   }
 }

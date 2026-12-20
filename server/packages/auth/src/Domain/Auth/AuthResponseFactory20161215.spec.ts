@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { SessionTokenData, TokenEncoderInterface } from '@standardnotes/security'
+import { SessionTokenData, TokenEncoderInterface } from '@standardrednotes/security'
 import { Logger } from 'winston'
 
 import { ProjectorInterface } from '../../Projection/ProjectorInterface'

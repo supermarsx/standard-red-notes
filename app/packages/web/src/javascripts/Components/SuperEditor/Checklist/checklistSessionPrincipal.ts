@@ -1,4 +1,4 @@
-import type { SessionsClientInterface } from '@standardnotes/snjs'
+import type { SessionsClientInterface } from '@standardrednotes/snjs'
 import type { NoteEncryptionIdentity } from '../Collaboration/CollaborationKeyDerivation'
 
 export type ChecklistSessionPrincipal = {

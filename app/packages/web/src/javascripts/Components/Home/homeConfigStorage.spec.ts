@@ -4,7 +4,7 @@
  * Home config: local persistence + normalization + deleted-target pruning + reorder.
  *
  * Persistence uses localStorage (not a synced PrefKey) because adding a PrefKey would
- * require touching @standardnotes/models, which is off-limits for this web-only change.
+ * require touching @standardrednotes/models, which is off-limits for this web-only change.
  */
 import {
   createHomeCardId,

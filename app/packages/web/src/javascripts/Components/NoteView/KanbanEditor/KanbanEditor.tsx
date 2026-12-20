@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
-import { classNames } from '@standardnotes/utils'
+import { isPayloadSourceRetrieved } from '@standardrednotes/snjs'
+import { classNames } from '@standardrednotes/utils'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/Internationalization/i18n'
 import {

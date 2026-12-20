@@ -1,6 +1,6 @@
-import { Result, SettingName, UseCaseInterface } from '@standardnotes/domain-core'
-import { NextcloudBackupFrequency } from '@standardnotes/settings'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, SettingName, UseCaseInterface } from '@standardrednotes/domain-core'
+import { NextcloudBackupFrequency } from '@standardrednotes/settings'
+import { TimerInterface } from '@standardrednotes/time'
 import { v4 as uuidv4 } from 'uuid'
 import { Logger } from 'winston'
 

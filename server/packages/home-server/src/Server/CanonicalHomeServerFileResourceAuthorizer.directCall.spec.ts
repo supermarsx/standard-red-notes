@@ -6,7 +6,7 @@ import {
   type ControllerContainerInterface,
   type ServiceConfiguration,
   type ServiceInterface,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import type { SyncTicketIdentity } from '@standard-red-notes/websocket-gateway'
 
 import {

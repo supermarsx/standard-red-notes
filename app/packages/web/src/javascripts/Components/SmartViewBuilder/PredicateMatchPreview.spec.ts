@@ -1,4 +1,4 @@
-import { PredicateJsonForm } from '@standardnotes/snjs'
+import { PredicateJsonForm } from '@standardrednotes/snjs'
 import { buildPreviewPredicate, evaluatePredicateMatches, PreviewItem } from './PredicateMatchPreview'
 
 /**

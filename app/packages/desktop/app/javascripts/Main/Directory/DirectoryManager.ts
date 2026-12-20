@@ -1,6 +1,6 @@
 import path from 'path'
 import { shell } from 'electron'
-import { DirectoryManagerInterface } from '@standardnotes/snjs'
+import { DirectoryManagerInterface } from '@standardrednotes/snjs'
 
 import { FilesManagerInterface } from '../File/FilesManagerInterface'
 import { str } from '../Strings'

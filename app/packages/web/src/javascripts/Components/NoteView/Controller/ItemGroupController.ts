@@ -1,6 +1,6 @@
-import type { SNTag } from '@standardnotes/models'
+import type { SNTag } from '@standardrednotes/models'
 import { preloadSuperEditor } from '../../SuperEditor/loadSuperEditor'
-import { removeFromArray } from '@standardnotes/utils'
+import { removeFromArray } from '@standardrednotes/utils'
 import { ContentType } from '@standardnotes/domain-core'
 import {
   AlertService,
@@ -13,11 +13,11 @@ import {
   NoteType,
   SessionsClientInterface,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { NoteViewController } from './NoteViewController'
 import { FileViewController } from './FileViewController'
 import { TemplateNoteViewControllerOptions } from './TemplateNoteViewControllerOptions'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
 import {
   captureChecklistSessionPrincipal,
   ChecklistSessionPrincipal,

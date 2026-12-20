@@ -1,6 +1,6 @@
 import { FunctionComponent, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import Icon from '@/Components/Icon/Icon'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { FilesController } from '@/Controllers/FilesController'

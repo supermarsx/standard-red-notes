@@ -306,7 +306,7 @@ Tag validity is product-specific:
 
 - rolling products accept only `srn-<product>-vYY.N`, without prerelease or
   build metadata;
-- production mobile accepts only an exact `@standardnotes/web@X.Y.Z` source tag
+- production mobile accepts only an exact `@standardrednotes/web@X.Y.Z` source tag
   matching the web manifest's stable core SemVer. Prerelease/build metadata,
   partial versions, and leading-zero numeric identifiers are rejected; and
 - OpenClaw accepts its rolling `YY.N` identity or a full SemVer identity for
@@ -496,7 +496,7 @@ limited to 500 characters.
 | `srn-admin`  | Server workspace                                                 | `srn-admin-vYY.N`                | Bundle plus the six canonical native invocations                     |
 | OpenClaw     | OpenClaw workspace and root dependency/build configuration       | namespaced rolling/SemVer tag    | Normalized npm payload, packaging implementation, and pinned tooling |
 | Desktop      | App workspaces and shared app build configuration                | `srn-desktop-vYY.N`              | Six runtime payloads plus lock/config/toolchain/target inputs        |
-| Mobile       | Exact 18-package app dependency closure plus shared build config | `@standardnotes/mobile@<semver>` | Native/web payloads plus lock/config/toolchain/publication inputs    |
+| Mobile       | Exact 18-package app dependency closure plus shared build config | `@standardrednotes/mobile@<semver>` | Native/web payloads plus lock/config/toolchain/publication inputs    |
 
 All rows also include the shared release-policy dependency manifest and lock.
 Changing that parser boundary is intentionally global; ordinary source changes
@@ -509,7 +509,7 @@ Mobile has two deliberately separate decisions:
 1. A bounded `main` push touching the computed mobile dependency closure runs
    source-impact analysis and uploads its evidence. It cannot invoke the
    version, fingerprint, Android, iOS, or release jobs.
-2. Publication requires either an `@standardnotes/web@*` tag or a manual
+2. Publication requires either an `@standardrednotes/web@*` tag or a manual
    dispatch with `publish_release=true`. A manual force additionally requires
    `force_release=true` and a non-empty `force_reason`.
 
@@ -522,7 +522,7 @@ store runs through the protected `mobile-production` environment.
 
 The established Fastlane contract uses the stable core version from
 `app/packages/web/package.json` as iOS `MARKETING_VERSION`, Android
-`versionName`, and the `@standardnotes/mobile@<version>` GitHub tag. A web-tag
+`versionName`, and the `@standardrednotes/mobile@<version>` GitHub tag. A web-tag
 publication request must match that manifest version. Before any store call,
 the workflow creates or adopts only the prerelease draft carrying the exact
 run/source/version/fingerprint intent marker. An unowned release, a tag without

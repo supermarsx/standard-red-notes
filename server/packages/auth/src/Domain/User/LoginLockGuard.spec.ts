@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { SessionRepositoryInterface } from '../Session/SessionRepositoryInterface'

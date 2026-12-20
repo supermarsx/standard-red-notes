@@ -1,4 +1,4 @@
-import { AbstractEnv } from '@standardnotes/domain-core'
+import { AbstractEnv } from '@standardrednotes/domain-core'
 import { config, DotenvParseOutput } from 'dotenv'
 
 export class Env extends AbstractEnv {

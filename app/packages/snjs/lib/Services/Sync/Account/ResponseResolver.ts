@@ -1,5 +1,5 @@
-import { persistedJsonValuesEqual } from '@standardnotes/utils'
-import { ConflictConflictingDataParams, ConflictParams, ConflictType } from '@standardnotes/responses'
+import { persistedJsonValuesEqual } from '@standardrednotes/utils'
+import { ConflictConflictingDataParams, ConflictParams, ConflictType } from '@standardrednotes/responses'
 import {
   ImmutablePayloadCollection,
   HistoryMap,
@@ -18,7 +18,7 @@ import {
   type SyncConflictPolicy,
   isDecryptedPayload,
   isDeletedPayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 import { DecryptedServerConflictMap } from './ServerConflictMap'
 

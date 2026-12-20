@@ -1,4 +1,4 @@
-import { Dates, Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Dates, Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { VerifiedRegistrationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { NativeFeatureIdentifier } from '@standardnotes/features'
 

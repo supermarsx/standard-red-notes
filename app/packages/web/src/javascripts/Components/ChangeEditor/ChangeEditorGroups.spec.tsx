@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { FeatureStatus, NativeFeatureIdentifier, NoteType, PrefKey, type SNNote } from '@standardnotes/snjs'
+import { FeatureStatus, NativeFeatureIdentifier, NoteType, PrefKey, type SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import {
@@ -23,7 +23,7 @@ jest.mock('../Modal/ModalOverlay', () => ({
 }))
 jest.mock('../SuperEditor/SuperNoteImporter', () => ({ SuperNoteImporter: () => null }))
 jest.mock('../SuperEditor/SuperNoteConverter', () => ({ __esModule: true, default: () => null }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

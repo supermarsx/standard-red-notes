@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
-import { EMAIL_LOCALES, Result, SettingName } from '@standardnotes/domain-core'
+import { EMAIL_LOCALES, Result, SettingName } from '@standardrednotes/domain-core'
 
 import { EmailConfirmationTokenRepositoryInterface } from '../../EmailConfirmation/EmailConfirmationTokenRepositoryInterface'
 import { confirmationEmail } from '../../Email/ConfirmationEmailCopy'

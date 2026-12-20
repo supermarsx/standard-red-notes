@@ -1,6 +1,6 @@
 import { ImportModalController, ImportModalFile } from '@/Components/ImportModal/ImportModalController'
-import { classNames, ContentType } from '@standardnotes/snjs'
-import { ConversionResult, Importer, ImportFileReadError } from '@standardnotes/ui-services'
+import { classNames, ContentType } from '@standardrednotes/snjs'
+import { ConversionResult, Importer, ImportFileReadError } from '@standardrednotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useState } from 'react'
 import Icon from '../Icon/Icon'

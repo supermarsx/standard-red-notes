@@ -1,4 +1,4 @@
-import { ComponentAction } from '@standardnotes/features'
+import { ComponentAction } from '@standardrednotes/features'
 import { MessageData } from './MessageData'
 
 export type ComponentMessage = {

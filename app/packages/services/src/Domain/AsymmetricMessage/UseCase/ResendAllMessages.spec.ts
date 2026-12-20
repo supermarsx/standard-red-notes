@@ -1,7 +1,7 @@
 import { ResendAllMessages } from './ResendAllMessages'
 import { Result } from '@standardnotes/domain-core'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
-import { AsymmetricMessagePayloadType } from '@standardnotes/models'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
+import { AsymmetricMessagePayloadType } from '@standardrednotes/models'
 
 describe('ResendAllMessages', () => {
   let mockDecryptOwnMessage: any

@@ -3,9 +3,9 @@ import {
   FindNativeFeature,
   IframeComponentFeatureDescription,
   UIFeatureDescriptionTypes,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import { DoesEditorChangeRequireAlertUseCase } from './DoesEditorChangeRequireAlert'
-import { UIFeature } from '@standardnotes/models'
+import { UIFeature } from '@standardrednotes/models'
 
 const nativeFeatureAsUIFeature = <F extends UIFeatureDescriptionTypes>(identifier: string) => {
   return new UIFeature(FindNativeFeature<F>(identifier)!)

@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { FillItemContent, ItemContent } from './Abstract/Content/ItemContent'
 import { ConflictStrategy } from './Abstract/Item'
 import {

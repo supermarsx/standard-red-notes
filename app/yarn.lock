@@ -9314,7 +9314,7 @@ __metadata:
     "@lerna-lite/publish": "npm:^5.9.2"
     "@lerna-lite/run": "npm:^5.9.2"
     "@lerna-lite/version": "npm:^5.9.2"
-    "@standardnotes/snjs": "workspace:*"
+    "@standardrednotes/snjs": "workspace:*"
     "@typescript-eslint/eslint-plugin": "npm:8.76.0"
     "@typescript-eslint/parser": "npm:8.76.0"
     changelog-parser: "npm:^4.1.1"
@@ -9370,15 +9370,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/api@npm:^1.26.26, @standardnotes/api@workspace:*, @standardnotes/api@workspace:packages/api":
+"@standardnotes/api@workspace:packages/api, @standardrednotes/api@workspace:*, @standardrednotes/api@workspace:packages/api":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/api@workspace:packages/api"
+  resolution: "@standardrednotes/api@workspace:packages/api"
   dependencies:
     "@standardnotes/common": "npm:^1.52.4"
     "@standardnotes/domain-core": "npm:^1.41.9"
-    "@standardnotes/models": "workspace:*"
-    "@standardnotes/responses": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
+    "@standardrednotes/models": "workspace:*"
+    "@standardrednotes/responses": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
     "@types/jest": "npm:^30.0.0"
     "@typescript-eslint/eslint-plugin": "npm:8.76.0"
     "@typescript-eslint/parser": "npm:8.76.0"
@@ -9481,27 +9481,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/clipper@workspace:packages/clipper":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/clipper@workspace:packages/clipper"
-  dependencies:
-    "@babel/core": "npm:^8.1.9"
-    "@mozilla/readability": "npm:^0.6.0"
-    "@standardnotes/snjs": "workspace:*"
-    "@standardnotes/web": "workspace:*"
-    "@types/webextension-polyfill": "npm:^0.12.6"
-    babel-loader: "npm:^10.1.1"
-    copy-webpack-plugin: "npm:14.0.0"
-    eslint: "npm:^10.17.0"
-    eslint-config-prettier: "npm:^10.2.0"
-    ts-loader: "npm:^9.6.2"
-    typescript: "npm:6.0.3"
-    web-ext: "npm:^10.10.0"
-    webextension-polyfill: "npm:^0.12.0"
-    webpack: "npm:^5.114.1"
-  languageName: unknown
-  linkType: soft
-
 "@standardnotes/common@file:./vendor/archives/common.tgz::locator=%40standard-red-notes%2Fapp-monorepo%40workspace%3A.":
   version: 1.52.5-srn.1
   resolution: "@standardnotes/common@file:./vendor/archives/common.tgz#./vendor/archives/common.tgz::hash=3443f9&locator=%40standard-red-notes%2Fapp-monorepo%40workspace%3A."
@@ -9526,63 +9505,6 @@ __metadata:
   checksum: 10/e8ec98ad8afcea4bef578211ed79ea5f70314b7ea77ff9240fc6020e0d9e791220cdfb45be8ee3ec118d06161ad7bb8cb1a572363e8ceb67730b9e02198461ee
   languageName: node
   linkType: hard
-
-"@standardnotes/desktop@workspace:*, @standardnotes/desktop@workspace:packages/desktop":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/desktop@workspace:packages/desktop"
-  dependencies:
-    "@babel/core": "npm:^8.1.9"
-    "@babel/preset-env": "npm:^8.1.5"
-    "@electron/asar": "npm:4.3.4"
-    "@electron/notarize": "npm:^3.1.2"
-    "@electron/rebuild": "npm:4.2.1"
-    "@standardnotes/domain-core": "npm:^1.41.9"
-    "@standardnotes/electron-clear-data": "npm:1.1.1"
-    "@standardnotes/snjs": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
-    "@standardnotes/web": "workspace:*"
-    "@types/fs-extra": "npm:^11.0.4"
-    "@types/jsonwebtoken": "npm:^9.0.10"
-    "@types/lodash": "npm:^4.17.28"
-    "@types/microtime": "npm:^2.1.2"
-    "@types/mime-types": "npm:^3.0.1"
-    "@types/node": "npm:26"
-    "@types/proxyquire": "npm:^1.3.31"
-    "@types/yauzl": "npm:^3.4.0"
-    ava: "npm:^8.6.0"
-    axios: "npm:^1.22.0"
-    babel-loader: "npm:^10.1.1"
-    compare-versions: "npm:^6.1.1"
-    copy-webpack-plugin: "npm:^14.0.0"
-    decrypt: "https://github.com/standardnotes/decrypt/archive/83e11f45c1461a7a1bde5a8bbc1ada4c4c712797.tar.gz"
-    dotenv: "npm:^18.0.10"
-    electron: "npm:45.8.2"
-    electron-builder: "npm:^26.18.1"
-    electron-log: "npm:^5.4.4"
-    electron-updater: "npm:^6.8.12"
-    eslint: "npm:^10.17.0"
-    eslint-config-prettier: "npm:^10.2.0"
-    eslint-plugin-import: "npm:^2.32.0"
-    eslint-plugin-node: "npm:^11.1.0"
-    eslint-plugin-promise: "npm:^7.3.0"
-    file-loader: "npm:^6.2.0"
-    fs-extra: "npm:^11.4.1"
-    lodash: "npm:^4.18.1"
-    mime-types: "npm:^3.0.2"
-    mobx: "npm:^7.1.8"
-    prettier: "npm:3.10.3"
-    proxyquire: "npm:^2.1.3"
-    rimraf: "npm:^6.1.5"
-    terser-webpack-plugin: "npm:^5.6.1"
-    ts-loader: "npm:^9.6.2"
-    ts-node: "npm:^10.9.2"
-    tsx: "npm:^4.23.16"
-    typescript: "npm:6.0.3"
-    webpack: "npm:^5.114.1"
-    webpack-cli: "npm:^7.3.3"
-    webpack-merge: "npm:^6.0.1"
-  languageName: unknown
-  linkType: soft
 
 "@standardnotes/domain-core@npm:1.41.9, @standardnotes/domain-core@npm:^1.41.8":
   version: 1.41.9
@@ -9675,33 +9597,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/encryption@workspace:*, @standardnotes/encryption@workspace:packages/encryption":
+"@standardnotes/features@workspace:packages/features, @standardrednotes/features@workspace:*, @standardrednotes/features@workspace:packages/features":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/encryption@workspace:packages/encryption"
-  dependencies:
-    "@standardnotes/common": "npm:^1.52.4"
-    "@standardnotes/domain-core": "npm:^1.41.9"
-    "@standardnotes/models": "workspace:*"
-    "@standardnotes/responses": "workspace:*"
-    "@standardnotes/sncrypto-common": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
-    "@types/jest": "npm:^30.0.0"
-    "@types/node": "npm:^26.6.12"
-    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    eslint: "npm:^10.17.0"
-    eslint-plugin-prettier: "npm:^5.5.7"
-    jest: "npm:^30.5.2"
-    prettier: "npm:3.10.3"
-    reflect-metadata: "npm:^0.2.2"
-    ts-jest: "npm:^29.4.15"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@standardnotes/features@npm:^1.59.7, @standardnotes/features@workspace:*, @standardnotes/features@workspace:packages/features":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/features@workspace:packages/features"
+  resolution: "@standardrednotes/features@workspace:packages/features"
   dependencies:
     "@standardnotes/common": "npm:^1.52.4"
     "@standardnotes/domain-core": "npm:^1.41.9"
@@ -9714,29 +9612,6 @@ __metadata:
     prettier: "npm:3.10.3"
     reflect-metadata: "npm:^0.2.2"
     ts-jest: "npm:^29.4.15"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@standardnotes/filepicker@workspace:*, @standardnotes/filepicker@workspace:packages/filepicker":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/filepicker@workspace:packages/filepicker"
-  dependencies:
-    "@standardnotes/common": "npm:^1.52.4"
-    "@standardnotes/files": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
-    "@types/jest": "npm:^30.0.0"
-    "@types/node": "npm:^26.6.12"
-    "@types/wicg-file-system-access": "npm:^2023.10.7"
-    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    eslint: "npm:^10.17.0"
-    eslint-plugin-prettier: "npm:^5.5.7"
-    jest: "npm:^30.5.2"
-    prettier: "npm:3.10.3"
-    reflect-metadata: "npm:^0.2.2"
-    ts-jest: "npm:^29.4.15"
-    ts-node: "npm:^10.9.2"
     typescript: "npm:6.0.3"
   languageName: unknown
   linkType: soft
@@ -9773,29 +9648,6 @@ __metadata:
   checksum: 10/951e1394c373a5d1413faf88ac357558362f335d84aab17f5a72cb13e73c7ff873873ae13243072aca9f5df5aaf4f6e086a1f15ab41b3399cae44636a3a39c61
   languageName: node
   linkType: hard
-
-"@standardnotes/files@workspace:*, @standardnotes/files@workspace:packages/files":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/files@workspace:packages/files"
-  dependencies:
-    "@standardnotes/common": "npm:^1.52.4"
-    "@standardnotes/encryption": "workspace:*"
-    "@standardnotes/models": "workspace:*"
-    "@standardnotes/responses": "workspace:*"
-    "@standardnotes/sncrypto-common": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
-    "@types/jest": "npm:^30.0.0"
-    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    eslint: "npm:^10.17.0"
-    eslint-plugin-prettier: "npm:^5.5.7"
-    jest: "npm:^30.5.2"
-    prettier: "npm:3.10.3"
-    reflect-metadata: "npm:^0.2.2"
-    ts-jest: "npm:^29.4.15"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
 
 "@standardnotes/focus-theme@npm:^1.4.6":
   version: 1.4.6
@@ -9871,39 +9723,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/icons@workspace:*, @standardnotes/icons@workspace:packages/icons":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/icons@workspace:packages/icons"
-  dependencies:
-    "@babel/core": "npm:^8.1.9"
-    "@babel/plugin-transform-react-jsx": "npm:^8.1.5"
-    "@babel/plugin-transform-runtime": "npm:^8.1.6"
-    "@babel/preset-env": "npm:^8.1.5"
-    "@babel/preset-react": "npm:^8.1.5"
-    "@babel/preset-typescript": "npm:^8.1.8"
-    "@babel/runtime": "npm:^8.1.8"
-    "@svgr/webpack": "npm:^8.1.0"
-    babel-loader: "npm:^10.1.1"
-    prettier: "npm:3.10.3"
-    react: "npm:^19.3.1"
-    react-dom: "npm:^19.3.1"
-    ts-loader: "npm:^9.6.2"
-    typescript: "npm:6.0.3"
-    webpack: "npm:^5.114.1"
-    webpack-cli: "npm:^7.3.3"
-    webpack-dev-server: "npm:^6.4.1"
-  languageName: unknown
-  linkType: soft
-
-"@standardnotes/inner-desktop@workspace:packages/desktop/app":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/inner-desktop@workspace:packages/desktop/app"
-  dependencies:
-    "@standardnotes/home-server": "patch:@standardnotes/home-server@npm%3A1.23.8#~/.yarn/patches/@standardnotes-home-server-npm-1.23.8-loopback.patch"
-    keytar: "npm:^7.9.0"
-  languageName: unknown
-  linkType: soft
-
 "@standardnotes/markdown-basic@npm:^1.8.0":
   version: 1.8.0
   resolution: "@standardnotes/markdown-basic@npm:1.8.0"
@@ -9954,89 +9773,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/mobile@workspace:*, @standardnotes/mobile@workspace:packages/mobile":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/mobile@workspace:packages/mobile"
-  dependencies:
-    "@babel/core": "npm:^7.29.16"
-    "@babel/preset-typescript": "npm:^7.29.16"
-    "@babel/runtime": "npm:^7.29.16"
-    "@notifee/react-native": "npm:^9.1.8"
-    "@react-native-async-storage/async-storage": "npm:3.2.1"
-    "@react-native-community/cli": "npm:21.1.2"
-    "@react-native-community/cli-platform-android": "npm:21.1.2"
-    "@react-native-community/cli-platform-ios": "npm:21.1.2"
-    "@react-native/babel-preset": "npm:0.89.1"
-    "@react-native/eslint-config": "npm:0.89.1"
-    "@react-native/metro-config": "npm:0.89.1"
-    "@standardnotes/react-native-utils": "patch:@standardnotes/react-native-utils@npm%3A1.0.1#~/.yarn/patches/@standardnotes-react-native-utils-npm-1.0.1-40c9dd01f0.patch"
-    "@standardnotes/snjs": "workspace:*"
-    "@standardnotes/web": "workspace:*"
-    "@types/jest": "npm:^30.0.0"
-    "@types/react": "npm:^19.3.4"
-    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    babel-jest: "npm:^30.5.2"
-    detox: "npm:^20.51.4"
-    eslint: "npm:^10.17.0"
-    eslint-plugin-prettier: "npm:^5.5.7"
-    get-yarn-workspaces: "npm:^1.0.2"
-    jest: "npm:^30.5.2"
-    npm-check-updates: "npm:^23.1.1"
-    pod-install: "npm:^1.2.1"
-    prettier: "npm:3.10.3"
-    prettier-plugin-organize-imports: "npm:^4.3.0"
-    react: "npm:19.3.1"
-    react-native: "npm:0.89.1"
-    react-native-file-viewer: "npm:^2.1.5"
-    react-native-fingerprint-scanner: "patch:react-native-fingerprint-scanner@https%3A//github.com/standardnotes/react-native-fingerprint-scanner.git%23commit=b55d1c0ca627a87a130f758603f12911fbac200f#~/.yarn/patches/react-native-fingerprint-scanner-https-c92249c49b.patch"
-    react-native-flag-secure-android: "patch:react-native-flag-secure-android@https%3A//github.com/standardnotes/react-native-flag-secure-android.git%23commit=cb08e74583c22a5d912842459b35ebbbb4bcd852#~/.yarn/patches/react-native-flag-secure-android-https-2c9d6318d9.patch"
-    react-native-fs: "npm:^2.20.0"
-    react-native-iap: "patch:react-native-iap@npm%3A17.1.0#~/.yarn/patches/react-native-iap-npm-17.1.0-compose-lint.patch"
-    react-native-keychain: "standardnotes/react-native-keychain#618c3e1f253e6980866ee02a80c3ea66fa6f5bad"
-    react-native-mmkv: "npm:^4.3.2"
-    react-native-nitro-modules: "npm:0.37.2"
-    react-native-privacy-snapshot: "standardnotes/react-native-privacy-snapshot#653e904c90fc6f2b578da59138f2bfe5d7f942fe"
-    react-native-safe-area-context: "npm:^5.11.1"
-    react-native-share: "npm:^12.3.1"
-    react-native-store-review: "npm:^0.5.0"
-    react-native-version-info: "npm:^1.1.1"
-    react-native-webview: "patch:react-native-webview@npm%3A14.0.1#~/.yarn/patches/react-native-webview-npm-14.0.1-5188b52144.patch"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
-
 "@standardnotes/models@npm:1.34.3":
   version: 1.34.3
   resolution: "@standardnotes/models@npm:1.34.3"
   checksum: 10/0b5f0d3558dd4bd7d9218c44834891aa2ebc6c4c4651e5c172bcb86892cc155cd239e8dcaba0c99d5f51e33be685c18ca9193c12da95636cf55e64f49fea5b53
   languageName: node
   linkType: hard
-
-"@standardnotes/models@workspace:*, @standardnotes/models@workspace:packages/models":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/models@workspace:packages/models"
-  dependencies:
-    "@standardnotes/common": "npm:^1.52.4"
-    "@standardnotes/domain-core": "npm:^1.41.9"
-    "@standardnotes/features": "workspace:*"
-    "@standardnotes/responses": "workspace:*"
-    "@standardnotes/sncrypto-common": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
-    "@types/jest": "npm:^30.0.0"
-    "@types/lodash": "npm:^4.17.28"
-    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    eslint: "npm:^10.17.0"
-    eslint-plugin-prettier: "npm:^5.5.7"
-    jest: "npm:^30.5.2"
-    lodash: "npm:^4.18.1"
-    prettier: "npm:3.10.3"
-    reflect-metadata: "npm:^0.2.2"
-    ts-jest: "npm:^29.4.15"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
 
 "@standardnotes/predicates@file:./vendor/archives/predicates.tgz::locator=%40standard-red-notes%2Fapp-monorepo%40workspace%3A.":
   version: 1.8.3-srn.1
@@ -10066,24 +9808,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/releases@workspace:packages/releases":
+"@standardnotes/responses@workspace:packages/responses, @standardrednotes/responses@workspace:*, @standardrednotes/responses@workspace:packages/responses":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/releases@workspace:packages/releases"
-  dependencies:
-    "@standardnotes/desktop": "workspace:*"
-    "@standardnotes/mobile": "workspace:*"
-    "@standardnotes/web": "workspace:*"
-    "@types/node": "npm:^26.6.12"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@standardnotes/responses@npm:^1.13.27, @standardnotes/responses@workspace:*, @standardnotes/responses@workspace:packages/responses":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/responses@workspace:packages/responses"
+  resolution: "@standardrednotes/responses@workspace:packages/responses"
   dependencies:
     "@standardnotes/common": "npm:^1.52.4"
-    "@standardnotes/features": "workspace:*"
+    "@standardrednotes/features": "workspace:*"
     "@types/jest": "npm:^30.0.0"
     "@typescript-eslint/eslint-plugin": "npm:8.76.0"
     "@typescript-eslint/parser": "npm:8.76.0"
@@ -10157,37 +9887,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/services@workspace:*, @standardnotes/services@workspace:packages/services":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/services@workspace:packages/services"
-  dependencies:
-    "@notifee/react-native": "npm:^9.1.8"
-    "@standardnotes/api": "workspace:*"
-    "@standardnotes/common": "npm:^1.52.4"
-    "@standardnotes/domain-core": "npm:^1.41.9"
-    "@standardnotes/encryption": "workspace:*"
-    "@standardnotes/features": "workspace:*"
-    "@standardnotes/files": "workspace:*"
-    "@standardnotes/models": "workspace:*"
-    "@standardnotes/responses": "workspace:*"
-    "@standardnotes/sncrypto-common": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
-    "@types/jest": "npm:^30.0.0"
-    "@types/node": "npm:^26.6.12"
-    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    eslint: "npm:^10.17.0"
-    eslint-plugin-prettier: "npm:^5.5.7"
-    jest: "npm:^30.5.2"
-    prettier: "npm:3.10.3"
-    react: "npm:19.3.1"
-    react-native: "npm:0.89.1"
-    reflect-metadata: "npm:^0.2.2"
-    ts-jest: "npm:^29.4.15"
-    typescript: "npm:6.0.3"
-  languageName: unknown
-  linkType: soft
-
 "@standardnotes/settings@npm:1.23.9":
   version: 1.23.9
   resolution: "@standardnotes/settings@npm:1.23.9"
@@ -10218,9 +9917,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/sncrypto-common@npm:^1.13.4, @standardnotes/sncrypto-common@workspace:*, @standardnotes/sncrypto-common@workspace:packages/sncrypto-common":
+"@standardnotes/sncrypto-common@workspace:packages/sncrypto-common, @standardrednotes/sncrypto-common@workspace:*, @standardrednotes/sncrypto-common@workspace:packages/sncrypto-common":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/sncrypto-common@workspace:packages/sncrypto-common"
+  resolution: "@standardrednotes/sncrypto-common@workspace:packages/sncrypto-common"
   dependencies:
     "@types/jest": "npm:^30.0.0"
     "@typescript-eslint/eslint-plugin": "npm:8.76.0"
@@ -10245,13 +9944,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/sncrypto-web@npm:^1.6.1, @standardnotes/sncrypto-web@workspace:*, @standardnotes/sncrypto-web@workspace:packages/sncrypto-web":
+"@standardnotes/sncrypto-web@workspace:packages/sncrypto-web, @standardrednotes/sncrypto-web@workspace:*, @standardrednotes/sncrypto-web@workspace:packages/sncrypto-web":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/sncrypto-web@workspace:packages/sncrypto-web"
+  resolution: "@standardrednotes/sncrypto-web@workspace:packages/sncrypto-web"
   dependencies:
     "@babel/core": "npm:^8.1.9"
     "@babel/preset-env": "npm:^8.1.5"
-    "@standardnotes/sncrypto-common": "workspace:*"
+    "@standardrednotes/sncrypto-common": "workspace:*"
     "@types/node": "npm:^26.6.12"
     "@typescript-eslint/eslint-plugin": "npm:8.76.0"
     "@typescript-eslint/parser": "npm:8.76.0"
@@ -10275,33 +9974,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/snjs@npm:2.147.2":
-  version: 2.147.2
-  resolution: "@standardnotes/snjs@npm:2.147.2"
-  checksum: 10/b787efd6611a84c3b0e6b8642838149c12ffd1d12f96f16871a71296c2da4d9d61066d62ab0be14e0f6caeaf178de73e3ba454f744df6f824eac043718ade9fc
-  languageName: node
-  linkType: hard
-
-"@standardnotes/snjs@npm:^2.41.1, @standardnotes/snjs@workspace:*, @standardnotes/snjs@workspace:packages/snjs":
+"@standardnotes/snjs@workspace:packages/snjs, @standardrednotes/snjs@workspace:*, @standardrednotes/snjs@workspace:packages/snjs":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/snjs@workspace:packages/snjs"
+  resolution: "@standardrednotes/snjs@workspace:packages/snjs"
   dependencies:
     "@babel/core": "npm:^8.1.9"
     "@babel/preset-env": "npm:^8.1.5"
-    "@standardnotes/api": "workspace:*"
     "@standardnotes/common": "npm:^1.52.4"
     "@standardnotes/domain-core": "npm:^1.41.9"
     "@standardnotes/domain-events": "npm:^2.141.1"
-    "@standardnotes/encryption": "workspace:*"
-    "@standardnotes/features": "workspace:*"
-    "@standardnotes/files": "workspace:*"
-    "@standardnotes/models": "workspace:*"
-    "@standardnotes/responses": "workspace:*"
-    "@standardnotes/services": "workspace:*"
     "@standardnotes/settings": "npm:^1.23.10"
-    "@standardnotes/sncrypto-common": "workspace:*"
-    "@standardnotes/sncrypto-web": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
+    "@standardrednotes/api": "workspace:*"
+    "@standardrednotes/encryption": "workspace:*"
+    "@standardrednotes/features": "workspace:*"
+    "@standardrednotes/files": "workspace:*"
+    "@standardrednotes/models": "workspace:*"
+    "@standardrednotes/responses": "workspace:*"
+    "@standardrednotes/services": "workspace:*"
+    "@standardrednotes/sncrypto-common": "workspace:*"
+    "@standardrednotes/sncrypto-web": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
     "@types/crypto-js": "npm:^4.2.2"
     "@types/jest": "npm:^30.0.0"
     "@types/jsdom": "npm:^30.0.0"
@@ -10368,22 +10060,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/styles@workspace:*, @standardnotes/styles@workspace:packages/styles":
-  version: 0.0.0-use.local
-  resolution: "@standardnotes/styles@workspace:packages/styles"
-  dependencies:
-    css-loader: "npm:^7.1.5"
-    eslint: "npm:^10.17.0"
-    mini-css-extract-plugin: "npm:^2.10.2"
-    prettier: "npm:3.10.3"
-    sass: "npm:^2.2.0"
-    sass-loader: "npm:^17.2.0"
-    style-loader: "npm:~4.0.0"
-    typescript: "npm:6.0.3"
-    webpack: "npm:^5.114.1"
-  languageName: unknown
-  linkType: soft
-
 "@standardnotes/syncing-server@npm:^1.136.11":
   version: 1.136.11
   resolution: "@standardnotes/syncing-server@npm:1.136.11"
@@ -10443,12 +10119,329 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@standardnotes/toast@workspace:*, @standardnotes/toast@workspace:packages/toast":
+"@standardrednotes/clipper@workspace:packages/clipper":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/toast@workspace:packages/toast"
+  resolution: "@standardrednotes/clipper@workspace:packages/clipper"
+  dependencies:
+    "@babel/core": "npm:^8.1.9"
+    "@mozilla/readability": "npm:^0.6.0"
+    "@standardrednotes/snjs": "workspace:*"
+    "@standardrednotes/web": "workspace:*"
+    "@types/webextension-polyfill": "npm:^0.12.6"
+    babel-loader: "npm:^10.1.1"
+    copy-webpack-plugin: "npm:14.0.0"
+    eslint: "npm:^10.17.0"
+    eslint-config-prettier: "npm:^10.2.0"
+    ts-loader: "npm:^9.6.2"
+    typescript: "npm:6.0.3"
+    web-ext: "npm:^10.10.0"
+    webextension-polyfill: "npm:^0.12.0"
+    webpack: "npm:^5.114.1"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/desktop@workspace:*, @standardrednotes/desktop@workspace:packages/desktop":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/desktop@workspace:packages/desktop"
+  dependencies:
+    "@babel/core": "npm:^8.1.9"
+    "@babel/preset-env": "npm:^8.1.5"
+    "@electron/asar": "npm:4.3.4"
+    "@electron/notarize": "npm:^3.1.2"
+    "@electron/rebuild": "npm:4.2.1"
+    "@standardnotes/domain-core": "npm:^1.41.9"
+    "@standardnotes/electron-clear-data": "npm:1.1.1"
+    "@standardrednotes/snjs": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
+    "@standardrednotes/web": "workspace:*"
+    "@types/fs-extra": "npm:^11.0.4"
+    "@types/jsonwebtoken": "npm:^9.0.10"
+    "@types/lodash": "npm:^4.17.28"
+    "@types/microtime": "npm:^2.1.2"
+    "@types/mime-types": "npm:^3.0.1"
+    "@types/node": "npm:26"
+    "@types/proxyquire": "npm:^1.3.31"
+    "@types/yauzl": "npm:^3.4.0"
+    ava: "npm:^8.6.0"
+    axios: "npm:^1.22.0"
+    babel-loader: "npm:^10.1.1"
+    compare-versions: "npm:^6.1.1"
+    copy-webpack-plugin: "npm:^14.0.0"
+    decrypt: "https://github.com/standardnotes/decrypt/archive/83e11f45c1461a7a1bde5a8bbc1ada4c4c712797.tar.gz"
+    dotenv: "npm:^18.0.10"
+    electron: "npm:45.8.2"
+    electron-builder: "npm:^26.18.1"
+    electron-log: "npm:^5.4.4"
+    electron-updater: "npm:^6.8.12"
+    eslint: "npm:^10.17.0"
+    eslint-config-prettier: "npm:^10.2.0"
+    eslint-plugin-import: "npm:^2.32.0"
+    eslint-plugin-node: "npm:^11.1.0"
+    eslint-plugin-promise: "npm:^7.3.0"
+    file-loader: "npm:^6.2.0"
+    fs-extra: "npm:^11.4.1"
+    lodash: "npm:^4.18.1"
+    mime-types: "npm:^3.0.2"
+    mobx: "npm:^7.1.8"
+    prettier: "npm:3.10.3"
+    proxyquire: "npm:^2.1.3"
+    rimraf: "npm:^6.1.5"
+    terser-webpack-plugin: "npm:^5.6.1"
+    ts-loader: "npm:^9.6.2"
+    ts-node: "npm:^10.9.2"
+    tsx: "npm:^4.23.16"
+    typescript: "npm:6.0.3"
+    webpack: "npm:^5.114.1"
+    webpack-cli: "npm:^7.3.3"
+    webpack-merge: "npm:^6.0.1"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/encryption@workspace:*, @standardrednotes/encryption@workspace:packages/encryption":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/encryption@workspace:packages/encryption"
+  dependencies:
+    "@standardnotes/common": "npm:^1.52.4"
+    "@standardnotes/domain-core": "npm:^1.41.9"
+    "@standardrednotes/models": "workspace:*"
+    "@standardrednotes/responses": "workspace:*"
+    "@standardrednotes/sncrypto-common": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
+    "@types/jest": "npm:^30.0.0"
+    "@types/node": "npm:^26.6.12"
+    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.76.0"
+    eslint: "npm:^10.17.0"
+    eslint-plugin-prettier: "npm:^5.5.7"
+    jest: "npm:^30.5.2"
+    prettier: "npm:3.10.3"
+    reflect-metadata: "npm:^0.2.2"
+    ts-jest: "npm:^29.4.15"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/filepicker@workspace:*, @standardrednotes/filepicker@workspace:packages/filepicker":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/filepicker@workspace:packages/filepicker"
+  dependencies:
+    "@standardnotes/common": "npm:^1.52.4"
+    "@standardrednotes/files": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
+    "@types/jest": "npm:^30.0.0"
+    "@types/node": "npm:^26.6.12"
+    "@types/wicg-file-system-access": "npm:^2023.10.7"
+    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.76.0"
+    eslint: "npm:^10.17.0"
+    eslint-plugin-prettier: "npm:^5.5.7"
+    jest: "npm:^30.5.2"
+    prettier: "npm:3.10.3"
+    reflect-metadata: "npm:^0.2.2"
+    ts-jest: "npm:^29.4.15"
+    ts-node: "npm:^10.9.2"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/files@workspace:*, @standardrednotes/files@workspace:packages/files":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/files@workspace:packages/files"
+  dependencies:
+    "@standardnotes/common": "npm:^1.52.4"
+    "@standardrednotes/encryption": "workspace:*"
+    "@standardrednotes/models": "workspace:*"
+    "@standardrednotes/responses": "workspace:*"
+    "@standardrednotes/sncrypto-common": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
+    "@types/jest": "npm:^30.0.0"
+    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.76.0"
+    eslint: "npm:^10.17.0"
+    eslint-plugin-prettier: "npm:^5.5.7"
+    jest: "npm:^30.5.2"
+    prettier: "npm:3.10.3"
+    reflect-metadata: "npm:^0.2.2"
+    ts-jest: "npm:^29.4.15"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/icons@workspace:*, @standardrednotes/icons@workspace:packages/icons":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/icons@workspace:packages/icons"
+  dependencies:
+    "@babel/core": "npm:^8.1.9"
+    "@babel/plugin-transform-react-jsx": "npm:^8.1.5"
+    "@babel/plugin-transform-runtime": "npm:^8.1.6"
+    "@babel/preset-env": "npm:^8.1.5"
+    "@babel/preset-react": "npm:^8.1.5"
+    "@babel/preset-typescript": "npm:^8.1.8"
+    "@babel/runtime": "npm:^8.1.8"
+    "@svgr/webpack": "npm:^8.1.0"
+    babel-loader: "npm:^10.1.1"
+    prettier: "npm:3.10.3"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    ts-loader: "npm:^9.6.2"
+    typescript: "npm:6.0.3"
+    webpack: "npm:^5.114.1"
+    webpack-cli: "npm:^7.3.3"
+    webpack-dev-server: "npm:^6.4.1"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/inner-desktop@workspace:packages/desktop/app":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/inner-desktop@workspace:packages/desktop/app"
+  dependencies:
+    "@standardnotes/home-server": "patch:@standardnotes/home-server@npm%3A1.23.8#~/.yarn/patches/@standardnotes-home-server-npm-1.23.8-loopback.patch"
+    keytar: "npm:^7.9.0"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/mobile@workspace:*, @standardrednotes/mobile@workspace:packages/mobile":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/mobile@workspace:packages/mobile"
+  dependencies:
+    "@babel/core": "npm:^7.29.16"
+    "@babel/preset-typescript": "npm:^7.29.16"
+    "@babel/runtime": "npm:^7.29.16"
+    "@notifee/react-native": "npm:^9.1.8"
+    "@react-native-async-storage/async-storage": "npm:3.2.1"
+    "@react-native-community/cli": "npm:21.1.2"
+    "@react-native-community/cli-platform-android": "npm:21.1.2"
+    "@react-native-community/cli-platform-ios": "npm:21.1.2"
+    "@react-native/babel-preset": "npm:0.89.1"
+    "@react-native/eslint-config": "npm:0.89.1"
+    "@react-native/metro-config": "npm:0.89.1"
+    "@standardnotes/react-native-utils": "patch:@standardnotes/react-native-utils@npm%3A1.0.1#~/.yarn/patches/@standardnotes-react-native-utils-npm-1.0.1-40c9dd01f0.patch"
+    "@standardrednotes/snjs": "workspace:*"
+    "@standardrednotes/web": "workspace:*"
+    "@types/jest": "npm:^30.0.0"
+    "@types/react": "npm:^19.3.4"
+    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.76.0"
+    babel-jest: "npm:^30.5.2"
+    detox: "npm:^20.51.4"
+    eslint: "npm:^10.17.0"
+    eslint-plugin-prettier: "npm:^5.5.7"
+    get-yarn-workspaces: "npm:^1.0.2"
+    jest: "npm:^30.5.2"
+    npm-check-updates: "npm:^23.1.1"
+    pod-install: "npm:^1.2.1"
+    prettier: "npm:3.10.3"
+    prettier-plugin-organize-imports: "npm:^4.3.0"
+    react: "npm:19.3.1"
+    react-native: "npm:0.89.1"
+    react-native-file-viewer: "npm:^2.1.5"
+    react-native-fingerprint-scanner: "patch:react-native-fingerprint-scanner@https%3A//github.com/standardnotes/react-native-fingerprint-scanner.git%23commit=b55d1c0ca627a87a130f758603f12911fbac200f#~/.yarn/patches/react-native-fingerprint-scanner-https-c92249c49b.patch"
+    react-native-flag-secure-android: "patch:react-native-flag-secure-android@https%3A//github.com/standardnotes/react-native-flag-secure-android.git%23commit=cb08e74583c22a5d912842459b35ebbbb4bcd852#~/.yarn/patches/react-native-flag-secure-android-https-2c9d6318d9.patch"
+    react-native-fs: "npm:^2.20.0"
+    react-native-iap: "patch:react-native-iap@npm%3A17.1.0#~/.yarn/patches/react-native-iap-npm-17.1.0-compose-lint.patch"
+    react-native-keychain: "standardnotes/react-native-keychain#618c3e1f253e6980866ee02a80c3ea66fa6f5bad"
+    react-native-mmkv: "npm:^4.3.2"
+    react-native-nitro-modules: "npm:0.37.2"
+    react-native-privacy-snapshot: "standardnotes/react-native-privacy-snapshot#653e904c90fc6f2b578da59138f2bfe5d7f942fe"
+    react-native-safe-area-context: "npm:^5.11.1"
+    react-native-share: "npm:^12.3.1"
+    react-native-store-review: "npm:^0.5.0"
+    react-native-version-info: "npm:^1.1.1"
+    react-native-webview: "patch:react-native-webview@npm%3A14.0.1#~/.yarn/patches/react-native-webview-npm-14.0.1-5188b52144.patch"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/models@workspace:*, @standardrednotes/models@workspace:packages/models":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/models@workspace:packages/models"
+  dependencies:
+    "@standardnotes/common": "npm:^1.52.4"
+    "@standardnotes/domain-core": "npm:^1.41.9"
+    "@standardrednotes/features": "workspace:*"
+    "@standardrednotes/responses": "workspace:*"
+    "@standardrednotes/sncrypto-common": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
+    "@types/jest": "npm:^30.0.0"
+    "@types/lodash": "npm:^4.17.28"
+    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.76.0"
+    eslint: "npm:^10.17.0"
+    eslint-plugin-prettier: "npm:^5.5.7"
+    jest: "npm:^30.5.2"
+    lodash: "npm:^4.18.1"
+    prettier: "npm:3.10.3"
+    reflect-metadata: "npm:^0.2.2"
+    ts-jest: "npm:^29.4.15"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/releases@workspace:packages/releases":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/releases@workspace:packages/releases"
+  dependencies:
+    "@standardrednotes/desktop": "workspace:*"
+    "@standardrednotes/mobile": "workspace:*"
+    "@standardrednotes/web": "workspace:*"
+    "@types/node": "npm:^26.6.12"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/services@workspace:*, @standardrednotes/services@workspace:packages/services":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/services@workspace:packages/services"
+  dependencies:
+    "@notifee/react-native": "npm:^9.1.8"
+    "@standardnotes/common": "npm:^1.52.4"
+    "@standardnotes/domain-core": "npm:^1.41.9"
+    "@standardrednotes/api": "workspace:*"
+    "@standardrednotes/encryption": "workspace:*"
+    "@standardrednotes/features": "workspace:*"
+    "@standardrednotes/files": "workspace:*"
+    "@standardrednotes/models": "workspace:*"
+    "@standardrednotes/responses": "workspace:*"
+    "@standardrednotes/sncrypto-common": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
+    "@types/jest": "npm:^30.0.0"
+    "@types/node": "npm:^26.6.12"
+    "@typescript-eslint/eslint-plugin": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.76.0"
+    eslint: "npm:^10.17.0"
+    eslint-plugin-prettier: "npm:^5.5.7"
+    jest: "npm:^30.5.2"
+    prettier: "npm:3.10.3"
+    react: "npm:19.3.1"
+    react-native: "npm:0.89.1"
+    reflect-metadata: "npm:^0.2.2"
+    ts-jest: "npm:^29.4.15"
+    typescript: "npm:6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/styles@workspace:*, @standardrednotes/styles@workspace:packages/styles":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/styles@workspace:packages/styles"
+  dependencies:
+    css-loader: "npm:^7.1.5"
+    eslint: "npm:^10.17.0"
+    mini-css-extract-plugin: "npm:^2.10.2"
+    prettier: "npm:3.10.3"
+    sass: "npm:^2.2.0"
+    sass-loader: "npm:^17.2.0"
+    style-loader: "npm:~4.0.0"
+    typescript: "npm:6.0.3"
+    webpack: "npm:^5.114.1"
+  languageName: unknown
+  linkType: soft
+
+"@standardrednotes/toast@workspace:*, @standardrednotes/toast@workspace:packages/toast":
+  version: 0.0.0-use.local
+  resolution: "@standardrednotes/toast@workspace:packages/toast"
   dependencies:
     "@nanostores/react": "npm:^2.0.1"
-    "@standardnotes/icons": "workspace:*"
+    "@standardrednotes/icons": "workspace:*"
     "@types/react": "npm:^19.3.4"
     "@types/react-dom": "npm:^19.3.0"
     eslint: "npm:^10.17.0"
@@ -10461,19 +10454,19 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/ui-services@workspace:*, @standardnotes/ui-services@workspace:packages/ui-services":
+"@standardrednotes/ui-services@workspace:*, @standardrednotes/ui-services@workspace:packages/ui-services":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/ui-services@workspace:packages/ui-services"
+  resolution: "@standardrednotes/ui-services@workspace:packages/ui-services"
   dependencies:
     "@standardnotes/common": "npm:^1.52.4"
     "@standardnotes/domain-core": "npm:^1.41.9"
-    "@standardnotes/features": "workspace:*"
-    "@standardnotes/filepicker": "workspace:*"
-    "@standardnotes/models": "workspace:*"
-    "@standardnotes/services": "workspace:*"
-    "@standardnotes/styles": "workspace:*"
-    "@standardnotes/toast": "workspace:*"
-    "@standardnotes/utils": "workspace:*"
+    "@standardrednotes/features": "workspace:*"
+    "@standardrednotes/filepicker": "workspace:*"
+    "@standardrednotes/models": "workspace:*"
+    "@standardrednotes/services": "workspace:*"
+    "@standardrednotes/styles": "workspace:*"
+    "@standardrednotes/toast": "workspace:*"
+    "@standardrednotes/utils": "workspace:*"
     "@types/jest": "npm:^30.0.0"
     "@typescript-eslint/eslint-plugin": "npm:8.76.0"
     "@typescript-eslint/parser": "npm:8.76.0"
@@ -10487,9 +10480,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/utils@workspace:*, @standardnotes/utils@workspace:packages/utils":
+"@standardrednotes/utils@workspace:*, @standardrednotes/utils@workspace:packages/utils":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/utils@workspace:packages/utils"
+  resolution: "@standardrednotes/utils@workspace:packages/utils"
   dependencies:
     "@standardnotes/common": "npm:^1.52.4"
     "@types/jest": "npm:^30.0.0"
@@ -10511,9 +10504,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@standardnotes/web@workspace:*, @standardnotes/web@workspace:packages/web":
+"@standardrednotes/web@workspace:*, @standardrednotes/web@workspace:packages/web":
   version: 0.0.0-use.local
-  resolution: "@standardnotes/web@workspace:packages/web"
+  resolution: "@standardrednotes/web@workspace:packages/web"
   dependencies:
     "@ariakit/react": "npm:^0.4.44"
     "@babel/core": "npm:^8.1.9"
@@ -10541,10 +10534,8 @@ __metadata:
     "@standardnotes/bold-editor": "npm:^1.8.0"
     "@standardnotes/classic-code-editor": "npm:^1.7.0"
     "@standardnotes/dynamic-theme": "npm:^1.2.8"
-    "@standardnotes/filepicker": "workspace:*"
     "@standardnotes/focus-theme": "npm:^1.4.6"
     "@standardnotes/futura-theme": "npm:^1.4.6"
-    "@standardnotes/icons": "workspace:*"
     "@standardnotes/markdown-basic": "npm:^1.8.0"
     "@standardnotes/markdown-hybrid": "npm:^1.9.0"
     "@standardnotes/markdown-math": "npm:^1.6.0"
@@ -10553,14 +10544,16 @@ __metadata:
     "@standardnotes/midnight-theme": "npm:^1.4.6"
     "@standardnotes/rich-text": "npm:^1.10.0"
     "@standardnotes/simple-task-editor": "npm:^1.7.0"
-    "@standardnotes/sncrypto-web": "workspace:*"
-    "@standardnotes/snjs": "workspace:*"
     "@standardnotes/solarized-dark-theme": "npm:^1.4.6"
     "@standardnotes/spreadsheets": "npm:^1.9.0"
-    "@standardnotes/styles": "workspace:*"
     "@standardnotes/titanium-theme": "npm:^1.4.7"
-    "@standardnotes/toast": "workspace:*"
-    "@standardnotes/ui-services": "workspace:*"
+    "@standardrednotes/filepicker": "workspace:*"
+    "@standardrednotes/icons": "workspace:*"
+    "@standardrednotes/sncrypto-web": "workspace:*"
+    "@standardrednotes/snjs": "workspace:*"
+    "@standardrednotes/styles": "workspace:*"
+    "@standardrednotes/toast": "workspace:*"
+    "@standardrednotes/ui-services": "workspace:*"
     "@tailwindcss/postcss": "npm:^4.3.5"
     "@types/jest": "npm:^30.0.0"
     "@types/react": "npm:^19.3.4"

@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { KeyParamsData } from '@standardnotes/responses'
 import { promises as fs } from 'fs'
 import { tmpdir } from 'os'

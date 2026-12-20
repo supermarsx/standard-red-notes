@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
 import { BaseMeInviteLinksController } from './BaseMeInviteLinksController'
 import { ListSignupInviteLinks } from '../../../Domain/UseCase/ListSignupInviteLinks/ListSignupInviteLinks'

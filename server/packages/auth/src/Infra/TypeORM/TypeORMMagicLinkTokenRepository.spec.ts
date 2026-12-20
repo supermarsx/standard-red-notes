@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 import { Repository, SelectQueryBuilder } from 'typeorm'
 
 import { MagicLinkToken } from '../../Domain/MagicLink/MagicLinkToken'

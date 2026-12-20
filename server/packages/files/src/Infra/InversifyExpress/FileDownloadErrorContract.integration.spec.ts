@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { Result } from '@standardnotes/domain-core'
-import { ValetTokenOperation } from '@standardnotes/security'
+import { Result } from '@standardrednotes/domain-core'
+import { ValetTokenOperation } from '@standardrednotes/security'
 import { NextFunction, Request, Response } from 'express'
 import * as http from 'http'
 import { Container } from 'inversify'

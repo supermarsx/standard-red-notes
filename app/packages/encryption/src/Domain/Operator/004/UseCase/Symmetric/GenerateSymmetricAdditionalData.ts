@@ -1,4 +1,4 @@
-import { PkcKeyPair, PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { AdditionalData } from '../../../../Types/EncryptionAdditionalData'
 import { HashStringUseCase } from '../Hash/HashString'
 import { HashingKey } from '../Hash/HashingKey'

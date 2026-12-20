@@ -1,4 +1,4 @@
-import type { EmailLocale } from '@standardnotes/domain-core'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 import { ACCOUNT_EMAIL_COPY } from './AccountEmailCopy'
 import { html } from './user-invited-to-shared-vault.html'
 

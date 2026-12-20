@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { SessionTraceRepositoryInterface } from '../../Session/SessionTraceRepositoryInterface'
 import { CleanupSessionTracesDTO } from './CleanupSessionTracesDTO'

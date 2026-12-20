@@ -1,4 +1,4 @@
-import { MfaServiceInterface } from '@standardnotes/snjs'
+import { MfaServiceInterface } from '@standardrednotes/snjs'
 import { action, makeAutoObservable, observable } from 'mobx'
 
 type ActivationStep = 'scan-qr-code' | 'save-secret-key' | 'verification' | 'success'

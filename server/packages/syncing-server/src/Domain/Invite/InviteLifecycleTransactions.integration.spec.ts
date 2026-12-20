@@ -5,9 +5,9 @@ import {
   Timestamps,
   UniqueEntityId,
   Uuid,
-} from '@standardnotes/domain-core'
-import { DomainEventInterface, DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-core'
+import { DomainEventInterface, DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { DataSource } from 'typeorm'
 import { Logger } from 'winston'
 

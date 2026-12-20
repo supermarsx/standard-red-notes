@@ -1,5 +1,5 @@
-import { SharedSubscriptionInvitationCreatedEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { SharedSubscriptionInvitationCreatedEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 
 import { InviteeIdentifierType } from '../SharedSubscription/InviteeIdentifierType'
 import { AcceptSharedSubscriptionInvitation } from '../UseCase/AcceptSharedSubscriptionInvitation/AcceptSharedSubscriptionInvitation'

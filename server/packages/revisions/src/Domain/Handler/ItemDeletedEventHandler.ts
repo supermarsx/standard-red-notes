@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
-import { DomainEventHandlerInterface, ItemDeletedEvent } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
+import { DomainEventHandlerInterface, ItemDeletedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DeleteRevisions } from '../UseCase/DeleteRevisions/DeleteRevisions'

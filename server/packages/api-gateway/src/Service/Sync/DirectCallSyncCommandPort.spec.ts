@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { ServiceContainer, ServiceIdentifier } from '@standardnotes/domain-core'
+import { ServiceContainer, ServiceIdentifier } from '@standardrednotes/domain-core'
 
 import { DirectCallSyncCommandPort } from './DirectCallSyncCommandPort'
 

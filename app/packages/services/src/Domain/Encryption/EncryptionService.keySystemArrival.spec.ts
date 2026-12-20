@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { DecryptedPayload, EncryptedPayload, PayloadTimestampDefaults } from '@standardnotes/models'
+import { DecryptedPayload, EncryptedPayload, PayloadTimestampDefaults } from '@standardrednotes/models'
 import { EncryptionService } from './EncryptionService'
 
 describe('fresh-profile synced vault key arrival', () => {

@@ -1,4 +1,4 @@
-import { isDestructiveNoteChange, MutationType, NoteMutator, noteRevisionText, SNNote } from '@standardnotes/models'
+import { isDestructiveNoteChange, MutationType, NoteMutator, noteRevisionText, SNNote } from '@standardrednotes/models'
 import {
   ButtonType,
   ContentType,
@@ -8,11 +8,11 @@ import {
   SyncMode,
   SyncQueueStrategy,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
-import { NoteType } from '@standardnotes/features'
-import { Deferred, escapeHtmlString, persistedJsonValuesEqual } from '@standardnotes/utils'
+} from '@standardrednotes/snjs'
+import { NoteType } from '@standardrednotes/features'
+import { Deferred, escapeHtmlString, persistedJsonValuesEqual } from '@standardrednotes/utils'
 import { EditorSaveTimeoutDebounce } from '../Components/NoteView/Controller/EditorSaveTimeoutDebounce'
-import { IsNativeMobileWeb, type WebAlertService } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb, type WebAlertService } from '@standardrednotes/ui-services'
 import { LargeNoteThreshold } from '@/Constants/Constants'
 import { NoteStatus } from '@/Components/NoteView/NoteStatusIndicator'
 import {

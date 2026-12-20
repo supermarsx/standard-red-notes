@@ -1,4 +1,4 @@
-import { Role } from '@standardnotes/responses'
+import { Role } from '@standardrednotes/responses'
 
 export type MetaReceivedData = {
   userUuid: string

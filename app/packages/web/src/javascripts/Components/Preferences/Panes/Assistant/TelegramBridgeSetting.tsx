@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { getTelegramBridgeFailureKey, telegramBridgeRequest } from '@/Assistant/telegramBridge'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 
 export default function TelegramBridgeSetting({ application }: { application: WebApplication }) {
   const { t, i18n } = useTranslation('settings')

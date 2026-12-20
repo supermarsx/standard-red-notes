@@ -1,4 +1,4 @@
-import { ComponentPermission } from '@standardnotes/features'
+import { ComponentPermission } from '@standardrednotes/features'
 
 import { IncomingComponentItemPayload } from './IncomingComponentItemPayload'
 import { KeyboardModifier } from './KeyboardModifier'

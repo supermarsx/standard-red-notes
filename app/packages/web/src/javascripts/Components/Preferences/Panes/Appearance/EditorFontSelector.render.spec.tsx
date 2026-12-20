@@ -17,7 +17,7 @@
  */
 import { act, createElement, type ReactElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { EditorLineWidth, LocalPrefKey, PrefKey } from '@standardnotes/snjs'
+import { EditorLineWidth, LocalPrefKey, PrefKey } from '@standardrednotes/snjs'
 
 const prefs = new Map<string, unknown>()
 const localPrefs = new Map<string, unknown>()

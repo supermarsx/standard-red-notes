@@ -1,4 +1,4 @@
-import { omitByCopy } from '@standardnotes/utils'
+import { omitByCopy } from '@standardrednotes/utils'
 import { SearchableDecryptedItem } from './Types'
 import { ItemContent } from '../../../Abstract/Content/ItemContent'
 import { DecryptedItem } from '../../../Abstract/Item'

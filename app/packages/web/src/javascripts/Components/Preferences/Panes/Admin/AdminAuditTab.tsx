@@ -1,6 +1,6 @@
 import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
-import { isErrorResponse } from '@standardnotes/snjs'
+import { isErrorResponse } from '@standardrednotes/snjs'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { SyncedChat } from '@/Assistant/assistantSyncedChats'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
@@ -81,9 +81,9 @@ jest.mock('./DeepResearchPanel', () => ({ __esModule: true, default: () => null 
 jest.mock('./ResearchModePanel', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => null }))
 jest.mock('../Panes/ResponsivePaneProvider', () => ({ useResponsiveAppPane: () => ({ dismissLastPane: () => {} }) }))
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

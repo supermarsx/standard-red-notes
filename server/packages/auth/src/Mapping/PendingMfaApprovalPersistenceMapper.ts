@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { PendingMfaApproval } from '../Domain/PendingMfaApproval/PendingMfaApproval'
 import { PendingMfaApprovalStatus } from '../Domain/PendingMfaApproval/PendingMfaApprovalProps'

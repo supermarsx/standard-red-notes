@@ -1,5 +1,5 @@
-import { NativeFeatureIdentifier } from '@standardnotes/features'
-import { ColorSchemeMode } from '@standardnotes/services'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
+import { ColorSchemeMode } from '@standardrednotes/services'
 
 /** Standard Red Notes' complete, first-class dark base theme. */
 export const StandardRedThemeIdentifier = NativeFeatureIdentifier.TYPES.StandardRedTheme

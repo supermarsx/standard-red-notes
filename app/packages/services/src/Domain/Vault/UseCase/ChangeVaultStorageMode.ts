@@ -1,10 +1,10 @@
-import { MutatorClientInterface, SyncServiceInterface } from '@standardnotes/services'
+import { MutatorClientInterface, SyncServiceInterface } from '@standardrednotes/services'
 import {
   KeySystemPasswordType,
   KeySystemRootKeyStorageMode,
   VaultListingInterface,
   VaultListingMutator,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { GetVault } from './GetVault'
 import { KeySystemKeyManagerInterface } from '../../KeySystem/KeySystemKeyManagerInterface'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'

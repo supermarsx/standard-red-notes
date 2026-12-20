@@ -8,7 +8,7 @@ import * as path from 'path'
  * imported at bootstrap. The two bootstrap paths load controllers differently:
  *
  *  - standalone gateway (`bin/server.ts`): explicit side-effect imports
- *  - home-server (`@standardnotes/api-gateway` package root): `src/index.ts`
+ *  - home-server (`@standardrednotes/api-gateway` package root): `src/index.ts`
  *    -> `export * from './Controller'` (this barrel)
  *
  * A controller exported from the barrel but not imported in `bin/server.ts`

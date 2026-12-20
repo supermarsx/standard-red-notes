@@ -1,6 +1,6 @@
 import { createLogger, format, transports } from 'winston'
 import { Writable } from 'stream'
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 
 import {
   createSafeLogFormat,

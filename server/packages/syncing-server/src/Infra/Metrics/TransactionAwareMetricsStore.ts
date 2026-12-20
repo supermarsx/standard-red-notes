@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata, Uuid } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { Metric } from '../../Domain/Metrics/Metric'

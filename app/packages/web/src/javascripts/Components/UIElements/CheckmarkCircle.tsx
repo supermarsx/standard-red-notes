@@ -1,5 +1,5 @@
 import Icon from '@/Components/Icon/Icon'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 export const CheckmarkCircle = ({ className }: { className?: string }) => {
   return (

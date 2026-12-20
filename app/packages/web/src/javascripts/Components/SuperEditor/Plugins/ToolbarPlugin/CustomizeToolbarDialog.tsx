@@ -9,7 +9,7 @@
  * across reloads.
  */
 import Icon from '@/Components/Icon/Icon'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 import {
   defaultGroupRows,

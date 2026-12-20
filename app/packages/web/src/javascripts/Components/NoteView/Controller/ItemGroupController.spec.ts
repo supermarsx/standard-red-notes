@@ -18,9 +18,9 @@ import {
   PreferenceServiceInterface,
   SessionsClientInterface,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { preloadSuperEditor } from '../../SuperEditor/loadSuperEditor'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
 import { ChecklistEditorOpeningCanceledError, ItemGroupController } from './ItemGroupController'
 import { NoteViewController } from './NoteViewController'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'

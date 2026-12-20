@@ -1,10 +1,10 @@
-import { ProtectionsClientInterface } from '@standardnotes/services'
+import { ProtectionsClientInterface } from '@standardrednotes/services'
 import {
   ApplicationEvent,
   InternalEventBusInterface,
   InternalEventHandlerInterface,
   InternalEventInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { makeObservable, observable, action, runInAction } from 'mobx'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { achievements, METRICS } from '@/Achievements'

@@ -1,5 +1,5 @@
-import { PureCryptoInterface, StreamDecryptor, SodiumTag } from '@standardnotes/sncrypto-common'
-import { FileContent } from '@standardnotes/models'
+import { PureCryptoInterface, StreamDecryptor, SodiumTag } from '@standardrednotes/sncrypto-common'
+import { FileContent } from '@standardrednotes/models'
 
 export class FileDecryptor {
   private decryptor: StreamDecryptor

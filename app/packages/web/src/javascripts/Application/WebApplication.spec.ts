@@ -1,8 +1,8 @@
-import { ApplicationEvent, Environment, namespacedKey, Platform, RawStorageKey, SNLog } from '@standardnotes/snjs'
+import { ApplicationEvent, Environment, namespacedKey, Platform, RawStorageKey, SNLog } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { WebOrDesktopDevice } from './Device/WebOrDesktopDevice'
 import { WebSocketSyncTransport } from '@/Services/SyncTransport/WebSocketSyncTransport'
-import type { CollaborationRoomAuthorizationTransport } from '@standardnotes/services'
+import type { CollaborationRoomAuthorizationTransport } from '@standardrednotes/services'
 import { TextEncoder as NodeTextEncoder } from 'node:util'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
@@ -10,7 +10,7 @@ if (!globalThis.TextEncoder) {
   Object.defineProperty(globalThis, 'TextEncoder', { configurable: true, value: NodeTextEncoder })
 }
 
-jest.mock('@standardnotes/sncrypto-web', () => {
+jest.mock('@standardrednotes/sncrypto-web', () => {
   return {
     SNWebCrypto: class {
       initialize() {

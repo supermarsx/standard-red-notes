@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { DomainEventInterface, DomainEventService } from '@standardnotes/domain-events'
+import { DomainEventInterface, DomainEventService } from '@standardrednotes/domain-events'
 import type { SyncTicketIdentity } from '@standard-red-notes/websocket-gateway'
 
 import { createFileUploadAccountant, createFileUploadedDomainEvent } from './HomeServerFileUploadAccounting'

@@ -1,4 +1,4 @@
-import { AppDataField, SNNote } from '@standardnotes/snjs'
+import { AppDataField, SNNote } from '@standardrednotes/snjs'
 
 /**
  * Standard Red Notes: reusable note templates.

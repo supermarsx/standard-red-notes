@@ -1,6 +1,6 @@
 import { EncryptionProviderInterface } from './../../Encryption/EncryptionProviderInterface'
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { KeySystemPasswordType, VaultListingInterface } from '@standardnotes/models'
+import { KeySystemPasswordType, VaultListingInterface } from '@standardrednotes/models'
 import { KeySystemKeyManagerInterface } from '../../KeySystem/KeySystemKeyManagerInterface'
 
 export class ValidateVaultPassword implements SyncUseCaseInterface<boolean> {

@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { WebSocketsServiceEvent } from '@standardnotes/snjs'
+import { WebSocketsServiceEvent } from '@standardrednotes/snjs'
 import { COLLABORATION_PROTOCOL_VERSION, type CollabChannel, type CollabFrame } from './CollabChannel'
 import { isValidCollaborationRoomEpoch } from './RoomCrypto'
 

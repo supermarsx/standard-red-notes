@@ -1,4 +1,4 @@
-import { CacheEntry, CacheEntryRepositoryInterface, MapperInterface } from '@standardnotes/domain-core'
+import { CacheEntry, CacheEntryRepositoryInterface, MapperInterface } from '@standardrednotes/domain-core'
 import { Repository } from 'typeorm'
 
 import { TypeORMCacheEntry } from './TypeORMCacheEntry'

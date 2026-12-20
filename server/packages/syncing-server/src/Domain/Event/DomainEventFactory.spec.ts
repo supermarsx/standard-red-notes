@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { DomainEventInterface } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { DomainEventFactory } from './DomainEventFactory'
 

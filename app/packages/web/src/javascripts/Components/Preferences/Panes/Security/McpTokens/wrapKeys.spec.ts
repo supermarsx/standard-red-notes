@@ -6,7 +6,7 @@ import sodium from 'libsodium-wrappers-sumo'
 import { wrapItemsKeys, unwrapItemsKeys, WrapCrypto, WrappableItemsKey } from './wrapKeys'
 
 /**
- * Real libsodium-backed crypto that mirrors `@standardnotes/sncrypto-web`'s
+ * Real libsodium-backed crypto that mirrors `@standardrednotes/sncrypto-web`'s
  * `SNWebCrypto` primitives byte-for-byte (argon2id via crypto_pwhash with the
  * default algorithm, XChaCha20-Poly1305 IETF, ORIGINAL base64, hex encodings).
  *

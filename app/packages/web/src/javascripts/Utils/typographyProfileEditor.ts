@@ -20,7 +20,7 @@ import {
   type BlockStyle,
   type BlockTypeKey,
   type TypographyProfile,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { isSafeCssValue, resolveActiveTypographyProfile } from './typographyProfiles'
 import { resolveEditorFontFamily } from './editorFont'
 

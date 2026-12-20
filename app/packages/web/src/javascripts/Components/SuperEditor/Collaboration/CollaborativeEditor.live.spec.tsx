@@ -15,7 +15,7 @@
  * FAILS if the gateway is unreachable, and an ordinary run skips out loud.
  *
  * Run it with the docker stack up:
- *   SRN_LIVE_GATEWAY=1 yarn workspace @standardnotes/web jest --config jest.config.js CollaborativeEditor.live
+ *   SRN_LIVE_GATEWAY=1 yarn workspace @standardrednotes/web jest --config jest.config.js CollaborativeEditor.live
  */
 import { act, createElement, useEffect } from 'react'
 import { createRoot, Root } from 'react-dom/client'

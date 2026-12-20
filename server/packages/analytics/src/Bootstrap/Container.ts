@@ -6,8 +6,8 @@ import {
   DomainEventMessageHandlerInterface,
   DomainEventPublisherInterface,
   DomainEventSubscriberInterface,
-} from '@standardnotes/domain-events'
-import { MapperInterface } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import * as Mixpanel from 'mixpanel'
 type Mixpanel = ReturnType<typeof Mixpanel.init>
@@ -20,8 +20,8 @@ import {
   SNSDomainEventPublisher,
   SQSDomainEventSubscriber,
   SQSEventMessageHandler,
-} from '@standardnotes/domain-events-infra'
-import { Timer, TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events-infra'
+import { Timer, TimerInterface } from '@standardrednotes/time'
 import { PeriodKeyGeneratorInterface } from '../Domain/Time/PeriodKeyGeneratorInterface'
 import { PeriodKeyGenerator } from '../Domain/Time/PeriodKeyGenerator'
 import { AnalyticsStoreInterface } from '../Domain/Analytics/AnalyticsStoreInterface'

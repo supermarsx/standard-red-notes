@@ -2,7 +2,7 @@ import { applyHiddenToMutator, isMarkedHidden, isWithinHiddenSubtree } from './N
 
 /**
  * The hidden flag is read and written through this module rather than off the model because
- * web consumes `@standardnotes/models` through the generated `@standardnotes/snjs` artifact,
+ * web consumes `@standardrednotes/models` through the generated `@standardrednotes/snjs` artifact,
  * which lags a field added in the same commit. These cases pin both halves of that: the read
  * must find the flag whether the bundled `SNTag`/`SNFolder` constructor copied it onto the
  * item or not, and the write must land in the content that gets saved whether the bundled

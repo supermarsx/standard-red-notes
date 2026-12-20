@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ContentType, type SNNote } from '@standardnotes/snjs'
+import { ContentType, type SNNote } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { readVerifiedCommentMutationState } from '@/Comments/CommentAuthorship'
 import { useEditorControlsState } from '../EditorControlsContext'

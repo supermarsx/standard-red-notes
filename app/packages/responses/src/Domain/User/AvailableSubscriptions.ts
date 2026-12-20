@@ -1,4 +1,4 @@
-import { AnyFeatureDescription } from '@standardnotes/features'
+import { AnyFeatureDescription } from '@standardrednotes/features'
 import { SubscriptionName } from '@standardnotes/common'
 
 export type AvailableSubscriptions = {

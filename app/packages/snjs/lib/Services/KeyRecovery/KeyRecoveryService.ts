@@ -1,5 +1,5 @@
 import { KeyRecoveryOperation } from './KeyRecoveryOperation'
-import { SNRootKeyParams, SNRootKey, KeyParamsFromApiResponse, KeyRecoveryStrings } from '@standardnotes/encryption'
+import { SNRootKeyParams, SNRootKey, KeyParamsFromApiResponse, KeyRecoveryStrings } from '@standardrednotes/encryption'
 import {
   isErrorDecryptingPayload,
   EncryptedPayloadInterface,
@@ -10,15 +10,15 @@ import {
   EncryptedItemInterface,
   getIncrementedDirtyIndex,
   ContentTypeUsesRootKeyEncryption,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { SyncService } from '../Sync/SyncService'
 import { DiskStorageService } from '../Storage/DiskStorageService'
 import { PayloadManager } from '../Payloads/PayloadManager'
 import { ChallengeService } from '../Challenge'
 import { LegacyApiService } from '@Lib/Services/Api/ApiService'
 import { ItemManager } from '../Items/ItemManager'
-import { removeFromArray, Uuids } from '@standardnotes/utils'
-import { ClientDisplayableError, isErrorResponse } from '@standardnotes/responses'
+import { removeFromArray, Uuids } from '@standardrednotes/utils'
+import { ClientDisplayableError, isErrorResponse } from '@standardrednotes/responses'
 import {
   AlertService,
   AbstractService,
@@ -37,7 +37,7 @@ import {
   InternalEventInterface,
   ApplicationEvent,
   ApplicationStageChangedEventPayload,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import {
   UndecryptableItemsStorage,
   DecryptionQueueItem,

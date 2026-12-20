@@ -1,6 +1,6 @@
-import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
+import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardrednotes/snjs'
 import i18n from '@/Internationalization/i18n'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { describeSendVaultInviteFailure } from './vaultInviteErrors'
 
 export type ContactInviteSelection = {

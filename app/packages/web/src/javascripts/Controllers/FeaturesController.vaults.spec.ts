@@ -1,4 +1,4 @@
-import { FeatureStatus } from '@standardnotes/snjs'
+import { FeatureStatus } from '@standardrednotes/snjs'
 import { FeaturesController } from './FeaturesController'
 
 jest.mock('@/FeatureTrunk', () => ({

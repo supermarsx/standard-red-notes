@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { TransferPayload } from '@standardnotes/snjs'
+import { TransferPayload } from '@standardrednotes/snjs'
 import { createMMKV } from 'react-native-mmkv'
 import { Database } from './Database'
 
@@ -21,7 +21,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 
-jest.mock('@standardnotes/snjs', () => ({
+jest.mock('@standardrednotes/snjs', () => ({
   GetSortedPayloadsByPriority: jest.fn(),
   isNotUndefined: (value: unknown) => value !== undefined,
 }))

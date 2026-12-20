@@ -1,4 +1,4 @@
-import { SubscriptionStateFetchedEvent } from '@standardnotes/domain-events'
+import { SubscriptionStateFetchedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { OfflineUserSubscription } from '../Subscription/OfflineUserSubscription'

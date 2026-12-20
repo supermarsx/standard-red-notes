@@ -1,5 +1,5 @@
 import { ConflictType } from '@standardnotes/responses'
-import { ContentType } from '@standardnotes/domain-core'
+import { ContentType } from '@standardrednotes/domain-core'
 
 import { ItemSaveValidationDTO } from '../SaveValidator/ItemSaveValidationDTO'
 import { ItemSaveRuleResult } from './ItemSaveRuleResult'

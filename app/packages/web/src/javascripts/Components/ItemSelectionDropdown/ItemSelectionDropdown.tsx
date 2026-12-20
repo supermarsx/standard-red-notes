@@ -1,6 +1,6 @@
 import { doesItemMatchSearchQuery } from '@/Utils/Items/Search/doesItemMatchSearchQuery'
 import { Combobox, ComboboxItem, ComboboxPopover, ComboboxStoreProps, useComboboxStore } from '@ariakit/react'
-import { classNames, DecryptedItem, naturalSort } from '@standardnotes/snjs'
+import { classNames, DecryptedItem, naturalSort } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { useDeferredValue, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'

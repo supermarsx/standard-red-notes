@@ -1,5 +1,5 @@
 import { PayloadSource } from './../../Abstract/Payload/Types/PayloadSource'
-import { extendArray, UuidGenerator } from '@standardnotes/utils'
+import { extendArray, UuidGenerator } from '@standardrednotes/utils'
 import { ImmutablePayloadCollection } from '../../Runtime/Collection/Payload/ImmutablePayloadCollection'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { PayloadsByUpdatingReferencingPayloadReferences } from './PayloadsByUpdatingReferencingPayloadReferences'

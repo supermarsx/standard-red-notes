@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 
-import { Result } from '@standardnotes/domain-core'
-import { StatisticPersistenceRequestedEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { Result } from '@standardrednotes/domain-core'
+import { StatisticPersistenceRequestedEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { Mixpanel } from 'mixpanel'
 import { Logger } from 'winston'
 

@@ -1,4 +1,4 @@
-import { Subscription } from '@standardnotes/responses'
+import { Subscription } from '@standardrednotes/responses'
 import { destroyAllObjectProperties } from '@/Utils'
 import {
   ApplicationEvent,
@@ -11,7 +11,7 @@ import {
   SessionsClientInterface,
   SubscriptionManagerEvent,
   SubscriptionManagerInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { computed, makeObservable, observable, runInAction } from 'mobx'
 import { AbstractViewController } from '../Abstract/AbstractViewController'
 

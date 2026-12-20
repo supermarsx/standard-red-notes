@@ -5,7 +5,7 @@ import {
   KeySystemItemsKeyInterface,
   KeySystemRootKeyInterface,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { EncryptedOutputParameters, ErrorDecryptingParameters } from '../../Types/EncryptedParameters'
 import { DecryptedParameters } from '../../Types/DecryptedParameters'
 

@@ -1,4 +1,4 @@
-import { SyncOptions } from '@standardnotes/services'
+import { SyncOptions } from '@standardrednotes/services'
 
 export type SyncPromise = {
   resolve: (value?: unknown) => void

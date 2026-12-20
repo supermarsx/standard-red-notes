@@ -1,9 +1,9 @@
 import { ApplicationServiceInterface } from './../Service/ApplicationServiceInterface'
-import { SharedVaultListingInterface, VaultListingInterface } from '@standardnotes/models'
-import { ClientDisplayableError, SharedVaultUserServerHash } from '@standardnotes/responses'
+import { SharedVaultListingInterface, VaultListingInterface } from '@standardrednotes/models'
+import { ClientDisplayableError, SharedVaultUserServerHash } from '@standardrednotes/responses'
 import { VaultUserServiceEvent } from './VaultUserServiceEvent'
 import { Result } from '@standardnotes/domain-core'
-import { SharedVaultUserPermissionValue } from '@standardnotes/api'
+import { SharedVaultUserPermissionValue } from '@standardrednotes/api'
 
 export interface VaultUserServiceInterface extends ApplicationServiceInterface<VaultUserServiceEvent, unknown> {
   getSharedVaultUsersFromServer(

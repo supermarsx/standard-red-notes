@@ -19,11 +19,11 @@ import {
   PayloadVaultOverrides,
   VaultListingInterface,
   Result,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import NoteView from './NoteView'
 import { NoteViewController } from './Controller/NoteViewController'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 describe('NoteView', () => {
   let noteViewController: NoteViewController

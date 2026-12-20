@@ -1,4 +1,4 @@
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import { Share } from '../../Share/Share'
 import { ShareRepositoryInterface } from '../../Share/ShareRepositoryInterface'
 import { User } from '../../User/User'

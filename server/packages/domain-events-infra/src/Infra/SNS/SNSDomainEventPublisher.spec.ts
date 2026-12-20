@@ -2,7 +2,7 @@ import { createServer, Server } from 'node:http'
 import { AddressInfo, Socket } from 'node:net'
 
 import { PublishCommand, SNSClient } from '@aws-sdk/client-sns'
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 import { SNSDomainEventPublisher, SNSPublishTimeoutError } from './SNSDomainEventPublisher'
 

@@ -8,7 +8,7 @@ import { createLitePayloadFromDecrypted, isLitePayload } from '../../Abstract/Pa
 import { ImmutablePayloadCollection } from '../../Runtime/Collection/Payload/ImmutablePayloadCollection'
 import { PayloadCollection } from '../../Runtime/Collection/Payload/PayloadCollection'
 import { PayloadsByDuplicating } from './PayloadsByDuplicating'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 
 UuidGenerator.SetGenerator(() => String(Math.random()))
 

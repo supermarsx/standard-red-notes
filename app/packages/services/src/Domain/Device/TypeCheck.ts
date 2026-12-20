@@ -1,6 +1,6 @@
 import { MobileDeviceInterface } from './MobileDeviceInterface'
 import { DeviceInterface } from './DeviceInterface'
-import { Environment } from '@standardnotes/models'
+import { Environment } from '@standardrednotes/models'
 
 // Standard Red Notes: a `/* istanbul ignore file */` used to sit here. It is a
 // form of coverage exclusion that lives IN THE SOURCE, so no sweep of

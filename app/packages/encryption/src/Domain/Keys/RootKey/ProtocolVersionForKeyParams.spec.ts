@@ -1,5 +1,5 @@
 import { ProtocolVersion } from '@standardnotes/common'
-import { KeyParamsData } from '@standardnotes/responses'
+import { KeyParamsData } from '@standardrednotes/responses'
 import { V001Algorithm, V002Algorithm } from '../../Algorithm'
 import { ProtocolVersionForKeyParams } from './ProtocolVersionForKeyParams'
 

@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
-import { DomainEventSubscriberInterface } from '@standardnotes/domain-events'
+import { DomainEventSubscriberInterface } from '@standardrednotes/domain-events'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 

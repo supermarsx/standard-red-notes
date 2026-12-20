@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/domain-events",
+  "name": "@standardrednotes/domain-events",
   "version": "2.141.2",
   "engines": {
     "node": ">=26.0.0"
@@ -29,8 +29,8 @@
     "test": "jest --coverage --no-cache --passWithNoTests --maxWorkers=2"
   },
   "dependencies": {
-    "@standardnotes/predicates": "workspace:*",
-    "@standardnotes/security": "workspace:*"
+    "@standardrednotes/predicates": "workspace:*",
+    "@standardrednotes/security": "workspace:*"
   },
   "devDependencies": {
     "@swc/core": "^1.16.31",

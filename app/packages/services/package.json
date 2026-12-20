@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/services",
+  "name": "@standardrednotes/services",
   "version": "1.72.3",
   "engines": {
     "node": ">=22.0.0"
@@ -20,13 +20,14 @@
     "@standardnotes/api": "workspace:*",
     "@standardnotes/common": "^1.52.4",
     "@standardnotes/domain-core": "^1.41.9",
-    "@standardnotes/encryption": "workspace:*",
-    "@standardnotes/features": "workspace:*",
-    "@standardnotes/files": "workspace:*",
-    "@standardnotes/models": "workspace:*",
-    "@standardnotes/responses": "workspace:*",
-    "@standardnotes/sncrypto-common": "workspace:*",
-    "@standardnotes/utils": "workspace:*",
+    "@standardrednotes/api": "workspace:*",
+    "@standardrednotes/encryption": "workspace:*",
+    "@standardrednotes/features": "workspace:*",
+    "@standardrednotes/files": "workspace:*",
+    "@standardrednotes/models": "workspace:*",
+    "@standardrednotes/responses": "workspace:*",
+    "@standardrednotes/sncrypto-common": "workspace:*",
+    "@standardrednotes/utils": "workspace:*",
     "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {

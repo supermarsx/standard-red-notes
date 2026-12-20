@@ -7,7 +7,7 @@ import {
   SNTag,
   TagContent,
   type ItemMutator,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   ContentType,
   ApplicationEvent,
@@ -18,7 +18,7 @@ import {
   PreferencesServiceEvent,
   UuidGenerator,
   isLitePayload,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   BackupImportPreview,
   ConversionResult,
@@ -27,8 +27,8 @@ import {
   StandardNotesBackupImportType,
   parseCsv,
   readFileAsText,
-} from '@standardnotes/ui-services'
-import { ToastType } from '@standardnotes/toast'
+} from '@standardrednotes/ui-services'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { action, makeObservable, observable, runInAction } from 'mobx'

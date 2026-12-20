@@ -1,7 +1,7 @@
 /**
  * Standard Red Notes: Typography Profiles application pipeline.
  *
- * Compiles the active `TypographyProfile` (see @standardnotes/models) into a
+ * Compiles the active `TypographyProfile` (see @standardrednotes/models) into a
  * single, scoped `<style id="srn-typography-profile">` element injected on
  * `document.head`. Because it lives on the head it is picked up automatically by
  * every Super-editor surface — the editable editor, the read-only viewer and
@@ -27,7 +27,7 @@ import {
   type BlockStyle,
   type BlockTypeKey,
   type TypographyProfile,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { resolveEditorFontFamily } from './editorFont'
 
 /** Id of the single injected <style> element. */

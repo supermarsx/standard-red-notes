@@ -1,4 +1,4 @@
-import { FileItem } from '@standardnotes/snjs'
+import { FileItem } from '@standardrednotes/snjs'
 import {
   BulkFileProgress,
   BulkFileUnavailableError,

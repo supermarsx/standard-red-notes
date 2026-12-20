@@ -1,4 +1,4 @@
-import { Platform } from '@standardnotes/models'
+import { Platform } from '@standardrednotes/models'
 
 declare global {
   interface Document {

@@ -1,4 +1,4 @@
-import type { BlockTypeKey } from '@standardnotes/models'
+import type { BlockTypeKey } from '@standardrednotes/models'
 import type { TFunction } from 'i18next'
 import type { GalleryBlockDescriptor } from './typographyGallery'
 

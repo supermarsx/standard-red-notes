@@ -7,7 +7,7 @@ import {
   safeErrorLogMetadata,
   ServerSettingsLogLevelResolver,
   ServiceContainer,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import {
   Service as ApiGatewayService,
   HttpSyncAdmission,
@@ -49,7 +49,7 @@ import {
   type SyncGateUnmetPrecondition,
   type SyncHostUnmetCondition,
   type SyncPreconditionState,
-} from '@standardnotes/api-gateway'
+} from '@standardrednotes/api-gateway'
 import {
   applyRedisNamespace,
   createLoggerSyncCommandMetrics,
@@ -74,8 +74,8 @@ import {
   type InviteRealtimeDomainEventBridge,
   type SyncRedisClient,
 } from '@standard-red-notes/websocket-gateway'
-import { Service as FilesService, FileStorageUsage } from '@standardnotes/files-server'
-import { DirectCallDomainEventPublisher } from '@standardnotes/domain-events-infra'
+import { Service as FilesService, FileStorageUsage } from '@standardrednotes/files-server'
+import { DirectCallDomainEventPublisher } from '@standardrednotes/domain-events-infra'
 import {
   Service as AuthService,
   SessionInactivityService,
@@ -89,14 +89,14 @@ import {
   readAuthRuntimeDiagnosticsSources,
   resolveAuthReadinessReport,
   resolveAuthRuntimeDiagnosticsReport,
-} from '@standardnotes/auth-server'
+} from '@standardrednotes/auth-server'
 import {
   AccountStorageUsageService,
   Service as SyncingService,
   SharedVaultMembershipAuthority,
   SQLCollaborationSaveFence,
-} from '@standardnotes/syncing-server'
-import { Service as RevisionsService, RevisionStorageUsage } from '@standardnotes/revisions-server'
+} from '@standardrednotes/syncing-server'
+import { Service as RevisionsService, RevisionStorageUsage } from '@standardrednotes/revisions-server'
 import { Container } from 'inversify'
 import { InversifyExpressServer, sanitizeRequestUrlForLogging } from 'inversify-express-utils'
 import helmet from 'helmet'

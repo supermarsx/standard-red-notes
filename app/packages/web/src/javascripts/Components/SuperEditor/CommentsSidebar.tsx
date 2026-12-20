@@ -7,7 +7,7 @@ import { Component, lazy, ReactNode, Suspense, useEffect, useRef, useState, useS
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getRoot, $getNodeByKey, $isElementNode, LexicalNode } from 'lexical'
-import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, SNNote } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { PRIVATE_COMMENT_CONTENT_TYPE } from '@/Comments/PrivateCommentOperations'
 import { readPrivateNoteComments } from '@/Comments/PrivateNoteComments'

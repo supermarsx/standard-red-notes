@@ -1,5 +1,5 @@
-import { TimerInterface } from '@standardnotes/time'
-import { Result, Timestamps, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
+import { Result, Timestamps, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { DesignateSurvivorDTO } from './DesignateSurvivorDTO'
 import { SharedVaultUserRepositoryInterface } from '../../SharedVault/SharedVaultUserRepositoryInterface'

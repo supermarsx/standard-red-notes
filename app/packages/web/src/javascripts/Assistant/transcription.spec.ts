@@ -1,4 +1,4 @@
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import {
   buildTranscriptionRequest,

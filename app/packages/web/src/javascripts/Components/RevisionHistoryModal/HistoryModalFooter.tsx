@@ -1,5 +1,5 @@
 import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryController'
-import { RevisionMetadata } from '@standardnotes/snjs'
+import { RevisionMetadata } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'

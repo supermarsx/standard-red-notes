@@ -9,7 +9,7 @@ import Icon from '@/Components/Icon/Icon'
 import EncryptionStatusItem from '../../Security/EncryptionStatusItem'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
-import { BackupServiceInterface } from '@standardnotes/snjs'
+import { BackupServiceInterface } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 
 type Props = {

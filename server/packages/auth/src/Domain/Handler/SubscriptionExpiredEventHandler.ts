@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, SubscriptionExpiredEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SubscriptionExpiredEvent } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 
@@ -7,7 +7,7 @@ import { RoleServiceInterface } from '../Role/RoleServiceInterface'
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { UserSubscriptionRepositoryInterface } from '../Subscription/UserSubscriptionRepositoryInterface'
 import { OfflineUserSubscriptionRepositoryInterface } from '../Subscription/OfflineUserSubscriptionRepositoryInterface'
-import { Username, Uuid } from '@standardnotes/domain-core'
+import { Username, Uuid } from '@standardrednotes/domain-core'
 
 @injectable()
 export class SubscriptionExpiredEventHandler implements DomainEventHandlerInterface {

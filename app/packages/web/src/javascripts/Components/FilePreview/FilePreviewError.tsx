@@ -1,6 +1,6 @@
 import { FilesController } from '@/Controllers/FilesController'
-import { NoPreviewIllustration } from '@standardnotes/icons'
-import { FileItem } from '@standardnotes/snjs'
+import { NoPreviewIllustration } from '@standardrednotes/icons'
+import { FileItem } from '@standardrednotes/snjs'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'
 import Button from '../Button/Button'
 import { useTranslation } from 'react-i18next'

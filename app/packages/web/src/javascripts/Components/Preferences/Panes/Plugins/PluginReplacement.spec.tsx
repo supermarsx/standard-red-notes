@@ -12,7 +12,7 @@ const mockApplication = {
   sync: { sync: jest.fn().mockResolvedValue(undefined) },
 }
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => mockApplication }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 jest.mock('@/Components/Button/Button', () => ({
   __esModule: true,
   default: ({

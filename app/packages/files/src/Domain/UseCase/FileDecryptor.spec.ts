@@ -1,7 +1,7 @@
 import { FileDecryptor } from './FileDecryptor'
-import { PureCryptoInterface, StreamEncryptor } from '@standardnotes/sncrypto-common'
-import { FileContent } from '@standardnotes/models'
-import { assert } from '@standardnotes/utils'
+import { PureCryptoInterface, StreamEncryptor } from '@standardrednotes/sncrypto-common'
+import { FileContent } from '@standardrednotes/models'
+import { assert } from '@standardrednotes/utils'
 
 describe('file decryptor', () => {
   let decryptor: FileDecryptor

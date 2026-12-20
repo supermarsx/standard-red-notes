@@ -1,5 +1,5 @@
-import { UserRemovedFromSharedVaultEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { UserRemovedFromSharedVaultEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { RemoveSharedVaultUser } from '../UseCase/RemoveSharedVaultUser/RemoveSharedVaultUser'

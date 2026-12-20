@@ -1,6 +1,6 @@
-import { ClientDisplayableError, isClientDisplayableError } from '@standardnotes/responses'
-import { FileContent, VaultListingInterface } from '@standardnotes/models'
-import { HexString } from '@standardnotes/sncrypto-common'
+import { ClientDisplayableError, isClientDisplayableError } from '@standardrednotes/responses'
+import { FileContent, VaultListingInterface } from '@standardrednotes/models'
+import { HexString } from '@standardrednotes/sncrypto-common'
 
 import {
   SocketFileUploadFailure,

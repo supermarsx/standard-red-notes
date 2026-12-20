@@ -1,5 +1,5 @@
 import { SyncServiceInterface } from '../../Sync/SyncServiceInterface'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 import {
   KeySystemRootKeyParamsInterface,
   KeySystemPasswordType,
@@ -10,7 +10,7 @@ import {
   KeySystemRootKeyInterface,
   EmojiString,
   IconType,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { ContentType } from '@standardnotes/domain-core'
 import { EncryptionProviderInterface } from '../../Encryption/EncryptionProviderInterface'

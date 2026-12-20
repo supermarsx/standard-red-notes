@@ -1,9 +1,9 @@
 import * as Common from '@standardnotes/common'
-import * as Models from '@standardnotes/models'
+import * as Models from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
-import { ItemContent, PayloadTimestampDefaults } from '@standardnotes/models'
-import * as Utils from '@standardnotes/utils'
-import { UuidGenerator } from '@standardnotes/utils'
+import { ItemContent, PayloadTimestampDefaults } from '@standardrednotes/models'
+import * as Utils from '@standardrednotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { V002Algorithm } from '../../Algorithm'
 import { isItemsKey } from '../../Keys/ItemsKey/ItemsKey'
 /** Side-effect import; `createItemsKey()` is unsound without it. See `001/Operator001.ts`. */

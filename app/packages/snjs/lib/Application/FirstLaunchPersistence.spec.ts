@@ -1,6 +1,6 @@
 import { SNApplication } from '@Lib/Application/Application'
 import { SNLog } from '@Lib/Log'
-import { ApiVersion } from '@standardnotes/api'
+import { ApiVersion } from '@standardrednotes/api'
 import { ContentType } from '@standardnotes/domain-core'
 import {
   ApplicationIdentifier,
@@ -11,7 +11,7 @@ import {
   Platform,
   SNNote,
   TransferPayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   AlertService,
   ApplicationEvent,
@@ -24,8 +24,8 @@ import {
   GetSortedPayloadsByPriority,
   namespacedKey,
   RawStorageKey,
-} from '@standardnotes/services'
-import type { SNWebCrypto } from '@standardnotes/sncrypto-web'
+} from '@standardrednotes/services'
+import type { SNWebCrypto } from '@standardrednotes/sncrypto-web'
 import { webcrypto } from 'node:crypto'
 import { dirname, join } from 'node:path'
 
@@ -225,7 +225,7 @@ const createRealCrypto = (): SNWebCrypto => {
     Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true })
   }
   Object.assign(globalThis, { self: globalThis })
-  const bundle = join(dirname(require.resolve('@standardnotes/sncrypto-web/package.json')), 'dist', 'sncrypto-web.js')
+  const bundle = join(dirname(require.resolve('@standardrednotes/sncrypto-web/package.json')), 'dist', 'sncrypto-web.js')
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { SNWebCrypto: RealCrypto } = require(bundle) as { SNWebCrypto: new () => SNWebCrypto }
   return new RealCrypto()

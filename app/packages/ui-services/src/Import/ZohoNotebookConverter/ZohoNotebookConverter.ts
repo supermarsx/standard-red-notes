@@ -1,5 +1,5 @@
-import { parseFileName } from '@standardnotes/utils'
-import { SNNote, SNTag } from '@standardnotes/models'
+import { parseFileName } from '@standardrednotes/utils'
+import { SNNote, SNTag } from '@standardrednotes/models'
 import { Converter, HTMLToSuperConverterFunction, InsertNoteFn, InsertTagFn } from '../Converter'
 import { ConversionResult } from '../ConversionResult'
 

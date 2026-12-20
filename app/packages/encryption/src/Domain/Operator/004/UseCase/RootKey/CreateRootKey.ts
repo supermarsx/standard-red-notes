@@ -1,6 +1,6 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { V004Algorithm } from '../../../../Algorithm'
-import { RootKeyInterface } from '@standardnotes/models'
+import { RootKeyInterface } from '@standardrednotes/models'
 import { KeyParamsOrigination, ProtocolVersion } from '@standardnotes/common'
 import { DeriveRootKeyUseCase } from './DeriveRootKey'
 import { Create004KeyParams } from '../../../../Keys/RootKey/KeyParamsFunctions'

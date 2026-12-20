@@ -1,4 +1,4 @@
-import { isEmpty } from '@standardnotes/utils'
+import { isEmpty } from '@standardrednotes/utils'
 import { HistoryEntry } from './HistoryEntry'
 
 export class NoteHistoryEntry extends HistoryEntry {

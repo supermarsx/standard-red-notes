@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { SessionTokenData, TokenEncoderInterface } from '@standardnotes/security'
+import { SessionTokenData, TokenEncoderInterface } from '@standardrednotes/security'
 import { SessionBody } from '@standardnotes/responses'
 import { Logger } from 'winston'
 
@@ -9,7 +9,7 @@ import { SessionServiceInterface } from '../Session/SessionServiceInterface'
 import { KeyParamsFactoryInterface } from '../User/KeyParamsFactoryInterface'
 import { User } from '../User/User'
 import { AuthResponseFactory20200115 } from './AuthResponseFactory20200115'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'
 import { Session } from '../Session/Session'
 import { ApiVersion } from '../Api/ApiVersion'

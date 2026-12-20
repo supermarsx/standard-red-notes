@@ -5,7 +5,7 @@ import {
   ChallengeReason,
   ChallengePrompt,
   Challenge,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 type StageHandler = () => Promise<void>
 

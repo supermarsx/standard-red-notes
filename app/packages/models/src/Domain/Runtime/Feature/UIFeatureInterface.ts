@@ -6,7 +6,7 @@ import {
   NoteType,
   ThemeDockIcon,
   UIFeatureDescriptionTypes,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import { ComponentInterface } from '../../Syncable/Component'
 import { Uuid } from '@standardnotes/domain-core'
 

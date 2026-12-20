@@ -2,7 +2,7 @@ import { InternalEventInterface } from './../Internal/InternalEventInterface'
 import { ApplicationStageChangedEventPayload } from '../Event/ApplicationStageChangedEventPayload'
 import { ApplicationEvent } from '../Event/ApplicationEvent'
 import { InternalEventHandlerInterface } from '../Internal/InternalEventHandlerInterface'
-import { NoteType } from '@standardnotes/features'
+import { NoteType } from '@standardrednotes/features'
 import { ApplicationStage } from '../Application/ApplicationStage'
 import {
   PayloadEmitSource,
@@ -12,8 +12,8 @@ import {
   SNTag,
   isNote,
   NoteContent,
-} from '@standardnotes/models'
-import { ClientDisplayableError, ValetTokenOperation } from '@standardnotes/responses'
+} from '@standardrednotes/models'
+import { ClientDisplayableError, ValetTokenOperation } from '@standardrednotes/responses'
 import {
   FilesApiInterface,
   FileBackupMetadataFile,
@@ -25,12 +25,12 @@ import {
   DesktopWatchedDirectoriesChanges,
   SuperConverterServiceInterface,
   DirectoryManagerInterface,
-} from '@standardnotes/files'
+} from '@standardrednotes/files'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
 import { AbstractService } from '../Service/AbstractService'
 import { StatusServiceInterface } from '../Status/StatusServiceInterface'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { StorageServiceInterface } from '../Storage/StorageServiceInterface'
 import { StorageKey } from '../Storage/StorageKeys'
 import { SessionsClientInterface } from '../Session/SessionsClientInterface'

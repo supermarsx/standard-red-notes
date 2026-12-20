@@ -1,13 +1,13 @@
 import { IsVaultOwner } from './../../VaultUser/UseCase/IsVaultOwner'
 import { NotifyVaultUsersOfKeyRotation } from './../../SharedVaults/UseCase/NotifyVaultUsersOfKeyRotation'
-import { UuidGenerator, assert } from '@standardnotes/utils'
+import { UuidGenerator, assert } from '@standardrednotes/utils'
 import {
   KeySystemIdentifier,
   KeySystemRootKeyInterface,
   KeySystemRootKeyStorageMode,
   VaultListingInterface,
   VaultListingMutator,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { EncryptionProviderInterface } from '../../Encryption/EncryptionProviderInterface'
 import { KeySystemKeyManagerInterface } from '../../KeySystem/KeySystemKeyManagerInterface'

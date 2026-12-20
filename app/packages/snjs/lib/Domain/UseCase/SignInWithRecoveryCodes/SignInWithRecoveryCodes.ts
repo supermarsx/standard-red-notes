@@ -1,5 +1,5 @@
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { CopyPayloadWithContentOverride } from '@standardnotes/models'
+import { CopyPayloadWithContentOverride } from '@standardrednotes/models'
 import {
   AccountEvent,
   AuthClientInterface,
@@ -12,9 +12,9 @@ import {
   StorageKey,
   UNSUPPORTED_KEY_DERIVATION,
   UNSUPPORTED_PROTOCOL_VERSION,
-} from '@standardnotes/services'
-import { CreateAnyKeyParams, SNRootKey } from '@standardnotes/encryption'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/services'
+import { CreateAnyKeyParams, SNRootKey } from '@standardrednotes/encryption'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 
 import { SignInWithRecoveryCodesDTO } from './SignInWithRecoveryCodesDTO'
 

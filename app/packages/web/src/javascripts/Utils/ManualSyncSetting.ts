@@ -8,7 +8,7 @@
  * syncing is fully automatic.
  *
  * This is intentionally NOT a synced preference. The app's synced/local PrefKeys live in
- * @standardnotes/snjs, which we keep changes minimal in. So we persist the toggle directly
+ * @standardrednotes/snjs, which we keep changes minimal in. So we persist the toggle directly
  * in localStorage, mirroring the StripImageMetadata / autoMove / conflict-AI local-pref
  * precedent already in the web client. The snjs SyncService holds the runtime flag (set via
  * application.sync.setManualSyncMode); this module is only the persistence + UI source of truth.

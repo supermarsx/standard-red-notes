@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
-import { classNames } from '@standardnotes/utils'
-import type { LocalPrefKey } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/utils'
+import type { LocalPrefKey } from '@standardrednotes/snjs'
 
 /**
  * Standard Red Notes: the sidebar's "mini" mode — a narrow icon rail instead of
@@ -55,7 +55,7 @@ export const NAVIGATION_MINI_RAIL_WIDTH = 48
  * `LocalPrefKey` enum object.
  *
  * Web consumes the enum's RUNTIME value from `packages/snjs/dist/snjs.js` — the
- * artifact both webpack and jest resolve `@standardnotes/snjs` to — and a newly
+ * artifact both webpack and jest resolve `@standardrednotes/snjs` to — and a newly
  * added member is absent there until that shared bundle is rebuilt. Reading
  * `LocalPrefKey.NavigationPaneMini` today yields `undefined`, which would store
  * the preference under the key `"undefined"` and make the toggle look inert. A

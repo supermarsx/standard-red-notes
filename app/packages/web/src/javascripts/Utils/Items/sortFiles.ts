@@ -1,4 +1,4 @@
-import { FileItem } from '@standardnotes/snjs'
+import { FileItem } from '@standardrednotes/snjs'
 
 /** The field a file card / files list sorts by. */
 export type FilesSortBy = 'name' | 'size' | 'date'

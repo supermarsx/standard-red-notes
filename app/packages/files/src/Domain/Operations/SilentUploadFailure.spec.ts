@@ -1,6 +1,6 @@
 import { EncryptAndUploadFileOperation } from './EncryptAndUpload'
-import { PureCryptoInterface, StreamEncryptor } from '@standardnotes/sncrypto-common'
-import { FileContent } from '@standardnotes/models'
+import { PureCryptoInterface, StreamEncryptor } from '@standardrednotes/sncrypto-common'
+import { FileContent } from '@standardrednotes/models'
 import { FilesApiInterface } from '../Api/FilesApiInterface'
 
 /**

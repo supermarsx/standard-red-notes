@@ -1,6 +1,6 @@
 import { ContentType } from '@standardnotes/domain-core'
 import { PayloadsChangeObserver, QueueElement, PayloadsChangeObserverCallback, EmitQueue } from './Types'
-import { LoggerInterface, removeFromArray, Uuids } from '@standardnotes/utils'
+import { LoggerInterface, removeFromArray, Uuids } from '@standardrednotes/utils'
 import {
   DeltaFileImport,
   isDeletedPayload,
@@ -18,14 +18,14 @@ import {
   HistoryMap,
   DeltaEmit,
   getIncrementedDirtyIndex,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   AbstractService,
   PayloadManagerInterface,
   InternalEventBusInterface,
   DiagnosticInfo,
-} from '@standardnotes/services'
-import { IntegrityPayload } from '@standardnotes/responses'
+} from '@standardrednotes/services'
+import { IntegrityPayload } from '@standardrednotes/responses'
 
 /**
  * The payload manager is responsible for keeping state regarding what items exist in the

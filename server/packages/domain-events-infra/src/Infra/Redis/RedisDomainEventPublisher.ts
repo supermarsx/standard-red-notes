@@ -1,7 +1,7 @@
 import * as IORedis from 'ioredis'
 import * as zlib from 'zlib'
 
-import { DomainEventPublisherInterface, DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, DomainEventInterface } from '@standardrednotes/domain-events'
 
 export class RedisDomainEventPublisher implements DomainEventPublisherInterface {
   constructor(

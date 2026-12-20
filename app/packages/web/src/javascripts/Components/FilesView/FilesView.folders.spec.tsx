@@ -7,7 +7,7 @@ import { Table as TableContract } from '@/Components/Table/CommonTypes'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 jest.mock('mobx-react-lite', () => ({ observer: (component: unknown) => component }))
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
+jest.mock('@standardrednotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
 jest.mock('@/Components/Icon/Icon', () => () => null)
 jest.mock('@/Components/FilePreview/getFileIconComponent', () => ({ getFileIconComponent: () => null }))
 jest.mock('@/Utils/Items/Icons/getIconForFileType', () => ({ getIconForFileType: () => 'file' }))
@@ -38,7 +38,7 @@ jest.mock('@/Components/FileDragNDropProvider', () => ({
   useFileDragNDrop: () => ({ addDragTarget: jest.fn(), removeDragTarget: jest.fn() }),
 }))
 jest.mock('@/Utils/DateUtils', () => ({ formatDateForContextMenu: () => 'Jan 1, 2026' }))
-jest.mock('@standardnotes/toast', () => ({ ToastType: { Success: 'success', Error: 'error' }, addToast: jest.fn() }))
+jest.mock('@standardrednotes/toast', () => ({ ToastType: { Success: 'success', Error: 'error' }, addToast: jest.fn() }))
 jest.mock('@/Hooks/useMediaQuery', () => ({
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md', lg: 'lg' },
   useMediaQuery: () => false,
@@ -46,7 +46,7 @@ jest.mock('@/Hooks/useMediaQuery', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: 'en-US' } }),
 }))
-jest.mock('@standardnotes/icons', () => ({ FilesIllustration: () => <div data-testid="files-illustration" /> }))
+jest.mock('@standardrednotes/icons', () => ({ FilesIllustration: () => <div data-testid="files-illustration" /> }))
 
 const mockCameraSupported = jest.fn()
 jest.mock('@/Controllers/Moments/PhotoRecorder', () => ({

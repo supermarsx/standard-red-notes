@@ -1,4 +1,4 @@
-import { safeHtml } from '@standardnotes/common'
+import { safeHtml } from '@standardrednotes/common'
 
 export const html = safeHtml`<p>Hello,</p>
 <p>We recently tried backing up your data to <strong>Dropbox</strong>, but an issue prevented us from doing so.</p>

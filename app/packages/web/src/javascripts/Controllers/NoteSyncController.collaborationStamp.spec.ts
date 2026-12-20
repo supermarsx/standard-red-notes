@@ -22,9 +22,9 @@ import {
   SessionsClientInterface,
   SNNote,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
-import { NoteType } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
+import { NoteType } from '@standardrednotes/features'
 import {
   COLLABORATION_REVISION_KEY,
   createCollaborationRevisionStamp,

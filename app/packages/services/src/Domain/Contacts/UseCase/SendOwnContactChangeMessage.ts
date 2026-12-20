@@ -1,10 +1,10 @@
-import { AsymmetricMessageServerHash } from '@standardnotes/responses'
+import { AsymmetricMessageServerHash } from '@standardrednotes/responses'
 import {
   TrustedContactInterface,
   AsymmetricMessagePayloadType,
   AsymmetricMessageSenderKeypairChanged,
-} from '@standardnotes/models'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/models'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import { SendMessage } from '../../AsymmetricMessage/UseCase/SendMessage'
 import { EncryptMessage } from '../../Encryption/UseCase/Asymmetric/EncryptMessage'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'

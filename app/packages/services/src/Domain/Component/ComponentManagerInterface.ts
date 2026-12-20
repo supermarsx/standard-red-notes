@@ -6,8 +6,8 @@ import {
   IframeComponentFeatureDescription,
   NativeFeatureIdentifier,
   ThemeFeatureDescription,
-} from '@standardnotes/features'
-import { ActionObserver, ComponentInterface, UIFeature, PermissionDialog, SNNote, SNTag } from '@standardnotes/models'
+} from '@standardrednotes/features'
+import { ActionObserver, ComponentInterface, UIFeature, PermissionDialog, SNNote, SNTag } from '@standardrednotes/models'
 import { DesktopManagerInterface } from '../Device/DesktopManagerInterface'
 import { ComponentViewerInterface } from './ComponentViewerInterface'
 import { Uuid } from '@standardnotes/domain-core'

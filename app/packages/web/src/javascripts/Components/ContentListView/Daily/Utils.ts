@@ -1,4 +1,4 @@
-import { addDaysToDate } from '@standardnotes/utils'
+import { addDaysToDate } from '@standardrednotes/utils'
 import { ListableContentItem } from '../Types/ListableContentItem'
 import { DailyItemsDay } from './DailyItemsDaySection'
 

@@ -1,4 +1,4 @@
-import { Entity, Result, UniqueEntityId } from '@standardnotes/domain-core'
+import { Entity, Result, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { SignupInviteLinkProps } from './SignupInviteLinkProps'
 

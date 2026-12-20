@@ -1,7 +1,7 @@
 import { ReactNode, createContext, useContext, memo } from 'react'
 
 import { observer } from 'mobx-react-lite'
-import { KeyboardService } from '@standardnotes/ui-services'
+import { KeyboardService } from '@standardrednotes/ui-services'
 
 const KeyboardServiceContext = createContext<KeyboardService | undefined>(undefined)
 

@@ -1,7 +1,7 @@
 import { ProtocolVersion } from '@standardnotes/common'
 import { ApplicationIdentifier } from '../ApplicationIdentifier'
 import { RootKeyContentSpecialized } from './RootKeyContent'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 
 export type RawKeychainValue = Record<ApplicationIdentifier, NamespacedRootKeyInKeychain>
 

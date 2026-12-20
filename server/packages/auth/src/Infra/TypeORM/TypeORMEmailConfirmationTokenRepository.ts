@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { Repository } from 'typeorm'
 
 import { EmailConfirmationToken } from '../../Domain/EmailConfirmation/EmailConfirmationToken'

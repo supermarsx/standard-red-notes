@@ -1,4 +1,4 @@
-import { PrefKey, SystemViewId } from '@standardnotes/snjs'
+import { PrefKey, SystemViewId } from '@standardrednotes/snjs'
 import { readPersistedFilesSort, writePersistedFilesSort } from './filesViewSortPreference'
 
 const applicationWith = (systemViewPreferences: unknown) => {

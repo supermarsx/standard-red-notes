@@ -7,7 +7,7 @@ Cryptographic primitives as a Node.js library -- used by server-side Standard No
 ## Installing
 
 ```
-yarn add @standardnotes/sncrypto-node
+yarn add @standardrednotes/sncrypto-node
 ```
 
 ## Supported Algorithms

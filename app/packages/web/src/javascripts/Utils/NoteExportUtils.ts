@@ -1,10 +1,10 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { HeadlessSuperConverter } from '@/Components/SuperEditor/Tools/HeadlessSuperConverter'
-import { NoteType, PrefKey, SNNote, PrefDefaults, FileItem, PrefValue, isItemExportable } from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { NoteType, PrefKey, SNNote, PrefDefaults, FileItem, PrefValue, isItemExportable } from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 import { type ZipDirectoryEntry } from '@zip.js/zip.js'
 import superEditorCSS from '!css-loader?{"sourceMap":false}!sass-loader?{"api":"modern","sassOptions":{"quietDeps":true,"silenceDeprecations":["import","legacy-js-api"]}}!../Components/SuperEditor/Lexical/Theme/editor.scss'
-import snColorsCSS from '!css-loader?{"sourceMap":false}!sass-loader?{"api":"modern","sassOptions":{"quietDeps":true,"silenceDeprecations":["import","legacy-js-api"]}}!@standardnotes/styles/src/Styles/_colors.scss'
+import snColorsCSS from '!css-loader?{"sourceMap":false}!sass-loader?{"api":"modern","sassOptions":{"quietDeps":true,"silenceDeprecations":["import","legacy-js-api"]}}!@standardrednotes/styles/src/Styles/_colors.scss'
 import exportOverridesCSS from '!css-loader?{"sourceMap":false}!sass-loader?{"api":"modern","sassOptions":{"quietDeps":true,"silenceDeprecations":["import","legacy-js-api"]}}!../Components/SuperEditor/Lexical/Theme/export-overrides.scss'
 import { getBase64FromBlob } from './Utils'
 import {
@@ -18,7 +18,7 @@ import {
   noteLayoutToPageLayoutOptions,
 } from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
 import { DEFAULT_NOTE_LAYOUT, loadNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
-import { parseFileName, parseAndCreateZippableFileName } from '@standardnotes/utils'
+import { parseFileName, parseAndCreateZippableFileName } from '@standardrednotes/utils'
 import { getFullNoteText } from './Items/rehydrateLazyDecryptedNote'
 import { exportNoteBaseName, localizedArchiveFileName } from './localizedExportFileNames'
 import { getAttachmentExportCopy } from './localizedAttachmentExport'

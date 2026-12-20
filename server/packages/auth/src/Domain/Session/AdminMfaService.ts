@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import { Repository } from 'typeorm'
-import { SettingName, Uuid } from '@standardnotes/domain-core'
+import { SettingName, Uuid } from '@standardrednotes/domain-core'
 import { AuthSessionGenerationService } from './AuthSessionGenerationService'
 import { Session } from './Session'
 import { SettingRepositoryInterface } from '../Setting/SettingRepositoryInterface'

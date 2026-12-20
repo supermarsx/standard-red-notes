@@ -8,8 +8,8 @@ import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { $createParagraphNode, $createTextNode, $getRoot, $isTextNode, LexicalEditor } from 'lexical'
 import { HeadingNode, QuoteNode } from '@lexical/rich-text'
-import { Environment, Platform } from '@standardnotes/snjs'
-import { FORMATTING_COMMANDS, KeyboardModifier, KeyboardService } from '@standardnotes/ui-services'
+import { Environment, Platform } from '@standardrednotes/snjs'
+import { FORMATTING_COMMANDS, KeyboardModifier, KeyboardService } from '@standardrednotes/ui-services'
 import ConfiguredFormattingPlugin from './ConfiguredFormattingPlugin'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

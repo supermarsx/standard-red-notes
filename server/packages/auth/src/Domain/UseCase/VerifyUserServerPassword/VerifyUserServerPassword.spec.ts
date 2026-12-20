@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { VerifyUserServerPassword } from './VerifyUserServerPassword'

@@ -1,4 +1,4 @@
-import type { EmailLocale } from '@standardnotes/domain-core'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 
 type BackupEmailCopy = Record<
   'subject' | 'part' | 'intro' | 'fileAdvice' | 'linkAdvice' | 'disable' | 'failure' | 'recovery',

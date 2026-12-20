@@ -6,7 +6,7 @@ import {
   KeySystemRootKeyStorageMode,
   Platform,
   type VaultListingInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import type { WebApplication } from '@/Application/WebApplication'

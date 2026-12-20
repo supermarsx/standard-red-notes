@@ -1,5 +1,5 @@
 import { getPlatformString } from '@/Utils'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { Dialog, useDialogStore } from '@ariakit/react'
 import { ForwardedRef, forwardRef, ReactNode, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'

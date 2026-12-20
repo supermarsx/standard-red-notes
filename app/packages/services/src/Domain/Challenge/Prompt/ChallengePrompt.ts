@@ -1,4 +1,4 @@
-import { assertUnreachable } from '@standardnotes/utils'
+import { assertUnreachable } from '@standardrednotes/utils'
 import { ChallengeKeyboardType } from '../Types/ChallengeKeyboardType'
 import { ChallengeRawValue } from '../Types/ChallengeRawValue'
 import { ChallengeValidation } from '../Types/ChallengeValidation'

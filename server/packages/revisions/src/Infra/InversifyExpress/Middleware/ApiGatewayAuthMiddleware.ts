@@ -1,4 +1,4 @@
-import { CrossServiceTokenData, TokenDecoderInterface } from '@standardnotes/security'
+import { CrossServiceTokenData, TokenDecoderInterface } from '@standardrednotes/security'
 import { NextFunction, Request, Response } from 'express'
 import { BaseMiddleware } from 'inversify-express-utils'
 import { Logger } from 'winston'

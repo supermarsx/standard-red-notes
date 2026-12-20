@@ -14,7 +14,7 @@ jest.mock('@/Diary/diaryService', () => ({
 import i18next from 'i18next'
 import { buildI18nResources } from '@/Internationalization/Resources'
 import { loadLocaleTranslations } from '@/Internationalization/loadLocaleTranslations'
-import { OPEN_NOTE_HISTORY_COMMAND, TOGGLE_LIST_PANE_KEYBOARD_COMMAND } from '@standardnotes/ui-services'
+import { OPEN_NOTE_HISTORY_COMMAND, TOGGLE_LIST_PANE_KEYBOARD_COMMAND } from '@standardrednotes/ui-services'
 import { HistoryModalController } from '@/Controllers/NoteHistory/HistoryModalController'
 import { GLOBAL_COMMANDS, registerGlobalCommands } from './GlobalCommands'
 import { AppPaneId } from '../Panes/AppPaneMetadata'

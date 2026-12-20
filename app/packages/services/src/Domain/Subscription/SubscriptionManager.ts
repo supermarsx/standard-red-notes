@@ -5,11 +5,11 @@ import { StorageServiceInterface } from './../Storage/StorageServiceInterface'
 import { InternalEventInterface } from './../Internal/InternalEventInterface'
 import { SessionsClientInterface } from './../Session/SessionsClientInterface'
 import { SubscriptionName } from '@standardnotes/common'
-import { convertTimestampToMilliseconds } from '@standardnotes/utils'
+import { convertTimestampToMilliseconds } from '@standardrednotes/utils'
 import { ApplicationEvent } from './../Event/ApplicationEvent'
 import { InternalEventHandlerInterface } from './../Internal/InternalEventHandlerInterface'
-import { Invitation } from '@standardnotes/models'
-import { SubscriptionApiServiceInterface } from '@standardnotes/api'
+import { Invitation } from '@standardrednotes/models'
+import { SubscriptionApiServiceInterface } from '@standardrednotes/api'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { AbstractService } from '../Service/AbstractService'
 import { SubscriptionManagerInterface } from './SubscriptionManagerInterface'
@@ -19,7 +19,7 @@ import {
   getErrorFromErrorResponse,
   isErrorResponse,
   Subscription,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { SubscriptionManagerEvent } from './SubscriptionManagerEvent'
 import { ApplicationStageChangedEventPayload } from '../Event/ApplicationStageChangedEventPayload'
 import { IsApplicationUsingThirdPartyHost } from '../UseCase/IsApplicationUsingThirdPartyHost'

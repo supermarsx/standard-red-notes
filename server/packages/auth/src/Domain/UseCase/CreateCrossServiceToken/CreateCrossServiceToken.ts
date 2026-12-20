@@ -1,5 +1,5 @@
-import { CrossServiceTokenData, TokenEncoderInterface } from '@standardnotes/security'
-import { Result, RoleName, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { CrossServiceTokenData, TokenEncoderInterface } from '@standardrednotes/security'
+import { Result, RoleName, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { gt, valid } from 'semver'
 
 import { ProjectorInterface } from '../../../Projection/ProjectorInterface'

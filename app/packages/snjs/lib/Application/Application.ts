@@ -6,7 +6,7 @@ import { FeaturesService } from '@Lib/Services/Features/FeaturesService'
 import { PreferencesService } from './../Services/Preferences/PreferencesService'
 import { ProtectionService } from './../Services/Protection/ProtectionService'
 import { SessionManager } from './../Services/Session/SessionManager'
-import { HttpService, HttpServiceInterface, UserRegistrationResponseBody } from '@standardnotes/api'
+import { HttpService, HttpServiceInterface, UserRegistrationResponseBody } from '@standardrednotes/api'
 import { ProtocolVersion, KeyParamsOrigination } from '@standardnotes/common'
 import {
   DeinitCallback,
@@ -81,7 +81,7 @@ import {
   WebSocketsService,
   PreferencesServiceEvent,
   RevokeAllOtherSessionsResult,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import {
   SNNote,
   PrefKey,
@@ -92,7 +92,7 @@ import {
   Platform,
   ApplicationIdentifier,
   compareVersions,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   HttpResponse,
   SessionListResponse,
@@ -100,7 +100,7 @@ import {
   ClientDisplayableError,
   SessionListEntry,
   MetaEndpointResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { SyncService, SettingsService, ActionsService, ChallengeResponse, DiskStorageService } from '../Services'
 import {
   nonSecureRandomIdentifier,
@@ -111,11 +111,11 @@ import {
   useBoolean,
   LoggerInterface,
   canBlockDeinit,
-} from '@standardnotes/utils'
+} from '@standardrednotes/utils'
 import { UuidString } from '../Types'
 import { applicationEventForSyncEvent } from '@Lib/Application/Event'
-import { BackupServiceInterface, FilesClientInterface } from '@standardnotes/files'
-import { ComputePrivateUsername } from '@standardnotes/encryption'
+import { BackupServiceInterface, FilesClientInterface } from '@standardrednotes/files'
+import { ComputePrivateUsername } from '@standardrednotes/encryption'
 import { SNLog } from '../Log'
 import { SignInWithRecoveryCodes } from '@Lib/Domain/UseCase/SignInWithRecoveryCodes/SignInWithRecoveryCodes'
 import { UseCaseContainerInterface } from '@Lib/Domain/UseCase/UseCaseContainerInterface'

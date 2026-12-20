@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/toast",
+  "name": "@standardrednotes/toast",
   "version": "1.5.0",
   "private": true,
   "main": "./src/index.ts",
@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@nanostores/react": "^2.0.1",
-    "@standardnotes/icons": "workspace:*",
+    "@standardrednotes/icons": "workspace:*",
     "nanoid": "^6.0.2",
     "nanostores": "^1.5.5",
     "react": "^19.3.1",

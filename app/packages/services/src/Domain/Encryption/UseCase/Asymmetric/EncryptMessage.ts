@@ -1,7 +1,7 @@
 import { SyncUseCaseInterface, Result } from '@standardnotes/domain-core'
-import { EncryptionOperatorsInterface } from '@standardnotes/encryption'
-import { AsymmetricMessagePayload } from '@standardnotes/models'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { EncryptionOperatorsInterface } from '@standardrednotes/encryption'
+import { AsymmetricMessagePayload } from '@standardrednotes/models'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 
 export class EncryptMessage implements SyncUseCaseInterface<string> {
   constructor(private operators: EncryptionOperatorsInterface) {}

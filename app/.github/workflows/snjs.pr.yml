@@ -90,7 +90,7 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
       - name: Publish SNJS Docker image for E2E testing
         run: |
-          yarn docker build @standardnotes/snjs -t standardnotes/snjs:${{ github.sha }}
+          yarn docker build @standardrednotes/snjs -t standardnotes/snjs:${{ github.sha }}
           docker push standardnotes/snjs:${{ github.sha }}
           docker tag standardnotes/snjs:${{ github.sha }} standardnotes/snjs:test
           docker push standardnotes/snjs:test

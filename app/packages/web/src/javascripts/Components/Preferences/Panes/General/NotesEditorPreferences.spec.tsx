@@ -16,11 +16,11 @@
  * are not evidence that a control is reachable, so the real <General> pane is
  * mounted and the "Notes & editor" subtab is actually opened.
  */
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { PrefDefaults, PrefKey } from '@standardnotes/models'
+import { PrefDefaults, PrefKey } from '@standardrednotes/models'
 import { refreshEditorBehavior } from '@/View/editorBehavior'
 
 beforeAll(() => {

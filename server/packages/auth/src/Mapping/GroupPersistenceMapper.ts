@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { Group } from '../Domain/Group/Group'
 import { TypeORMGroup } from '../Infra/TypeORM/TypeORMGroup'

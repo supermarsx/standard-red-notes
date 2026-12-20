@@ -1,5 +1,5 @@
 import { FileItemActionType } from '@/Components/AttachedFilesPopover/PopoverFileItemAction'
-import { ContentType, FileItem } from '@standardnotes/snjs'
+import { ContentType, FileItem } from '@standardrednotes/snjs'
 import { FilesController } from './FilesController'
 
 describe('FilesController sync scheduling', () => {

@@ -1,4 +1,4 @@
-import { PredicateJsonForm, PredicateOperator } from '@standardnotes/snjs'
+import { PredicateJsonForm, PredicateOperator } from '@standardrednotes/snjs'
 import { PredicateKeypath, predicateFieldLabelKeys, PredicateKeypathTypes } from './PredicateKeypaths'
 
 /**

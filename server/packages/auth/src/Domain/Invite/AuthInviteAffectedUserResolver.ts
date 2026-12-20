@@ -1,4 +1,4 @@
-import { Email, Username } from '@standardnotes/domain-core'
+import { Email, Username } from '@standardrednotes/domain-core'
 
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 

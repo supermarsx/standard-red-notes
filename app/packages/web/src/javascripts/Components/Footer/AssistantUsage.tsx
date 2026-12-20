@@ -1,5 +1,5 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { FunctionComponent, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAssistantUsage } from '@/Hooks/useAssistantUsage'

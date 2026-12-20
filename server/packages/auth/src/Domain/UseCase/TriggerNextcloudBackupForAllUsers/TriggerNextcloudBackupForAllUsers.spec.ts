@@ -1,9 +1,9 @@
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
-import { Result, SettingName, Timestamps, Uuid } from '@standardnotes/domain-core'
-import { DomainEventService, NextcloudBackupCompletedEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, SettingName, Timestamps, Uuid } from '@standardrednotes/domain-core'
+import { DomainEventService, NextcloudBackupCompletedEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { TriggerNextcloudBackupForAllUsers } from './TriggerNextcloudBackupForAllUsers'
 import { TriggerNextcloudBackupForUser } from '../TriggerNextcloudBackupForUser/TriggerNextcloudBackupForUser'

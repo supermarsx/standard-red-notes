@@ -2,7 +2,7 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { act, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import SetReminderModal from './SetReminderModal'

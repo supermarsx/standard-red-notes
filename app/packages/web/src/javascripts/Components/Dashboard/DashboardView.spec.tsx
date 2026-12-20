@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { CalendarEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

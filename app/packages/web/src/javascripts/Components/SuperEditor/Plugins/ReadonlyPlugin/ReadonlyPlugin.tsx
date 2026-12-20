@@ -1,6 +1,6 @@
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { SNNote, ContentType } from '@standardnotes/snjs'
+import { SNNote, ContentType } from '@standardrednotes/snjs'
 import { useState, useEffect } from 'react'
 
 const ReadonlyPlugin = ({ note, forceReadonly = false }: { note: SNNote; forceReadonly?: boolean }) => {

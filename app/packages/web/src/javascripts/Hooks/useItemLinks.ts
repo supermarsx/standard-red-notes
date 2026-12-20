@@ -1,6 +1,6 @@
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useLinkingController } from '@/Controllers/LinkingControllerProvider'
-import { ContentType, DecryptedItem, FolderContentType } from '@standardnotes/snjs'
+import { ContentType, DecryptedItem, FolderContentType } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 
 export const useItemLinks = (item: DecryptedItem | undefined) => {

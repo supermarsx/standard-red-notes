@@ -1,6 +1,6 @@
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { NoteType, type SNNote } from '@standardnotes/snjs'
+import { NoteType, type SNNote } from '@standardrednotes/snjs'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
@@ -37,7 +37,7 @@ jest.mock('../Modal/Modal', () => ({
 }))
 jest.mock('@/Components/SuperEditor/Tools/HeadlessSuperConverter', () => ({ HeadlessSuperConverter: jest.fn() }))
 jest.mock('@/Utils/NoteStats', () => ({ extractPlaintextFromNoteText: (text: string) => text }))
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   ToastType: { Error: 'error', Success: 'success' },
 }))
 jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))

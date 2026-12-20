@@ -1,4 +1,4 @@
-import { deepFreeze, useBoolean } from '@standardnotes/utils'
+import { deepFreeze, useBoolean } from '@standardrednotes/utils'
 import { PayloadSource } from '../Types/PayloadSource'
 import { TransferPayload } from '../../TransferPayload/Interfaces/TransferPayload'
 import { ItemContent, FillItemContent } from '../../Content/ItemContent'
@@ -8,7 +8,7 @@ import { PersistentSignatureData } from '../../../Runtime/Encryption/PersistentS
 import { ContentType } from '@standardnotes/domain-core'
 
 // Mock the utils functions
-jest.mock('@standardnotes/utils', () => ({
+jest.mock('@standardrednotes/utils', () => ({
   deepFreeze: jest.fn(),
   useBoolean: jest.fn((value, defaultValue) => (value !== undefined ? !!value : defaultValue)),
 }))

@@ -1,5 +1,5 @@
-import { NativeFeatureIdentifier } from '@standardnotes/features'
-import type { ThemeFeatureDescription, UIFeature } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
+import type { ThemeFeatureDescription, UIFeature } from '@standardrednotes/snjs'
 
 const themeNameKeys = new Map<string, string>([
   [NativeFeatureIdentifier.TYPES.MidnightTheme, 'appearanceThemeMidnight'],

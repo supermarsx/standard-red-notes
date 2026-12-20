@@ -1,4 +1,4 @@
-import { normalizeLogTimestamp, readServerLogTail } from '@standardnotes/domain-core/dist/src/ServerLogs'
+import { normalizeLogTimestamp, readServerLogTail } from '@standardrednotes/domain-core/dist/src/ServerLogs'
 import 'reflect-metadata'
 
 /**
@@ -25,7 +25,7 @@ import * as net from 'net'
 import * as path from 'path'
 import { randomUUID } from 'crypto'
 
-import { Email, RoleName, SettingName, Uuid, type MapperInterface } from '@standardnotes/domain-core'
+import { Email, RoleName, SettingName, Uuid, type MapperInterface } from '@standardrednotes/domain-core'
 
 import TYPES from '../src/Bootstrap/Types'
 import { AuditAction } from '../src/Domain/AuditLog/AuditAction'

@@ -1,6 +1,6 @@
 import { SyncUseCaseInterface, Result } from '@standardnotes/domain-core'
-import { EncryptionOperatorsInterface } from '@standardnotes/encryption'
-import { AsymmetricMessagePayload, PublicKeyTrustStatus, TrustedContactInterface } from '@standardnotes/models'
+import { EncryptionOperatorsInterface } from '@standardrednotes/encryption'
+import { AsymmetricMessagePayload, PublicKeyTrustStatus, TrustedContactInterface } from '@standardrednotes/models'
 
 export class DecryptMessage implements SyncUseCaseInterface<AsymmetricMessagePayload> {
   constructor(private operators: EncryptionOperatorsInterface) {}

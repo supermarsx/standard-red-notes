@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import { exportAllNotesAsMarkdown } from './exportAllNotesAsMarkdown'

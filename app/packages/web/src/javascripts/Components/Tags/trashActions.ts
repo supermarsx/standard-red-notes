@@ -1,6 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import { ContentType, FileItem, SNNote } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+import { ContentType, FileItem, SNNote } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import { runInAction } from 'mobx'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import type { SidebarAction } from './SidebarButton'

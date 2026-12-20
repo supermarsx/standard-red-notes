@@ -1,4 +1,4 @@
-import { dismissToast, ToastType } from '@standardnotes/toast'
+import { dismissToast, ToastType } from '@standardrednotes/toast'
 import {
   ApplicationEvent,
   DesktopDeviceInterface,
@@ -11,18 +11,18 @@ import {
   ProtectionsClientInterface,
   StorageKey,
   StorageServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { isDev } from '@/Utils'
-import { FileItem, PrefKey, sleep, SNTag } from '@standardnotes/snjs'
+import { FileItem, PrefKey, sleep, SNTag } from '@standardrednotes/snjs'
 import { FilesController } from '../FilesController'
 import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from '@/Controllers/Abstract/AbstractViewController'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 import { PhotoRecorder } from './PhotoRecorder'
 import { LinkingController } from '../LinkingController'
-import { IsMobileDevice } from '@standardnotes/ui-services'
+import { IsMobileDevice } from '@standardrednotes/ui-services'
 
 const EVERY_HOUR = 1000 * 60 * 60
 const EVERY_TEN_SECONDS = 1000 * 10

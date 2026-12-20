@@ -1,4 +1,4 @@
-import { UIFeature, EditorFeatureDescription, IframeComponentFeatureDescription } from '@standardnotes/snjs'
+import { UIFeature, EditorFeatureDescription, IframeComponentFeatureDescription } from '@standardrednotes/snjs'
 
 export type EditorMenuItem = {
   uiFeature: UIFeature<EditorFeatureDescription | IframeComponentFeatureDescription>

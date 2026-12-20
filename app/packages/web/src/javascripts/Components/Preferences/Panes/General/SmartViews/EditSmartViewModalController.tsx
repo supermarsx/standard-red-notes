@@ -7,8 +7,8 @@ import {
   SmartViewDefaultIconName,
   SmartViewMutator,
   VectorIconNameOrEmoji,
-} from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { action, makeObservable, observable } from 'mobx'
 
 export class EditSmartViewModalController {

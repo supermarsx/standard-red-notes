@@ -4,7 +4,7 @@
 // imperative runner that actually (re)builds the index on demand and on a
 // schedule lives in SearchIndexRunner.ts. The impure read/write side effects use
 // the app storage K/V (see SearchIndexRunner) so we add nothing to the published
-// `@standardnotes/models` PrefKey enum — the same local-store precedent used by
+// `@standardrednotes/models` PrefKey enum — the same local-store precedent used by
 // Diary/Avatar.
 //
 // Master enable/disable: the EXISTING PrefKey.SearchIndexEnabled remains the

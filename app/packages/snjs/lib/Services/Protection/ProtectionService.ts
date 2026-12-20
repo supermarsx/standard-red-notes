@@ -10,9 +10,9 @@ import {
   MutationType,
   requiresItemPasscode,
   SNNote,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { DiskStorageService } from '@Lib/Services/Storage/DiskStorageService'
-import { isNullOrUndefined } from '@standardnotes/utils'
+import { isNullOrUndefined } from '@standardrednotes/utils'
 import {
   AbstractService,
   InternalEventBusInterface,
@@ -34,7 +34,7 @@ import {
   ApplicationEvent,
   ApplicationStageChangedEventPayload,
   ProtectionEvent,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
 import { isValidProtectionSessionLength } from './isValidProtectionSessionLength'
 import {

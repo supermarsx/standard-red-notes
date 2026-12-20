@@ -1,4 +1,4 @@
-import { PreferencePaneId } from '@standardnotes/services'
+import { PreferencePaneId } from '@standardrednotes/services'
 
 export type SettingsParams = {
   panel: PreferencePaneId

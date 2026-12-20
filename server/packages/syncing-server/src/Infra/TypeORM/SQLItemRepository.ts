@@ -1,5 +1,5 @@
 import { QueryRunner, Repository, SelectQueryBuilder } from 'typeorm'
-import { safeErrorLogMetadata, MapperInterface, Uuid, StorageComponent } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, MapperInterface, Uuid, StorageComponent } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { readFromPrimary } from './readFromPrimary'

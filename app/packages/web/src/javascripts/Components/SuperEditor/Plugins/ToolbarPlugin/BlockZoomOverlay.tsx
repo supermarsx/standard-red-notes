@@ -25,7 +25,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 export type BlockZoomOverlayProps = {
   /** Lexical node key of the top-level block to isolate, or null when closed. */

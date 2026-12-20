@@ -1,4 +1,4 @@
-import type { SNNote, NoteMutator } from '@standardnotes/snjs'
+import type { SNNote, NoteMutator } from '@standardrednotes/snjs'
 import { fingerprintText } from '../SuperEditor/Collaboration/CollaborationRevisionStamp'
 
 export type NoteChangeAuthor = { userUuid: string; name?: string }

@@ -1,4 +1,4 @@
-import { Result, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { Result, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 import { SharedVault } from '../../../SharedVault/SharedVault'
 import { SharedVaultRepositoryInterface } from '../../../SharedVault/SharedVaultRepositoryInterface'
 import { DeleteSharedVault } from '../DeleteSharedVault/DeleteSharedVault'

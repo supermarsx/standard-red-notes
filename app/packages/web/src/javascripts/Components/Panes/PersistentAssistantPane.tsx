@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import { ElementIds } from '@/Constants/ElementIDs'
 import AssistantView from '../Assistant/AssistantView'

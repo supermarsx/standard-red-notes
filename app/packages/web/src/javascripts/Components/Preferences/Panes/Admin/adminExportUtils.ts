@@ -7,7 +7,7 @@
  * `adminExportUtils.spec.ts`; only `triggerBlobDownload` touches the DOM.
  */
 
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 import type { LogEntry } from './adminHelpers'
 
 // ---------------------------------------------------------------------------

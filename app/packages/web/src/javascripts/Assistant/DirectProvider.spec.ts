@@ -1,5 +1,5 @@
 import { TextDecoder as NodeTextDecoder, TextEncoder as NodeTextEncoder } from 'node:util'
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { assistantUsageService } from './AssistantUsageService'
 import { DirectProvider } from './DirectProvider'

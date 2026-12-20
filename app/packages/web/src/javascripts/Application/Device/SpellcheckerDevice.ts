@@ -2,7 +2,7 @@
  * Structural contract for the desktop (Electron) spellchecker language
  * selection that is exposed by the desktop package's DesktopDevice /
  * RemoteBridge. These methods are intentionally NOT part of the shared
- * DesktopDeviceInterface (which lives in @standardnotes/services) because
+ * DesktopDeviceInterface (which lives in @standardrednotes/services) because
  * multi-language spellcheck selection is a desktop-only capability that the
  * web build cannot provide. The web UI casts the desktop device to this
  * interface to read available languages and read/write the selected set.

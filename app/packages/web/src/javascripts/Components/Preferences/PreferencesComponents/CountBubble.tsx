@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 
 type Props = {
   count: string | number | undefined

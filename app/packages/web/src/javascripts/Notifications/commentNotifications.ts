@@ -1,5 +1,5 @@
-import { SNNote } from '@standardnotes/snjs'
-import { alertDialog } from '@standardnotes/ui-services'
+import { SNNote } from '@standardrednotes/snjs'
+import { alertDialog } from '@standardrednotes/ui-services'
 import type { WebApplication } from '@/Application/WebApplication'
 import { readDisplayNoteComments, DisplayNoteComment } from '@/Comments/CommentAuthorship'
 import { ALL_NOTE_MEMBERS_RECIPIENT } from '@/Comments/CommentPreferences'

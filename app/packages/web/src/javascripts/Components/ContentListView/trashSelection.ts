@@ -1,5 +1,5 @@
 import type { WebApplication } from '@/Application/WebApplication'
-import type { FileItem, SNNote } from '@standardnotes/snjs'
+import type { FileItem, SNNote } from '@standardrednotes/snjs'
 
 export function canChangeTrashItem(application: WebApplication, item: SNNote | FileItem) {
   if (!item.trashed || item.locked || !application.isAuthorizedToRenderItem(item)) {

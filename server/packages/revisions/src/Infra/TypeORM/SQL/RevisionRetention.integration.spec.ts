@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { DataSource, Repository } from 'typeorm'
-import { REVISION_POLICY_DEFAULTS, RevisionPolicyResolver, RevisionPolicySettings } from '@standardnotes/domain-core'
+import { REVISION_POLICY_DEFAULTS, RevisionPolicyResolver, RevisionPolicySettings } from '@standardrednotes/domain-core'
 import { SQLRevision } from './SQLRevision'
 import { RevisionRetention } from './RevisionRetention'
 

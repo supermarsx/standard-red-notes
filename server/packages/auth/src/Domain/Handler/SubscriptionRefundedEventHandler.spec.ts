@@ -1,4 +1,4 @@
-import { SubscriptionRefundedEvent } from '@standardnotes/domain-events'
+import { SubscriptionRefundedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { OfflineUserSubscriptionRepositoryInterface } from '../Subscription/OfflineUserSubscriptionRepositoryInterface'

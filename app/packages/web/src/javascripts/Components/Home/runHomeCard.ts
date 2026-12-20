@@ -1,6 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { PaneLayout } from '@/Controllers/PaneController/PaneLayout'
-import { isNote, isTag, SmartView, SNNote, SNTag, VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { isNote, isTag, SmartView, SNNote, SNTag, VectorIconNameOrEmoji } from '@standardrednotes/snjs'
 import { HomeCard } from './homeConfigStorage'
 
 /** Resolve the target item (note / tag / smart view) for a home card. */

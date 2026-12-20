@@ -1,5 +1,5 @@
-import { PaymentType, SubscriptionBillingFrequency, SubscriptionName } from '@standardnotes/common'
-import { DomainEventHandlerInterface, PaymentSuccessEvent } from '@standardnotes/domain-events'
+import { PaymentType, SubscriptionBillingFrequency, SubscriptionName } from '@standardrednotes/common'
+import { DomainEventHandlerInterface, PaymentSuccessEvent } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
 import { Mixpanel } from 'mixpanel'
 import { Logger } from 'winston'

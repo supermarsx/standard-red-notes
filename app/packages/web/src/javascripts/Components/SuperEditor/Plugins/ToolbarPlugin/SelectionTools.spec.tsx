@@ -1,16 +1,16 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { createRoot, Root } from 'react-dom/client'
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useResponsiveAppPane } from '@/Components/Panes/ResponsivePaneProvider'
 import SelectionTools from './SelectionTools'
 import { captureSelectionSnapshot } from './SelectionReplacement'
 import { publishAssistantDirective } from '@/Assistant/assistantDirectives'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 jest.mock('./SelectionReplacement', () => ({ captureSelectionSnapshot: jest.fn(() => ({ text: 'exact selection' })) }))
 jest.mock('@/Assistant/assistantDirectives', () => ({
   publishAssistantDirective: jest.fn(() => ({ id: 'published' })),

@@ -6,9 +6,9 @@ import {
   SessionsClientInterface,
   SNNote,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
-import { IsNativeMobileWeb, type WebAlertService } from '@standardnotes/ui-services'
-import { NoteType } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { IsNativeMobileWeb, type WebAlertService } from '@standardrednotes/ui-services'
+import { NoteType } from '@standardrednotes/features'
 import { NoteSyncController } from './NoteSyncController'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 

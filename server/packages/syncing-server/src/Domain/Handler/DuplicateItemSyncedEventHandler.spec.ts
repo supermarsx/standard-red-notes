@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { DomainEventPublisherInterface, DuplicateItemSyncedEvent } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, DuplicateItemSyncedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'

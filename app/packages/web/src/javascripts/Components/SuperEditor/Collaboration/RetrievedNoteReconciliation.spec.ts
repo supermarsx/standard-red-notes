@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { persistedJsonValuesEqual } from '@standardnotes/utils'
+import { persistedJsonValuesEqual } from '@standardrednotes/utils'
 import {
   ContentType,
   createLitePayloadFromDecrypted,
@@ -8,7 +8,7 @@ import {
   NoteContent,
   PayloadSource,
   PayloadTimestampDefaults,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   applyRetrievedEditorContent,
   authorizedRetrievedEditorSurfaceNote,

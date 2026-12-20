@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/models",
+  "name": "@standardrednotes/models",
   "version": "1.58.3",
   "publishConfig": {
     "access": "public"
@@ -21,10 +21,10 @@
   "dependencies": {
     "@standardnotes/common": "^1.52.4",
     "@standardnotes/domain-core": "^1.41.9",
-    "@standardnotes/features": "workspace:*",
-    "@standardnotes/responses": "workspace:*",
-    "@standardnotes/sncrypto-common": "workspace:*",
-    "@standardnotes/utils": "workspace:*",
+    "@standardrednotes/features": "workspace:*",
+    "@standardrednotes/responses": "workspace:*",
+    "@standardrednotes/sncrypto-common": "workspace:*",
+    "@standardrednotes/utils": "workspace:*",
     "lodash": "^4.18.1"
   },
   "devDependencies": {

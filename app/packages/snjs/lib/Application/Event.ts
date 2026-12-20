@@ -1,4 +1,4 @@
-import { ApplicationEvent, SyncEvent } from '@standardnotes/services'
+import { ApplicationEvent, SyncEvent } from '@standardrednotes/services'
 
 const map: Record<string, ApplicationEvent> = {
   [SyncEvent.SyncCompletedWithAllItemsUploaded]: ApplicationEvent.CompletedFullSync,

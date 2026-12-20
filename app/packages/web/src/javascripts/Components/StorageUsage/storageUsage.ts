@@ -1,4 +1,4 @@
-import type { AccountStorageUsage, AccountStorageComponent } from '@standardnotes/snjs'
+import type { AccountStorageUsage, AccountStorageComponent } from '@standardrednotes/snjs'
 
 const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
 

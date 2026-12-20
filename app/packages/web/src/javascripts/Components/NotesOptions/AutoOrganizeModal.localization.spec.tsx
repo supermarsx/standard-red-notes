@@ -1,6 +1,6 @@
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { NoteType, PrefKey, type SNNote } from '@standardnotes/snjs'
+import { NoteType, PrefKey, type SNNote } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { DEFAULT_MAX_NOTES, requestCurrentNotePlan, requestOrganizePlan } from '@/Assistant/autoOrganize'
 import { AssistantCompletionError, assistantProviderFailure } from '@/Assistant/AssistantCompletionError'

@@ -7,18 +7,18 @@ import {
   EncryptionOperatorsInterface,
   KeySystemItemsKey,
   StandardException,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import { KeySystemKeyManagerInterface } from '../KeySystem/KeySystemKeyManagerInterface'
 import { FindDefaultItemsKey } from './../Encryption/UseCase/ItemsKey/FindDefaultItemsKey'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
-import { EncryptedOutputParameters } from '@standardnotes/encryption'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
+import { EncryptedOutputParameters } from '@standardrednotes/encryption'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
 import {
   DecryptedPayloadInterface,
   EncryptedPayloadInterface,
   ItemsKeyInterface,
   KeySystemItemsKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 describe('ItemsEncryptionService', () => {
   let itemsEncryptionService: ItemsEncryptionService

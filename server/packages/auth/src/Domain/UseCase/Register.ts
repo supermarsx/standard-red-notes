@@ -1,7 +1,7 @@
 import * as bcrypt from 'bcryptjs'
-import { RoleName, SettingName, SubscriptionPlanName, Username } from '@standardnotes/domain-core'
+import { RoleName, SettingName, SubscriptionPlanName, Username } from '@standardrednotes/domain-core'
 import { v4 as uuidv4 } from 'uuid'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { safeErrorLogMetadata } from '../Logging/SafeLog'
 import { User } from '../User/User'

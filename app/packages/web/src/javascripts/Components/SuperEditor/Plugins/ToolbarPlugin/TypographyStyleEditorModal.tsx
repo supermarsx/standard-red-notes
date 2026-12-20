@@ -36,13 +36,13 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { localizeGalleryBlock } from './localizeGalleryBlock'
-import { classNames, PrefKey } from '@standardnotes/snjs'
+import { classNames, PrefKey } from '@standardrednotes/snjs'
 import {
   DEFAULT_TYPOGRAPHY_PROFILE,
   type BlockStyle,
   type BlockTypeKey,
   type TypographyProfile,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { useApplication } from '@/Components/ApplicationProvider'
 import usePreference from '@/Hooks/usePreference'
 import Icon from '@/Components/Icon/Icon'

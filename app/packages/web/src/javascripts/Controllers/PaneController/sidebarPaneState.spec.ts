@@ -17,7 +17,7 @@
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { LocalPrefKey } from '@standardnotes/services'
+import { LocalPrefKey } from '@standardrednotes/services'
 import { AppPaneId } from '../../Components/Panes/AppPaneMetadata'
 import { NAVIGATION_MINI_RAIL_WIDTH, NAVIGATION_PANE_MINI_PREF_KEY } from '../../Components/Tags/navigationMini'
 import {

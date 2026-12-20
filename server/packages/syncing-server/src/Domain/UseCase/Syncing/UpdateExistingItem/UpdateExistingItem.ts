@@ -10,9 +10,9 @@ import {
   UseCaseInterface,
   Uuid,
   Validator,
-} from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 
 import { Item } from '../../../Item/Item'

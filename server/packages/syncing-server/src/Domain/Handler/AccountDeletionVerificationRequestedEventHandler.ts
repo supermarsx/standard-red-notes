@@ -2,8 +2,8 @@ import {
   AccountDeletionVerificationRequestedEvent,
   DomainEventHandlerInterface,
   DomainEventPublisherInterface,
-} from '@standardnotes/domain-events'
-import { safeErrorLogMetadata, Uuid } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { safeErrorLogMetadata, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { ItemRepositoryInterface } from '../Item/ItemRepositoryInterface'

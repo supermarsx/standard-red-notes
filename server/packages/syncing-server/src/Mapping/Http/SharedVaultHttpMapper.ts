@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { SharedVault } from '../../Domain/SharedVault/SharedVault'
 import { SharedVaultHttpRepresentation } from './SharedVaultHttpRepresentation'

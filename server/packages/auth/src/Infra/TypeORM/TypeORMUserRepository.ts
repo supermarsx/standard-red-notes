@@ -1,4 +1,4 @@
-import { Email, SettingName, Username, Uuid } from '@standardnotes/domain-core'
+import { Email, SettingName, Username, Uuid } from '@standardrednotes/domain-core'
 import { ReadStream } from 'fs'
 import { inject, injectable } from 'inversify'
 import { Repository, SelectQueryBuilder } from 'typeorm'

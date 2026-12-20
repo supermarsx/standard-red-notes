@@ -1,4 +1,4 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 import {
   DecryptedItemInterface,
   TrustedContactInterface,
@@ -7,7 +7,7 @@ import {
   KeySystemRootKeyStorageMode,
   EmojiString,
   IconType,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { AbstractService } from '../Service/AbstractService'
 import { SharedVaultServiceEvent, SharedVaultServiceEventPayload } from './SharedVaultServiceEvent'
 

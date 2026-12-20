@@ -1,4 +1,4 @@
-import { InternalFeature, InternalFeatureService } from '@standardnotes/snjs'
+import { InternalFeature, InternalFeatureService } from '@standardrednotes/snjs'
 
 export enum FeatureTrunkName {}
 

@@ -19,7 +19,7 @@ jest.mock('@/Components/Icon/Icon', () => ({
 }))
 
 /**
- * The emit sources a note change can carry, as `@standardnotes/models` numbers
+ * The emit sources a note change can carry, as `@standardrednotes/models` numbers
  * them. The editor must not care which one it is given; the tests name them so
  * that a reader can see a LOCAL change is among the ones exercised.
  */

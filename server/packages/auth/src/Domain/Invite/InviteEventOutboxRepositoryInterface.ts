@@ -1,4 +1,4 @@
-import { InviteRealtimeInvalidationRequestedEvent } from '@standardnotes/domain-events'
+import { InviteRealtimeInvalidationRequestedEvent } from '@standardrednotes/domain-events'
 
 export type ClaimedInviteEventOutboxRecord = {
   uuid: string

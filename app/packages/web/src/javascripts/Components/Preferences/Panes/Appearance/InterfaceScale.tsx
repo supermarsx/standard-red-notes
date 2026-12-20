@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { applyUiScale, normalizeUiScale, UI_SCALE_KEY } from '@/View/uiScale'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'

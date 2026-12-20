@@ -1,4 +1,4 @@
-import { DecryptedItemInterface, ItemContent, SNNote, SNTag } from '@standardnotes/models'
+import { DecryptedItemInterface, ItemContent, SNNote, SNTag } from '@standardrednotes/models'
 import { Converter, HTMLToSuperConverterFunction, ImportGeneratedCopy, InsertNoteFn, InsertTagFn } from '../Converter'
 import { ConversionResult } from '../ConversionResult'
 

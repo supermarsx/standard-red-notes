@@ -3,7 +3,7 @@
  * upload" privacy toggle.
  *
  * This is intentionally NOT a synced preference. The app's synced/local PrefKeys
- * live in @standardnotes/snjs (models/services), which are off limits for the
+ * live in @standardrednotes/snjs (models/services), which are off limits for the
  * web-only workstream (changing them needs build:snjs). So we persist the toggle
  * directly in localStorage, mirroring the autoMove/conflict-AI local-pref
  * precedent already in the web client.

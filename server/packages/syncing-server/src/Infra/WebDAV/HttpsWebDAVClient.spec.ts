@@ -1,4 +1,4 @@
-import { PinnedHttpError, PinnedHttpResponse, PinnedHttpTransport } from '@standardnotes/domain-core'
+import { PinnedHttpError, PinnedHttpResponse, PinnedHttpTransport } from '@standardrednotes/domain-core'
 
 import { HttpsWebDAVClient } from './HttpsWebDAVClient'
 import { WebDAVUploadDestination } from './WebDAVClientInterface'

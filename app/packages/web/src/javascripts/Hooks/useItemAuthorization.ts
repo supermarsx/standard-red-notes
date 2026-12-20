@@ -6,7 +6,7 @@ import {
   FolderContentType,
   VaultListingInterface,
   VaultLockServiceEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { useCallback, useSyncExternalStore } from 'react'
 
 /**

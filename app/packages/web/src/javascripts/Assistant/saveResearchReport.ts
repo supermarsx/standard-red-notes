@@ -1,5 +1,5 @@
-import { ContentType, SNNote, NoteContent, isNote } from '@standardnotes/snjs'
-import { NoteType } from '@standardnotes/features'
+import { ContentType, SNNote, NoteContent, isNote } from '@standardrednotes/snjs'
+import { NoteType } from '@standardrednotes/features'
 import type { WebApplication } from '@/Application/WebApplication'
 import { AssistantTools } from './tools'
 import { AssistantNoteSnapshot, captureAssistantNoteSnapshot, flushAssistantNoteEditors } from './assistantNoteChanges'

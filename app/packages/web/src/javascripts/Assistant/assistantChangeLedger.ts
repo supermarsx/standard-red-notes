@@ -6,7 +6,7 @@ import {
   NoteMutator,
   PayloadEmitSource,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { AssistantChangeActionError } from './assistantChangeActionError'
 import { getAssistantCopy } from './assistantCopy'

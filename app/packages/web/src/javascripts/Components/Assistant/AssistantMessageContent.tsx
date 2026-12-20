@@ -1,6 +1,6 @@
 import { useAssistantCopy } from './useAssistantCopy'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { sanitizeHtmlString } from '@standardnotes/utils'
+import { sanitizeHtmlString } from '@standardrednotes/utils'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
 import { splitAssistantSources } from '@/Assistant/assistantSources'
 import i18n from '@/Internationalization/i18n'

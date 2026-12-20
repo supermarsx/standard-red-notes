@@ -76,7 +76,7 @@ export const TODO_CALENDAR_UID_PREFIX = 'srn-task-'
  * The synced `UserPrefs` key, as the string that is actually written.
  *
  * Pinned as a LITERAL, not as `PrefKey.TodoCalendarPublication`, for the reason
- * `checklistBackfill.ts` documents: web type-checks `@standardnotes/snjs`
+ * `checklistBackfill.ts` documents: web type-checks `@standardrednotes/snjs`
  * against `packages/models/dist/**.d.ts`, a build artifact that predates a
  * brand-new enum member, so the cast does not compile yet — and web also
  * consumes `PrefKey`'s RUNTIME value from that bundle, where a new member is

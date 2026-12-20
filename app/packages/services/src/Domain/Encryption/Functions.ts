@@ -4,8 +4,8 @@ import {
   isDecryptedPayload,
   ItemsKeyContent,
   RootKeyInterface,
-} from '@standardnotes/models'
-import { KeyRecoveryStrings, SNRootKeyParams } from '@standardnotes/encryption'
+} from '@standardrednotes/models'
+import { KeyRecoveryStrings, SNRootKeyParams } from '@standardrednotes/encryption'
 import { ChallengeServiceInterface } from '../Challenge/ChallengeServiceInterface'
 import { ChallengePrompt } from '../Challenge/Prompt/ChallengePrompt'
 import { ChallengeReason } from '../Challenge/Types/ChallengeReason'

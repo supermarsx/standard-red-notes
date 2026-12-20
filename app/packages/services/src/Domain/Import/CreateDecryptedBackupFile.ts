@@ -7,7 +7,7 @@ import {
   isEncryptedPayload,
   isItemExportable,
   ProtocolVersionLatest,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { PayloadManagerInterface } from '../Payloads/PayloadManagerInterface'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'

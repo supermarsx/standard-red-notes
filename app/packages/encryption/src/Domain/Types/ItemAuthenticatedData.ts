@@ -1,4 +1,4 @@
-import { ProtocolVersion } from '@standardnotes/models'
+import { ProtocolVersion } from '@standardrednotes/models'
 
 type UserUuid = string
 type KeySystemIdentifier = string

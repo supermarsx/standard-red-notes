@@ -1,4 +1,4 @@
-import { SessionListEntry } from '@standardnotes/responses'
+import { SessionListEntry } from '@standardrednotes/responses'
 
 import { SessionManager } from './SessionManager'
 

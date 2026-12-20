@@ -1,4 +1,4 @@
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   getNotificationPermission,
@@ -13,7 +13,7 @@ import {
  * The Web Notification API is stubbed per test on window.Notification.
  */
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 type NotificationStub = jest.Mock & {
   permission: NotificationPermission

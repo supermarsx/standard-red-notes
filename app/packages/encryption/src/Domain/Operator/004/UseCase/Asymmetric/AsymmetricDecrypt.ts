@@ -1,4 +1,4 @@
-import { HexString, PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { HexString, PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { AsymmetricallyEncryptedString } from '../../../Types/Types'
 import { V004AsymmetricStringComponents } from '../../V004AlgorithmTypes'
 import { ParseConsistentBase64JsonPayloadUseCase } from '../Utils/ParseConsistentBase64JsonPayload'

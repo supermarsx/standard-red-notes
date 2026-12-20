@@ -1,3 +1,3 @@
-import { ComponentInterface, SNActionsExtension } from '@standardnotes/snjs'
+import { ComponentInterface, SNActionsExtension } from '@standardrednotes/snjs'
 
 export type AnyPackageType = ComponentInterface | SNActionsExtension

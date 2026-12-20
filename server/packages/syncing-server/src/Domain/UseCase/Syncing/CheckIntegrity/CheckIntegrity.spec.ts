@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { ContentType } from '@standardnotes/domain-core'
+import { ContentType } from '@standardrednotes/domain-core'
 
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'
 

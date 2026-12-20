@@ -1,5 +1,5 @@
 import { ProtocolVersion } from '@standardnotes/common'
-import { ProtocolVersionLatest } from '@standardnotes/models'
+import { ProtocolVersionLatest } from '@standardrednotes/models'
 import { EncryptionOperators } from './EncryptionOperators'
 import { getMockedLegacyCrypto } from './MockedLegacyCrypto'
 

@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { SignupInviteUse } from '../Domain/SignupInvite/SignupInviteUse'
 import { TypeORMSignupInviteUse } from '../Infra/TypeORM/TypeORMSignupInviteUse'

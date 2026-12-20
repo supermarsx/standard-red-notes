@@ -4,7 +4,7 @@ import {
   ItemsKeyContent,
   PayloadTimestampDefaults,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { SNItemsKey } from '../../Keys/ItemsKey/ItemsKey'
 import { KeySystemItemsKey } from '../../Keys/KeySystemItemsKey/KeySystemItemsKey'
 import { SNProtocolOperator004 } from './Operator004'

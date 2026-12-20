@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/mobile",
+  "name": "@standardrednotes/mobile",
   "version": "3.58.254",
   "author": "Standard Notes.",
   "private": true,
@@ -40,8 +40,8 @@
     "@react-native/eslint-config": "0.89.1",
     "@react-native/metro-config": "0.89.1",
     "@standardnotes/react-native-utils": "patch:@standardnotes/react-native-utils@npm%3A1.0.1#~/.yarn/patches/@standardnotes-react-native-utils-npm-1.0.1-40c9dd01f0.patch",
-    "@standardnotes/snjs": "workspace:*",
-    "@standardnotes/web": "workspace:*",
+    "@standardrednotes/snjs": "workspace:*",
+    "@standardrednotes/web": "workspace:*",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.3.4",
     "@typescript-eslint/eslint-plugin": "8.76.0",

@@ -1,6 +1,6 @@
 import { UserServiceInterface } from '../../User/UserServiceInterface'
 import { Result, SharedVaultUserPermission, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { SharedVaultListingInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface } from '@standardrednotes/models'
 import { VaultUserCache } from '../VaultUserCache'
 
 export class IsReadonlyVaultMember implements SyncUseCaseInterface<boolean> {

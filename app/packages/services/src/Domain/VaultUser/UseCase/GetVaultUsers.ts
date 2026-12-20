@@ -1,6 +1,6 @@
 import { VaultUserCache } from './../VaultUserCache'
-import { SharedVaultUserServerHash, getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/responses'
-import { SharedVaultUsersServerInterface } from '@standardnotes/api'
+import { SharedVaultUserServerHash, getErrorFromErrorResponse, isErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultUsersServerInterface } from '@standardrednotes/api'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 
 export class GetVaultUsers implements UseCaseInterface<SharedVaultUserServerHash[]> {

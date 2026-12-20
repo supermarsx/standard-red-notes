@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { Revision } from '../../Domain/Revision/Revision'
 import { RevisionHttpRepresentation } from './RevisionHttpRepresentation'

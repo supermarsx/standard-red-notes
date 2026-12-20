@@ -1,7 +1,7 @@
 import i18n from '@/Internationalization/i18n'
-import { ItemManagerInterface, SNTag } from '@standardnotes/snjs'
-import { alertDialog } from '@standardnotes/ui-services'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { ItemManagerInterface, SNTag } from '@standardrednotes/snjs'
+import { alertDialog } from '@standardrednotes/ui-services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 
 export const rootTags = (items: ItemManagerInterface): SNTag[] => {
   const hasNoParent = (tag: SNTag) => !items.getTagParent(tag)

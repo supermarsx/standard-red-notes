@@ -1,4 +1,4 @@
-import { deepFreeze } from '@standardnotes/utils'
+import { deepFreeze } from '@standardrednotes/utils'
 
 /** Bound work between objects; one large object's recursive freeze is still atomic. */
 export const DEFERRED_FREEZE_BATCH_SIZE = 128

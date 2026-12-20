@@ -1,7 +1,7 @@
-import { ActionObserver, ComponentEventObserver, ComponentMessage, UIFeature } from '@standardnotes/models'
+import { ActionObserver, ComponentEventObserver, ComponentMessage, UIFeature } from '@standardrednotes/models'
 import { FeatureStatus } from '../Feature/FeatureStatus'
 import { ComponentViewerError } from './ComponentViewerError'
-import { IframeComponentFeatureDescription, NativeFeatureIdentifier } from '@standardnotes/features'
+import { IframeComponentFeatureDescription, NativeFeatureIdentifier } from '@standardrednotes/features'
 import { Uuid } from '@standardnotes/domain-core'
 
 export interface ComponentViewerInterface {

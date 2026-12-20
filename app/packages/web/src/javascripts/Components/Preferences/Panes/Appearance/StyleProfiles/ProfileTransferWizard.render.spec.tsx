@@ -30,7 +30,7 @@ import styleProfileTransfer from '@/Internationalization/Resources/en/styleProfi
 import i18n, { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import type { TypographyProfile } from '@standardnotes/models'
+import type { TypographyProfile } from '@standardrednotes/models'
 
 // Modal safe-area padding pulls the app context; the wizard itself needs no app,
 // so stub the hook (and the Android back handler) rather than wiring a provider.
@@ -51,7 +51,7 @@ jest.mock('@/NativeMobileWeb/useAndroidBackHandler', () => ({
 // The import drop zone's "Choose file…" button uses ClassicFileReader.selectFiles;
 // the mock is re-pointed per test at the fixture file the wizard should parse.
 const selectFilesMock = jest.fn()
-jest.mock('@standardnotes/filepicker', () => ({
+jest.mock('@standardrednotes/filepicker', () => ({
   ClassicFileReader: { selectFiles: (...args: unknown[]) => selectFilesMock(...args) },
 }))
 

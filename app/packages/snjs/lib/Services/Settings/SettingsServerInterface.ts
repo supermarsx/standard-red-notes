@@ -4,7 +4,7 @@ import {
   HttpResponse,
   ListSettingsResponse,
   UpdateSettingResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { UuidString } from '@Lib/Types/UuidString'
 
 export interface MfaSecretResponse {

@@ -1,4 +1,4 @@
-import { Dates, MapperInterface, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { Dates, MapperInterface, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { EmergencyAccessInvitation } from '../Domain/EmergencyAccess/EmergencyAccessInvitation'
 import { EmergencyAccessInvitationStatus } from '../Domain/EmergencyAccess/EmergencyAccessInvitationStatus'

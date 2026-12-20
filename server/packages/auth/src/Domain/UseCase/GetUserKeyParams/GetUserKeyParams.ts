@@ -1,6 +1,6 @@
 import { KeyParamsData } from '@standardnotes/responses'
 import { Logger } from 'winston'
-import { Username, Uuid } from '@standardnotes/domain-core'
+import { Username, Uuid } from '@standardrednotes/domain-core'
 
 import { KeyParamsFactoryInterface } from '../../User/KeyParamsFactoryInterface'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'

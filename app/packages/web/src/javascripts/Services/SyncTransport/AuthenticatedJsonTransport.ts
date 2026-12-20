@@ -1,6 +1,6 @@
 import { isSettingsRpcRequest, isSingleItemRpcRead, settingsRpcAllowsConfigSecrets } from './SettingsRpcPolicy'
-import { AuthenticatedJsonTransport, readSharedServerAccessKey } from '@standardnotes/api'
-import { HttpVerb } from '@standardnotes/responses'
+import { AuthenticatedJsonTransport, readSharedServerAccessKey } from '@standardrednotes/api'
+import { HttpVerb } from '@standardrednotes/responses'
 import { AuthenticatedRpcError, WebSocketSyncTransport } from './WebSocketSyncTransport'
 
 const excludedFamilies = [

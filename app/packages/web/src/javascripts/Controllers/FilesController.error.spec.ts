@@ -1,8 +1,8 @@
-jest.mock('@standardnotes/toast', () => {
+jest.mock('@standardrednotes/toast', () => {
   let toasts: unknown[] = []
   const listeners = new Set<(value: unknown[]) => void>()
   return {
-    ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+    ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
     addToast: jest.fn(),
     dismissToast: jest.fn(),
     ToastType: {
@@ -56,11 +56,11 @@ import {
 } from '@/Utils/FileErrorMessage'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { BYTES_IN_ONE_MEGABYTE } from '@/Constants/Constants'
-import { FileDownloadError, FileUploadError, type FileDownloadProgress } from '@standardnotes/files'
-import { FileStorageError } from '@standardnotes/services'
-import { ClientDisplayableError, ContentType, FileItem, Platform } from '@standardnotes/snjs'
-import { addToast, dismissToast, toastStore, ToastType, updateToast } from '@standardnotes/toast'
-import { Deferred } from '@standardnotes/utils'
+import { FileDownloadError, FileUploadError, type FileDownloadProgress } from '@standardrednotes/files'
+import { FileStorageError } from '@standardrednotes/services'
+import { ClientDisplayableError, ContentType, FileItem, Platform } from '@standardrednotes/snjs'
+import { addToast, dismissToast, toastStore, ToastType, updateToast } from '@standardrednotes/toast'
+import { Deferred } from '@standardrednotes/utils'
 import { BulkFileDownloadError } from '@/Components/FilesView/bulkFileOperation'
 import { FILE_DOWNLOAD_IDLE_TIMEOUT_MS, FilesController } from './FilesController'
 

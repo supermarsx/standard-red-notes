@@ -8,8 +8,8 @@ import {
   InternalEventBusInterface,
   RawStorageKey,
   ApplicationEvent,
-} from '@standardnotes/services'
-import { safeErrorLogMetadata, UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/services'
+import { safeErrorLogMetadata, UuidGenerator } from '@standardrednotes/utils'
 import { AppGroupCallback } from './AppGroupCallback'
 import { ApplicationGroupEvent, ApplicationGroupEventData } from './ApplicationGroupEvent'
 import { DescriptorRecord } from './DescriptorRecord'

@@ -1,4 +1,4 @@
-import { predicateFromJson, PredicateJsonForm } from '@standardnotes/snjs'
+import { predicateFromJson, PredicateJsonForm } from '@standardrednotes/snjs'
 
 /**
  * A copy-paste-able example predicate that a user can insert into the custom

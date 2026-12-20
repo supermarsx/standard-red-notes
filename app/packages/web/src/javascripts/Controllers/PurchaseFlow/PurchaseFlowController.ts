@@ -3,14 +3,14 @@ import {
   MobileDeviceInterface,
   SessionsClientInterface,
   SubscriptionManagerInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { LoggingDomain, log } from '@/Logging'
-import { AppleIAPProductId, InternalEventBusInterface } from '@standardnotes/snjs'
+import { AppleIAPProductId, InternalEventBusInterface } from '@standardrednotes/snjs'
 import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from '../Abstract/AbstractViewController'
 import { PurchaseFlowPane } from './PurchaseFlowPane'
 import { LoadPurchaseFlowUrl } from '@/Application/UseCase/LoadPurchaseFlowUrl'
-import { IsNativeIOS, type WebAlertService } from '@standardnotes/ui-services'
+import { IsNativeIOS, type WebAlertService } from '@standardrednotes/ui-services'
 import i18n from '@/Internationalization/i18n'
 
 export class PurchaseFlowController extends AbstractViewController {

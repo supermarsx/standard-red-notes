@@ -3,7 +3,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { LocalPrefKey } from '@standardnotes/snjs'
+import { LocalPrefKey } from '@standardrednotes/snjs'
 import { CustomThemesState, DefaultCustomThemeColors } from './CustomTheme'
 import { removeCustomThemeOverride } from './CustomThemeManager'
 import CustomThemesSection from './CustomThemesSection'
@@ -25,7 +25,7 @@ const mockApplication = {
 
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => mockApplication }))
 jest.mock('@/Hooks/usePreference', () => ({ useLocalPreference: () => [mockStoredThemes] }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

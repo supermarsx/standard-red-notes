@@ -8,7 +8,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import LinkedItemsPanel from './LinkedItemsPanel'
 import LinkedItemBubble from './LinkedItemBubble'

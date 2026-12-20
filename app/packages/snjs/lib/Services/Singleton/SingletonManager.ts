@@ -10,8 +10,8 @@ import {
   PayloadTimestampDefaults,
   getIncrementedDirtyIndex,
   Predicate,
-} from '@standardnotes/models'
-import { arrayByRemovingFromIndex, extendArray, UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { arrayByRemovingFromIndex, extendArray, UuidGenerator } from '@standardrednotes/utils'
 import { SyncService } from '../Sync/SyncService'
 import {
   AbstractService,
@@ -19,7 +19,7 @@ import {
   MutatorClientInterface,
   SingletonManagerInterface,
   SyncEvent,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
 
 /**

@@ -1,4 +1,4 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 import { socketUploadFailureText } from '../UseCase/SocketUploadFailureText'
 
 export type FileUploadFailure = 'authorization' | 'start' | 'transfer' | 'finish' | 'realtime-retry' | 'realtime-check'

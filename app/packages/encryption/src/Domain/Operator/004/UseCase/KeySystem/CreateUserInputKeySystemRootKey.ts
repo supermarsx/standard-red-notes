@@ -1,4 +1,4 @@
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { V004Algorithm } from '../../../../Algorithm'
 import {
   KeySystemIdentifier,
@@ -6,7 +6,7 @@ import {
   KeySystemRootKeyParamsInterface,
   KeySystemPasswordType,
   ProtocolVersion,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { DeriveKeySystemRootKeyUseCase } from './DeriveKeySystemRootKey'
 
 export class CreateUserInputKeySystemRootKey {

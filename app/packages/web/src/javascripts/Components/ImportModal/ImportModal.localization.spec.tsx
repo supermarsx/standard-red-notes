@@ -1,8 +1,8 @@
 import { act, type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ContentType } from '@standardnotes/snjs'
-import { ClassicFileReader } from '@standardnotes/filepicker'
-import { readFileAsText, type ConversionResult, type Importer } from '@standardnotes/ui-services'
+import { ContentType } from '@standardrednotes/snjs'
+import { ClassicFileReader } from '@standardrednotes/filepicker'
+import { readFileAsText, type ConversionResult, type Importer } from '@standardrednotes/ui-services'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { runInAction } from 'mobx'
 import ApplicationProvider from '@/Components/ApplicationProvider'
@@ -34,13 +34,13 @@ jest.mock('../Modal/Modal', () => ({
     </section>
   ),
 }))
-jest.mock('@standardnotes/filepicker', () => ({
+jest.mock('@standardrednotes/filepicker', () => ({
   ClassicFileReader: { selectFiles: jest.fn() },
 }))
 jest.mock('@/Assistant/assistantNoteChanges', () => ({
   flushAssistantNoteEditors: jest.fn(),
 }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 function deferred<Value>() {
   let resolve!: (value: Value) => void

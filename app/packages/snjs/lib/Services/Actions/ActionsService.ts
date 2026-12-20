@@ -1,7 +1,7 @@
-import { removeFromArray } from '@standardnotes/utils'
-import { SNRootKey } from '@standardnotes/encryption'
+import { removeFromArray } from '@standardrednotes/utils'
+import { SNRootKey } from '@standardrednotes/encryption'
 import { ChallengeService } from '../Challenge'
-import { ActionResponse, DeprecatedHttpResponse } from '@standardnotes/responses'
+import { ActionResponse, DeprecatedHttpResponse } from '@standardrednotes/responses'
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import {
   SNActionsExtension,
@@ -19,7 +19,7 @@ import {
   EncryptedTransferPayload,
   TransferPayload,
   ItemContent,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { DeprecatedHttpService } from '../Api/DeprecatedHttpService'
 import {
   AbstractService,
@@ -31,7 +31,7 @@ import {
   ChallengePrompt,
   EncryptionService,
   Challenge,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
 
 type PayloadRequestHandler = (uuid: string) => TransferPayload | undefined

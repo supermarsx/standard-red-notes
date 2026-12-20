@@ -1,7 +1,7 @@
 import { createNote } from '@Lib/Spec/SpecUtils'
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
 import { EditorForNoteUseCase } from './EditorForNote'
-import { ItemManagerInterface } from '@standardnotes/services'
+import { ItemManagerInterface } from '@standardrednotes/services'
 
 describe('EditorForNote', () => {
   let usecase: EditorForNoteUseCase

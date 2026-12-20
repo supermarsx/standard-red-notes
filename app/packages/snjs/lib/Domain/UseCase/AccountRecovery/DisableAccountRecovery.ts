@@ -1,5 +1,5 @@
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { EncryptionProviderInterface } from '@standardnotes/services'
+import { EncryptionProviderInterface } from '@standardrednotes/services'
 
 import { SettingsClientInterface } from '@Lib/Services/Settings/SettingsClientInterface'
 

@@ -1,7 +1,7 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { formatDateForContextMenu } from '@/Utils/DateUtils'
 import { getIconForFileType } from '@/Utils/Items/Icons/getIconForFileType'
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import { formatSizeToReadableString } from '@standardrednotes/filepicker'
 import {
   FileItem,
   SortableItem,
@@ -13,7 +13,7 @@ import {
   isSystemView,
   isSmartView,
   isNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'

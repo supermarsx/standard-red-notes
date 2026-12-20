@@ -1,4 +1,4 @@
-import { DatabaseItemMetadata, isNotUndefined, TransferPayload } from '@standardnotes/snjs'
+import { DatabaseItemMetadata, isNotUndefined, TransferPayload } from '@standardrednotes/snjs'
 import { FlashKeyValueStore } from './FlashKeyValueStore'
 
 export class DatabaseMetadata {

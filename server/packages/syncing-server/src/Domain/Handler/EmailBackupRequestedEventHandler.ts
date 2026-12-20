@@ -2,8 +2,8 @@ import {
   DomainEventHandlerInterface,
   DomainEventPublisherInterface,
   EmailBackupRequestedEvent,
-} from '@standardnotes/domain-events'
-import { Email, EmailLevel, EmailLocale, isEmailLocale, Uuid } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { Email, EmailLevel, EmailLocale, isEmailLocale, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 import * as uuid from 'uuid'
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'

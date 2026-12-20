@@ -1,7 +1,7 @@
-import { SubscriptionName } from '@standardnotes/common'
-import { Email } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { SubscriptionName } from '@standardrednotes/common'
+import { Email } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 

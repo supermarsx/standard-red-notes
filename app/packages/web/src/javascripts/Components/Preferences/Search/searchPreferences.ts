@@ -1,4 +1,4 @@
-import { PreferencePaneId } from '@standardnotes/services'
+import { PreferencePaneId } from '@standardrednotes/services'
 import { createSearchNormalizer, normalizeSearchText } from '@/Utils/normalizeSearchText'
 import { PREFERENCES_SEARCH_KEYWORDS } from './PreferencesSearchIndex'
 

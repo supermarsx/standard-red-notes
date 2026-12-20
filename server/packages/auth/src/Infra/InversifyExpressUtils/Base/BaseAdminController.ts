@@ -5,10 +5,10 @@ import {
   SettingName,
   Username,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { Request, Response } from 'express'
-import { Role } from '@standardnotes/security'
+import { Role } from '@standardrednotes/security'
 
 import { Group } from '../../../Domain/Group/Group'
 import { GroupHttpProjection } from '../../Http/Projection/GroupHttpProjection'
@@ -46,7 +46,7 @@ import { AuditLogWriterInterface } from '../../../Domain/AuditLog/AuditLogWriter
 import { AuditAction } from '../../../Domain/AuditLog/AuditAction'
 import { WebhookDispatcherInterface } from '../../../Domain/Webhook/WebhookDispatcherInterface'
 import { WebhookEvent } from '../../../Domain/Webhook/WebhookEvent'
-import { EmailBackupFrequency, ListedAuthorSecretsData } from '@standardnotes/settings'
+import { EmailBackupFrequency, ListedAuthorSecretsData } from '@standardrednotes/settings'
 import { GetRegularSubscriptionForUser } from '../../../Domain/UseCase/GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { GetSubscriptionSetting } from '../../../Domain/UseCase/GetSubscriptionSetting/GetSubscriptionSetting'
 import { SetSubscriptionSettingValue } from '../../../Domain/UseCase/SetSubscriptionSettingValue/SetSubscriptionSettingValue'

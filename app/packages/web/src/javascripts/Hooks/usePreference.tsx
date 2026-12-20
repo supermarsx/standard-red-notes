@@ -6,7 +6,7 @@ import {
   LocalPrefKey,
   LocalPrefValue,
   LocalPrefDefaults,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { useCallback, useEffect, useState } from 'react'
 
 export function useLocalPreference<Key extends LocalPrefKey>(preference: Key) {

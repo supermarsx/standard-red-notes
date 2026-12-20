@@ -1,16 +1,16 @@
 import { Metadata, ServiceError } from '@grpc/grpc-js'
 import { Status } from '@grpc/grpc-js/build/src/constants'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import {
   ISyncingClient,
   SyncCommandResponseMetadata,
   SyncCommandStatusResponse,
   SyncRequest,
   SyncResponse,
-} from '@standardnotes/grpc'
+} from '@standardrednotes/grpc'
 import { Request, Response } from 'express'
 import { Logger } from 'winston'
-import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcServiceAuth } from '@standardnotes/security'
+import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcServiceAuth } from '@standardrednotes/security'
 
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { SyncResponseHttpRepresentation } from '../../Mapping/Sync/Http/SyncResponseHttpRepresentation'

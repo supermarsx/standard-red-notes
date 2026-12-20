@@ -1,6 +1,6 @@
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
-import { EmailLevel, RoleName } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
+import { EmailLevel, RoleName } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable } from 'inversify'
 
 import TYPES from '../../../Bootstrap/Types'

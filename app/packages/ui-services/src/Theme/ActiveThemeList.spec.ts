@@ -1,5 +1,5 @@
 import { ActiveThemeList } from './ActiveThemeList'
-import { ItemManagerInterface } from '@standardnotes/services'
+import { ItemManagerInterface } from '@standardrednotes/services'
 import { Uuid } from '@standardnotes/domain-core'
 
 describe('ActiveThemeList', () => {

@@ -1,4 +1,4 @@
-import { SharedVaultInviteServerHash } from '@standardnotes/responses'
+import { SharedVaultInviteServerHash } from '@standardrednotes/responses'
 
 export type CreateSharedVaultInviteResponse = {
   invite: SharedVaultInviteServerHash

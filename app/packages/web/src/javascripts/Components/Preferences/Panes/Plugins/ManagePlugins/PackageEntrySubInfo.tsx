@@ -3,8 +3,8 @@ import Button from '@/Components/Button/Button'
 import { FunctionComponent, useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnyPackageType } from '../AnyPackageType'
-import { ComponentInterface, ComponentMutator } from '@standardnotes/snjs'
-import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { ComponentInterface, ComponentMutator } from '@standardrednotes/snjs'
+import { alertDialog, confirmDialog } from '@standardrednotes/ui-services'
 import { builtInReplacement } from '../builtInReplacement'
 
 type Props = {

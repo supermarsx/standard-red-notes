@@ -1,4 +1,4 @@
-import { EmailRequestedEvent } from '@standardnotes/domain-events'
+import { EmailRequestedEvent } from '@standardrednotes/domain-events'
 
 export interface DomainEventFactoryInterface {
   createEmailRequestedEvent(dto: {

@@ -1,5 +1,5 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 import { FinishUploadSessionDTO } from './FinishUploadSessionDTO'
 import { FileUploaderInterface } from '../../Services/FileUploaderInterface'

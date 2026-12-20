@@ -1,6 +1,6 @@
-import { ContentDecoderInterface } from '@standardnotes/common'
-import { Result, SettingName } from '@standardnotes/domain-core'
-import { SubscriptionSyncRequestedEvent } from '@standardnotes/domain-events'
+import { ContentDecoderInterface } from '@standardrednotes/common'
+import { Result, SettingName } from '@standardrednotes/domain-core'
+import { SubscriptionSyncRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { ApplyDefaultSubscriptionSettings } from '../UseCase/ApplyDefaultSubscriptionSettings/ApplyDefaultSubscriptionSettings'

@@ -6,7 +6,7 @@ import { ExportModalController } from '@/Controllers/ExportModal/ExportModalCont
 import { useApplication } from '../ApplicationProvider'
 import Button from '../Button/Button'
 import Spinner from '../Spinner/Spinner'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { exportAllNotesAsMarkdown, MarkdownExportError } from '@/Utils/exportAllNotesAsMarkdown'
 import i18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'

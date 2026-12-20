@@ -1,7 +1,7 @@
 import { inject } from 'inversify'
 import { Request } from 'express'
 import { BaseHttpController, controller, httpPost, results } from 'inversify-express-utils'
-import { verifyStorageUsageRequest } from '@standardnotes/domain-core'
+import { verifyStorageUsageRequest } from '@standardrednotes/domain-core'
 import { RevisionStorageUsage } from '../TypeORM/SQL/RevisionStorageUsage'
 
 @controller('/internal/storage-usage')

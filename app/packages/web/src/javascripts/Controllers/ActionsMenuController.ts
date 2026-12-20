@@ -1,4 +1,4 @@
-import { UuidString } from '@standardnotes/snjs'
+import { UuidString } from '@standardrednotes/snjs'
 import { action, makeObservable, observable } from 'mobx'
 
 export class ActionsMenuController {

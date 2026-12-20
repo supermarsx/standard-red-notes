@@ -5,11 +5,11 @@ import ChangeEditorMenu from './ChangeEditorMenu'
 import Popover from '../Popover/Popover'
 import RoundIconButton from '../Button/RoundIconButton'
 import { getIconAndTintForNoteType } from '@/Utils/Items/Icons/getIconAndTintForNoteType'
-import { CHANGE_EDITOR_COMMAND } from '@standardnotes/ui-services'
+import { CHANGE_EDITOR_COMMAND } from '@standardrednotes/ui-services'
 import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import { useApplication } from '../ApplicationProvider'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
-import { NoteType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/snjs'
 import { structuredNoteEditors } from '@/Constants/StructuredNoteEditors'
 
 type Props = {

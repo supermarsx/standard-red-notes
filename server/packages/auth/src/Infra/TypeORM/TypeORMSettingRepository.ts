@@ -6,7 +6,7 @@ import { SettingRepositoryInterface } from '../../Domain/Setting/SettingReposito
 import { DeleteSettingDto } from '../../Domain/UseCase/DeleteSetting/DeleteSettingDto'
 import { readAuthFromPrimary } from './AuthTypeORMTransactionCoordinator'
 import { TypeORMSetting } from './TypeORMSetting'
-import { MapperInterface, SettingName } from '@standardnotes/domain-core'
+import { MapperInterface, SettingName } from '@standardrednotes/domain-core'
 
 export class TypeORMSettingRepository implements SettingRepositoryInterface {
   constructor(

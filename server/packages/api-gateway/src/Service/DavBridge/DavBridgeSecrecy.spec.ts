@@ -5,7 +5,7 @@ import * as path from 'path'
 import { inspect } from 'util'
 
 import { Request, Response } from 'express'
-import { RoleName, SettingName } from '@standardnotes/domain-core'
+import { RoleName, SettingName } from '@standardrednotes/domain-core'
 
 import { AdminDavBridgeController, DavBridgeController } from '../../Controller/v1/DavBridgeController'
 import { DAV_RELAY_LIMITS } from './DavRelay'

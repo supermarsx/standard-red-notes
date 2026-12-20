@@ -1,5 +1,5 @@
 import { HttpResponse, HttpStatusCode } from '@standardnotes/responses'
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { TrustedDevice } from '../Domain/TrustedDevice/TrustedDevice'
 import { CreateTrustedDevice } from '../Domain/UseCase/CreateTrustedDevice/CreateTrustedDevice'

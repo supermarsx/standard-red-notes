@@ -1,4 +1,4 @@
-import { NoteType, SNNote } from '@standardnotes/snjs'
+import { NoteType, SNNote } from '@standardrednotes/snjs'
 
 import { collectAllTodos } from './allTodos'
 import { todoRowsFromGroups, type TodoRow, type TodoTag } from './todoFilters'

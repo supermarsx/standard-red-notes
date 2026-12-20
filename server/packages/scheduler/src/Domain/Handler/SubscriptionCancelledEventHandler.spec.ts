@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { SubscriptionCancelledEvent } from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+import { SubscriptionCancelledEvent } from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { JobRepositoryInterface } from '../Job/JobRepositoryInterface'
 

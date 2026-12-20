@@ -1,4 +1,4 @@
-import { UuidGenerator } from '@standardnotes/snjs'
+import { UuidGenerator } from '@standardrednotes/snjs'
 import { ReactNode, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Table, TableColumn, TableDensity, TableHeader, TableRow, TableSortBy } from './CommonTypes'
 

@@ -7,7 +7,7 @@ Cryptographic primitives used by [SNJS](https://github.com/standardnotes/snjs).
 ## Installing
 
 ```
-yarn add @standardnotes/sncrypto-common
+yarn add @standardrednotes/sncrypto-common
 ```
 
 ## Supported Algorithms

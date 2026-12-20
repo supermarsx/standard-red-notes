@@ -1,4 +1,4 @@
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import englishSharing from '@/Internationalization/Resources/en/sharing'
 import { addLocalizedToast } from './addLocalizedToast'

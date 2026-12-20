@@ -1,4 +1,4 @@
-import { UserDisabledSessionUserAgentLoggingEvent } from '@standardnotes/domain-events'
+import { UserDisabledSessionUserAgentLoggingEvent } from '@standardrednotes/domain-events'
 
 import { RevokedSessionRepositoryInterface } from '../Session/RevokedSessionRepositoryInterface'
 import { SessionRepositoryInterface } from '../Session/SessionRepositoryInterface'

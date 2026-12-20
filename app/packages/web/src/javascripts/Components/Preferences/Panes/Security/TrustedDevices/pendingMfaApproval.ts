@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { SessionDeviceDetails } from '@standardnotes/responses'
+import type { SessionDeviceDetails } from '@standardrednotes/responses'
 
 /**
  * Standard Red Notes: push-MFA approvals (approving side).

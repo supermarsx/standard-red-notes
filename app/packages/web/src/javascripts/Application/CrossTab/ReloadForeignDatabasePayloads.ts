@@ -10,7 +10,7 @@ import {
   PayloadSource,
   SplitPayloadsByEncryptionType,
   StorageServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 /**
  * Refresh peer-tab writes from the shared database without starting a server

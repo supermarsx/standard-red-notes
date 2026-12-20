@@ -8,7 +8,7 @@
 // encryption guarantee for whatever is published. The modal surfaces this; this
 // module only performs the action the user explicitly requested.
 
-import { FileItem, NoteType, SNNote } from '@standardnotes/snjs'
+import { FileItem, NoteType, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { HeadlessSuperConverter } from '@/Components/SuperEditor/Tools/HeadlessSuperConverter'
 import { extractPlaintextFromNoteText } from '@/Utils/NoteStats'

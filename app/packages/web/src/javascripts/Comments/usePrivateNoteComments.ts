@@ -1,6 +1,6 @@
 import { NoteCommentError } from '@/Comments/NoteCommentError'
 import { useEffect, useState } from 'react'
-import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, SNNote } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { CommentsApi } from './useNoteComments'
 import { generateCommentId, removeComment, setCommentResolved, upsertComment, normalizeComment } from './comments'

@@ -2,8 +2,8 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { FileItem } from '@standardnotes/models'
-import { VaultUserServiceEvent } from '@standardnotes/snjs'
+import { FileItem } from '@standardrednotes/models'
+import { VaultUserServiceEvent } from '@standardrednotes/snjs'
 import { FileDescriptionSaveDebounceMs } from './FileDescriptionEditor'
 import FileViewWithoutProtection from './FileViewWithoutProtection'
 

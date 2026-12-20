@@ -1,10 +1,10 @@
-import { Result, SettingName, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { PermissionName } from '@standardnotes/features'
 
 import { TriggerEmailBackupForUserDTO } from './TriggerEmailBackupForUserDTO'
 import { RoleServiceInterface } from '../../Role/RoleServiceInterface'
 import { GetUserKeyParams } from '../GetUserKeyParams/GetUserKeyParams'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { getEmailLocale } from '../../Email/GetEmailLocale'
 import { GetSetting } from '../GetSetting/GetSetting'

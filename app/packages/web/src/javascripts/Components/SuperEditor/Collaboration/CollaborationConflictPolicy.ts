@@ -1,4 +1,4 @@
-import { ConflictStrategy, isDecryptedPayload, type SyncConflictPolicy } from '@standardnotes/models'
+import { ConflictStrategy, isDecryptedPayload, type SyncConflictPolicy } from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 import { CollaborativeDocumentRegistry } from './CollaborativeDocumentRegistry'
 import {

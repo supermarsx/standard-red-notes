@@ -1,7 +1,7 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { ComponentAction, ComponentArea, ComponentPermission } from '@standardnotes/features'
-import { ComponentInterface } from '@standardnotes/models'
-import { uniqueArray } from '@standardnotes/utils'
+import { ComponentAction, ComponentArea, ComponentPermission } from '@standardrednotes/features'
+import { ComponentInterface } from '@standardrednotes/models'
+import { uniqueArray } from '@standardrednotes/utils'
 
 export function permissionsStringForPermissions(
   permissions: ComponentPermission[],

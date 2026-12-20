@@ -1,4 +1,4 @@
-import { Platform } from '@standardnotes/snjs'
+import { Platform } from '@standardrednotes/snjs'
 
 export function isMacPlatform(platform: Platform) {
   return platform === Platform.MacDesktop || platform === Platform.MacWeb

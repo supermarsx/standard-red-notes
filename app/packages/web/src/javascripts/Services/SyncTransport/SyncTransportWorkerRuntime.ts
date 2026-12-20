@@ -4,7 +4,7 @@ import {
   type AccountSyncCommandMetadata,
   type AccountSyncTransportContext,
   type AccountSyncTransportRequest,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import {
   CollaborationAuthorizationTransportRequest,
   CollaborationAuthorizationTransportResult,

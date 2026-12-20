@@ -14,7 +14,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { FeatureStatus, PayloadEmitSource } from '@standardnotes/snjs'
+import { FeatureStatus, PayloadEmitSource } from '@standardrednotes/snjs'
 import type { CollaborationRoomAccessState } from './Collaboration/useCollaborationRoomAccess'
 import type { NoteSaveFunctionParams } from '@/Controllers/NoteSyncController'
 

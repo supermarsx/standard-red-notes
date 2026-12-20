@@ -1,8 +1,8 @@
 import { createHash } from 'crypto'
 import { EncryptionProviderInterface } from './../Encryption/EncryptionProviderInterface'
 import { LegacyApiServiceInterface } from './../Api/LegacyApiServiceInterface'
-import { PureCryptoInterface, SodiumTag, StreamEncryptor } from '@standardnotes/sncrypto-common'
-import { FileItem } from '@standardnotes/models'
+import { PureCryptoInterface, SodiumTag, StreamEncryptor } from '@standardrednotes/sncrypto-common'
+import { FileItem } from '@standardrednotes/models'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
 import { ChallengeServiceInterface } from '../Challenge'
 import { InternalEventBusInterface, MutatorClientInterface } from '..'
@@ -25,10 +25,10 @@ import {
   SocketFileUploadRequest,
   SocketFileUploadSession,
   SocketUploadDriver,
-} from '@standardnotes/files'
-import { HttpServiceInterface } from '@standardnotes/api'
-import { LoggerInterface } from '@standardnotes/utils'
-import { ClientDisplayableError, ValetTokenOperation } from '@standardnotes/responses'
+} from '@standardrednotes/files'
+import { HttpServiceInterface } from '@standardrednotes/api'
+import { LoggerInterface } from '@standardrednotes/utils'
+import { ClientDisplayableError, ValetTokenOperation } from '@standardrednotes/responses'
 
 /** A transport whose upload lane simply is not there — what every deployment without FILES_V1 reports. */
 const laneAbsentUpload = () => jest.fn().mockResolvedValue({ outcome: 'unavailable' } as SocketFileUploadOpenOutcome)

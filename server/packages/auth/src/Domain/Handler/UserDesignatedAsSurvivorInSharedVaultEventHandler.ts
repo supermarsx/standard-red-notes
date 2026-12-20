@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, UserDesignatedAsSurvivorInSharedVaultEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, UserDesignatedAsSurvivorInSharedVaultEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { DesignateSurvivor } from '../UseCase/DesignateSurvivor/DesignateSurvivor'
 

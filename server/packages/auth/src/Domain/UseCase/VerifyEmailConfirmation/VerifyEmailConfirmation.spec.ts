@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
-import { TimerInterface } from '@standardnotes/time'
-import { UniqueEntityId } from '@standardnotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
+import { UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { EmailConfirmationToken } from '../../EmailConfirmation/EmailConfirmationToken'
 import { EmailConfirmationTokenRepositoryInterface } from '../../EmailConfirmation/EmailConfirmationTokenRepositoryInterface'

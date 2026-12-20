@@ -1,4 +1,4 @@
-import { ContentType, Dates, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { ContentType, Dates, Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 import { DataSource } from 'typeorm'
 import { Logger } from 'winston'
 

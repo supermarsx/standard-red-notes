@@ -37,7 +37,7 @@
 import { initializeI18n, changeLanguage, localizeAlertActions } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import type { TypographyProfile } from '@standardnotes/models'
+import type { TypographyProfile } from '@standardrednotes/models'
 
 // Fixtures the mocked usePreference feeds the component. `mock`-prefixed so the
 // jest.mock factory below may reference them (jest hoists mocks above imports).
@@ -71,9 +71,9 @@ jest.mock('@/Components/SuperEditor/Plugins/ToolbarPlugin/TypographyStyleEditorM
   default: () => createElement('div', null, 'EDIT_STYLES_MODAL_SENTINEL'),
 }))
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
-jest.mock('@standardnotes/filepicker', () => ({
+jest.mock('@standardrednotes/filepicker', () => ({
   ClassicFileReader: { selectFiles: jest.fn().mockResolvedValue([]) },
 }))
 

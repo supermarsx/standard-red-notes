@@ -18,7 +18,7 @@ import {
   isFile,
   isNote,
   isTag,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 export interface StorageItemLabel {
   /** Human-readable primary label for the row. Never empty. */
@@ -71,7 +71,7 @@ export function friendlyContentTypeLabel(contentType: string | undefined): strin
 /**
  * A content-type -> app `IconType` fallback, so a compact row can show a type icon
  * even when the item isn't in memory (or is a type getIconForItem doesn't handle).
- * Names are real IconType values (see @standardnotes/models IconType). For the common
+ * Names are real IconType values (see @standardrednotes/models IconType). For the common
  * Note/File/Tag/SmartView case the caller PREFERS the richer getIconForItem mapping
  * (editor-specific note icon, file mime-type icon, custom tag/smart-view icon) and
  * only falls back to this when that lookup isn't possible.

@@ -1,11 +1,11 @@
-import { Result, SharedVaultUser, SharedVaultUserPermission, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, SharedVaultUser, SharedVaultUserPermission, Timestamps, Uuid } from '@standardrednotes/domain-core'
 import {
   DomainEventInterface,
   DomainEventPublisherInterface,
   InviteRealtimeInvalidationRequestedEvent,
   isInviteRealtimeInvalidationRequestedEventPayload,
-} from '@standardnotes/domain-events'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-events'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { UpdateSharedVaultUserPermission } from './UpdateSharedVaultUserPermission'
 import { SharedVault } from '../../../SharedVault/SharedVault'

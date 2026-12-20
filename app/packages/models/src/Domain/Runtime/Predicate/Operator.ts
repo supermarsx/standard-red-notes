@@ -1,4 +1,4 @@
-import { isString } from '@standardnotes/utils'
+import { isString } from '@standardrednotes/utils'
 import { FalseyValue, PredicateOperator, PrimitiveOperand, SureValue } from './Interface'
 import { dateFromDSLDateString } from './Utils'
 

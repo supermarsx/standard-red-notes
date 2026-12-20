@@ -1,4 +1,4 @@
-import { ServerItemResponse } from '@standardnotes/responses'
+import { ServerItemResponse } from '@standardrednotes/responses'
 import { isCorruptTransferPayload, isEncryptedTransferPayload } from '../TransferPayload'
 
 export interface FilteredServerItem extends ServerItemResponse {

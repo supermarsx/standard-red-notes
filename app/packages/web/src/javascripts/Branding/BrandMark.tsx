@@ -1,4 +1,4 @@
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { useState } from 'react'
 import { bundledBrandAsset, useDeploymentBranding } from './DeploymentBranding'
 import { useDarkBranding } from './DeploymentBrandingDocument'

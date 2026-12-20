@@ -1,5 +1,5 @@
 import { DataSource, type DataSourceOptions, EntityTarget, ObjectLiteral, Repository } from 'typeorm'
-import { databaseLogLevels } from '@standardnotes/domain-core'
+import { databaseLogLevels } from '@standardrednotes/domain-core'
 import { Permission } from '../Domain/Permission/Permission'
 import { Role } from '../Domain/Role/Role'
 import { RevokedSession } from '../Domain/Session/RevokedSession'

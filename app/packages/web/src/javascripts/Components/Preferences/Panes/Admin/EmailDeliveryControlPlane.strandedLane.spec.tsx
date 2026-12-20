@@ -11,8 +11,8 @@
  * socket and the network: the component, the helper, the fallback branch and
  * the message mapping are all the shipped code.
  */
-import { toastStore } from '@standardnotes/toast'
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+import { toastStore } from '@standardrednotes/toast'
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 

@@ -1,4 +1,4 @@
-import { FILE_UPLOAD_START_FALLBACK } from '@standardnotes/files'
+import { FILE_UPLOAD_START_FALLBACK } from '@standardrednotes/files'
 
 export const NetworkStrings = {
   Files: {

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { PrefKey } from '@standardnotes/snjs'
+import type { PrefKey } from '@standardrednotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -31,7 +31,7 @@ type Props = {
  * generated models bundle, where both members are absent until it is rebuilt —
  * reading `PrefKey.ChecklistGenerateCap` yields `undefined` and the preference
  * silently falls to its default forever. It goes through `unknown` because web
- * type-checks `@standardnotes/snjs` against a `models/dist` artifact that predates
+ * type-checks `@standardrednotes/snjs` against a `models/dist` artifact that predates
  * both members too, so the direct `as PrefKey.ChecklistGenerateCap` form does not
  * compile yet. Swap both for the plain enum members once models/snjs are rebuilt.
  */

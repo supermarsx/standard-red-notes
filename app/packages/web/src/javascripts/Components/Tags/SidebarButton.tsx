@@ -1,6 +1,6 @@
 import { ComponentPropsWithoutRef, forwardRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { AppPaneId } from '../Panes/AppPaneMetadata'

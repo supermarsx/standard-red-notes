@@ -4,15 +4,15 @@ import {
   RouteServiceInterface,
   RouteType,
   WebApplicationInterface,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import {
   ApplicationEvent,
   SessionsClientInterface,
   SubscriptionManagerInterface,
   SyncServiceInterface,
   UserServiceInterface,
-} from '@standardnotes/snjs'
-import { dismissToast, ToastType } from '@standardnotes/toast'
+} from '@standardrednotes/snjs'
+import { dismissToast, ToastType } from '@standardrednotes/toast'
 
 import { PurchaseFlowController } from '@/Controllers/PurchaseFlow/PurchaseFlowController'
 import { AccountMenuController } from '@/Controllers/AccountMenu/AccountMenuController'

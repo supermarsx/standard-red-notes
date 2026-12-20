@@ -1,10 +1,10 @@
-import { ItemInterface, SNFeatureRepo } from '@standardnotes/models'
+import { ItemInterface, SNFeatureRepo } from '@standardrednotes/models'
 import { SyncService } from '../Sync/SyncService'
 import { FeaturesService } from '@Lib/Services/Features'
 import { RoleName, ContentType, Uuid, Result, SettingName } from '@standardnotes/domain-core'
-import { NativeFeatureIdentifier, GetFeatures } from '@standardnotes/features'
+import { NativeFeatureIdentifier, GetFeatures } from '@standardrednotes/features'
 import { SettingsService } from '../Settings'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import {
   AlertService,
   LegacyApiServiceInterface,
@@ -22,12 +22,12 @@ import {
   UserService,
   IsApplicationUsingThirdPartyHost,
   WebSocketsService,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { LegacyApiService, SessionManager } from '../Api'
 import { ItemManager } from '../Items'
 import { DiskStorageService } from '../Storage/DiskStorageService'
 import { SettingsClientInterface } from '../Settings/SettingsClientInterface'
-import { LoggerInterface } from '@standardnotes/utils'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 describe('FeaturesService', () => {
   let storageService: StorageServiceInterface

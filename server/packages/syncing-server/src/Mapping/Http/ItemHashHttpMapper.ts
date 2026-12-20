@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 
 import { ItemHashHttpRepresentation } from './ItemHashHttpRepresentation'
 import { ItemHash } from '../../Domain/Item/ItemHash'

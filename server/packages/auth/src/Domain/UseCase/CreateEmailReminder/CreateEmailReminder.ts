@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { isAccountReminderLocale } from '../../EmailReminder/AccountReminderCopy'
 import { EmailReminder } from '../../EmailReminder/EmailReminder'

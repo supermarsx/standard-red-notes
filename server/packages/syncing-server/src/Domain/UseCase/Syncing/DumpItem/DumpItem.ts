@@ -1,6 +1,6 @@
-import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { DumpItemDTO } from './DumpItemDTO'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
 import { ItemBackupServiceInterface } from '../../../Item/ItemBackupServiceInterface'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'

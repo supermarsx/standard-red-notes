@@ -1,4 +1,4 @@
-import { Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { Timestamps, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 
 import { SharedVault } from './SharedVault'
 

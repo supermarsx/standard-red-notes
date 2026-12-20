@@ -1,4 +1,4 @@
-import { Copy, extendArray, UuidGenerator, Uuids } from '@standardnotes/utils'
+import { Copy, extendArray, UuidGenerator, Uuids } from '@standardrednotes/utils'
 import { SNLog } from '../../Log'
 import {
   KeyedDecryptionSplit,
@@ -7,7 +7,7 @@ import {
   CreateEncryptionSplitWithKeyLookup,
   isErrorDecryptingParameters,
   SNRootKey,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import {
   AbstractService,
   StorageServiceInterface,
@@ -27,7 +27,7 @@ import {
   WrappedStorageValue,
   ValuesObjectRecord,
   EncryptionProviderInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import {
   CreateDecryptedLocalStorageContextPayload,
   CreateDeletedLocalStorageContextPayload,
@@ -43,7 +43,7 @@ import {
   PayloadTimestampDefaults,
   LocalStorageEncryptedContextualPayload,
   FullyFormedTransferPayload,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 
 const STORAGE_OBJECT_GENERATION_KEY = 'storage_object_generation' as const

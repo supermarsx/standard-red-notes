@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { keyboardStringForShortcut, type PlatformedKeyboardShortcut } from '@standardnotes/ui-services'
+import { keyboardStringForShortcut, type PlatformedKeyboardShortcut } from '@standardrednotes/ui-services'
 import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 

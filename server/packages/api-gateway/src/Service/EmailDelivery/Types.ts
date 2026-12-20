@@ -2,7 +2,7 @@ import {
   isTrustedInsecureRelayHost,
   validateEmailRecipient,
   validateEmailSenderIdentity,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 export const EMAIL_RELAY_KINDS = ['smtp', 'sendgrid', 'mailgun', 'aws-ses'] as const
 export type EmailRelayKind = (typeof EMAIL_RELAY_KINDS)[number]

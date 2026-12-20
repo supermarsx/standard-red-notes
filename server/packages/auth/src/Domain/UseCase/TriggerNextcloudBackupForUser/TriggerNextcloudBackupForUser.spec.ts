@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 
-import { Result, SettingName } from '@standardnotes/domain-core'
-import { NextcloudBackupFrequency } from '@standardnotes/settings'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { Result, SettingName } from '@standardrednotes/domain-core'
+import { NextcloudBackupFrequency } from '@standardrednotes/settings'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 import { GetSetting } from '../GetSetting/GetSetting'
 import { GetUserKeyParams } from '../GetUserKeyParams/GetUserKeyParams'

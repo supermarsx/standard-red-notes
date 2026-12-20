@@ -1,8 +1,8 @@
-# @standardnotes/clipper
+# @standardrednotes/clipper
 
 ## Development flow
 
-- Run `yarn watch:web` in a terminal to watch changes in the `@standardnotes/web` package
+- Run `yarn watch:web` in a terminal to watch changes in the `@standardrednotes/web` package
 
 ### Chromium
 

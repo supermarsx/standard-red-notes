@@ -1,7 +1,7 @@
 import { ValidateVaultPassword } from './../VaultLock/UseCase/ValidateVaultPassword'
 import { IsVaultOwner } from './../VaultUser/UseCase/IsVaultOwner'
 import { SendVaultDataChangedMessage } from './../SharedVaults/UseCase/SendVaultDataChangedMessage'
-import { isClientDisplayableError } from '@standardnotes/responses'
+import { isClientDisplayableError } from '@standardrednotes/responses'
 import {
   DecryptedItemInterface,
   EmojiString,
@@ -15,7 +15,7 @@ import {
   isFile,
   isNote,
   isTag,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { VaultServiceInterface } from './VaultServiceInterface'
 import { ChangeVaultKeyOptionsDTO } from './UseCase/ChangeVaultKeyOptionsDTO'
 import { VaultServiceEvent, VaultServiceEventPayload } from './VaultServiceEvent'

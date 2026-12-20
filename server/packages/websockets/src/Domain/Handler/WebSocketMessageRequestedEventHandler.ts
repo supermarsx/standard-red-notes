@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
-import { DomainEventHandlerInterface, WebSocketMessageRequestedEvent } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
+import { DomainEventHandlerInterface, WebSocketMessageRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { SendMessageToClient } from '../UseCase/SendMessageToClient/SendMessageToClient'
 

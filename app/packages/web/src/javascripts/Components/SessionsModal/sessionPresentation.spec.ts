@@ -1,5 +1,5 @@
 import { countSessionDevices, presentSessionActivity, presentActivity } from './sessionPresentation'
-import type { SessionListEntry } from '@standardnotes/responses'
+import type { SessionListEntry } from '@standardrednotes/responses'
 
 const session = (extra: Partial<SessionListEntry> = {}): SessionListEntry => ({
   uuid: 's1',

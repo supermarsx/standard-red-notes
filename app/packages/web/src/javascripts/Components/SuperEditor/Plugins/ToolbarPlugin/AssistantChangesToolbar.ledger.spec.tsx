@@ -14,7 +14,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import type { LexicalEditor } from 'lexical'
 import type { WebApplication } from '@/Application/WebApplication'
 import ApplicationProvider from '@/Components/ApplicationProvider'

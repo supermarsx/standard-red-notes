@@ -1,4 +1,4 @@
-import { EmailBackupFrequency } from '@standardnotes/settings'
+import { EmailBackupFrequency } from '@standardrednotes/settings'
 import { isEmailBackupDue } from './EmailBackupDueCalculator'
 
 describe('isEmailBackupDue', () => {

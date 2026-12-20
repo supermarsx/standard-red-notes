@@ -7,7 +7,7 @@ import { Setting } from './Setting'
 
 import { SettingCrypter } from './SettingCrypter'
 import { SubscriptionSetting } from './SubscriptionSetting'
-import { SettingName, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { SettingName, Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 describe('SettingCrypter', () => {
   let userRepository: UserRepositoryInterface

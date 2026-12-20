@@ -1,8 +1,8 @@
 import { Request, Response } from 'express'
 import { inject, optional } from 'inversify'
 import { BaseHttpController, controller, httpDelete, httpGet, httpPost, httpPut } from 'inversify-express-utils'
-import { Role } from '@standardnotes/security'
-import { RoleName, SettingName } from '@standardnotes/domain-core'
+import { Role } from '@standardrednotes/security'
+import { RoleName, SettingName } from '@standardrednotes/domain-core'
 
 import { TYPES } from '../../Bootstrap/Types'
 import { DavBridgeRefusal, davRefusal } from '../../Service/DavBridge/DavBridgeRefusal'

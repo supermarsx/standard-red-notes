@@ -1,4 +1,4 @@
-import { HttpResponse, isErrorResponse } from '@standardnotes/snjs'
+import { HttpResponse, isErrorResponse } from '@standardrednotes/snjs'
 
 /**
  * Standard Red Notes: pure helpers backing the user-facing self-serve Invite pane

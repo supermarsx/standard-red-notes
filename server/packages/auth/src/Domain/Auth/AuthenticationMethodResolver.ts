@@ -1,10 +1,10 @@
-import { SessionTokenData, TokenDecoderInterface } from '@standardnotes/security'
+import { SessionTokenData, TokenDecoderInterface } from '@standardrednotes/security'
 import { SessionServiceInterface } from '../Session/SessionServiceInterface'
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { AuthenticationMethod } from './AuthenticationMethod'
 import { AuthenticationMethodResolverInterface } from './AuthenticationMethodResolverInterface'
 import { Logger } from 'winston'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import { GetSessionFromToken } from '../UseCase/GetSessionFromToken/GetSessionFromToken'
 
 export class AuthenticationMethodResolver implements AuthenticationMethodResolverInterface {

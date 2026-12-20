@@ -18,7 +18,7 @@ import { createNoteExport } from '@/Utils/NoteExportUtils'
 import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { formatBytes } from '@/Utils/StorageQuota'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import {
   DecryptedItemInterface,
   FileItem,
@@ -27,9 +27,9 @@ import {
   isItemExportable,
   isNote,
   SNNote,
-} from '@standardnotes/snjs'
-import { sanitizeFileName } from '@standardnotes/utils'
-import { dismissToast, ToastType } from '@standardnotes/toast'
+} from '@standardrednotes/snjs'
+import { sanitizeFileName } from '@standardrednotes/utils'
+import { dismissToast, ToastType } from '@standardrednotes/toast'
 import { LinkableItem } from '@/Utils/Items/Search/LinkableItem'
 import { StorageLargestItem } from '@/Utils/Storage/storageUsageWorkerProtocol'
 import { isDeletableStorageItem } from './storageItemLabel'

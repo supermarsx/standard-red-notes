@@ -1,8 +1,8 @@
 import { Uuid } from '@standardnotes/domain-core'
-import { AnyFeatureDescription, NativeFeatureIdentifier, FindNativeFeature } from '@standardnotes/features'
-import { DecryptedItemInterface } from '@standardnotes/models'
-import { Subscription } from '@standardnotes/responses'
-import { FeatureStatus, ItemManagerInterface } from '@standardnotes/services'
+import { AnyFeatureDescription, NativeFeatureIdentifier, FindNativeFeature } from '@standardrednotes/features'
+import { DecryptedItemInterface } from '@standardrednotes/models'
+import { Subscription } from '@standardrednotes/responses'
+import { FeatureStatus, ItemManagerInterface } from '@standardrednotes/services'
 
 export class GetFeatureStatusUseCase {
   // Standard Red Notes: the ItemManager is no longer needed to determine

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import AdminAiTab from './AdminAiTab'
@@ -11,9 +11,9 @@ jest.mock('./BackendProfilesSection', () => ({ __esModule: true, default: () => 
 jest.mock('./ProfileAssignmentsSection', () => ({ __esModule: true, default: () => null }))
 jest.mock('./CodexPairingWizard', () => ({ __esModule: true, default: () => null }))
 jest.mock('./AdminSubscriptionUsageCard', () => ({ __esModule: true, default: () => null }))
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata, Username } from '@standardnotes/domain-core'
-import { DomainEventHandlerInterface, SubscriptionExpiredEvent } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata, Username } from '@standardrednotes/domain-core'
+import { DomainEventHandlerInterface, SubscriptionExpiredEvent } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
 import { Logger } from 'winston'
 import { Mixpanel } from 'mixpanel'

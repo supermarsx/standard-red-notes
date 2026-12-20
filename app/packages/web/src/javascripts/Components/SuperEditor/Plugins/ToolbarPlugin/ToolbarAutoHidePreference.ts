@@ -20,7 +20,7 @@
  *
  * The cast goes through `unknown` because the generated typings lag in the same
  * way. `ToolbarAutoHidePreference.spec.ts` reads the enum's SOURCE in
- * `@standardnotes/models` and fails if the two strings ever stop matching, and
+ * `@standardrednotes/models` and fails if the two strings ever stop matching, and
  * `PrefDefaults.spec.ts` pins the same literal on the models side. Swap the
  * constant for the plain enum member once models and snjs have been rebuilt in
  * a normal build cycle.
@@ -36,7 +36,7 @@
  * everyone already has — and it means the ON path is the only one that can
  * prove the wiring, which is what the specs and the browser run exercise.
  */
-import type { PrefKey } from '@standardnotes/snjs'
+import type { PrefKey } from '@standardrednotes/snjs'
 
 /** The synced `UserPrefs` key, as the string that is actually written. */
 export const SUPER_TOOLBAR_AUTO_HIDE_PREF_KEY = 'superToolbarAutoHide' as unknown as PrefKey

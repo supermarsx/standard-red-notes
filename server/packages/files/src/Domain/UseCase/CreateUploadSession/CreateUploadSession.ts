@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
 

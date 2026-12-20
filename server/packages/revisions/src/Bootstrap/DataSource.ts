@@ -1,5 +1,5 @@
 import { DataSource, type DataSourceOptions, EntityTarget, ObjectLiteral, Repository } from 'typeorm'
-import { databaseLogLevels } from '@standardnotes/domain-core'
+import { databaseLogLevels } from '@standardrednotes/domain-core'
 
 import { Env } from './Env'
 import { SQLRevision } from '../Infra/TypeORM/SQL/SQLRevision'

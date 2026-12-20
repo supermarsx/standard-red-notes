@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import type { FileItem } from '@standardnotes/snjs'
+import type { FileItem } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import FilePreviewInfoPanel from './FilePreviewInfoPanel'
 

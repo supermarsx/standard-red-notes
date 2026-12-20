@@ -1,5 +1,5 @@
 import * as grpc from '@grpc/grpc-js'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 import {
   ItemHash,
   SyncCommandMetadata,
@@ -7,9 +7,9 @@ import {
   SyncCommandStatusRequest,
   SyncRequest,
   SyncResponse,
-} from '@standardnotes/grpc'
+} from '@standardrednotes/grpc'
 import { Logger } from 'winston'
-import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcAuthScope, InternalGrpcServiceAuth } from '@standardnotes/security'
+import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcAuthScope, InternalGrpcServiceAuth } from '@standardrednotes/security'
 
 import { SyncingServer } from './SyncingServer'
 import { SyncCommandProtocolError } from '../../Domain/SyncCommand/SyncCommandTypes'

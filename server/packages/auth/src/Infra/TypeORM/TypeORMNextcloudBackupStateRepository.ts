@@ -1,7 +1,7 @@
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 import { DataSource, EntityManager, In } from 'typeorm'
 import { v4 as uuidv4 } from 'uuid'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import {
   NextcloudBackupStateRepositoryInterface,

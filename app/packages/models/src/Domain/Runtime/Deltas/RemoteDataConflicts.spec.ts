@@ -1,6 +1,6 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { ConflictType } from '@standardnotes/responses'
-import { UuidGenerator } from '@standardnotes/utils'
+import { ConflictType } from '@standardrednotes/responses'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { FillItemContent } from '../../Abstract/Content/ItemContent'
 import { DecryptedPayload, FullyFormedPayloadInterface, PayloadTimestampDefaults } from '../../Abstract/Payload'
 import { NoteContent } from '../../Syncable/Note'
@@ -8,7 +8,7 @@ import { PayloadCollection } from '../Collection/Payload/PayloadCollection'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
 import { HistoryMap } from '../History'
 import { DeltaRemoteDataConflicts } from './RemoteDataConflicts'
-import { ConflictConflictingDataParams } from '@standardnotes/responses'
+import { ConflictConflictingDataParams } from '@standardrednotes/responses'
 
 UuidGenerator.SetGenerator(() => String(Math.random()))
 

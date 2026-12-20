@@ -1,4 +1,4 @@
-import { sanitizeHtmlString } from '@standardnotes/utils'
+import { sanitizeHtmlString } from '@standardrednotes/utils'
 import { markdownToHtml } from './markdownToHtml'
 
 /**
@@ -10,7 +10,7 @@ import { markdownToHtml } from './markdownToHtml'
  * markdownToHtml is documented as producing only "structurally reasonable" HTML
  * and relies entirely on the downstream sanitizer for security, so these tests
  * assert the *composed* output is inert. They complement the unit-level battery
- * in @standardnotes/utils/sanitizeHtmlString.spec.ts by exercising the markdown
+ * in @standardrednotes/utils/sanitizeHtmlString.spec.ts by exercising the markdown
  * link/image/code/math paths that build raw HTML from user input.
  */
 

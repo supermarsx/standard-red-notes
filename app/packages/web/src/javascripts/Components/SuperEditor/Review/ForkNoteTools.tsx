@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SNNote } from '@standardnotes/snjs'
+import type { SNNote } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { RibbonGroup } from '../Plugins/ToolbarPlugin/RibbonGroup'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'

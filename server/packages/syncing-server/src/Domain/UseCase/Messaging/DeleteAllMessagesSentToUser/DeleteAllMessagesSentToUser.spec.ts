@@ -1,4 +1,4 @@
-import { Result, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, Timestamps, Uuid } from '@standardrednotes/domain-core'
 import { Message } from '../../../Message/Message'
 import { MessageRepositoryInterface } from '../../../Message/MessageRepositoryInterface'
 import { DeleteMessage } from '../DeleteMessage/DeleteMessage'

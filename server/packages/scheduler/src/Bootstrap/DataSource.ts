@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm'
-import { databaseLogLevels } from '@standardnotes/domain-core'
+import { databaseLogLevels } from '@standardrednotes/domain-core'
 import { Job } from '../Domain/Job/Job'
 import { Predicate } from '../Domain/Predicate/Predicate'
 import { Env } from './Env'

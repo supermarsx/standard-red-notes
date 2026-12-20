@@ -1,6 +1,6 @@
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { SNFolder, SNTag } from '@standardnotes/snjs'
+import type { SNFolder, SNTag } from '@standardrednotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
@@ -18,7 +18,7 @@ jest.mock('../Popover/Popover', () => ({
 }))
 jest.mock('../Icon/IconPicker', () => ({ __esModule: true, default: () => null }))
 jest.mock('./AutoVaultRuleControl', () => ({ __esModule: true, default: () => null }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 const originalMatchMedia = window.matchMedia
 const created = new Date('2026-03-20T14:40:00Z')

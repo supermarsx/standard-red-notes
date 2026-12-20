@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { TrustedDevice } from '../Domain/TrustedDevice/TrustedDevice'
 import { TypeORMTrustedDevice } from '../Infra/TypeORM/TypeORMTrustedDevice'

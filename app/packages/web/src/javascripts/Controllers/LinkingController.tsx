@@ -27,14 +27,14 @@ import {
   MutatorClientInterface,
   SyncServiceInterface,
   VaultServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { FilesController } from './FilesController'
 import { ItemListController } from './ItemList/ItemListController'
 import { NavigationController } from './Navigation/NavigationController'
 import { ItemGroupController } from '@/Components/NoteView/Controller/ItemGroupController'
-import { VaultDisplayServiceInterface } from '@standardnotes/ui-services'
+import { VaultDisplayServiceInterface } from '@standardrednotes/ui-services'
 import { FeaturesController } from './FeaturesController'
 
 export class LinkingController extends AbstractViewController implements InternalEventHandlerInterface {

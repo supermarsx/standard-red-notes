@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import type { SNFolder, SNTag } from '@standardnotes/snjs'
+import type { SNFolder, SNTag } from '@standardrednotes/snjs'
 import { useApplication } from '../ApplicationProvider'
 import Button from '../Button/Button'
 

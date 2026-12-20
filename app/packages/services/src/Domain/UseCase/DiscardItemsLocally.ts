@@ -1,7 +1,7 @@
 import { StorageServiceInterface } from '../Storage/StorageServiceInterface'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
-import { AnyItemInterface } from '@standardnotes/models'
-import { Uuids } from '@standardnotes/utils'
+import { AnyItemInterface } from '@standardrednotes/models'
+import { Uuids } from '@standardrednotes/utils'
 
 export class DiscardItemsLocally {
   constructor(

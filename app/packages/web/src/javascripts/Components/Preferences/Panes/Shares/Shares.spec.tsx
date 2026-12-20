@@ -4,9 +4,9 @@ import { act, createElement, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const mockWrapper = ({ children }: { children?: ReactNode }) => createElement('div', null, children)
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
 }))
 jest.mock('@/Components/Preferences/PreferencesComponents/Content', () => ({
   Subtitle: mockWrapper,

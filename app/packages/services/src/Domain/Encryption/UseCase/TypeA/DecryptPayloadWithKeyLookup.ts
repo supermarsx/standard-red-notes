@@ -1,16 +1,16 @@
-import { DecryptedParameters, ErrorDecryptingParameters, EncryptionOperatorsInterface } from '@standardnotes/encryption'
+import { DecryptedParameters, ErrorDecryptingParameters, EncryptionOperatorsInterface } from '@standardrednotes/encryption'
 import {
   ContentTypeUsesKeySystemRootKeyEncryption,
   EncryptedPayloadInterface,
   ItemContent,
   KeySystemRootKeyInterface,
   RootKeyInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 import { DecryptTypeAPayload } from './DecryptPayload'
 import { RootKeyManager } from '../../../RootKeyManager/RootKeyManager'
 import { KeySystemKeyManagerInterface } from '../../../KeySystem/KeySystemKeyManagerInterface'
-import { LoggerInterface } from '@standardnotes/utils'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 export class DecryptTypeAPayloadWithKeyLookup {
   constructor(

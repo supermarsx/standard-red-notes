@@ -1,5 +1,5 @@
-import { DecryptedItem, SNTag } from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { DecryptedItem, SNTag } from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 type ReturnType =
   | {

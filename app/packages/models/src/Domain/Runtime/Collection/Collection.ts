@@ -1,4 +1,4 @@
-import { extendArray, isObject, isString, UuidMap } from '@standardnotes/utils'
+import { extendArray, isObject, isString, UuidMap } from '@standardrednotes/utils'
 import { remove } from 'lodash'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { ContentReference } from '../../Abstract/Item'

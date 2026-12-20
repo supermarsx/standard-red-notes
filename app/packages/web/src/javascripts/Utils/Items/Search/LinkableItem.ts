@@ -1,3 +1,3 @@
-import { DecryptedItemInterface, ItemContent } from '@standardnotes/snjs'
+import { DecryptedItemInterface, ItemContent } from '@standardrednotes/snjs'
 
 export type LinkableItem = DecryptedItemInterface<ItemContent>

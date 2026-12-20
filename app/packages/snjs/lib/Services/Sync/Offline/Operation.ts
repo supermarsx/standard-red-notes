@@ -2,7 +2,7 @@ import {
   CreateOfflineSyncSavedPayload,
   DecryptedPayloadInterface,
   DeletedPayloadInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ResponseSignalReceiver, SyncSignal } from '@Lib/Services/Sync/Signals'
 
 import { OfflineSyncResponse } from './Response'

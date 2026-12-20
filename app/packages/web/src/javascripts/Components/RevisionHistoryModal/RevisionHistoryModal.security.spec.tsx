@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, SNNote, VaultLockServiceEvent } from '@standardnotes/snjs'
+import { ContentType, SNNote, VaultLockServiceEvent } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import RevisionHistoryModal from './RevisionHistoryModal'

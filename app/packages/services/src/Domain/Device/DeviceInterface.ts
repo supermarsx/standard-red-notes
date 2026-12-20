@@ -4,7 +4,7 @@ import {
   TransferPayload,
   NamespacedRootKeyInKeychain,
   Environment,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   DatabaseLoadOptions,
   DatabaseKeysLoadChunkResponse,

@@ -1,7 +1,7 @@
-import { DomainEventHandlerInterface, SubscriptionCancelledEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SubscriptionCancelledEvent } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
 import { Logger } from 'winston'
-import { safeErrorLogMetadata, Username } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Username } from '@standardrednotes/domain-core'
 import { Mixpanel } from 'mixpanel'
 
 import TYPES from '../../Bootstrap/Types'
@@ -14,7 +14,7 @@ import { Period } from '../Time/Period'
 import { GetUserAnalyticsId } from '../UseCase/GetUserAnalyticsId/GetUserAnalyticsId'
 import { SaveRevenueModification } from '../UseCase/SaveRevenueModification/SaveRevenueModification'
 import { StatisticMeasureName } from '../Statistics/StatisticMeasureName'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 @injectable()
 export class SubscriptionCancelledEventHandler implements DomainEventHandlerInterface {

@@ -1,4 +1,4 @@
-import { log as utilsLog } from '@standardnotes/utils'
+import { log as utilsLog } from '@standardrednotes/utils'
 import { isDev } from './Utils'
 
 export enum LoggingDomain {

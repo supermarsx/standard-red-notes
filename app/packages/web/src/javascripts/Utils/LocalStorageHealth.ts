@@ -1,6 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { LOCAL_STORAGE_HEALTH_EVENT, type LocalStorageHealthEventDetail } from './LocalStorageHealthEvents'
-import { addToast, dismissToast, ToastType, updateToast } from '@standardnotes/toast'
+import { addToast, dismissToast, ToastType, updateToast } from '@standardrednotes/toast'
 import { getStartupRecoveryText } from '@/Internationalization/Resources'
 import englishSettings from '@/Internationalization/Resources/en/settings'
 import { resolveStartupInterfaceLanguage } from '@/Internationalization/deviceLanguage'

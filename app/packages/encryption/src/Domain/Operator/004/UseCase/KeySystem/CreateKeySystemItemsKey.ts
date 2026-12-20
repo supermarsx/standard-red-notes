@@ -8,8 +8,8 @@ import {
   KeySystemItemsKeyInterface,
   PayloadTimestampDefaults,
   ProtocolVersion,
-} from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { V004Algorithm } from '../../../../Algorithm'
 import { ContentType } from '@standardnotes/domain-core'
 /**

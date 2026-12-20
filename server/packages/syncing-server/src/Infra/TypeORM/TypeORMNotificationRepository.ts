@@ -1,6 +1,6 @@
 import { Repository } from 'typeorm'
 import { readFromPrimary } from './readFromPrimary'
-import { MapperInterface, NotificationType, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, NotificationType, Uuid } from '@standardrednotes/domain-core'
 
 import { NotificationRepositoryInterface } from '../../Domain/Notifications/NotificationRepositoryInterface'
 import { TypeORMNotification } from './TypeORMNotification'

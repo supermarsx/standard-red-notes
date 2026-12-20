@@ -27,7 +27,7 @@
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
-import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardrednotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
 import ApplicationProvider from '@/Components/ApplicationProvider'

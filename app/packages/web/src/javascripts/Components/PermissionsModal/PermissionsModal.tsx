@@ -1,5 +1,5 @@
-import { ComponentAction, ComponentPermission } from '@standardnotes/features'
-import { ComponentInterface, ContentType } from '@standardnotes/snjs'
+import { ComponentAction, ComponentPermission } from '@standardrednotes/features'
+import { ComponentInterface, ContentType } from '@standardrednotes/snjs'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'

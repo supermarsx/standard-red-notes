@@ -3,7 +3,7 @@ import { GetOwnedSharedVaults } from './../../SharedVaults/UseCase/GetOwnedShare
 import { SyncServiceInterface } from './../../Sync/SyncServiceInterface'
 import { MutatorClientInterface } from './../../Mutator/MutatorClientInterface'
 import { Result } from '@standardnotes/domain-core'
-import { TrustedContactInterface } from '@standardnotes/models'
+import { TrustedContactInterface } from '@standardrednotes/models'
 import { DeleteContact } from './DeleteContact'
 
 describe('DeleteContact', () => {

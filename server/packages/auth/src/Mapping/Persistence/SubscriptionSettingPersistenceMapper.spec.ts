@@ -1,4 +1,4 @@
-import { Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Timestamps, Uuid } from '@standardrednotes/domain-core'
 
 import { SubscriptionSetting } from '../../Domain/Setting/SubscriptionSetting'
 import { TypeORMSubscriptionSetting } from '../../Infra/TypeORM/TypeORMSubscriptionSetting'

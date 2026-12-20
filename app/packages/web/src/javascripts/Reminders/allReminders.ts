@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { Recurrence, Reminder, ReminderWithNote, getNoteReminders } from './reminders'
 
 /**

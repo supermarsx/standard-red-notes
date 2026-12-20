@@ -1,4 +1,4 @@
-import { FileItem, PrefKey, PrefValue } from '@standardnotes/models'
+import { FileItem, PrefKey, PrefValue } from '@standardrednotes/models'
 
 export type SuperConverterHTMLOptions = {
   addLineBreaks?: boolean

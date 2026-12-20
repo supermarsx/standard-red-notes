@@ -1,10 +1,10 @@
-import { FilesApiInterface } from '@standardnotes/files'
+import { FilesApiInterface } from '@standardrednotes/files'
 import { AbstractService } from '../Service/AbstractService'
 import { ApiServiceEvent } from './ApiServiceEvent'
 import { ApiServiceEventData } from './ApiServiceEventData'
-import { SNFeatureRepo, ServerSyncPushContextualPayload } from '@standardnotes/models'
-import { ClientDisplayableError, HttpRequest, HttpResponse } from '@standardnotes/responses'
-import { AnyFeatureDescription } from '@standardnotes/features'
+import { SNFeatureRepo, ServerSyncPushContextualPayload } from '@standardrednotes/models'
+import { ClientDisplayableError, HttpRequest, HttpResponse } from '@standardrednotes/responses'
+import { AnyFeatureDescription } from '@standardrednotes/features'
 import { AccountSyncCommandMetadata } from '../Sync/AccountSyncTransport'
 
 export interface LegacyApiServiceInterface

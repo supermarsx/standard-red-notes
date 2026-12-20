@@ -1,4 +1,4 @@
-import { removeFromArray } from '@standardnotes/utils'
+import { removeFromArray } from '@standardrednotes/utils'
 
 import { EncryptedBytes } from '../Types/EncryptedBytes'
 

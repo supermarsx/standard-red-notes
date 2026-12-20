@@ -1,10 +1,10 @@
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },
   ToastType: { Regular: 0 },
 }))
-import { addToast, updateToast } from '@standardnotes/toast'
+import { addToast, updateToast } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { reportServedBuildConnection, showAppUpdateToast, watchServedBuild } from './ServedBuildWatcher'
 

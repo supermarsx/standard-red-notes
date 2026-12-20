@@ -1,6 +1,6 @@
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { MenuOption } from '@lexical/react/LexicalTypeaheadMenuPlugin'
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 import type { TFunction } from 'i18next'
 import { translateBlockName } from '../Blocks/blockCatalogCopy'
 

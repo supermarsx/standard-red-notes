@@ -1,6 +1,6 @@
-import { DomainEventHandlerInterface, SubscriptionCancelledEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SubscriptionCancelledEvent } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 import TYPES from '../../Bootstrap/Types'
 import { Job } from '../Job/Job'

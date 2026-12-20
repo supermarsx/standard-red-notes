@@ -5,7 +5,7 @@ import {
   KeySystemRootKeyInterface,
   KeySystemRootKeyStorageMode,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 export interface KeySystemKeyManagerInterface {
   getAllKeySystemItemsKeys(): (KeySystemItemsKeyInterface | EncryptedItemInterface)[]

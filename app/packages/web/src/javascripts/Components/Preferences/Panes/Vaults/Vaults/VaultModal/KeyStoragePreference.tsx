@@ -1,4 +1,4 @@
-import { KeySystemRootKeyStorageMode, classNames } from '@standardnotes/snjs'
+import { KeySystemRootKeyStorageMode, classNames } from '@standardrednotes/snjs'
 import StyledRadioInput from '@/Components/Radio/StyledRadioInput'
 import { useTranslation } from 'react-i18next'
 

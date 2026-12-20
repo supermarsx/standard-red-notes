@@ -1,11 +1,11 @@
-import { isNullOrUndefined } from '@standardnotes/utils'
+import { isNullOrUndefined } from '@standardrednotes/utils'
 import {
   Challenge,
   ChallengeResponseInterface,
   ChallengeValidation,
   ChallengeValue,
   ChallengeArtifacts,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 
 export class ChallengeResponse implements ChallengeResponseInterface {
   constructor(

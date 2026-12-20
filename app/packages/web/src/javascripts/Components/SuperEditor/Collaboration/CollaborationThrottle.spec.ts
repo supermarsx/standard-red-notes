@@ -1,8 +1,8 @@
-import { addToast } from '@standardnotes/toast'
+import { addToast } from '@standardrednotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { showCollaborationThrottle } from './CollaborationThrottle'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },

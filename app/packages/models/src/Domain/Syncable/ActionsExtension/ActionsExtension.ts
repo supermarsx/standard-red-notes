@@ -1,5 +1,5 @@
 import { DecryptedItemInterface } from './../../Abstract/Item/Interfaces/DecryptedItem'
-import { ThirdPartyFeatureDescription } from '@standardnotes/features'
+import { ThirdPartyFeatureDescription } from '@standardrednotes/features'
 import { DecryptedItem } from '../../Abstract/Item/Implementations/DecryptedItem'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { ConflictStrategy } from '../../Abstract/Item/Types/ConflictStrategy'

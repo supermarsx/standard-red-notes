@@ -1,7 +1,7 @@
 import Icon from '@/Components/Icon/Icon'
 import { PopoverItemClassNames } from '../ClassNames'
 import { BlockPickerOption } from './BlockPickerOption'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 
 export function BlockPickerMenuItem({

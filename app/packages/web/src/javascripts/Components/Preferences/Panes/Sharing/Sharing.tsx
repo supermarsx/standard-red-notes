@@ -14,10 +14,10 @@ import {
   VaultUserServiceEvent,
   compareVersions,
   isClientDisplayableError,
-} from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
-import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
-import { escapeHtmlString } from '@standardnotes/utils'
+} from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
+import { alertDialog, confirmDialog } from '@standardrednotes/ui-services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import appI18n from '@/Internationalization/i18n'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'

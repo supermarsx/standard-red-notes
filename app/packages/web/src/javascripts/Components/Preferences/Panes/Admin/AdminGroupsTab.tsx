@@ -1,6 +1,6 @@
 import { type ComponentProps, FunctionComponent, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isErrorResponse } from '@standardnotes/snjs'
+import { isErrorResponse } from '@standardrednotes/snjs'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -14,11 +14,11 @@ import TabList from '@/Components/Tabs/TabList'
 import Tab from '@/Components/Tabs/Tab'
 import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import applicationI18n from '@/Internationalization/i18n'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { rolePickerOptions, toggleRoleName } from './adminGroupsUi'
 import {
   AdminRole,

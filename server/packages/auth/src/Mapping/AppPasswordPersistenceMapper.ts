@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { AppPassword } from '../Domain/AppPassword/AppPassword'
 import { TypeORMAppPassword } from '../Infra/TypeORM/TypeORMAppPassword'

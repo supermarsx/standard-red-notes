@@ -3,7 +3,7 @@ import 'reflect-metadata'
 import { Logger } from 'winston'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
-import { safeErrorLogMetadata, Uuid } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Uuid } from '@standardrednotes/domain-core'
 
 import { ContainerConfigLoader } from '../src/Bootstrap/Container'
 import TYPES from '../src/Bootstrap/Types'

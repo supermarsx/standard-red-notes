@@ -1,6 +1,6 @@
 import { FunctionComponent, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { buildMeterModel, formatResetDuration, TokenWindowUsage } from '@/Assistant/usageMeter'
 import type { ChatTokenUsage } from '@/Assistant/usageMeterProvider'
 import { formatTokens } from '@/Components/Footer/assistantUsageFormat'

@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import 'reflect-metadata'
 
 import { Logger } from 'winston'
@@ -9,7 +9,7 @@ import TYPES from '../src/Bootstrap/Types'
 import { Env } from '../src/Bootstrap/Env'
 import { MetricsStoreInterface } from '../src/Domain/Metrics/MetricsStoreInterface'
 import { Metric } from '../src/Domain/Metrics/Metric'
-import { Time, TimerInterface } from '@standardnotes/time'
+import { Time, TimerInterface } from '@standardrednotes/time'
 
 const sendStatistics = async (
   metricsStore: MetricsStoreInterface,

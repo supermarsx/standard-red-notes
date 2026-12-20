@@ -1,6 +1,6 @@
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { Platform } from '@standardnotes/snjs'
+import { Platform } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 
 export default function AutoFocusPlugin({ isEnabled }: { isEnabled: boolean }) {

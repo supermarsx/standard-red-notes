@@ -10,12 +10,12 @@
 import { MomentsService } from './MomentsService'
 import { PhotoRecorder } from './PhotoRecorder'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { toastStore, ToastType, type Toast, type ToastOptions } from '@standardnotes/toast'
-import { sanitizeFileName } from '@standardnotes/utils'
+import { toastStore, ToastType, type Toast, type ToastOptions } from '@standardrednotes/toast'
+import { sanitizeFileName } from '@standardrednotes/utils'
 
 jest.mock('./PhotoRecorder')
 
-jest.mock('@standardnotes/toast', () => {
+jest.mock('@standardrednotes/toast', () => {
   let toasts: Toast[] = []
   let count = 0
   const listeners = new Set<(next: Toast[]) => void>()
@@ -34,7 +34,7 @@ jest.mock('@standardnotes/toast', () => {
     toastStore.set(toasts.map((toast) => (toast.id === id ? { ...toast, ...patch } : toast)))
   }
   return {
-    ...jest.requireActual('@standardnotes/toast/src/enums'),
+    ...jest.requireActual('@standardrednotes/toast/src/enums'),
     toastStore,
     updateToast,
     addToast: (options: ToastOptions) => {

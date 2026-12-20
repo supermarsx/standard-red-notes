@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { PrefKey } from '@standardnotes/snjs'
-import { DEFAULT_TYPOGRAPHY_PROFILE } from '@standardnotes/models'
+import { PrefKey } from '@standardrednotes/snjs'
+import { DEFAULT_TYPOGRAPHY_PROFILE } from '@standardrednotes/models'
 import { useApplication } from '@/Components/ApplicationProvider'
 import usePreference from '@/Hooks/usePreference'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

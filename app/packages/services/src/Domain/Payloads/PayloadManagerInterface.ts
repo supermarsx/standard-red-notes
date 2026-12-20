@@ -4,8 +4,8 @@ import {
   FullyFormedPayloadInterface,
   PayloadEmitSource,
   HistoryMap,
-} from '@standardnotes/models'
-import { IntegrityPayload } from '@standardnotes/responses'
+} from '@standardrednotes/models'
+import { IntegrityPayload } from '@standardrednotes/responses'
 
 export interface PayloadManagerInterface {
   emitPayloads(

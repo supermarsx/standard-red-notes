@@ -1,4 +1,4 @@
-import { ProtocolVersion } from '@standardnotes/models'
+import { ProtocolVersion } from '@standardrednotes/models'
 import { SNProtocolOperator001 } from './001/Operator001'
 import { SNProtocolOperator002 } from './002/Operator002'
 import { SNProtocolOperator003 } from './003/Operator003'

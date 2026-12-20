@@ -1,3 +1,3 @@
-import { HttpError } from '@standardnotes/responses'
+import { HttpError } from '@standardrednotes/responses'
 
 export type CredentialsChangeFunctionResponse = { error?: HttpError }

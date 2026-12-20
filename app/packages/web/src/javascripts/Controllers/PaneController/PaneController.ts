@@ -5,20 +5,20 @@ import {
   LocalPrefDefaults,
   LocalPrefKey,
   PreferenceServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import {
   KeyboardService,
   TOGGLE_FOCUS_MODE_COMMAND,
   TOGGLE_LIST_PANE_KEYBOARD_COMMAND,
   TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import {
   ApplicationEvent,
   InternalEventBusInterface,
   PrefKey,
   removeFromArray,
   PrefDefaults,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { AppPaneId } from '../../Components/Panes/AppPaneMetadata'
 import { isMobileScreen } from '@/Utils'
 import { makeObservable, observable, action, computed } from 'mobx'

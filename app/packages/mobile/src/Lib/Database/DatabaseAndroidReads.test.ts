@@ -8,7 +8,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: { getItem: jest.fn(), getMany: jest.fn() },
 }))
-jest.mock('@standardnotes/snjs', () => ({ safeErrorLogMetadata: () => 'redacted' }))
+jest.mock('@standardrednotes/snjs', () => ({ safeErrorLogMetadata: () => 'redacted' }))
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }))
 jest.mock('react-native-mmkv', () => ({ createMMKV: jest.fn() }))
 jest.mock('./showLoadFailForItemIds', () => ({ showLoadFailForItemIds: jest.fn() }))

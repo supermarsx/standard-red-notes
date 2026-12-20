@@ -1,7 +1,7 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { FileItem, SNNote, isFile } from '@standardnotes/snjs'
-import { parseFileName } from '@standardnotes/utils'
-import { ToastType, updateToast, dismissToast } from '@standardnotes/toast'
+import { FileItem, SNNote, isFile } from '@standardrednotes/snjs'
+import { parseFileName } from '@standardrednotes/utils'
+import { ToastType, updateToast, dismissToast } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 

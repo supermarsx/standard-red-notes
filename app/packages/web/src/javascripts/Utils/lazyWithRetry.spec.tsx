@@ -25,9 +25,9 @@
 import { act, ComponentType, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
-// `@standardnotes/toast` is mapped to identity-obj-proxy, which makes `addToast`
+// `@standardrednotes/toast` is mapped to identity-obj-proxy, which makes `addToast`
 // a string rather than a callable; the boundary's one-time toast would throw.
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },

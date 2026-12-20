@@ -8,7 +8,7 @@ import { useWorkflowsStatus } from './useWorkflowsStatus'
 import { openExternalWorkflowsUrl } from './workflowsStatus'
 import WorkflowsView from './WorkflowsView'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 jest.mock('@/Hooks/useMediaQuery', () => ({
   ...jest.requireActual('@/Hooks/useMediaQuery'),
   useMediaQuery: () => false,

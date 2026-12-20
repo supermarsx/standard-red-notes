@@ -11,10 +11,10 @@ import {
   KeySystemRootKeyInterface,
   RootKeyParamsInterface,
   isKeySystemRootKey,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { EncryptionProviderInterface } from '../Encryption/EncryptionProviderInterface'
 import { KeySystemKeyManagerInterface } from '../KeySystem/KeySystemKeyManagerInterface'
-import { isItemsKey } from '@standardnotes/encryption'
+import { isItemsKey } from '@standardrednotes/encryption'
 
 type AnyKey = ItemsKeyInterface | RootKeyInterface | KeySystemRootKeyInterface | KeySystemItemsKeyInterface
 

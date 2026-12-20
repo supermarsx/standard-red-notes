@@ -1,5 +1,5 @@
-import { Username } from '@standardnotes/snjs'
-import { ChallengePrompt } from '@standardnotes/services'
+import { Username } from '@standardrednotes/snjs'
+import { ChallengePrompt } from '@standardrednotes/services'
 import { RefObject, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,7 +10,7 @@ import Icon from '../Icon/Icon'
 
 import { InputValue } from './InputValue'
 import U2FPromptIframeContainer from './U2FPromptIframeContainer'
-import { isAndroid } from '@standardnotes/ui-services'
+import { isAndroid } from '@standardrednotes/ui-services'
 
 type Props = {
   application: WebApplication

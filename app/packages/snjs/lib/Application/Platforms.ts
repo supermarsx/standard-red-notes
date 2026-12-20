@@ -1,4 +1,4 @@
-import { Environment, Platform } from '@standardnotes/models'
+import { Environment, Platform } from '@standardrednotes/models'
 
 export function platformFromString(string: string) {
   const map: Record<string, Platform> = {

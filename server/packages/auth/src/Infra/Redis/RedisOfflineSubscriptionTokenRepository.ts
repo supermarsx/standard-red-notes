@@ -4,7 +4,7 @@ import { inject, injectable } from 'inversify'
 import TYPES from '../../Bootstrap/Types'
 import { OfflineSubscriptionToken } from '../../Domain/Auth/OfflineSubscriptionToken'
 import { OfflineSubscriptionTokenRepositoryInterface } from '../../Domain/Auth/OfflineSubscriptionTokenRepositoryInterface'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 
 @injectable()

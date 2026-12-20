@@ -11,7 +11,7 @@
  * CustomThemeManager). It is deliberately local/offline rather than synced.
  */
 
-import { CustomThemePreference, CustomThemesPreference } from '@standardnotes/snjs'
+import { CustomThemePreference, CustomThemesPreference } from '@standardrednotes/snjs'
 
 export const CUSTOM_THEME_ID_PREFIX = 'custom-theme:'
 

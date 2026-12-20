@@ -1,4 +1,4 @@
-import { HttpVerb } from '@standardnotes/responses'
+import { HttpVerb } from '@standardrednotes/responses'
 
 import { LegacyApiService } from './ApiService'
 

@@ -6,7 +6,7 @@ import {
   isEmailDeliveryConfigured,
   resolveEmailDeliveryConfig,
   validateEmailRecipient,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { reminderSubject } from '../ReminderCopy'
 import { DeliveryChannel, DeliveryResult, ReminderDeliveryContext, ReminderDeliveryProvider } from '../Types'

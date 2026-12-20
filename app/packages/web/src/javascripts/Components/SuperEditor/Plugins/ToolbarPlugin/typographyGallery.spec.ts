@@ -15,7 +15,7 @@ import {
   reorderGalleryKeys,
   resolveActiveGalleryKey,
 } from './typographyGallery'
-import type { BlockTypeKey } from '@standardnotes/models'
+import type { BlockTypeKey } from '@standardrednotes/models'
 import { blockStyleToStyleEntries } from '@/Utils/typographyProfiles'
 
 /** Resolve a saved order to its concrete key sequence (test convenience). */

@@ -1,4 +1,4 @@
-import { EncryptedBytes, LocalFileBackendInterface } from '@standardnotes/snjs'
+import { EncryptedBytes, LocalFileBackendInterface } from '@standardrednotes/snjs'
 
 const STORE_NAME = 'localFiles'
 const DB_VERSION = 1

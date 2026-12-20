@@ -1,6 +1,6 @@
 import 'reflect-metadata'
-import { EmailLevel, Uuid } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface, EmailBackupRequestedEvent } from '@standardnotes/domain-events'
+import { EmailLevel, Uuid } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface, EmailBackupRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DomainEventFactoryInterface } from '../Event/DomainEventFactoryInterface'

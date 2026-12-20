@@ -1,4 +1,4 @@
-import { DecryptedItemInterface } from '@standardnotes/models'
+import { DecryptedItemInterface } from '@standardrednotes/models'
 
 export type ConversionResult = {
   successful: DecryptedItemInterface[]

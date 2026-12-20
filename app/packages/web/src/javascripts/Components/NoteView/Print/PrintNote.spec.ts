@@ -15,7 +15,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { SuperEditorContentId } from '@/Components/SuperEditor/Constants'
 import { PRINT_BODY_ID, PRINT_LAYOUT_STYLE_ID } from '@/Components/SuperEditor/Layout/applyPrintLayout'
 import { DEFAULT_NOTE_LAYOUT, saveNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'

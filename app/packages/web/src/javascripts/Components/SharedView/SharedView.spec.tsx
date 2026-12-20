@@ -43,7 +43,7 @@ jest.mock('react-i18next', () => ({
 
 // Only `decryptShare` is used at runtime (the rest of the module's surface is
 // types), so the factory deliberately does NOT `requireActual`: pulling in
-// `@standardnotes/sncrypto-web` would drag libsodium into a test about response
+// `@standardrednotes/sncrypto-web` would drag libsodium into a test about response
 // shapes. `decryptFailureReason` reads a duck-typed `reason`, so plain objects
 // stand in for `ShareDecryptError` here — `shareCrypto.spec.ts` covers the real
 // error's reasons against real libsodium.

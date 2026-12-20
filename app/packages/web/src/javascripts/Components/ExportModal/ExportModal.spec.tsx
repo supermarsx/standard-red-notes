@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { ExportModalController } from '@/Controllers/ExportModal/ExportModalController'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { sanitizeFileName } from '@standardnotes/utils'
-import type { ArchiveManager } from '@standardnotes/ui-services'
+import { sanitizeFileName } from '@standardrednotes/utils'
+import type { ArchiveManager } from '@standardrednotes/ui-services'
 import ExportModal from './ExportModal'
 
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: jest.fn() }))

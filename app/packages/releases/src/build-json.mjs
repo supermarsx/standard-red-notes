@@ -4,7 +4,7 @@ import Web from '../../web/package.json' with { type: 'json' }
 import { writeJson, ensureDirExists } from '../../../scripts/ScriptUtils.mjs'
 
 const CdnUrl = 'https://github.com/standardnotes/app/releases/download/'
-const DesktopPackageName = '@standardnotes/desktop'
+const DesktopPackageName = '@standardrednotes/desktop'
 const DesktopVersion = Web.version
 const BaseFileName = `standard-notes-${DesktopVersion}`
 const ReleaseUrl = `${CdnUrl}${DesktopPackageName}@${DesktopVersion}/${BaseFileName}`.replaceAll('@', '%40')

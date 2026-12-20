@@ -38,10 +38,10 @@
  */
 import { act, ComponentType, createElement, lazy, ReactNode, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { toastStore } from '@standardnotes/toast'
+import { toastStore } from '@standardrednotes/toast'
 import i18n, { changeLanguage, initializeI18n, setDeviceLanguageChoice } from '@/Internationalization/i18n'
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import { isCachedLazyRejection } from '@/Components/ComponentErrorBoundary/isCachedLazyRejection'

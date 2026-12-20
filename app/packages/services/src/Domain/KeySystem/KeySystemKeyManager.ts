@@ -16,7 +16,7 @@ import {
   KeySystemRootKeyStorageMode,
   Predicate,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ItemManagerInterface } from './../Item/ItemManagerInterface'
 import { AbstractService } from '../Service/AbstractService'
 import { ContentType } from '@standardnotes/domain-core'

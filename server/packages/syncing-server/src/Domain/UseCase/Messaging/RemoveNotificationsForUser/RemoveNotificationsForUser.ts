@@ -1,4 +1,4 @@
-import { NotificationType, Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { NotificationType, Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { RemoveNotificationsForUserDTO } from './RemoveNotificationsForUserDTO'
 import { NotificationRepositoryInterface } from '../../../Notifications/NotificationRepositoryInterface'

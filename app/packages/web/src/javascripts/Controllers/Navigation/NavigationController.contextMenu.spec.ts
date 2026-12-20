@@ -1,4 +1,4 @@
-import type { SNFolder, SNTag } from '@standardnotes/snjs'
+import type { SNFolder, SNTag } from '@standardrednotes/snjs'
 import { NavigationController } from './NavigationController'
 
 describe('navigation context menu ownership', () => {

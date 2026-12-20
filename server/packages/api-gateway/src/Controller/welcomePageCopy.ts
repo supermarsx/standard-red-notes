@@ -1,4 +1,4 @@
-import type { EmailLocale } from '@standardnotes/domain-core'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 
 const english = {
   gateway: 'Welcome to the Standard Notes server infrastructure. Learn more at https://docs.standardnotes.com',

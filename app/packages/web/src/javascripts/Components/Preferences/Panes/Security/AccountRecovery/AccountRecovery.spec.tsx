@@ -5,9 +5,9 @@ import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
 import { accountRecovery } from '@/Internationalization/Resources/en/accountRecovery'
 import AccountRecovery from './AccountRecovery'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

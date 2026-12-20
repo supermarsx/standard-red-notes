@@ -1,6 +1,6 @@
 import { ContentType, Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { DecryptedItemInterface, SNTag } from '@standardnotes/models'
-import { ItemManagerInterface } from '@standardnotes/services'
+import { DecryptedItemInterface, SNTag } from '@standardrednotes/models'
+import { ItemManagerInterface } from '@standardrednotes/services'
 
 export class GetItemTags implements SyncUseCaseInterface<SNTag[]> {
   constructor(private items: ItemManagerInterface) {}

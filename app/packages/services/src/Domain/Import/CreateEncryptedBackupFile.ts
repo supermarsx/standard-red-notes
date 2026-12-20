@@ -10,8 +10,8 @@ import {
   isDeletedItem,
   isEncryptedPayload,
   ProtocolVersionLatest,
-} from '@standardnotes/models'
-import { CreateEncryptionSplitWithKeyLookup, SplitPayloadsByEncryptionType } from '@standardnotes/encryption'
+} from '@standardrednotes/models'
+import { CreateEncryptionSplitWithKeyLookup, SplitPayloadsByEncryptionType } from '@standardrednotes/encryption'
 import { EncryptionProviderInterface } from '../Encryption/EncryptionProviderInterface'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
 import { rehydrateLiteBackupPayloads } from './RehydrateLiteBackupPayloads'

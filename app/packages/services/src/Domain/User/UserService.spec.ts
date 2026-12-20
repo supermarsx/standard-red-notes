@@ -1,9 +1,9 @@
 import { DecryptErroredPayloads } from './../Encryption/UseCase/DecryptErroredPayloads'
 import { ReencryptTypeAItems } from './../Encryption/UseCase/TypeA/ReencryptTypeAItems'
 import { EncryptionProviderInterface } from './../Encryption/EncryptionProviderInterface'
-import { UserApiServiceInterface } from '@standardnotes/api'
+import { UserApiServiceInterface } from '@standardrednotes/api'
 import { KeyParamsOrigination, UserRequestType } from '@standardnotes/common'
-import { User } from '@standardnotes/responses'
+import { User } from '@standardrednotes/responses'
 
 import {
   AlertService,

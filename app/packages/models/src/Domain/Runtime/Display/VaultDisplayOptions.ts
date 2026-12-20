@@ -1,5 +1,5 @@
 import { VaultListingInterface } from '../../Syncable/VaultListing/VaultListingInterface'
-import { uniqueArray } from '@standardnotes/utils'
+import { uniqueArray } from '@standardrednotes/utils'
 import {
   ExclusionaryOptions,
   ExclusiveOptions,

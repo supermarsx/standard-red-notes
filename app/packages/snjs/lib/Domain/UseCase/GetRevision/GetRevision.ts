@@ -1,5 +1,5 @@
-import { ServerItemResponse } from '@standardnotes/responses'
-import { EncryptionProviderInterface, RevisionClientInterface } from '@standardnotes/services'
+import { ServerItemResponse } from '@standardrednotes/responses'
+import { EncryptionProviderInterface, RevisionClientInterface } from '@standardrednotes/services'
 import { Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
 import {
   EncryptedPayload,
@@ -8,7 +8,7 @@ import {
   checkRemotePayloadAllowed,
   NoteContent,
   PayloadTimestampDefaults,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 import { GetRevisionDTO } from './GetRevisionDTO'
 

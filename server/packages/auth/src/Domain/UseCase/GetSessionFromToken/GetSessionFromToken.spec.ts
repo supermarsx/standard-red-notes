@@ -7,7 +7,7 @@ import { SessionService } from '../../Session/SessionService'
 import { GetSessionFromToken } from './GetSessionFromToken'
 import { ApiVersion } from '../../Api/ApiVersion'
 import { GetCooldownSessionTokens } from '../GetCooldownSessionTokens/GetCooldownSessionTokens'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 
 describe('GetSessionFromToken', () => {
   let sessionRepository: SessionRepositoryInterface

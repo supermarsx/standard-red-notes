@@ -1,5 +1,5 @@
 import { ContentType, Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
-import { VaultListingInterface } from '@standardnotes/models'
+import { VaultListingInterface } from '@standardrednotes/models'
 import { ItemManagerInterface } from '../../Item/ItemManagerInterface'
 
 export class GetVaults implements SyncUseCaseInterface<VaultListingInterface[]> {

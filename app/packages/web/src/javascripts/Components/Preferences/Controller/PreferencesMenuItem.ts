@@ -1,5 +1,5 @@
 import type Icon from '@/Components/Icon/Icon'
-import { PreferencePaneId } from '@standardnotes/services'
+import { PreferencePaneId } from '@standardrednotes/services'
 
 export interface PreferencesMenuItem {
   readonly id: PreferencePaneId

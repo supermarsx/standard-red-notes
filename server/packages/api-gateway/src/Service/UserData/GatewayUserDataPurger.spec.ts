@@ -21,7 +21,7 @@ import { ProviderRegistry } from '../ReminderDelivery/Providers/ProviderRegistry
 import { PublishedRemindersStore } from '../ReminderDelivery/PublishedRemindersStore'
 import { ReminderDeliveryService } from '../ReminderDelivery/ReminderDeliveryService'
 import { ServerSettingsStore } from '../ServerSettings/ServerSettingsStore'
-import { DeletedAccountMarkers, deletedAccountMarkersDirectory } from '@standardnotes/domain-core'
+import { DeletedAccountMarkers, deletedAccountMarkersDirectory } from '@standardrednotes/domain-core'
 import {
   GatewayUserDataPurger,
   GatewayUserDataStore,

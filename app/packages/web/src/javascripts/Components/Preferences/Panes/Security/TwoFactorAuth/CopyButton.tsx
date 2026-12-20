@@ -1,5 +1,5 @@
 import { FunctionComponent, useState } from 'react'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import IconButton from '@/Components/Button/IconButton'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { useTranslation } from 'react-i18next'

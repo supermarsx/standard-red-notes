@@ -1,4 +1,4 @@
-import { DecryptedPayloadInterface } from '@standardnotes/models'
+import { DecryptedPayloadInterface } from '@standardrednotes/models'
 import { SavedPayloadTracker } from './SavedPayloadTracker'
 
 const payload = (text: string) => ({ uuid: 'note', content: { text } }) as DecryptedPayloadInterface

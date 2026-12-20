@@ -11,7 +11,7 @@ import {
 } from './CreateDailySections'
 import { DailyItemsDay } from './DailyItemsDaySection'
 import { DailyItemCell } from './DailyItemCell'
-import { SNTag } from '@standardnotes/snjs'
+import { SNTag } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
 import { CalendarActivity } from '../Calendar/CalendarActivity'
 import { dateToDailyDayIdentifier, getDailyWritingStreak } from './Utils'

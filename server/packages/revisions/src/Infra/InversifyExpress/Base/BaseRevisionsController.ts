@@ -1,7 +1,7 @@
 import { HttpStatusCode } from '@standardnotes/responses'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { Request, Response } from 'express'
-import { ControllerContainerInterface, MapperInterface } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, MapperInterface } from '@standardrednotes/domain-core'
 
 import { Revision } from '../../../Domain/Revision/Revision'
 import { RevisionMetadata } from '../../../Domain/Revision/RevisionMetadata'

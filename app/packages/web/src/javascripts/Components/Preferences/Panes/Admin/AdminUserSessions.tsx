@@ -1,8 +1,8 @@
 import { AdminNotice } from './AdminNotice'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import type { WebApplication } from '@/Application/WebApplication'
-import type { SessionListEntry } from '@standardnotes/responses'
-import { isErrorResponse } from '@standardnotes/snjs'
+import type { SessionListEntry } from '@standardrednotes/responses'
+import { isErrorResponse } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 import Button from '@/Components/Button/Button'
 import {

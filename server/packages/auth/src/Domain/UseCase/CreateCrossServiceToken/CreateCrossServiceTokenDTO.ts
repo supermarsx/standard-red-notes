@@ -1,4 +1,4 @@
-import { Either } from '@standardnotes/common'
+import { Either } from '@standardrednotes/common'
 import { Session } from '../../Session/Session'
 import { User } from '../../User/User'
 

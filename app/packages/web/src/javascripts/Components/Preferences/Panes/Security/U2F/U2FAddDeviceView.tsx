@@ -1,7 +1,7 @@
 import { FunctionComponent, useCallback, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
-import { AddAuthenticator } from '@standardnotes/snjs'
+import { AddAuthenticator } from '@standardrednotes/snjs'
 
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Modal from '@/Components/Modal/Modal'

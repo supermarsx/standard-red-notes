@@ -1,6 +1,6 @@
-import { WebSocketMessageRequestedEvent } from '@standardnotes/domain-events'
+import { WebSocketMessageRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
-import { Result } from '@standardnotes/domain-core'
+import { Result } from '@standardrednotes/domain-core'
 
 import { SendMessageToClient } from '../UseCase/SendMessageToClient/SendMessageToClient'
 import { WebSocketMessageRequestedEventHandler } from './WebSocketMessageRequestedEventHandler'

@@ -1,7 +1,7 @@
 import { AppPaneId } from './../../Components/Panes/AppPaneMetadata'
 import { PaneLayout } from './../../Controllers/PaneController/PaneLayout'
 import { IsTabletOrMobileScreen } from './IsTabletOrMobileScreen'
-import { Result, SyncUseCaseInterface } from '@standardnotes/snjs'
+import { Result, SyncUseCaseInterface } from '@standardrednotes/snjs'
 
 export class PanesForLayout implements SyncUseCaseInterface<AppPaneId[]> {
   constructor(private _isTabletOrMobileScreen: IsTabletOrMobileScreen) {}

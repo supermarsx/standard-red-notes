@@ -1,4 +1,4 @@
-import { InternalEventBusInterface } from '@standardnotes/snjs'
+import { InternalEventBusInterface } from '@standardrednotes/snjs'
 import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from '@/Controllers/Abstract/AbstractViewController'
 

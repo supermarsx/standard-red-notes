@@ -1,5 +1,5 @@
-import { SubscriptionReassignedEvent } from '@standardnotes/domain-events'
-import { Result, SettingName } from '@standardnotes/domain-core'
+import { SubscriptionReassignedEvent } from '@standardrednotes/domain-events'
+import { Result, SettingName } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { ApplyDefaultSubscriptionSettings } from '../UseCase/ApplyDefaultSubscriptionSettings/ApplyDefaultSubscriptionSettings'

@@ -10,7 +10,7 @@ import {
   TYPOGRAPHY_PROFILE_SCHEMA_VERSION,
   type BlockTypeKey,
   type TypographyProfile,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   BUNDLE_EXPORT_FILE_NAME,
   buildFullSelection,

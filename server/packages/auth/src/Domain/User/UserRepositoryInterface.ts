@@ -1,4 +1,4 @@
-import { Email, Username, Uuid } from '@standardnotes/domain-core'
+import { Email, Username, Uuid } from '@standardrednotes/domain-core'
 
 import { ReadStream } from 'fs'
 import { BanType, User } from './User'

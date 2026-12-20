@@ -1,6 +1,6 @@
 import { PaneLayout } from '@/Controllers/PaneController/PaneLayout'
 import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
-import { StatusServiceEvent, classNames } from '@standardnotes/snjs'
+import { StatusServiceEvent, classNames } from '@standardrednotes/snjs'
 import RoundIconButton from '../Button/RoundIconButton'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { useState, useEffect } from 'react'

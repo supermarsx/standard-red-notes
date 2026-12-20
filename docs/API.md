@@ -14,7 +14,7 @@ Notes** server. It is generated from the source of truth in this repository:
   [`server/packages/api-gateway/src/Controller`](../server/packages/api-gateway/src/Controller).
 - The client path map the official clients actually call —
   [`app/packages/snjs/lib/Services/Api/Paths.ts`](../app/packages/snjs/lib/Services/Api/Paths.ts)
-  and the published `@standardnotes/api` `Server/*/Paths.ts` modules.
+  and the published `@standardrednotes/api` `Server/*/Paths.ts` modules.
 - The auth and syncing-server controllers under
   [`server/packages/auth/src/Controller`](../server/packages/auth/src/Controller)
   and `server/packages/syncing-server`.

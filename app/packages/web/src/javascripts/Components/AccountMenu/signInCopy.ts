@@ -10,7 +10,7 @@ import {
   SignInStrings,
   UNSUPPORTED_KEY_DERIVATION,
   UNSUPPORTED_PROTOCOL_VERSION,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import type { TFunction } from 'i18next'
 
 export type SignInCopy = {

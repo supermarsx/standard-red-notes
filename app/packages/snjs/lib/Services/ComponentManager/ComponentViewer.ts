@@ -10,7 +10,7 @@ import {
   isComponentViewerItemReadonlyItem,
   ItemManagerInterface,
   SyncServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { FeaturesService } from '@Lib/Services'
 import {
   ActionObserver,
@@ -44,7 +44,7 @@ import {
   ComponentPreferencesEntry,
   UIFeature,
   ComponentInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { environmentToString, platformToString } from '@Lib/Application/Platforms'
 import {
   MessageReply,
@@ -61,7 +61,7 @@ import {
   ComponentArea,
   IframeComponentFeatureDescription,
   NativeFeatureIdentifier,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import {
   isString,
   extendArray,
@@ -75,7 +75,7 @@ import {
   persistedJsonValuesEqual,
   uniqueArray,
   LoggerInterface,
-} from '@standardnotes/utils'
+} from '@standardrednotes/utils'
 import { ContentType, Uuid } from '@standardnotes/domain-core'
 
 export class ComponentViewer implements ComponentViewerInterface {

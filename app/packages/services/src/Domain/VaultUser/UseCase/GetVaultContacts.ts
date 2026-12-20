@@ -1,6 +1,6 @@
 import { GetVaultUsers } from './GetVaultUsers'
-import { TrustedContactInterface } from '@standardnotes/models'
-import { isNotUndefined } from '@standardnotes/utils'
+import { TrustedContactInterface } from '@standardrednotes/models'
+import { isNotUndefined } from '@standardrednotes/utils'
 import { FindContact } from '../../Contacts/UseCase/FindContact'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 

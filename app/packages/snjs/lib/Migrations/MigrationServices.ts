@@ -1,12 +1,12 @@
-import { BackupServiceInterface } from '@standardnotes/files'
-import { Environment, Platform, ApplicationIdentifier } from '@standardnotes/models'
+import { BackupServiceInterface } from '@standardrednotes/files'
+import { Environment, Platform, ApplicationIdentifier } from '@standardrednotes/models'
 import {
   DeviceInterface,
   InternalEventBusInterface,
   EncryptionService,
   MutatorClientInterface,
   PreferenceServiceInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { SessionManager } from '../Services/Session/SessionManager'
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { ChallengeService, SingletonManager, FeaturesService, DiskStorageService } from '@Lib/Services'

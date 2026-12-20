@@ -1,5 +1,5 @@
 {
-  "name": "@standardnotes/features",
+  "name": "@standardrednotes/features",
   "version": "1.61.3",
   "engines": {
     "node": ">=22.0.0"

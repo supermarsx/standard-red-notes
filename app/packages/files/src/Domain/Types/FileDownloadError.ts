@@ -1,4 +1,4 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 
 export type FileDownloadFailure =
   'metadata' | 'configuration' | 'response' | 'authentication' | 'transport' | 'incomplete'

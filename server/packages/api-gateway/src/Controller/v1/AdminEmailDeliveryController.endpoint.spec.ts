@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 import express, { RequestHandler } from 'express'
 import { AddressInfo } from 'node:net'
 import { Server } from 'node:http'

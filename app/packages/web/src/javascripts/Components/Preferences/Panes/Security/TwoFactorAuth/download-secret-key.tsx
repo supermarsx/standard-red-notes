@@ -1,4 +1,4 @@
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 
 export function downloadSecretKey(text: string, filename: string) {
   const link = document.createElement('a')

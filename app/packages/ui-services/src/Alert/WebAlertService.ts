@@ -1,4 +1,4 @@
-import { AlertService, ButtonType } from '@standardnotes/services'
+import { AlertService, ButtonType } from '@standardrednotes/services'
 import { alertDialog, blockingDialog, confirmDialog, type DialogText } from './Functions'
 
 export class WebAlertService extends AlertService {

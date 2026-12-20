@@ -1,4 +1,4 @@
-import { dateToLocalizedString, useBoolean } from '@standardnotes/utils'
+import { dateToLocalizedString, useBoolean } from '@standardrednotes/utils'
 import { DecryptedTransferPayload } from './../../TransferPayload/Interfaces/DecryptedTransferPayload'
 import { AppDataField } from '../Types/AppDataField'
 import { ComponentDataDomain, DefaultAppDomain } from '../Types/DefaultAppDomain'

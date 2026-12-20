@@ -21,17 +21,17 @@ import {
   Result,
   RevisionMetadata,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   COLLABORATION_REVISION_KEY,
   createCollaborationRevisionStamp,
   readCollaborationRevisionStamp,
 } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { WebAlertService } from '@standardnotes/ui-services'
+import { WebAlertService } from '@standardrednotes/ui-services'
 import { NoteHistoryController } from './NoteHistoryController'
 
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 const OLD_BODY = '{"root":{"children":[{"text":"what the note said on Tuesday"}]}}'
 

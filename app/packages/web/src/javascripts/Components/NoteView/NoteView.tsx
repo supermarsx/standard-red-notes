@@ -9,7 +9,7 @@ import ProtectedItemOverlay from '@/Components/ProtectedItemOverlay/ProtectedIte
 import { ElementIds } from '@/Constants/ElementIDs'
 import { log, LoggingDomain } from '@/Logging'
 import { debounce, isDesktopApplication, isMobileScreen } from '@/Utils'
-import { classNames, compareArrayReferences, escapeHtmlString } from '@standardnotes/utils'
+import { classNames, compareArrayReferences, escapeHtmlString } from '@standardrednotes/utils'
 import {
   ApplicationEvent,
   ComponentArea,
@@ -31,7 +31,7 @@ import {
   VaultUserServiceEvent,
   LocalPrefKey,
   LocalPrefDefaults,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   alertDialog,
   confirmDialog,
@@ -39,7 +39,7 @@ import {
   KeyboardKey,
   KeyboardModifier,
   getPrimaryModifier,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import {
   ChangeEventHandler,
   ComponentPropsWithRef,
@@ -101,7 +101,7 @@ import { readEditorView } from '@/View/editorViewPreferences'
 import { WritingChromeController, WritingChromeStage } from '@/View/WritingChromeController'
 import { getNoteHeroHeader, HeroHeader } from '../../HeroHeader/heroHeader'
 import { readNoteCoversEnabled, writeNoteCoversEnabled } from '../../HeroHeader/noteCoversPreference'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import i18n from '@/Internationalization/i18n'
 import {

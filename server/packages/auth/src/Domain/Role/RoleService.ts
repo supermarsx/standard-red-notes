@@ -1,4 +1,4 @@
-import { SubscriptionName } from '@standardnotes/common'
+import { SubscriptionName } from '@standardrednotes/common'
 import { PermissionName } from '@standardnotes/features'
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
@@ -13,7 +13,7 @@ import { RoleToSubscriptionMapInterface } from './RoleToSubscriptionMapInterface
 import { OfflineUserSubscriptionRepositoryInterface } from '../Subscription/OfflineUserSubscriptionRepositoryInterface'
 import { Role } from './Role'
 import { OfflineUserSubscription } from '../Subscription/OfflineUserSubscription'
-import { RoleName, Uuid } from '@standardnotes/domain-core'
+import { RoleName, Uuid } from '@standardrednotes/domain-core'
 
 @injectable()
 export class RoleService implements RoleServiceInterface {

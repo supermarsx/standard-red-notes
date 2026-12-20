@@ -23,7 +23,7 @@ global.CSS = {}
 import { ReactElement, ReactNode, act, isValidElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { Translation } from 'react-i18next'
-import { NoteType, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
+import { NoteType, PayloadEmitSource, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

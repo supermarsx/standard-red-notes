@@ -1,6 +1,6 @@
 import 'reflect-metadata'
-import { Result, Uuid } from '@standardnotes/domain-core'
-import { AccountDeletionRequestedEvent } from '@standardnotes/domain-events'
+import { Result, Uuid } from '@standardrednotes/domain-core'
+import { AccountDeletionRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DeleteSharedVaults } from '../UseCase/SharedVaults/DeleteSharedVaults/DeleteSharedVaults'

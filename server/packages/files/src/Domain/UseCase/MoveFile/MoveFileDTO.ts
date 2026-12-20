@@ -1,4 +1,4 @@
-import { SharedVaultMoveType } from '@standardnotes/security'
+import { SharedVaultMoveType } from '@standardrednotes/security'
 
 export interface MoveFileDTO {
   moveType: SharedVaultMoveType

@@ -1,5 +1,5 @@
 import { createHash, webcrypto } from 'crypto'
-import { PureCryptoInterface, StreamingHash } from '@standardnotes/sncrypto-common'
+import { PureCryptoInterface, StreamingHash } from '@standardrednotes/sncrypto-common'
 
 import { EncryptedStreamDigest, EncryptedStreamDigestError } from './EncryptedStreamDigest'
 

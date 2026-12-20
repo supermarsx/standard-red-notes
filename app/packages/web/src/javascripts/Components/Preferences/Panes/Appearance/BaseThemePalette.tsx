@@ -4,10 +4,10 @@ import {
   PreferencesServiceEvent,
   ThemeFeatureDescription,
   UIFeature,
-} from '@standardnotes/snjs'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
-import { GetAllThemesUseCase } from '@standardnotes/ui-services'
-import { classNames } from '@standardnotes/utils'
+} from '@standardrednotes/snjs'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
+import { GetAllThemesUseCase } from '@standardrednotes/ui-services'
+import { classNames } from '@standardrednotes/utils'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'

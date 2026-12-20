@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId, Uuid } from '@standardrednotes/domain-core'
 import { Repository } from 'typeorm'
 
 import { AppPassword } from '../../Domain/AppPassword/AppPassword'

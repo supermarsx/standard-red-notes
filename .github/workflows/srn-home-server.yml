@@ -1,6 +1,6 @@
 # Rolling release pipeline for the self-hosted SERVER as a standalone binary.
 #
-# Packages @standardnotes/home-server — the all-in-one backend that runs auth +
+# Packages @standardrednotes/home-server — the all-in-one backend that runs auth +
 # syncing-server + files + revisions + api-gateway in ONE process — into native
 # single-file executables (no Node/yarn install needed to run).
 #
@@ -159,7 +159,7 @@ jobs:
 
       - name: Bundle home-server (esbuild)
         working-directory: ${{ env.SERVER_DIR }}
-        run: yarn workspace @standardnotes/home-server build:bundle
+        run: yarn workspace @standardrednotes/home-server build:bundle
 
       - name: Install release policy dependencies
         run: npm ci --prefix scripts --ignore-scripts --no-audit --no-fund

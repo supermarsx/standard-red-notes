@@ -5,15 +5,15 @@ import {
   SharedVaultUserServerHash,
   isClientDisplayableError,
   isErrorResponse,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { ContentType, NotificationType, Result } from '@standardnotes/domain-core'
-import { SharedVaultInvitesServer } from '@standardnotes/api'
+import { SharedVaultInvitesServer } from '@standardrednotes/api'
 import {
   AsymmetricMessageSharedVaultInvite,
   PayloadEmitSource,
   SharedVaultListingInterface,
   TrustedContactInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 
 import { AcceptVaultInvite } from './UseCase/AcceptVaultInvite'
 import { SyncEvent, SyncEventReceivedSharedVaultInvitesData } from './../Event/SyncEvent'

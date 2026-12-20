@@ -1,4 +1,4 @@
-import { EmailLevel, Result } from '@standardnotes/domain-core'
+import { EmailLevel, Result } from '@standardrednotes/domain-core'
 import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { DisableEmailSettingBasedOnEmailSubscription } from './DisableEmailSettingBasedOnEmailSubscription'

@@ -1,4 +1,4 @@
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'
 
 /**
  * Standard Red Notes: WHO MAY WRITE a setting, declared once, for every setting.

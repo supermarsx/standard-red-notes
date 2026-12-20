@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { createPersistedPrintOptions, PRINT_NOTE_UUID_ATTRIBUTE, PrintNoteOptions } from '../NoteView/Print/PrintNote'
 import { hasPrintableView } from '../NoteView/Print/PrintableViewRegistry'

@@ -1,4 +1,4 @@
-import { MapperInterface, Result } from '@standardnotes/domain-core'
+import { MapperInterface, Result } from '@standardrednotes/domain-core'
 import { promises } from 'fs'
 
 import { DumpRepositoryInterface } from '../../Domain/Dump/DumpRepositoryInterface'

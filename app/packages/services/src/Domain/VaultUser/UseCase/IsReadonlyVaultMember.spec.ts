@@ -1,6 +1,6 @@
-import { SharedVaultListingInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface } from '@standardrednotes/models'
 import { SharedVaultUserPermission } from '@standardnotes/domain-core'
-import { SharedVaultUserServerHash } from '@standardnotes/responses'
+import { SharedVaultUserServerHash } from '@standardrednotes/responses'
 import { UserServiceInterface } from '../../User/UserServiceInterface'
 import { VaultUserCache } from '../VaultUserCache'
 import { IsReadonlyVaultMember } from './IsReadonlyVaultMember'

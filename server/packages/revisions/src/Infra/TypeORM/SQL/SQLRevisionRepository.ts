@@ -1,4 +1,4 @@
-import { MapperInterface, Uuid, RevisionPolicyResolver } from '@standardnotes/domain-core'
+import { MapperInterface, Uuid, RevisionPolicyResolver } from '@standardrednotes/domain-core'
 import { Repository } from 'typeorm'
 import { Logger } from 'winston'
 

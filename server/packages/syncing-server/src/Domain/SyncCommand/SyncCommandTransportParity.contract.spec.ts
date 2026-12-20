@@ -42,9 +42,9 @@
  */
 import * as grpc from '@grpc/grpc-js'
 import { Status } from '@grpc/grpc-js/build/src/constants'
-import { Result } from '@standardnotes/domain-core'
-import { SyncRequest, SyncResponse } from '@standardnotes/grpc'
-import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcServiceAuth } from '@standardnotes/security'
+import { Result } from '@standardrednotes/domain-core'
+import { SyncRequest, SyncResponse } from '@standardrednotes/grpc'
+import { INTERNAL_GRPC_AUTH_METADATA, InternalGrpcServiceAuth } from '@standardrednotes/security'
 import { Request, Response } from 'express'
 import { results } from 'inversify-express-utils'
 import { DataSource } from 'typeorm'

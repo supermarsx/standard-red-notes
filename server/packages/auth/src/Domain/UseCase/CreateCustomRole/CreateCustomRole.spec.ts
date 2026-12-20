@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import { RoleRepositoryInterface } from '../../Role/RoleRepositoryInterface'
 import { PermissionRepositoryInterface } from '../../Permission/PermissionRepositoryInterface'

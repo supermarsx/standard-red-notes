@@ -1,6 +1,6 @@
 # Rolling release pipeline for the in-container admin CLI as a standalone binary.
 #
-# Packages @standardnotes/auth-server's `srn-admin` CLI (server/packages/auth/
+# Packages @standardrednotes/auth-server's `srn-admin` CLI (server/packages/auth/
 # bin/srn_admin.ts) into native single-file executables (no Node/yarn install
 # needed to run them).
 #
@@ -164,7 +164,7 @@ jobs:
 
       - name: Bundle srn-admin (esbuild)
         working-directory: ${{ env.SERVER_DIR }}
-        run: yarn workspace @standardnotes/auth-server build:bundle
+        run: yarn workspace @standardrednotes/auth-server build:bundle
 
       - name: Install release policy dependencies
         run: npm ci --prefix scripts --ignore-scripts --no-audit --no-fund

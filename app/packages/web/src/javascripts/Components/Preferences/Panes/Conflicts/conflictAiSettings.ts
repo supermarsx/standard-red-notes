@@ -1,6 +1,6 @@
 // Local, unsynced settings for AI-assisted conflict resolution. These live in
 // localStorage rather than a synced PrefKey because adding a PrefKey would require
-// touching @standardnotes/models (off-limits for this web-only change), and the
+// touching @standardrednotes/models (off-limits for this web-only change), and the
 // snjs ConflictResolutionStrategyValue type can't gain an 'ai' member here either.
 //
 // SAFETY DEFAULTS: both flags default OFF. AI conflict resolution is strictly

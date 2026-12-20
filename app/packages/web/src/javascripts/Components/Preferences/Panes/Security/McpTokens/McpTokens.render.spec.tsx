@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
-import { confirmDialog } from '@standardnotes/ui-services'
-import { FolderContentType } from '@standardnotes/snjs'
-import { toastStore } from '@standardnotes/toast'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { FolderContentType } from '@standardrednotes/snjs'
+import { toastStore } from '@standardrednotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act } from 'react'
@@ -9,12 +9,12 @@ import { createRoot } from 'react-dom/client'
 import { wrapItemsKeys } from './wrapKeys'
 import McpTokens from './McpTokens'
 
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   confirmDialog: jest.fn(),
 }))
 
-jest.mock('@standardnotes/sncrypto-web', () => ({
+jest.mock('@standardrednotes/sncrypto-web', () => ({
   SNWebCrypto: class {
     initialize = jest.fn()
     deinit = jest.fn()
@@ -34,7 +34,7 @@ beforeEach(() => {
   })
 })
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 jest.mock('@/Achievements', () => ({
   achievements: { markEvent: jest.fn() },

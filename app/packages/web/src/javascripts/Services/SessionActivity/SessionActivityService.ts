@@ -1,4 +1,4 @@
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { collaborationDeviceId } from '@/Components/SuperEditor/Collaboration/CollaborationDeviceIdentity'
 

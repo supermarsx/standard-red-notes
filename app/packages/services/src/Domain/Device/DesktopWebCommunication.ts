@@ -1,5 +1,5 @@
-import { DecryptedTransferPayload } from '@standardnotes/models'
-import { DesktopWatchedDirectoriesChanges, DirectoryManagerInterface, FileBackupsDevice } from '@standardnotes/files'
+import { DecryptedTransferPayload } from '@standardrednotes/models'
+import { DesktopWatchedDirectoriesChanges, DirectoryManagerInterface, FileBackupsDevice } from '@standardrednotes/files'
 
 export interface WebClientRequiresDesktopMethods extends FileBackupsDevice, DirectoryManagerInterface {
   syncComponents(payloads: unknown[]): void

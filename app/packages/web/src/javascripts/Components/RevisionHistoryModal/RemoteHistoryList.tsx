@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'
 import HistoryListItem from './HistoryListItem'
 import { formatDateAsMonthYearString, previewHistoryEntryTitle, revisionGroupKey } from './utils'
-import { RevisionMetadata } from '@standardnotes/snjs'
+import { RevisionMetadata } from '@standardrednotes/snjs'
 import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryController'
 import Spinner from '@/Components/Spinner/Spinner'
 

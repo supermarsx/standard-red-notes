@@ -1,5 +1,5 @@
-import { MapperInterface, Validator } from '@standardnotes/domain-core'
-import { ItemHash, SyncCommandMetadata, SyncRequest } from '@standardnotes/grpc'
+import { MapperInterface, Validator } from '@standardrednotes/domain-core'
+import { ItemHash, SyncCommandMetadata, SyncRequest } from '@standardrednotes/grpc'
 
 export class SyncRequestGRPCMapper implements MapperInterface<Record<string, unknown>, SyncRequest> {
   toDomain(_projection: SyncRequest): Record<string, unknown> {

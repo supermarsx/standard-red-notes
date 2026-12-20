@@ -1,5 +1,5 @@
 import { Logger } from 'winston'
-import { Result, SettingName, UniqueEntityId } from '@standardnotes/domain-core'
+import { Result, SettingName, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { DeadManSwitch } from '../../DeadManSwitch/DeadManSwitch'
 import { DeadManSwitchRepositoryInterface } from '../../DeadManSwitch/DeadManSwitchRepositoryInterface'

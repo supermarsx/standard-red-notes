@@ -1,4 +1,4 @@
-import { Aggregate, UniqueEntityId, Result } from '@standardnotes/domain-core'
+import { Aggregate, UniqueEntityId, Result } from '@standardrednotes/domain-core'
 
 import { RevenueModificationProps } from './RevenueModificationProps'
 

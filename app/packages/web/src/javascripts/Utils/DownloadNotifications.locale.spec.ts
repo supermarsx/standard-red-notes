@@ -1,12 +1,12 @@
-import { addToast, dismissToast, toastStore, updateToast } from '@standardnotes/toast'
-import type { MobileDeviceInterface, SNNote } from '@standardnotes/snjs'
-import { Deferred } from '@standardnotes/utils'
+import { addToast, dismissToast, toastStore, updateToast } from '@standardrednotes/toast'
+import type { MobileDeviceInterface, SNNote } from '@standardrednotes/snjs'
+import { Deferred } from '@standardrednotes/utils'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { downloadBlobOnAndroid } from '@/NativeMobileWeb/DownloadBlobOnAndroid'
 import { downloadNoteImagesAsZip } from './NoteImagesUtils'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   dismissToast: jest.fn(),
   updateToast: jest.fn(),

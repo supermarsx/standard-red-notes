@@ -1,4 +1,4 @@
-import { DecryptedPayloadInterface } from '@standardnotes/models'
+import { DecryptedPayloadInterface } from '@standardrednotes/models'
 
 import { AbstractKeySplit } from './AbstractKeySplit'
 

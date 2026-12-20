@@ -9,7 +9,7 @@ import {
   KeyboardShortcutCategory,
   SerializedKeyboardShortcut,
   ShortcutImportError,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { useTranslation } from 'react-i18next'
 import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'

@@ -1,4 +1,4 @@
-import { NextcloudBackupFrequency } from '@standardnotes/settings'
+import { NextcloudBackupFrequency } from '@standardrednotes/settings'
 
 /**
  * Standard Red Notes: pure due-calculation for scheduled Nextcloud backups.

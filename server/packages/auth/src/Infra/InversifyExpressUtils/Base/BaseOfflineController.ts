@@ -1,6 +1,6 @@
-import { ControllerContainerInterface, isEmailLocale } from '@standardnotes/domain-core'
+import { ControllerContainerInterface, isEmailLocale } from '@standardrednotes/domain-core'
 import { Request, Response } from 'express'
-import { TokenEncoderInterface, OfflineUserTokenData } from '@standardnotes/security'
+import { TokenEncoderInterface, OfflineUserTokenData } from '@standardrednotes/security'
 import { Logger } from 'winston'
 import { BaseHttpController, results } from 'inversify-express-utils'
 

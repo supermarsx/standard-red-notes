@@ -4,7 +4,7 @@ import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryCont
 import { RevisionContentState } from '@/Controllers/NoteHistory/Types'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { ReadonlyNoteContent } from '../NoteView/ReadonlyNoteContent'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import RevisionDiffView from './RevisionDiffView'
 
 type Props = {

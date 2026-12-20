@@ -1,7 +1,7 @@
 import { getBase64FromBlob } from '@/Utils'
-import { parseFileName, sanitizeFileName } from '@standardnotes/utils'
-import { MobileDeviceInterface } from '@standardnotes/snjs'
-import { ToastType, dismissToast } from '@standardnotes/toast'
+import { parseFileName, sanitizeFileName } from '@standardrednotes/utils'
+import { MobileDeviceInterface } from '@standardrednotes/snjs'
+import { ToastType, dismissToast } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 

@@ -1,4 +1,4 @@
-import { AccountStorageUsage, Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { AccountStorageUsage, Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { GetUserStorageUsageDTO } from './GetUserStorageUsageDTO'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'

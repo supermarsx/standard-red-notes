@@ -1,5 +1,5 @@
-import { LoggerInterface, joinPaths, safeHttpLogMetadata, sleep } from '@standardnotes/utils'
-import { Environment } from '@standardnotes/models'
+import { LoggerInterface, joinPaths, safeHttpLogMetadata, sleep } from '@standardrednotes/utils'
+import { Environment } from '@standardrednotes/models'
 import { LegacySession, Result, Session, SessionToken } from '@standardnotes/domain-core'
 import {
   HttpStatusCode,
@@ -11,7 +11,7 @@ import {
   isErrorResponse,
   ApiEndpointParam,
   ErrorTag,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { HttpServiceInterface, SYNC_TRACE_ROUTES, SyncRequestObservation } from './HttpServiceInterface'
 
 import { ApiVersion } from '../Api'

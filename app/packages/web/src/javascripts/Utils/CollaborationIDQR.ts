@@ -3,7 +3,7 @@
  * codes before they are accepted into the add-trusted-contact flow.
  *
  * A CollaborationID (see ContactService.buildCollaborationId in
- * @standardnotes/services) is the base64 encoding of:
+ * @standardrednotes/services) is the base64 encoding of:
  *   `${version}:${userUuid}:${publicKey}:${signingPublicKey}`
  * where version is currently '1'.
  */

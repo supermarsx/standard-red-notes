@@ -4,7 +4,7 @@ import {
   Timestamps,
   UniqueEntityId,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { SharedVaultUserHttpMapper } from './SharedVaultUserHttpMapper'
 

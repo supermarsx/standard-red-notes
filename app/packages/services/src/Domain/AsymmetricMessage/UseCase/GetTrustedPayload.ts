@@ -1,5 +1,5 @@
-import { AsymmetricMessageServerHash, SharedVaultInviteServerHash } from '@standardnotes/responses'
-import { AsymmetricMessagePayload, TrustedContactInterface } from '@standardnotes/models'
+import { AsymmetricMessageServerHash, SharedVaultInviteServerHash } from '@standardrednotes/responses'
+import { AsymmetricMessagePayload, TrustedContactInterface } from '@standardrednotes/models'
 import { DecryptMessage } from '../../Encryption/UseCase/Asymmetric/DecryptMessage'
 import { Result, SyncUseCaseInterface } from '@standardnotes/domain-core'
 

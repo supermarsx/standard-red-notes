@@ -5,7 +5,7 @@ import {
   KeyParamsContent003,
   KeyParamsContent004,
 } from '@standardnotes/common'
-import { KeyParamsResponse } from '@standardnotes/responses'
+import { KeyParamsResponse } from '@standardrednotes/responses'
 import { ProtocolVersionForKeyParams } from './ProtocolVersionForKeyParams'
 import { SNRootKeyParams } from './RootKeyParams'
 

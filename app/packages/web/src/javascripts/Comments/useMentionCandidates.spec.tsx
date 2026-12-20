@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useMentionCandidates } from './useMentionCandidates'
-import type { SNNote, SharedVaultUserServerHash } from '@standardnotes/snjs'
+import type { SNNote, SharedVaultUserServerHash } from '@standardrednotes/snjs'
 
 let mockUser = { uuid: 'self' }
 let mockVault = { uuid: 'listing-a', sharing: { sharedVaultUuid: 'vault-a' }, isSharedVaultListing: () => true }

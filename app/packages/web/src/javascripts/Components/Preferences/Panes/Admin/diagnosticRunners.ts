@@ -11,7 +11,7 @@
  * Nothing here returns text. A failure is `undefined` or `false`; the stage it
  * happened at is the message, and it is chosen by the caller.
  */
-import { ContentType, isErrorResponse, SettingName, UuidGenerator, type ValetTokenOperation } from '@standardnotes/snjs'
+import { ContentType, isErrorResponse, SettingName, UuidGenerator, type ValetTokenOperation } from '@standardrednotes/snjs'
 
 import type { WebApplication } from '@/Application/WebApplication'
 

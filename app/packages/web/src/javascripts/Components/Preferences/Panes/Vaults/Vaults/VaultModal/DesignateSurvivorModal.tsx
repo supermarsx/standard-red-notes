@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import Spinner from '@/Components/Spinner/Spinner'
-import { SharedVaultUserServerHash, VaultListingInterface } from '@standardnotes/snjs'
+import { SharedVaultUserServerHash, VaultListingInterface } from '@standardrednotes/snjs'
 import { useCallback, useMemo, useState } from 'react'
 
 const DesignateSurvivorModal = ({

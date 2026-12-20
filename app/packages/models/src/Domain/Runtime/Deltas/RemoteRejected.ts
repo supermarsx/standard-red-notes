@@ -13,7 +13,7 @@ import {
   conflictParamsHasOnlyServerItem,
   conflictParamsHasOnlyUnsavedItem,
   ConflictType,
-} from '@standardnotes/responses'
+} from '@standardrednotes/responses'
 import { PayloadsByDuplicating } from '../../Utilities/Payload/PayloadsByDuplicating'
 import { ContentType } from '@standardnotes/domain-core'
 

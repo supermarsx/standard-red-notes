@@ -1,7 +1,7 @@
 import { Result } from '@standardnotes/domain-core'
-import { SharedVaultListingInterface } from '@standardnotes/models'
-import { HttpResponse } from '@standardnotes/responses'
-import { SharedVaultUsersServerInterface } from '@standardnotes/api'
+import { SharedVaultListingInterface } from '@standardrednotes/models'
+import { HttpResponse } from '@standardrednotes/responses'
+import { SharedVaultUsersServerInterface } from '@standardrednotes/api'
 
 import { ChangeVaultMemberPermission } from './UseCase/ChangeVaultMemberPermission'
 import { VaultUserService } from './VaultUserService'

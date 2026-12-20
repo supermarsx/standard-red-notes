@@ -1,5 +1,5 @@
 import { CSSProperties, FunctionComponent } from 'react'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { Collaborator, MAX_BAR_AVATARS } from './collaborators'
 
 type AvatarProps = {

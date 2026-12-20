@@ -1,5 +1,5 @@
 import { Aes256GcmEncrypted } from '@standardnotes/sncrypto-common'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { Logger } from 'winston'
 import { User } from '../User/User'
 import { CrypterNode } from './CrypterNode'

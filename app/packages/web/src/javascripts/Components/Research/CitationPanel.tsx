@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 import type { CitationLocator, FormattedCitation, formatReferences } from '@/References/citationEngine'
 import { citationStyles, type CitationStyleId } from '@/References/citationStyles'
 import type { ReferenceItem } from '@/References/references'

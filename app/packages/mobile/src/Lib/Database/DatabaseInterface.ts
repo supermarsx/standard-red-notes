@@ -1,4 +1,4 @@
-import { TransferPayload } from '@standardnotes/snjs'
+import { TransferPayload } from '@standardrednotes/snjs'
 
 export interface DatabaseInterface {
   getAllKeys(): Promise<string[]>

@@ -19,9 +19,9 @@ import { estimateStorage, formatBytes, StorageEstimateResult } from '@/Utils/Sto
 import { reportStorageEstimate } from '@/Utils/LocalStorageHealth'
 import { isStorageUsageScanAvailable, scanStorageUsage } from '@/Utils/Storage/StorageUsageManager'
 import { StorageLargestItem, StorageUsageSnapshot } from '@/Utils/Storage/storageUsageWorkerProtocol'
-import { PrefKey } from '@standardnotes/snjs'
-import { confirmDialog } from '@standardnotes/ui-services'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { PrefKey } from '@standardrednotes/snjs'
+import { confirmDialog } from '@standardrednotes/ui-services'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { BYTES_PER_GB, BYTES_PER_MB, resolveStorageCapState, STORAGE_CAP_UNLIMITED } from './storageCap'
 import {
   contentTypeDescription,

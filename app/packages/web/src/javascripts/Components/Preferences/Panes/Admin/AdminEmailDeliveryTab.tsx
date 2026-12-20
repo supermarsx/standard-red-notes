@@ -6,8 +6,8 @@ import {
 } from '@/Internationalization/useAdminProfileCopy'
 import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
-import { isErrorResponse } from '@standardnotes/snjs'
-import { ToastType } from '@standardnotes/toast'
+import { isErrorResponse } from '@standardrednotes/snjs'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 import { WebApplication } from '@/Application/WebApplication'

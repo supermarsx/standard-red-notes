@@ -22,8 +22,8 @@ import {
   type DiagnosticUiKey,
   type DiagnosticUiMessage,
 } from './diagnosticsUiCopy'
-import { ApplicationEvent, ContentType, isErrorResponse, PrefKey, SettingName } from '@standardnotes/snjs'
-import { convertTimestampToMilliseconds } from '@standardnotes/utils'
+import { ApplicationEvent, ContentType, isErrorResponse, PrefKey, SettingName } from '@standardrednotes/snjs'
+import { convertTimestampToMilliseconds } from '@standardrednotes/utils'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { WebBuildRevision } from '@/Constants/BuildRevision'

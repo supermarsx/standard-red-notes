@@ -3,7 +3,7 @@
 // (e.g. "a concise, friendly senior engineer").
 //
 // Stored in localStorage rather than a synced PrefKey because adding a PrefKey
-// would require touching @standardnotes/models (off-limits for this web-only
+// would require touching @standardrednotes/models (off-limits for this web-only
 // change) — same pattern as narrationSettings / dictationSettings /
 // researchModeSettings / deepResearchSettings.
 //

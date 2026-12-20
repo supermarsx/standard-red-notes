@@ -1,4 +1,4 @@
-import { ContentType, Uuid, Dates, Timestamps, UniqueEntityId, Result } from '@standardnotes/domain-core'
+import { ContentType, Uuid, Dates, Timestamps, UniqueEntityId, Result } from '@standardrednotes/domain-core'
 import { Item } from '../../../Item/Item'
 import { ItemHash } from '../../../Item/ItemHash'
 import { DetermineSharedVaultOperationOnItem } from './DetermineSharedVaultOperationOnItem'

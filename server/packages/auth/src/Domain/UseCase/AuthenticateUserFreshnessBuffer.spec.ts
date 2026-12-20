@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { Logger } from 'winston'
 
 import { Session } from '../Session/Session'

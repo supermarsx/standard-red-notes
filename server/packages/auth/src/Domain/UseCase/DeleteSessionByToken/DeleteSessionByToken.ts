@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface } from '@standardrednotes/domain-core'
 import { DeleteSessionByTokenDTO } from './DeleteSessionByTokenDTO'
 import { GetSessionFromToken } from '../GetSessionFromToken/GetSessionFromToken'
 import { SessionRepositoryInterface } from '../../Session/SessionRepositoryInterface'

@@ -1,4 +1,4 @@
-import { ApplicationEvent, ApplicationServiceInterface } from '@standardnotes/services'
+import { ApplicationEvent, ApplicationServiceInterface } from '@standardrednotes/services'
 
 export interface AbstractUIServiceInterface<
   EventName = string,

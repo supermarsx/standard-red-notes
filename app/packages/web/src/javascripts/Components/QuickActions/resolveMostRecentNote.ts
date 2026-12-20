@@ -1,4 +1,4 @@
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 
 /**
  * Minimal structural shape of a note for "most recently modified" resolution.

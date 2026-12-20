@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm'
-import { databaseLogLevels } from '@standardnotes/domain-core'
+import { databaseLogLevels } from '@standardrednotes/domain-core'
 
 import { AnalyticsEntity } from '../Domain/Entity/AnalyticsEntity'
 import { TypeORMRevenueModification } from '../Infra/TypeORM/TypeORMRevenueModification'

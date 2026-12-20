@@ -3,7 +3,7 @@
  */
 import { WebApplication } from '@/Application/WebApplication'
 import { getBase64FromBlob } from '@/Utils'
-import { FileItem } from '@standardnotes/snjs'
+import { FileItem } from '@standardrednotes/snjs'
 import { act, createElement, StrictMode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import PreviewComponent from './PreviewComponent'

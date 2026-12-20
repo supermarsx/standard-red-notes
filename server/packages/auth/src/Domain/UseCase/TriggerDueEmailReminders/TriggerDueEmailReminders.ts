@@ -1,4 +1,4 @@
-import { Result, SettingName, UniqueEntityId, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { formatAccountReminderEmail } from '../../EmailReminder/AccountReminderCopy'

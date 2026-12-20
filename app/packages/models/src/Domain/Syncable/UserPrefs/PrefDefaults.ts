@@ -1,4 +1,4 @@
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import { CollectionSort } from '../../Runtime/Collection/CollectionSort'
 import { EditorFontSize } from './EditorFontSize'
 import { SuperToolbarIconSize } from './SuperToolbarIconSize'

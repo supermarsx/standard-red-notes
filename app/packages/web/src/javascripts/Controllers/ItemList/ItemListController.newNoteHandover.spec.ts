@@ -1,5 +1,5 @@
-import { ContentType, PayloadEmitSource, Result, SNNote, SNTag, SystemViewId, SmartView } from '@standardnotes/snjs'
-import { InternalEventBus, ItemManagerInterface } from '@standardnotes/services'
+import { ContentType, PayloadEmitSource, Result, SNNote, SNTag, SystemViewId, SmartView } from '@standardrednotes/snjs'
+import { InternalEventBus, ItemManagerInterface } from '@standardrednotes/services'
 import { WebApplication } from '@/Application/WebApplication'
 import { ItemGroupController } from '@/Components/NoteView/Controller/ItemGroupController'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'
@@ -7,9 +7,9 @@ import { NavigationController } from '../Navigation/NavigationController'
 import { SearchOptionsController } from '../SearchOptionsController'
 import { ItemListController } from './ItemListController'
 import { ItemsReloadSource } from './ItemsReloadSource'
-import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { IsNativeMobileWeb } from '@standardrednotes/ui-services'
 
-jest.mock('@standardnotes/toast', () => ({
+jest.mock('@standardrednotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: jest.fn(),
   toastStore: { listen: () => () => undefined },

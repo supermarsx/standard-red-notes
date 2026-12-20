@@ -22,7 +22,7 @@ import {
   ProtocolVersion,
   compareVersions,
   VaultInviteServiceEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import VaultItem from './Vaults/VaultItem'
 import Button from '@/Components/Button/Button'
 import InviteItem from './Invites/InviteItem'

@@ -1,8 +1,8 @@
 import { KeyParamsOrigination, ProtocolVersion } from '@standardnotes/common'
-import { CreateNewRootKey } from '@standardnotes/encryption'
-import { RootKeyContentSpecialized, RootKeyInterface } from '@standardnotes/models'
+import { CreateNewRootKey } from '@standardrednotes/encryption'
+import { RootKeyContentSpecialized, RootKeyInterface } from '@standardrednotes/models'
 import { DeviceInterface } from '../Device/DeviceInterface'
-import { EncryptionOperatorsInterface } from '@standardnotes/encryption'
+import { EncryptionOperatorsInterface } from '@standardrednotes/encryption'
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { ReencryptTypeAItems } from '../Encryption/UseCase/TypeA/ReencryptTypeAItems'
 import { StorageKey } from '../Storage/StorageKeys'
@@ -14,7 +14,7 @@ import {
   CredentialRotationPhase,
 } from './CredentialRotationJournal'
 import { RootKeyManager } from './RootKeyManager'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 
 describe('RootKeyManager credential rotation recovery', () => {
   let storage: jest.Mocked<StorageServiceInterface>

@@ -1,5 +1,5 @@
 import { DAYS_IN_A_WEEK, DAYS_IN_A_YEAR } from '@/Constants/Constants'
-import { HistoryEntry, NoteHistoryEntry, RevisionMetadata } from '@standardnotes/snjs'
+import { HistoryEntry, NoteHistoryEntry, RevisionMetadata } from '@standardrednotes/snjs'
 import { calculateDifferenceBetweenDatesInDays } from '../../Utils/CalculateDifferenceBetweenDatesInDays'
 
 export type HistoryModalMobileTab = 'Content' | 'List'

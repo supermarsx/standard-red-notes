@@ -1,9 +1,9 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ApplicationEvent } from '@standardnotes/snjs'
-import { toastStore, ToastType } from '@standardnotes/toast'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { ApplicationEvent } from '@standardrednotes/snjs'
+import { toastStore, ToastType } from '@standardrednotes/toast'
+import { confirmDialog } from '@standardrednotes/ui-services'
 
 import {
   AssistantChatHistoryStorage,
@@ -55,13 +55,13 @@ jest.mock('./AssistantMessageActions', () => ({
     </div>
   ),
 }))
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   confirmDialog: jest.fn(),
 }))
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -224,7 +224,7 @@ describe('ConversationPanel message removal persistence', () => {
     localizeAlertActions()
     await changeLanguage('en-US')
     const { confirmDialog: realConfirmDialog } =
-      jest.requireActual<typeof import('@standardnotes/ui-services')>('@standardnotes/ui-services')
+      jest.requireActual<typeof import('@standardrednotes/ui-services')>('@standardrednotes/ui-services')
     jest.mocked(confirmDialog).mockImplementation(realConfirmDialog)
     renderPanel()
 

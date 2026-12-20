@@ -1,13 +1,13 @@
-import { Base64String } from '@standardnotes/sncrypto-common'
+import { Base64String } from '@standardrednotes/sncrypto-common'
 import { KeyParamsOrigination, UserRequestType } from '@standardnotes/common'
 import { DeinitSource } from '../Application/DeinitSource'
-import { UserRegistrationResponseBody } from '@standardnotes/api'
-import { HttpResponse, SignInResponse, User } from '@standardnotes/responses'
+import { UserRegistrationResponseBody } from '@standardrednotes/api'
+import { HttpResponse, SignInResponse, User } from '@standardrednotes/responses'
 import { AbstractService } from '../Service/AbstractService'
 import { AccountEventData } from './AccountEventData'
 import { AccountEvent } from './AccountEvent'
 import { CredentialsChangeFunctionResponse } from './CredentialsChangeFunctionResponse'
-import { RootKeyInterface } from '@standardnotes/models'
+import { RootKeyInterface } from '@standardrednotes/models'
 
 export interface UserServiceInterface extends AbstractService<AccountEvent, AccountEventData> {
   get user(): User | undefined

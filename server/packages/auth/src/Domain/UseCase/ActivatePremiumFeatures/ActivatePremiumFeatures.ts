@@ -1,5 +1,5 @@
-import { Result, SettingName, SubscriptionPlanName, UseCaseInterface, Username } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Result, SettingName, SubscriptionPlanName, UseCaseInterface, Username } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { RoleServiceInterface } from '../../Role/RoleServiceInterface'
 import { UserSubscriptionRepositoryInterface } from '../../Subscription/UserSubscriptionRepositoryInterface'

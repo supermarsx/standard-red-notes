@@ -1,4 +1,4 @@
-import { GetFeatures } from '@standardnotes/snjs'
+import { GetFeatures } from '@standardrednotes/snjs'
 import { makeAutoObservable, observableRef } from 'mobx'
 import { AnyPackageType } from './AnyPackageType'
 

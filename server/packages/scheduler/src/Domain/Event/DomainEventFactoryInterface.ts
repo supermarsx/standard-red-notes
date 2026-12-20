@@ -5,7 +5,7 @@ import {
   EmailRequestedEventPayload,
   ExitDiscountWithdrawRequestedEvent,
   PredicateVerificationRequestedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 import { Job } from '../Job/Job'
 import { Predicate } from '../Predicate/Predicate'

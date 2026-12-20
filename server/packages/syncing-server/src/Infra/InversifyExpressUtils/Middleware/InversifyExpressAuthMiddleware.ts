@@ -1,9 +1,9 @@
 import { NextFunction, Request, Response } from 'express'
 import { BaseMiddleware } from 'inversify-express-utils'
 import { verify } from 'jsonwebtoken'
-import { CrossServiceTokenData } from '@standardnotes/security'
+import { CrossServiceTokenData } from '@standardrednotes/security'
 import * as winston from 'winston'
-import { safeErrorLogMetadata, RoleName } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, RoleName } from '@standardrednotes/domain-core'
 import { ResponseLocals } from '../ResponseLocals'
 
 export class InversifyExpressAuthMiddleware extends BaseMiddleware {

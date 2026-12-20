@@ -1,4 +1,4 @@
-import { createZippableFileName } from '@standardnotes/utils'
+import { createZippableFileName } from '@standardrednotes/utils'
 
 const MaxTitleLength = 100
 

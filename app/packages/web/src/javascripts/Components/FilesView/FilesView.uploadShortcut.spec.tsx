@@ -12,8 +12,8 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { UuidGenerator } from '@standardnotes/snjs'
-import { CREATE_NEW_NOTE_KEYBOARD_COMMAND } from '@standardnotes/ui-services'
+import { UuidGenerator } from '@standardrednotes/snjs'
+import { CREATE_NEW_NOTE_KEYBOARD_COMMAND } from '@standardrednotes/ui-services'
 import FilesView from './FilesView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
@@ -25,7 +25,7 @@ beforeAll(async () => {
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 jest.mock('mobx-react-lite', () => ({ observer: (component: unknown) => component }))
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
+jest.mock('@standardrednotes/filepicker', () => ({ formatSizeToReadableString: (size: number) => `${size} bytes` }))
 jest.mock('@/Components/Icon/Icon', () => () => null)
 jest.mock('@/Components/ContentListView/ListItemVaultInfo', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/Components/FilePreview/getFileIconComponent', () => ({ getFileIconComponent: () => null }))

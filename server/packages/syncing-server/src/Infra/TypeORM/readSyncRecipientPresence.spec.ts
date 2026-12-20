@@ -1,5 +1,5 @@
 import { DataSource, Repository } from 'typeorm'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import { GetMessagesSentToUser } from '../../Domain/UseCase/Messaging/GetMessagesSentToUser/GetMessagesSentToUser'
 import { MessagePersistenceMapper } from '../../Mapping/Persistence/MessagePersistenceMapper'
 import { TypeORMMessage } from './TypeORMMessage'

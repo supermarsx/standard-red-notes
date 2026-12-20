@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, PaymentsAccountDeletedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, PaymentsAccountDeletedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { DeleteAccount } from '../UseCase/DeleteAccount/DeleteAccount'

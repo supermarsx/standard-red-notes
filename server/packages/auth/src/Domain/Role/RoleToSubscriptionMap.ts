@@ -1,5 +1,5 @@
-import { SubscriptionName } from '@standardnotes/common'
-import { RoleName } from '@standardnotes/domain-core'
+import { SubscriptionName } from '@standardrednotes/common'
+import { RoleName } from '@standardrednotes/domain-core'
 import { injectable } from 'inversify'
 import { Role } from './Role'
 

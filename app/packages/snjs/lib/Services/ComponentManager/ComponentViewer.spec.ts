@@ -1,4 +1,4 @@
-import { ComponentAction, NativeFeatureIdentifier } from '@standardnotes/features'
+import { ComponentAction, NativeFeatureIdentifier } from '@standardrednotes/features'
 import { ContentType } from '@standardnotes/domain-core'
 import {
   DecryptedPayload,
@@ -9,7 +9,7 @@ import {
   PayloadTimestampDefaults,
   Platform,
   SNNote,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ComponentViewer } from './ComponentViewer'
 
 describe('ComponentViewer saves', () => {

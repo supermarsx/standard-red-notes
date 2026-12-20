@@ -1,5 +1,5 @@
-import { addIfUnique, removeFromArray } from '@standardnotes/utils'
-import { ComponentFeatureDescription, ComponentPermission } from '@standardnotes/features'
+import { addIfUnique, removeFromArray } from '@standardrednotes/utils'
+import { ComponentFeatureDescription, ComponentPermission } from '@standardrednotes/features'
 import { ComponentContent } from './ComponentContent'
 import { DecryptedItemMutator } from '../../Abstract/Item/Mutator/DecryptedItemMutator'
 

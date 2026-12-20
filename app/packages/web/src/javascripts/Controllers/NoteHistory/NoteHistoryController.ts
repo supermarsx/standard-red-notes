@@ -2,7 +2,7 @@ import { RevisionType } from '@/Components/RevisionHistoryModal/RevisionType'
 import { writeCollaborationRevisionStamp } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { sortRevisionListIntoGroups } from '@/Components/RevisionHistoryModal/utils'
 import englishReviewCopy from '@/Internationalization/Resources/en/reviewRibbon'
-import { confirmDialog, type WebAlertService } from '@standardnotes/ui-services'
+import { confirmDialog, type WebAlertService } from '@standardrednotes/ui-services'
 import i18n from 'i18next'
 import {
   Action,
@@ -24,7 +24,7 @@ import {
   RevisionMetadata,
   SNNote,
   SyncServiceInterface,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { makeObservable, observable, action } from 'mobx'
 import {
   RemoteHistory,

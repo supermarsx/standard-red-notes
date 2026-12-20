@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
 import { GetMfaSecret } from './GetMfaSecret'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
 import { MfaSecretRepositoryInterface } from '../../Mfa/MfaSecretRepositoryInterface'
 import { SettingRepositoryInterface } from '../../Setting/SettingRepositoryInterface'
 import { Logger } from 'winston'

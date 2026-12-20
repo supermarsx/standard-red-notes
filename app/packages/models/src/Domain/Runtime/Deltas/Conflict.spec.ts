@@ -14,7 +14,7 @@ import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePaylo
 import { PayloadCollection } from '../Collection/Payload/PayloadCollection'
 import { HistoryMap } from '../History'
 import { ConflictDelta } from './Conflict'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 
 UuidGenerator.SetGenerator(() => String(Math.random()))
 

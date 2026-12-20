@@ -10,8 +10,8 @@ import {
   ItemManagerInterface,
   MutatorClientInterface,
   PreferenceServiceInterface,
-} from '@standardnotes/snjs'
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
+} from '@standardrednotes/snjs'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
 import { NoteViewController } from './NoteViewController'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
 

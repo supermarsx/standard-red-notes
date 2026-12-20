@@ -1,5 +1,5 @@
 import { ElementIds } from '@/Constants/ElementIDs'
-import { classNames, EditorLineWidth } from '@standardnotes/snjs'
+import { classNames, EditorLineWidth } from '@standardrednotes/snjs'
 import { CSSProperties, ForwardedRef, forwardRef, ReactNode } from 'react'
 import { EditorMargins, EditorMaxWidths } from '../EditorWidthSelectionModal/EditorWidths'
 import { useAvailableSafeAreaPadding } from '@/Hooks/useSafeAreaPadding'

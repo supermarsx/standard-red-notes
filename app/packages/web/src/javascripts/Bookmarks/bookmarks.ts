@@ -1,4 +1,4 @@
-import { AppDataField, SNNote } from '@standardnotes/snjs'
+import { AppDataField, SNNote } from '@standardrednotes/snjs'
 
 /**
  * Standard Red Notes: in-note bookmarks / markers (forum #3733 "Note Markers").

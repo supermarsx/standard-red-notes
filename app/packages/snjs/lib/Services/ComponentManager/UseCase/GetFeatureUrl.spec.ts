@@ -4,7 +4,7 @@ import {
   FindNativeFeature,
   IframeComponentFeatureDescription,
   UIFeatureDescriptionTypes,
-} from '@standardnotes/features'
+} from '@standardrednotes/features'
 import {
   ComponentContent,
   ComponentInterface,
@@ -15,8 +15,8 @@ import {
   Platform,
   ComponentItem,
   UIFeature,
-} from '@standardnotes/models'
-import { DesktopManagerInterface } from '@standardnotes/services'
+} from '@standardrednotes/models'
+import { DesktopManagerInterface } from '@standardrednotes/services'
 import { GetFeatureUrl } from './GetFeatureUrl'
 
 const desktopExtHost = 'http://localhost:123'

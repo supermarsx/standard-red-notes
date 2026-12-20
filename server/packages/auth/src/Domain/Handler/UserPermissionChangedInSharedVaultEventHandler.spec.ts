@@ -1,5 +1,5 @@
-import { UserPermissionChangedInSharedVaultEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { UserPermissionChangedInSharedVaultEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { UpdateSharedVaultUserPermission } from '../UseCase/UpdateSharedVaultUserPermission/UpdateSharedVaultUserPermission'

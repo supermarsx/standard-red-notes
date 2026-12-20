@@ -1,7 +1,7 @@
 // Local, unsynced setting for AI-assisted CONTEXTUAL search re-ranking.
 //
 // Stored in localStorage rather than a synced PrefKey because adding a PrefKey
-// would require touching @standardnotes/models (off-limits for this web-only
+// would require touching @standardrednotes/models (off-limits for this web-only
 // change) — same pattern as narrationSettings / dictationSettings.
 //
 // IMPORTANT: default is OFF. When off, note search behaves exactly as today

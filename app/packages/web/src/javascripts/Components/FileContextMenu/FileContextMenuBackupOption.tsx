@@ -1,7 +1,7 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import MenuItem from '../Menu/MenuItem'
 import { useApplication } from '../ApplicationProvider'
-import { FileBackupRecord, FileItem } from '@standardnotes/snjs'
+import { FileBackupRecord, FileItem } from '@standardrednotes/snjs'
 import { formatDateForContextMenu } from '@/Utils/DateUtils'
 import { MenuItemIconSize } from '@/Constants/TailwindClassNames'
 import MenuSection from '../Menu/MenuSection'

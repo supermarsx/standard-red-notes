@@ -1,8 +1,8 @@
-import { ApplicationEvent, PermissionDialog } from '@standardnotes/snjs'
+import { ApplicationEvent, PermissionDialog } from '@standardrednotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import ModalOverlay from '../Modal/ModalOverlay'
 import PermissionsModal from './PermissionsModal'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 type Props = {
   application: WebApplicationInterface

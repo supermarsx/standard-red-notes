@@ -1,5 +1,5 @@
-import { ErrorTag } from '@standardnotes/responses'
-import { AlertService } from '@standardnotes/services'
+import { ErrorTag } from '@standardrednotes/responses'
+import { AlertService } from '@standardrednotes/services'
 
 import { SessionManager } from './SessionManager'
 

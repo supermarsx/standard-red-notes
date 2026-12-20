@@ -1,5 +1,5 @@
 import { dateFromDSLDateString } from './Utils'
-import { addDaysToDate, addHoursToDate, addMonthsToDate, addYearsToDate } from '@standardnotes/utils'
+import { addDaysToDate, addHoursToDate, addMonthsToDate, addYearsToDate } from '@standardrednotes/utils'
 
 describe('Predicate Utils', () => {
   describe('dateFromDSLDateString', () => {

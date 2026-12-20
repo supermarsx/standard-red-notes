@@ -1,4 +1,4 @@
-import { assertUnreachable } from '@standardnotes/utils'
+import { assertUnreachable } from '@standardrednotes/utils'
 import { ChallengeModalTitle, ChallengeStrings } from '../Strings/Messages'
 import { ChallengeInterface, type KeyRecoveryPrompt } from './ChallengeInterface'
 import { ChallengePrompt } from './Prompt/ChallengePrompt'

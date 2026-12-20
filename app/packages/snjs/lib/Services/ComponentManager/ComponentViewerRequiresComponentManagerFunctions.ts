@@ -1,5 +1,5 @@
-import { UIFeature, ComponentPreferencesEntry } from '@standardnotes/models'
-import { IframeComponentFeatureDescription } from '@standardnotes/features'
+import { UIFeature, ComponentPreferencesEntry } from '@standardrednotes/models'
+import { IframeComponentFeatureDescription } from '@standardrednotes/features'
 import { RunWithPermissionsUseCase } from './UseCase/RunWithPermissionsUseCase'
 
 export interface ComponentViewerRequiresComponentManagerProperties {

@@ -5,7 +5,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { useDocumentRect } from './useDocumentRect'
 
-jest.mock('@standardnotes/ui-services', () => ({
+jest.mock('@standardrednotes/ui-services', () => ({
   isIOS: () => false,
 }))
 

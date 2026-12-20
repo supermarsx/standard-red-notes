@@ -1,14 +1,14 @@
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { DiskStorageService } from '@Lib/Services/Storage/DiskStorageService'
 import { UuidString } from '../../Types/UuidString'
-import * as Models from '@standardnotes/models'
-import { SNNote } from '@standardnotes/models'
+import * as Models from '@standardrednotes/models'
+import { SNNote } from '@standardrednotes/models'
 import {
   AbstractService,
   DeviceInterface,
   HistoryServiceInterface,
   InternalEventBusInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ContentType } from '@standardnotes/domain-core'
 
 /** The amount of revisions per item above which should call for an optimization. */

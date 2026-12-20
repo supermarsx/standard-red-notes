@@ -14,7 +14,7 @@ export type Platform =
   | 'WinX64Exe'
   | 'WinExe'
 
-export type Package = '@standardnotes/mobile' | '@standardnotes/desktop' | '@standardnotes/web'
+export type Package = '@standardrednotes/mobile' | '@standardrednotes/desktop' | '@standardrednotes/web'
 
 export type Versions = Record<Package, string>
 export type Downloads = Record<Platform, string>

@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 
 type CommonProps = {
   application: WebApplication

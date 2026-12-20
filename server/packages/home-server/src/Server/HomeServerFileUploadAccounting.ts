@@ -3,8 +3,8 @@ import {
   DomainEventService,
   FileUploadedEvent,
   SharedVaultFileUploadedEvent,
-} from '@standardnotes/domain-events'
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 
 import type { HomeServerPublishedUpload } from './HomeServerSyncFilesAdapter'
 

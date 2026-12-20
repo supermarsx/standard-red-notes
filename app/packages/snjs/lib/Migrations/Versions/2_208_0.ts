@@ -1,6 +1,6 @@
-import { LocalPrefKey, ApplicationStage, ColorSchemeMode, CurrentColorSchemeModeVersion } from '@standardnotes/services'
+import { LocalPrefKey, ApplicationStage, ColorSchemeMode, CurrentColorSchemeModeVersion } from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
-import { CurrentUserAppearancePreferenceVersion, PrefDefaults, PrefKey } from '@standardnotes/models'
+import { CurrentUserAppearancePreferenceVersion, PrefDefaults, PrefKey } from '@standardrednotes/models'
 
 export class Migration2_208_0 extends Migration {
   static override version(): string {

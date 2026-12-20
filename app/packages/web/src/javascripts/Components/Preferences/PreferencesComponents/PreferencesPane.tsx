@@ -1,5 +1,5 @@
 import { FunctionComponent, ReactNode, useRef } from 'react'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import SettingsSections from './SettingsSections'
 import { useIsWidePane } from './WidePaneContext'
 

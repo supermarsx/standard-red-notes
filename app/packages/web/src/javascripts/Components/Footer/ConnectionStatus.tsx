@@ -1,7 +1,7 @@
 import Spinner from '@/Components/Spinner/Spinner'
 import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
-import { classNames } from '@standardnotes/snjs'
+import { classNames } from '@standardrednotes/snjs'
 import { FunctionComponent, memo } from 'react'
 import { useConnectionStatus, ConnectionStatusKind } from '@/Hooks/useConnectionStatus'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'

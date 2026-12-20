@@ -1,6 +1,6 @@
-import { UserRegistrationResponseBody } from '@standardnotes/api'
-import { SNRootKey } from '@standardnotes/encryption'
-import { RootKeyInterface, ProtocolVersion } from '@standardnotes/models'
+import { UserRegistrationResponseBody } from '@standardrednotes/api'
+import { SNRootKey } from '@standardrednotes/encryption'
+import { RootKeyInterface, ProtocolVersion } from '@standardrednotes/models'
 import {
   SessionBody,
   SignInResponse,
@@ -8,8 +8,8 @@ import {
   HttpResponse,
   SessionListEntry,
   SessionListResponse,
-} from '@standardnotes/responses'
-import { Base64String } from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/responses'
+import { Base64String } from '@standardrednotes/sncrypto-common'
 
 import { ProofOfWorkSolverInterface } from './ProofOfWorkSolverInterface'
 import { SessionManagerResponse } from './SessionManagerResponse'

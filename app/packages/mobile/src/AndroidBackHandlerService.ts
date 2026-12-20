@@ -1,4 +1,4 @@
-import { AbstractService, InternalEventBus, ReactNativeToWebEvent } from '@standardnotes/snjs'
+import { AbstractService, InternalEventBus, ReactNativeToWebEvent } from '@standardrednotes/snjs'
 import { BackHandler, NativeEventSubscription } from 'react-native'
 
 export class AndroidBackHandlerService extends AbstractService<ReactNativeToWebEvent> {

@@ -11,7 +11,7 @@
 // with explicit approval before each query/page. Local note excerpts never
 // become search queries. Both corpora are bounded before provider synthesis.
 
-import { ContentType, SNNote, isNote, isLitePayload } from '@standardnotes/snjs'
+import { ContentType, SNNote, isNote, isLitePayload } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { extractPlaintextFromNoteText } from '@/Utils/NoteStats'
 import { getSelectionAIAvailability, runOneShotCompletion } from './selectionActions'

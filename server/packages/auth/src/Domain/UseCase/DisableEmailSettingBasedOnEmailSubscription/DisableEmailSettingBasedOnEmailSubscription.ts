@@ -1,4 +1,4 @@
-import { EmailLevel, Result, SettingName, UseCaseInterface, Username } from '@standardnotes/domain-core'
+import { EmailLevel, Result, SettingName, UseCaseInterface, Username } from '@standardrednotes/domain-core'
 
 import { DisableEmailSettingBasedOnEmailSubscriptionDTO } from './DisableEmailSettingBasedOnEmailSubscriptionDTO'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'

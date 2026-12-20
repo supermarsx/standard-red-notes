@@ -1,5 +1,5 @@
-import { UserAddedToSharedVaultEvent } from '@standardnotes/domain-events'
-import { Result } from '@standardnotes/domain-core'
+import { UserAddedToSharedVaultEvent } from '@standardrednotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { AddSharedVaultUser } from '../UseCase/AddSharedVaultUser/AddSharedVaultUser'

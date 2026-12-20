@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 
-import { SubscriptionName } from '@standardnotes/common'
-import { RoleName } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { SubscriptionName } from '@standardrednotes/common'
+import { RoleName } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { RoleServiceInterface } from '../../Role/RoleServiceInterface'
 import { SharedSubscriptionInvitation } from '../../SharedSubscription/SharedSubscriptionInvitation'
@@ -13,7 +13,7 @@ import { User } from '../../User/User'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 
 import { CancelSharedSubscriptionInvitation } from './CancelSharedSubscriptionInvitation'
-import { DomainEventPublisherInterface, SharedSubscriptionInvitationCanceledEvent } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, SharedSubscriptionInvitationCanceledEvent } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { InviterIdentifierType } from '../../SharedSubscription/InviterIdentifierType'
 import { InviteeIdentifierType } from '../../SharedSubscription/InviteeIdentifierType'

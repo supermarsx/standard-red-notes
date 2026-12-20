@@ -5,8 +5,8 @@ import {
   Timestamps,
   UseCaseInterface,
   Uuid,
-} from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { AddNotificationForUserDTO } from './AddNotificationForUserDTO'
 import { NotificationRepositoryInterface } from '../../../Notifications/NotificationRepositoryInterface'

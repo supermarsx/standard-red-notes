@@ -1,6 +1,6 @@
-import { DomainEventHandlerInterface, SubscriptionRenewedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, SubscriptionRenewedEvent } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
-import { safeErrorLogMetadata, Username } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Username } from '@standardrednotes/domain-core'
 import { Mixpanel } from 'mixpanel'
 
 import TYPES from '../../Bootstrap/Types'
@@ -12,7 +12,7 @@ import { SaveRevenueModification } from '../UseCase/SaveRevenueModification/Save
 import { SubscriptionEventType } from '../Subscription/SubscriptionEventType'
 import { SubscriptionPlanName } from '../Subscription/SubscriptionPlanName'
 import { Logger } from 'winston'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 @injectable()
 export class SubscriptionRenewedEventHandler implements DomainEventHandlerInterface {

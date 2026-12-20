@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { Result } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Request, Response } from 'express'
 import { Logger } from 'winston'
 

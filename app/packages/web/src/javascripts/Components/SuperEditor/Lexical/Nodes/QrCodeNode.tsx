@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { ComponentType, Component, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import {
   $getNodeByKey,

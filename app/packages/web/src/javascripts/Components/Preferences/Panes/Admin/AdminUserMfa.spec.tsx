@@ -1,19 +1,19 @@
 /** @jest-environment jsdom */
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import AdminUserMfa from './AdminUserMfa'
-jest.mock('@standardnotes/ui-services', () => ({
-  ...jest.requireActual('@standardnotes/ui-services'),
+jest.mock('@standardrednotes/ui-services', () => ({
+  ...jest.requireActual('@standardrednotes/ui-services'),
   confirmDialog: jest.fn(),
 }))
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
 }))
-jest.mock('@standardnotes/snjs', () => ({ isErrorResponse: (value: { error?: unknown }) => Boolean(value.error) }))
+jest.mock('@standardrednotes/snjs', () => ({ isErrorResponse: (value: { error?: unknown }) => Boolean(value.error) }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement, root: Root
 beforeEach(async () => {
@@ -108,7 +108,7 @@ it('does not send a reset if confirmation is canceled', async () => {
 
 it('updates the displayed factor status and open reset confirmation when the language changes', async () => {
   const { confirmDialog: realConfirmDialog } =
-    jest.requireActual<typeof import('@standardnotes/ui-services')>('@standardnotes/ui-services')
+    jest.requireActual<typeof import('@standardrednotes/ui-services')>('@standardrednotes/ui-services')
   jest.mocked(confirmDialog).mockImplementationOnce(realConfirmDialog)
   const api = {
     adminGetUserMfaStatus: jest.fn().mockResolvedValue({ data: configured }),

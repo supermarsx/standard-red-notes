@@ -1,4 +1,4 @@
-import { WebSocketApiServiceInterface } from '@standardnotes/api'
+import { WebSocketApiServiceInterface } from '@standardrednotes/api'
 
 import { WebSocketsService } from './WebsocketsService'
 import { WebSocketsServiceEvent } from './WebSocketsServiceEvent'

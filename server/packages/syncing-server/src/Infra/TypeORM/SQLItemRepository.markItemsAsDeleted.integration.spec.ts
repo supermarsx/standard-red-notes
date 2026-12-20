@@ -1,5 +1,5 @@
 import { Repository, DataSource } from 'typeorm'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { SQLItemPersistenceMapper } from '../../Mapping/Persistence/SQLItemPersistenceMapper'

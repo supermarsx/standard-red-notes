@@ -9,7 +9,7 @@ import {
   DEFAULT_TYPOGRAPHY_PROFILE,
   DEFAULT_TYPOGRAPHY_PROFILE_ID,
   type TypographyProfile,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import {
   canDeleteProfile,
   createProfile,

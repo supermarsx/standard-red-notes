@@ -1,7 +1,7 @@
 import { FunctionComponent } from 'react'
 import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'
-import { VaultListingInterface } from '@standardnotes/snjs'
+import { VaultListingInterface } from '@standardrednotes/snjs'
 
 type Props = {
   vault: VaultListingInterface

@@ -1,11 +1,11 @@
 import Spinner from '@/Components/Spinner/Spinner'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 
 import Icon from '@/Components/Icon/Icon'
 import { Status } from './Status'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { HOME_SERVER_LOCATION_CANCELLED } from '@standardnotes/services'
-import type { HomeServerServiceInterface } from '@standardnotes/snjs'
+import { HOME_SERVER_LOCATION_CANCELLED } from '@standardrednotes/services'
+import type { HomeServerServiceInterface } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 

@@ -1,6 +1,6 @@
 import { TextEncoder, TextDecoder } from 'node:util'
 import type { WebApplication } from '@/Application/WebApplication'
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import {
   normalizeAssistantAttachments,
   attachmentUserText,

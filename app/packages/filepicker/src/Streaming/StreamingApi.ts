@@ -5,7 +5,7 @@ import {
   FileHandleRead,
   FileSystemNoSelection,
   FileSystemResult,
-} from '@standardnotes/files'
+} from '@standardrednotes/files'
 
 interface WebDirectoryHandle extends DirectoryHandle {
   nativeHandle: FileSystemDirectoryHandle

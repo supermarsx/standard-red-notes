@@ -1,5 +1,5 @@
 import { isDev } from './javascripts/Main/Utils/Utils'
-import { log as utilsLog } from '@standardnotes/utils'
+import { log as utilsLog } from '@standardrednotes/utils'
 
 export const isDevMode = isDev()
 

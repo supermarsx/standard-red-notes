@@ -1,5 +1,5 @@
-import { FileContent } from '@standardnotes/models'
-import { PureCryptoInterface, StreamEncryptor, SodiumTag } from '@standardnotes/sncrypto-common'
+import { FileContent } from '@standardrednotes/models'
+import { PureCryptoInterface, StreamEncryptor, SodiumTag } from '@standardrednotes/sncrypto-common'
 import { FileEncryptor } from './FileEncryptor'
 
 describe('file encryptor', () => {

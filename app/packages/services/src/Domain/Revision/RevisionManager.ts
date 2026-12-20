@@ -1,6 +1,6 @@
-import { RevisionApiServiceInterface } from '@standardnotes/api'
+import { RevisionApiServiceInterface } from '@standardrednotes/api'
 import { Uuid } from '@standardnotes/domain-core'
-import { getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/responses'
+import { getErrorFromErrorResponse, isErrorResponse } from '@standardrednotes/responses'
 
 import { InternalEventBusInterface } from '../Internal/InternalEventBusInterface'
 import { AbstractService } from '../Service/AbstractService'

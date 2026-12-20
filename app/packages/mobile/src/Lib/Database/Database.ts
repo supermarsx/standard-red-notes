@@ -6,7 +6,7 @@ import {
   GetSortedPayloadsByPriority,
   safeErrorLogMetadata,
   TransferPayload,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { Platform } from 'react-native'
 import { getNativeAlertCopy } from '../nativeAlertCopy'
 import { DatabaseInterface } from './DatabaseInterface'

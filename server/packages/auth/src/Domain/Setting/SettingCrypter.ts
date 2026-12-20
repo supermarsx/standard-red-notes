@@ -3,7 +3,7 @@ import { EncryptionVersion } from '../Encryption/EncryptionVersion'
 import { UserRepositoryInterface } from '../User/UserRepositoryInterface'
 import { Setting } from './Setting'
 import { SettingCrypterInterface } from './SettingCrypterInterface'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import { SubscriptionSetting } from './SubscriptionSetting'
 
 export class SettingCrypter implements SettingCrypterInterface {

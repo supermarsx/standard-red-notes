@@ -1,4 +1,4 @@
-import { Result, Validator, ValueObject } from '@standardnotes/domain-core'
+import { Result, Validator, ValueObject } from '@standardrednotes/domain-core'
 
 import { KeySystemAssociationProps } from './KeySystemAssocationProps'
 

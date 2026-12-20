@@ -7,7 +7,7 @@ import {
   NotificationType,
   SharedVaultUser,
   NotificationPayloadIdentifierType,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 import { SharedVaultUserRepositoryInterface } from '../../../SharedVault/User/SharedVaultUserRepositoryInterface'
 import { AddNotificationForUser } from '../AddNotificationForUser/AddNotificationForUser'
 import { AddNotificationsForUsers } from './AddNotificationsForUsers'

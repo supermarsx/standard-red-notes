@@ -6,8 +6,8 @@ import {
   UseCaseInterface,
   Uuid,
   Validator,
-} from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+} from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { CreateSharedVaultResult } from './CreateSharedVaultResult'
 import { CreateSharedVaultDTO } from './CreateSharedVaultDTO'

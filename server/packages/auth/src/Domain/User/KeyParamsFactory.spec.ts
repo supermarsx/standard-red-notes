@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { SelectorInterface } from '@standardnotes/security'
-import { ProtocolVersion } from '@standardnotes/common'
+import { SelectorInterface } from '@standardrednotes/security'
+import { ProtocolVersion } from '@standardrednotes/common'
 
 import { KeyParamsFactory } from './KeyParamsFactory'
 import { User } from './User'

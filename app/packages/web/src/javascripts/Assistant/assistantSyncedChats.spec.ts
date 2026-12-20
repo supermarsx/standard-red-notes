@@ -6,7 +6,7 @@ import {
   ItemContent,
   MutationType,
   PayloadTimestampDefaults,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import * as chatHistory from './assistantChatHistory'
 import {

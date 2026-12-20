@@ -1,4 +1,4 @@
-import { ItemsChangedOnServerEvent } from '@standardnotes/domain-events'
+import { ItemsChangedOnServerEvent } from '@standardrednotes/domain-events'
 
 import { WebhookDispatcherInterface } from '../Webhook/WebhookDispatcherInterface'
 import { WebhookEvent } from '../Webhook/WebhookEvent'

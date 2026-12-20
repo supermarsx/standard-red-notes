@@ -5,7 +5,7 @@ import {
   SharedVaultFileUploadedEvent,
   SharedVaultFileMovedEvent,
   FileQuotaRecalculatedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 export interface DomainEventFactoryInterface {
   createFileQuotaRecalculatedEvent(payload: { userUuid: string; totalFileByteSize: number }): FileQuotaRecalculatedEvent

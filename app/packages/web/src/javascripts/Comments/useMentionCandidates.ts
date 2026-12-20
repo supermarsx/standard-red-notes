@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { SNNote, SharedVaultUserServerHash } from '@standardnotes/snjs'
+import { SNNote, SharedVaultUserServerHash } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
 import { MentionCandidate } from './mentions'

@@ -1,4 +1,4 @@
-import type { ToastOptions } from '@standardnotes/toast'
+import type { ToastOptions } from '@standardrednotes/toast'
 import i18n from 'i18next'
 import { getStartupRecoveryText } from '@/Internationalization/Resources'
 import english from '@/Internationalization/Resources/en/appUpdateNotice'

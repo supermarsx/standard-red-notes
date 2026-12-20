@@ -1,4 +1,4 @@
-import type { SessionListEntry } from '@standardnotes/responses'
+import type { SessionListEntry } from '@standardrednotes/responses'
 
 export const SESSION_ACTIVITY_WINDOW_MS = 120_000
 

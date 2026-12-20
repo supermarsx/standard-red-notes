@@ -1,4 +1,4 @@
-import { NotificationType, Uuid } from '@standardnotes/domain-core'
+import { NotificationType, Uuid } from '@standardrednotes/domain-core'
 
 import { Notification } from './Notification'
 

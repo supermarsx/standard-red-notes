@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, PaymentFailedEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, PaymentFailedEvent } from '@standardrednotes/domain-events'
 import { inject, injectable, optional } from 'inversify'
 import { Mixpanel } from 'mixpanel'
 

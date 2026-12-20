@@ -1,5 +1,5 @@
-import { Result } from '@standardnotes/domain-core'
-import { RevisionsCopyRequestedEvent } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { RevisionsCopyRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { CopyRevisions } from '../UseCase/CopyRevisions/CopyRevisions'

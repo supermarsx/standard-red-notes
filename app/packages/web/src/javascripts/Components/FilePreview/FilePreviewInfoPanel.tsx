@@ -1,5 +1,5 @@
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
-import type { FileItem } from '@standardnotes/snjs'
+import { formatSizeToReadableString } from '@standardrednotes/filepicker'
+import type { FileItem } from '@standardrednotes/snjs'
 import { FunctionComponent } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import { useTranslation } from 'react-i18next'

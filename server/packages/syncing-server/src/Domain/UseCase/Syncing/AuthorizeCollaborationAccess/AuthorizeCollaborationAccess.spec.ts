@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { SharedVaultUser, SharedVaultUserPermission, Uuid } from '@standardnotes/domain-core'
+import { SharedVaultUser, SharedVaultUserPermission, Uuid } from '@standardrednotes/domain-core'
 
 import { Item } from '../../../Item/Item'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'

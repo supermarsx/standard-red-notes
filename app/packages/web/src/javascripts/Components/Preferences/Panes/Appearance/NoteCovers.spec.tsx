@@ -16,7 +16,7 @@
  *
  * No @testing-library in this repo: react-dom/client createRoot + act.
  */
-import { ApplicationEvent, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, SNNote } from '@standardrednotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NOTE_COVERS_ENABLED_PREF_KEY } from '@/HeroHeader/noteCoversPreference'

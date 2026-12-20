@@ -2,8 +2,8 @@ import { Logger } from 'winston'
 import { SharedVaultUserRepositoryInterface } from '../../../SharedVault/User/SharedVaultUserRepositoryInterface'
 import { SendEventToClient } from '../SendEventToClient/SendEventToClient'
 import { SendEventToClients } from './SendEventToClients'
-import { Result, SharedVaultUser, SharedVaultUserPermission, Timestamps, Uuid } from '@standardnotes/domain-core'
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { Result, SharedVaultUser, SharedVaultUserPermission, Timestamps, Uuid } from '@standardrednotes/domain-core'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 describe('SendEventToClients', () => {
   let sharedVaultUserRepository: SharedVaultUserRepositoryInterface

@@ -2,7 +2,7 @@ import { FullyFormedPayloadInterface } from './../../../Abstract/Payload/Interfa
 import { EncryptedPayloadInterface } from '../../../Abstract/Payload/Interfaces/EncryptedPayload'
 import { CollectionInterface } from '../CollectionInterface'
 import { DecryptedPayloadInterface } from '../../../Abstract/Payload/Interfaces/DecryptedPayload'
-import { IntegrityPayload } from '@standardnotes/responses'
+import { IntegrityPayload } from '@standardrednotes/responses'
 import { Collection } from '../Collection'
 import { DeletedPayloadInterface } from '../../../Abstract/Payload'
 import { PayloadIsLocalOnly } from '../../../Utilities/Payload/PayloadIsLocalOnly'

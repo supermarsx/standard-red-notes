@@ -1,4 +1,4 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 
 const storageDiagnostics = {
   unavailable: 'Local file storage is not available on this device',

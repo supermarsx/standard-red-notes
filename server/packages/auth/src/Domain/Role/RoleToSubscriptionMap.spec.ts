@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { SubscriptionName } from '@standardnotes/common'
-import { RoleName } from '@standardnotes/domain-core'
+import { SubscriptionName } from '@standardrednotes/common'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import { RoleToSubscriptionMap } from './RoleToSubscriptionMap'
 import { Role } from './Role'

@@ -7,7 +7,7 @@ import {
   NoteType,
   SNNote,
   VaultLockServiceEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   closeTodoChecklistEditorOwnerForSecurity,
   getTodoChecklistEditorOwner,

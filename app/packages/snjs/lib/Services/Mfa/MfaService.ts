@@ -7,11 +7,11 @@ import {
   ProtectionsClientInterface,
   EncryptionService,
   ChallengeValidation,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { SettingName } from '@standardnotes/domain-core'
-import { SNRootKeyParams } from '@standardnotes/encryption'
-import { HttpServiceInterface } from '@standardnotes/api'
-import { getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/responses'
+import { SNRootKeyParams } from '@standardrednotes/encryption'
+import { HttpServiceInterface } from '@standardrednotes/api'
+import { getErrorFromErrorResponse, isErrorResponse } from '@standardrednotes/responses'
 
 const MagicLinkPaths = {
   status: '/v1/mfa/magic-link/status',

@@ -1,7 +1,7 @@
-import { ItemManagerInterface, PreferenceServiceInterface } from '@standardnotes/services'
+import { ItemManagerInterface, PreferenceServiceInterface } from '@standardrednotes/services'
 import { GetDefaultEditorIdentifier } from './GetDefaultEditorIdentifier'
-import { ComponentArea, NativeFeatureIdentifier } from '@standardnotes/features'
-import { ComponentItem, SNTag } from '@standardnotes/models'
+import { ComponentArea, NativeFeatureIdentifier } from '@standardrednotes/features'
+import { ComponentItem, SNTag } from '@standardrednotes/models'
 
 describe('getDefaultEditorIdentifier', () => {
   let usecase: GetDefaultEditorIdentifier

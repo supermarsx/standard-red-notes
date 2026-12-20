@@ -18,8 +18,8 @@ import {
   DesktopWatchedDirectoriesChanges,
   ComponentInterface,
   PayloadEmitSource,
-} from '@standardnotes/snjs'
-import { WebApplicationInterface } from '@standardnotes/ui-services'
+} from '@standardrednotes/snjs'
+import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 export class DesktopManager
   extends ApplicationService

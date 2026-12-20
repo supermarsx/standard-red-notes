@@ -1,6 +1,6 @@
 import { inject, injectable } from 'inversify'
 import { Logger } from 'winston'
-import { safeErrorLogMetadata, Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Result, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import TYPES from '../../../Bootstrap/Types'
 import { WebSocketsConnectionRepositoryInterface } from '../../WebSockets/WebSocketsConnectionRepositoryInterface'

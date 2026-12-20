@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 
-import { TimerInterface } from '@standardnotes/time'
-import { TokenEncoderInterface, ValetTokenData, ValetTokenOperation } from '@standardnotes/security'
+import { TimerInterface } from '@standardrednotes/time'
+import { TokenEncoderInterface, ValetTokenData, ValetTokenOperation } from '@standardrednotes/security'
 
 import { CreateValetToken } from './CreateValetToken'
 import { UserSubscription } from '../../Subscription/UserSubscription'
@@ -10,7 +10,7 @@ import { SubscriptionSettingsAssociationServiceInterface } from '../../Setting/S
 import { GetRegularSubscriptionForUser } from '../GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { GetSubscriptionSetting } from '../GetSubscriptionSetting/GetSubscriptionSetting'
 import { GetSharedSubscriptionForUser } from '../GetSharedSubscriptionForUser/GetSharedSubscriptionForUser'
-import { Result, SettingName, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, Timestamps, Uuid } from '@standardrednotes/domain-core'
 import { EncryptionVersion } from '../../Encryption/EncryptionVersion'
 import { SubscriptionSetting } from '../../Setting/SubscriptionSetting'
 

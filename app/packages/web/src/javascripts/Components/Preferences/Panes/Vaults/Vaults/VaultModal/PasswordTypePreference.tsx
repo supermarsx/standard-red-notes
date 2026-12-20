@@ -1,4 +1,4 @@
-import { KeySystemPasswordType, classNames } from '@standardnotes/snjs'
+import { KeySystemPasswordType, classNames } from '@standardrednotes/snjs'
 import StyledRadioInput from '@/Components/Radio/StyledRadioInput'
 import DecoratedPasswordInput from '@/Components/Input/DecoratedPasswordInput'
 import { useState } from 'react'

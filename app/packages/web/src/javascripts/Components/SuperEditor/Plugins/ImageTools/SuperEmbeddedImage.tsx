@@ -1,4 +1,4 @@
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { ElementFormatType } from 'lexical'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import usePreference from '@/Hooks/usePreference'

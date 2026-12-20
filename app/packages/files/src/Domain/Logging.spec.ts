@@ -1,7 +1,7 @@
-import { logWithColor } from '@standardnotes/utils'
+import { logWithColor } from '@standardrednotes/utils'
 import { isDev, log, LoggingDomain } from './Logging'
 
-jest.mock('@standardnotes/utils', () => ({
+jest.mock('@standardrednotes/utils', () => ({
   logWithColor: jest.fn(),
 }))
 

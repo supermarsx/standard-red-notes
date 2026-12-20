@@ -1,4 +1,4 @@
-import { SharedVaultMoveType, ValetTokenOperation } from '@standardnotes/responses'
+import { SharedVaultMoveType, ValetTokenOperation } from '@standardrednotes/responses'
 
 export type CreateSharedVaultValetTokenParams = {
   sharedVaultUuid: string

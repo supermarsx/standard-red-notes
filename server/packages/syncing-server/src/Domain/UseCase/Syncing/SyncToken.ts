@@ -1,5 +1,5 @@
 import * as crypto from 'crypto'
-import { Time } from '@standardnotes/time'
+import { Time } from '@standardrednotes/time'
 
 /**
  * Standard Red Notes (t99): the sync token, read and written in one place.

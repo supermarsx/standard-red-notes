@@ -77,4 +77,4 @@ describe('ApplyDefaultSettings', () => {
     expect(result.isFailed()).toBeTruthy()
   })
 })
-import { SettingName } from '@standardnotes/domain-core'
+import { SettingName } from '@standardrednotes/domain-core'

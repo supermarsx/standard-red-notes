@@ -1,4 +1,4 @@
-import { MapperInterface, Dates, Uuid, ContentType } from '@standardnotes/domain-core'
+import { MapperInterface, Dates, Uuid, ContentType } from '@standardrednotes/domain-core'
 
 import { Revision } from '../../Domain/Revision/Revision'
 import { SharedVaultAssociation } from '../../Domain/SharedVault/SharedVaultAssociation'

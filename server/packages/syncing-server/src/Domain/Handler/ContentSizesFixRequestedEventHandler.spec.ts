@@ -1,6 +1,6 @@
 import 'reflect-metadata'
-import { Result } from '@standardnotes/domain-core'
-import { ContentSizesFixRequestedEvent } from '@standardnotes/domain-events'
+import { Result } from '@standardrednotes/domain-core'
+import { ContentSizesFixRequestedEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { FixContentSizes } from '../UseCase/Syncing/FixContentSizes/FixContentSizes'

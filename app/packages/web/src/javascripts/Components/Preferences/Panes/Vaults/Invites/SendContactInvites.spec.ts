@@ -1,4 +1,4 @@
-import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
+import { Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { describeContactInviteFailures, sendContactInvites } from './SendContactInvites'
 
@@ -11,7 +11,7 @@ const vault = { systemIdentifier: 'vault-1' } as unknown as SharedVaultListingIn
 
 /**
  * Mirrors `InviteFailure` in services/.../VaultInvite/UseCase/InviteToVault.ts, which is the single
- * source of truth. Copied rather than imported because `@standardnotes/snjs` resolves to its built
+ * source of truth. Copied rather than imported because `@standardrednotes/snjs` resolves to its built
  * bundle here, so an import would make this suite depend on a package rebuild.
  */
 const NoSelfContactFailure =

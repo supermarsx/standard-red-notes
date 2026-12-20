@@ -12,8 +12,8 @@ import {
   isAssistantChatRunProof,
   RedisAssistantChatRunLease,
 } from '../../Service/Assistant/RedisAssistantChatRunLease'
-import { RoleName, SettingName } from '@standardnotes/domain-core'
-import { Role } from '@standardnotes/security'
+import { RoleName, SettingName } from '@standardrednotes/domain-core'
+import { Role } from '@standardrednotes/security'
 
 import { TYPES } from '../../Bootstrap/Types'
 import { PAIRING_PAGE_COPY, PAIRING_PAGE_LOCALES, PairingPageLocale } from './AssistantPairingPageCopy'

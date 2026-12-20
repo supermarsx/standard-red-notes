@@ -1,4 +1,4 @@
-import { NoteType, SNNote, classNames } from '@standardnotes/snjs'
+import { NoteType, SNNote, classNames } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
 import fastdiff from 'fast-diff'
 import { HeadlessSuperConverter } from '../../SuperEditor/Tools/HeadlessSuperConverter'

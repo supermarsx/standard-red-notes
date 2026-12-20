@@ -175,8 +175,10 @@ export function resolveOwnPackageVersion(startDir: string = __dirname): string {
     try {
       if (fs.existsSync(candidate)) {
         const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8')) as { name?: string; version?: string }
-        if (parsed.name === '@standardnotes/api-gateway' && typeof parsed.version === 'string') {
-          return parsed.version
+        if (parsed.name === '@standardrednotes/api-gateway' && typeof parsed.version === 'string') {
+          const serverRoot = path.resolve(dir, '../..')
+          const manifest = JSON.parse(fs.readFileSync(path.join(serverRoot, 'package.json'), 'utf8'))
+          return typeof manifest.version === 'string' ? normalizeDeploymentVersion(manifest.version) ?? 'unknown' : 'unknown'
         }
       }
     } catch {

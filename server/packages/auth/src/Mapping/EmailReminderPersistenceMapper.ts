@@ -1,4 +1,4 @@
-import { MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { isAccountReminderLocale } from '../Domain/EmailReminder/AccountReminderCopy'
 import { EmailReminder } from '../Domain/EmailReminder/EmailReminder'

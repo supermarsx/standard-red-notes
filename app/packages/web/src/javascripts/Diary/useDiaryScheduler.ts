@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { useEffect } from 'react'
 import { showNotification } from '@/Reminders/notificationService'
 import i18n from '@/Internationalization/i18n'

@@ -1,13 +1,13 @@
 /** @jest-environment jsdom */
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
-import { ContentType } from '@standardnotes/snjs'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { ContentType } from '@standardrednotes/snjs'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 
 import { deleteLargestItem, exportLargestItems } from './storageItemActions'
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
 }))
 
 jest.mock('@/Utils/NoteExportUtils', () => ({

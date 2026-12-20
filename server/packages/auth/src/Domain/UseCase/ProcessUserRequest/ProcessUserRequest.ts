@@ -1,6 +1,6 @@
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { inject, injectable } from 'inversify'
-import { UserRequestType } from '@standardnotes/common'
+import { UserRequestType } from '@standardrednotes/common'
 
 import TYPES from '../../../Bootstrap/Types'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'

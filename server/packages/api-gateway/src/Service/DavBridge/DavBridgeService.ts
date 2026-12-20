@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 import { isIP } from 'net'
 
-import { isBlockedIp, isOperatorAllowablePrivateIp } from '@standardnotes/domain-core'
+import { isBlockedIp, isOperatorAllowablePrivateIp } from '@standardrednotes/domain-core'
 
 import { SERVER_SETTINGS_BOUNDS, isExactHttpOrigin } from '../ServerSettings/ServerSettingsStore'
 import {

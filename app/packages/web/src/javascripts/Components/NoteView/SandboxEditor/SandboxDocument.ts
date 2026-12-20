@@ -1,4 +1,4 @@
-import { escapeHtmlString } from '@standardnotes/utils'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import english from '@/Internationalization/Resources/en/sandboxEditor'
 

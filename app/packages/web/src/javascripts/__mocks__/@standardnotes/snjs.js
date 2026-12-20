@@ -1,3 +1,3 @@
-const snjs = require('@standardnotes/snjs')
+const snjs = require('@standardrednotes/snjs')
 
 module.exports = snjs

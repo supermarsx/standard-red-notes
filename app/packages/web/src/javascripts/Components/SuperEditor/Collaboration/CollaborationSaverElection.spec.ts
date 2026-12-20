@@ -1,5 +1,5 @@
 /** @jest-environment node */
-jest.mock('@standardnotes/snjs', () => ({ SyncQueueStrategy: { ForceSpawnNew: 2 } }))
+jest.mock('@standardrednotes/snjs', () => ({ SyncQueueStrategy: { ForceSpawnNew: 2 } }))
 jest.mock('./CollaborationSaveFence', () => ({
   claimCollaborationSaveFence: jest
     .fn()

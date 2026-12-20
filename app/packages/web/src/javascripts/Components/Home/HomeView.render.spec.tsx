@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { ContentType } from '@standardnotes/snjs'
+import { ContentType } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
 import { homeWorkspace } from '@/Internationalization/Resources/en/homeWorkspace'

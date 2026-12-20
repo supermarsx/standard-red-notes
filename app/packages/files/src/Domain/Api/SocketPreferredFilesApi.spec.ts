@@ -1,4 +1,4 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 
 import { DownloadFileParams } from './DownloadFileParams'
 import { FilesApiInterface } from './FilesApiInterface'

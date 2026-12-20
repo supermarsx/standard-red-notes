@@ -10,9 +10,9 @@ import {
   PreferenceServiceInterface,
   ThemeFeatureDescription,
   UIFeature,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
-import { NativeFeatureIdentifier } from '@standardnotes/features'
+import { NativeFeatureIdentifier } from '@standardrednotes/features'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CustomTheme } from '../Preferences/Panes/Appearance/CustomThemes/CustomTheme'
 import {

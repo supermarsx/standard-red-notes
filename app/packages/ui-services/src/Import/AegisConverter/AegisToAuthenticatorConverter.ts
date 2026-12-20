@@ -1,4 +1,4 @@
-import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
+import { NativeFeatureIdentifier, NoteType } from '@standardrednotes/features'
 import { Converter } from '../Converter'
 import { ConversionResult } from '../ConversionResult'
 

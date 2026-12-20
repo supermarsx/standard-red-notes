@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'

@@ -1,5 +1,5 @@
 import * as bcrypt from 'bcryptjs'
-import { Result, SettingName, UseCaseInterface, Username, Uuid, Validator } from '@standardnotes/domain-core'
+import { Result, SettingName, UseCaseInterface, Username, Uuid, Validator } from '@standardrednotes/domain-core'
 
 import { AuthSessionGenerationService, AuthGenerationChangedError } from '../../Session/AuthSessionGenerationService'
 import { AuthResponse20200115 } from '../../Auth/AuthResponse20200115'

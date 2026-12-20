@@ -1,5 +1,5 @@
 import * as OpenTelemetryApi from '@opentelemetry/api'
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 
 import { OpenTelemetryTracerInterface } from './OpenTelemetryTracerInterface'
 

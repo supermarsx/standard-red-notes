@@ -17,7 +17,7 @@
  */
 import { act, createElement, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { InviteRecord, Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/snjs'
+import { InviteRecord, Result, SharedVaultListingInterface, TrustedContactInterface } from '@standardrednotes/snjs'
 
 // Modal's responsive layout reads matchMedia, which jsdom does not implement.
 Object.defineProperty(window, 'matchMedia', {
@@ -34,9 +34,9 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 })
 
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
-  ...jest.requireActual('@standardnotes/toast/src/index'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
 }))
 
 import ContactInviteModal from './ContactInviteModal'
@@ -67,7 +67,7 @@ const alice = { uuid: 'a', name: 'Alice', contactUuid: 'user-a' } as unknown as 
 /**
  * Mirrors `InviteFailure.NoSelfContact` in
  * services/.../VaultInvite/UseCase/InviteToVault.ts, the single source of truth. Copied rather than
- * imported because `@standardnotes/snjs` resolves to its built bundle here.
+ * imported because `@standardrednotes/snjs` resolves to its built bundle here.
  */
 const NoSelfContactFailure =
   'Your own contact record could not be created, so the invitee would have no way to verify who invited them. Make sure you are signed in and that syncing has completed, then try again.'

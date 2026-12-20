@@ -3,10 +3,10 @@ import { inlineArrow } from '@/Hooks/useInterfaceRTL'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FOCUSABLE_BUT_NOT_TABBABLE, TAG_FOLDERS_FEATURE_NAME } from '@/Constants/Constants'
-import { KeyboardKey } from '@standardnotes/ui-services'
+import { KeyboardKey } from '@standardrednotes/ui-services'
 import { FeaturesController } from '@/Controllers/FeaturesController'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
-import { IconType, SNFolder, SNNote, SNTag, DefaultFolderIconName, DefaultTagIconName } from '@standardnotes/snjs'
+import { IconType, SNFolder, SNNote, SNTag, DefaultFolderIconName, DefaultTagIconName } from '@standardrednotes/snjs'
 import { computed } from 'mobx'
 import { observer } from 'mobx-react-lite'
 import {
@@ -21,7 +21,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 import { LinkingController } from '@/Controllers/LinkingController'
 import { TagListSectionType } from './TagListSection'
 import { log, LoggingDomain } from '@/Logging'

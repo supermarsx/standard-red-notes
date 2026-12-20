@@ -1,4 +1,4 @@
-import { SNNote, FileItem } from '@standardnotes/models'
+import { SNNote, FileItem } from '@standardrednotes/models'
 
 export interface ItemViewControllerInterface {
   item: SNNote | FileItem

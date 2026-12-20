@@ -1,4 +1,4 @@
-import { NoteType } from '@standardnotes/features'
+import { NoteType } from '@standardrednotes/features'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { EditorLineWidth } from '../UserPrefs'
 

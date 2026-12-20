@@ -1,10 +1,10 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { getPlatform, isDesktopApplication, preventRefreshing } from '@/Utils'
 import { achievements, METRICS } from '@/Achievements'
-import { alertDialog, LockInterval } from '@standardnotes/ui-services'
+import { alertDialog, LockInterval } from '@standardrednotes/ui-services'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApplicationEvent, MobileUnlockTiming, Platform } from '@standardnotes/snjs'
+import { ApplicationEvent, MobileUnlockTiming, Platform } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { removeAppLockPasskey } from '@/AppLockPasskey/appLockPasskeyService'
 import { Title, Text } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -12,7 +12,7 @@ import Button from '@/Components/Button/Button'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import DecoratedPasswordInput from '@/Components/Input/DecoratedPasswordInput'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 
 type Props = {
   application: WebApplication

@@ -1,5 +1,5 @@
-import { safeHtml } from '@standardnotes/common'
-import type { EmailLocale } from '@standardnotes/domain-core'
+import { safeHtml } from '@standardrednotes/common'
+import type { EmailLocale } from '@standardrednotes/domain-core'
 import { backupEmailCopy } from './BackupEmailCopy'
 
 export function getEmailBackupFailedSubject(locale: EmailLocale = 'en-US'): string {

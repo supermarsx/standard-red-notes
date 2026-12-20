@@ -3,11 +3,11 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { WebApplication } from '@/Application/WebApplication'
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { publishAssistantDirective, resetAssistantDirectivesForTests } from '@/Assistant/assistantDirectives'
 import ConversationPanel from './ConversationPanel'
 import AssistantView from './AssistantView'
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 jest.mock('@/Assistant/assistantSyncedChats', () => ({
   ...jest.requireActual('@/Assistant/assistantSyncedChats'),
   AssistantSyncedChats: class {

@@ -1,7 +1,7 @@
 import { HandleKeyPairChange } from './HandleKeyPairChange'
 import { Result } from '@standardnotes/domain-core'
-import { PkcKeyPair } from '@standardnotes/sncrypto-common'
-import { LoggerInterface } from '@standardnotes/utils'
+import { PkcKeyPair } from '@standardrednotes/sncrypto-common'
+import { LoggerInterface } from '@standardrednotes/utils'
 
 describe('HandleKeyPairChange', () => {
   let useCase: HandleKeyPairChange

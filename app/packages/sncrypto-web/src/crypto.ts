@@ -13,7 +13,7 @@ import {
   PkcKeyPair,
   StreamingHash,
   SodiumStateAddress,
-} from '@standardnotes/sncrypto-common'
+} from '@standardrednotes/sncrypto-common'
 import * as Utils from './utils'
 import * as sodium from './libsodium'
 

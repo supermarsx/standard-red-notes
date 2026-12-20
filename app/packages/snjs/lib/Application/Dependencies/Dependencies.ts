@@ -153,7 +153,7 @@ import {
   SyncBackoffServiceInterface,
   StorageServiceInterface,
   ProtectionsClientInterface,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import { ItemManager } from '../../Services/Items/ItemManager'
 import { PayloadManager } from '../../Services/Payloads/PayloadManager'
 import { LegacySessionStorageMapper } from '@Lib/Services/Mapping/LegacySessionStorageMapper'
@@ -179,12 +179,12 @@ import {
   UserServer,
   WebSocketApiService,
   WebSocketServer,
-} from '@standardnotes/api'
+} from '@standardrednotes/api'
 import { TYPES } from './Types'
-import { Logger, isNotUndefined, isDeinitable, LoggerInterface } from '@standardnotes/utils'
-import { EncryptionOperators } from '@standardnotes/encryption'
-import { AsymmetricMessagePayload, AsymmetricMessageSharedVaultInvite } from '@standardnotes/models'
-import { PureCryptoInterface } from '@standardnotes/sncrypto-common'
+import { Logger, isNotUndefined, isDeinitable, LoggerInterface } from '@standardrednotes/utils'
+import { EncryptionOperators } from '@standardrednotes/encryption'
+import { AsymmetricMessagePayload, AsymmetricMessageSharedVaultInvite } from '@standardrednotes/models'
+import { PureCryptoInterface } from '@standardrednotes/sncrypto-common'
 import { SyncFrequencyGuard } from '@Lib/Services/Sync/SyncFrequencyGuard'
 import { SyncFrequencyGuardInterface } from '@Lib/Services/Sync/SyncFrequencyGuardInterface'
 

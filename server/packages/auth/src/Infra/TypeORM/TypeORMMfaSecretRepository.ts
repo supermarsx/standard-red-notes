@@ -1,5 +1,5 @@
-import { CacheEntryRepositoryInterface, CacheEntry } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { CacheEntryRepositoryInterface, CacheEntry } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { MfaSecretRepositoryInterface } from '../../Domain/Mfa/MfaSecretRepositoryInterface'
 

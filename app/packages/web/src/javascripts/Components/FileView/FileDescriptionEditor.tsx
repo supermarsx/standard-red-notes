@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { type FileItem, MAX_FILE_DESCRIPTION_LENGTH, normalizeFileDescription } from '@standardnotes/models'
+import { type FileItem, MAX_FILE_DESCRIPTION_LENGTH, normalizeFileDescription } from '@standardrednotes/models'
 import { KeyboardEventHandler, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 

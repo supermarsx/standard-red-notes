@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 import * as zlib from 'zlib'
 
@@ -6,7 +6,7 @@ import {
   DomainEventHandlerInterface,
   DomainEventInterface,
   DomainEventMessageHandlerInterface,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { DomainEventDeduplicator } from '../DomainEventDeduplicator'
 
 /** Distinct unhandled types remembered per process; a poisoned queue cannot grow the map without bound. */

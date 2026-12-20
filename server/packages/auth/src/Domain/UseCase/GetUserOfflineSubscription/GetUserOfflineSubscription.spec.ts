@@ -1,10 +1,10 @@
 import 'reflect-metadata'
 
 import { GetUserOfflineSubscription } from './GetUserOfflineSubscription'
-import { SubscriptionName } from '@standardnotes/common'
+import { SubscriptionName } from '@standardrednotes/common'
 import { OfflineUserSubscriptionRepositoryInterface } from '../../Subscription/OfflineUserSubscriptionRepositoryInterface'
 import { OfflineUserSubscription } from '../../Subscription/OfflineUserSubscription'
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 
 describe('GetUserOfflineSubscription', () => {
   let userSubscription: OfflineUserSubscription

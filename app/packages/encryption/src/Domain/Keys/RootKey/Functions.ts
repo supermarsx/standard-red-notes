@@ -6,8 +6,8 @@ import {
   RootKeyContent,
   RootKeyContentSpecialized,
   RootKeyInterface,
-} from '@standardnotes/models'
-import { UuidGenerator } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { SNRootKey } from './RootKey'
 import { ContentType } from '@standardnotes/domain-core'
 

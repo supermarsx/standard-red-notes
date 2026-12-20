@@ -1,4 +1,4 @@
-import { StorageComponent, StorageScope } from '@standardnotes/domain-core'
+import { StorageComponent, StorageScope } from '@standardrednotes/domain-core'
 import { FileDownloaderInterface } from './FileDownloaderInterface'
 
 export class FileStorageUsage {

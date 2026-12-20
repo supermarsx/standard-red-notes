@@ -1,6 +1,6 @@
 import { Logger } from 'winston'
-import { safeErrorLogMetadata, Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata, Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 
 import { FileMoverInterface } from '../../Services/FileMoverInterface'
 import { MoveFileDTO } from './MoveFileDTO'

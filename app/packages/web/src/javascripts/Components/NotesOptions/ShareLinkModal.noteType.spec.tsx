@@ -10,7 +10,7 @@
  * reverted, so the literal one-line version is `error TS2353: Object literal may
  * only specify known properties, and 'noteType' does not exist in type
  * 'SharedNotePayload'` (measured on this tree with `yarn workspace
- * @standardnotes/web tsc`).
+ * @standardrednotes/web tsc`).
  *
  * These tests therefore do the whole round trip rather than asserting a field
  * was set: a REAL `SNNote` goes into the REAL `ShareLinkModal`, the envelope
@@ -38,7 +38,7 @@ import { createRoot, Root } from 'react-dom/client'
  * `SNWebCrypto`'s primitives byte for byte (see `shareCrypto.spec.ts`), so the
  * ciphertext here is the real thing and the round trip is a real round trip.
  */
-jest.mock('@standardnotes/sncrypto-web', () => {
+jest.mock('@standardrednotes/sncrypto-web', () => {
   // `jest.requireActual`, not `require`: the latter is an eslint error in this
   // package, and the factory must not reach for the hoisted module binding.
   const sodiumLib = jest.requireActual('libsodium-wrappers-sumo')
@@ -86,10 +86,10 @@ jest.mock('@standardnotes/sncrypto-web', () => {
   return { SNWebCrypto }
 })
 
-jest.mock('@standardnotes/toast', () => jest.requireActual('@standardnotes/toast/src/index'))
+jest.mock('@standardrednotes/toast', () => jest.requireActual('@standardrednotes/toast/src/index'))
 
 import sodium from 'libsodium-wrappers-sumo'
-import { toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardrednotes/toast'
 import {
   ContentType,
   DecryptedPayload,
@@ -99,7 +99,7 @@ import {
   PayloadSource,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'

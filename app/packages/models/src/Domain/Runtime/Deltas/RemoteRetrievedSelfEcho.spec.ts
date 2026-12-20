@@ -1,6 +1,6 @@
 import { ContentType } from '@standardnotes/domain-core'
 import { ServerSyncSavedContextualPayload } from '../../Abstract/Contextual/ServerSyncSaved'
-import { UuidGenerator } from '@standardnotes/utils'
+import { UuidGenerator } from '@standardrednotes/utils'
 import { FillItemContent } from '../../Abstract/Content/ItemContent'
 import { AppDataField } from '../../Abstract/Item/Types/AppDataField'
 import { DefaultAppDomain } from '../../Abstract/Item/Types/DefaultAppDomain'

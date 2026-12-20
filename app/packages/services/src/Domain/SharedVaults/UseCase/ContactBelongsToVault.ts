@@ -1,6 +1,6 @@
 import { GetVaultUsers } from './../../VaultUser/UseCase/GetVaultUsers'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
-import { SharedVaultListingInterface, TrustedContactInterface } from '@standardnotes/models'
+import { SharedVaultListingInterface, TrustedContactInterface } from '@standardrednotes/models'
 
 export class ContactBelongsToVault implements UseCaseInterface<boolean> {
   constructor(private getVaultUsers: GetVaultUsers) {}

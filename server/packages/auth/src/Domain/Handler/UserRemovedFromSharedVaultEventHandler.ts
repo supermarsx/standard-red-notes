@@ -1,4 +1,4 @@
-import { DomainEventHandlerInterface, UserRemovedFromSharedVaultEvent } from '@standardnotes/domain-events'
+import { DomainEventHandlerInterface, UserRemovedFromSharedVaultEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { RemoveSharedVaultUser } from '../UseCase/RemoveSharedVaultUser/RemoveSharedVaultUser'

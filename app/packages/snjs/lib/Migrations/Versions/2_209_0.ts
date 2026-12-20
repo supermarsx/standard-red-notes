@@ -1,6 +1,6 @@
-import { LocalPrefKey, ApplicationStage } from '@standardnotes/services'
+import { LocalPrefKey, ApplicationStage } from '@standardrednotes/services'
 import { Migration } from '@Lib/Migrations/Migration'
-import { PrefDefaults, PrefKey } from '@standardnotes/models'
+import { PrefDefaults, PrefKey } from '@standardrednotes/models'
 
 export class Migration2_209_0 extends Migration {
   static override version(): string {

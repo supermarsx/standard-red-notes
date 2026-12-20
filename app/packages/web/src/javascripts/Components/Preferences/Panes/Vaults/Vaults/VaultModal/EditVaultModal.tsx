@@ -12,7 +12,7 @@ import {
   VaultListingInterface,
   VectorIconNameOrEmoji,
   isClientDisplayableError,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { VaultModalMembers } from './VaultModalMembers'
 import { VaultModalInvites } from './VaultModalInvites'
 import { PasswordTypePreference } from './PasswordTypePreference'

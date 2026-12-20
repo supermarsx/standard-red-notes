@@ -1,5 +1,5 @@
 import { ContentType } from '@standardnotes/domain-core'
-import { DecryptedPayload, FillItemContent, NoteContent, PayloadTimestampDefaults, SNNote } from '@standardnotes/models'
+import { DecryptedPayload, FillItemContent, NoteContent, PayloadTimestampDefaults, SNNote } from '@standardrednotes/models'
 import { HistoryManager } from './HistoryManager'
 
 function setup() {

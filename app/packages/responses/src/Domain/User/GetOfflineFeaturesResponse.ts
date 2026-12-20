@@ -1,4 +1,4 @@
-import { AnyFeatureDescription } from '@standardnotes/features'
+import { AnyFeatureDescription } from '@standardrednotes/features'
 
 export type GetOfflineFeaturesResponse = {
   features: AnyFeatureDescription[]

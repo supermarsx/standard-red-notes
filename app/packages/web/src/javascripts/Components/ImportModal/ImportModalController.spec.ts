@@ -7,9 +7,9 @@ import {
   NoteContent,
   PayloadTimestampDefaults,
   SNNote,
-} from '@standardnotes/models'
-import { ContentType } from '@standardnotes/snjs'
-import type { ItemMutator, TransactionalMutation } from '@standardnotes/models'
+} from '@standardrednotes/models'
+import { ContentType } from '@standardrednotes/snjs'
+import type { ItemMutator, TransactionalMutation } from '@standardrednotes/models'
 import { ImportModalController } from './ImportModalController'
 import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 

@@ -1,8 +1,8 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 import { FileDownloadProgress } from '../Types/FileDownloadProgress'
 import { FileDownloadError } from '../Types/FileDownloadError'
-import { Deferred } from '@standardnotes/utils'
-import { FileContent } from '@standardnotes/models'
+import { Deferred } from '@standardrednotes/utils'
+import { FileContent } from '@standardrednotes/models'
 import { FilesApiInterface } from '../Api/FilesApiInterface'
 
 export type AbortResult = 'aborted'

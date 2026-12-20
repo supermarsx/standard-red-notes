@@ -1,4 +1,4 @@
-import { IconType } from '@standardnotes/snjs'
+import { IconType } from '@standardrednotes/snjs'
 import { $insertNodeToNearestRoot } from '@lexical/utils'
 import { LexicalEditor } from 'lexical'
 import { $createShipmentTrackingNode } from '../../Lexical/Nodes/ShipmentTrackingNode'

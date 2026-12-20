@@ -1,6 +1,6 @@
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useItemAuthorization } from '@/Hooks/useItemAuthorization'
-import { ApplicationEvent, ContentType, isNote, SNNote } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, isNote, SNNote } from '@standardrednotes/snjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   assistantSessionPrincipalMatches,

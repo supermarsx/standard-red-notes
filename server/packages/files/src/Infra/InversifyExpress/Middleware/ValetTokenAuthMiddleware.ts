@@ -1,5 +1,5 @@
-import { TokenDecoderInterface, ValetTokenData } from '@standardnotes/security'
-import { Uuid } from '@standardnotes/domain-core'
+import { TokenDecoderInterface, ValetTokenData } from '@standardrednotes/security'
+import { Uuid } from '@standardrednotes/domain-core'
 import { NextFunction, Request, Response } from 'express'
 import { inject, injectable } from 'inversify'
 import { BaseMiddleware } from 'inversify-express-utils'

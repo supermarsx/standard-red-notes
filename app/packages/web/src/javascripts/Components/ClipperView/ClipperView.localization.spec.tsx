@@ -2,8 +2,8 @@ import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import { ClipPayload, RuntimeMessage, RuntimeMessageTypes } from '@/Clipper/message'
-import { FeatureStatus, type SNNote } from '@standardnotes/snjs'
-import { toastStore } from '@standardnotes/toast'
+import { FeatureStatus, type SNNote } from '@standardrednotes/snjs'
+import { toastStore } from '@standardrednotes/toast'
 import ClipperView from './ClipperView'
 import ClippedNoteView from './ClippedNoteView'
 import { getSuperJSONFromClipPayload } from './getSuperJSONFromClipHTML'
@@ -34,9 +34,9 @@ const mockApplication = {
 
 jest.mock('../ApplicationProvider', () => ({ useApplication: () => mockApplication }))
 // Jest maps both package entry points to identity-obj-proxy.
-jest.mock('@standardnotes/toast', () => ({
-  ...jest.requireActual('@standardnotes/toast/src/index'),
-  ...jest.requireActual('@standardnotes/styles/src/Alert/Alert'),
+jest.mock('@standardrednotes/toast', () => ({
+  ...jest.requireActual('@standardrednotes/toast/src/index'),
+  ...jest.requireActual('@standardrednotes/styles/src/Alert/Alert'),
 }))
 jest.mock('@/Hooks/usePreference', () => ({ __esModule: true, default: () => undefined }))
 jest.mock('webextension-polyfill', () => ({

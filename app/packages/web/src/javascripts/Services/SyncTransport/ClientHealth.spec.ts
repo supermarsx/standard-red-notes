@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { ApplicationEvent, Environment } from '@standardnotes/snjs'
+import { ApplicationEvent, Environment } from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { ClientSyncDiagnostics } from './ClientSyncDiagnostics'
 import { reportRenderError, setReporting, startReporting } from './ClientHealth'

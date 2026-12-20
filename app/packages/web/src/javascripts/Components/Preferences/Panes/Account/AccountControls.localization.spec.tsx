@@ -8,7 +8,7 @@ import ProfilePicture from './ProfilePicture'
 import Sync from './Sync'
 
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: jest.fn() }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

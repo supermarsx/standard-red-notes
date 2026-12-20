@@ -1,5 +1,5 @@
-import { ClientDisplayableError } from '@standardnotes/responses'
-import { VaultListingInterface } from '@standardnotes/models'
+import { ClientDisplayableError } from '@standardrednotes/responses'
+import { VaultListingInterface } from '@standardrednotes/models'
 import { MutatorClientInterface } from '../../Mutator/MutatorClientInterface'
 import { KeySystemKeyManagerInterface } from '../../KeySystem/KeySystemKeyManagerInterface'
 import { GetVaultItems } from './GetVaultItems'

@@ -1,5 +1,5 @@
-import { MapperInterface, SettingName, Uuid } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { MapperInterface, SettingName, Uuid } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 import { DataSource, EntityManager } from 'typeorm'
 import { v4 as uuidv4 } from 'uuid'
 

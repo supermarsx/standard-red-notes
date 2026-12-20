@@ -18,7 +18,7 @@ import {
   UserPermissionChangedInSharedVaultEvent,
   UserRemovedFromSharedVaultEvent,
   WebSocketMessageRequestedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 
 export interface DomainEventFactoryInterface {
   createNextcloudBackupCompletedEvent(dto: {

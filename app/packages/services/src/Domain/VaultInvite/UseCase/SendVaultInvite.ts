@@ -1,5 +1,5 @@
-import { SharedVaultInviteServerHash, isErrorResponse, getErrorFromErrorResponse } from '@standardnotes/responses'
-import { SharedVaultInvitesServerInterface } from '@standardnotes/api'
+import { SharedVaultInviteServerHash, isErrorResponse, getErrorFromErrorResponse } from '@standardrednotes/responses'
+import { SharedVaultInvitesServerInterface } from '@standardrednotes/api'
 import { Result, SharedVaultUserPermission, UseCaseInterface } from '@standardnotes/domain-core'
 
 export class SendVaultInvite implements UseCaseInterface<SharedVaultInviteServerHash> {

@@ -14,7 +14,7 @@ the Docker stack is available.
 ```powershell
 yarn generate:brand-assets
 yarn --cwd app/packages/web tsc
-yarn --cwd server workspace @standardnotes/auth-server build
+yarn --cwd server workspace @standardrednotes/auth-server build
 docker compose config
 docker compose -f docker-compose.single.yml config
 git diff --check
@@ -117,12 +117,12 @@ is recorded in `.orchestration/logs/t92/t92-w3-e2.md`.
 
 | Package | Scope of the floor | How coverage is collected |
 | --- | --- | --- |
-| `@standardnotes/api-gateway` | package-wide `global` | `--coverage` in its `test` script |
-| `@standardnotes/home-server` | per path, `src/Server/HomeServer.ts` | already in its `test` script |
+| `@standardrednotes/api-gateway` | package-wide `global` | `--coverage` in its `test` script |
+| `@standardrednotes/home-server` | per path, `src/Server/HomeServer.ts` | already in its `test` script |
 | `@standard-red-notes/websocket-gateway` | per file, `gateway.ts`, `syncCommandHandler.ts`, `inviteEventOutbox.ts` | Vitest `coverage.thresholds` |
-| `@standardnotes/services` | per directory, `src/Domain/Api/`, `src/Domain/Invite/` | `collectCoverage` in `jest.config.js` |
-| `@standardnotes/sncrypto-common` | package-wide `global` at 100/100/100/100, denominator `Common/Utils.ts` | `--coverage` in its `test` script |
-| `@standardnotes/web` | per directory, `Services/SyncTransport/`, `Components/SuperEditor/Collaboration/` | `collectCoverage` in `jest.config.js` |
+| `@standardrednotes/services` | per directory, `src/Domain/Api/`, `src/Domain/Invite/` | `collectCoverage` in `jest.config.js` |
+| `@standardrednotes/sncrypto-common` | package-wide `global` at 100/100/100/100, denominator `Common/Utils.ts` | `--coverage` in its `test` script |
+| `@standardrednotes/web` | per directory, `Services/SyncTransport/`, `Components/SuperEditor/Collaboration/` | `collectCoverage` in `jest.config.js` |
 
 Jest and Vitest differ on one point that changes what a `global` floor means.
 Jest subtracts path-keyed files from the global group, so the `global` entry in

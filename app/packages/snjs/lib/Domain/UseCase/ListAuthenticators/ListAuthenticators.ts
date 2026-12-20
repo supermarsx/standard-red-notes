@@ -1,4 +1,4 @@
-import { AuthenticatorClientInterface } from '@standardnotes/services'
+import { AuthenticatorClientInterface } from '@standardrednotes/services'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 
 export class ListAuthenticators implements UseCaseInterface<Array<{ id: string; name: string }>> {

@@ -1,4 +1,4 @@
-import { addToast, toastStore, updateToast, type ToastOptions } from '@standardnotes/toast'
+import { addToast, toastStore, updateToast, type ToastOptions } from '@standardrednotes/toast'
 import i18n from 'i18next'
 
 type ToastCopy = Pick<ToastOptions, 'title' | 'message' | 'actions'>

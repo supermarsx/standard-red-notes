@@ -1,5 +1,5 @@
-import { NoteType } from '@standardnotes/features'
-import { ContentType } from '@standardnotes/snjs'
+import { NoteType } from '@standardrednotes/features'
+import { ContentType } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { saveResearchReport } from './saveResearchReport'
 const mockCall = jest.fn()

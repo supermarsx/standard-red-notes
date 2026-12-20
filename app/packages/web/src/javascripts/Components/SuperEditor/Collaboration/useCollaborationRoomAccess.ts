@@ -7,7 +7,7 @@ import {
   VaultLockServiceEvent,
   WebSocketsServiceEvent,
   VaultUserServiceEvent,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import {
   collabSessionDenials,

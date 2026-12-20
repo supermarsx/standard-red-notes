@@ -1,6 +1,6 @@
 import { DiscardItemsLocally } from './../UseCase/DiscardItemsLocally'
 import { UserKeyPairChangedEventData } from './../Session/UserKeyPairChangedEventData'
-import { ClientDisplayableError } from '@standardnotes/responses'
+import { ClientDisplayableError } from '@standardrednotes/responses'
 import {
   DecryptedItemInterface,
   PayloadEmitSource,
@@ -10,7 +10,7 @@ import {
   KeySystemRootKeyStorageMode,
   EmojiString,
   IconType,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { SharedVaultServiceInterface } from './SharedVaultServiceInterface'
 import { SharedVaultServiceEvent, SharedVaultServiceEventPayload } from './SharedVaultServiceEvent'
 import { AbstractService } from '../Service/AbstractService'

@@ -1,7 +1,7 @@
-import { SubscriptionName } from '@standardnotes/common'
+import { SubscriptionName } from '@standardrednotes/common'
 import { Logger } from 'winston'
-import { Email } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { Email } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { RoleServiceInterface } from '../../Role/RoleServiceInterface'
 import { InvitationStatus } from '../../SharedSubscription/InvitationStatus'

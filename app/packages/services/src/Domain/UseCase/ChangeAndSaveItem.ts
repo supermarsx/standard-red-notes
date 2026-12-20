@@ -2,7 +2,7 @@ import { SyncOptions } from './../Sync/SyncOptions'
 import { MutatorClientInterface } from './../Mutator/MutatorClientInterface'
 import { SyncServiceInterface } from './../Sync/SyncServiceInterface'
 import { ItemManagerInterface } from '../Item/ItemManagerInterface'
-import { DecryptedItemInterface, DecryptedItemMutator, MutationType, PayloadEmitSource } from '@standardnotes/models'
+import { DecryptedItemInterface, DecryptedItemMutator, MutationType, PayloadEmitSource } from '@standardrednotes/models'
 import { Result, UseCaseInterface } from '@standardnotes/domain-core'
 
 export class ChangeAndSaveItem implements UseCaseInterface<DecryptedItemInterface | undefined> {

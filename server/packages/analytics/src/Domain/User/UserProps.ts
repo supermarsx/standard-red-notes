@@ -1,4 +1,4 @@
-import { Username } from '@standardnotes/domain-core'
+import { Username } from '@standardrednotes/domain-core'
 
 export interface UserProps {
   username: Username

@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata, Uuid } from '@standardnotes/domain-core'
-import { AccountDeletionRequestedEvent, DomainEventHandlerInterface } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata, Uuid } from '@standardrednotes/domain-core'
+import { AccountDeletionRequestedEvent, DomainEventHandlerInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 import { RevisionRepositoryInterface } from '../Revision/RevisionRepositoryInterface'
 

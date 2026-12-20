@@ -1,11 +1,11 @@
-import { classNames, Platform } from '@standardnotes/snjs'
+import { classNames, Platform } from '@standardrednotes/snjs'
 import {
   keyboardCharacterForKeyOrCode,
   keyboardCharacterForModifier,
   KeyboardModifier,
   modifiersForEvent,
   SerializedKeyboardShortcut,
-} from '@standardnotes/ui-services'
+} from '@standardrednotes/ui-services'
 import { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { shortcutKeyLabel } from '@/Components/KeyboardShortcutIndicator/shortcutKeyLabel'

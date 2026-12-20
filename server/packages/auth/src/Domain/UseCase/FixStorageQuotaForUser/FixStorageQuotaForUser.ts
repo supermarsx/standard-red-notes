@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Username } from '@standardnotes/domain-core'
+import { Result, UseCaseInterface, Username } from '@standardrednotes/domain-core'
 
 import { FixStorageQuotaForUserDTO } from './FixStorageQuotaForUserDTO'
 import { ListSharedSubscriptionInvitations } from '../ListSharedSubscriptionInvitations/ListSharedSubscriptionInvitations'
@@ -6,7 +6,7 @@ import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { InvitationStatus } from '../../SharedSubscription/InvitationStatus'
 import { GetSharedSubscriptionForUser } from '../GetSharedSubscriptionForUser/GetSharedSubscriptionForUser'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
-import { DomainEventPublisherInterface } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 export class FixStorageQuotaForUser implements UseCaseInterface<void> {

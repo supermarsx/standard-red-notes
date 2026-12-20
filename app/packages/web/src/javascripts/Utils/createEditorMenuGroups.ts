@@ -7,9 +7,9 @@ import {
   IframeComponentFeatureDescription,
   Uuid,
   NativeFeatureIdentifier,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import type { EditorMenuItem } from '@/Components/NotesOptions/EditorMenuItem'
-import type { WebApplicationInterface } from '@standardnotes/ui-services'
+import type { WebApplicationInterface } from '@standardrednotes/ui-services'
 import { isStructuredNoteEditor } from '@/Constants/StructuredNoteEditors'
 import { getEditorPickerGroupId, groupEditorChoices } from './editorPickerGroups'
 import { isLegacyNoteEditor } from './noteTypeVisibility'

@@ -1,5 +1,5 @@
-import { safeErrorLogMetadata } from '@standardnotes/domain-core'
-import { ContentSizesFixRequestedEvent, DomainEventHandlerInterface } from '@standardnotes/domain-events'
+import { safeErrorLogMetadata } from '@standardrednotes/domain-core'
+import { ContentSizesFixRequestedEvent, DomainEventHandlerInterface } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 import { FixContentSizes } from '../UseCase/Syncing/FixContentSizes/FixContentSizes'

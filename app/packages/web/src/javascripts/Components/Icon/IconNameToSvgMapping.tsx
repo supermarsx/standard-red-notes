@@ -1,4 +1,4 @@
-import * as icons from '@standardnotes/icons'
+import * as icons from '@standardrednotes/icons'
 
 export const IconNameToSvgMapping = {
   'account-circle': icons.AccountCircleIcon,

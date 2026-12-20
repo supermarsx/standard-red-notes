@@ -1,4 +1,4 @@
-import { SortableItem } from '@standardnotes/snjs'
+import { SortableItem } from '@standardrednotes/snjs'
 import { FilesSortBy } from '@/Utils/Items/sortFiles'
 
 /**

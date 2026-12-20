@@ -1,4 +1,4 @@
-import { ContentType, NoteType, SNNote } from '@standardnotes/snjs'
+import { ContentType, NoteType, SNNote } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { normalizeNoteLayout, resetNoteLayout, saveNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
@@ -26,7 +26,7 @@ jest.mock(
   { virtual: true },
 )
 jest.mock(
-  '!css-loader?{"sourceMap":false}!sass-loader?{"api":"modern","sassOptions":{"quietDeps":true,"silenceDeprecations":["import","legacy-js-api"]}}!@standardnotes/styles/src/Styles/_colors.scss',
+  '!css-loader?{"sourceMap":false}!sass-loader?{"api":"modern","sassOptions":{"quietDeps":true,"silenceDeprecations":["import","legacy-js-api"]}}!@standardrednotes/styles/src/Styles/_colors.scss',
   () => ({ __esModule: true, default: '' }),
   { virtual: true },
 )

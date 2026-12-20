@@ -1,4 +1,4 @@
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import { NextFunction, Response } from 'express'
 import { inject, injectable, optional } from 'inversify'
 import { Logger } from 'winston'

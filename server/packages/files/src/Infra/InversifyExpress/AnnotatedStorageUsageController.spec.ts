@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { Request } from 'express'
-import { storageUsageSignature } from '@standardnotes/domain-core'
+import { storageUsageSignature } from '@standardrednotes/domain-core'
 import { AnnotatedStorageUsageController } from './AnnotatedStorageUsageController'
 import { FileStorageUsage } from '../../Domain/Services/FileStorageUsage'
 

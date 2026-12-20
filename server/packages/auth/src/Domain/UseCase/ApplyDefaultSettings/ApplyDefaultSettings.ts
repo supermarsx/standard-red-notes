@@ -1,4 +1,4 @@
-import { isEmailLocale, Result, SettingName, UseCaseInterface, Username, Uuid } from '@standardnotes/domain-core'
+import { isEmailLocale, Result, SettingName, UseCaseInterface, Username, Uuid } from '@standardrednotes/domain-core'
 
 import { SettingsAssociationServiceInterface } from '../../Setting/SettingsAssociationServiceInterface'
 import { ApplyDefaultSettingsDTO } from './ApplyDefaultSettingsDTO'

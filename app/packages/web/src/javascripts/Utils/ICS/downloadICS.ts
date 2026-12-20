@@ -1,4 +1,4 @@
-import { sanitizeFileName } from '@standardnotes/utils'
+import { sanitizeFileName } from '@standardrednotes/utils'
 import { ICSEvent, toICS } from './toICS'
 
 /** Local YYYY-MM-DD for "today" (filename stamp). */

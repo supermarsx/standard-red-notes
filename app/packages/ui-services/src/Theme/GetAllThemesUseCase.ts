@@ -1,6 +1,6 @@
-import { FindNativeTheme, GetNativeThemes, ThemeFeatureDescription } from '@standardnotes/features'
-import { ComponentInterface, UIFeature } from '@standardnotes/models'
-import { ItemManagerInterface } from '@standardnotes/services'
+import { FindNativeTheme, GetNativeThemes, ThemeFeatureDescription } from '@standardrednotes/features'
+import { ComponentInterface, UIFeature } from '@standardrednotes/models'
+import { ItemManagerInterface } from '@standardrednotes/services'
 
 export class GetAllThemesUseCase {
   constructor(private readonly items: ItemManagerInterface) {}

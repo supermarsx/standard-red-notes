@@ -1,6 +1,6 @@
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
-import { classNames } from '@standardnotes/snjs'
-import { PlatformedKeyboardShortcut } from '@standardnotes/ui-services'
+import { classNames } from '@standardrednotes/snjs'
+import { PlatformedKeyboardShortcut } from '@standardrednotes/ui-services'
 import {
   ComponentPropsWithoutRef,
   ForwardedRef,

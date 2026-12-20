@@ -1,18 +1,18 @@
-import { TimerInterface } from '@standardnotes/time'
+import { TimerInterface } from '@standardrednotes/time'
 import {
   NotificationPayload,
   NotificationPayloadIdentifierType,
   NotificationType,
   Result,
   Uuid,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { NotificationRepositoryInterface } from '../../../Notifications/NotificationRepositoryInterface'
 import { Notification } from '../../../Notifications/Notification'
 import { AddNotificationForUser } from './AddNotificationForUser'
 import { DomainEventFactoryInterface } from '../../../Event/DomainEventFactoryInterface'
 import { SendEventToClient } from '../../Syncing/SendEventToClient/SendEventToClient'
-import { NotificationAddedForUserEvent } from '@standardnotes/domain-events'
+import { NotificationAddedForUserEvent } from '@standardrednotes/domain-events'
 import { Logger } from 'winston'
 
 describe('AddNotificationForUser', () => {

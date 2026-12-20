@@ -1,6 +1,6 @@
 import { SuperEditorMetadata } from '@/Constants/Constants'
-import { NoteType } from '@standardnotes/features'
-import { IconType } from '@standardnotes/models'
+import { NoteType } from '@standardrednotes/features'
+import { IconType } from '@standardrednotes/models'
 
 export function getIconAndTintForNoteType(noteType?: NoteType, subtle?: boolean): [IconType, number] {
   switch (noteType) {

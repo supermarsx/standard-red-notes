@@ -1,4 +1,4 @@
-import { DecryptedPayloadInterface, FullyFormedPayloadInterface, isLitePayload } from '@standardnotes/models'
+import { DecryptedPayloadInterface, FullyFormedPayloadInterface, isLitePayload } from '@standardrednotes/models'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
 
 /**

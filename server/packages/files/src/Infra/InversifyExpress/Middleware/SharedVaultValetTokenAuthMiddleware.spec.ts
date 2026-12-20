@@ -2,7 +2,7 @@ import 'reflect-metadata'
 
 import { NextFunction, Request, Response } from 'express'
 import { Logger } from 'winston'
-import { SharedVaultValetTokenData, TokenDecoderInterface, ValetTokenOperation } from '@standardnotes/security'
+import { SharedVaultValetTokenData, TokenDecoderInterface, ValetTokenOperation } from '@standardrednotes/security'
 
 import { ValetTokenRepositoryInterface } from '../../../Domain/ValetToken/ValetTokenRepositoryInterface'
 

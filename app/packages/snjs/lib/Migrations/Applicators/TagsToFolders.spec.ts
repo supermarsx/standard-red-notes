@@ -1,6 +1,6 @@
 import { ItemManager } from '@Lib/Services'
 import { TagsToFoldersMigrationApplicator } from './TagsToFolders'
-import { MutatorClientInterface } from '@standardnotes/services'
+import { MutatorClientInterface } from '@standardrednotes/services'
 
 describe('folders component to hierarchy', () => {
   let itemManager: ItemManager

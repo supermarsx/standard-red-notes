@@ -12,14 +12,14 @@ import {
   InternalEventInterface,
   StorageKey,
   VaultLockServiceEvent,
-} from '@standardnotes/services'
+} from '@standardrednotes/services'
 import {
   DecryptedItemInterface,
   ExclusionaryOptions,
   VaultDisplayOptions,
   VaultDisplayOptionsPersistable,
   VaultListingInterface,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { VaultDisplayServiceEvent } from './VaultDisplayServiceEvent'
 import { AbstractUIService } from '../Abstract/AbstractUIService'
 import { WebApplicationInterface } from '../WebApplication/WebApplicationInterface'

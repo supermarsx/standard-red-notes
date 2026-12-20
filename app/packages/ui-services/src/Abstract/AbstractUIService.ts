@@ -1,4 +1,4 @@
-import { AbstractService, InternalEventBusInterface, ApplicationEvent } from '@standardnotes/services'
+import { AbstractService, InternalEventBusInterface, ApplicationEvent } from '@standardrednotes/services'
 import { AbstractUIServiceInterface } from './AbstractUIServiceInterface'
 import { WebApplicationInterface } from '../WebApplication/WebApplicationInterface'
 

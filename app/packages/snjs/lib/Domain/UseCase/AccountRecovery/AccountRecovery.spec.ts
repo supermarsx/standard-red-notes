@@ -1,8 +1,8 @@
 import { ProtocolVersion } from '@standardnotes/common'
 import { Result } from '@standardnotes/domain-core'
-import { CreateNewRootKey } from '@standardnotes/encryption'
-import { RootKeyInterface } from '@standardnotes/models'
-import { UuidGenerator } from '@standardnotes/utils'
+import { CreateNewRootKey } from '@standardrednotes/encryption'
+import { RootKeyInterface } from '@standardrednotes/models'
+import { UuidGenerator } from '@standardrednotes/utils'
 
 import { DisableAccountRecovery } from './DisableAccountRecovery'
 import { EnableAccountRecovery } from './EnableAccountRecovery'

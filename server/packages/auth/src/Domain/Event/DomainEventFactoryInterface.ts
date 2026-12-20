@@ -1,5 +1,5 @@
-import { ProtocolVersion, JSONString } from '@standardnotes/common'
-import { Predicate, PredicateVerificationResult } from '@standardnotes/predicates'
+import { ProtocolVersion, JSONString } from '@standardrednotes/common'
+import { Predicate, PredicateVerificationResult } from '@standardrednotes/predicates'
 import {
   AccountDeletionRequestedEvent,
   UserRegisteredEvent,
@@ -21,7 +21,7 @@ import {
   AccountDeletionVerificationRequestedEvent,
   FileQuotaRecalculationRequestedEvent,
   SubscriptionStateRequestedEvent,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { InviteeIdentifierType } from '../SharedSubscription/InviteeIdentifierType'
 import { KeyParamsData } from '@standardnotes/responses'
 

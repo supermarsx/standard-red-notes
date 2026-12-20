@@ -1,4 +1,4 @@
-import { ApplicationInterface, DeinitMode, DeinitSource } from '@standardnotes/services'
+import { ApplicationInterface, DeinitMode, DeinitSource } from '@standardrednotes/services'
 import { DescriptorRecord } from './DescriptorRecord'
 
 export enum ApplicationGroupEvent {

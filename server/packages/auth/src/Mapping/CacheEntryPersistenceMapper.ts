@@ -1,4 +1,4 @@
-import { CacheEntry, MapperInterface, UniqueEntityId } from '@standardnotes/domain-core'
+import { CacheEntry, MapperInterface, UniqueEntityId } from '@standardrednotes/domain-core'
 
 import { TypeORMCacheEntry } from '../Infra/TypeORM/TypeORMCacheEntry'
 

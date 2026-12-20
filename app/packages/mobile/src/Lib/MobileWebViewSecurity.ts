@@ -1,4 +1,4 @@
-import type { MobileDeviceInterface } from '@standardnotes/snjs'
+import type { MobileDeviceInterface } from '@standardrednotes/snjs'
 
 /**
  * Only methods used by the bundled web application are exposed over the

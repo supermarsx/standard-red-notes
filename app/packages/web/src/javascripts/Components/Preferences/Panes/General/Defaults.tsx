@@ -1,4 +1,4 @@
-import { PrefKey, Platform, PrefValue } from '@standardnotes/snjs'
+import { PrefKey, Platform, PrefValue } from '@standardrednotes/snjs'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
 import { FunctionComponent, useMemo, useState } from 'react'

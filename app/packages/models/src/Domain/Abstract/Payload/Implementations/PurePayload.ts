@@ -1,5 +1,5 @@
 import { deferDeepFreeze } from '../../../Utilities/DeferredDeepFreeze'
-import { useBoolean } from '@standardnotes/utils'
+import { useBoolean } from '@standardrednotes/utils'
 import { PayloadInterface } from '../Interfaces/PayloadInterface'
 import { PayloadSource } from '../Types/PayloadSource'
 import { TransferPayload } from '../../TransferPayload/Interfaces/TransferPayload'

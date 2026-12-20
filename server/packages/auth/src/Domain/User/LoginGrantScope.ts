@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import { SettingName, Uuid } from '@standardnotes/domain-core'
+import { SettingName, Uuid } from '@standardrednotes/domain-core'
 import { SettingRepositoryInterface } from '../Setting/SettingRepositoryInterface'
 import { AuthenticatorRepositoryInterface } from '../Authenticator/AuthenticatorRepositoryInterface'
 import { User } from './User'

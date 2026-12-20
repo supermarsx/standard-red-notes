@@ -6,7 +6,7 @@ import { ContainerConfigLoader } from '../src/Bootstrap/Container'
 import TYPES from '../src/Bootstrap/Types'
 import { Env } from '../src/Bootstrap/Env'
 import { FixContentSizes } from '../src/Domain/UseCase/Syncing/FixContentSizes/FixContentSizes'
-import { safeErrorLogMetadata, Result } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Result } from '@standardrednotes/domain-core'
 
 const inputArgs = process.argv.slice(2)
 const userUuid = inputArgs[0]

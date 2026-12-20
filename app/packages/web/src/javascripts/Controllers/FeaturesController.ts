@@ -1,4 +1,4 @@
-import { FeaturesClientInterface, InternalEventHandlerInterface } from '@standardnotes/services'
+import { FeaturesClientInterface, InternalEventHandlerInterface } from '@standardrednotes/services'
 import { FeatureName } from './FeatureName'
 import { destroyAllObjectProperties } from '@/Utils'
 import {
@@ -7,7 +7,7 @@ import {
   InternalEventBusInterface,
   InternalEventInterface,
   RoleName,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import { makeObservable, observable } from 'mobx'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { CrossControllerEvent } from './CrossControllerEvent'

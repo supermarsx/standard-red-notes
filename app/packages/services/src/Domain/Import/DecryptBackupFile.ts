@@ -7,7 +7,7 @@ import {
   isKeySystemItemsKey,
   SNItemsKey,
   SplitPayloadsByEncryptionType,
-} from '@standardnotes/encryption'
+} from '@standardrednotes/encryption'
 import {
   BackupFile,
   CreateDecryptedItemFromPayload,
@@ -25,8 +25,8 @@ import {
   ItemsKeyInterface,
   KeySystemItemsKeyInterface,
   KeySystemRootKeyInterface,
-} from '@standardnotes/models'
-import { extendArray } from '@standardnotes/utils'
+} from '@standardrednotes/models'
+import { extendArray } from '@standardrednotes/utils'
 import { ContentType, Result, UseCaseInterface } from '@standardnotes/domain-core'
 import { GetBackupFileType } from './GetBackupFileType'
 import { DecryptBackupPayloads } from './DecryptBackupPayloads'

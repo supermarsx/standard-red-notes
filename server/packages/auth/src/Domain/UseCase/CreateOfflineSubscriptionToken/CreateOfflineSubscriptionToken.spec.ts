@@ -1,12 +1,12 @@
 import 'reflect-metadata'
 
-import { Result } from '@standardnotes/domain-core'
-import { CryptoNode } from '@standardnotes/sncrypto-node'
-import { TimerInterface } from '@standardnotes/time'
+import { Result } from '@standardrednotes/domain-core'
+import { CryptoNode } from '@standardrednotes/sncrypto-node'
+import { TimerInterface } from '@standardrednotes/time'
 import { OfflineSubscriptionTokenRepositoryInterface } from '../../Auth/OfflineSubscriptionTokenRepositoryInterface'
 
 import { CreateOfflineSubscriptionToken } from './CreateOfflineSubscriptionToken'
-import { DomainEventPublisherInterface, EmailRequestedEvent } from '@standardnotes/domain-events'
+import { DomainEventPublisherInterface, EmailRequestedEvent } from '@standardrednotes/domain-events'
 import { DomainEventFactoryInterface } from '../../Event/DomainEventFactoryInterface'
 import { OfflineUserSubscriptionRepositoryInterface } from '../../Subscription/OfflineUserSubscriptionRepositoryInterface'
 import { OfflineUserSubscription } from '../../Subscription/OfflineUserSubscription'

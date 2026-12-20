@@ -2,7 +2,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { FunctionComponent, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isMobileScreen } from '@/Utils'
-import { TOGGLE_FOCUS_MODE_COMMAND } from '@standardnotes/ui-services'
+import { TOGGLE_FOCUS_MODE_COMMAND } from '@standardrednotes/ui-services'
 import MenuSwitchButtonItem from '../Menu/MenuSwitchButtonItem'
 
 type Props = {

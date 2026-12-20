@@ -1,4 +1,4 @@
-import { Result, SettingName, SubscriptionPlanName, Timestamps, Uuid } from '@standardnotes/domain-core'
+import { Result, SettingName, SubscriptionPlanName, Timestamps, Uuid } from '@standardrednotes/domain-core'
 import { SubscriptionSetting } from '../../Setting/SubscriptionSetting'
 import { SubscriptionSettingsAssociationServiceInterface } from '../../Setting/SubscriptionSettingsAssociationServiceInterface'
 import { UserSubscription } from '../../Subscription/UserSubscription'

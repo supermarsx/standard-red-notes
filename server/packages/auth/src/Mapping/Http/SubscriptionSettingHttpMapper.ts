@@ -1,4 +1,4 @@
-import { MapperInterface } from '@standardnotes/domain-core'
+import { MapperInterface } from '@standardrednotes/domain-core'
 import { SubscriptionSetting } from '../../Domain/Setting/SubscriptionSetting'
 import { SubscriptionSettingHttpRepresentation } from './SubscriptionSettingHttpRepresentation'
 

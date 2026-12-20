@@ -1,5 +1,5 @@
 import { FunctionComponent, Suspense, useEffect, useState } from 'react'
-import { ApplicationEvent, ContentType, SNNote, VaultLockServiceEvent } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, SNNote, VaultLockServiceEvent } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'

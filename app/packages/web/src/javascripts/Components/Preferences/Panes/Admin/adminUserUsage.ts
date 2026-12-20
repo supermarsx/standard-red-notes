@@ -1,4 +1,4 @@
-import type { AdminUserTokenUsageWindow, AdminUserUsageResponse } from '@standardnotes/snjs'
+import type { AdminUserTokenUsageWindow, AdminUserUsageResponse } from '@standardrednotes/snjs'
 import english from '@/Internationalization/Resources/en/adminUserMetering'
 
 export type AdminUsageText = (

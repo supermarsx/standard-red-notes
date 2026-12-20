@@ -1,4 +1,4 @@
-import { DecryptedItemInterface } from '@standardnotes/models'
+import { DecryptedItemInterface } from '@standardrednotes/models'
 
 export type ImportDataResult = {
   // Items that were either created or dirtied by this import

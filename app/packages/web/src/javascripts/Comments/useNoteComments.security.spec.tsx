@@ -4,7 +4,7 @@
 import { webcrypto } from 'node:crypto'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ContentType, type SNNote } from '@standardnotes/snjs'
+import { ContentType, type SNNote } from '@standardrednotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useCollaborationRoomAccess } from '@/Components/SuperEditor/Collaboration/useCollaborationRoomAccess'
 import { CommentRelay } from './CommentRelay'

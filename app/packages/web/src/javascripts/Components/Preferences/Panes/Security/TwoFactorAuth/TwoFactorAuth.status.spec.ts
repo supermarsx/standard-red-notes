@@ -1,4 +1,4 @@
-import { MfaServiceInterface, SessionsClientInterface } from '@standardnotes/snjs'
+import { MfaServiceInterface, SessionsClientInterface } from '@standardrednotes/snjs'
 import { TwoFactorAuth, is2FAActivation } from './TwoFactorAuth'
 
 describe('fresh account two-factor presence', () => {

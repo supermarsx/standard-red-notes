@@ -1,7 +1,7 @@
 import { AdminNotice } from './AdminNotice'
 import { FunctionComponent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { escapeHtmlString } from '@standardnotes/utils'
+import { escapeHtmlString } from '@standardrednotes/utils'
 import applicationI18n from '@/Internationalization/i18n'
 import type adminUserFeatures from '@/Internationalization/Resources/en/adminUserFeatures'
 import { NextcloudBackupFrequency } from '@/Components/Preferences/Panes/Backups/NextcloudBackupSettings'
@@ -12,7 +12,7 @@ import {
   type AdminUserUsageResponse,
   HttpResponse,
   isErrorResponse,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 import {
   ADMIN_USERS_DEFAULT_PAGE_SIZE,
   AdminUserRow,
@@ -70,9 +70,9 @@ import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import Icon from '@/Components/Icon/Icon'
 import Spinner from '@/Components/Spinner/Spinner'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmDialog } from '@standardrednotes/ui-services'
 
 export type LookedUpUser = {
   uuid: string

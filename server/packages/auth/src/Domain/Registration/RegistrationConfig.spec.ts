@@ -1,4 +1,4 @@
-import { RoleName } from '@standardnotes/domain-core'
+import { RoleName } from '@standardrednotes/domain-core'
 
 import {
   buildConfirmationUrl,

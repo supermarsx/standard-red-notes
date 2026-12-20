@@ -15,7 +15,7 @@
  *  - The enable flag + prompt time are stored via the app's storage K/V
  *    (`application.getValue`/`setValue`) — the same local-store precedent used by
  *    the email-backup/large-file features, which deliberately avoided adding keys
- *    to the published `@standardnotes/models` `PrefKey` enum. See diarySettings.ts.
+ *    to the published `@standardrednotes/models` `PrefKey` enum. See diarySettings.ts.
  *  - The dedupe "last prompted date" is persisted in `window.localStorage`
  *    (per-device, not synced) so the prompt fires at most once per day per
  *    device. See diarySettings.ts.

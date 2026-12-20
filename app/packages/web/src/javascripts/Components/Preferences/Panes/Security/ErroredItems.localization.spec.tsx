@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ClientDisplayableError, ContentType } from '@standardnotes/snjs'
+import { ClientDisplayableError, ContentType } from '@standardrednotes/snjs'
 import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
 import ErroredItems from './ErroredItems'
 
@@ -29,7 +29,7 @@ const application = {
 }
 
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => application }))
-jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
+jest.mock('@standardrednotes/styles', () => jest.requireActual('@standardrednotes/styles/src/Alert/Alert'))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

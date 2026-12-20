@@ -1,5 +1,5 @@
 import { FunctionComponent } from 'react'
-import { SNNote } from '@standardnotes/snjs'
+import { SNNote } from '@standardrednotes/snjs'
 import VaultNameBadge from '../Vaults/VaultNameBadge'
 import LastEditedByBadge from '../Vaults/LastEditedByBadge'
 import NoteLastEditor from './NoteLastEditor'

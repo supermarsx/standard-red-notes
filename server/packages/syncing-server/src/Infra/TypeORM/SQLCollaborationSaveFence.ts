@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto'
 import { DataSource, EntityManager } from 'typeorm'
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import { SyncCommandProtocolError } from '../../Domain/SyncCommand/SyncCommandTypes'
 import { SyncCommandTransactionContext } from './SyncCommandTransactionContext'
 import { inSyncingTransaction } from './InSyncingTransaction'

@@ -1,6 +1,6 @@
 import { reportRenderError } from '@/Services/SyncTransport/ClientHealth'
 import { Component, ErrorInfo, ReactNode } from 'react'
-import { ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardrednotes/toast'
 import Button from '@/Components/Button/Button'
 import { isDev } from '@/Utils'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'

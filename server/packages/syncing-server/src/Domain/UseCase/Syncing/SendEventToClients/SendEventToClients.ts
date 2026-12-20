@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata, Result, UseCaseInterface, Uuid } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { Logger } from 'winston'
 
 import { SendEventToClientsDTO } from './SendEventToClientsDTO'

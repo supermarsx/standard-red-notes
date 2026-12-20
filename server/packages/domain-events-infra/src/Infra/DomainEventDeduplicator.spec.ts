@@ -1,4 +1,4 @@
-import { DomainEventInterface } from '@standardnotes/domain-events'
+import { DomainEventInterface } from '@standardrednotes/domain-events'
 
 import { DomainEventDeduplicator } from './DomainEventDeduplicator'
 

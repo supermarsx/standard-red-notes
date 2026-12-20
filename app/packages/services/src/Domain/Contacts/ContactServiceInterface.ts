@@ -1,6 +1,6 @@
-import { DecryptedItemInterface, TrustedContactInterface } from '@standardnotes/models'
+import { DecryptedItemInterface, TrustedContactInterface } from '@standardrednotes/models'
 import { AbstractService } from '../Service/AbstractService'
-import { SharedVaultInviteServerHash, SharedVaultUserServerHash } from '@standardnotes/responses'
+import { SharedVaultInviteServerHash, SharedVaultUserServerHash } from '@standardrednotes/responses'
 import { ItemSignatureValidationResult } from './UseCase/Types/ItemSignatureValidationResult'
 import { Result } from '@standardnotes/domain-core'
 

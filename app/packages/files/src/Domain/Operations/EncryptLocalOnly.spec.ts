@@ -1,5 +1,5 @@
-import { FileContent } from '@standardnotes/models'
-import { PureCryptoInterface, StreamEncryptor } from '@standardnotes/sncrypto-common'
+import { FileContent } from '@standardrednotes/models'
+import { PureCryptoInterface, StreamEncryptor } from '@standardrednotes/sncrypto-common'
 import { LocalOnlyFileUploadOperation } from './EncryptLocalOnly'
 
 describe('LocalOnlyFileUploadOperation', () => {

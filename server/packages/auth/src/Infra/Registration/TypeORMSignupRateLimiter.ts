@@ -1,5 +1,5 @@
-import { CacheEntry, CacheEntryRepositoryInterface } from '@standardnotes/domain-core'
-import { TimerInterface } from '@standardnotes/time'
+import { CacheEntry, CacheEntryRepositoryInterface } from '@standardrednotes/domain-core'
+import { TimerInterface } from '@standardrednotes/time'
 
 import { SignupRateLimiterInterface } from '../../Domain/Registration/SignupRateLimiterInterface'
 

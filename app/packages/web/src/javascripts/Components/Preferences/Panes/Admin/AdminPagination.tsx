@@ -1,5 +1,5 @@
 import { FunctionComponent, ReactNode } from 'react'
-import { classNames } from '@standardnotes/utils'
+import { classNames } from '@standardrednotes/utils'
 
 import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'

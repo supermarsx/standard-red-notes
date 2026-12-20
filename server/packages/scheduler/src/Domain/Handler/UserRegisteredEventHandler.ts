@@ -1,6 +1,6 @@
-import { DomainEventHandlerInterface, UserRegisteredEvent } from '@standardnotes/domain-events'
-import { PredicateAuthority, PredicateName } from '@standardnotes/predicates'
-import { TimerInterface } from '@standardnotes/time'
+import { DomainEventHandlerInterface, UserRegisteredEvent } from '@standardrednotes/domain-events'
+import { PredicateAuthority, PredicateName } from '@standardrednotes/predicates'
+import { TimerInterface } from '@standardrednotes/time'
 import { inject, injectable } from 'inversify'
 
 import TYPES from '../../Bootstrap/Types'

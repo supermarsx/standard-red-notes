@@ -5,7 +5,7 @@ import {
   Uuid,
   Validator,
   SharedVaultUserPermission,
-} from '@standardnotes/domain-core'
+} from '@standardrednotes/domain-core'
 
 import { SharedVaultInvite } from '../../Domain/SharedVault/User/Invite/SharedVaultInvite'
 import { TypeORMSharedVaultInvite } from '../../Infra/TypeORM/TypeORMSharedVaultInvite'

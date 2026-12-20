@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-import { ContentType, SNNote, SNTag } from '@standardnotes/snjs'
+import { ContentType, SNNote, SNTag } from '@standardrednotes/snjs'
 import { InsertNoteFn, InsertTagFn } from '../Converter'
 import { OneNoteConverter, oneNotePageToImported } from './OneNoteConverter'
 import { genericHtml, oneNoteHtmlNoTitle, oneNoteHtmlPage, oneNoteMarkdown } from './testData'

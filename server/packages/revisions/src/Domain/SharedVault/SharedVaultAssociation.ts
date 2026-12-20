@@ -1,4 +1,4 @@
-import { Result, ValueObject } from '@standardnotes/domain-core'
+import { Result, ValueObject } from '@standardrednotes/domain-core'
 
 import { SharedVaultAssociationProps } from './SharedVaultAssociationProps'
 

@@ -1,4 +1,4 @@
-import { safeErrorLogMetadata, ContentType, Result, UseCaseInterface } from '@standardnotes/domain-core'
+import { safeErrorLogMetadata, ContentType, Result, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { Item } from '../../../Item/Item'
 import { ItemConflict } from '../../../Item/ItemConflict'

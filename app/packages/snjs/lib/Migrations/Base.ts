@@ -4,7 +4,7 @@ import {
   EncryptedTransferPayload,
   isErrorDecryptingPayload,
   ContentTypeUsesRootKeyEncryption,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { PreviousSnjsVersion1_0_0, PreviousSnjsVersion2_0_0, SnjsVersion } from '../Version'
 import { Migration } from '@Lib/Migrations/Migration'
 import {
@@ -17,8 +17,8 @@ import {
   KeychainRecoveryStrings,
   SessionStrings,
   Challenge,
-} from '@standardnotes/services'
-import { assert } from '@standardnotes/utils'
+} from '@standardrednotes/services'
+import { assert } from '@standardrednotes/utils'
 import { CreateReader } from './StorageReaders/Functions'
 import { StorageReader } from './StorageReaders/Reader'
 

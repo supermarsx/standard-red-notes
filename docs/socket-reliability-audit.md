@@ -129,7 +129,7 @@ For the recovery patch, replace the final two arguments with `--testPathPatterns
 For the authorization patch, from `server`:
 
 ```powershell
-yarn workspace @standardnotes/api-gateway exec jest --config jest.config.js --runInBand --silent --testPathPatterns=CollaborationController.socketAudit
+yarn workspace @standardrednotes/api-gateway exec jest --config jest.config.js --runInBand --silent --testPathPatterns=CollaborationController.socketAudit
 ```
 
 From `app/packages/services`:

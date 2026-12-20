@@ -1,5 +1,5 @@
 import { LegacySession, Result, Session } from '@standardnotes/domain-core'
-import { HttpRequest, HttpRequestParams, HttpResponse, HttpResponseMeta } from '@standardnotes/responses'
+import { HttpRequest, HttpRequestParams, HttpResponse, HttpResponseMeta } from '@standardrednotes/responses'
 
 import { HttpRequestOptions } from './HttpRequestOptions'
 import { AuthenticatedJsonTransport } from './AuthenticatedJsonTransport'

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { Uuid } from '@standardnotes/domain-core'
+import { Uuid } from '@standardrednotes/domain-core'
 import {
   DomainEventService,
   InviteRealtimeEventAction,
@@ -8,7 +8,7 @@ import {
   InviteRealtimeInvalidationRequestedEvent,
   InviteRealtimeMembershipAction,
   InviteRealtimeMembershipRole,
-} from '@standardnotes/domain-events'
+} from '@standardrednotes/domain-events'
 import { SyncCommandOutboxRepositoryInterface } from '../SyncCommand/SyncCommandOutboxRepositoryInterface'
 
 const MAX_AFFECTED_USERS = 1_000

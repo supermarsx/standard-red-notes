@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { getAssistantUsageService } from '@/Assistant/AssistantUsageService'
 import { act, createElement, useLayoutEffect } from 'react'

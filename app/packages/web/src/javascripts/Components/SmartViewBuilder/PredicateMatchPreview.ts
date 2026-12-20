@@ -5,7 +5,7 @@ import {
   PredicateJsonForm,
   SNTag,
   predicateFromJson,
-} from '@standardnotes/snjs'
+} from '@standardrednotes/snjs'
 
 /**
  * Pure evaluator behind the live "Matches N items right now" preview.

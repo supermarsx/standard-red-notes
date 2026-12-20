@@ -13,13 +13,13 @@ import {
   createLitePayloadFromDecrypted,
   isLitePayload,
   LitePayloadSafetyError,
-} from '@standardnotes/models'
+} from '@standardrednotes/models'
 import { ContentType } from '@standardnotes/domain-core'
-import { ClientDisplayableError } from '@standardnotes/responses'
-import { FilesClientInterface } from '@standardnotes/files'
-import { AlertService, InternalEventBusInterface } from '@standardnotes/services'
+import { ClientDisplayableError } from '@standardrednotes/responses'
+import { FilesClientInterface } from '@standardrednotes/files'
+import { AlertService, InternalEventBusInterface } from '@standardrednotes/services'
 import { MutatorService, PayloadManager, ItemManager } from '../'
-import { UuidGenerator, sleep, LoggerInterface } from '@standardnotes/utils'
+import { UuidGenerator, sleep, LoggerInterface } from '@standardrednotes/utils'
 
 const setupRandomUuid = () => {
   UuidGenerator.SetGenerator(() => String(Math.random()))

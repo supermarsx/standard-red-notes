@@ -1,5 +1,5 @@
 import * as crypto from 'crypto'
-import { Result, UniqueEntityId, UseCaseInterface } from '@standardnotes/domain-core'
+import { Result, UniqueEntityId, UseCaseInterface } from '@standardrednotes/domain-core'
 import { v4 as uuidv4 } from 'uuid'
 import { Logger } from 'winston'
 

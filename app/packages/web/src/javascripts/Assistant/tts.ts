@@ -12,7 +12,7 @@
 // We expose a uniform play/pause/resume/stop surface plus simple state callbacks so
 // the player UI does not need to know which backend is active.
 
-import { PrefKey } from '@standardnotes/snjs'
+import { PrefKey } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { AssistantCompletionError, assistantProviderFailure } from './AssistantCompletionError'
 import { assistantHttpErrorDescription, assistantNetworkErrorKey } from './AssistantHttpError'

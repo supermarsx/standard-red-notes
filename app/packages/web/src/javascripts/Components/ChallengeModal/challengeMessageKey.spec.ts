@@ -1,6 +1,6 @@
-import { Challenge, ChallengeReason, ChallengeStrings, SessionStrings } from '@standardnotes/snjs'
+import { Challenge, ChallengeReason, ChallengeStrings, SessionStrings } from '@standardrednotes/snjs'
 import { KeyParamsOrigination } from '@standardnotes/common'
-import { KeyRecoveryStrings } from '@standardnotes/encryption'
+import { KeyRecoveryStrings } from '@standardrednotes/encryption'
 import i18next from 'i18next'
 import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
