@@ -21,7 +21,7 @@ it('localises the Daily Notes calendar in place and preserves its date selection
   try {
     initializeI18n()
     await changeLanguage('en-US')
-    act(() => root.render(<InfiniteCalendar activityType="created" activities={[]} onDateSelect={select} />))
+    act(() => root.render(<InfiniteCalendar itemsByDate={{}} onDateSelect={select} />))
     const february = container.querySelector('#month-2026-1')!
     expect(container.textContent).toContain('February 2026')
     expect(february.querySelector('[title]')?.textContent).toBe('Sun')

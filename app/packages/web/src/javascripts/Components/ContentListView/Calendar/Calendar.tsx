@@ -1,14 +1,15 @@
-import { FunctionComponent, useMemo } from 'react'
-import { CalendarActivity } from './CalendarActivity'
+import { FunctionComponent } from 'react'
+import type { ItemsByDate } from './CalendarActivity'
+import { dateToDailyDayIdentifier } from '../Daily/Utils'
 import type { createCalendarFormatters } from '@/Components/NoteView/CalendarEditor/calendarPresentation'
 import { calendarLeadingDays } from '@/Components/NoteView/CalendarEditor/CalendarDocument'
 import CalendarDay from './CalendarDay'
 import { CalendarDays, CalendarDaysLeap } from './Constants'
-import { createActivityRecord, dateToDateOnlyString, isLeapYear } from './CalendarUtilts'
+import { isLeapYear } from './CalendarUtilts'
 import { areDatesInSameDay } from '@/Utils/DateUtils'
 
 type Props = {
-  activities: CalendarActivity[]
+  itemsByDate: ItemsByDate
   format: ReturnType<typeof createCalendarFormatters>
   onDateSelect: (date: Date) => void
   startDate: Date
@@ -17,15 +18,13 @@ type Props = {
 }
 
 const Calendar: FunctionComponent<Props> = ({
-  activities,
+  itemsByDate,
   format,
   startDate,
   onDateSelect,
   selectedDay,
   className,
 }) => {
-  const activityMap = useMemo(() => createActivityRecord(activities), [activities])
-
   const today = new Date()
   const date = startDate || today
   const month = date.getMonth()
@@ -49,9 +48,9 @@ const Calendar: FunctionComponent<Props> = ({
             const dayIndex = index - leadingDays + 1
             const date = new Date(year, month, dayIndex)
             const day = date.getDate()
-            const activities = activityMap[dateToDateOnlyString(date)] || []
+            const hasItems = itemsByDate[dateToDailyDayIdentifier(date)]?.length > 0
             const isTemplate = selectedDay && areDatesInSameDay(selectedDay, date)
-            const type = activities.length > 0 ? 'item' : isTemplate ? 'template' : 'empty'
+            const type = hasItems ? 'item' : isTemplate ? 'template' : 'empty'
             return (
               <CalendarDay
                 isLastMonth={dayIndex <= 0}

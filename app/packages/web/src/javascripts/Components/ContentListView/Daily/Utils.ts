@@ -3,7 +3,8 @@ import { ListableContentItem } from '../Types/ListableContentItem'
 import { DailyItemsDay } from './DailyItemsDaySection'
 
 export function dateToDailyDayIdentifier(date: Date): string {
-  return date.toLocaleDateString()
+  // Internal keys follow local calendar days. Formatting is only needed for visible labels.
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
 }
 
 export function getDailyWritingStreak(

@@ -1,7 +1,4 @@
-import { ListableContentItem } from '@/Components/ContentListView/Types/ListableContentItem'
-export type CalendarActivityType = 'created' | 'edited'
+import type { ListableContentItem } from '../Types/ListableContentItem'
 
-export type CalendarActivity = {
-  date: Date
-  item: ListableContentItem
-}
+/** The daily list owns this index. Months only look up their displayed dates. */
+export type ItemsByDate = Readonly<Record<string, readonly ListableContentItem[]>>

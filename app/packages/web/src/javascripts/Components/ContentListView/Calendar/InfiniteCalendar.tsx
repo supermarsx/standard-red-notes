@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import { createCalendarFormatters } from '@/Components/NoteView/CalendarEditor/calendarPresentation'
 import Calendar from './Calendar'
-import { CalendarActivity, CalendarActivityType } from './CalendarActivity'
+import type { ItemsByDate } from './CalendarActivity'
 import { CalendarMonth } from './CalendarMonth'
 import { insertMonths, insertMonthsWithTarget } from './CalendarUtilts'
 import { InfiniteScrollerInterface, InfinteScroller } from '../InfiniteScroller/InfiniteScroller'
@@ -14,11 +14,9 @@ import { usePrevious } from './usePrevious'
 import { isMobileScreen } from '@/Utils'
 
 type Props = {
-  activityType: CalendarActivityType
-  activities: CalendarActivity[]
+  itemsByDate: ItemsByDate
   onDateSelect: (date: Date) => void
   selectedDay?: Date
-  selectedDayType?: 'item' | 'template'
   className?: string
   children?: React.ReactNode
 }
@@ -30,7 +28,7 @@ export type InfiniteCalendarInterface = {
 const PageSize = 2
 
 const InfiniteCalendar = forwardRef<InfiniteCalendarInterface, Props>(
-  ({ activities, onDateSelect, selectedDay, className, children }: Props, ref) => {
+  ({ itemsByDate, onDateSelect, selectedDay, className, children }: Props, ref) => {
     const { i18n } = useTranslation()
     const locale = getLocaleDescriptor(i18n.language).code
     const format = useMemo(() => createCalendarFormatters(locale), [locale])
@@ -214,7 +212,7 @@ const InfiniteCalendar = forwardRef<InfiniteCalendarInterface, Props>(
                   <Calendar
                     key={id}
                     className="mx-2"
-                    activities={activities}
+                    itemsByDate={itemsByDate}
                     format={format}
                     onDateSelect={handleDaySelection}
                     startDate={month.date}

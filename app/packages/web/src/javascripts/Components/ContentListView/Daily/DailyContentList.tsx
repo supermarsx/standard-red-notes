@@ -13,7 +13,6 @@ import { DailyItemsDay } from './DailyItemsDaySection'
 import { DailyItemCell } from './DailyItemCell'
 import { SNTag } from '@standardrednotes/snjs'
 import { useTranslation } from 'react-i18next'
-import { CalendarActivity } from '../Calendar/CalendarActivity'
 import { dateToDailyDayIdentifier, getDailyWritingStreak } from './Utils'
 import InfiniteCalendar, { InfiniteCalendarInterface } from '../Calendar/InfiniteCalendar'
 import { InfiniteScrollerInterface, InfinteScroller } from '../InfiniteScroller/InfiniteScroller'
@@ -71,15 +70,6 @@ const DailyContentList: FunctionComponent<Props> = ({
     }
   }, [todayItem, scrollerRef])
 
-  const calendarActivities: CalendarActivity[] = useMemo(() => {
-    return items.map((item) => {
-      return {
-        date: item.created_at,
-        item: item,
-      }
-    })
-  }, [items])
-
   const paginateBottom = useCallback(() => {
     log(LoggingDomain.DailyNotes, '[ContentList] paginateBottom')
     setDailyItems((prev) => {
@@ -132,7 +122,8 @@ const DailyContentList: FunctionComponent<Props> = ({
 
   const dailyItemForDate = useCallback(
     (date: Date): DailyItemsDay | undefined => {
-      return dailyItems.find((candidate) => dateToDailyDayIdentifier(date) === candidate.dateKey)
+      const key = dateToDailyDayIdentifier(date)
+      return dailyItems.find((candidate) => key === candidate.dateKey)
     },
     [dailyItems],
   )
@@ -177,15 +168,13 @@ const DailyContentList: FunctionComponent<Props> = ({
     [onClickItem, onClickTemplate, itemsByDateMapping],
   )
 
-  const hasItemsOnSelectedDay = selectedDay && itemsByDateMapping[dateToDailyDayIdentifier(selectedDay)]?.length > 0
+  const selectedKey = selectedDay && dateToDailyDayIdentifier(selectedDay)
   return (
     <>
       <InfiniteCalendar
-        activities={calendarActivities}
-        activityType={'created'}
+        itemsByDate={itemsByDateMapping}
         onDateSelect={onCalendarSelect}
         selectedDay={selectedDay}
-        selectedDayType={!selectedDay ? undefined : hasItemsOnSelectedDay ? 'item' : 'template'}
         ref={calendarRef}
         className={'flex-column flex'}
       >
@@ -227,7 +216,7 @@ const DailyContentList: FunctionComponent<Props> = ({
           } else {
             return (
               <DailyItemCell
-                selected={selectedDay && dailyItem.id === dateToDailyDayIdentifier(selectedDay)}
+                selected={dailyItem.id === selectedKey}
                 section={dailyItem}
                 id={dailyItem.id}
                 key={dailyItem.dateKey}

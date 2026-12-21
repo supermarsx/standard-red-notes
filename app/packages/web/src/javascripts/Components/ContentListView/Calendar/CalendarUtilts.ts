@@ -1,26 +1,5 @@
 import { addCalendarMonths, numberOfMonthsBetweenDates } from '@/Utils/DateUtils'
-import { CalendarActivity } from './CalendarActivity'
 import { CalendarMonth } from './CalendarMonth'
-
-type DateOnlyString = string
-
-export function dateToDateOnlyString(date: Date): DateOnlyString {
-  return date.toLocaleDateString()
-}
-
-type ActivityRecord = Record<DateOnlyString, CalendarActivity[]>
-
-export function createActivityRecord(activities: CalendarActivity[]): ActivityRecord {
-  const map: Record<string, CalendarActivity[]> = {}
-  for (const activity of activities) {
-    const string = dateToDateOnlyString(activity.date)
-    if (!map[string]) {
-      map[string] = []
-    }
-    map[string].push(activity)
-  }
-  return map
-}
 
 export function isLeapYear(year: number) {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
