@@ -96,6 +96,35 @@ it('requires verification before either login version, recovery, or registration
   expect(mock.status.mock.calls).toEqual([[403], [403], [403], [403]])
 })
 
+it('checks the verified action before spending a grant and binds it to the current policy', async () => {
+  process.env.AUTHENTIK_REGISTRATION_GROUPS = 'Writers'
+  process.env.AUTHENTIK_RECOVERY_GROUPS = 'Recovery'
+  const redis = memory()
+  const api = new AuthentikController(redis)
+  const { res, mock } = response()
+  await api.start(request(), res)
+  const state = new URL(mock.redirect.mock.calls[0][1]).searchParams.get('state')
+  jest
+    .mocked(exchangeCode)
+    .mockResolvedValueOnce({ email: 'alice@example.org', sub: 'id', registration: true, recovery: false })
+  await api.callback(request(mock.cookie.mock.calls[0][1], { state, code: 'once' }), res)
+  const req = request(mock.cookie.mock.calls[1][1])
+  await api.status(req, res)
+  expect(mock.json).toHaveBeenCalledWith(expect.objectContaining({ recovery: false, email: 'alice@example.org' }))
+  req.body.username = req.body.email
+  expect(await allowIdentity(req, res, redis, 'recovery')).toBe(false)
+  process.env.AUTHENTIK_REGISTRATION_GROUPS = 'New policy'
+  expect(await allowIdentity(req, res, redis, 'registration')).toBe(false)
+  process.env.AUTHENTIK_REGISTRATION_GROUPS = 'Writers'
+  expect(await allowIdentity(req, res, redis, 'registration')).toBe(true)
+  expect(await allowIdentity(req, res, redis, 'registration')).toBe(false)
+})
+
+it.each(['*.org', 'a..b', 'company.org,', '@company.org'])('rejects invalid domain filter %s', (domain) => {
+  process.env.AUTHENTIK_ALLOWED_DOMAINS = domain
+  expect(configuration().config).toBeUndefined()
+})
+
 async function flow(redis: Redis) {
   const api = new AuthentikController(redis)
   const { res, mock } = response()
@@ -166,6 +195,10 @@ it('keeps discovery diagnostics admin-only and never returns credentials', async
     configured: true,
     discovery: true,
     groupFilter: false,
+    domainFilter: false,
+    denyFilter: false,
+    registrationFilter: false,
+    recoveryFilter: false,
   })
 })
 

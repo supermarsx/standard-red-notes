@@ -43,6 +43,8 @@ export class AuthentikController extends BaseHttpController {
       res.json({
         mode,
         available: true,
+        ...(record?.email && record.registration === false ? { registration: false } : {}),
+        ...(record?.email && record.recovery === false ? { recovery: false } : {}),
         ...(record?.attempt ? { attempt: record.attempt } : {}),
         ...(record?.email ? { email: record.email } : record?.error ? { error: 'verification_failed' } : {}),
       })
@@ -118,7 +120,12 @@ export class AuthentikController extends BaseHttpController {
       const grant = randomValue()
       await this.redis.set(
         keyFor(prefix, grant),
-        JSON.stringify({ attempt, email: identity.email.trim().toLowerCase() }),
+        JSON.stringify({
+          attempt,
+          email: identity.email.trim().toLowerCase(),
+          registration: identity.registration,
+          recovery: identity.recovery,
+        }),
         'EX',
         lifetime,
       )
@@ -159,6 +166,16 @@ export class AuthentikController extends BaseHttpController {
         /* never expose raw provider errors */
       }
     }
-    res.json({ mode, configured: !!config, storage, discovery, groupFilter: !!config?.allowedGroups.length })
+    res.json({
+      mode,
+      configured: !!config,
+      storage,
+      discovery,
+      groupFilter: !!config?.allowedGroups.length,
+      domainFilter: !!config?.allowedDomains?.length,
+      denyFilter: !!config?.deniedGroups?.length,
+      registrationFilter: !!config?.registrationGroups?.length,
+      recoveryFilter: !!config?.recoveryGroups?.length,
+    })
   }
 }

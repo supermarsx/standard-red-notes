@@ -81,7 +81,7 @@ export class ActionsController extends BaseHttpController {
 
   @httpPost('/recovery/login')
   async recoveryLogin(request: Request, response: Response): Promise<void> {
-    if (!(await allowIdentity(request, response, this.identityStore, 'username'))) {
+    if (!(await allowIdentity(request, response, this.identityStore, 'recovery'))) {
       return
     }
     await this.serviceProxy.callAuthServer(

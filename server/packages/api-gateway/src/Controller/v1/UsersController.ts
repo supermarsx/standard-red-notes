@@ -108,7 +108,7 @@ export class UsersController extends BaseHttpController {
 
   @httpPost('/')
   async register(request: Request, response: Response): Promise<void> {
-    if (!(await allowIdentity(request, response, this.identityStore))) {
+    if (!(await allowIdentity(request, response, this.identityStore, 'registration'))) {
       return
     }
     const body = request.body as { email?: unknown; email_locale?: unknown } | undefined

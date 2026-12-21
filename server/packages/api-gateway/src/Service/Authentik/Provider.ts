@@ -8,6 +8,10 @@ export type AuthentikConfig = {
   clientSecret: string
   redirectUri: string
   allowedGroups: string[]
+  allowedDomains?: string[]
+  deniedGroups?: string[]
+  registrationGroups?: string[]
+  recoveryGroups?: string[]
 }
 
 type Json = Record<string, unknown>
@@ -184,13 +188,25 @@ async function verifyIdToken(token: unknown, jwks: URL, config: AuthentikConfig,
     Buffer.byteLength(normalized.slice(0, separator)) <= 64 &&
       domain.split('.').every((label) => label.length <= 63 && !label.startsWith('-') && !label.endsWith('-')),
   )
-  const groups: unknown = claims.groups
-  if (config.allowedGroups.length) {
-    requireValid(
-      Array.isArray(groups) && groups.every(nonempty) && config.allowedGroups.some((group) => groups.includes(group)),
-    )
+  if (config.allowedDomains?.length) {
+    requireValid(config.allowedDomains.includes(domain.toLowerCase()))
   }
-  return { email: normalized, sub: claims.sub }
+  const groups: unknown = claims.groups
+  const filters = [config.allowedGroups, config.deniedGroups, config.registrationGroups, config.recoveryGroups]
+  if (filters.some((filter) => filter?.length)) {
+    requireValid(Array.isArray(groups) && groups.every(nonempty))
+  }
+  const membership = new Set(Array.isArray(groups) ? groups : [])
+  const belongsTo = (group: string) => membership.has(group)
+  requireValid(!config.deniedGroups?.some(belongsTo))
+  requireValid(!config.allowedGroups.length || config.allowedGroups.some(belongsTo))
+  // Retain decisions only. Group names never leave the verification step.
+  return {
+    email: normalized,
+    sub: claims.sub,
+    ...(config.registrationGroups?.length ? { registration: config.registrationGroups.some(belongsTo) } : {}),
+    ...(config.recoveryGroups?.length ? { recovery: config.recoveryGroups.some(belongsTo) } : {}),
+  }
 }
 
 export async function exchangeCode(
@@ -198,7 +214,7 @@ export async function exchangeCode(
   code: string,
   nonce: string,
   verifier: string,
-): Promise<{ email: string; sub: string }> {
+): Promise<{ email: string; sub: string; registration?: boolean; recovery?: boolean }> {
   return guarded(async (signal) => {
     validateFlow(config, nonce, verifier)
     requireValid(nonempty(code) && code.length <= 8192)

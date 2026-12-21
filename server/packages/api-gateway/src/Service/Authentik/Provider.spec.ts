@@ -76,6 +76,25 @@ it('uses issuer-relative discovery and the RFC 7636 S256 example without disclos
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([discoveryUrl])
 })
 
+it('applies exact domain and group rules without returning group names', async () => {
+  provider()
+  await expect(
+    exchange({
+      ...config,
+      allowedDomains: ['example.org'],
+      registrationGroups: ['Authors'],
+      recoveryGroups: ['Managers'],
+    }),
+  ).resolves.toEqual({ ...identity, registration: true, recovery: false })
+  await expect(exchange({ ...config, deniedGroups: ['Guests'] })).rejects.toThrow(failure)
+  await expect(exchange({ ...config, allowedDomains: ['org'] })).rejects.toThrow(failure)
+})
+
+it('requires a valid groups claim even for a deny-only rule', async () => {
+  provider(signed({ groups: undefined }))
+  await expect(exchange({ ...config, allowedGroups: [], deniedGroups: ['Guests'] })).rejects.toThrow(failure)
+})
+
 it('verifies a signed ID token, returning only normalized email and subject', async () => {
   const fetcher = provider()
   await expect(exchange()).resolves.toEqual(identity)

@@ -19,15 +19,30 @@ export function configuration(env = process.env) {
     const callback = new URL(env.AUTHENTIK_REDIRECT_URI ?? '')
     const clientId = env.AUTHENTIK_CLIENT_ID?.trim()
     const clientSecret = env.AUTHENTIK_CLIENT_SECRET?.trim()
-    const allowedGroups = (env.AUTHENTIK_ALLOWED_GROUPS || '')
-      .split(',')
-      .map((g) => g.trim())
-      .filter(Boolean)
+    const list = (value?: string) => {
+      if (!value?.trim()) {
+        return []
+      }
+      const entries = value.split(',').map((entry) => entry.trim())
+      if (entries.some((entry) => !entry || /\p{Cc}/u.test(entry))) {
+        throw new Error('Invalid Authentik filter')
+      }
+      return entries
+    }
+    const allowedGroups = list(env.AUTHENTIK_ALLOWED_GROUPS)
+    const allowedDomains = list(env.AUTHENTIK_ALLOWED_DOMAINS?.toLowerCase())
+    const deniedGroups = list(env.AUTHENTIK_DENIED_GROUPS)
+    const registrationGroups = list(env.AUTHENTIK_REGISTRATION_GROUPS)
+    const recoveryGroups = list(env.AUTHENTIK_RECOVERY_GROUPS)
     if (
       setting !== mode ||
       !clientId ||
       !clientSecret ||
-      (env.AUTHENTIK_ALLOWED_GROUPS?.trim() && !allowedGroups.length) ||
+      allowedDomains.some(
+        (domain) =>
+          domain.length > 253 ||
+          domain.split('.').some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)),
+      ) ||
       [issuer, callback].some(
         (url) => url.protocol !== 'https:' || url.username || url.password || url.search || url.hash,
       ) ||
@@ -42,6 +57,10 @@ export function configuration(env = process.env) {
       clientSecret,
       redirectUri: callback.href,
       allowedGroups,
+      allowedDomains,
+      deniedGroups,
+      registrationGroups,
+      recoveryGroups,
     }
     // A changed identity policy invalidates every outstanding browser grant.
     return { mode, config, prefix: 'srn:authentik:' + digest(JSON.stringify([mode, config])) + ':' } as const
@@ -81,7 +100,7 @@ export async function allowIdentity(
   request: Request,
   response: Response,
   redis?: Redis,
-  field: 'email' | 'username' = 'email',
+  action: 'login' | 'registration' | 'recovery' = 'login',
 ) {
   const settings = configuration()
   if (settings.mode === 'off') {
@@ -104,7 +123,7 @@ export async function allowIdentity(
     return required ? deny(403) : true
   }
   const key = browserKey(request, settings.prefix)
-  const email: unknown = request.body?.[field]
+  const email: unknown = request.body?.[action === 'recovery' ? 'username' : 'email']
   if (!key || typeof email !== 'string') {
     return required ? deny(403) : true
   }
@@ -113,6 +132,12 @@ export async function allowIdentity(
     const identity = value && JSON.parse(value)
     if (!identity?.email || identity.email !== email.trim().toLowerCase()) {
       return required ? deny(403) : true
+    }
+    if (
+      (action === 'registration' && settings.config.registrationGroups?.length && identity.registration !== true) ||
+      (action === 'recovery' && settings.config.recoveryGroups?.length && identity.recovery !== true)
+    ) {
+      return deny(403)
     }
     if ((await redis.getdel(key)) !== value) {
       return deny(403)
