@@ -38,6 +38,11 @@ describe('controller bootstrap registration', () => {
   const binImports = routeControllersFrom(binServerSource, /^import '\.\.\/src\/Controller\/(.+)'$/gm)
   const barrelExports = routeControllersFrom(barrelSource, /^export \* from '\.\/(.+)'$/gm)
 
+  it('loads the client health report and summary controller in both gateway entry points', () => {
+    expect(binImports).toContain('v1/ClientHealthController')
+    expect(barrelExports).toContain('v1/ClientHealthController')
+  })
+
   it('finds controllers in both bootstrap files (sanity check)', () => {
     expect(binImports.length).toBeGreaterThan(0)
     expect(barrelExports.length).toBeGreaterThan(0)
