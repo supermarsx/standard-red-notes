@@ -365,7 +365,7 @@ export function ownsRetrievedEditorBody(input: {
   } catch {
     // Fail closed to the divergence proof below.
   }
-  return input.latestEditorText !== input.durableText
+  return !retrievedNoteBodiesEqual(input.latestEditorText, input.durableText)
 }
 
 /**

@@ -18,7 +18,7 @@ import { registerAssistantSuperNoteLiveBridge } from '@/Assistant/assistantSuper
 import { bindRoomTitle } from './Collaboration/CollaborationTitle'
 import type { ChangeEditorFunction } from './Plugins/ChangeContentCallback/ChangeContentCallback'
 import { createRoot, Root } from 'react-dom/client'
-import { FeatureStatus, PayloadEmitSource } from '@standardrednotes/snjs'
+import { FeatureStatus, NoteType, PayloadEmitSource } from '@standardrednotes/snjs'
 import type { CollaborationRoomAccessState } from './Collaboration/useCollaborationRoomAccess'
 import type { NoteSaveFunctionParams } from '@/Controllers/NoteSyncController'
 
@@ -146,6 +146,7 @@ type TestNote = {
 /** A revision of the note: its body, its server stamp, and optionally a collaboration stamp. */
 function revision(text: string, serverUpdatedAtTimestamp: number, stamp?: CollaborationRevisionStamp): TestNote {
   const content: Record<string, unknown> = {
+    noteType: NoteType.Super,
     text,
     title: 'Note',
     // As its author's save left it: the stamp, and the note's modified date of that same save.
@@ -178,6 +179,7 @@ let currentNote: TestNote
 let observeNote: ((note: TestNote, source: PayloadEmitSource) => void) | undefined
 let save: jest.Mock
 let duplicateItem: jest.Mock
+let copies: TestNote[]
 let unregisterDocument: (() => void) | undefined
 /** What the live shared document holds: client id to number of operations. */
 let liveVector: Map<number, number>
@@ -194,7 +196,8 @@ const application = {
     isCurrentSessionReadOnly: () => false,
   },
   items: {
-    findItem: () => currentNote,
+    findItem: (uuid: string) => copies.find((copy) => copy.uuid === uuid) ?? currentNote,
+    conflictsOf: () => copies,
     getItems: () => [],
     streamItems: () => noopDisposer,
   },
@@ -350,6 +353,7 @@ beforeEach(() => {
     Promise.resolve({ uuid: 'copy', duplicate_of: NOTE_UUID, conflictOf: NOTE_UUID, payload: { content: {} } }),
   )
   currentNote = revision('existing body', 1)
+  copies = []
   liveVector = new Map([
     [1, 10],
     [2, 7],
@@ -589,6 +593,115 @@ describe('a save from a collaborative editor says which state of the shared docu
 })
 
 describe('a retrieved revision of a note that is open in a live shared document', () => {
+  const body = (text: string, version?: number) =>
+    JSON.stringify({
+      root: { type: 'root', version, children: [{ type: 'paragraph', children: [{ type: 'text', text }] }] },
+    })
+
+  function stored(note: TestNote) {
+    const snapshot = {
+      uuid: note.uuid,
+      content: note.payload.content,
+      created_at: new Date(0),
+      updated_at: new Date(0),
+    }
+    return { ...note, payloadRepresentation: () => snapshot }
+  }
+
+  function conflict(text: string) {
+    const copy = stored({ ...revision(text, 2), uuid: 'copy' })
+    copy.payload.content.conflict_of = NOTE_UUID
+    return { ...copy, duplicate_of: NOTE_UUID, conflictOf: NOTE_UUID }
+  }
+
+  it('reuses an existing conflict on retry while still trying to restore the live branch', async () => {
+    registerLiveDocument()
+    await renderEditor()
+    await typeIntoEditor(body('local'))
+    copies.push(conflict(body('incoming', 1)))
+    const restore = jest.spyOn(application.mutator, 'changeItem')
+    try {
+      await retrieve(revision(body('incoming'), 2))
+      expect(duplicateItem).not.toHaveBeenCalled()
+      expect(restore).toHaveBeenCalled()
+    } finally {
+      restore.mockRestore()
+    }
+  })
+
+  it.each(['trashed', 'edited', 'other vault', 'renamed'])('does not reuse a %s conflict', async (reason) => {
+    registerLiveDocument()
+    await renderEditor()
+    await typeIntoEditor(body('local'))
+    const copy = conflict(body(reason === 'edited' ? 'edited' : 'incoming'))
+    if (reason === 'trashed') {
+      Object.assign(copy, { trashed: true })
+    }
+    if (reason === 'other vault') {
+      copy.shared_vault_uuid = 'other'
+    }
+    if (reason === 'renamed') {
+      copy.payload.content.title = 'other'
+    }
+    copies.push(copy)
+    await retrieve(revision(body('incoming'), 2))
+    expect(duplicateItem).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { protected: true },
+    { spellcheck: false },
+    { appData: { 'org.standardnotes.sn': { pinned: true } } },
+    { appData: { 'other.app': { important: 'value' } } },
+    { references: [{ uuid: 'reference' }] },
+  ])('preserves metadata differences in an otherwise matching branch %#', async (metadata) => {
+    registerLiveDocument()
+    await renderEditor()
+    await typeIntoEditor(body('local'))
+    copies.push(conflict(body('incoming')))
+    const incoming = revision(body('incoming'), 2)
+    Object.assign(incoming.payload.content, metadata)
+    await retrieve(incoming)
+    expect(duplicateItem).toHaveBeenCalledTimes(1)
+    expect(duplicateItem.mock.calls[0][2]).toMatchObject(metadata)
+  })
+
+  it.each(['primary', 'incoming', 'neither', 'different metadata'])(
+    'after failed restores only rescues content missing from both notes (%s)',
+    async (match) => {
+      registerLiveDocument()
+      await renderEditor()
+      await typeIntoEditor(body('local'))
+      const incoming = stored(revision(body('incoming'), 2))
+      const copy = conflict(body('incoming'))
+      const persist = jest.spyOn(application.sync, 'persistPayloads')
+      duplicateItem.mockImplementationOnce(async () => {
+        copies.push(copy)
+        if (match === 'primary') {
+          currentNote = stored(revision(body('local', 1), 2))
+        }
+        if (match === 'different metadata') {
+          currentNote = stored(revision(body('new primary'), 3))
+          currentNote.payload.content.spellcheck = false
+        }
+        if (match === 'incoming' || match === 'different metadata') {
+          await mockEditorOnChange?.(body('incoming', 1), 'preview')
+        }
+        return copy
+      })
+      try {
+        await retrieve(incoming)
+        const needsCopy = match === 'neither' || match === 'different metadata'
+        expect(duplicateItem).toHaveBeenCalledTimes(needsCopy ? 2 : 1)
+        if (!needsCopy) {
+          expect(persist).toHaveBeenCalled()
+        }
+      } finally {
+        persist.mockRestore()
+      }
+    },
+  )
+
   it.each([
     'MCP',
     'assistant',
@@ -805,10 +918,24 @@ describe('a retrieved revision of a note that is open in a live shared document'
     registerLiveDocument()
     await renderEditor()
     await typeIntoEditor('old body')
-    const body = 'same content'
-    await retrieve(revision(body, 2, stampAt([[1, 12], [2, 7]], body)))
-    await typeIntoEditor(body)
-    act(() => { jest.advanceTimersByTime(RETRIEVED_REVISION_MERGE_WAIT_MS) })
+    const incoming = body('same content')
+    await retrieve(
+      revision(
+        incoming,
+        2,
+        stampAt(
+          [
+            [1, 12],
+            [2, 7],
+          ],
+          incoming,
+        ),
+      ),
+    )
+    await typeIntoEditor(body('same content', 1))
+    act(() => {
+      jest.advanceTimersByTime(RETRIEVED_REVISION_MERGE_WAIT_MS)
+    })
     await settle()
     expect(duplicateItem).not.toHaveBeenCalled()
   })

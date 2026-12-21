@@ -16,7 +16,7 @@ import {
   NoteMutator,
   SNNote,
 } from '@standardrednotes/snjs'
-import { PayloadEmitSource } from '@standardrednotes/models'
+import { compareNoteConflictContent, PayloadEmitSource } from '@standardrednotes/models'
 import { persistedJsonValuesEqual } from '@standardrednotes/utils'
 import {
   CSSProperties,
@@ -885,7 +885,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
         source === PayloadEmitSource.RemoteSaved &&
         !updatedNote.dirty &&
         revision > retrievedDurableState.serverUpdatedAtTimestamp &&
-        updatedNote.text === latestEditorText.current
+        retrievedNoteBodiesEqual(updatedNote.text, latestEditorText.current)
       ) {
         retrievedDurableState.serverUpdatedAtTimestamp = revision
         retrievedDurableState.text = updatedNote.text
@@ -1044,7 +1044,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
                 }
               : undefined,
           collaborationHasLocalDivergence: () =>
-            Boolean(receiptLease && latestEditorText.current !== retrievedDurableState.text),
+            Boolean(receiptLease && !retrievedNoteBodiesEqual(latestEditorText.current, retrievedDurableState.text)),
           currentCollaborativeText: () => latestEditorText.current,
           currentEditorText: () => latestEditorText.current,
           durableState: retrievedDurableState,
@@ -1128,6 +1128,31 @@ export const SuperEditor: FunctionComponent<Props> = ({
                     })
                   }
 
+                  // A failed checkpoint can leave the conflict in the item store. Reuse
+                  // that branch on retry, but still persist and verify both payloads.
+                  const existingCopy = (current: SNNote, content: NoteContent) => {
+                    for (const { uuid } of application.items.conflictsOf(current.uuid)) {
+                      const copy = application.items.findItem<SNNote>(uuid)
+                      if (
+                        copy &&
+                        copy.uuid !== current.uuid &&
+                        copy.content_type === current.content_type &&
+                        copy.conflictOf === current.uuid &&
+                        copy.duplicate_of === current.uuid &&
+                        !copy.trashed &&
+                        !copy.locked &&
+                        !isLitePayload(copy.payload) &&
+                        copy.user_uuid === current.user_uuid &&
+                        copy.shared_vault_uuid === current.shared_vault_uuid &&
+                        copy.key_system_identifier === current.key_system_identifier &&
+                        application.isAuthorizedToRenderItem(copy) &&
+                        compareNoteConflictContent(copy.payload.content, content, true) === 'equal'
+                      ) {
+                        return copy
+                      }
+                    }
+                    return undefined
+                  }
                   const serialized = serializeRetrievedConflictPreservation({
                     previous: conflictPreservationQueue.current,
                     validateBeforeDuplicate: () => {
@@ -1146,7 +1171,9 @@ export const SuperEditor: FunctionComponent<Props> = ({
                       // Keep the genuinely newer retrieved body as a normal
                       // conflicted copy. Never inject divergent HTTP JSON into an
                       // actively-owned Y.Doc, which would emit CRDT deletions.
-                      const duplicated = await application.mutator.duplicateItem(current, true, capturedIncomingContent)
+                      const duplicated =
+                        existingCopy(current, capturedIncomingContent) ??
+                        (await application.mutator.duplicateItem(current, true, capturedIncomingContent))
                       if (
                         !originalIsWritable() ||
                         isLitePayload(duplicated.payload) ||
@@ -1235,11 +1262,23 @@ export const SuperEditor: FunctionComponent<Props> = ({
                         previewPlain: previews.previewPlain,
                         previewHtml: previews.previewHtml,
                       })
+                      // The restore can succeed in memory before its checkpoint fails,
+                      // or the room can converge during duplication. Require the latest
+                      // metadata as well as the body before reusing either payload.
+                      if (
+                        compareNoteConflictContent(current.payload.content, fallbackContent) === 'equal' ||
+                        compareNoteConflictContent(conflict.payload.content, fallbackContent, true) === 'equal'
+                      ) {
+                        await persistPair(conflict, current, () => originalIsWritable() && latestValueStillMatches())
+                        return
+                      }
                       // If the provider/editor lifetime ended after the incoming
                       // copy, never let the stale controller overwrite the primary.
                       // Preserve the latest editor body plus every independently
                       // copied live metadata field as a second conflict copy.
-                      const fallback = await application.mutator.duplicateItem(current, true, fallbackContent)
+                      const fallback =
+                        existingCopy(current, fallbackContent) ??
+                        (await application.mutator.duplicateItem(current, true, fallbackContent))
                       if (
                         !originalIsWritable() ||
                         !livePayloadMatches(current.uuid, currentPayloadSnapshot) ||
