@@ -2266,6 +2266,7 @@ const ptPT: LocaleResource = {
     authentikWaiting:
       'Conclua a verificação no novo separador e volte aqui. Se não abriu nenhum separador, permita janelas pop-up e tente novamente.',
     authentikVerified: 'O Authentik verificou {{email}}. Continue com a sua palavra-passe do Red Notes.',
+    authentikActionDenied: 'A sua conta Authentik não permite esta ação. Mude de conta ou contacte um administrador.',
     authentikMismatch: 'O endereço verificado mudou. Volte atrás e confirme o endereço antes de criar a conta.',
     authentikFailed: 'A verificação pelo Authentik está indisponível ou falhou. Tente novamente.',
     authentikTimeout: 'A verificação expirou ao fim de cinco minutos. Tente novamente.',

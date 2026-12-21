@@ -46,7 +46,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({
 }) => {
   const application = useApplication()
   const { t } = useTranslation('auth')
-  const auth = useAuthentik(email)
+  const auth = useAuthentik(email, 'registration')
   const { canSubmit, recheck } = auth
 
   const { notesAndTagsCount } = application.accountMenuController

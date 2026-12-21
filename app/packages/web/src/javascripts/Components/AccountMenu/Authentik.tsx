@@ -8,6 +8,8 @@ type Status = {
   available: boolean
   email?: string
   error?: string
+  registration?: boolean
+  recovery?: boolean
   attempt?: string
 }
 
@@ -52,6 +54,8 @@ async function readStatus(base: string, signal: AbortSignal): Promise<Status | u
     !data ||
     !['off', 'optional', 'required'].includes(data.mode) ||
     typeof data.available !== 'boolean' ||
+    (data.registration !== undefined && typeof data.registration !== 'boolean') ||
+    (data.recovery !== undefined && typeof data.recovery !== 'boolean') ||
     (data.attempt !== undefined && (typeof data.attempt !== 'string' || !data.attempt)) ||
     (data.email !== undefined && (typeof data.email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(data.email))) ||
     (data.error !== undefined && typeof data.error !== 'string')
@@ -72,7 +76,7 @@ type Check = {
   status?: Status
 }
 
-export function useAuthentik(expectedEmail?: string) {
+export function useAuthentik(expectedEmail?: string, action?: 'registration' | 'recovery') {
   const app = useApplication()
   const menu = app.accountMenuController
   const selected = menu.server
@@ -172,8 +176,11 @@ export function useAuthentik(expectedEmail?: string) {
 
   const email = phase === 'ready' && status?.available && status.mode !== 'off' ? status.email : undefined
   const mismatch = !!email && expectedEmail !== undefined && email.toLowerCase() !== expectedEmail.toLowerCase()
+  const denied = !!email && !!action && status?.[action] === false
   const blocked =
-    switching || (!!base && (phase === 'checking' || waiting || mismatch || (status?.mode === 'required' && !email)))
+    denied ||
+    switching ||
+    (!!base && (phase === 'checking' || waiting || mismatch || (status?.mode === 'required' && !email)))
   const canSubmit = useCallback(() => !blocked && matchesHost(), [blocked, matchesHost])
   const recheck = useCallback(() => {
     if (base && matchesHost()) {
@@ -217,6 +224,7 @@ export function useAuthentik(expectedEmail?: string) {
     phase,
     status,
     email,
+    denied,
     mismatch,
     blocked,
     canSubmit,
@@ -231,7 +239,7 @@ export function Authentik({ auth, disabled }: { auth: ReturnType<typeof useAuthe
   if (!auth.visible) {
     return null
   }
-  const { phase, email, status, mismatch } = auth
+  const { phase, email, status, mismatch, denied } = auth
   const failed = phase === 'failed' || phase === 'timeout' || status?.available === false
   return (
     <div className="mb-3 px-3 text-sm">
@@ -240,17 +248,19 @@ export function Authentik({ auth, disabled }: { auth: ReturnType<typeof useAuthe
           ? t('authentikChecking')
           : phase === 'waiting'
             ? t('authentikWaiting')
-            : mismatch
-              ? t('authentikMismatch')
-              : email
-                ? t('authentikVerified', { email })
-                : phase === 'timeout'
-                  ? t('authentikTimeout')
-                  : failed
-                    ? t('authentikFailed')
-                    : status?.mode === 'required'
-                      ? t('authentikRequired')
-                      : t('authentikOptional')}
+            : denied
+              ? t('authentikActionDenied')
+              : mismatch
+                ? t('authentikMismatch')
+                : email
+                  ? t('authentikVerified', { email })
+                  : phase === 'timeout'
+                    ? t('authentikTimeout')
+                    : failed
+                      ? t('authentikFailed')
+                      : status?.mode === 'required'
+                        ? t('authentikRequired')
+                        : t('authentikOptional')}
       </div>
       {phase !== 'checking' && (
         <Button

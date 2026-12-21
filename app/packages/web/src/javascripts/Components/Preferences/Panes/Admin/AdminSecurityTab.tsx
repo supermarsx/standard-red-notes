@@ -240,6 +240,10 @@ type IdentityCheck = {
   storage: boolean
   discovery: boolean
   groupFilter: boolean
+  domainFilter?: boolean
+  denyFilter?: boolean
+  registrationFilter?: boolean
+  recoveryFilter?: boolean
 }
 
 export function AuthentikCheck({ application }: Pick<Props, 'application'>) {
@@ -298,6 +302,30 @@ export function AuthentikCheck({ application }: Pick<Props, 'application'>) {
                   <dd>{copy(result.discovery ? 'adminAuthentikPassed' : 'adminAuthentikFailed')}</dd>
                   <dt>{copy('adminAuthentikGroups')}</dt>
                   <dd>{copy(result.groupFilter ? 'common:on' : 'common:off')}</dd>
+                  {result.domainFilter !== undefined && (
+                    <>
+                      <dt>{copy('adminAuthentikDomainFilter')}</dt>
+                      <dd>{copy(result.domainFilter ? 'common:on' : 'common:off')}</dd>
+                    </>
+                  )}
+                  {result.denyFilter !== undefined && (
+                    <>
+                      <dt>{copy('adminAuthentikDenyFilter')}</dt>
+                      <dd>{copy(result.denyFilter ? 'common:on' : 'common:off')}</dd>
+                    </>
+                  )}
+                  {result.registrationFilter !== undefined && (
+                    <>
+                      <dt>{copy('adminAuthentikRegistrationFilter')}</dt>
+                      <dd>{copy(result.registrationFilter ? 'common:on' : 'common:off')}</dd>
+                    </>
+                  )}
+                  {result.recoveryFilter !== undefined && (
+                    <>
+                      <dt>{copy('adminAuthentikRecoveryFilter')}</dt>
+                      <dd>{copy(result.recoveryFilter ? 'common:on' : 'common:off')}</dd>
+                    </>
+                  )}
                 </>
               )}
             </dl>

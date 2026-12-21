@@ -198,6 +198,20 @@ function Registration() {
   )
 }
 
+it('blocks restricted registration and MFA recovery while allowing ordinary login', async () => {
+  request.mockResolvedValue(response({ ...required, email, registration: false, recovery: false }))
+  await render()
+  await type(input('account:password'), 'local')
+  expect(button('account:signIn').disabled).toBe(false)
+  await click('recovery codes')
+  expect(button('account:signIn').disabled).toBe(true)
+  expect(container.textContent).toContain('authentikActionDenied')
+  await act(async () => root.render(<Registration />))
+  await type(input('account:password'), 'strong password')
+  expect(button('common:next').disabled).toBe(true)
+  expect(container.textContent).toContain('authentikActionDenied')
+})
+
 it('requires verification before registration and rechecks the matching identity at confirmation', async () => {
   await act(async () => root.render(<Registration />))
   await type(input('account:password'), 'strong password')

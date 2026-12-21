@@ -136,7 +136,17 @@ it('checks Authentik discovery and storage only when requested', async () => {
   await changeLanguage('en-US')
   const httpOnlyJsonRequest = jest.fn().mockResolvedValue({
     ok: true,
-    data: { mode: 'required', configured: true, storage: true, discovery: false, groupFilter: true },
+    data: {
+      mode: 'required',
+      configured: true,
+      storage: true,
+      discovery: false,
+      groupFilter: true,
+      domainFilter: true,
+      denyFilter: true,
+      registrationFilter: true,
+      recoveryFilter: true,
+    },
   })
   const application = { ...makeApplication(), httpOnlyJsonRequest }
   await renderTab(application)
@@ -151,6 +161,8 @@ it('checks Authentik discovery and storage only when requested', async () => {
   )
   expect(container.textContent).toContain('Provider discoveryFailed')
   expect(container.textContent).toContain('RedisOK')
+  expect(container.textContent).toContain('Blocked groups')
+  expect(container.textContent).toContain('Registration groups')
 })
 
 it('updates an open account unlock warning and keeps the originally selected account', async () => {

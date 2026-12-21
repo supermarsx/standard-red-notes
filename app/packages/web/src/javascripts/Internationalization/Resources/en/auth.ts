@@ -18,6 +18,8 @@ const auth = {
   authentikWaiting:
     'Finish verification in the new tab, then return here. If no tab opened, allow pop-ups and try again.',
   authentikVerified: 'Authentik verified {{email}}. Continue with your Red Notes password.',
+  authentikActionDenied:
+    'Your Authentik account cannot perform this action. Switch accounts or contact an administrator.',
   authentikMismatch: 'The verified email changed. Go back and check the email before creating your account.',
   authentikFailed: 'Authentik verification is unavailable or failed. Please try again.',
   authentikTimeout: 'Verification timed out after five minutes. Please try again.',

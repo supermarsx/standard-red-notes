@@ -44,7 +44,7 @@ const CreateAccount: FunctionComponent<Props> = ({
   setWorkspaceIdentifier,
 }) => {
   const { t } = useTranslation('auth')
-  const auth = useAuthentik()
+  const auth = useAuthentik(undefined, 'registration')
   const { canSubmit } = auth
   const email = auth.email ?? manualEmail
   const emailInputRef = useRef<HTMLInputElement>(null)

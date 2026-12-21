@@ -38,7 +38,8 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const { t: tSettings } = useTranslation('settings')
 
   const { notesAndTagsCount } = application.accountMenuController
-  const auth = useAuthentik()
+  const [isRecoverySignIn, setIsRecoverySignIn] = useState(false)
+  const auth = useAuthentik(undefined, isRecoverySignIn ? 'recovery' : undefined)
   const { canSubmit, recheck } = auth
   const [manualEmail, setEmail] = useState('')
   const email = auth.email ?? manualEmail
@@ -65,7 +66,6 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const [shouldMergeLocal, setShouldMergeLocal] = useState(true)
   const [isPrivateUsername, setIsPrivateUsername] = useState(false)
 
-  const [isRecoverySignIn, setIsRecoverySignIn] = useState(false)
   const [isAccountRecovery, setIsAccountRecovery] = useState(false)
   const [showNoMergeConfirmation, setShowNoMergeConfirmation] = useState(false)
 
