@@ -11,6 +11,7 @@ import { User } from '../../Domain/User/User'
 import { ProjectorInterface } from '../../Projection/ProjectorInterface'
 import { BaseSubscriptionTokensController } from './Base/BaseSubscriptionTokensController'
 import { GetSetting } from '../../Domain/UseCase/GetSetting/GetSetting'
+import { AuthentikDirectory } from '../FS/AuthentikDirectory'
 
 @controller('/subscription-tokens')
 export class AnnotatedSubscriptionTokensController extends BaseSubscriptionTokensController {
@@ -22,8 +23,19 @@ export class AnnotatedSubscriptionTokensController extends BaseSubscriptionToken
     @inject(TYPES.Auth_RoleProjector) override roleProjector: ProjectorInterface<Role>,
     @inject(TYPES.Auth_CrossServiceTokenEncoder) override tokenEncoder: TokenEncoderInterface<CrossServiceTokenData>,
     @inject(TYPES.Auth_AUTH_JWT_TTL) override jwtTTL: number,
+    @inject(AuthentikDirectory) directory: AuthentikDirectory,
   ) {
-    super(createSubscriptionToken, authenticateToken, getSetting, userProjector, roleProjector, tokenEncoder, jwtTTL)
+    super(
+      createSubscriptionToken,
+      authenticateToken,
+      getSetting,
+      userProjector,
+      roleProjector,
+      tokenEncoder,
+      jwtTTL,
+      undefined,
+      directory,
+    )
   }
 
   @httpPost('/', TYPES.Auth_RequiredCrossServiceTokenMiddleware)

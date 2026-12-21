@@ -45,7 +45,7 @@ describe('AuthenticateWithMcpToken', () => {
     const allowed = jest.fn().mockResolvedValue(false)
     const auth = new AuthenticateWithMcpToken(mcpTokenRepository, undefined, allowed)
     expect((await auth.execute({ token: `${tokenUuid}.${secret}` })).getError()).toBe('Invalid MCP token')
-    expect(allowed).toHaveBeenCalledWith(userUuid)
+    expect(allowed).toHaveBeenCalledWith(userUuid, undefined, { createdAt: expect.any(Date) })
     expect(mcpTokenRepository.updateLastUsedAt).not.toHaveBeenCalled()
   })
 

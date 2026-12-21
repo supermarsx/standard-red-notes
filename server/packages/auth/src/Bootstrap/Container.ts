@@ -516,6 +516,7 @@ import { NextcloudBackupStateStore } from '../Domain/Setting/NextcloudBackupStat
 import { NextcloudBackupCompletedEventHandler } from '../Domain/Handler/NextcloudBackupCompletedEventHandler'
 import { ServerSettingsOverlayReader } from '../Infra/FS/ServerSettingsOverlayReader'
 import { mcpAccessCheck } from '../Domain/AccessPolicies'
+import { AuthentikDirectory } from '../Infra/FS/AuthentikDirectory'
 import { ProofOfWorkChallengeRepositoryInterface } from '../Domain/ProofOfWork/ProofOfWorkChallengeRepositoryInterface'
 import { ProofOfWorkConfig } from '../Domain/ProofOfWork/ProofOfWorkConfig'
 import { ProofOfWorkConfigResolverInterface } from '../Domain/ProofOfWork/ProofOfWorkConfigResolverInterface'
@@ -2270,12 +2271,15 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_UserRepository),
         ),
       )
+    const directory = AuthentikDirectory.fromEnv(env)
+    container.bind(AuthentikDirectory).toConstantValue(directory)
     const policyReader = new ServerSettingsOverlayReader(env.get('SERVER_SETTINGS_PATH', true) || undefined)
     const readPolicies = () => policyReader.accessPolicies()
     const mcpAllowed = mcpAccessCheck(
       readPolicies,
       container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
       container.get<GroupRepositoryInterface>(TYPES.Auth_GroupRepository),
+      directory,
     )
     container
       .bind<CreateMcpToken>(TYPES.Auth_CreateMcpToken)
@@ -2368,6 +2372,7 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_UserRepository),
           container.get(TYPES.Auth_GroupRepository),
           container.get(TYPES.Auth_RoleRepository),
+          directory,
         ),
       )
     container
@@ -2642,6 +2647,7 @@ export class ContainerConfigLoader {
           container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
           container.get<RegistrationConfigResolverInterface>(TYPES.Auth_RegistrationConfigResolver),
           mcpAllowed,
+          directory,
         ),
       )
     container
@@ -2954,6 +2960,7 @@ export class ContainerConfigLoader {
           container.get<DeleteOtherSessionsForUser>(TYPES.Auth_DeleteOtherSessionsForUser),
           container.get<winston.Logger>(TYPES.Auth_Logger),
           container.get<GetSetting>(TYPES.Auth_GetSetting),
+          directory,
         ),
       )
     container
@@ -3222,6 +3229,7 @@ export class ContainerConfigLoader {
         container.get<McpTokenRepositoryInterface>(TYPES.Auth_McpTokenRepository),
         container.get<string[]>(TYPES.Auth_READONLY_USERS),
         readPolicies,
+        directory,
       ),
     )
     container.bind<ProcessUserRequest>(TYPES.Auth_ProcessUserRequest).to(ProcessUserRequest)
@@ -4207,6 +4215,7 @@ export class ContainerConfigLoader {
             container.get<TokenEncoderInterface<CrossServiceTokenData>>(TYPES.Auth_CrossServiceTokenEncoder),
             container.get<number>(TYPES.Auth_AUTH_JWT_TTL),
             container.get<ControllerContainerInterface>(TYPES.Auth_ControllerContainer),
+            directory,
           ),
         )
       container

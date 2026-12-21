@@ -1,7 +1,8 @@
 import { AuthGenerationChangedError } from '../Session/AuthSessionGenerationService'
 import { InactiveSessionError } from '../Session/SessionInactivityService'
 import { SessionCreationResult } from '../Session/SessionCreationResult'
-import type { McpAllowed } from '../AccessPolicies'
+import { checkMcpAccess, type McpAllowed } from '../AccessPolicies'
+import { scimAllows, AuthentikDirectory } from '../../Infra/FS/AuthentikDirectory'
 import * as crypto from 'crypto'
 import { DomainEventPublisherInterface } from '@standardrednotes/domain-events'
 import { TimerInterface } from '@standardrednotes/time'
@@ -37,6 +38,7 @@ export class RefreshSessionToken {
     private userRepository?: UserRepositoryInterface,
     private registrationConfigResolver?: RegistrationConfigResolverInterface,
     private mcpAllowed?: McpAllowed,
+    private directory = new AuthentikDirectory(),
   ) {}
 
   async execute(dto: RefreshSessionTokenDTO): Promise<RefreshSessionTokenResponse> {
@@ -142,9 +144,9 @@ export class RefreshSessionToken {
     // state and rotating/persisting nothing while the account is blocked.
     if (
       ((session.mcpScopeTagUuids != null || session.mcpExpiresAt != null) &&
-        this.mcpAllowed &&
-        !(await this.mcpAllowed(session.userUuid))) ||
-      (await this.emailConfirmationBlocksRefresh(session.userUuid))
+        !(await checkMcpAccess(this.mcpAllowed, session.userUuid))) ||
+      (await this.emailConfirmationBlocksRefresh(session.userUuid)) ||
+      !(await this.directoryAllowsRefresh(session.userUuid, session.createdAt))
     ) {
       this.logger.debug('Refresh token rejected by account access policy', {
         codeTag: 'RefreshSessionToken',
@@ -198,6 +200,18 @@ export class RefreshSessionToken {
       success: true,
       result: sessionCreationResult,
       userUuid: session.userUuid,
+    }
+  }
+
+  private async directoryAllowsRefresh(userUuid: string, createdAt: Date): Promise<boolean> {
+    if (!this.directory.enforced) {
+      return true
+    }
+    try {
+      const user = await this.userRepository?.findOneByUuid(Uuid.create(userUuid).getValue())
+      return !!user && user.uuid === userUuid && scimAllows(await this.directory.member(user.email), createdAt)
+    } catch {
+      return false
     }
   }
 

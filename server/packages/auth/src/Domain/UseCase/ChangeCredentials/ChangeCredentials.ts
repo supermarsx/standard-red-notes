@@ -3,6 +3,7 @@ import { DomainEventPublisherInterface, UserEmailChangedEvent } from '@standardr
 import { TimerInterface } from '@standardrednotes/time'
 import { EmailLevel, Result, UseCaseInterface, Username, Uuid } from '@standardrednotes/domain-core'
 import { ProtocolVersion } from '@standardrednotes/common'
+import { AuthentikDirectory } from '../../../Infra/FS/AuthentikDirectory'
 
 import { AuthResponseFactoryResolverInterface } from '../../Auth/AuthResponseFactoryResolverInterface'
 import { User } from '../../User/User'
@@ -29,6 +30,7 @@ export class ChangeCredentials implements UseCaseInterface<AuthResponseCreationR
     private deleteOtherSessionsForUserUseCase: DeleteOtherSessionsForUser,
     private logger: Logger,
     private getSetting: GetSetting,
+    private directory = new AuthentikDirectory(),
   ) {}
 
   async execute(dto: ChangeCredentialsDTO): Promise<Result<AuthResponseCreationResult>> {
@@ -61,6 +63,9 @@ export class ChangeCredentials implements UseCaseInterface<AuthResponseCreationR
     const existingEmailAddress = user.email
     let validatedNewEmail: string | undefined
     if (dto.newEmail !== undefined) {
+      if (this.directory.enforced) {
+        return Result.fail('The email address is managed by the directory.')
+      }
       const newUsernameOrError = Username.create(dto.newEmail)
       if (newUsernameOrError.isFailed()) {
         return Result.fail(newUsernameOrError.getError())

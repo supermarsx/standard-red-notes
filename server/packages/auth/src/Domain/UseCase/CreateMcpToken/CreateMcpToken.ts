@@ -6,7 +6,7 @@ import { McpToken } from '../../McpToken/McpToken'
 import { ReadMemberships, resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
 import { User } from '../../User/User'
-import type { McpAllowed } from '../../AccessPolicies'
+import { checkMcpAccess, type McpAllowed } from '../../AccessPolicies'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 
 import { CreateMcpTokenDTO } from './CreateMcpTokenDTO'
@@ -46,7 +46,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
     if (user === null) {
       return Result.fail('Could not create MCP token: user not found.')
     }
-    if (this.mcpAllowed && !(await this.mcpAllowed(userUuid.value, user))) {
+    if (!(await checkMcpAccess(this.mcpAllowed, userUuid.value, user))) {
       return Result.fail('MCP access unavailable')
     }
 

@@ -1,4 +1,5 @@
 import { Request } from 'express'
+import { AuthentikDirectory } from '../../FS/AuthentikDirectory'
 
 import { AuthenticateSubscriptionToken } from '../../../Domain/UseCase/AuthenticateSubscriptionToken/AuthenticateSubscriptionToken'
 import { BaseSubscriptionTokensController } from './BaseSubscriptionTokensController'
@@ -20,6 +21,23 @@ describe('BaseSubscriptionTokensController token transport', () => {
       {} as never,
       60,
     )
+  })
+
+  it('denies sessionless subscription tokens during directory enforcement', async () => {
+    const enforced = new BaseSubscriptionTokensController(
+      {} as never,
+      authenticateToken as unknown as AuthenticateSubscriptionToken,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      60,
+      undefined,
+      new AuthentikDirectory('true'),
+    )
+    const result = await enforced.validate({ headers: { 'x-subscription-token': 'token' } } as unknown as Request)
+    expect(result.statusCode).toBe(401)
+    expect(authenticateToken.execute).not.toHaveBeenCalled()
   })
 
   it('accepts the fixed-route x-subscription-token header', async () => {

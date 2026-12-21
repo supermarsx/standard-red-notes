@@ -10,6 +10,7 @@ import { ProjectorInterface } from '../../../Projection/ProjectorInterface'
 import { User } from '../../../Domain/User/User'
 import { GetSetting } from '../../../Domain/UseCase/GetSetting/GetSetting'
 import { ResponseLocals } from '../ResponseLocals'
+import { AuthentikDirectory } from '../../FS/AuthentikDirectory'
 
 export class BaseSubscriptionTokensController extends BaseHttpController {
   constructor(
@@ -21,6 +22,7 @@ export class BaseSubscriptionTokensController extends BaseHttpController {
     protected tokenEncoder: TokenEncoderInterface<CrossServiceTokenData>,
     protected jwtTTL: number,
     private controllerContainer?: ControllerContainerInterface,
+    private directory = new AuthentikDirectory(),
   ) {
     super()
 
@@ -55,7 +57,8 @@ export class BaseSubscriptionTokensController extends BaseHttpController {
 
   async validate(request: Request): Promise<results.JsonResult> {
     const token = this.subscriptionTokenFromRequest(request)
-    if (!token) {
+    // This legacy exchange has no session creation time to check against validAfter.
+    if (!token || this.directory.enforced) {
       return this.json(
         {
           error: {

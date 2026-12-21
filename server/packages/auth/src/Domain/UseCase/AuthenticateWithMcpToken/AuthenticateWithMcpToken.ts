@@ -3,7 +3,7 @@ import { mcpResourceScope } from '@standardrednotes/security'
 import { Result, UniqueEntityId, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
-import type { McpAllowed } from '../../AccessPolicies'
+import { checkMcpAccess, type McpAllowed } from '../../AccessPolicies'
 import { ReadMemberships, resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
 
 import { AuthenticateWithMcpTokenDTO } from './AuthenticateWithMcpTokenDTO'
@@ -55,7 +55,11 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
       return Result.fail('MCP token has expired')
     }
 
-    if (this.mcpAllowed && !(await this.mcpAllowed(mcpToken.props.userUuid))) {
+    if (
+      !(await checkMcpAccess(this.mcpAllowed, mcpToken.props.userUuid, undefined, {
+        createdAt: mcpToken.props.createdAt,
+      }))
+    ) {
       return Result.fail('Invalid MCP token')
     }
 

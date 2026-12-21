@@ -1,7 +1,7 @@
 import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
-import type { McpAllowed } from '../../AccessPolicies'
+import { checkMcpAccess, type McpAllowed } from '../../AccessPolicies'
 
 import { GetMcpTokenKeysDTO } from './GetMcpTokenKeysDTO'
 import { GetMcpTokenKeysResult } from './GetMcpTokenKeysResult'
@@ -29,7 +29,7 @@ export class GetMcpTokenKeys implements UseCaseInterface<GetMcpTokenKeysResult> 
     if (
       !mcpToken ||
       mcpToken.props.userUuid !== userUuid.value ||
-      (this.mcpAllowed && !(await this.mcpAllowed(userUuid.value))) ||
+      !(await checkMcpAccess(this.mcpAllowed, userUuid.value, undefined, { createdAt: mcpToken.props.createdAt })) ||
       (mcpToken.props.expiresAt != null && !(mcpToken.props.expiresAt.getTime() > Date.now()))
     ) {
       return Result.fail('MCP token not found')

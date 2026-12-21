@@ -6,6 +6,7 @@ import {
 } from '@standardrednotes/security'
 import { Result, RoleName, SettingName, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 import { isDeepStrictEqual } from 'node:util'
+import { scimAllows, AuthentikDirectory } from '../../../Infra/FS/AuthentikDirectory'
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
 import { McpToken } from '../../McpToken/McpToken'
 import { resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
@@ -62,6 +63,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     private mcpTokens?: McpTokenRepositoryInterface,
     private readonlyUsers: string[] = [],
     private readPolicies?: ReadPolicies,
+    private directory = new AuthentikDirectory(),
   ) {}
 
   async execute(dto: CreateCrossServiceTokenDTO): Promise<Result<string>> {
@@ -92,17 +94,22 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       3: this.applicationVersionThresholdForTokenVersion3,
     }
 
-    const [settings, groups, policies] = await Promise.all([
+    const [settings, groups, policies, member] = await Promise.all([
       this.getSetting.readTokenFeatureSettings(user.uuid),
       accessGroups(user.uuid, this.groupRepository),
       this.readPolicies ? this.readPolicies() : [],
+      this.directory.member(user.email),
     ])
+    if (member === null || (member && !member.active)) {
+      return Result.fail('Account access unavailable')
+    }
     const projectedRoles = this.projectRoles(roles, groups?.roles)
     const { deny, limits } = effectiveRestrictions(
       policies,
       user,
       groups,
       projectedRoles.map((role) => role.name),
+      member?.groups,
     )
     const authTokenData: CrossServiceTokenData = {
       user: this.projectUser(user),
@@ -244,6 +251,10 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       authTokenData.session = this.projectSession(activeSessionsResponse.sessions[0])
     }
 
+    if (member && (resolvedSession?.userUuid !== user.uuid || !scimAllows(member, resolvedSession.createdAt))) {
+      return Result.fail('Account access unavailable')
+    }
+
     // Dropping the scope would turn an MCP session into an ordinary session.
     if (
       deny.includes('mcp') &&
@@ -283,7 +294,12 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
         }
         const currentGrant = async (token: McpToken) => {
           const { userUuid, scope: access, expiresAt, wrappedKeys } = token.props
-          if (userUuid !== user.uuid || access !== 'write' || (expiresAt && !(expiresAt.getTime() > Date.now()))) {
+          if (
+            !scimAllows(member, token.props.createdAt) ||
+            userUuid !== user.uuid ||
+            access !== 'write' ||
+            (expiresAt && !(expiresAt.getTime() > Date.now()))
+          ) {
             return null
           }
           try {
@@ -337,7 +353,11 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     }
 
     // Compute the lifetime inside the signing fence, after all asynchronous reads.
-    const sign = (): Result<string> => {
+    const sign = async (): Promise<Result<string>> => {
+      // Recheck identity, cutoff and group membership after the asynchronous reads.
+      if (member && !isDeepStrictEqual(member, await this.directory.member(user.email))) {
+        return Result.fail('Account access unavailable')
+      }
       let claims: CrossServiceTokenData & { iat?: number } = authTokenData
       let ttl = this.jwtTTL
       if (resolvedSession?.mcpExpiresAt != null) {
@@ -362,7 +382,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       }
       authTokenData.auth_generation = expected
       try {
-        return await this.generation.run(user.uuid, expected, async () => sign())
+        return await this.generation.run(user.uuid, expected, sign)
       } catch (error) {
         if (error instanceof AuthGenerationChangedError) {
           return Result.fail(error.message)

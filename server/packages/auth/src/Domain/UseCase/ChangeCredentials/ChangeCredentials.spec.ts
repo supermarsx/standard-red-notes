@@ -1,4 +1,5 @@
 import 'reflect-metadata'
+import { AuthentikDirectory } from '../../../Infra/FS/AuthentikDirectory'
 
 import { DomainEventPublisherInterface, UserEmailChangedEvent } from '@standardrednotes/domain-events'
 import { TimerInterface } from '@standardrednotes/time'
@@ -32,7 +33,7 @@ describe('ChangeCredentials', () => {
   const initialEncryptedPassword = '$2a$11$K3g6XoTau8VmLJcai1bB0eD9/YvBSBRtBhMprJOaVZ0U3SgasZH3a'
   const userUuid = '123e4567-e89b-42d3-a456-426614174000'
 
-  const createUseCase = () =>
+  const createUseCase = (directory?: AuthentikDirectory) =>
     new ChangeCredentials(
       userRepository,
       authResponseFactoryResolver,
@@ -42,6 +43,7 @@ describe('ChangeCredentials', () => {
       deleteOtherSessionsForUser,
       logger,
       getSetting,
+      directory,
     )
 
   beforeEach(() => {
@@ -178,6 +180,23 @@ describe('ChangeCredentials', () => {
     expect(domainEventPublisher.publish).not.toHaveBeenCalled()
     expect(domainEventFactory.createUserEmailChangedEvent).not.toHaveBeenCalled()
     expect(deleteOtherSessionsForUser.execute).toHaveBeenCalled()
+  })
+
+  it('prevents local email reassignment during directory enforcement', async () => {
+    const result = await createUseCase(new AuthentikDirectory('true')).execute({
+      userUuid,
+      username: Username.create('test@test.te').getValue(),
+      apiVersion: ApiVersion.VERSIONS.v20200115,
+      currentPassword: 'qweqwe123123',
+      newPassword: 'test234',
+      newEmail: 'new@test.te',
+      pwNonce: 'asdzxc',
+      updatedWithUserAgent: 'Google Chrome',
+      kpCreated: '123',
+      kpOrigination: 'password-change',
+    })
+    expect(result.getError()).toBe('The email address is managed by the directory.')
+    expect(domainEventPublisher.publish).not.toHaveBeenCalled()
   })
 
   it('should change email', async () => {

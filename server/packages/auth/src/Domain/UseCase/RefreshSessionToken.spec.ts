@@ -1,4 +1,5 @@
 import 'reflect-metadata'
+import { AuthentikDirectory } from '../../Infra/FS/AuthentikDirectory'
 import { InactiveSessionError } from '../Session/SessionInactivityService'
 
 import { Session } from '../Session/Session'
@@ -35,7 +36,7 @@ describe('RefreshSessionToken', () => {
   let getSessionFromToken: GetSessionFromToken
   let userRepository: UserRepositoryInterface
 
-  const createUseCase = (mcpAllowed?: (uuid: string) => Promise<boolean>) =>
+  const createUseCase = (mcpAllowed?: (uuid: string) => Promise<boolean>, directory?: AuthentikDirectory) =>
     new RefreshSessionToken(
       sessionService,
       domainEventFactory,
@@ -45,9 +46,10 @@ describe('RefreshSessionToken', () => {
       cooldownSessionTokens,
       getSessionFromToken,
       logger,
-      undefined,
+      directory ? userRepository : undefined,
       undefined,
       mcpAllowed,
+      directory,
     )
   const createUseCaseWithConfirmation = (user: User | null, overrides: Partial<RegistrationConfig> = {}) => {
     userRepository.findOneByUuid = jest.fn().mockResolvedValue(user)
@@ -121,6 +123,24 @@ describe('RefreshSessionToken', () => {
     })
     expect(result).toMatchObject({ success: false, errorTag: 'invalid-refresh-token' })
     expect(sessionService.refreshTokens).not.toHaveBeenCalled()
+  })
+
+  it.each([99, 100, 101])('checks session time %i against the directory cutoff before rotation', async (time) => {
+    const directory = new AuthentikDirectory('true')
+    jest
+      .spyOn(directory, 'member')
+      .mockResolvedValue({ id: 'id', binding: 'binding', active: true, validAfter: 100, groups: [] })
+    session.userUuid = '11111111-1111-4111-8111-111111111111'
+    session.createdAt = new Date(time)
+    userRepository.findOneByUuid = jest.fn().mockResolvedValue({ uuid: session.userUuid, email: 'user@example.org' })
+    const result = await createUseCase(undefined, directory).execute({
+      authTokenFromHeaders: '123',
+      refreshTokenFromHeaders: '1:2:3',
+      requestMetadata: { url: '/v1/sessions/refresh', method: 'POST' },
+      apiVersion: ApiVersion.VERSIONS.v20200115,
+    })
+    expect(result.success).toBe(time > 100)
+    expect(sessionService.refreshTokens).toHaveBeenCalledTimes(time > 100 ? 1 : 0)
   })
 
   it('should refresh session token', async () => {

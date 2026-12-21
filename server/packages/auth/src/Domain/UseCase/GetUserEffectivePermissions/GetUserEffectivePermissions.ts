@@ -1,4 +1,5 @@
 import { Result, RoleName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { AuthentikDirectory } from '../../../Infra/FS/AuthentikDirectory'
 
 import { GroupRepositoryInterface } from '../../Group/GroupRepositoryInterface'
 import { RoleRepositoryInterface } from '../../Role/RoleRepositoryInterface'
@@ -22,6 +23,7 @@ export class GetUserEffectivePermissions implements UseCaseInterface<EffectivePe
     private userRepository: UserRepositoryInterface,
     private groupRepository: GroupRepositoryInterface,
     private roleRepository: RoleRepositoryInterface,
+    private directory = new AuthentikDirectory(),
   ) {}
 
   async execute(dto: GetUserEffectivePermissionsDTO): Promise<Result<EffectivePermissions>> {
@@ -36,6 +38,10 @@ export class GetUserEffectivePermissions implements UseCaseInterface<EffectivePe
       return Result.fail('Could not compute effective permissions: user not found.')
     }
 
+    const member = await this.directory.member(user.email)
+    if (member === null) {
+      return Result.fail('Could not resolve directory policy subject.')
+    }
     const directRoles = await user.roles
     const directRoleNames = directRoles.map((role) => role.name)
 
@@ -85,7 +91,7 @@ export class GetUserEffectivePermissions implements UseCaseInterface<EffectivePe
       policySubject: {
         userUuid: userUuid.value,
         email: user.email,
-        groups: Array.from(new Set(groups.map((group) => group.id.toString()))),
+        groups: Array.from(new Set([...groups.map((group) => group.id.toString()), ...(member?.groups ?? [])])),
         roles: Array.from(new Set([...effectiveRoleNames, RoleName.NAMES.FullUser])),
       },
       directRoleNames,

@@ -60,6 +60,7 @@ describe('CreateCrossServiceToken', () => {
     tokens?: McpTokenRepositoryInterface,
     groups?: GroupRepositoryInterface,
     readPolicies?: ReadPolicies,
+    directory?: AuthentikDirectory,
   ) =>
     new CreateCrossServiceToken(
       userProjector,
@@ -81,6 +82,7 @@ describe('CreateCrossServiceToken', () => {
       tokens,
       [],
       readPolicies,
+      directory,
     )
   describe('relay authority', () => {
     const relayTokenUuid = '11111111-1111-4111-8111-111111111111'
@@ -439,6 +441,53 @@ describe('CreateCrossServiceToken', () => {
         sharedVaultUuid: '00000000-0000-0000-0000-000000000000',
       },
     ])
+  })
+
+  it('requires a current matching session, applies directory restrictions and rechecks before signing', async () => {
+    const directory = new AuthentikDirectory('true')
+    const group = '22222222-2222-4222-8222-222222222222'
+    const member = { id: 'id', binding: 'binding', active: true, validAfter: 100, groups: [group] }
+    const lookup = jest.spyOn(directory, 'member').mockResolvedValue(member)
+    const useCase = createUseCase(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { findByUserUuid: jest.fn().mockResolvedValue([]) } as unknown as GroupRepositoryInterface,
+      async () => [
+        {
+          id: group,
+          name: 'AI',
+          enabled: true,
+          everyone: false,
+          groups: [group],
+          roles: [],
+          users: [],
+          domains: [],
+          deny: ['ai'],
+          limits: {},
+        },
+      ],
+      directory,
+    )
+    expect((await useCase.execute({ user })).isFailed()).toBe(true)
+    session.uuid = '11111111-1111-4111-8111-111111111111'
+    session.userUuid = user.uuid
+    session.createdAt = new Date(100)
+    expect((await useCase.execute({ user, session })).isFailed()).toBe(true)
+    session.createdAt = new Date(101)
+    lookup.mockResolvedValueOnce({ ...member, active: false })
+    expect((await useCase.execute({ user, session })).isFailed()).toBe(true)
+    lookup.mockResolvedValueOnce(member).mockResolvedValueOnce(null)
+    expect((await useCase.execute({ user, session })).isFailed()).toBe(true)
+    expect(tokenEncoder.encodeExpirableToken).not.toHaveBeenCalled()
+    expect((await useCase.execute({ userUuid: user.uuid, sessionUuid: session.uuid })).isFailed()).toBe(false)
+    expect(tokenEncoder.encodeExpirableToken).toHaveBeenCalledWith(
+      expect.objectContaining({ ai_enabled: false }),
+      jwtTTL,
+    )
   })
 
   it('should create a cross service token for user', async () => {
@@ -1569,3 +1618,4 @@ describe('CreateCrossServiceToken', () => {
     })
   })
 })
+import { AuthentikDirectory } from '../../../Infra/FS/AuthentikDirectory'
