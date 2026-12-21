@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { Request, Response } from 'express'
 import type Redis from 'ioredis'
+import { readDirectory } from './Directory'
 import type { AuthentikConfig } from './Provider'
 
 export const cookieName = '__Host-srn-authentik'
@@ -11,6 +12,10 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 export function configuration(env = process.env) {
   const setting = env.AUTHENTIK_MODE?.trim().toLowerCase() || 'off'
   const mode = setting === 'off' || setting === 'optional' ? setting : 'required'
+  const scim = env.AUTHENTIK_SCIM_ENFORCE ?? 'false'
+  if (scim !== 'false' && (scim !== 'true' || mode !== 'required' || !env.SERVER_SETTINGS_PATH?.trim())) {
+    return { mode: 'required' } as const
+  }
   if (mode === 'off') {
     return { mode } as const
   }
@@ -53,6 +58,7 @@ export function configuration(env = process.env) {
     }
     const config: AuthentikConfig = {
       issuer: issuer.href,
+      scimEnforced: scim === 'true',
       clientId,
       clientSecret,
       redirectUri: callback.href,
@@ -93,6 +99,16 @@ export function setBrowser(response: Response, token: string, pending = false) {
 }
 
 export const keyFor = (prefix: string, token: string) => prefix + digest(token)
+
+export async function provisioned(config: AuthentikConfig, email: string, subject: string, startedAt: number) {
+  if (!config.scimEnforced) {
+    return true
+  }
+  const directory = await readDirectory()
+  return directory.users.some(
+    (user) => user.active && user.email === email && user.externalId === subject && startedAt > user.validAfter,
+  )
+}
 
 // The provider proves access to an email address. Local password, MFA, workspace,
 // registration and recovery policy still run in the auth service as usual.
@@ -137,6 +153,9 @@ export async function allowIdentity(
       (action === 'registration' && settings.config.registrationGroups?.length && identity.registration !== true) ||
       (action === 'recovery' && settings.config.recoveryGroups?.length && identity.recovery !== true)
     ) {
+      return deny(403)
+    }
+    if (!(await provisioned(settings.config, identity.email, identity.sub, identity.startedAt))) {
       return deny(403)
     }
     if ((await redis.getdel(key)) !== value) {

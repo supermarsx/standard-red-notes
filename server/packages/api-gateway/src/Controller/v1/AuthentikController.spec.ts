@@ -4,15 +4,19 @@ import Redis from 'ioredis'
 import { RoleName } from '@standardrednotes/domain-core'
 import { AuthentikController } from './AuthentikController'
 import { allowIdentity, configuration, cookieName } from '../../Service/Authentik/Identity'
-import { exchangeCode } from '../../Service/Authentik/Provider'
+import { readDirectory, revokeSubject } from '../../Service/Authentik/Directory'
+import { exchangeCode, verifyLogout } from '../../Service/Authentik/Provider'
 import { ActionsController } from './ActionsController'
 import { ActionsControllerV2 } from '../v2/ActionsControllerV2'
 import { UsersController } from './UsersController'
 
+jest.mock('../../Service/Authentik/Directory', () => ({ readDirectory: jest.fn(), revokeSubject: jest.fn() }))
 jest.mock('../../Service/Authentik/Provider', () => ({
   authorizationUrl: jest.fn(async (_config, state) => 'https://id.example/authorize?state=' + state),
   exchangeCode: jest.fn(async () => ({ email: 'Alice@example.org', sub: 'id' })),
   checkDiscovery: jest.fn(),
+  verifyLogout: jest.fn(),
+  endSessionUrl: jest.fn(async () => 'https://id.example/end-session'),
 }))
 
 const env = process.env
@@ -20,6 +24,8 @@ beforeEach(() => {
   process.env = {
     ...env,
     AUTHENTIK_MODE: 'required',
+    AUTHENTIK_SCIM_ENFORCE: 'false',
+    AUTHENTIK_SCIM_TOKEN: '',
     AUTHENTIK_ISSUER: 'https://id.example/application/o/red-notes/',
     AUTHENTIK_CLIENT_ID: 'client',
     AUTHENTIK_CLIENT_SECRET: 'never-disclose',
@@ -45,6 +51,7 @@ function response() {
     redirect: jest.fn(),
     setHeader: jest.fn(),
     status: jest.fn().mockReturnThis(),
+    type: jest.fn().mockReturnThis(),
     send: jest.fn(),
     json: jest.fn(),
     end: jest.fn(),
@@ -195,11 +202,107 @@ it('keeps discovery diagnostics admin-only and never returns credentials', async
     configured: true,
     discovery: true,
     groupFilter: false,
+    scimConfigured: false,
+    scimEnforced: false,
+    directoryReadable: false,
+    userCount: 0,
+    activeCount: 0,
+    groupCount: 0,
+    logoutAvailable: false,
     domainFilter: false,
     denyFilter: false,
     registrationFilter: false,
     recoveryFilter: false,
   })
+})
+
+it.each(['', ' false ', ' true '])('fails closed on malformed enforcement %j', async (value) => {
+  process.env.AUTHENTIK_SCIM_ENFORCE = value
+  process.env.AUTHENTIK_MODE = 'off'
+  expect(await allowIdentity(request(), response().res)).toBe(false)
+})
+
+function enforce() {
+  process.env.AUTHENTIK_SCIM_ENFORCE = 'true'
+  process.env.SERVER_SETTINGS_PATH = '/test/settings.json'
+  const user = { id: 'u', email: 'alice@example.org', externalId: 'id', active: true, userName: 'alice', validAfter: 0 }
+  jest
+    .mocked(readDirectory)
+    .mockResolvedValue({ users: [user], groups: [{ id: 'g', displayName: 'Ops', members: ['u'] }] })
+  return user
+}
+
+it('prevents optional or disabled login from bypassing the enforced directory', async () => {
+  enforce()
+  process.env.AUTHENTIK_MODE = 'off'
+  expect(await allowIdentity(request(), response().res)).toBe(false)
+  process.env.AUTHENTIK_MODE = 'optional'
+  expect(await allowIdentity(request(), response().res)).toBe(false)
+})
+
+it.each(['inactive', 'changed subject', 'logout'])(
+  'rechecks directory membership when spending a grant after %s',
+  async (kind) => {
+    const user = enforce()
+    const redis = memory()
+    const { res, mock } = response()
+    const api = new AuthentikController(redis)
+    await api.start(request(), res)
+    const state = new URL(mock.redirect.mock.calls[0][1]).searchParams.get('state')
+    await api.callback(request(mock.cookie.mock.calls[0][1], { state, code: 'once' }), res)
+    expect(mock.redirect).toHaveBeenLastCalledWith(303, '/v1/authentik/complete')
+    if (kind === 'inactive') {
+      user.active = false
+    }
+    if (kind === 'changed subject') {
+      user.externalId = 'other'
+    }
+    if (kind === 'logout') {
+      user.validAfter = Date.now() + 1
+    }
+    expect(await allowIdentity(request(mock.cookie.mock.calls[1][1]), res, redis)).toBe(false)
+  },
+)
+
+it('provides admin-only group selectors without membership or subject details', async () => {
+  enforce()
+  const { res, mock } = response()
+  const api = new AuthentikController()
+  await api.groups(request(), res)
+  expect(mock.status).toHaveBeenCalledWith(403)
+  res.locals.roles = [{ name: RoleName.NAMES.AdminUser }]
+  await api.groups(request(), res)
+  expect(mock.json).toHaveBeenCalledWith({ groups: [{ uuid: 'g', name: 'Ops' }], enforced: true })
+})
+
+it('requires one signed form token for back-channel logout', async () => {
+  enforce()
+  const { res, mock } = response()
+  const api = new AuthentikController()
+  const req = { is: () => true, body: 'logout_token=a&logout_token=b' } as unknown as Request
+  await api.backchannel(req, res)
+  expect(mock.status).toHaveBeenCalledWith(400)
+  expect(verifyLogout).not.toHaveBeenCalled()
+  req.body = 'logout_token=signed'
+  jest.mocked(verifyLogout).mockRejectedValueOnce(new Error('invalid'))
+  await api.backchannel(req, res)
+  expect(revokeSubject).not.toHaveBeenCalled()
+  jest.mocked(verifyLogout).mockResolvedValueOnce({ sub: 'id', issuedAtMs: 1234 })
+  await api.backchannel(req, res)
+  expect(revokeSubject).toHaveBeenCalledWith('id', 1234)
+  expect(mock.status).toHaveBeenLastCalledWith(200)
+})
+
+it('requires a same-origin browser form before leaving for Authentik sign-out', async () => {
+  const { res, mock } = response()
+  const api = new AuthentikController()
+  const req = request()
+  await api.logout(req, res)
+  expect(mock.status).toHaveBeenCalledWith(403)
+  req.get = ((key: string) => (key === 'origin' ? 'https://notes.example' : 'notes.example')) as Request['get']
+  await api.logout(req, res)
+  expect(mock.send).toHaveBeenCalledWith(expect.stringContaining('content="0;url=https://id.example/end-session"'))
+  expect(mock.redirect).not.toHaveBeenCalled()
 })
 
 const integration = process.env.AUTHENTIK_TEST_REDIS_PORT ? it : it.skip

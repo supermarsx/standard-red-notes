@@ -350,6 +350,11 @@ const buildDefaultTiers = (): DefaultTier[] => {
       ]),
     },
     {
+      bucket: 'authentik-logout',
+      limit: (limits) => Math.max(60, limits.loginMax * 4),
+      match: postTo(['/v1/authentik/end-session', '/v1/authentik/backchannel-logout']),
+    },
+    {
       bucket: 'authentik',
       limit: (limits) => Math.max(4, limits.loginMax * 2),
       match: getTo(['/v1/authentik/start', '/v1/authentik/callback']),

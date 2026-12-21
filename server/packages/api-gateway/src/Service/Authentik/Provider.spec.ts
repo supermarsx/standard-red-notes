@@ -1,6 +1,13 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { sign } from 'jsonwebtoken'
-import { authorizationUrl, checkDiscovery, exchangeCode, type AuthentikConfig } from './Provider'
+import {
+  endSessionUrl,
+  verifyLogout,
+  authorizationUrl,
+  checkDiscovery,
+  exchangeCode,
+  type AuthentikConfig,
+} from './Provider'
 
 const config: AuthentikConfig = {
   issuer: 'https://id.example/application/o/notes/',
@@ -57,6 +64,41 @@ function provider(token = signed(), keys: unknown[] = [jwk], discovery: unknown 
 afterEach(() => {
   jest.restoreAllMocks()
   jest.useRealTimers()
+})
+
+const logoutEvent = { 'http://schemas.openid.net/event/backchannel-logout': {} }
+const logout = { nonce: undefined, jti: 'event-1', events: logoutEvent }
+it('accepts a signed Authentik logout with no exp and uses the signed second as cutoff', async () => {
+  const iat = Math.floor(Date.now() / 1000)
+  provider()
+  const { iss, aud, sub } = claims
+  const token = sign({ ...logout, iat, iss, aud, sub }, pair.privateKey, { algorithm: 'RS256', keyid: 'primary' })
+  await expect(verifyLogout(config, token)).resolves.toEqual({
+    sub: claims.sub,
+    issuedAtMs: iat * 1000 + 999,
+  })
+})
+it.each([
+  { nonce },
+  { events: {} },
+  { events: { 'http://schemas.openid.net/event/backchannel-logout': false } },
+  { sub: undefined },
+  { jti: undefined },
+  { aud: 'other' },
+  { iss: 'https://other.invalid' },
+  { iat: 1 },
+  { iat: Math.floor(Date.now() / 1000) + 3600 },
+])('rejects invalid logout %j', async (change) => {
+  provider()
+  await expect(verifyLogout(config, signed({ ...logout, ...change }))).rejects.toThrow(failure)
+})
+it('uses only the discovered same-provider logout endpoint', async () => {
+  provider(signed(), [jwk], { ...metadata, end_session_endpoint: config.issuer + 'end-session/' })
+  await expect(endSessionUrl(config)).resolves.toBe(config.issuer + 'end-session/?client_id=notes')
+})
+it('refuses cross-origin logout routes', async () => {
+  provider(signed(), [jwk], { ...metadata, end_session_endpoint: 'https://other.invalid/logout' })
+  await expect(endSessionUrl(config)).rejects.toThrow(failure)
 })
 
 it('uses issuer-relative discovery and the RFC 7636 S256 example without disclosing credentials', async () => {

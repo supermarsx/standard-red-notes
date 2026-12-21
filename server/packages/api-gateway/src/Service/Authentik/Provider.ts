@@ -7,6 +7,7 @@ export type AuthentikConfig = {
   clientId: string
   clientSecret: string
   redirectUri: string
+  scimEnforced?: boolean
   allowedGroups: string[]
   allowedDomains?: string[]
   deniedGroups?: string[]
@@ -98,6 +99,7 @@ async function discover(config: AuthentikConfig, signal: AbortSignal) {
   const basic = supports(methods, 'client_secret_basic')
   requireValid(basic || supports(methods, 'client_secret_post'))
   return {
+    endSession: metadata.end_session_endpoint,
     authorization: endpoint(metadata.authorization_endpoint, issuer.origin),
     token: endpoint(metadata.token_endpoint, issuer.origin),
     jwks: endpoint(metadata.jwks_uri, issuer.origin),
@@ -144,7 +146,7 @@ function basicAuth(config: AuthentikConfig) {
   return 'Basic ' + Buffer.from(encode(config.clientId) + ':' + encode(config.clientSecret)).toString('base64')
 }
 
-async function verifyIdToken(token: unknown, jwks: URL, config: AuthentikConfig, nonce: string, signal: AbortSignal) {
+async function signedClaims(token: unknown, jwks: URL, config: AuthentikConfig, signal: AbortSignal, nonce?: string) {
   requireValid(nonempty(token) && token.length <= 65536)
   // The unverified header selects a key only from the pinned issuer's JWKS.
   const header = decode(token, { complete: true })?.header
@@ -164,9 +166,38 @@ async function verifyIdToken(token: unknown, jwks: URL, config: AuthentikConfig,
     algorithms: ['RS256'],
     issuer: config.issuer,
     audience: config.clientId,
-    nonce,
+    ...(nonce ? { nonce } : {}),
   })
   requireValid(typeof claims !== 'string')
+  return claims
+}
+
+export async function endSessionUrl(config: AuthentikConfig): Promise<string> {
+  return guarded(async (signal) => {
+    const { endSession } = await discover(config, signal)
+    const url = endpoint(endSession, new URL(config.issuer).origin)
+    url.search = new URLSearchParams({ client_id: config.clientId }).toString()
+    return url.href
+  })
+}
+
+export async function verifyLogout(config: AuthentikConfig, token: string) {
+  return guarded(async (signal) => {
+    requireValid(token.length <= 65536 && token.split('.').length === 3)
+    const { jwks } = await discover(config, signal)
+    const claims = await signedClaims(token, jwks, config, signal)
+    const { sub, iat, jti, events } = claims
+    requireValid(nonempty(sub) && /^[\x20-\x7e]{1,255}$/.test(sub))
+    requireValid(nonempty(jti) && jti.length <= 512 && !('nonce' in claims))
+    requireValid(isObject(events) && isObject(events['http://schemas.openid.net/event/backchannel-logout']))
+    const now = Math.floor(Date.now() / 1000)
+    requireValid(typeof iat === 'number' && Number.isSafeInteger(iat) && iat >= now - 300 && iat <= now + 30)
+    return { sub, issuedAtMs: iat * 1000 + 999 }
+  })
+}
+
+async function verifyIdToken(token: unknown, jwks: URL, config: AuthentikConfig, nonce: string, signal: AbortSignal) {
+  const claims = await signedClaims(token, jwks, config, signal, nonce)
   const { exp, iat } = claims
   requireValid(typeof exp === 'number' && Number.isSafeInteger(exp))
   requireValid(typeof iat === 'number' && Number.isSafeInteger(iat) && iat > 0 && iat < exp)
