@@ -47,6 +47,19 @@ describe('shared sync worker page adapter', () => {
     expect(port.postMessage).toHaveBeenCalledTimes(count)
   })
 
+  it('retires a broken port once even when both heartbeat and detach fail', () => {
+    const error = jest.fn()
+    adapter.onerror = error
+    port.postMessage.mockImplementation(() => {
+      throw new Error('port unavailable')
+    })
+    jest.advanceTimersByTime(60_000)
+    adapter.terminate()
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(port.close).toHaveBeenCalledTimes(1)
+    expect(port.postMessage).toHaveBeenCalledTimes(3)
+  })
+
   it('preserves a cached page durability callback but detaches a genuinely closed page', () => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
     expect(port.close).not.toHaveBeenCalled()

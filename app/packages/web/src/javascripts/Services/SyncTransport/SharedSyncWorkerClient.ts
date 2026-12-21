@@ -29,8 +29,20 @@ export class SharedSyncWorkerClient {
     worker.onerror = () => this.onerror?.()
     this.port.onmessageerror = () => this.onerror?.()
     this.port.start()
-    this.send({ type: 'BROKER_ATTACH', sessionScope, revision })
-    this.heartbeat = setInterval(() => this.send({ type: 'BROKER_HEARTBEAT' }), 10_000)
+    try {
+      this.send({ type: 'BROKER_ATTACH', sessionScope, revision })
+    } catch (error) {
+      this.port.close()
+      throw error
+    }
+    this.heartbeat = setInterval(() => {
+      try {
+        this.send({ type: 'BROKER_HEARTBEAT' })
+      } catch {
+        this.terminate()
+        this.onerror?.()
+      }
+    }, 10_000)
     this.onPageHide = (event) => {
       // A cached page still owns its in-flight durability callback. Its port
       // remains attached until explicit teardown or the broker's inactivity bound.
@@ -58,8 +70,12 @@ export class SharedSyncWorkerClient {
     if (this.closed) {
       return
     }
-    this.send({ type: 'BROKER_DETACH' })
     this.closed = true
+    try {
+      this.port.postMessage({ type: 'BROKER_DETACH' })
+    } catch {
+      // A broken port cannot notify the broker. Its lease will expire.
+    }
     clearInterval(this.heartbeat)
     globalThis.removeEventListener('pagehide', this.onPageHide)
     this.port.close()
