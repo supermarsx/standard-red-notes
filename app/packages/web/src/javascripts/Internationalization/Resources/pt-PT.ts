@@ -119,6 +119,7 @@ import dialogs from './pt-PT/dialogs'
 import adminRegistrationDetails from './pt-PT/adminRegistrationDetails'
 import adminIntegrationDetails from './pt-PT/adminIntegrationDetails'
 import adminGroupDetails from './pt-PT/adminGroupDetails'
+import adminAccessPolicies from './pt-PT/adminAccessPolicies'
 import adminEmailDeliveryDetails from './pt-PT/adminEmailDeliveryDetails'
 import adminAuditUi from './pt-PT/adminAuditUi'
 import adminProfileAssignments from './pt-PT/adminProfileAssignments'
@@ -491,6 +492,7 @@ const ptPT: LocaleResource = {
     ...adminRegistrationDetails,
     ...adminIntegrationDetails,
     ...adminGroupDetails,
+    ...adminAccessPolicies,
     ...adminEmailDeliveryDetails,
     ...adminAuditUi,
     ...adminProfileAssignments,

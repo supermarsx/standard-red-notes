@@ -61,6 +61,7 @@ import assistantDirectModels from './assistantDirectModels'
 import adminRegistrationDetails from './adminRegistrationDetails'
 import adminIntegrationDetails from './adminIntegrationDetails'
 import adminGroupDetails from './adminGroupDetails'
+import adminAccessPolicies from './adminAccessPolicies'
 import adminEmailDeliveryDetails from './adminEmailDeliveryDetails'
 import adminAuditUi from './adminAuditUi'
 import adminProfileAssignments from './adminProfileAssignments'
@@ -273,6 +274,7 @@ const settings = {
   ...adminRegistrationDetails,
   ...adminIntegrationDetails,
   ...adminGroupDetails,
+  ...adminAccessPolicies,
   ...adminEmailDeliveryDetails,
   ...adminAuditUi,
   ...adminProfileAssignments,

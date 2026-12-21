@@ -20,6 +20,7 @@ import applicationI18n from '@/Internationalization/i18n'
 import { confirmDialog } from '@standardrednotes/ui-services'
 import { escapeHtmlString } from '@standardrednotes/utils'
 import { rolePickerOptions, toggleRoleName } from './adminGroupsUi'
+import AdminPoliciesTab from './AdminPoliciesTab'
 import {
   AdminRole,
   PermissionCatalogEntry,
@@ -616,9 +617,23 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <Icon type="group" size="medium" />
               {t('adminGroupGroups')}
             </Tab>
+            <Tab id="access-policies" className="inline-flex items-center gap-1.5 !text-xs">
+              <Icon type="security" size="medium" />
+              {t('policyTab')}
+            </Tab>
           </TabList>
         </div>
       </PreferencesSegment>
+
+      {/* ================= POLICIES TAB ================= */}
+      <TabPanel state={subTab} id="access-policies">
+        <AdminPoliciesTab
+          application={application}
+          noteIfForbidden={noteIfForbidden}
+          groups={groups}
+          roles={Array.from(new Set([...availableRoles, ...roles.map((role) => role.name)]))}
+        />
+      </TabPanel>
 
       {/* ================= ROLES TAB ================= */}
       <TabPanel state={subTab} id="roles">

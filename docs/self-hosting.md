@@ -25,6 +25,7 @@ Standard Notes. See the [license](../license.md) file for details.
 - [Prerequisites](#prerequisites)
 - [Configuration (the `.env` file)](#configuration-the-env-file)
 - [Authentik web login](#authentik-web-login)
+- [Access policies](#access-policies)
 - [Standalone home-server release](#standalone-home-server-release)
 - [The srn-admin binary](#the-srn-admin-binary)
 - [Choosing a domain and ports](#choosing-a-domain-and-ports)
@@ -542,6 +543,60 @@ minutes. Repeat verification after a failed attempt or an expired grant.
 Then change to `required` if appropriate
 and recreate or reinstall. If locked out, set `AUTHENTIK_MODE=off` and
 redeploy from the host. Never share callback URLs containing login codes.
+
+## Access policies
+
+Use **Admin → Groups & roles → Policies** to restrict features and set
+assistant usage caps. No policies are active on a new installation.
+
+1. Create a named policy. Choose everyone, or select individual accounts,
+   local groups, effective role names or exact email domains. Any matching
+   assignment is enough. Group membership and roles include the account's
+   current local assignments. Authentik group names are separate.
+2. Select the features to restrict or set a positive daily request cap,
+   five-hour token cap or weekly token cap. Keep a cap empty to inherit
+   the existing limit. Assistant metering requires Redis.
+3. Test the scope with a small group first. Enable the policy and verify
+   the result using a member and a nonmember. Reload the policy list before
+   editing if another administrator has saved changes.
+4. To roll back, disable the policy. Its restrictions no longer contribute
+   when a fresh authorization is issued. Account settings remain intact.
+
+**Overlapping rules.** A denial in any matching enabled policy wins.
+The lowest applicable cap wins, including any lower effective account
+limit. For example, an account with a daily limit of 20 that matches
+policies limiting requests to 50 and 10 gets 10. Disabling the 10-request
+policy restores 20. Policies cannot grant a feature or an administrator role.
+
+| Restriction | Scope |
+| --- | --- |
+| Assistant | Server-proxied assistant use and usage limits |
+| Live sync | Realtime sync authorization. Ordinary HTTP sync remains available. |
+| Collaboration | Room authorization, shared vault creation and invitations. Existing vault membership is separate. |
+| Workflows | Red Notes access to the integration. Manage independent workflow service access separately. |
+| CalDAV | New credentials and publishing. Revoke existing feed credentials separately. |
+| DAV bridge | Relay access, including on instances that otherwise allow everyone. Users can still remove saved accounts. |
+| OCR | Server OCR processing |
+| MCP | Credential creation, authentication and authorization checks for scoped sessions |
+
+**Deployment.** Set the same explicit `SERVER_SETTINGS_PATH` for the
+gateway and auth service. Both must see the same persistent file. Bundled
+installers configure this. Verify volume sharing yourself on split hosts.
+Back up this file alongside your instance secrets. A missing file means
+there are no policies. Unreadable or invalid policy data restricts the
+controlled capabilities until repaired. Keep the file private.
+
+Changes take effect on fresh authorization. Existing cached tokens, open
+connections and in-flight work can outlive a policy change. For urgent
+removal, revoke sessions and relevant credentials separately. Renaming a
+role or changing an email domain can change which rules match. Use account
+or group identifiers for restrictions that must survive a rename.
+
+The admin API at `/v1/admin/access-policies` accepts GET and PUT.
+Read the current list, then send the unchanged list in `previous` and
+the complete replacement in `policies`. A stale update returns 409.
+Up to 100 policies and 100 entries per selector list are supported,
+subject to the shared settings file's 1 MiB size limit.
 
 ## Standalone home-server release
 
