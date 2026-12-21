@@ -1,5 +1,7 @@
 export interface EffectivePermissions {
   userUuid: string
+  /** Inputs to the admin policy preview, including the implicit single-tier role. */
+  policySubject: { userUuid: string; email: string; groups: string[]; roles: string[] }
   /**
    * Role names assigned directly to the user (via the `user_roles` table).
    */

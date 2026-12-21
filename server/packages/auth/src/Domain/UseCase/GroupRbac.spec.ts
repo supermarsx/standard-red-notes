@@ -223,7 +223,7 @@ describe('GetUserEffectivePermissions', () => {
   it('unions direct and group roles and resolves unique effective permissions', async () => {
     const directRole = createRole(RoleName.NAMES.CoreUser, ['SYNC_ITEMS', 'DUPLICATE_PERMISSION'])
     const customRole = createRole('SUPPORT_AGENT', ['READ_AUDIT_LOG', 'DUPLICATE_PERMISSION'])
-    userRepository.findOneByUuid.mockResolvedValue({ roles: Promise.resolve([directRole]) } as User)
+    userRepository.findOneByUuid.mockResolvedValue({ email: 'alex@example.org', roles: Promise.resolve([directRole]) } as User)
     groupRepository.findByUserUuid.mockResolvedValue([
       createGroup('Operations', [RoleName.NAMES.CoreUser, 'SUPPORT_AGENT']),
       createGroup('Incident response', ['SUPPORT_AGENT', 'MISSING_ROLE']),
@@ -237,6 +237,12 @@ describe('GetUserEffectivePermissions', () => {
     expect(result.isFailed()).toBe(false)
     expect(result.getValue()).toEqual({
       userUuid: USER_UUID,
+      policySubject: {
+        userUuid: USER_UUID,
+        email: 'alex@example.org',
+        groups: [GROUP_UUID],
+        roles: [RoleName.NAMES.CoreUser, 'SUPPORT_AGENT', 'MISSING_ROLE', RoleName.NAMES.FullUser],
+      },
       directRoleNames: [RoleName.NAMES.CoreUser],
       groupRoleNames: [RoleName.NAMES.CoreUser, 'SUPPORT_AGENT', 'MISSING_ROLE'],
       effectiveRoleNames: [RoleName.NAMES.CoreUser, 'SUPPORT_AGENT', 'MISSING_ROLE'],

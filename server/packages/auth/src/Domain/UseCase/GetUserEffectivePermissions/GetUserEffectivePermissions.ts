@@ -1,4 +1,4 @@
-import { Result, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
+import { Result, RoleName, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { GroupRepositoryInterface } from '../../Group/GroupRepositoryInterface'
 import { RoleRepositoryInterface } from '../../Role/RoleRepositoryInterface'
@@ -82,6 +82,12 @@ export class GetUserEffectivePermissions implements UseCaseInterface<EffectivePe
 
     return Result.ok({
       userUuid: userUuid.value,
+      policySubject: {
+        userUuid: userUuid.value,
+        email: user.email,
+        groups: Array.from(new Set(groups.map((group) => group.id.toString()))),
+        roles: Array.from(new Set([...effectiveRoleNames, RoleName.NAMES.FullUser])),
+      },
       directRoleNames,
       groupRoleNames,
       effectiveRoleNames,
