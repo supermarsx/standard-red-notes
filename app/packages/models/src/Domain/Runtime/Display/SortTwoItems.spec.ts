@@ -12,6 +12,24 @@ describe('sort two items', () => {
     expect(sortTwoItems(noteA, noteB, 'created_at', 'dsc')).toEqual(SortRightFirst)
   })
 
+  it.each(['asc', 'dsc'] as const)('preserves pin priority and stable date ties in %s order', (direction) => {
+    const rows = [2, 1, 2, 1, 0].map(
+      (time, index) =>
+        ({
+          ...createNoteWithContent({}),
+          uuid: String(index),
+          pinned: index === 4,
+          userModifiedDate: new Date(time),
+        }) as SNNote,
+    )
+    const sorted = rows.slice().sort((a, b) => sortTwoItems(a, b, 'userModifiedDate', direction))
+    expect(sorted.map((row) => row.uuid)).toEqual(
+      direction === 'asc' ? ['4', '1', '3', '0', '2'] : ['4', '0', '2', '1', '3'],
+    )
+    const invalid = { ...rows[0], userModifiedDate: new Date(NaN) } as SNNote
+    expect(sortTwoItems(rows[1], invalid, 'userModifiedDate', direction)).toBe(KeepSameOrder)
+  })
+
   it('should sort by title', () => {
     const noteA = createNoteWithContent({ title: 'a' })
     const noteB = createNoteWithContent({ title: 'b' })

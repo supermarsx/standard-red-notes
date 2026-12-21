@@ -124,6 +124,10 @@ export function sortTwoItems(
     bValue.length > 0
   ) {
     compareResult = compareTitles(aValue, bValue)
+  } else if (aValue instanceof Date && bValue instanceof Date) {
+    // Avoid repeated Date coercion for every comparison. Invalid dates
+    // still tie because neither sign check below succeeds for NaN.
+    compareResult = aValue.getTime() - bValue.getTime()
   } else if (aValue > bValue) {
     compareResult = SortRightFirst
   } else if (aValue < bValue) {

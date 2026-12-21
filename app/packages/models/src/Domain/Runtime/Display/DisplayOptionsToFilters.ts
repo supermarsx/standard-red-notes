@@ -9,6 +9,24 @@ import { SystemViewId } from '../../Syncable/SmartView'
 import { ContentType } from '@standardnotes/domain-core'
 import { SearchableItem } from './Search/SearchableItem'
 
+// Native tags and folders test direct UUID membership with a linear find.
+// Index each immutable selection once per filter, never across revisions.
+function referenceFilter(owner: DecryptedItem): ItemFilter {
+  if (owner.isReferencingItem !== DecryptedItem.prototype.isReferencingItem) {
+    return (item) => owner.isReferencingItem(item)
+  }
+  let members: Set<string> | undefined
+  return (item) => {
+    if (!members) {
+      members = new Set<string>()
+      for (const reference of owner.references) {
+        members.add(reference.uuid)
+      }
+    }
+    return members.has(item.uuid)
+  }
+}
+
 // Lives here (rather than in SearchUtilities) so SearchUtilities has no import
 // of computeFiltersForDisplayOptions — that edge formed a runtime circular
 // dependency between SearchUtilities <-> DisplayOptionsToFilters.
@@ -68,13 +86,13 @@ export function computeFiltersForDisplayOptions(
 
   if (options.tags && options.tags.length > 0) {
     for (const tag of options.tags) {
-      filters.push((item) => tag.isReferencingItem(item))
+      filters.push(referenceFilter(tag))
     }
   }
 
   if (options.folders && options.folders.length > 0) {
     for (const folder of options.folders) {
-      filters.push((item) => folder.isReferencingItem(item))
+      filters.push(referenceFilter(folder))
     }
   }
 

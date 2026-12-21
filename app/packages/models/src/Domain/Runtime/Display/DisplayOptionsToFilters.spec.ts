@@ -3,6 +3,8 @@ import { FillItemContent, ItemContent } from '../../Abstract/Content/ItemContent
 import { DecryptedPayload, PayloadTimestampDefaults } from '../../Abstract/Payload'
 import { CreateDecryptedItemFromPayload } from '../../Utilities/Item/ItemGenerator'
 import { SNNote } from '../../Syncable/Note'
+import { SNTag, TagContent } from '../../Syncable/Tag'
+import { FolderContent, FolderContentType, SNFolder } from '../../Syncable/Folder'
 import { BuildSmartViews } from '../../Syncable/SmartView/SmartViewBuilder'
 import { SmartView } from '../../Syncable/SmartView/SmartView'
 import { SmartViewContent } from '../../Syncable/SmartView/SmartViewContent'
@@ -54,6 +56,51 @@ const shownIn = (id: SystemViewId, items: SNNote[]) =>
     items as unknown as SearchableDecryptedItem[],
     collection,
   ).map((item) => item.uuid)
+
+describe('selected tag and folder membership', () => {
+  const membership = (ids: string[]) => ({
+    title: 'Selection',
+    references: ids.map((uuid) => ({ uuid, content_type: ContentType.TYPES.Note })),
+  })
+  const tag = (ids: string[]) =>
+    new SNTag(
+      new DecryptedPayload<TagContent>({
+        ...PayloadTimestampDefaults(),
+        uuid: 'tag',
+        content_type: ContentType.TYPES.Tag,
+        content: FillItemContent<TagContent>(membership(ids)),
+      }),
+    )
+  const folder = new SNFolder(
+    new DecryptedPayload<FolderContent>({
+      ...PayloadTimestampDefaults(),
+      uuid: 'folder',
+      content_type: FolderContentType,
+      content: FillItemContent<FolderContent>(membership(['a', 'b', 'd', 'copy'])),
+    }),
+  )
+  const items = ['d', 'c', 'b', 'a', 'copy'].map((id) =>
+    makeNote(id, id, id === 'copy' ? 'a' : undefined),
+  ) as unknown as SearchableDecryptedItem[]
+  const shown = (tags: SNTag[]) =>
+    notesAndFilesMatchingOptions({ ...baseOptions, tags, folders: [folder] }, items, collection).map(
+      (item) => item.uuid,
+    )
+
+  it('intersects direct references in input order without duplicates or hidden conflicts', () => {
+    const first = tag(['a', 'd', 'd', 'c', 'copy'])
+    expect(shown([first])).toEqual(['d', 'a'])
+    expect(shown([first, tag(['c', 'a', 'b'])])).toEqual(['a'])
+    expect(shown([tag([])])).toEqual([])
+  })
+
+  it('rebuilds membership for a replacement with the same UUID and respects custom membership', () => {
+    expect(shown([tag(['b'])])).toEqual(['b'])
+    expect(shown([tag(['d'])])).toEqual(['d'])
+    const custom = { isReferencingItem: (item: SNNote) => item.uuid === 'a' } as SNTag
+    expect(shown([custom])).toEqual(['a'])
+  })
+})
 
 describe('system view filtering of conflicted copies', () => {
   const plain = makeNote('plain-uuid', 'An ordinary note')
