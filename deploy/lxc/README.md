@@ -16,8 +16,11 @@ and optional Authentik login require external Redis.
 Follow the [provider and claim setup](../../docs/self-hosting.md#authentik-web-login).
 Before installing or upgrading, create `/etc/standard-red-notes/private` as root
 with mode `0700`. Use a private editor to create `authentik.env` there as root
-with mode `0600`. Enter the six `AUTHENTIK_*` lines and `REDIS_URL` using one
-literal `KEY=value` per line, LF endings, no quotes or shell expansion. Keep
+with mode `0600`. Enter the Authentik settings and `REDIS_URL` using one
+literal `KEY=value` per line, LF endings, no quotes or shell expansion.
+The optional `AUTHENTIK_ALLOWED_GROUPS`, `AUTHENTIK_ALLOWED_DOMAINS`,
+`AUTHENTIK_DENIED_GROUPS`, `AUTHENTIK_REGISTRATION_GROUPS` and
+`AUTHENTIK_RECOVERY_GROUPS` settings take comma-separated values. Keep
 `PUBLIC_URL` separate and pass it to the installer as described below.
 Run `install.sh` again to apply changes. The installer reads this file on
 every upgrade. To disable login gating explicitly, set `AUTHENTIK_MODE=off`

@@ -707,7 +707,9 @@ chmod 600 /opt/server/packages/api-gateway/.env
 
 # Give only the gateway the confidential OIDC settings. Reject line breaks
 # and quote delimiters rather than letting a value introduce dotenv keys.
-for key in AUTHENTIK_MODE AUTHENTIK_ISSUER AUTHENTIK_CLIENT_ID AUTHENTIK_CLIENT_SECRET AUTHENTIK_REDIRECT_URI AUTHENTIK_ALLOWED_GROUPS; do
+for key in AUTHENTIK_MODE AUTHENTIK_ISSUER AUTHENTIK_CLIENT_ID AUTHENTIK_CLIENT_SECRET AUTHENTIK_REDIRECT_URI \
+  AUTHENTIK_ALLOWED_GROUPS AUTHENTIK_ALLOWED_DOMAINS AUTHENTIK_DENIED_GROUPS \
+  AUTHENTIK_REGISTRATION_GROUPS AUTHENTIK_RECOVERY_GROUPS; do
   value="${!key:-}"
   if [[ "$value" == *[$'\r\n']* || "$value" == *"'"* ]]; then
     echo >&2 "Invalid character in $key."

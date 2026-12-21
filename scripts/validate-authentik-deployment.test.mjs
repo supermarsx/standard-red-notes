@@ -13,8 +13,13 @@ const settings = {
   AUTHENTIK_CLIENT_SECRET: 'test-only#literal$marker',
   AUTHENTIK_REDIRECT_URI: 'https://notes.example/v1/authentik/callback',
   AUTHENTIK_ALLOWED_GROUPS: 'Notes Users,Editors',
+  AUTHENTIK_ALLOWED_DOMAINS: 'example.com,notes.example.org',
+  AUTHENTIK_DENIED_GROUPS: 'Former Users,Blocked',
+  AUTHENTIK_REGISTRATION_GROUPS: 'New Users,Staff',
+  AUTHENTIK_RECOVERY_GROUPS: 'Help Desk,Recovery Team',
 };
 const keys = Object.keys(settings);
+const policyKeys = keys.filter((key) => key.endsWith('_GROUPS') || key.endsWith('_DOMAINS'));
 
 for (const [file, backend] of [['docker-compose.yml', 'server'], ['docker-compose.single.yml', 'app']]) {
   test(file + ' forwards Authentik only to the backend at runtime', () => {
@@ -66,13 +71,17 @@ test('both entrypoints preserve literal values and drop the secret before superv
       single.slice(single.indexOf('put_authentik() {'), single.indexOf('put WEB_APP_INTERNAL_ORIGIN')),
   ];
   for (const projection of scripts) {
-    const script = 'ENV_FILE=$(mktemp)\ntrap \'rm -f "$ENV_FILE"\' EXIT\n' + projection +
+    const writeEnv = 'ENV_FILE=$(mktemp)\ntrap \'rm -f "$ENV_FILE"\' EXIT\n' + projection;
+    const script = writeEnv +
       '\ntest -z "${AUTHENTIK_CLIENT_SECRET+x}"\n' +
       keys.map((key) => 'grep -Fxq "' + key + '=\'' + settings[key].replaceAll('$', '\\$') + '\'" "$ENV_FILE"').join('\n');
     const result = run(script);
     assert.equal(result.status, 0);
     assert.equal(result.stdout, '');
-    assert.notEqual(run(script, { ...settings, AUTHENTIK_CLIENT_SECRET: 'bad\nOTHER=1' }).status, 0);
+    assert.notEqual(run(writeEnv, { ...settings, AUTHENTIK_CLIENT_SECRET: 'bad\nOTHER=1' }).status, 0);
+    for (const key of policyKeys) {
+      assert.notEqual(run(writeEnv, { ...settings, [key]: "unsafe'group" }).status, 0, key);
+    }
   }
 });
 
@@ -95,6 +104,11 @@ test('LXC reads only private data, persists the policy and refuses silent downgr
   assert.ok(source.includes('CACHE_TYPE=${BACKEND_CACHE}'));
   const env = source.slice(source.indexOf('cat > "${HS_DIR}/.env"'));
   for (const key of keys) assert.ok(env.includes('${' + key + '}'));
+  for (const key of policyKeys) {
+    assert.deepEqual(env.split('\n').filter((line) => line.startsWith(key + '=')), [
+      key + "='${" + key + "}'",
+    ]);
+  }
 });
 
 test('LXC parses literal private values without running shell expansions or accepting arbitrary keys', () => {
@@ -108,14 +122,21 @@ test('LXC parses literal private values without running shell expansions or acce
     printf '%s' "$SAMPLE" > "$SECRETS_DIR/authentik.env"
     ${parser}
     test "$AUTHENTIK_CLIENT_SECRET" = "$EXPECTED"
+    ${policyKeys.map((key) => 'test "$' + key + '" = "$EXPECTED_' + key + '"').join('\n')}
     test "$BACKEND_CACHE" = redis
     test "$REDIS_URL" = redis://cache
   `;
   const sample = Object.entries(settings).map(([key, value]) => key + '=' + value).join('\n') + '\nREDIS_URL=redis://cache';
-  const check = (SAMPLE) => run(script, { SAMPLE, EXPECTED: settings.AUTHENTIK_CLIENT_SECRET, REDIS_URL: '' });
+  const check = (SAMPLE, expected = settings) => run(script, {
+    SAMPLE, EXPECTED: settings.AUTHENTIK_CLIENT_SECRET, REDIS_URL: '',
+    ...Object.fromEntries(policyKeys.map((key) => ['EXPECTED_' + key, expected[key] ?? ''])),
+  });
   const result = check(sample);
   assert.equal(result.status, 0);
   assert.equal(result.stdout, '');
+  const withoutPolicies = sample.split('\n').filter((line) => !policyKeys.includes(line.split('=')[0])).join('\n');
+  assert.equal(check(withoutPolicies, {}).status, 0);
+  for (const key of policyKeys) assert.notEqual(check(sample + '\n' + key + '=' + settings[key]).status, 0, key);
   assert.notEqual(check(sample + '\nAUTHENTIK_MODE=required').status, 0);
   assert.notEqual(check(sample + '\nUNRELATED=on').status, 0);
 });

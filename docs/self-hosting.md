@@ -467,8 +467,9 @@ Keep an independent way to edit server configuration before enforcing it.
 5. To restrict Authentik logins, include a `groups` array of group names in
    the ID token. The default `profile` mapping provides group names. See
    [provider property mappings](https://docs.goauthentik.io/add-secure-apps/providers/property-mappings/).
-   Leave the allowlist blank for no group check. Otherwise membership in
-   **any one** of the comma-separated names is sufficient.
+   When a group list is configured the signed token must contain an array
+   of group names. Names are case-sensitive. Membership in any listed group
+   satisfies that list. A blocked group wins over every allowlist.
 
 ### Configure the backend
 
@@ -486,7 +487,32 @@ AUTHENTIK_CLIENT_ID=replace-with-provider-client-id
 AUTHENTIK_CLIENT_SECRET=
 AUTHENTIK_REDIRECT_URI=https://notes.example/v1/authentik/callback
 AUTHENTIK_ALLOWED_GROUPS=Notes Users,Notes Admins
+AUTHENTIK_DENIED_GROUPS=
+AUTHENTIK_ALLOWED_DOMAINS=
+AUTHENTIK_REGISTRATION_GROUPS=
+AUTHENTIK_RECOVERY_GROUPS=
 ```
+
+All five filters accept comma-separated lists. Empty values disable each
+filter. To enforce them for new web sessions, use `AUTHENTIK_MODE=required`.
+In optional mode users can still choose local sign-in.
+
+| Filter | Effect |
+| --- | --- |
+| `AUTHENTIK_ALLOWED_GROUPS` | Require membership in an allowed group for any verification. |
+| `AUTHENTIK_DENIED_GROUPS` | Reject verification if any blocked group matches. |
+| `AUTHENTIK_ALLOWED_DOMAINS` | Require an exact verified email domain. List subdomains individually. |
+| `AUTHENTIK_REGISTRATION_GROUPS` | Additionally require membership to register. |
+| `AUTHENTIK_RECOVERY_GROUPS` | Additionally require membership for the MFA recovery-code login endpoint. Recovery that derives a local root key and uses ordinary sign-in follows the ordinary sign-in rules. |
+
+For example, set the allowed group to `Staff`, the blocked group to
+`Suspended`, and the registration group to `New accounts`. A staff member
+can sign in with an existing account. They also need the New accounts group
+to register. Suspended members cannot verify. Red Notes stores only the
+short-lived decisions and verified email in the grant. It does not import
+Authentik groups, provision users via SCIM or synchronize role assignments.
+Changing these filters invalidates pending verifications. It does not
+terminate sessions that have already signed in.
 
 - **Multi-container Compose** uses the included Redis. Edit the existing
   keys in the root `.env` after setup and recreate the backend with
