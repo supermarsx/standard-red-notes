@@ -466,9 +466,11 @@ li:focus-within > .checklist-due-shell > .checklist-due-controls {
   unicode-bidi: isolate;
   font-variant-numeric: tabular-nums;
 }
+// Lexical wraps each sublist in a separate li. Explicit marker content
+// overrides list-style-type: none and would double the first child's icon.
 @mixin sn-list-marker($glyph) {
   list-style-type: none;
-  & > li::marker {
+  & > li:not(.Lexical__nestedListItem)::marker {
     content: $glyph;
     unicode-bidi: isolate;
   }
@@ -510,7 +512,7 @@ li:focus-within > .checklist-due-shell > .checklist-due-controls {
  */
 .Lexical__listStyle--custom {
   list-style-type: none;
-  & > li::marker {
+  & > li:not(.Lexical__nestedListItem)::marker {
     content: var(--sn-list-marker-custom, '•');
     unicode-bidi: isolate;
   }

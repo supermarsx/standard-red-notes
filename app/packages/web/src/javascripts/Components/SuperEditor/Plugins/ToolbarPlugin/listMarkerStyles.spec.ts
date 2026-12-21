@@ -36,9 +36,9 @@ beforeAll(() => {
   compiledCss = sass.compile(LISTS_SCSS, { style: 'expanded' }).css
 })
 
-/** Extract the `content` value of `.Lexical__listStyle--<value> > li::marker`. */
+/** Extract the marker content for visible list items. */
 const markerContentFor = (value: string): string | null => {
-  const block = new RegExp(`\\.Lexical__listStyle--${value}\\s*>\\s*li::marker\\s*\\{([^}]*)\\}`).exec(compiledCss)
+  const block = new RegExp(`\\.Lexical__listStyle--${value}\\s*>\\s*li:not\\(\\.Lexical__nestedListItem\\)::marker\\s*\\{([^}]*)\\}`).exec(compiledCss)
   if (!block) {
     return null
   }
@@ -53,6 +53,13 @@ const unquote = (raw: string): string => {
 }
 
 describe('custom list-marker glyph CSS', () => {
+  it('excludes structural wrappers from preset and user-defined icons', () => {
+    for (const { value } of [...CUSTOM_GLYPH_MARKERS, { value: 'custom' }]) {
+      expect(compiledCss).not.toContain(`.Lexical__listStyle--${value} > li::marker`)
+    }
+    expect(markerContentFor('custom')).toContain('var(--sn-list-marker-custom')
+  })
+
   it.each(CUSTOM_GLYPH_MARKERS)('$value marker renders the bare glyph with no literal quotes', ({ value, glyph }) => {
     const raw = markerContentFor(value)
     expect(raw).not.toBeNull()

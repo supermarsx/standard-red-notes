@@ -135,7 +135,7 @@ const $writeListStyle = (list: ListNode, style: string): void => {
  * Stable marker value for the user-defined CUSTOM glyph marker. Unlike the
  * presets, its glyph is not baked into a CSS class; instead the glyph is stored
  * per-node under {@link CUSTOM_GLYPH_PROPERTY} and read by the
- * `.Lexical__listStyle--custom > li::marker { content: var(--sn-list-marker-custom) }`
+ * `.Lexical__listStyle--custom > li:not(.Lexical__nestedListItem)::marker { content: var(--sn-list-marker-custom) }`
  * rule in lists.scss, so an arbitrary character/emoji round-trips through save.
  */
 export const CUSTOM_MARKER_VALUE = 'custom'
