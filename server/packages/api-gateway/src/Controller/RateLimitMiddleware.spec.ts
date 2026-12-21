@@ -129,6 +129,8 @@ describe('RateLimitMiddleware', () => {
       rules.find((rule) => rule.match(method, path))?.bucket
 
     it.each([
+      ['GET', '/v1/authentik/start', 'authentik'],
+      ['GET', '/v1/authentik/callback', 'authentik'],
       ['POST', '/v1/login', 'auth-login'],
       ['POST', '/v2/login', 'auth-login'],
       ['POST', '/v1/recovery/login', 'auth-login'],

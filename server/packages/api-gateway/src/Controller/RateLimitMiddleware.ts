@@ -350,6 +350,11 @@ const buildDefaultTiers = (): DefaultTier[] => {
       ]),
     },
     {
+      bucket: 'authentik',
+      limit: (limits) => Math.max(4, limits.loginMax * 2),
+      match: getTo(['/v1/authentik/start', '/v1/authentik/callback']),
+    },
+    {
       /**
        * Standard Red Notes: the second-factor gate (see SECOND_FACTOR_PATHS).
        *

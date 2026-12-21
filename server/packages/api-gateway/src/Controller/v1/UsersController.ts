@@ -11,6 +11,8 @@ import {
   results,
 } from 'inversify-express-utils'
 import { Logger } from 'winston'
+import type Redis from 'ioredis'
+import { allowIdentity } from '../../Service/Authentik/Identity'
 import { TYPES } from '../../Bootstrap/Types'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { TokenAuthenticationMethod } from '../TokenAuthenticationMethod'
@@ -32,6 +34,7 @@ export class UsersController extends BaseHttpController {
     @inject(TYPES.ApiGateway_GatewayUserDataPurger)
     @optional()
     private userDataPurger?: GatewayUserDataPurger,
+    @inject(TYPES.ApiGateway_Redis) @optional() private identityStore?: Redis,
   ) {
     super()
   }
@@ -105,6 +108,9 @@ export class UsersController extends BaseHttpController {
 
   @httpPost('/')
   async register(request: Request, response: Response): Promise<void> {
+    if (!(await allowIdentity(request, response, this.identityStore))) {
+      return
+    }
     const body = request.body as { email?: unknown; email_locale?: unknown } | undefined
     const locale = requestEmailLocale(request, body?.email_locale)
     await this.httpService.callAuthServer(

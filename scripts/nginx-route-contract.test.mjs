@@ -264,6 +264,7 @@ test("multi-container HTTP API routes share reusable, DNS-refreshed upstream con
   assert.equal(replaysSentMutation(edge), false);
   for (const selector of [
     "= /v1/assistant/subscription/callback",
+    "= /v1/authentik/callback",
     "~ ^/dav(/|$)",
     "~ ^/(v1|v2|auth|subscription|healthcheck)(/|$)",
   ]) {
@@ -272,6 +273,9 @@ test("multi-container HTTP API routes share reusable, DNS-refreshed upstream con
     );
     assert.ok(route, selector);
     const values = directives(route);
+    if (selector.endsWith("/callback")) {
+      assert.ok(values.includes("access_log off"), selector);
+    }
     assert.equal(replaysSentMutation(route), false);
     assert.ok(values.includes("proxy_pass http://srn_api"), selector);
     assert.ok(values.includes("proxy_http_version 1.1"), selector);

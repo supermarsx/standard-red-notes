@@ -1,6 +1,8 @@
 import { Request, Response } from 'express'
-import { inject } from 'inversify'
+import { inject, optional } from 'inversify'
 import { BaseHttpController, controller, httpGet, httpPost, results } from 'inversify-express-utils'
+import type Redis from 'ioredis'
+import { allowIdentity } from '../../Service/Authentik/Identity'
 import { TYPES } from '../../Bootstrap/Types'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'
@@ -12,12 +14,16 @@ export class ActionsController extends BaseHttpController {
     @inject(TYPES.ApiGateway_ServiceProxy) private serviceProxy: ServiceProxyInterface,
     @inject(TYPES.ApiGateway_EndpointResolver) private endpointResolver: EndpointResolverInterface,
     @inject(TYPES.ApiGateway_CAPTCHA_UI_URL) private captchaUIUrl: string,
+    @inject(TYPES.ApiGateway_Redis) @optional() private identityStore?: Redis,
   ) {
     super()
   }
 
   @httpPost('/login')
   async login(request: Request, response: Response): Promise<void> {
+    if (!(await allowIdentity(request, response, this.identityStore))) {
+      return
+    }
     await this.serviceProxy.callAuthServer(
       request,
       response,
@@ -75,6 +81,9 @@ export class ActionsController extends BaseHttpController {
 
   @httpPost('/recovery/login')
   async recoveryLogin(request: Request, response: Response): Promise<void> {
+    if (!(await allowIdentity(request, response, this.identityStore, 'username'))) {
+      return
+    }
     await this.serviceProxy.callAuthServer(
       request,
       response,
