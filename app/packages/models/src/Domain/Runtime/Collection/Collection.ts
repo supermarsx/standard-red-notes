@@ -1,5 +1,4 @@
-import { extendArray, isObject, isString, UuidMap } from '@standardrednotes/utils'
-import { remove } from 'lodash'
+import { isObject, isString, UuidMap } from '@standardrednotes/utils'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { ContentReference } from '../../Abstract/Item'
 
@@ -32,19 +31,15 @@ export abstract class Collection<
   Deleted extends DeletedCollectionElement,
 > {
   readonly map: Partial<Record<string, Element>> = {}
-  readonly typedMap: Partial<Record<string, Element[]>> = {}
+  // The UUID map gives us the exact old object to remove. Set iteration preserves
+  // last-write order without scanning or shifting the entire type on every edit.
+  // Cold loads and snapshots keep compact arrays until a removal or replacement.
+  private readonly buckets = new Map<string, Set<Element> | Element[]>()
 
-  /**
-   * Tracks, per content_type, the set of uuids currently present in `typedMap[content_type]`.
-   * This lets `setToTypedMap` skip the linear `remove()` pre-scan when inserting a brand-new
-   * uuid (the cold-load case), turning per-insert cost from O(n) into O(1) while keeping the
-   * final `typedMap` array contents and de-dup guarantee identical.
-   *
-   * Built lazily per content_type so it stays consistent when a collection is constructed
-   * from a copied `typedMap` (see copy constructor / ImmutablePayloadCollection) without a
-   * corresponding presence copy.
-   */
-  private readonly typedMapPresence: Partial<Record<string, Set<string>>> = {}
+  /** Independent arrays for snapshot callers. Ordinary reads only copy the requested type. */
+  public get typedMap(): Partial<Record<string, Element[]>> {
+    return Object.fromEntries(Array.from(this.buckets, ([type, bucket]) => [type, Array.from(bucket)]))
+  }
 
   /** An array of uuids of items that are dirty */
   dirtyIndex: Set<string> = new Set()
@@ -91,7 +86,11 @@ export abstract class Collection<
   ) {
     if (copy) {
       this.map = mapCopy as Record<string, Element>
-      this.typedMap = typedMapCopy as Record<string, Element[]>
+      for (const [type, bucket] of Object.entries(typedMapCopy ?? {})) {
+        if (bucket) {
+          this.buckets.set(type, bucket)
+        }
+      }
       this.referenceMap = referenceMapCopy as UuidMap
       this.conflictMap = conflictMapCopy as UuidMap
     } else {
@@ -109,11 +108,13 @@ export abstract class Collection<
       if (Array.isArray(contentType)) {
         const elements: Element[] = []
         for (const type of contentType) {
-          extendArray(elements, this.typedMap[type] || [])
+          for (const element of this.buckets.get(type) ?? []) {
+            elements.push(element)
+          }
         }
         return elements
       } else {
-        return this.typedMap[contentType]?.slice() || []
+        return Array.from(this.buckets.get(contentType) ?? [])
       }
     } else {
       return Object.keys(this.map).map((uuid: string) => {
@@ -185,19 +186,19 @@ export abstract class Collection<
     }
 
     for (const element of elements) {
-      /**
-       * Latent guard: if this uuid already exists under a DIFFERENT content_type, evict it from
-       * its old typed-map bucket first. Otherwise the same uuid could live in two buckets at once
-       * (the new bucket gets the insert while the old bucket keeps the stale entry), corrupting
-       * `all(type)` results. setToTypedMap only de-dups within a single content_type.
-       */
       const existing = this.map[element.uuid]
-      if (existing && existing.content_type !== element.content_type) {
-        this.deleteFromTypedMap(existing)
-      }
-
       this.map[element.uuid] = element
-      this.setToTypedMap(element)
+      if (existing) {
+        this.removeFromBucket(existing)
+      }
+      const bucket = this.buckets.get(element.content_type)
+      if (!bucket) {
+        this.buckets.set(element.content_type, [element])
+      } else if (Array.isArray(bucket)) {
+        bucket.push(element)
+      } else {
+        bucket.add(element)
+      }
 
       if (this.isErrorDecryptingElement(element)) {
         this.invalidsIndex.add(element.uuid)
@@ -225,10 +226,15 @@ export abstract class Collection<
           this.conflictMap.removeFromMap(element.uuid)
         }
 
-        this.referenceMap.setAllRelationships(
-          element.uuid,
-          element.references.map((r) => r.uuid),
-        )
+        // Avoid allocating an empty relationship array and map entry for
+        // every unlinked note. A previously linked row still needs clearing.
+        const references = element.references
+        if (references.length > 0 || this.referenceMap.existsInDirectMap(element.uuid)) {
+          this.referenceMap.setAllRelationships(
+            element.uuid,
+            references.map((r) => r.uuid),
+          )
+        }
       }
 
       if (element.dirty) {
@@ -251,8 +257,12 @@ export abstract class Collection<
   public discard(elements: Element | Element[]): void {
     elements = Array.isArray(elements) ? elements : [elements]
     for (const element of elements) {
-      this.deleteFromTypedMap(element)
+      // Sync may discard using a tombstone or a stale object for this UUID.
+      const current = this.map[element.uuid]
       delete this.map[element.uuid]
+      if (current) {
+        this.removeFromBucket(current)
+      }
       this.conflictMap.removeFromMap(element.uuid)
       this.referenceMap.removeFromMap(element.uuid)
     }
@@ -287,45 +297,14 @@ export abstract class Collection<
     return items.filter((item) => item.content_type === contentType)
   }
 
-  /**
-   * Returns the presence Set for a content_type, lazily deriving it from the existing
-   * `typedMap[content_type]` array on first access (handles collections built from a copied
-   * typedMap without a copied presence Set). After this, membership tracking is O(1).
-   */
-  private presenceSetFor(contentType: string): Set<string> {
-    let presence = this.typedMapPresence[contentType]
-    if (!presence) {
-      presence = new Set<string>()
-      const existing = this.typedMap[contentType]
-      if (existing) {
-        for (const existingElement of existing) {
-          presence.add(existingElement.uuid)
-        }
-      }
-      this.typedMapPresence[contentType] = presence
+  private removeFromBucket(element: Element): void {
+    const type = element.content_type
+    let bucket = this.buckets.get(type)
+    if (Array.isArray(bucket)) {
+      bucket = new Set(bucket)
+      this.buckets.set(type, bucket)
     }
-    return presence
-  }
-
-  private setToTypedMap(element: Element): void {
-    const array = this.typedMap[element.content_type] || []
-    const presence = this.presenceSetFor(element.content_type)
-    if (presence.has(element.uuid)) {
-      /** UPDATE: uuid already present — replace the stale element with the latest reference. */
-      remove(array, { uuid: element.uuid as never })
-    } else {
-      /** INSERT: brand-new uuid — skip the linear pre-scan entirely. */
-      presence.add(element.uuid)
-    }
-    array.push(element)
-    this.typedMap[element.content_type] = array
-  }
-
-  private deleteFromTypedMap(element: Element): void {
-    const array = this.typedMap[element.content_type] || []
-    remove(array, { uuid: element.uuid as never })
-    this.presenceSetFor(element.content_type).delete(element.uuid)
-    this.typedMap[element.content_type] = array
+    bucket?.delete(element)
   }
 
   public uuidsOfItemsWithConflicts(): string[] {

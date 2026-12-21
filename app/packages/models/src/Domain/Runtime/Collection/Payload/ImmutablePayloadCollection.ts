@@ -1,6 +1,14 @@
+import { cloneDeepWith } from 'lodash'
 import { FullyFormedPayloadInterface } from './../../../Abstract/Payload/Interfaces/UnionTypes'
 import { UuidMap } from '@standardrednotes/utils'
 import { PayloadCollection } from './PayloadCollection'
+
+// UuidMap.makeCopy shares relationship arrays. Resolving a UUID on a working
+// copy can then remove conflicts and references from the original snapshot.
+// Copy the string arrays directly to retain both traversal orders in linear time.
+function copyRelationships(index: UuidMap): UuidMap {
+  return cloneDeepWith(index, (value) => (Array.isArray(value) ? value.slice() : undefined))
+}
 
 export class ImmutablePayloadCollection<
   P extends FullyFormedPayloadInterface = FullyFormedPayloadInterface,
@@ -25,19 +33,9 @@ export class ImmutablePayloadCollection<
     collection: PayloadCollection<T>,
   ): ImmutablePayloadCollection<T> {
     const mapCopy = Object.freeze(Object.assign({}, collection.map))
-    /**
-     * Deep-copy each per-content_type array. `Object.assign({}, typedMap)` is a SHALLOW copy:
-     * the arrays would be shared by reference with the source, so a later in-place mutation
-     * (setToTypedMap/deleteFromTypedMap push/remove) on the copy would corrupt the source's
-     * arrays — breaking the "immutable" guarantee. Slicing each array makes the copy independent.
-     */
-    const typedMapCopy: Partial<Record<string, T[]>> = {}
-    for (const contentType of Object.keys(collection.typedMap)) {
-      typedMapCopy[contentType] = collection.typedMap[contentType]?.slice()
-    }
-    Object.freeze(typedMapCopy)
-    const referenceMapCopy = Object.freeze(collection.referenceMap.makeCopy()) as UuidMap
-    const conflictMapCopy = Object.freeze(collection.conflictMap.makeCopy()) as UuidMap
+    const typedMapCopy = Object.freeze(collection.typedMap)
+    const referenceMapCopy = Object.freeze(copyRelationships(collection.referenceMap)) as UuidMap
+    const conflictMapCopy = Object.freeze(copyRelationships(collection.conflictMap)) as UuidMap
 
     const result = new ImmutablePayloadCollection<T>(true, mapCopy, typedMapCopy, referenceMapCopy, conflictMapCopy)
 
@@ -48,17 +46,9 @@ export class ImmutablePayloadCollection<
 
   mutableCopy(): PayloadCollection<P> {
     const mapCopy = Object.assign({}, this.map)
-    /**
-     * Deep-copy each per-content_type array so the mutable copy does not share array references
-     * with this (frozen) immutable source. Without the slice, a push/remove on the copy's typed
-     * arrays would mutate the source in place — corrupting the supposedly immutable original.
-     */
-    const typedMapCopy: Partial<Record<string, P[]>> = {}
-    for (const contentType of Object.keys(this.typedMap)) {
-      typedMapCopy[contentType] = this.typedMap[contentType]?.slice()
-    }
-    const referenceMapCopy = this.referenceMap.makeCopy()
-    const conflictMapCopy = this.conflictMap.makeCopy()
+    const typedMapCopy = this.typedMap
+    const referenceMapCopy = copyRelationships(this.referenceMap)
+    const conflictMapCopy = copyRelationships(this.conflictMap)
     const result = new PayloadCollection(true, mapCopy, typedMapCopy, referenceMapCopy, conflictMapCopy)
     return result
   }

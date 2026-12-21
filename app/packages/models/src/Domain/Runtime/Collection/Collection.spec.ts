@@ -20,6 +20,54 @@ describe('Collection', () => {
     collection = new TestCollection()
   })
 
+  it('orders multiple types independently and discards by UUID across a type change', () => {
+    const row = (uuid: string, content_type: string) =>
+      ({ uuid, content_type, content: {}, references: [] }) as unknown as FullyFormedPayloadInterface
+    const a = row('a', 'Note')
+    const b = row('b', 'Tag')
+    const c = row('c', 'Note')
+    const moved = row('a', 'Tag')
+    collection.set([a, b, c, moved])
+    expect(collection.all(['Tag', 'Note'])).toEqual([b, moved, c])
+    collection.all('Tag').pop()
+    expect(collection.all('Tag')).toEqual([b, moved])
+    collection.discard(a)
+    expect(collection.all(['Tag', 'Note'])).toEqual([b, c])
+    expect(collection.find('a')).toBeUndefined()
+  })
+
+  it('skips empty outgoing lists without losing incoming links or retaining cleared links', () => {
+    const note = (uuid: string, target?: string) =>
+      ({
+        uuid,
+        content_type: 'Note',
+        content: {},
+        references: target ? [{ uuid: target, content_type: 'Note' }] : [],
+      }) as unknown as FullyFormedPayloadInterface
+    collection.set([note('a', 'b'), note('b'), note('c')])
+    expect(collection.referenceMap.directMapSize).toBe(1)
+    expect(collection.uuidsThatReferenceUuid('b')).toEqual(['a'])
+    expect(collection.uuidReferencesForUuid('b')).toEqual([])
+    collection.set([note('b', 'c'), note('a'), note('d')])
+    expect(collection.uuidsThatReferenceUuid('b')).toEqual([])
+    expect(collection.uuidReferencesForUuid('a')).toEqual([])
+    expect(collection.uuidsThatReferenceUuid('c')).toEqual(['b'])
+    expect(collection.all('Note').map((row) => row.uuid)).toEqual(['c', 'b', 'a', 'd'])
+  })
+
+  it('returns detached typed snapshots before and after the first discard', () => {
+    const note = (uuid: string) =>
+      ({ uuid, content_type: 'Note', content: {}, references: [] }) as unknown as FullyFormedPayloadInterface
+    const [a, b, c] = ['a', 'b', 'c'].map(note)
+    collection.set([a, b])
+    const before = collection.typedMap
+    collection.set(c)
+    collection.discard(b)
+    expect(before.Note).toEqual([a, b])
+    collection.typedMap.Note?.pop()
+    expect(collection.all('Note')).toEqual([a, c])
+  })
+
   it('should initialize correctly', () => {
     expect(collection.map).toEqual({})
     expect(collection.typedMap).toEqual({})
