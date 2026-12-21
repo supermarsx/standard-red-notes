@@ -705,6 +705,19 @@ export API_GATEWAY_SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET="${SYNCING_SERVER_IN
 printenv | sed -n 's/^API_GATEWAY_//p' > /opt/server/packages/api-gateway/.env
 chmod 600 /opt/server/packages/api-gateway/.env
 
+# Give only the gateway the confidential OIDC settings. Reject line breaks
+# and quote delimiters rather than letting a value introduce dotenv keys.
+for key in AUTHENTIK_MODE AUTHENTIK_ISSUER AUTHENTIK_CLIENT_ID AUTHENTIK_CLIENT_SECRET AUTHENTIK_REDIRECT_URI AUTHENTIK_ALLOWED_GROUPS; do
+  value="${!key:-}"
+  if [[ "$value" == *[$'\r\n']* || "$value" == *"'"* ]]; then
+    echo >&2 "Invalid character in $key."
+    exit 1
+  fi
+  printf "%s='%s'\n" "$key" "$value" >> /opt/server/packages/api-gateway/.env || exit 1
+  unset "$key"
+done
+unset key value
+
 # Every supervisord program inherits THIS shell's environment, and dotenv never
 # overrides a variable that is already set. A bare SQS_*/SNS_* left here would
 # therefore win over every per-service .env written above: all four workers

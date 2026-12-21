@@ -11,7 +11,7 @@ set -eu
 #    boot and is persisted.
 # 3. Write the home-server .env the single-process backend reads (dotenv), with
 #    sqlite + in-memory cache + in-process events forced on — no external DB or
-#    SNS/SQS. Redis remains optional and enables worker WebSocket sync. This
+#    SNS/SQS. Authentik requires an external Redis cache. This
 #    mirrors the CI-proven home-server env
 #    (server/.github/workflows/e2e-home-server.yml).
 # 4. Run the app's CSP self-heal / runtime-config templating (reused VERBATIM
@@ -90,7 +90,9 @@ fi
 # --- 3. Write the home-server .env -----------------------------------------
 # Helper: append KEY=VALUE only when VALUE is non-empty, so operators can leave
 # any optional feature var unset and it simply falls back to the code default.
+umask 077
 : > "${ENV_FILE}"
+chmod 600 "${ENV_FILE}"
 put() { printf '%s=%s\n' "$1" "$2" >> "${ENV_FILE}"; }
 put_opt() { [ -n "${2:-}" ] && printf '%s=%s\n' "$1" "$2" >> "${ENV_FILE}" || true; }
 put_deploy_revision() {
@@ -121,12 +123,16 @@ put BIND_ADDRESS 127.0.0.1
 put APPLICATION_VERSION_THRESHOLD_FOR_TOKEN_VERSION_2 "${APPLICATION_VERSION_THRESHOLD_FOR_TOKEN_VERSION_2:-0.0.0}"
 put APPLICATION_VERSION_THRESHOLD_FOR_TOKEN_VERSION_3 "${APPLICATION_VERSION_THRESHOLD_FOR_TOKEN_VERSION_3:-0.0.0}"
 
-# Minimal dependency footprint: embedded sqlite + in-memory cache + in-process
-# events, with optional Redis only for WebSocket sync. (HomeServer.ts also
-# forces these, but we set them explicitly so the
-# generated .env is self-documenting.)
+# Keep the embedded cache by default. REDIS_HOST alone enables the realtime
+# bridge but does not bind the Redis client required by the gateway.
 put DB_TYPE sqlite
-put CACHE_TYPE memory
+case "${AUTHENTIK_MODE:-off}" in
+  off) put CACHE_TYPE memory ;;
+  optional|required)
+    : "${REDIS_URL:?Authentik requires a private REDIS_URL}"
+    put CACHE_TYPE redis ;;
+  *) echo >&2 "Invalid AUTHENTIK_MODE"; exit 1 ;;
+esac
 put DB_SQLITE_DATABASE_PATH "${DATA_DIR}/database/home_server.sqlite"
 put FILE_UPLOAD_PATH "${DATA_DIR}/uploads"
 # Required as a config string by some services' bootstrap even under
@@ -237,6 +243,20 @@ put_opt OCR_SERVER_DEFAULT_LANGUAGE "${OCR_SERVER_DEFAULT_LANGUAGE:-}"
 put_opt UPDATE_CHECK_URL "${UPDATE_CHECK_URL:-}"
 put_opt UPDATE_CHECK_CURRENT_VERSION "${UPDATE_CHECK_CURRENT_VERSION:-}"
 put_opt PUBLIC_URL "${PUBLIC_URL:-}"
+put_authentik() {
+  case "$2" in
+    *"'"*|*"$(printf '\r')"*|*'
+'*) echo >&2 "Invalid character in $1"; exit 1 ;;
+  esac
+  put "$1" "'$2'"
+}
+put_authentik AUTHENTIK_MODE "${AUTHENTIK_MODE:-off}"
+put_authentik AUTHENTIK_ISSUER "${AUTHENTIK_ISSUER:-}"
+put_authentik AUTHENTIK_CLIENT_ID "${AUTHENTIK_CLIENT_ID:-}"
+put_authentik AUTHENTIK_CLIENT_SECRET "${AUTHENTIK_CLIENT_SECRET:-}"
+put_authentik AUTHENTIK_REDIRECT_URI "${AUTHENTIK_REDIRECT_URI:-}"
+put_authentik AUTHENTIK_ALLOWED_GROUPS "${AUTHENTIK_ALLOWED_GROUPS:-}"
+unset AUTHENTIK_CLIENT_SECRET
 put WEB_APP_INTERNAL_ORIGIN "${WEB_APP_INTERNAL_ORIGIN:-http://127.0.0.1:8080}"
 put WEBSOCKET_SYNC_ENABLED "${WEBSOCKET_SYNC_ENABLED:-true}"
 put_opt WEBSOCKET_SYNC_ALLOWED_ORIGINS "${WEBSOCKET_SYNC_ALLOWED_ORIGINS:-}"
@@ -254,7 +274,7 @@ put WEBSOCKET_SYNC_SOCKET_LEASE_TTL_MS "${WEBSOCKET_SYNC_SOCKET_LEASE_TTL_MS:-75
 put_opt WORKFLOWS_ENABLED "${WORKFLOWS_ENABLED:-}"
 put_opt WORKFLOWS_PUBLIC_URL "${WORKFLOWS_PUBLIC_URL:-}"
 
-echo "[entrypoint] wrote ${ENV_FILE} (DB=sqlite, cache=memory, data=${DATA_DIR})"
+echo "[entrypoint] wrote ${ENV_FILE} (DB=sqlite, data=${DATA_DIR})"
 
 # --- 4. App runtime-config templating + CSP inline-script self-heal ---------
 # Reuse the app image's entrypoint UNMODIFIED. It rewrites window.* runtime flags

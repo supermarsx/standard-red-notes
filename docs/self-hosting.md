@@ -24,6 +24,7 @@ Standard Notes. See the [license](../license.md) file for details.
 - [What the stack contains](#what-the-stack-contains)
 - [Prerequisites](#prerequisites)
 - [Configuration (the `.env` file)](#configuration-the-env-file)
+- [Authentik web login](#authentik-web-login)
 - [Standalone home-server release](#standalone-home-server-release)
 - [The srn-admin binary](#the-srn-admin-binary)
 - [Choosing a domain and ports](#choosing-a-domain-and-ports)
@@ -424,6 +425,97 @@ Access Key**. It is stored locally on that device (never synced) and attached to
 outgoing requests automatically. Because sign-in and registration also pass
 through the gate, configure the key on a device _before_ signing in to a gated
 server.
+
+## Authentik web login
+
+Authentik adds an identity check to **same-origin web sign-in, registration
+and recovery login**. Users still need their local password for encryption
+and must complete any configured MFA. Authentik cannot decrypt notes, reset
+that password or sync roles. Existing registration restrictions still apply.
+
+Start with `optional` and test in a private browser window. In `off` mode
+(the default), local login works as usual. In `optional` mode users can
+skip Authentik, so a group restriction alone cannot enforce access. In
+`required` mode **clients without this web flow cannot start new logins**.
+Keep an independent way to edit server configuration before enforcing it.
+
+### Configure the Authentik application
+
+1. In Authentik, create an application with slug `red-notes` and a
+   **confidential OAuth2/OpenID Connect provider**. Red Notes uses the
+   authorization code flow with PKCE (S256). Keep the per-provider issuer,
+   including its trailing slash. Global issuer mode is unsupported.
+2. Register exactly one **Strict** redirect URI,
+   `https://notes.example/v1/authentik/callback`. Use the web app's HTTPS
+   origin on port 443. Keep the path exact, without a trailing slash, query
+   or fragment. Serve the web app and API on that same origin. Preserve
+   its Host through every proxy and exclude callback query strings from
+   access logs. A custom port requires every hop to retain it in Host.
+3. Select an RSA certificate and private key under **Signing Key** for
+   **RS256**. Leave token encryption disabled. Check that the gateway can
+   reach the provider's discovery document at
+   `https://auth.example/application/o/red-notes/.well-known/openid-configuration`
+   and that its issuer matches exactly. See the [Authentik OAuth2 provider guide](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/).
+4. Configure `openid`, `email` and `profile`. Enable **Include claims in
+   id_token**. The ID token must contain the account email and Boolean
+   `email_verified=true`. Since Authentik 2025.10, the default email mapping
+   returns false. Follow [Authentik's email verification guide](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/).
+   Under **Customization → Property Mappings**, create a scope mapping named
+   `email` and replace the provider's default email mapping. Only assert true
+   for a verified current address. If using a verification attribute, protect
+   it from user edits and clear it whenever the address changes.
+5. To restrict Authentik logins, include a `groups` array of group names in
+   the ID token. The default `profile` mapping provides group names. See
+   [provider property mappings](https://docs.goauthentik.io/add-secure-apps/providers/property-mappings/).
+   Leave the allowlist blank for no group check. Otherwise membership in
+   **any one** of the comma-separated names is sufficient.
+
+### Configure the backend
+
+Replace the example origins and client ID. Fill the empty secret locally
+using the confidential provider's secret before starting. Use single-line
+values without embedded single quotes. Keep the file private (mode `0600`).
+Never put credentials in the web build, shell history, screenshots, logs or
+shared output from `docker compose config`.
+
+```dotenv
+PUBLIC_URL=https://notes.example
+AUTHENTIK_MODE=optional
+AUTHENTIK_ISSUER=https://auth.example/application/o/red-notes/
+AUTHENTIK_CLIENT_ID=replace-with-provider-client-id
+AUTHENTIK_CLIENT_SECRET=
+AUTHENTIK_REDIRECT_URI=https://notes.example/v1/authentik/callback
+AUTHENTIK_ALLOWED_GROUPS=Notes Users,Notes Admins
+```
+
+- **Multi-container Compose** uses the included Redis. Edit the existing
+  keys in the root `.env` after setup and recreate the backend with
+  `docker compose up -d server`. Keep your usual proxy overrides.
+- **Single-container Compose** uses the same keys in the Compose environment
+  file. Also set `REDIS_URL=redis://redis.internal:6379` to a reachable
+  private Redis dedicated to this stack. The entrypoint switches the backend
+  cache to Redis when enabled. Recreate with
+  `docker compose -f docker-compose.single.yml up -d app` using your usual
+  environment file and overrides.
+- **LXC** uses a persistent [private installer file](https://github.com/supermarsx/standard-red-notes/blob/main/deploy/lxc/README.md#authentik-web-login)
+  for the six Authentik settings and `REDIS_URL`. Supply `PUBLIC_URL` separately.
+- **Standalone home-server** needs a build supporting Authentik, the same
+  settings in its private `.env`, `CACHE_TYPE=redis` and `REDIS_URL`.
+  `REDIS_HOST` alone does not enable the gateway's Redis cache.
+
+Use matching web and backend builds. Open `/v1/authentik/status` on your
+web origin and check for the expected mode and `available: true`. In
+**Admin → Security → Authentication → Authentik**, choose **Check connection**
+to check configuration, Redis connectivity and OIDC discovery. The check never
+sends the client secret to the browser. Confirm the full exchange in a separate
+private window using an allowed verified account and a denied account, including
+local MFA. The browser has five minutes to finish verification. A successful
+verification grants one matching sign-in or registration attempt within five
+minutes. Repeat verification after a failed attempt or an expired grant.
+
+Then change to `required` if appropriate
+and recreate or reinstall. If locked out, set `AUTHENTIK_MODE=off` and
+redeploy from the host. Never share callback URLs containing login codes.
 
 ## Standalone home-server release
 

@@ -744,6 +744,17 @@ COOKIE_DOMAIN=${COOKIE_DOMAIN}
 COOKIE_SECURE=${COOKIE_SECURE}
 PUBLIC_FILES_SERVER_URL=${PUBLIC_FILES_SERVER_URL}
 PUBLIC_URL=${PUBLIC_URL}
+
+# Optional Authentik web login. Requires HTTPS PUBLIC_URL and Redis.
+# See docs/self-hosting.md#authentik-web-login before enabling required mode.
+# Keep the confidential client secret private. Never use a web build variable.
+AUTHENTIK_MODE=off
+AUTHENTIK_ISSUER=
+AUTHENTIK_CLIENT_ID=
+AUTHENTIK_CLIENT_SECRET=
+AUTHENTIK_REDIRECT_URI=
+AUTHENTIK_ALLOWED_GROUPS=
+
 # Trust X-Forwarded-Proto only for the HTTPS reverse-proxy mode explicitly
 # selected above. Local/direct HTTP installs keep this disabled.
 ENFORCE_HTTPS_FROM_PROXY=${USE_HTTPS}

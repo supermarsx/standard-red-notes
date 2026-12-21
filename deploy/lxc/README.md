@@ -8,8 +8,21 @@ single-process backend as the all-in-one container image: the **home-server**
 serving the web app. The baseline needs no MySQL and no Redis, and the
 realtime plane is part of that baseline: push, live collaboration, presence,
 comments, realtime invites and push-approved multi-factor prompts all run on
-in-process state, because one process holds every socket. An external Redis is
-needed only to run SEVERAL gateway replicas against one database.
+in-process state, because one process holds every socket. Multi-replica realtime
+and optional Authentik login require external Redis.
+
+## Authentik web login
+
+Follow the [provider and claim setup](../../docs/self-hosting.md#authentik-web-login).
+Before installing or upgrading, create `/etc/standard-red-notes/private` as root
+with mode `0700`. Use a private editor to create `authentik.env` there as root
+with mode `0600`. Enter the six `AUTHENTIK_*` lines and `REDIS_URL` using one
+literal `KEY=value` per line, LF endings, no quotes or shell expansion. Keep
+`PUBLIC_URL` separate and pass it to the installer as described below.
+Run `install.sh` again to apply changes. The installer reads this file on
+every upgrade. To disable login gating explicitly, set `AUTHENTIK_MODE=off`
+in the file and reinstall. Protect backups and previous releases containing
+credentials. Check their login policy before rolling back.
 
 ## What the installer does
 

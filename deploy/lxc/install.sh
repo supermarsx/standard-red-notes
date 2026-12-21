@@ -30,7 +30,8 @@
 #   NODE_MAJOR   Node.js major version                            (default: 26)
 #   PUBLIC_URL   canonical browser-facing origin (persisted across upgrades)
 #   SRN_DEPLOY_VERSION  optional override of the selected commit's VERSION
-#   REDIS_HOST   optional Redis host; required to enable WebSocket sync
+#   REDIS_HOST   optional Redis host for multi-replica realtime
+#   Authentik and its REDIS_URL use /etc/standard-red-notes/private/authentik.env.
 #   REDIS_PORT   optional Redis port                         (default: 6379)
 #   WEBSOCKET_SYNC_ENABLED  exact false disables WebSocket sync (default: true)
 #   WEBSOCKET_SYNC_ALLOWED_ORIGINS  optional comma-separated exact origins
@@ -673,7 +674,42 @@ fi
 log "Writing home-server .env"
 # dotenv (bin/server.ts) reads this from the home-server package dir (the service
 # WorkingDirectory). sqlite + in-memory cache run without external services;
-# REDIS_HOST is optional and only enables the worker WebSocket sync plane.
+# Read the persistent, root-only Authentik settings as data, never shell code.
+AUTHENTIK_FILE="${SECRETS_DIR}/authentik.env"
+AUTHENTIK_MODE=off
+AUTHENTIK_ISSUER=
+AUTHENTIK_CLIENT_ID=
+AUTHENTIK_CLIENT_SECRET=
+AUTHENTIK_REDIRECT_URI=
+AUTHENTIK_ALLOWED_GROUPS=
+BACKEND_CACHE=memory
+if [ -e "$AUTHENTIK_FILE" ] || [ -L "$AUTHENTIK_FILE" ]; then
+  [ -f "$AUTHENTIK_FILE" ] && [ ! -L "$AUTHENTIK_FILE" ] && \
+    [ "$(stat -c '%u:%a' "$AUTHENTIK_FILE")" = "0:600" ] || die "authentik.env must be root-owned mode 600."
+  declare -A authentik_seen=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ -z "$line" || "$line" == '#'* ]] && continue
+    [[ "$line" =~ ^(AUTHENTIK_(MODE|ISSUER|CLIENT_ID|CLIENT_SECRET|REDIRECT_URI|ALLOWED_GROUPS)|REDIS_URL)= ]] || \
+      die "Unexpected entry in authentik.env."
+    key="${line%%=*}"
+    [[ ! ${authentik_seen[$key]+set} && "$line" != *"'"* && "$line" != *$'\r'* ]] || \
+      die "Duplicate or invalid entry in authentik.env."
+    authentik_seen[$key]=1
+    printf -v "$key" '%s' "${line#*=}"
+  done < "$AUTHENTIK_FILE"
+  unset line key
+  [ -n "${authentik_seen[AUTHENTIK_MODE]:-}" ] || die "Set AUTHENTIK_MODE in authentik.env."
+elif grep -Eq '^AUTHENTIK_MODE=(optional|required)$' "${CURRENT_LINK}/server/packages/home-server/.env" 2>/dev/null; then
+  die "Restore authentik.env or explicitly set AUTHENTIK_MODE=off in it before upgrading."
+fi
+case "$AUTHENTIK_MODE" in
+  off) ;;
+  optional|required)
+    [ -n "${REDIS_URL:-}" ] || die "Authentik requires a private REDIS_URL."
+    BACKEND_CACHE=redis ;;
+  *) die "Invalid AUTHENTIK_MODE." ;;
+esac
+install -m 0600 /dev/null "${HS_DIR}/.env"
 cat > "${HS_DIR}/.env" <<EOF
 NODE_ENV=production
 LOG_LEVEL=${LOG_LEVEL:-info}
@@ -683,7 +719,7 @@ E2E_TESTING=false
 PORT=3000
 BIND_ADDRESS=127.0.0.1
 DB_TYPE=sqlite
-CACHE_TYPE=memory
+CACHE_TYPE=${BACKEND_CACHE}
 DB_SQLITE_DATABASE_PATH=${DATA_DIR}/database/home_server.sqlite
 FILE_UPLOAD_PATH=${DATA_DIR}/uploads
 FILE_DOWNLOAD_DEADLINE_MS=${FILE_DOWNLOAD_DEADLINE_MS}
@@ -714,6 +750,12 @@ COOKIE_SAME_SITE=${COOKIE_SAME_SITE:-Lax}
 COOKIE_SECURE=${COOKIE_SECURE:-false}
 TRUST_PROXY=${TRUST_PROXY:-loopback, linklocal, uniquelocal}
 PUBLIC_URL=${PUBLIC_URL}
+AUTHENTIK_MODE=${AUTHENTIK_MODE}
+AUTHENTIK_ISSUER='${AUTHENTIK_ISSUER}'
+AUTHENTIK_CLIENT_ID='${AUTHENTIK_CLIENT_ID}'
+AUTHENTIK_CLIENT_SECRET='${AUTHENTIK_CLIENT_SECRET}'
+AUTHENTIK_REDIRECT_URI='${AUTHENTIK_REDIRECT_URI}'
+AUTHENTIK_ALLOWED_GROUPS='${AUTHENTIK_ALLOWED_GROUPS}'
 WEB_APP_INTERNAL_ORIGIN=http://127.0.0.1:${HTTP_PORT}
 REDIS_HOST=${REDIS_HOST}
 REDIS_PORT=${REDIS_PORT}

@@ -111,13 +111,21 @@ services:
       # before enabling workflows or subscription pairing. The setup scripts
       # generate a correct local or production value.
       PUBLIC_URL: ${PUBLIC_URL:-}
+      # Backend only. Authentik requires Redis even on a single instance.
+      AUTHENTIK_MODE: ${AUTHENTIK_MODE:-off}
+      AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER:-}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:-}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:-}
+      AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:-}
+      AUTHENTIK_ALLOWED_GROUPS: ${AUTHENTIK_ALLOWED_GROUPS:-}
       # Realtime WebSocket gateway (in-process on the home-server's :3000).
       # BOTH lanes work with NO Redis: this container runs one process, so the
       # push bridge, the collaboration plane and the sync lane's ticket, lease
       # and socket-budget state live in it. All they need is the connection
       # secret below (auto-generated and persisted when empty, like the others)
-      # and a same-origin browser. REDIS_HOST is for a MULTI-REPLICA gateway
-      # only. Empty values keep the home-server defaults.
+      # and a same-origin browser. REDIS_HOST configures multi-replica realtime.
+      # Authentik needs REDIS_URL for the backend cache, independently of realtime.
+      REDIS_URL: ${REDIS_URL:-}
       WEBSOCKET_GATEWAY_INTERNAL_SECRET: ${WEBSOCKET_GATEWAY_INTERNAL_SECRET:-}
       WEB_SOCKET_CONNECTION_TOKEN_SECRET: ${WEB_SOCKET_CONNECTION_TOKEN_SECRET:-}
       WEB_SOCKET_CONNECTION_TOKEN_TTL: ${WEB_SOCKET_CONNECTION_TOKEN_TTL:-}

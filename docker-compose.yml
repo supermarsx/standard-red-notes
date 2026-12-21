@@ -135,6 +135,13 @@ x-server-env: &server-env
   # workflows or subscription pairing. The setup scripts generate it for local
   # and production installs; a hand-written raw Compose deploy fails closed.
   PUBLIC_URL: ${PUBLIC_URL:-}
+  # Backend only. Authentik requires Redis even on a single instance.
+  AUTHENTIK_MODE: ${AUTHENTIK_MODE:-off}
+  AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER:-}
+  AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:-}
+  AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:-}
+  AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:-}
+  AUTHENTIK_ALLOWED_GROUPS: ${AUTHENTIK_ALLOWED_GROUPS:-}
   # Stable web facade follows the healthy frontend release during handovers.
   WEB_APP_INTERNAL_ORIGIN: ${WEB_APP_INTERNAL_ORIGIN:-http://app:8080}
   # Self-hosted realtime WebSocket gateway. It now runs IN-PROCESS inside the
