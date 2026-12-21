@@ -541,6 +541,19 @@ export class WebSocketsService extends AbstractService<
     this.connecting = true
     const generation = ++this.dialGeneration
 
+    // A foreground dial can beat the close event of a CLOSING socket. Retire
+    // its callbacks and timers before minting so neither a late close nor its
+    // pong deadline can clear the new dial guard or close the replacement.
+    if (this.webSocket) {
+      this.webSocket = undefined
+      this.clearWebSocketHeartbeat()
+      this.clearStableConnectionTimeout()
+      void this.notifyEvent(WebSocketsServiceEvent.WebSocketDidClose)
+      if (generation !== this.dialGeneration) {
+        return Result.fail('WebSocket dial superseded')
+      }
+    }
+
     try {
       const mint = await this.createWebSocketConnectionToken()
       if (generation !== this.dialGeneration) {
@@ -682,7 +695,7 @@ export class WebSocketsService extends AbstractService<
    * Coalesced: if a retry is already scheduled, this is a no-op.
    */
   private scheduleReconnect(): void {
-    if (this.reconnectTimeout) {
+    if (!this.connectionRequested || this.connecting || this.reconnectTimeout) {
       return
     }
 
@@ -778,10 +791,21 @@ export class WebSocketsService extends AbstractService<
   }
 
   private websocketHeartbeat(): void {
-    if (this.webSocket?.readyState !== WebSocket.OPEN) {
+    const socket = this.webSocket
+    if (socket?.readyState !== WebSocket.OPEN) {
       return
     }
-    this.webSocket.send('ping')
+    try {
+      socket.send('ping')
+    } catch {
+      if (this.webSocket === socket) {
+        this.handleUnresponsiveSocket('Heartbeat send failed')
+      }
+      return
+    }
+    if (this.webSocket !== socket) {
+      return
+    }
     // One deadline per silence, not per ping: it is cleared by the first
     // inbound frame of any kind and re-armed by the next ping after that.
     if (!this.pongDeadlineTimeout) {
@@ -799,7 +823,7 @@ export class WebSocketsService extends AbstractService<
    * the socket up ourselves: detach it (its eventual 1006 may take minutes and
    * is dropped by the identity guard), tell consumers, and re-dial.
    */
-  private handleUnresponsiveSocket(): void {
+  private handleUnresponsiveSocket(reason = 'No pong within the deadline'): void {
     const webSocket = this.webSocket
     if (!webSocket) {
       return
@@ -808,7 +832,7 @@ export class WebSocketsService extends AbstractService<
     this.clearWebSocketHeartbeat()
     this.clearStableConnectionTimeout()
     try {
-      webSocket.close(this.HALF_OPEN_CLOSE_CODE, 'No pong within the deadline')
+      webSocket.close(this.HALF_OPEN_CLOSE_CODE, reason)
     } catch {
       /* the path is dead; the close frame goes nowhere either way */
     }

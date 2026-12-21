@@ -1299,6 +1299,60 @@ describe('webSocketsService', () => {
       expect(sockets()).toHaveLength(2)
     })
 
+    it('retires the old pong deadline before a foreground replacement enters its handshake', async () => {
+      const service = createDialService()
+      await service.startWebSocketConnection()
+      const old = sockets()[0]
+      old.fireOpen()
+      const events = observeEvents(service)
+      await jest.advanceTimersByTimeAsync(179_000)
+      old.readyState = BrowserLikeWebSocket.CLOSING
+      service.reconnectIfClosed()
+      await flush()
+      expect(sockets()).toHaveLength(2)
+      await jest.advanceTimersByTimeAsync(2_000)
+      expect(sockets()[1].closeCalls).toEqual([])
+      sockets()[1].fireOpen()
+      old.fireClose(1006)
+      expect(service.isWebSocketConnectionOpen()).toBe(true)
+      expect(events).toEqual([WebSocketsServiceEvent.WebSocketDidClose, WebSocketsServiceEvent.WebSocketDidOpen])
+    })
+
+    it('does not re-arm recovery if a disconnect observer explicitly shuts down the connection', async () => {
+      const service = createDialService()
+      service.addEventObserver(async (event) => {
+        if (event === WebSocketsServiceEvent.WebSocketDidClose) {
+          service.closeWebSocketConnection()
+        }
+      })
+      await service.startWebSocketConnection()
+      sockets()[0].fireOpen()
+      sockets()[0].fireClose(1006)
+      await jest.advanceTimersByTimeAsync(60_000)
+      expect(createConnectionToken).toHaveBeenCalledTimes(1)
+      expect(jest.getTimerCount()).toBe(0)
+    })
+
+    it('recovers once when an apparently open socket throws on heartbeat', async () => {
+      const service = createDialService()
+      await service.startWebSocketConnection()
+      const broken = sockets()[0]
+      broken.fireOpen()
+      jest.spyOn(broken, 'send').mockImplementation(() => {
+        throw new Error('socket unavailable')
+      })
+      const events = observeEvents(service)
+      await jest.advanceTimersByTimeAsync(60_000)
+      expect(events).toEqual([WebSocketsServiceEvent.WebSocketDidClose])
+      expect(broken.closeCalls).toEqual([4000])
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(sockets()).toHaveLength(2)
+      sockets()[1].fireOpen()
+      broken.fireClose(1006)
+      expect(service.isWebSocketConnectionOpen()).toBe(true)
+      expect(createConnectionToken).toHaveBeenCalledTimes(2)
+    })
+
     it('any inbound frame — not just a pong — satisfies the deadline', async () => {
       const service = createDialService()
       await service.startWebSocketConnection()
