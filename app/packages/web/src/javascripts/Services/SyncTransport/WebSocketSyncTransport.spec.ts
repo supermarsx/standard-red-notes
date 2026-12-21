@@ -17,6 +17,7 @@ jest.mock('@/Utils/LocalStorageHealth', () => ({ reportLocalStorageHealth: jest.
 class FakeWorker {
   onmessage: ((event: MessageEvent<SyncWorkerToMainMessage>) => void) | null = null
   onerror: (() => void) | null = null
+  onmessageerror: (() => void) | null = null
   onexpired: (() => void) | null = null
   posts: MainToSyncWorkerMessage[] = []
   terminated = false
@@ -90,6 +91,133 @@ describe('WebSocketSyncTransport', () => {
       isHttpOnly: () => false,
       ...overrides,
     })
+
+  it.each(['recover', 'execute', 'collaboration'])(
+    'releases the ordered queue after a silent %s worker',
+    async (mode) => {
+      jest.useFakeTimers()
+      const first = worker
+      const replacement = new FakeWorker()
+      const transport = createTransport()
+      const fallback = jest.fn()
+      try {
+        const task =
+          mode === 'recover'
+            ? transport.recoverPending(fallback)
+            : mode === 'execute'
+              ? transport.execute(request(), fallback)
+              : transport.authorizeCollaborationRoom('room')
+        const settled =
+          mode === 'collaboration'
+            ? expect(task).resolves.toBeUndefined()
+            : expect(task).rejects.toThrow('worker failed')
+        const next = transport.recoverPending(fallback)
+        await flush()
+        worker = replacement
+        await jest.advanceTimersByTimeAsync(119999)
+        expect(first.terminated).toBe(false)
+        await jest.advanceTimersByTimeAsync(1)
+        await settled
+        expect(first.terminated).toBe(true)
+        const recovery = replacement.posts.find((message) => message.type === 'RECOVER')!
+        first.fail()
+        replacement.emit({ type: 'RECOVERY_EMPTY', clientRequestId: recovery.clientRequestId })
+        await next
+        expect(transport.syncWorkerActivity).toMatchObject({ pendingRecoveryCount: 0, pendingSyncCount: 0 })
+        expect(fallback).not.toHaveBeenCalled()
+        expect(jest.getTimerCount()).toBe(0)
+      } finally {
+        transport.deinit()
+        jest.useRealTimers()
+      }
+    },
+  )
+
+  it('clears a synchronous port failure and handles a dedicated worker message error without HTTP replay', async () => {
+    const transport = createTransport()
+    const fallback = jest.fn()
+    jest.spyOn(worker, 'postMessage').mockImplementationOnce(() => {
+      throw new Error('port closed')
+    })
+    await expect(transport.execute(request(), fallback)).rejects.toThrow('worker failed')
+    expect(worker.terminated).toBe(true)
+    expect(transport.syncWorkerActivity.pendingSyncCount).toBe(0)
+    worker = new FakeWorker()
+    const recovery = transport.recoverPending(fallback)
+    await flush()
+    worker.onmessageerror!()
+    await expect(recovery).rejects.toThrow('worker failed')
+    expect(transport.syncWorkerActivity.pendingRecoveryCount).toBe(0)
+    expect(fallback).not.toHaveBeenCalled()
+  })
+
+  it('settles an aborted RPC without a worker acknowledgment and ignores late replies', async () => {
+    const transport = createTransport()
+    const controller = new AbortController()
+    const rpc = transport.openAuthenticatedRpcStream({
+      method: 'GET',
+      path: '/v1/workflows/status',
+      signal: controller.signal,
+    })
+    await flush()
+    const open = worker.posts.find((message) => message.type === 'OPEN_RPC')!
+    controller.abort()
+    await expect(rpc).rejects.toMatchObject({ code: 'CANCELLED', safeToFallback: false })
+    expect(worker.posts).toContainEqual({ type: 'CANCEL_RPC', clientRequestId: open.clientRequestId })
+    worker.emit({ type: 'RPC_END', clientRequestId: open.clientRequestId })
+    expect(worker.terminated).toBe(false)
+    transport.deinit()
+  })
+
+  it('rejects a silent RPC after its worker deadline and grace without permitting fallback', async () => {
+    jest.useFakeTimers()
+    try {
+      const transport = createTransport()
+      const rpc = transport.openAuthenticatedRpcStream({
+        method: 'GET',
+        path: '/v1/workflows/status',
+        deadlineMs: 1000,
+      })
+      const rejected = expect(rpc).rejects.toMatchObject({ code: 'WORKER_ERROR', safeToFallback: false })
+      await jest.advanceTimersByTimeAsync(6000)
+      await rejected
+      expect(worker.terminated).toBe(true)
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('drains an ordered request when a new session opens an RPC and quarantines the old worker', async () => {
+    let scope = SESSION_A
+    const transport = createTransport({ getAuthenticatedSessionScope: async () => scope })
+    const first = worker
+    const fallback = jest.fn()
+    const rejection = expect(transport.execute(request(), fallback)).rejects.toThrow('revoked')
+    await flush()
+    worker = new FakeWorker()
+    scope = SESSION_B
+    const rpc = transport.openAuthenticatedRpcStream({ method: 'GET', path: '/v1/workflows/status' })
+    await flush()
+    const revoke = first.posts.find((message) => message.type === 'SESSION_REVOKED')!
+    first.emit({ type: 'SESSION_REVOKED_ACK', requestId: revoke.requestId, sessionScope: SESSION_A })
+    await rejection
+    await flush()
+    expect(first.terminated).toBe(true)
+    expect(transport.syncWorkerActivity.pendingSyncCount).toBe(0)
+    expect(fallback).not.toHaveBeenCalled()
+    const open = worker.posts.find((message) => message.type === 'OPEN_RPC')!
+    worker.emit({
+      type: 'RPC_RESPONSE',
+      clientRequestId: open.clientRequestId,
+      status: 200,
+      headers: {},
+      stream: false,
+    })
+    worker.emit({ type: 'RPC_END', clientRequestId: open.clientRequestId })
+    await expect(rpc).resolves.toMatchObject({ status: 200 })
+    transport.deinit()
+  })
 
   it('ignores queued callbacks from a replaced worker and accepts shutdown acknowledgment only from the retiring owner', async () => {
     const previous = new FakeWorker()
@@ -2418,6 +2546,47 @@ describe('WebSocketSyncTransport', () => {
   })
 
   describe('handing the socket between tabs', () => {
+    it.each(['release', 'deinit'])('re-arms active socket saves with bounded backoff until %s', async (ending) => {
+      jest.useFakeTimers()
+      const factory = jest.fn(() => new FakeWorker())
+      const transport = createTransport({ workerFactory: factory })
+      try {
+        transport.requireSocketSavesForItem('room')
+        await jest.advanceTimersByTimeAsync(0)
+        for (const delay of [1000, 2000, 4000, 8000, 16000, 30000, 30000]) {
+          const current = factory.mock.results.at(-1)!.value as FakeWorker
+          const count = factory.mock.calls.length
+          expect(current.posts.filter((message) => message.type === 'KEEP_SOCKET_READY')).toHaveLength(1)
+          current.fail()
+          transport.requireSocketSavesForItem('room')
+          await jest.advanceTimersByTimeAsync(delay - 1)
+          expect(factory).toHaveBeenCalledTimes(count)
+          await jest.advanceTimersByTimeAsync(1)
+          expect(factory).toHaveBeenCalledTimes(count + 1)
+        }
+        const ready = factory.mock.results.at(-1)!.value as FakeWorker
+        ready.emit({ type: 'STATE', state: 'READY' })
+        ready.fail()
+        await jest.advanceTimersByTimeAsync(1000)
+        const last = factory.mock.results.at(-1)!.value as FakeWorker
+        expect(last).not.toBe(ready)
+        expect(last.posts).toContainEqual(expect.objectContaining({ type: 'KEEP_SOCKET_READY' }))
+        last.fail()
+        const count = factory.mock.calls.length
+        if (ending === 'release') {
+          transport.releaseSocketSavesForItem('room', false)
+        } else {
+          transport.deinit()
+        }
+        await jest.advanceTimersByTimeAsync(60000)
+        expect(factory).toHaveBeenCalledTimes(count)
+        expect(jest.getTimerCount()).toBe(0)
+      } finally {
+        transport.deinit()
+        jest.useRealTimers()
+      }
+    })
+
     it('retains a correlated socket demand for live collaboration even without invite events', async () => {
       const transport = createTransport()
       transport.requireSocketSavesForItem('room-one')

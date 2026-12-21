@@ -66,6 +66,7 @@ const transportError = (message: string): Error => authoredLogMessage(new Error(
 type SyncWorkerLike = {
   onmessage: ((event: MessageEvent<SyncWorkerToMainMessage>) => void) | null
   onerror: (() => void) | null
+  onmessageerror?: (() => void) | null
   onexpired?: (() => void) | null
   postMessage(message: MainToSyncWorkerMessage): void
   terminate(): void
@@ -75,6 +76,8 @@ const SyncTransportWorker = ((SyncTransportWorkerModule as { default?: { new ():
   (SyncTransportWorkerModule as unknown as { new (): Worker })) as { new (): Worker }
 
 const BARRIER_TIMEOUT_MS = 5_000
+// Last resort when even the worker's own handshake/command timers stop reporting.
+const ORDERED_WORKER_TIMEOUT_MS = 120_000
 
 /** A build revision as the bundles carry it: a full commit, or empty for a build made without one. */
 const WORKER_BUILD_REVISION = /^(?:[0-9a-f]{40})?$/
@@ -286,6 +289,7 @@ export class AuthenticatedRpcError extends Error {
 }
 
 type PendingRpc = {
+  watchdog?: ReturnType<typeof setTimeout>
   sessionScope: string
   accepted: boolean
   responseResolved: boolean
@@ -542,6 +546,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
   private requestCounter = 0
   private deinitialized = false
   private executionTail: Promise<void> = Promise.resolve()
+  private orderedWatchdog?: ReturnType<typeof setTimeout>
   private negotiated?: {
     sessionScope: string
     protocolVersion: 1
@@ -918,6 +923,8 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
   private socketReadinessConsumer?: { clientRequestId: string; sessionScope: string }
   private socketReadinessSetup?: Promise<void>
   private socketReadinessUpdateRequested = false
+  private readinessRetry?: ReturnType<typeof setTimeout>
+  private readinessRetryMs = 1000
   private readonly collaborationSaverPermissions = new Map<string, boolean>()
 
   setCollaborationSaver(room: string, canSave: boolean): void {
@@ -970,6 +977,9 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
 
   releaseSocketSavesForItem(uuid: string, serverAcknowledged: boolean): void {
     this.activeSocketOnlyItems.delete(uuid)
+    if (!this.activeSocketOnlyItems.size) {
+      this.cancelReadinessRetry()
+    }
     this.maintainSocketReadiness()
     if (serverAcknowledged) {
       this.socketOnlyItems.delete(uuid)
@@ -977,8 +987,25 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     }
   }
 
+  private cancelReadinessRetry(): void {
+    clearTimeout(this.readinessRetry)
+    this.readinessRetry = undefined
+    this.readinessRetryMs = 1000
+  }
+
+  private retrySocketReadiness(): void {
+    if (this.deinitialized || !this.activeSocketOnlyItems.size || this.readinessRetry !== undefined) {
+      return
+    }
+    this.readinessRetry = setTimeout(() => {
+      this.readinessRetry = undefined
+      this.maintainSocketReadiness()
+    }, this.readinessRetryMs)
+    this.readinessRetryMs = Math.min(30000, this.readinessRetryMs * 2)
+  }
+
   private maintainSocketReadiness(): void {
-    if (this.deinitialized) {
+    if (this.deinitialized || this.readinessRetry !== undefined) {
       return
     }
     if (this.socketReadinessSetup) {
@@ -1020,6 +1047,9 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     }
     const worker = await this.workerForSession(sessionScope)
     const currentScope = await this.currentSessionScope()
+    if (!worker && currentScope === sessionScope && !this.revokedSessionScopes.has(sessionScope)) {
+      this.retrySocketReadiness()
+    }
     if (
       !worker ||
       this.worker !== worker ||
@@ -1033,7 +1063,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     }
     const clientRequestId = this.nextRequestId('socket-ready')
     this.socketReadinessConsumer = { clientRequestId, sessionScope }
-    worker.postMessage({ type: 'KEEP_SOCKET_READY', clientRequestId, sessionScope })
+    this.postToWorker(worker, { type: 'KEEP_SOCKET_READY', clientRequestId, sessionScope })
   }
 
   private containsSocketOnlyItems(request: AccountSyncTransportRequest): boolean {
@@ -1089,6 +1119,13 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     if (!worker) {
       throw new AuthenticatedRpcError('WORKER_UNAVAILABLE', true, true)
     }
+    if (
+      worker !== this.worker ||
+      this.workerSessionScope !== sessionScope ||
+      this.revokedSessionScopes.has(sessionScope)
+    ) {
+      throw new AuthenticatedRpcError('SESSION_CHANGED', false, false)
+    }
     const clientRequestId = this.nextRequestId('rpc')
     return new Promise<AuthenticatedRpcResponse>((resolve, reject) => {
       const pending: PendingRpc = {
@@ -1107,17 +1144,22 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       }
       if (request.signal) {
         const abort = () => {
-          clearTimeout(pending.creditTimer)
-          pending.creditTimer = undefined
-          pending.creditCancelled = true
-          pending.consumedCreditBytes = 0
-          worker.postMessage({ type: 'CANCEL_RPC', clientRequestId })
+          this.rejectRpc(clientRequestId, pending, new AuthenticatedRpcError('CANCELLED', false, false))
+          this.postToWorker(worker, { type: 'CANCEL_RPC', clientRequestId })
         }
         request.signal.addEventListener('abort', abort, { once: true })
         pending.abortCleanup = () => request.signal?.removeEventListener('abort', abort)
       }
       this.pendingRpcs.set(clientRequestId, pending)
-      worker.postMessage({ type: 'OPEN_RPC', clientRequestId, sessionScope, request: normalized })
+      pending.watchdog = setTimeout(
+        () => {
+          if (this.worker === worker && this.pendingRpcs.get(clientRequestId) === pending) {
+            void this.onWorkerError()
+          }
+        },
+        (normalized.deadlineMs ?? DEFAULT_RPC_DEADLINE_MS) + BARRIER_TIMEOUT_MS,
+      )
+      this.postToWorker(worker, { type: 'OPEN_RPC', clientRequestId, sessionScope, request: normalized })
     })
   }
 
@@ -1524,27 +1566,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     return this.revokeSessionScope(sessionScope, sourceWorker)
   }
 
-  private async revokeSessionScope(
-    sessionScope: string | undefined,
-    sourceWorker: SyncWorkerLike | undefined,
-  ): Promise<void> {
-    if (this.worker !== sourceWorker) {
-      return
-    }
-    if (!sessionScope) {
-      this.terminateWorker()
-      // No reason, and the previous one is CLEARED rather than carried: the lane is
-      // down because the session it rode is gone, and whatever sent it to HTTP
-      // before that describes a condition nobody can act on any more.
-      this.setTransportState('HTTP_ONLY', undefined)
-      return
-    }
-    if (this.acknowledgedRevokedSessionScopes.has(sessionScope)) {
-      this.terminateWorker()
-      this.setTransportState('HTTP_ONLY', undefined)
-      return
-    }
-    this.revokedSessionScopes.add(sessionScope)
+  private rejectSessionRequests(sessionScope: string): void {
     const error = transportError('Websocket sync session was revoked.')
     for (const [requestId, pending] of this.pending) {
       if (pending.sessionScope === sessionScope) {
@@ -1572,6 +1594,30 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     this.failAllFileDownloads('SESSION_REVOKED', sessionScope)
     this.failAllFileUploads('SESSION_REVOKED', sessionScope)
     this.negotiated = undefined
+  }
+
+  private async revokeSessionScope(
+    sessionScope: string | undefined,
+    sourceWorker: SyncWorkerLike | undefined,
+  ): Promise<void> {
+    if (this.worker !== sourceWorker) {
+      return
+    }
+    if (!sessionScope) {
+      this.terminateWorker()
+      // No reason, and the previous one is CLEARED rather than carried: the lane is
+      // down because the session it rode is gone, and whatever sent it to HTTP
+      // before that describes a condition nobody can act on any more.
+      this.setTransportState('HTTP_ONLY', undefined)
+      return
+    }
+    if (this.acknowledgedRevokedSessionScopes.has(sessionScope)) {
+      this.terminateWorker()
+      this.setTransportState('HTTP_ONLY', undefined)
+      return
+    }
+    this.revokedSessionScopes.add(sessionScope)
+    this.rejectSessionRequests(sessionScope)
 
     if (!this.environmentSupported()) {
       this.terminateWorker()
@@ -1613,6 +1659,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       return
     }
     this.deinitialized = true
+    this.cancelReadinessRetry()
     this.unregisterPageHideRelease()
     const worker = this.worker
     this.worker = undefined
@@ -1622,7 +1669,11 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       // never reached the line that hands its owner lease back and the next tab
       // waited out the whole lease TTL before it could sync over the socket.
       void this.terminateAfterShutdown(worker)
-      worker.postMessage({ type: 'SHUTDOWN' })
+      try {
+        worker.postMessage({ type: 'SHUTDOWN' })
+      } catch {
+        this.shutdownBarrier?.()
+      }
     }
     const error = transportError('Websocket sync transport was deinitialized.')
     for (const pending of this.pending.values()) {
@@ -1666,9 +1717,50 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       try {
         return await operation()
       } finally {
+        clearTimeout(this.orderedWatchdog)
+        this.orderedWatchdog = undefined
         release()
       }
     })
+  }
+
+  private postToWorker(worker: SyncWorkerLike, message: MainToSyncWorkerMessage): void {
+    try {
+      worker.postMessage(message)
+    } catch {
+      // The port can break synchronously without an error event. Retire
+      // only this generation, leaving any durable command for recovery.
+      if (this.worker === worker) {
+        void this.onWorkerError()
+      }
+    }
+  }
+
+  private postOrdered(
+    worker: SyncWorkerLike,
+    message: Extract<MainToSyncWorkerMessage, { type: 'EXECUTE' | 'RECOVER' | 'AUTHORIZE_COLLABORATION' }>,
+  ): void {
+    // enqueue serializes these three operations. A terminal HTTP handoff
+    // removes the request from pending and owns its own timeout from then on.
+    const id = message.clientRequestId
+    if (
+      worker !== this.worker ||
+      this.workerSessionScope !== message.sessionScope ||
+      this.revokedSessionScopes.has(message.sessionScope)
+    ) {
+      const error = transportError('Sync worker changed before dispatch.')
+      this.pending.get(id)?.reject(error)
+      this.pending.delete(id)
+      this.pendingCollaboration.get(id)?.reject(error)
+      this.pendingCollaboration.delete(id)
+      return
+    }
+    this.orderedWatchdog = setTimeout(() => {
+      if (this.worker === worker && (this.pending.has(id) || this.pendingCollaboration.has(id))) {
+        void this.onWorkerError()
+      }
+    }, ORDERED_WORKER_TIMEOUT_MS)
+    this.postToWorker(worker, message)
   }
 
   private async recoverPendingOrdered(
@@ -1699,7 +1791,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
         resolve: resolve as (result: PendingResult) => void,
         reject,
       })
-      worker.postMessage({
+      this.postOrdered(worker, {
         type: 'RECOVER',
         clientRequestId,
         sessionScope,
@@ -1837,7 +1929,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
         resolve: resolve as (result: PendingResult) => void,
         reject,
       })
-      worker.postMessage({ type: 'EXECUTE', clientRequestId, body: normalizedRequest, sessionScope, context })
+      this.postOrdered(worker, { type: 'EXECUTE', clientRequestId, body: normalizedRequest, sessionScope, context })
     })
   }
 
@@ -1858,7 +1950,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     const clientRequestId = this.nextRequestId('collaboration')
     return new Promise<CollaborationAuthorizationTransportResult | null | undefined>((resolve, reject) => {
       this.pendingCollaboration.set(clientRequestId, { sessionScope, resolve, reject })
-      worker.postMessage({ type: 'AUTHORIZE_COLLABORATION', clientRequestId, sessionScope, request })
+      this.postOrdered(worker, { type: 'AUTHORIZE_COLLABORATION', clientRequestId, sessionScope, request })
     })
   }
 
@@ -1929,11 +2021,8 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
           void this.onWorkerError()
         }
       }
-      worker.onexpired = () => {
-        if (this.worker === worker && !this.deinitialized) {
-          void this.onWorkerError().then(() => this.maintainSocketReadiness())
-        }
-      }
+      worker.onmessageerror = worker.onerror
+      worker.onexpired = worker.onerror
       this.worker = worker
       this.workerBuildReport = { startedAtMs: Date.now() }
       this.workerSessionScope = sessionScope
@@ -1955,6 +2044,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       return
     }
     this.revokedSessionScopes.add(sessionScope)
+    this.rejectSessionRequests(sessionScope)
     const requestId = this.nextRequestId('rotate')
     try {
       await new Promise<void>((resolve, reject) => {
@@ -1983,7 +2073,11 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     // The hold lived in that worker; the next one starts without it.
     this.saveLaneHold = undefined
     this.refusedItems.clear()
-    worker?.terminate()
+    try {
+      worker?.terminate()
+    } catch {
+      // A broken port must not prevent the pending requests from settling.
+    }
     this.publishSaveLane()
   }
 
@@ -2279,6 +2373,9 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       return
     }
     if (message.type === 'STATE') {
+      if (message.state === 'READY') {
+        this.readinessRetryMs = 1000
+      }
       this.setTransportState(message.state, message.reason, message.socketPreserved === true)
       this.announceTransition(message.state, message.reason)
       if (message.reason === 'multi-tab-not-owner') {
@@ -2874,6 +2971,8 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
   }
 
   private cleanupRpc(clientRequestId: string, pending: PendingRpc): void {
+    clearTimeout(pending.watchdog)
+    pending.creditCancelled = true
     clearTimeout(pending.creditTimer)
     pending.creditTimer = undefined
     pending.creditToReturn = 0
@@ -3213,6 +3312,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
 
   private async onWorkerError(): Promise<void> {
     this.terminateWorker()
+    this.retrySocketReadiness()
     this.setTransportState('DEGRADED', 'worker-error')
     this.negotiated = undefined
     for (const pending of this.pendingCollaboration.values()) {
@@ -3223,7 +3323,11 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       this.rejectRpc(requestId, pending, new AuthenticatedRpcError('WORKER_ERROR', true, false))
     }
     for (const pending of this.pendingInviteSubscriptions.values()) {
-      pending.options.onError?.(new AuthenticatedRpcError('WORKER_ERROR', true, false))
+      try {
+        pending.options.onError?.(new AuthenticatedRpcError('WORKER_ERROR', true, false))
+      } catch {
+        // A subscriber must not strand unrelated sync commands.
+      }
     }
     this.pendingInviteSubscriptions.clear()
     this.failAllFileDownloads('WORKER_ERROR')

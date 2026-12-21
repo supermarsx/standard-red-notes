@@ -372,6 +372,14 @@ describe('WebSocketSyncTransport save lane', () => {
     const transport = await readyTransport(['SYNC_ITEMS'])
     worker.emit({ type: 'SAVE_LANE', held: true, code: 'LIVE_SYNC_DISABLED' })
     // The worker re-reports READY after its own fallback; the verdict outlives it.
+    const execution = worker.posts.find((entry) => entry.type === 'EXECUTE')!
+    worker.emit({
+      type: 'HTTP_FALLBACK',
+      clientRequestId: execution.clientRequestId,
+      reason: 'save-refused',
+      body: request(),
+    })
+    await flush()
     worker.emit({ type: 'STATE', state: 'READY' })
     jest.advanceTimersByTime(3_600_000)
 
