@@ -1,5 +1,6 @@
 import { isEqual } from 'lodash'
-import { omitInPlace } from '@standardrednotes/utils'
+import { NoteType } from '@standardrednotes/features'
+import { omitInPlace, superNoteBodiesEqual } from '@standardrednotes/utils'
 import { ItemContent } from '../../Abstract/Content/ItemContent'
 import { DefaultAppDomain } from '../../Abstract/Item/Types/DefaultAppDomain'
 import { AppDataField } from '../../Abstract/Item/Types/AppDataField'
@@ -20,14 +21,24 @@ export function ItemContentsEqual<C extends ItemContent = ItemContent>(
 // Only an existing conflict copy has a different conflict_of by design.
 export function compareNoteConflictContent(left: ItemContent, right: ItemContent, ignoreConflictOf = false) {
   const ignored: (keyof NoteContent)[] = ignoreConflictOf ? ['conflict_of'] : []
-  const body = (left as NoteContent).text
+  const a = left as NoteContent
+  const b = right as NoteContent
+  const body = a.text
+  // Plain notes can contain literal JSON. Only normalize confirmed Super bodies.
+  const sameBody =
+    body === b.text ||
+    (a.noteType === NoteType.Super &&
+      b.noteType === NoteType.Super &&
+      typeof body === 'string' &&
+      typeof b.text === 'string' &&
+      superNoteBodiesEqual(body, b.text))
   // On damaged or cleared notes the preview may be the only readable text.
-  if (typeof body === 'string' && body.length > 0 && body === (right as NoteContent).text) {
-    ignored.push('preview_plain', 'preview_html')
+  if (typeof body === 'string' && body.length > 0 && sameBody) {
+    ignored.push('text', 'preview_plain', 'preview_html')
   }
   return compareConflictContent<NoteContent>(
-    left as NoteContent,
-    right as NoteContent,
+    a,
+    b,
     ignored,
     [AppDataField.UserModifiedDate, AppDataField.CollaborationRevision],
     true,

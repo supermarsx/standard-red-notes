@@ -1,3 +1,4 @@
+import { NoteType } from '@standardrednotes/features'
 import { ContentType } from '@standardnotes/domain-core'
 import { FillItemContent, ItemContent } from '../../Abstract/Content/ItemContent'
 import { ConflictStrategy } from '../../Abstract/Item'
@@ -141,6 +142,46 @@ describe('conflict delta', () => {
     const delta = new ConflictDelta(baseCollection, basePayload, applyPayload, historyMap)
 
     expect(delta.getConflictStrategy()).toBe(ConflictStrategy.KeepBase)
+  })
+
+  describe('identical notes after a server round trip', () => {
+    const superBody = (format: number) =>
+      JSON.stringify({ root: { type: 'root', children: [{ type: 'text', text: 'same', format }] } })
+    const compact = '{"root":{"children":[{"text":"same","type":"text"}],"type":"root"}}'
+    const resolve = (before: Partial<NoteContent>, after: Partial<NoteContent>) => {
+      const row = (overrides: Partial<NoteContent>, dirty: boolean) =>
+        new DecryptedPayload({
+          ...createDecryptedNote('base', 'same').ejected(),
+          content: FillItemContent<NoteContent>({ title: 'same', text: 'same', ...overrides }),
+          dirty,
+          updated_at_timestamp: dirty ? 1 : 5,
+        })
+      const local = row(before, true)
+      return new ConflictDelta(createBaseCollection(local), local, row(after, false), historyMap).result().emits
+    }
+
+    it('does not fork when JSON drops unset fields from the same note', () => {
+      expect(resolve({ editorIdentifier: undefined, spellcheck: undefined }, {})).toMatchObject([
+        { uuid: 'base', dirty: false },
+      ])
+    })
+
+    it('recognizes equivalent Super serialization despite regenerated previews', () => {
+      expect(
+        resolve(
+          { noteType: NoteType.Super, text: compact, preview_plain: 'old' },
+          { noteType: NoteType.Super, text: superBody(0), preview_plain: 'same' },
+        ),
+      ).toMatchObject([{ uuid: 'base', dirty: false }])
+    })
+
+    it('preserves formatting changes, plain JSON text edits and explicit settings', () => {
+      expect(
+        resolve({ noteType: NoteType.Super, text: compact }, { noteType: NoteType.Super, text: superBody(1) }),
+      ).toHaveLength(2)
+      expect(resolve({ text: compact }, { text: superBody(0) })).toHaveLength(2)
+      expect(resolve({ spellcheck: false }, {})).toHaveLength(2)
+    })
   })
 
   it('acknowledges converged edits even when an older copy also matches', () => {
