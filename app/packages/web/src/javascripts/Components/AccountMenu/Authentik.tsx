@@ -1,5 +1,6 @@
 import { useApplication } from '@/Components/ApplicationProvider'
 import Button from '@/Components/Button/Button'
+import { isDesktopApplication } from '@/Utils'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -221,6 +222,11 @@ export function useAuthentik(expectedEmail?: string, action?: 'registration' | '
   }
   return {
     visible: !!base && status?.mode !== 'off',
+    logoutUrl:
+      base && phase === 'ready' && status?.available && status.mode !== 'off' && !isDesktopApplication()
+        ? base + '/end-session'
+        : undefined,
+    matchesHost,
     phase,
     status,
     email,

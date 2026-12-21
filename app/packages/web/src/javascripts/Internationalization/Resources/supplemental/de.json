@@ -4374,6 +4374,8 @@
     "contentTableMoreLinks_other": "und {{count, number}} weitere…"
   },
   "auth": {
+    "authentikBrowserLogout": "In diesem Browser von Authentik abmelden",
+    "authentikBrowserLogoutHelp": "Öffnet einen neuen Tab. Dies kann sich auf andere Apps auswirken, die Authentik verwenden.",
     "authentikChecking": "Anmeldeoptionen werden geprüft…",
     "authentikStart": "Mit Authentik bestätigen",
     "authentikSwitch": "Anderes Authentik-Konto verwenden",
@@ -5121,6 +5123,15 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "adminAuthentikScimUrl": "SCIM-Basis-URL",
+    "adminAuthentikLogoutUrl": "URL für die Back-Channel-Abmeldung",
+    "adminAuthentikScimConfigured": "SCIM konfiguriert",
+    "adminAuthentikScimEnforced": "SCIM verpflichtend",
+    "adminAuthentikDirectory": "Verzeichnis lesbar",
+    "adminAuthentikUsers": "Benutzer im Verzeichnis",
+    "adminAuthentikActive": "Aktive Benutzer",
+    "adminAuthentikGroupCount": "Gruppen im Verzeichnis",
+    "adminAuthentikLogout": "Back-Channel-Abmeldung verfügbar",
     "adminAuthentikHelp": "Lege AUTHENTIK_MODE auf dem Server fest. Prüfe die Konfiguration und die automatische Anbietererkennung, bevor du die Anmeldung über Authentik zur Pflicht machst. Das Passwort für deine Notizen bleibt erforderlich.",
     "adminAuthentikCheck": "Verbindung prüfen",
     "adminAuthentikUnavailable": "Die Prüfergebnisse des Servers konnten nicht abgerufen werden.",
@@ -5161,7 +5172,8 @@
     "policyFullRole": "Jedes Konto hat die Rolle „Vollbenutzer“. Wenn du sie auswählst, gilt die Richtlinie für alle.",
     "policyAny": "Mindestens eines der ausgewählten Kriterien",
     "policyAllHelp": "Diese Richtlinie gilt für alle Konten. Beim Speichern wird die Einzelauswahl gelöscht.",
-    "policyTargetHelp": "Ein Treffer in einer beliebigen Liste genügt. Wähle bis zu 100 Einträge pro Liste aus. Nur lokal zugewiesene Gruppen und Rollen zählen.",
+    "policyAuthentikGroup": "Authentik · {{name}}",
+    "policyTargetHelp": "Ein Treffer in einer beliebigen Liste genügt. Wähle bis zu 100 Einträge pro Liste aus. Authentik-Gruppen können den Zugriff nur einschränken, wenn SCIM verpflichtend ist.",
     "policyUsers": "Benutzer",
     "policyFindUser": "Benutzer nach E-Mail-Adresse suchen",
     "policyNoUsers": "Keine Benutzer gefunden.",
@@ -5196,7 +5208,7 @@
     "policyCap_aiFiveHourTokens": "Token pro 5 Stunden",
     "policyCap_aiWeeklyTokens": "Token pro Woche",
     "policyPreview": "Vorschau für einen Benutzer",
-    "policyPreviewHelp": "Prüfe anhand der lokalen Gruppen- und Rollenzuweisungen, welche Richtlinien gelten. Die Vorschau berücksichtigt gültige ungespeicherte Änderungen und zeigt nur Einschränkungen durch Richtlinien.",
+    "policyPreviewHelp": "Prüfe anhand der vom Server gemeldeten Gruppen und Rollen, welche Richtlinien gelten. Die Vorschau berücksichtigt gültige ungespeicherte Änderungen und zeigt nur Einschränkungen durch Richtlinien.",
     "policyMatched": "Zutreffende Richtlinien ({{count, number}})",
     "policyNoMatches": "Für diesen Benutzer gelten keine aktivierten Richtlinien.",
     "adminDiagExportGenerated": "Erstellt am",

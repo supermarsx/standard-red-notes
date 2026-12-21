@@ -244,10 +244,18 @@ type IdentityCheck = {
   denyFilter?: boolean
   registrationFilter?: boolean
   recoveryFilter?: boolean
+  scimConfigured?: boolean
+  scimEnforced?: boolean
+  directoryReadable?: boolean
+  userCount?: number
+  activeCount?: number
+  groupCount?: number
+  logoutAvailable?: boolean
 }
 
 export function AuthentikCheck({ application }: Pick<Props, 'application'>) {
   const { copy } = useSecurityCopy()
+  const host = application.getHost?.execute().getValue()?.replace(/\/$/, '') ?? ''
   const [result, setResult] = useState<IdentityCheck>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -279,6 +287,12 @@ export function AuthentikCheck({ application }: Pick<Props, 'application'>) {
     <PreferencesSegment>
       <Subtitle>Authentik · OpenID Connect</Subtitle>
       <Text className="mt-1">{copy('adminAuthentikHelp')}</Text>
+      <dl className="mt-2 space-y-1 text-sm">
+        <dt>{copy('adminAuthentikScimUrl')}</dt>
+        <dd className="select-text break-all font-mono">{host}/v1/authentik/scim/v2</dd>
+        <dt>{copy('adminAuthentikLogoutUrl')}</dt>
+        <dd className="select-text break-all font-mono">{host}/v1/authentik/backchannel-logout</dd>
+      </dl>
       <div className="mt-2">
         <Button small disabled={busy} onClick={check} label={copy('adminAuthentikCheck')} />
       </div>
@@ -330,6 +344,32 @@ export function AuthentikCheck({ application }: Pick<Props, 'application'>) {
               )}
             </dl>
           ))}
+        {result?.scimConfigured !== undefined && (
+          <dl className="mt-2 grid grid-cols-2 gap-2">
+            <dt>{copy('adminAuthentikScimConfigured')}</dt>
+            <dd>{copy(result.scimConfigured ? 'common:on' : 'common:off')}</dd>
+            <dt>{copy('adminAuthentikScimEnforced')}</dt>
+            <dd>{copy(result.scimEnforced ? 'common:on' : 'common:off')}</dd>
+            {(result.scimConfigured || result.scimEnforced) && (
+              <>
+                <dt>{copy('adminAuthentikDirectory')}</dt>
+                <dd>{copy(result.directoryReadable ? 'adminAuthentikPassed' : 'adminAuthentikFailed')}</dd>
+              </>
+            )}
+            {result.directoryReadable && (
+              <>
+                <dt>{copy('adminAuthentikUsers')}</dt>
+                <dd>{result.userCount}</dd>
+                <dt>{copy('adminAuthentikActive')}</dt>
+                <dd>{result.activeCount}</dd>
+                <dt>{copy('adminAuthentikGroupCount')}</dt>
+                <dd>{result.groupCount}</dd>
+              </>
+            )}
+            <dt>{copy('adminAuthentikLogout')}</dt>
+            <dd>{copy(result.logoutAvailable ? 'common:on' : 'common:off')}</dd>
+          </dl>
+        )}
       </div>
     </PreferencesSegment>
   )

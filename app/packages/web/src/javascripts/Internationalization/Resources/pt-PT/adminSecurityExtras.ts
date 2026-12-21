@@ -1,4 +1,13 @@
 export default {
+  adminAuthentikScimUrl: 'URL base do SCIM',
+  adminAuthentikLogoutUrl: 'URL de fim de sessão por canal de retorno',
+  adminAuthentikScimConfigured: 'SCIM configurado',
+  adminAuthentikScimEnforced: 'Aplicação obrigatória do SCIM',
+  adminAuthentikDirectory: 'Diretório acessível',
+  adminAuthentikUsers: 'Utilizadores do diretório',
+  adminAuthentikActive: 'Utilizadores ativos',
+  adminAuthentikGroupCount: 'Grupos do diretório',
+  adminAuthentikLogout: 'Fim de sessão por canal de retorno disponível',
   adminAuthentikHelp: 'Configure AUTHENTIK_MODE no servidor. Verifique a configuração e a descoberta do fornecedor antes de exigir a autenticação. A palavra-passe das notas continua a ser necessária.',
   adminAuthentikCheck: 'Verificar ligação',
   adminAuthentikUnavailable: 'Não foi possível consultar o servidor.',

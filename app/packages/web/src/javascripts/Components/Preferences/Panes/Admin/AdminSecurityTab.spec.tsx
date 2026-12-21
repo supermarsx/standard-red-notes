@@ -146,12 +146,22 @@ it('checks Authentik discovery and storage only when requested', async () => {
       denyFilter: true,
       registrationFilter: true,
       recoveryFilter: true,
+      scimConfigured: true,
+      scimEnforced: false,
+      directoryReadable: true,
+      userCount: 37,
+      activeCount: 31,
+      groupCount: 0,
+      logoutAvailable: false,
     },
   })
-  const application = { ...makeApplication(), httpOnlyJsonRequest }
+  const getHost = { execute: () => ({ getValue: () => 'https://notes.test/api/' }) }
+  const application = { ...makeApplication(), httpOnlyJsonRequest, getHost }
   await renderTab(application)
   await clickSubtab('Authentication')
   expect(httpOnlyJsonRequest).not.toHaveBeenCalled()
+  expect(container.textContent).toContain('https://notes.test/api/v1/authentik/scim/v2')
+  expect(container.textContent).toContain('https://notes.test/api/v1/authentik/backchannel-logout')
   await clickButton('Check connection')
   expect(httpOnlyJsonRequest).toHaveBeenCalledWith(
     'GET',
@@ -163,6 +173,20 @@ it('checks Authentik discovery and storage only when requested', async () => {
   expect(container.textContent).toContain('RedisOK')
   expect(container.textContent).toContain('Blocked groups')
   expect(container.textContent).toContain('Registration groups')
+  expect(container.textContent).toContain('SCIM configuredOn')
+  expect(container.textContent).toContain('SCIM enforcementOff')
+  expect(container.textContent).toContain('Directory readableOK')
+  expect(container.textContent).toContain('Directory users37')
+  expect(container.textContent).toContain('Active users31')
+  expect(container.textContent).toContain('Directory groups0')
+  expect(container.textContent).toContain('Back-channel logout availableOff')
+  httpOnlyJsonRequest.mockResolvedValueOnce({
+    ok: true,
+    data: { mode: 'off', scimConfigured: true, directoryReadable: false, userCount: 0 },
+  })
+  await clickButton('Check connection')
+  expect(container.textContent).toContain('Directory readableFailed')
+  expect(container.textContent).not.toContain('Directory users')
 })
 
 it('updates an open account unlock warning and keeps the originally selected account', async () => {

@@ -88,11 +88,13 @@ it('unions denials across ANY match, excludes disabled, subdomain and wrong-case
 
 describe('admin access policies', () => {
   const get = jest.fn()
+  const directory = jest.fn()
   const put = jest.fn()
   const list = jest.fn()
   const permissions = jest.fn()
   const forbidden = jest.fn()
   const app = {
+    httpOnlyJsonRequest: directory,
     serverGetJsonRequest: get,
     serverJsonRequestWithMethod: put,
     legacyApi: { adminListUsers: list, adminGetUserEffectivePermissions: permissions },
@@ -137,6 +139,7 @@ describe('admin access policies', () => {
     document.body.appendChild(host)
     root = createRoot(host)
     list.mockResolvedValue({ data: { users: [user], total: 1 } })
+    directory.mockResolvedValue({ ok: true, data: { enforced: false, groups: [] } })
     permissions.mockResolvedValue({ data: { policySubject: subject } })
     put.mockImplementation(async (_path, _method, { policies }) => ({ ok: true, data: { policies, configured: true } }))
   })
@@ -149,6 +152,7 @@ describe('admin access policies', () => {
   it('loads Policies only when selected in Groups and roles and reports forbidden access', async () => {
     const application = {
       serverGetJsonRequest: get.mockResolvedValue({ ok: false, status: 403 }),
+      httpOnlyJsonRequest: directory,
       legacyApi: {
         adminListRolesWithPermissions: async () => ({ data: { roles: [] } }),
         adminGetPermissionCatalog: async () => ({ data: { permissions: [] } }),
@@ -181,6 +185,43 @@ describe('admin access policies', () => {
     expect(button('Nova política').disabled).toBe(true)
     expect(get).toHaveBeenCalledTimes(1)
     expect(put).not.toHaveBeenCalled()
+  })
+
+  it('labels enforced Authentik groups in the picker, selection and searchable saved policy', async () => {
+    directory.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        enforced: true,
+        groups: [
+          { uuid: id(3), name: 'Finance' },
+          { uuid: id(2), name: 'Collision' },
+          { uuid: 'invalid', name: 'Invalid' },
+        ],
+      },
+    })
+    await mount()
+    expect(directory).toHaveBeenCalledWith('GET', '/v1/authentik/groups', undefined, expect.any(AbortSignal))
+    await click('Edit policy')
+    const select = host.querySelector('select')!
+    expect([...select.options].slice(1).map((option) => option.textContent)).toEqual(['Authentik · Finance'])
+    act(() => {
+      select.value = id(3)
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(host.textContent).toContain('Authentik · Finance')
+    await click('Save policy')
+    expect(put.mock.calls[0][2].policies[0].groups).toEqual([id(2), id(3)])
+    edit('input[type=search]', 'authentik')
+    expect(host.querySelector('tbody')?.textContent).toContain('Authentik · Finance')
+  })
+
+  it.each([false, 'true', undefined])('keeps local choices and saved IDs when enforcement is %s', async (enforced) => {
+    directory.mockResolvedValueOnce({ ok: true, data: { enforced, groups: [{ uuid: id(4), name: 'Hidden' }] } })
+    await mount([{ ...policy, groups: [id(3)] }])
+    await click('Edit policy')
+    expect(host.querySelector('select')?.textContent).toContain('Finance')
+    expect(host.textContent).not.toContain('Hidden')
+    expect(host.textContent).toContain(id(3))
   })
 
   it('creates a normalized policy with all four pickers and sends the unchanged prior snapshot', async () => {

@@ -83,6 +83,33 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
+it('offers a separate empty browser logout POST even after the login grant was consumed', async () => {
+  await render()
+  const form = button('authentikBrowserLogout').form!
+  expect(form.action).toBe(host + '/v1/authentik/end-session')
+  expect(form.method).toBe('post')
+  expect(form.target).toBe('_blank')
+  expect(form.getAttribute('rel')).toBe('noopener')
+  expect([...new FormData(form)]).toEqual([])
+  const submit = () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  expect(submit()).toBe(true)
+  mockApp.accountMenuController.server = host + '/other'
+  expect(submit()).toBe(false)
+  expect(request).toHaveBeenCalledTimes(1)
+  expect(mockApp.signIn).not.toHaveBeenCalled()
+})
+
+it.each([
+  [host, 'off', true],
+  [host, 'optional', false],
+  ['https://other.test', 'required', true],
+] as const)('hides browser logout for %s mode %s available %s', async (server, mode, available) => {
+  mockApp.accountMenuController.server = server
+  request.mockResolvedValue(response({ mode, available }))
+  await render()
+  expect(button('authentikBrowserLogout')).toBeUndefined()
+})
+
 it('gates Enter and submit, verifies in a separate tab, and requires the local password on the normal sign-in path', async () => {
   await render()
   expect(request).toHaveBeenCalledWith(

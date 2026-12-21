@@ -2258,6 +2258,8 @@ const ptPT: LocaleResource = {
     dayWithCount_other: 'Dias',
   },
   auth: {
+    authentikBrowserLogout: 'Terminar sessão no Authentik neste navegador',
+    authentikBrowserLogoutHelp: 'Abre um novo separador. Pode afetar outras aplicações que utilizam o Authentik.',
     authentikChecking: 'A verificar as opções de início de sessão…',
     authentikStart: 'Verificar com o Authentik',
     authentikSwitch: 'Usar outra conta do Authentik',

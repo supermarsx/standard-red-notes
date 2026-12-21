@@ -8,6 +8,8 @@ import challengeModal from './challengeModal'
 import challengeHeadings from './challengeHeadings'
 
 const auth = {
+  authentikBrowserLogout: 'Sign out of Authentik in this browser',
+  authentikBrowserLogoutHelp: 'Opens a new tab. This may affect other apps that use Authentik.',
   authentikChecking: 'Checking sign-in options…',
   authentikStart: 'Verify with Authentik',
   authentikSwitch: 'Use a different Authentik account',

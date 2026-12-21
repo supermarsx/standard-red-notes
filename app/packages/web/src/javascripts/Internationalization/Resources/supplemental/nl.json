@@ -4374,6 +4374,8 @@
     "contentTableMoreLinks_other": "en nog {{count, number}}…"
   },
   "auth": {
+    "authentikBrowserLogout": "In deze browser afmelden bij Authentik",
+    "authentikBrowserLogoutHelp": "Opent een nieuw tabblad. Dit kan gevolgen hebben voor andere apps die Authentik gebruiken.",
     "authentikChecking": "Aanmeldopties worden gecontroleerd…",
     "authentikStart": "Verifiëren met Authentik",
     "authentikSwitch": "Een ander Authentik-account gebruiken",
@@ -5121,6 +5123,15 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "adminAuthentikScimUrl": "Basis-URL voor SCIM",
+    "adminAuthentikLogoutUrl": "URL voor afmelden via het achterkanaal",
+    "adminAuthentikScimConfigured": "SCIM geconfigureerd",
+    "adminAuthentikScimEnforced": "SCIM verplicht",
+    "adminAuthentikDirectory": "Directory leesbaar",
+    "adminAuthentikUsers": "Gebruikers in de directory",
+    "adminAuthentikActive": "Actieve gebruikers",
+    "adminAuthentikGroupCount": "Groepen in de directory",
+    "adminAuthentikLogout": "Afmelden via het achterkanaal beschikbaar",
     "adminAuthentikHelp": "Stel AUTHENTIK_MODE in op de server. Controleer de configuratie en de automatische detectie van de provider voordat je aanmelden via Authentik verplicht stelt. Het wachtwoord voor je notities blijft vereist.",
     "adminAuthentikCheck": "Verbinding controleren",
     "adminAuthentikUnavailable": "De resultaten van de servercontroles konden niet worden opgehaald.",
@@ -5161,7 +5172,8 @@
     "policyFullRole": "Elk account heeft de rol ‘Volwaardige gebruiker’. Als je deze rol kiest, geldt de regel voor iedereen.",
     "policyAny": "Minstens één van de geselecteerde criteria",
     "policyAllHelp": "Deze beleidsregel geldt voor alle accounts. Bij het opslaan wordt de afzonderlijke selectie gewist.",
-    "policyTargetHelp": "Een overeenkomst in één van de lijsten is voldoende. Selecteer maximaal 100 vermeldingen per lijst. Alleen lokaal toegewezen groepen en rollen tellen mee.",
+    "policyAuthentikGroup": "Authentik · {{name}}",
+    "policyTargetHelp": "Een overeenkomst in één van de lijsten is voldoende. Selecteer maximaal 100 vermeldingen per lijst. Authentik-groepen kunnen de toegang alleen beperken als SCIM verplicht is.",
     "policyUsers": "Gebruikers",
     "policyFindUser": "Gebruikers zoeken op e-mailadres",
     "policyNoUsers": "Geen gebruikers gevonden.",
@@ -5196,7 +5208,7 @@
     "policyCap_aiFiveHourTokens": "Tokens per 5 uur",
     "policyCap_aiWeeklyTokens": "Tokens per week",
     "policyPreview": "Voorbeeld voor een gebruiker",
-    "policyPreviewHelp": "Controleer welke beleidsregels gelden op basis van lokaal toegewezen groepen en rollen. Het voorbeeld houdt rekening met geldige, nog niet opgeslagen wijzigingen en toont alleen beperkingen door beleidsregels.",
+    "policyPreviewHelp": "Controleer welke beleidsregels gelden op basis van de groepen en rollen die de server doorgeeft. Het voorbeeld houdt rekening met geldige, nog niet opgeslagen wijzigingen en toont alleen beperkingen door beleidsregels.",
     "policyMatched": "Toepasselijke beleidsregels ({{count, number}})",
     "policyNoMatches": "Er gelden geen ingeschakelde beleidsregels voor deze gebruiker.",
     "adminDiagExportGenerated": "Gegenereerd op",

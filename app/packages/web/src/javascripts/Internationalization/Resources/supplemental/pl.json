@@ -4446,6 +4446,8 @@
     "contentTableMoreLinks_other": "i jeszcze {{count, number}}…"
   },
   "auth": {
+    "authentikBrowserLogout": "Wyloguj się z Authentik w tej przeglądarce",
+    "authentikBrowserLogoutHelp": "Otwiera nową kartę. Może to mieć wpływ na inne aplikacje korzystające z Authentik.",
     "authentikChecking": "Sprawdzanie opcji logowania…",
     "authentikStart": "Zweryfikuj przez Authentik",
     "authentikSwitch": "Użyj innego konta Authentik",
@@ -5203,6 +5205,15 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "adminAuthentikScimUrl": "Bazowy adres URL SCIM",
+    "adminAuthentikLogoutUrl": "Adres URL wylogowania przez kanał zwrotny",
+    "adminAuthentikScimConfigured": "Skonfigurowano SCIM",
+    "adminAuthentikScimEnforced": "Wymuszanie SCIM",
+    "adminAuthentikDirectory": "Można odczytać katalog",
+    "adminAuthentikUsers": "Użytkownicy katalogu",
+    "adminAuthentikActive": "Aktywni użytkownicy",
+    "adminAuthentikGroupCount": "Grupy w katalogu",
+    "adminAuthentikLogout": "Dostępne wylogowanie przez kanał zwrotny",
     "adminAuthentikHelp": "Ustaw AUTHENTIK_MODE na serwerze. Zanim wprowadzisz obowiązek logowania przez Authentik, sprawdź konfigurację i automatyczne wykrywanie dostawcy. Hasło do notatek nadal będzie wymagane.",
     "adminAuthentikCheck": "Sprawdź połączenie",
     "adminAuthentikUnavailable": "Nie udało się pobrać wyników testów serwera.",
@@ -5243,7 +5254,8 @@
     "policyFullRole": "Każde konto ma rolę „Pełny użytkownik”. Wybranie tej roli obejmie zasadą wszystkich użytkowników.",
     "policyAny": "Dowolne z wybranych kryteriów",
     "policyAllHelp": "Ta zasada będzie obowiązywać na wszystkich kontach. Zapisanie jej spowoduje wyczyszczenie indywidualnych kryteriów.",
-    "policyTargetHelp": "Wystarczy dopasowanie na jednej z list. Na każdej liście możesz wybrać do 100 pozycji. Liczą się tylko lokalnie przypisane grupy i role.",
+    "policyAuthentikGroup": "Authentik · {{name}}",
+    "policyTargetHelp": "Wystarczy dopasowanie na jednej z list. Na każdej liście możesz wybrać do 100 pozycji. Grupy Authentik mogą ograniczać dostęp tylko wtedy, gdy korzystanie z SCIM jest obowiązkowe.",
     "policyUsers": "Użytkownicy",
     "policyFindUser": "Szukaj użytkowników według adresu e-mail",
     "policyNoUsers": "Nie znaleziono użytkowników.",
@@ -5278,7 +5290,7 @@
     "policyCap_aiFiveHourTokens": "Tokeny na 5 godzin",
     "policyCap_aiWeeklyTokens": "Tokeny na tydzień",
     "policyPreview": "Podgląd dla użytkownika",
-    "policyPreviewHelp": "Sprawdź, które zasady mają zastosowanie na podstawie lokalnie przypisanych grup i ról. Podgląd uwzględnia poprawne niezapisane zmiany i pokazuje wyłącznie ograniczenia wynikające z zasad.",
+    "policyPreviewHelp": "Sprawdź, które zasady mają zastosowanie na podstawie grup i ról zgłoszonych przez serwer. Podgląd uwzględnia poprawne niezapisane zmiany i pokazuje wyłącznie ograniczenia wynikające z zasad.",
     "policyMatched": "Pasujące zasady ({{count, number}})",
     "policyNoMatches": "Żadna włączona zasada nie dotyczy tego użytkownika.",
     "adminDiagExportGenerated": "Wygenerowano",

@@ -3,7 +3,7 @@
 export const effects = new Set(['ai', 'collaboration', 'liveSync', 'workflows', 'caldav', 'davBridge', 'ocr', 'mcp'])
 export const limitKeys = ['aiRequests', 'aiFiveHourTokens', 'aiWeeklyTokens'] as const
 const fields = ['id', 'name', 'enabled', 'everyone', 'users', 'groups', 'roles', 'domains', 'deny', 'limits']
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
 
 export type AccessPolicy = {

@@ -686,6 +686,25 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       ) : (
         signInForm
       )}
+      {!showCaptcha && !isAccountRecovery && !isRecoverySignIn && !recoveryNotice && auth.logoutUrl && (
+        <form
+          className="mt-3 border-t border-border px-3 pt-3 text-sm"
+          method="post"
+          action={auth.logoutUrl}
+          target="_blank"
+          rel="noopener"
+          onSubmit={(event) => {
+            if (isSigningIn || !auth.matchesHost() || event.currentTarget.action !== auth.logoutUrl) {
+              event.preventDefault()
+            }
+          }}
+        >
+          <button type="submit" className="text-info underline disabled:opacity-50" disabled={isSigningIn}>
+            {t('authentikBrowserLogout')}
+          </button>
+          <p className="text-passive-1 mt-1">{t('authentikBrowserLogoutHelp')}</p>
+        </form>
+      )}
       {showNoMergeConfirmation && (
         <ConfirmNoMergeDialog onClose={closeNoMergeConfirmation} onConfirm={confirmSignInWithoutMerge} />
       )}

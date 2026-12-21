@@ -1,4 +1,13 @@
 export default {
+  adminAuthentikScimUrl: 'SCIM base URL',
+  adminAuthentikLogoutUrl: 'Back-channel logout URL',
+  adminAuthentikScimConfigured: 'SCIM configured',
+  adminAuthentikScimEnforced: 'SCIM enforcement',
+  adminAuthentikDirectory: 'Directory readable',
+  adminAuthentikUsers: 'Directory users',
+  adminAuthentikActive: 'Active users',
+  adminAuthentikGroupCount: 'Directory groups',
+  adminAuthentikLogout: 'Back-channel logout available',
   adminAuthentikHelp: 'Set AUTHENTIK_MODE on the server. Check configuration and provider discovery before requiring sign-in. The notes password is still needed.',
   adminAuthentikCheck: 'Check connection',
   adminAuthentikUnavailable: 'Could not retrieve the server checks.',

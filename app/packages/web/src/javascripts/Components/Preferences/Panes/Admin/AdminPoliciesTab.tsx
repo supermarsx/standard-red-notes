@@ -6,7 +6,7 @@ import { confirmDialog } from '@standardrednotes/ui-services'
 import { escapeHtmlString, UuidGenerator } from '@standardrednotes/utils'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type AccessPolicy, effects, limitKeys, validAccessPolicies, validDomain } from './adminAccessPolicies'
+import { type AccessPolicy, effects, limitKeys, uuid, validAccessPolicies, validDomain } from './adminAccessPolicies'
 import { canonicalRoleLabel, internalRoleName } from './adminRolesUi'
 import { field, PolicyPreview, PolicyUserPicker, type PolicyApi } from './PolicyUserPicker'
 
@@ -62,6 +62,7 @@ function Selection({
 export default function AdminPoliciesTab({ application, noteIfForbidden, groups, roles }: Props) {
   const { t, i18n } = useTranslation('settings')
   const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [directory, setDirectory] = useState<Props['groups']>([])
   const [revision, setRevision] = useState(0)
   const [draft, setDraft] = useState<Draft>()
   const [query, setQuery] = useState('')
@@ -75,6 +76,29 @@ export default function AdminPoliciesTab({ application, noteIfForbidden, groups,
   const api = { application, noteIfForbidden }
   useEffect(() => {
     const controller = new AbortController()
+    // The gateway directory is optional. Its absence must not drop saved selectors.
+    setDirectory([])
+    void application
+      .httpOnlyJsonRequest<{ enforced: boolean; groups: Props['groups'] }>(
+        'GET',
+        '/v1/authentik/groups',
+        undefined,
+        controller.signal,
+      )
+      .then(({ ok, data }) => {
+        if (!controller.signal.aborted && ok && data?.enforced === true && Array.isArray(data.groups)) {
+          setDirectory(
+            data.groups.filter(
+              (group) =>
+                typeof group?.uuid === 'string' &&
+                uuid.test(group.uuid) &&
+                typeof group.name === 'string' &&
+                group.name.trim(),
+            ),
+          )
+        }
+      })
+      .catch(() => undefined)
     void application
       .serverGetJsonRequest<Snapshot>(path, controller.signal)
       .then((response) => {
@@ -165,7 +189,13 @@ export default function AdminPoliciesTab({ application, noteIfForbidden, groups,
   }
 
   const userLabel = (id: string) => users[id] ?? id
-  const groupLabel = (id: string) => groups.find((group) => group.uuid === id)?.name ?? id
+  const groupLabels = new Map(groups.map((group) => [group.uuid, group.name]))
+  for (const group of directory) {
+    if (!groupLabels.has(group.uuid)) {
+      groupLabels.set(group.uuid, t('policyAuthentikGroup', { name: group.name }))
+    }
+  }
+  const groupLabel = (id: string) => groupLabels.get(id) ?? id
   const roleLabel = (role: string) => {
     const label = canonicalRoleLabel(role, t)
     return label === role ? role : label + ' (' + internalRoleName(role) + ')'
@@ -304,7 +334,7 @@ export default function AdminPoliciesTab({ application, noteIfForbidden, groups,
                 <div className="grid gap-3 md:grid-cols-2">
                   {(['groups', 'roles'] as const).map((key) => {
                     const describe = key === 'groups' ? groupLabel : roleLabel
-                    const options = key === 'groups' ? groups.map((group) => group.uuid) : roles
+                    const options = key === 'groups' ? [...groupLabels.keys()] : roles
                     const label = t(key === 'groups' ? 'adminGroupGroups' : 'adminGroupRoles')
                     return (
                       <div key={key} className="min-w-0 space-y-2">

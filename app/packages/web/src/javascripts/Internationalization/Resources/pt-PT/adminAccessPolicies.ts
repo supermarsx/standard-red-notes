@@ -30,8 +30,9 @@ const adminAccessPolicies = {
   policyFullRole: 'Todas as contas têm a função Utilizador completo. Ao selecioná-la, a política aplica-se a todos.',
   policyAny: 'Qualquer um dos destinatários selecionados',
   policyAllHelp: 'Esta política aplica-se a todas as contas. Ao guardar, os destinatários individuais serão removidos.',
+  policyAuthentikGroup: 'Authentik · {{name}}',
   policyTargetHelp:
-    'Basta uma correspondência em qualquer lista. Selecione até 100 entradas por lista. Apenas contam as atribuições locais de grupos e funções.',
+    'Basta uma correspondência em qualquer lista. Selecione até 100 entradas por lista. Os grupos do Authentik só podem restringir o acesso quando o SCIM é obrigatório.',
   policyUsers: 'Utilizadores',
   policyFindUser: 'Pesquisar utilizadores por endereço de correio eletrónico',
   policyNoUsers: 'Nenhum utilizador encontrado.',
@@ -69,7 +70,7 @@ const adminAccessPolicies = {
   policyCap_aiWeeklyTokens: 'Tokens por semana',
   policyPreview: 'Pré-visualizar para um utilizador',
   policyPreviewHelp:
-    'Verifique as políticas aplicáveis com base nos grupos e funções locais. Esta pré-visualização inclui alterações válidas por guardar e mostra apenas as restrições das políticas.',
+    'Verifique as políticas aplicáveis com base nos grupos e funções comunicados pelo servidor. A pré-visualização inclui alterações válidas por guardar e mostra apenas restrições.',
   policyMatched: 'Políticas aplicáveis ({{count, number}})',
   policyNoMatches: 'Nenhuma política ativa se aplica a este utilizador.',
 }

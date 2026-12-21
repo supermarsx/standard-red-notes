@@ -27,8 +27,9 @@ const adminAccessPolicies = {
   policyFullRole: 'Every account has the Full user role. Selecting it matches everyone.',
   policyAny: 'Any selected target',
   policyAllHelp: 'This policy will apply to all accounts. Saving clears individual targets.',
+  policyAuthentikGroup: 'Authentik · {{name}}',
   policyTargetHelp:
-    'A match in any list is enough. Select up to 100 entries per list. Only local group and role assignments count.',
+    'Any match counts. Select up to 100 entries per list. Authentik groups can only restrict access when SCIM is enforced.',
   policyUsers: 'Users',
   policyFindUser: 'Search users by email',
   policyNoUsers: 'No users found.',
@@ -64,7 +65,7 @@ const adminAccessPolicies = {
   policyCap_aiWeeklyTokens: 'Tokens per week',
   policyPreview: 'Preview for a user',
   policyPreviewHelp:
-    'Check matching policies using local group and role assignments. This preview includes valid unsaved changes and shows only policy restrictions.',
+    'Check matches using groups and roles reported by the server. This preview includes valid unsaved changes and shows only policy restrictions.',
   policyMatched: 'Matching policies ({{count, number}})',
   policyNoMatches: 'No enabled policies match this user.',
 }
