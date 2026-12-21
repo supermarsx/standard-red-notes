@@ -1,4 +1,13 @@
 export default {
+  adminAuthentikHelp: 'Configure AUTHENTIK_MODE no servidor. Verifique a configuração e a descoberta do fornecedor antes de exigir a autenticação. A palavra-passe das notas continua a ser necessária.',
+  adminAuthentikCheck: 'Verificar ligação',
+  adminAuthentikUnavailable: 'Não foi possível consultar o servidor.',
+  adminAuthentikRequired: 'Verificação obrigatória',
+  adminAuthentikConfig: 'Configuração',
+  adminAuthentikDiscovery: 'Descoberta do fornecedor',
+  adminAuthentikGroups: 'Filtro de grupos',
+  adminAuthentikPassed: 'OK',
+  adminAuthentikFailed: 'Falhou',
   adminSecurityOverview: 'Visão geral',
   adminSecurityTrafficTab: 'Proteção contra abusos e limites de pedidos',
   adminSecurityAccountLockout: 'Bloqueio de contas',

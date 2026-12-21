@@ -131,6 +131,28 @@ const clickButton = async (label: string) => {
   await act(async () => button.click())
 }
 
+it('checks Authentik discovery and storage only when requested', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const httpOnlyJsonRequest = jest.fn().mockResolvedValue({
+    ok: true,
+    data: { mode: 'required', configured: true, storage: true, discovery: false, groupFilter: true },
+  })
+  const application = { ...makeApplication(), httpOnlyJsonRequest }
+  await renderTab(application)
+  await clickSubtab('Authentication')
+  expect(httpOnlyJsonRequest).not.toHaveBeenCalled()
+  await clickButton('Check connection')
+  expect(httpOnlyJsonRequest).toHaveBeenCalledWith(
+    'GET',
+    '/v1/authentik/diagnostics',
+    undefined,
+    expect.any(AbortSignal),
+  )
+  expect(container.textContent).toContain('Provider discoveryFailed')
+  expect(container.textContent).toContain('RedisOK')
+})
+
 it('updates an open account unlock warning and keeps the originally selected account', async () => {
   initializeI18n()
   localizeAlertActions()

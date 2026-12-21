@@ -1,4 +1,13 @@
 export default {
+  adminAuthentikHelp: 'Set AUTHENTIK_MODE on the server. Check configuration and provider discovery before requiring sign-in. The notes password is still needed.',
+  adminAuthentikCheck: 'Check connection',
+  adminAuthentikUnavailable: 'Could not retrieve the server checks.',
+  adminAuthentikRequired: 'Verification required',
+  adminAuthentikConfig: 'Configuration',
+  adminAuthentikDiscovery: 'Provider discovery',
+  adminAuthentikGroups: 'Group filter',
+  adminAuthentikPassed: 'OK',
+  adminAuthentikFailed: 'Failed',
   adminSecurityOverview: 'Overview',
   adminSecurityTrafficTab: 'Anti-abuse & rate limits',
   adminSecurityAccountLockout: 'Account lockout',

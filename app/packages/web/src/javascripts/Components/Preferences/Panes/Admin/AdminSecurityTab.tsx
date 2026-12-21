@@ -234,6 +234,79 @@ const formatTimestamp = (createdAt: string, locale?: string): string => {
  * telemetry, locked-account listing/unlock flow, and authentication posture.
  * The component mounts only while the parent Security tab is open.
  */
+type IdentityCheck = {
+  mode: 'off' | 'optional' | 'required'
+  configured: boolean
+  storage: boolean
+  discovery: boolean
+  groupFilter: boolean
+}
+
+export function AuthentikCheck({ application }: Pick<Props, 'application'>) {
+  const { copy } = useSecurityCopy()
+  const [result, setResult] = useState<IdentityCheck>()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const check = async () => {
+    setBusy(true)
+    setFailed(false)
+    setResult(undefined)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 15000)
+    try {
+      const { data, ok } = await application.httpOnlyJsonRequest<IdentityCheck>(
+        'GET',
+        '/v1/authentik/diagnostics',
+        undefined,
+        controller.signal,
+      )
+      if (!ok || !['off', 'optional', 'required'].includes(data.mode)) {
+        throw new Error()
+      }
+      setResult(data)
+    } catch {
+      setFailed(true)
+    } finally {
+      clearTimeout(timer)
+      setBusy(false)
+    }
+  }
+  return (
+    <PreferencesSegment>
+      <Subtitle>Authentik · OpenID Connect</Subtitle>
+      <Text className="mt-1">{copy('adminAuthentikHelp')}</Text>
+      <div className="mt-2">
+        <Button small disabled={busy} onClick={check} label={copy('adminAuthentikCheck')} />
+      </div>
+      <div aria-live="polite" className="mt-2 text-sm">
+        {busy && <Spinner />}
+        {failed && copy('adminAuthentikUnavailable')}
+        {result &&
+          (result.mode === 'off' ? (
+            copy('common:off')
+          ) : (
+            <dl className="grid grid-cols-2 gap-2">
+              <dt>{copy('adminAuthentikRequired')}</dt>
+              <dd>{copy(result.mode === 'required' ? 'common:on' : 'common:off')}</dd>
+              <dt>{copy('adminAuthentikConfig')}</dt>
+              <dd>{copy(result.configured ? 'adminAuthentikPassed' : 'adminAuthentikFailed')}</dd>
+              {result.configured && (
+                <>
+                  <dt>Redis</dt>
+                  <dd>{copy(result.storage ? 'adminAuthentikPassed' : 'adminAuthentikFailed')}</dd>
+                  <dt>{copy('adminAuthentikDiscovery')}</dt>
+                  <dd>{copy(result.discovery ? 'adminAuthentikPassed' : 'adminAuthentikFailed')}</dd>
+                  <dt>{copy('adminAuthentikGroups')}</dt>
+                  <dd>{copy(result.groupFilter ? 'common:on' : 'common:off')}</dd>
+                </>
+              )}
+            </dl>
+          ))}
+      </div>
+    </PreferencesSegment>
+  )
+}
+
 const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidden, goToTab }) => {
   // Second-level tabs inside the Security pane (§2 IA): Overview / Anti-abuse &
   // rate limits / Account lockout / Authentication.
@@ -702,6 +775,8 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
 
       {/* ================= AUTHENTICATION ================= */}
       <TabPanel state={subTab} id="auth">
+        <AuthentikCheck application={application} />
+        <HorizontalSeparator classes="my-4" />
         {/* --- Two-factor authentication ------------------------------------ */}
         <PreferencesSegment>
           <Subtitle>{copy('adminSecurityTwoFactor')}</Subtitle>
