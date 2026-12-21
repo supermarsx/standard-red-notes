@@ -120,19 +120,43 @@ export function startReporting(app: WebApplication) {
   let next = 0
   let urgent: ReturnType<typeof setTimeout> | undefined
   let heartbeat = 0
+  function reset(id?: string) {
+    owner = id
+    pending = {}
+    heartbeat = 0
+    next = 0
+    clearTimeout(urgent)
+    urgent = undefined
+    const previous = request
+    request = undefined
+    previous?.abort()
+  }
   function enabled() {
     const id = reportingEnabled(app) ? preference(app) : undefined
     if (owner !== id) {
-      owner = id
-      pending = {}
-      heartbeat = 0
-      next = 0
-      request?.abort()
+      reset(id)
     }
     return !!owner
   }
+  function schedulePending() {
+    // Routine successes can wait for the periodic flush.
+    if (disposed || urgent !== undefined || request || !Object.keys(pending).some((key) => key !== 'sync-ok')) {
+      return
+    }
+    // Keep an event received during the heartbeat POST or cooldown on the
+    // earliest permitted batch, even when the tab is hidden before the next tick.
+    const delay = Math.max(2500, next - Date.now())
+    urgent = setTimeout(() => {
+      urgent = undefined
+      void flush()
+    }, delay)
+  }
   async function flush() {
-    if (disposed || !enabled() || request || !navigator.onLine || Date.now() < next) {
+    if (disposed || !enabled() || request || !navigator.onLine || app.sessions.isCurrentSessionReadOnly() !== false) {
+      return
+    }
+    if (Date.now() < next) {
+      schedulePending()
       return
     }
     if (!Object.keys(pending).length && (document.hidden || Date.now() < heartbeat)) {
@@ -140,7 +164,8 @@ export function startReporting(app: WebApplication) {
     }
     const counts = pending
     pending = {}
-    const current = owner
+    clearTimeout(urgent)
+    urgent = undefined
     const controller = new AbortController()
     request = controller
     const timeout = setTimeout(() => controller.abort(), 8000)
@@ -155,11 +180,13 @@ export function startReporting(app: WebApplication) {
       if (!result.ok) {
         throw new Error()
       }
-      if (owner === current) {
+      if (request === controller) {
         heartbeat = Date.now() + 900000
       }
     } catch {
-      if (!disposed && enabled() && current === owner) {
+      // Session and preference changes invalidate even a request from the
+      // same account. Its late rejection must never restore discarded counts.
+      if (!disposed && enabled() && request === controller) {
         next = Date.now() + 300000
         for (const [key, value] of Object.entries(counts)) {
           pending[key] = Math.min(1000, (pending[key] ?? 0) + value)
@@ -167,7 +194,10 @@ export function startReporting(app: WebApplication) {
       }
     } finally {
       clearTimeout(timeout)
-      request = undefined
+      if (request === controller) {
+        request = undefined
+        schedulePending()
+      }
     }
   }
   function record(key: string, n = 1) {
@@ -175,18 +205,16 @@ export function startReporting(app: WebApplication) {
       return
     }
     pending[key] = Math.min(1000, (pending[key] ?? 0) + n)
-    if (key !== 'sync-ok' && !urgent) {
-      urgent = setTimeout(() => {
-        urgent = undefined
-        void flush()
-      }, 2500)
-    }
+    schedulePending()
   }
   const unsubscribe = app.clientSyncDiagnostics.subscribeHealth((event, n) => {
     if (event === 'signed-out') {
-      owner = undefined
-      pending = {}
-      request?.abort()
+      reset()
+      return
+    }
+    // The view often mounts before the stored account/session is restored.
+    if (event === 'signed-in' || event === 'workspace-unlocked' || event === 'local-notes-loaded') {
+      void flush()
       return
     }
     if (Object.hasOwn(categories, event)) {
@@ -227,9 +255,8 @@ export function startReporting(app: WebApplication) {
   wake()
   return () => {
     disposed = true
-    request?.abort()
+    reset()
     clearInterval(interval)
-    clearTimeout(urgent)
     unsubscribe()
     window.removeEventListener('error', onError)
     window.removeEventListener('unhandledrejection', onPromise)
