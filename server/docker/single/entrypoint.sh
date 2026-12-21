@@ -1,6 +1,21 @@
 #!/bin/sh
 set -eu
 
+AUTHENTIK_SCIM_ENFORCE=${AUTHENTIK_SCIM_ENFORCE-false}
+case "$AUTHENTIK_SCIM_ENFORCE" in
+  false) ;;
+  true) [ "${AUTHENTIK_MODE:-off}" = required ] || {
+    echo >&2 "AUTHENTIK_SCIM_ENFORCE=true requires AUTHENTIK_MODE=required"; exit 1
+  } ;;
+  *) echo >&2 "AUTHENTIK_SCIM_ENFORCE must be true or false"; exit 1 ;;
+esac
+if [ -n "${AUTHENTIK_SCIM_TOKEN:-}" ]; then
+  # Count bytes even when the installer runs under a multibyte locale.
+  if ! (LC_ALL=C; [ "${#AUTHENTIK_SCIM_TOKEN}" -ge 32 ]) || [ "$AUTHENTIK_SCIM_TOKEN" = "${AUTHENTIK_CLIENT_SECRET:-}" ]; then
+    echo >&2 "Use a separate AUTHENTIK_SCIM_TOKEN of at least 32 bytes"; exit 1
+  fi
+fi
+
 # =============================================================================
 # Standard Red Notes — ALL-IN-ONE single container entrypoint (PID 1).
 #
@@ -260,7 +275,9 @@ put_authentik AUTHENTIK_ALLOWED_DOMAINS "${AUTHENTIK_ALLOWED_DOMAINS:-}"
 put_authentik AUTHENTIK_DENIED_GROUPS "${AUTHENTIK_DENIED_GROUPS:-}"
 put_authentik AUTHENTIK_REGISTRATION_GROUPS "${AUTHENTIK_REGISTRATION_GROUPS:-}"
 put_authentik AUTHENTIK_RECOVERY_GROUPS "${AUTHENTIK_RECOVERY_GROUPS:-}"
-unset AUTHENTIK_CLIENT_SECRET
+put_authentik AUTHENTIK_SCIM_TOKEN "${AUTHENTIK_SCIM_TOKEN:-}"
+put_authentik AUTHENTIK_SCIM_ENFORCE "$AUTHENTIK_SCIM_ENFORCE"
+unset AUTHENTIK_CLIENT_SECRET AUTHENTIK_SCIM_TOKEN
 put WEB_APP_INTERNAL_ORIGIN "${WEB_APP_INTERNAL_ORIGIN:-http://127.0.0.1:8080}"
 put WEBSOCKET_SYNC_ENABLED "${WEBSOCKET_SYNC_ENABLED:-true}"
 put_opt WEBSOCKET_SYNC_ALLOWED_ORIGINS "${WEBSOCKET_SYNC_ALLOWED_ORIGINS:-}"

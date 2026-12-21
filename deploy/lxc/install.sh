@@ -686,6 +686,8 @@ AUTHENTIK_ALLOWED_DOMAINS=
 AUTHENTIK_DENIED_GROUPS=
 AUTHENTIK_REGISTRATION_GROUPS=
 AUTHENTIK_RECOVERY_GROUPS=
+AUTHENTIK_SCIM_TOKEN=
+AUTHENTIK_SCIM_ENFORCE=false
 BACKEND_CACHE=memory
 if [ -e "$AUTHENTIK_FILE" ] || [ -L "$AUTHENTIK_FILE" ]; then
   [ -f "$AUTHENTIK_FILE" ] && [ ! -L "$AUTHENTIK_FILE" ] && \
@@ -693,7 +695,7 @@ if [ -e "$AUTHENTIK_FILE" ] || [ -L "$AUTHENTIK_FILE" ]; then
   declare -A authentik_seen=()
   while IFS= read -r line || [ -n "$line" ]; do
     [[ -z "$line" || "$line" == '#'* ]] && continue
-    [[ "$line" =~ ^(AUTHENTIK_(MODE|ISSUER|CLIENT_ID|CLIENT_SECRET|REDIRECT_URI|ALLOWED_GROUPS|ALLOWED_DOMAINS|DENIED_GROUPS|REGISTRATION_GROUPS|RECOVERY_GROUPS)|REDIS_URL)= ]] || \
+    [[ "$line" =~ ^(AUTHENTIK_(MODE|ISSUER|CLIENT_ID|CLIENT_SECRET|REDIRECT_URI|ALLOWED_GROUPS|ALLOWED_DOMAINS|DENIED_GROUPS|REGISTRATION_GROUPS|RECOVERY_GROUPS|SCIM_TOKEN|SCIM_ENFORCE)|REDIS_URL)= ]] || \
       die "Unexpected entry in authentik.env."
     key="${line%%=*}"
     [[ ! ${authentik_seen[$key]+set} && "$line" != *"'"* && "$line" != *$'\r'* ]] || \
@@ -705,6 +707,20 @@ if [ -e "$AUTHENTIK_FILE" ] || [ -L "$AUTHENTIK_FILE" ]; then
   [ -n "${authentik_seen[AUTHENTIK_MODE]:-}" ] || die "Set AUTHENTIK_MODE in authentik.env."
 elif grep -Eq '^AUTHENTIK_MODE=(optional|required)$' "${CURRENT_LINK}/server/packages/home-server/.env" 2>/dev/null; then
   die "Restore authentik.env or explicitly set AUTHENTIK_MODE=off in it before upgrading."
+fi
+AUTHENTIK_SCIM_ENFORCE=${AUTHENTIK_SCIM_ENFORCE-false}
+case "$AUTHENTIK_SCIM_ENFORCE" in
+  false) ;;
+  true) [ "${AUTHENTIK_MODE:-off}" = required ] || {
+    echo >&2 "AUTHENTIK_SCIM_ENFORCE=true requires AUTHENTIK_MODE=required"; exit 1
+  } ;;
+  *) echo >&2 "AUTHENTIK_SCIM_ENFORCE must be true or false"; exit 1 ;;
+esac
+if [ -n "${AUTHENTIK_SCIM_TOKEN:-}" ]; then
+  # Count bytes even when the installer runs under a multibyte locale.
+  if ! (LC_ALL=C; [ "${#AUTHENTIK_SCIM_TOKEN}" -ge 32 ]) || [ "$AUTHENTIK_SCIM_TOKEN" = "${AUTHENTIK_CLIENT_SECRET:-}" ]; then
+    echo >&2 "Use a separate AUTHENTIK_SCIM_TOKEN of at least 32 bytes"; exit 1
+  fi
 fi
 case "$AUTHENTIK_MODE" in
   off) ;;
@@ -764,6 +780,8 @@ AUTHENTIK_ALLOWED_DOMAINS='${AUTHENTIK_ALLOWED_DOMAINS}'
 AUTHENTIK_DENIED_GROUPS='${AUTHENTIK_DENIED_GROUPS}'
 AUTHENTIK_REGISTRATION_GROUPS='${AUTHENTIK_REGISTRATION_GROUPS}'
 AUTHENTIK_RECOVERY_GROUPS='${AUTHENTIK_RECOVERY_GROUPS}'
+AUTHENTIK_SCIM_TOKEN='${AUTHENTIK_SCIM_TOKEN}'
+AUTHENTIK_SCIM_ENFORCE=${AUTHENTIK_SCIM_ENFORCE}
 WEB_APP_INTERNAL_ORIGIN=http://127.0.0.1:${HTTP_PORT}
 REDIS_HOST=${REDIS_HOST}
 REDIS_PORT=${REDIS_PORT}
@@ -787,6 +805,7 @@ STANDARD_RED_ENTITLEMENT_MODE=${STANDARD_RED_ENTITLEMENT_MODE:-included}
 STANDARD_RED_FULL_FEATURE_DURATION_DAYS=${STANDARD_RED_FULL_FEATURE_DURATION_DAYS:-36500}
 STANDARD_RED_FULL_FEATURE_FILE_UPLOAD_BYTES_LIMIT=${STANDARD_RED_FULL_FEATURE_FILE_UPLOAD_BYTES_LIMIT:--1}
 EOF
+unset AUTHENTIK_CLIENT_SECRET AUTHENTIK_SCIM_TOKEN
 
 # -----------------------------------------------------------------------------
 log "Installing the launcher + systemd unit"

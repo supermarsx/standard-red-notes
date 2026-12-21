@@ -25,6 +25,7 @@ Standard Notes. See the [license](../license.md) file for details.
 - [Prerequisites](#prerequisites)
 - [Configuration (the `.env` file)](#configuration-the-env-file)
 - [Authentik web login](#authentik-web-login)
+- [Authentik provisioning and logout](#authentik-provisioning-and-logout)
 - [Access policies](#access-policies)
 - [Standalone home-server release](#standalone-home-server-release)
 - [The srn-admin binary](#the-srn-admin-binary)
@@ -510,8 +511,7 @@ For example, set the allowed group to `Staff`, the blocked group to
 `Suspended`, and the registration group to `New accounts`. A staff member
 can sign in with an existing account. They also need the New accounts group
 to register. Suspended members cannot verify. Red Notes stores only the
-short-lived decisions and verified email in the grant. It does not import
-Authentik groups, provision users via SCIM or synchronize role assignments.
+short-lived decisions and verified email in the grant. Directory sync is configured separately. Group claims never grant local roles.
 Changing these filters invalidates pending verifications. It does not
 terminate sessions that have already signed in.
 
@@ -525,7 +525,7 @@ terminate sessions that have already signed in.
   `docker compose -f docker-compose.single.yml up -d app` using your usual
   environment file and overrides.
 - **LXC** uses a persistent [private installer file](https://github.com/supermarsx/standard-red-notes/blob/main/deploy/lxc/README.md#authentik-web-login)
-  for the six Authentik settings and `REDIS_URL`. Supply `PUBLIC_URL` separately.
+  for the Authentik settings and `REDIS_URL`. Supply `PUBLIC_URL` separately.
 - **Standalone home-server** needs a build supporting Authentik, the same
   settings in its private `.env`, `CACHE_TYPE=redis` and `REDIS_URL`.
   `REDIS_HOST` alone does not enable the gateway's Redis cache.
@@ -541,8 +541,66 @@ verification grants one matching sign-in or registration attempt within five
 minutes. Repeat verification after a failed attempt or an expired grant.
 
 Then change to `required` if appropriate
-and recreate or reinstall. If locked out, set `AUTHENTIK_MODE=off` and
+and recreate or reinstall. If locked out, set `AUTHENTIK_SCIM_ENFORCE=false` and `AUTHENTIK_MODE=off` and
 redeploy from the host. Never share callback URLs containing login codes.
+
+## Authentik provisioning and logout
+
+SCIM is optional. It maintains an access directory. Users still register
+under local registration rules, set their encryption password and complete
+any required MFA. Provisioning never creates encryption keys, grants admin
+roles or deletes notes.
+
+1. Give the gateway and auth service the same persistent `SERVER_SETTINGS_PATH`.
+   Protect and back up the adjacent `${SERVER_SETTINGS_PATH}.authentik.json`
+   file. It contains emails, identity mappings, groups and revocation times.
+   The gateway writes it and auth needs read access. Allow up to 16 MiB for
+   the directory. Test large imports in staging as writes replace the file.
+2. Set `AUTHENTIK_SCIM_TOKEN` to a separate private bearer secret on the gateway
+   (for example, generate it with `openssl rand -hex 32`). Use at least 32
+   bytes with no whitespace. Keep `AUTHENTIK_SCIM_ENFORCE=false` on both
+   services during setup. Only literal `true` and `false` are supported.
+   Recreate the services after environment changes.
+3. Attach an [Authentik SCIM provider](https://docs.goauthentik.io/add-secure-apps/providers/scim/)
+   to the application as a backchannel provider. Use the bearer token and
+   base URL `https://notes.example/v1/authentik/scim/v2`. The server supports
+   ServiceProviderConfig, Users, Groups, filtered lookups and membership
+   PATCH requests (up to 1,000 operations and 2 MiB per request). Leave bulk
+   disabled. A shared server access key in `all` mode also applies to SCIM
+   and logout. Standard provider requests without that additional key will
+   fail. Verify compatibility before enabling enforcement.
+4. Sync an administrator and a test member first. Map the primary email to
+   the verified login address and `externalId` to the exact signed OIDC
+   `sub`. Authentik's hashed user ID subject mode uses the user UID.
+   Check any custom mappings. Email and subject are immutable once linked.
+   Inspect **Admin → Security → Authentication → Authentik → Check connection**
+   and confirm the expected active users and groups. Counts alone cannot
+   prove that subjects match.
+5. Provision everyone who needs access, including all administrators. Keep
+   host recovery access. In staging set `AUTHENTIK_MODE=required` and
+   `AUTHENTIK_SCIM_ENFORCE=true`, restart both services, then verify login,
+   group policy preview, deactivation, refresh rejection and reactivation
+   with a fresh login before repeating in production. A missing or unreadable
+   directory blocks access under enforcement. SCIM DELETE deactivates the
+   user. Disabling enforcement removes directory restrictions, including
+   policies that rely solely on synced group membership.
+
+For [back-channel logout](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/frontchannel_and_backchannel_logout/),
+enable enforcement and set the OIDC provider's logout method to back-channel
+with URL `https://notes.example/v1/authentik/backchannel-logout`. Send a
+form POST with one RS256-signed `logout_token` with the configured issuer,
+client audience, subject, issuance time, unique token ID and logout event,
+without a nonce. Session-ID-only tokens are unsupported. Keep clocks in sync.
+The cutoff applies to the whole subject through the signed event second.
+Replaying an event cannot move the cutoff forward. Test that an old session
+cannot refresh and a subsequent fresh login succeeds. Previously issued
+tokens and open connections may remain usable until rechecked. Offline data
+is retained.
+
+For browser sign-out, sign out locally first, then select **Sign out of
+Authentik in this browser** on the sign-in screen. This posts to `/v1/authentik/end-session`
+and opens the provider's end-session flow. Configure the provider's
+invalidation flow separately if you want to end the entire Authentik session.
 
 ## Access policies
 
@@ -550,9 +608,10 @@ Use **Admin → Groups & roles → Policies** to restrict features and set
 assistant usage caps. No policies are active on a new installation.
 
 1. Create a named policy. Choose everyone, or select individual accounts,
-   local groups, effective role names or exact email domains. Any matching
-   assignment is enough. Group membership and roles include the account's
-   current local assignments. Authentik group names are separate.
+   local groups, synced Authentik groups, effective role names or exact email
+   domains. Any matching assignment is enough. Synced groups apply only
+   during SCIM enforcement and use directory IDs. Use the policy preview
+   to check membership. OIDC group name filters remain separate.
 2. Select the features to restrict or set a positive daily request cap,
    five-hour token cap or weekly token cap. Keep a cap empty to inherit
    the existing limit. Assistant metering requires Redis.

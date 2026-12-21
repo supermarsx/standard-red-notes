@@ -758,6 +758,10 @@ AUTHENTIK_ALLOWED_DOMAINS=
 AUTHENTIK_DENIED_GROUPS=
 AUTHENTIK_REGISTRATION_GROUPS=
 AUTHENTIK_RECOVERY_GROUPS=
+# Optional gateway provisioning bearer. Use a separate secret of at least 32 bytes.
+AUTHENTIK_SCIM_TOKEN=
+# Set true only with AUTHENTIK_MODE=required. Provisioning can run independently.
+AUTHENTIK_SCIM_ENFORCE=false
 
 # Trust X-Forwarded-Proto only for the HTTPS reverse-proxy mode explicitly
 # selected above. Local/direct HTTP installs keep this disabled.

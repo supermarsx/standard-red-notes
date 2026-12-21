@@ -22,8 +22,15 @@ The optional `AUTHENTIK_ALLOWED_GROUPS`, `AUTHENTIK_ALLOWED_DOMAINS`,
 `AUTHENTIK_DENIED_GROUPS`, `AUTHENTIK_REGISTRATION_GROUPS` and
 `AUTHENTIK_RECOVERY_GROUPS` settings take comma-separated values. Keep
 `PUBLIC_URL` separate and pass it to the installer as described below.
+
+To enable SCIM provisioning, add `AUTHENTIK_SCIM_TOKEN` to the same private
+file. Use a separate bearer secret of at least 32 bytes. Provisioning can
+run with `AUTHENTIK_SCIM_ENFORCE=false` (the default). Set it to `true`
+only with `AUTHENTIK_MODE=required`. Back up the private directory file
+`server-settings.json.authentik.json` alongside the server settings.
+
 Run `install.sh` again to apply changes. The installer reads this file on
-every upgrade. To disable login gating explicitly, set `AUTHENTIK_MODE=off`
+every upgrade. To disable login gating explicitly, set `AUTHENTIK_SCIM_ENFORCE=false` and `AUTHENTIK_MODE=off`
 in the file and reinstall. Protect backups and previous releases containing
 credentials. Check their login policy before rolling back.
 

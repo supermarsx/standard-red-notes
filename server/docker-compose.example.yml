@@ -14,6 +14,7 @@ services:
     volumes:
       - ./logs:/var/lib/server/logs
       - ./uploads:/opt/server/packages/files/dist/uploads
+      - server-data:/opt/server/packages/api-gateway/data
     networks:
       - standardnotes_self_hosted
 
@@ -72,6 +73,9 @@ services:
     restart: unless-stopped
     networks:
       - standardnotes_self_hosted
+
+volumes:
+  server-data:
 
 networks:
   # Preserve the existing network and DNS names across upgrades.

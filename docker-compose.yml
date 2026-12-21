@@ -146,6 +146,8 @@ x-server-env: &server-env
   AUTHENTIK_DENIED_GROUPS: ${AUTHENTIK_DENIED_GROUPS:-}
   AUTHENTIK_REGISTRATION_GROUPS: ${AUTHENTIK_REGISTRATION_GROUPS:-}
   AUTHENTIK_RECOVERY_GROUPS: ${AUTHENTIK_RECOVERY_GROUPS:-}
+  AUTHENTIK_SCIM_TOKEN: ${AUTHENTIK_SCIM_TOKEN:-}
+  AUTHENTIK_SCIM_ENFORCE: ${AUTHENTIK_SCIM_ENFORCE-false}
   # Stable web facade follows the healthy frontend release during handovers.
   WEB_APP_INTERNAL_ORIGIN: ${WEB_APP_INTERNAL_ORIGIN:-http://app:8080}
   # Self-hosted realtime WebSocket gateway. It now runs IN-PROCESS inside the

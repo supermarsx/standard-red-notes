@@ -5,6 +5,25 @@
 # modes retained by files created by older images.
 umask 077
 
+# Keep the bearer out of child processes and the printenv projections.
+export -n AUTHENTIK_SCIM_TOKEN
+unset AUTH_SERVER_AUTHENTIK_SCIM_TOKEN API_GATEWAY_AUTHENTIK_SCIM_TOKEN API_GATEWAY_AUTHENTIK_SCIM_ENFORCE
+AUTHENTIK_SCIM_ENFORCE=${AUTHENTIK_SCIM_ENFORCE-false}
+case "$AUTHENTIK_SCIM_ENFORCE" in
+  false) ;;
+  true) [ "${AUTHENTIK_MODE:-off}" = required ] || {
+    echo >&2 "AUTHENTIK_SCIM_ENFORCE=true requires AUTHENTIK_MODE=required"; exit 1
+  } ;;
+  *) echo >&2 "AUTHENTIK_SCIM_ENFORCE must be true or false"; exit 1 ;;
+esac
+if [ -n "${AUTHENTIK_SCIM_TOKEN:-}" ]; then
+  # Count bytes even when the installer runs under a multibyte locale.
+  if ! (LC_ALL=C; [ "${#AUTHENTIK_SCIM_TOKEN}" -ge 32 ]) || [ "$AUTHENTIK_SCIM_TOKEN" = "${AUTHENTIK_CLIENT_SECRET:-}" ]; then
+    echo >&2 "Use a separate AUTHENTIK_SCIM_TOKEN of at least 32 bytes"; exit 1
+  fi
+fi
+export AUTH_SERVER_AUTHENTIK_SCIM_ENFORCE="$AUTHENTIK_SCIM_ENFORCE"
+
 # usage: file_env VAR [DEFAULT]
 #    ie: file_env 'XYZ_DB_PASSWORD' 'example'
 # (will allow for "$XYZ_DB_PASSWORD_FILE" to fill in the value of
@@ -433,6 +452,7 @@ fi
 # files/.env. Both were observed on a live compose stack.
 printenv | sed -n 's/^AUTH_SERVER_//p' > /opt/server/packages/auth/.env
 chmod 600 /opt/server/packages/auth/.env
+unset AUTH_SERVER_AUTHENTIK_SCIM_ENFORCE
 
 ##################
 # SYNCING SERVER #
@@ -709,7 +729,7 @@ chmod 600 /opt/server/packages/api-gateway/.env
 # and quote delimiters rather than letting a value introduce dotenv keys.
 for key in AUTHENTIK_MODE AUTHENTIK_ISSUER AUTHENTIK_CLIENT_ID AUTHENTIK_CLIENT_SECRET AUTHENTIK_REDIRECT_URI \
   AUTHENTIK_ALLOWED_GROUPS AUTHENTIK_ALLOWED_DOMAINS AUTHENTIK_DENIED_GROUPS \
-  AUTHENTIK_REGISTRATION_GROUPS AUTHENTIK_RECOVERY_GROUPS; do
+  AUTHENTIK_REGISTRATION_GROUPS AUTHENTIK_RECOVERY_GROUPS AUTHENTIK_SCIM_TOKEN AUTHENTIK_SCIM_ENFORCE; do
   value="${!key:-}"
   if [[ "$value" == *[$'\r\n']* || "$value" == *"'"* ]]; then
     echo >&2 "Invalid character in $key."
