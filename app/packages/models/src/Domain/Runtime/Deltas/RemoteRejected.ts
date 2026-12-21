@@ -1,5 +1,13 @@
 import { PayloadSource } from '../../Abstract/Payload/Types/PayloadSource'
-import { DeletedPayload, FullyFormedPayloadInterface, PayloadEmitSource } from '../../Abstract/Payload'
+import {
+  DeletedPayload,
+  FullyFormedPayloadInterface,
+  isDecryptedPayload,
+  isLitePayload,
+  PayloadEmitSource,
+} from '../../Abstract/Payload'
+import type { NoteContent } from '../../Syncable/Note'
+import { compareNoteConflictContent } from '../../Utilities/Item/ItemContentsEqual'
 import { ImmutablePayloadCollection } from '../Collection/Payload/ImmutablePayloadCollection'
 import { SyncDeltaEmit } from './Abstract/DeltaEmit'
 import { SyncDeltaInterface } from './Abstract/SyncDeltaInterface'
@@ -66,10 +74,7 @@ export class DeltaRemoteRejected implements SyncDeltaInterface {
     }
 
     if (conflict.server_item) {
-      return this.resultByDuplicatingBasePayloadAsNonVaultedAndTakingServerPayloadAsCanonical(
-        base,
-        conflict.server_item,
-      )
+      return this.takeServerPayloadWithRecovery(base, conflict.server_item, true)
     } else {
       return this.resultByDuplicatingBasePayloadAsNonVaultedAndDiscardingChangesOfOriginal(base)
     }
@@ -114,7 +119,7 @@ export class DeltaRemoteRejected implements SyncDeltaInterface {
       return []
     }
 
-    return this.resultByDuplicatingBasePayloadIntoNewUuidAndTakingServerPayloadAsCanonical(base, conflict.server_item)
+    return this.takeServerPayloadWithRecovery(base, conflict.server_item)
   }
 
   private getResultForConflictWithServerItemAndUnsavedItem(
@@ -125,20 +130,14 @@ export class DeltaRemoteRejected implements SyncDeltaInterface {
       return []
     }
 
-    return this.resultByDuplicatingBasePayloadIntoNewUuidAndTakingServerPayloadAsCanonical(base, conflict.server_item)
+    return this.takeServerPayloadWithRecovery(base, conflict.server_item)
   }
 
-  private resultByDuplicatingBasePayloadIntoNewUuidAndTakingServerPayloadAsCanonical(
+  private takeServerPayloadWithRecovery(
     basePayload: FullyFormedPayloadInterface,
     serverPayload: FullyFormedPayloadInterface,
+    recoverOutsideVault = false,
   ): SyncResolvedPayload[] {
-    const duplicateBasePayloadIntoNewUuid = PayloadsByDuplicating({
-      payload: basePayload,
-      baseCollection: this.baseCollection,
-      isConflict: true,
-      source: serverPayload.source,
-    })
-
     const takeServerPayloadAsCanonical = serverPayload.copyAsSyncResolved(
       {
         lastSyncBegan: basePayload.lastSyncBegan,
@@ -148,31 +147,33 @@ export class DeltaRemoteRejected implements SyncDeltaInterface {
       serverPayload.source,
     )
 
-    return duplicateBasePayloadIntoNewUuid.concat([takeServerPayloadAsCanonical])
-  }
+    // The rejected upload may predate another edit. Only the live draft and
+    // a complete canonical note in the same scope can prove recovery redundant.
+    if (
+      basePayload.uuid === serverPayload.uuid &&
+      basePayload.content_type === ContentType.TYPES.Note &&
+      serverPayload.content_type === basePayload.content_type &&
+      basePayload.shared_vault_uuid === serverPayload.shared_vault_uuid &&
+      basePayload.key_system_identifier === serverPayload.key_system_identifier &&
+      isDecryptedPayload<NoteContent>(basePayload) &&
+      isDecryptedPayload<NoteContent>(serverPayload) &&
+      !isLitePayload(basePayload) &&
+      !isLitePayload(serverPayload) &&
+      typeof basePayload.content.title === 'string' &&
+      typeof basePayload.content.text === 'string' &&
+      compareNoteConflictContent(basePayload.content, serverPayload.content) === 'equal'
+    ) {
+      return [takeServerPayloadAsCanonical]
+    }
 
-  private resultByDuplicatingBasePayloadAsNonVaultedAndTakingServerPayloadAsCanonical(
-    basePayload: FullyFormedPayloadInterface,
-    serverPayload: FullyFormedPayloadInterface,
-  ): SyncResolvedPayload[] {
     const duplicateBasePayloadIntoNewUuid = PayloadsByDuplicating({
-      payload: basePayload.copy({
-        key_system_identifier: undefined,
-        shared_vault_uuid: undefined,
-      }),
+      payload: recoverOutsideVault
+        ? basePayload.copy({ key_system_identifier: undefined, shared_vault_uuid: undefined })
+        : basePayload,
       baseCollection: this.baseCollection,
       isConflict: true,
       source: serverPayload.source,
     })
-
-    const takeServerPayloadAsCanonical = serverPayload.copyAsSyncResolved(
-      {
-        lastSyncBegan: basePayload.lastSyncBegan,
-        dirty: false,
-        lastSyncEnd: new Date(),
-      },
-      serverPayload.source,
-    )
 
     return duplicateBasePayloadIntoNewUuid.concat([takeServerPayloadAsCanonical])
   }
