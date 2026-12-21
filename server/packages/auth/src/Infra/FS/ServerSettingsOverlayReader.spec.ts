@@ -23,6 +23,76 @@ describe('ServerSettingsOverlayReader', () => {
     }
   })
 
+  describe('accessPolicies()', () => {
+    const policy = {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Test',
+      everyone: true,
+      enabled: true,
+      users: [],
+      groups: [],
+      roles: [],
+      domains: [],
+      deny: ['ai'],
+      limits: {},
+    }
+
+    it('treats an unset path, missing file or absent policy key as no restrictions', async () => {
+      expect(await new ServerSettingsOverlayReader(undefined).accessPolicies()).toEqual([])
+      const reader = new ServerSettingsOverlayReader(filePath)
+      expect(await reader.accessPolicies()).toEqual([])
+      await writeOverlay({ unrelated: true })
+      expect(await reader.accessPolicies()).toEqual([])
+    })
+
+    it('stats every time and reopens only on change, including equal-size atomic swaps with preserved mtime', async () => {
+      const reader = new ServerSettingsOverlayReader(filePath)
+      const replacement = filePath + '.tmp'
+      const fixed = new Date('2026-01-01')
+      await writeOverlay({ accessPolicies: [policy] })
+      await fs.utimes(filePath, fixed, fixed)
+      const open = jest.spyOn(fs, 'open')
+      const stat = jest.spyOn(fs, 'stat')
+      try {
+        expect(await reader.accessPolicies()).toEqual([policy])
+        expect(await reader.accessPolicies()).toEqual([policy])
+        expect(open).toHaveBeenCalledTimes(1)
+        expect(stat).toHaveBeenCalledTimes(2)
+        expect(stat).toHaveBeenCalledWith(filePath, { bigint: true })
+        const next = { ...policy, name: 'Next' }
+        await fs.writeFile(replacement, JSON.stringify({ accessPolicies: [next] }))
+        await fs.utimes(replacement, fixed, fixed)
+        await fs.rename(replacement, filePath)
+        expect(await reader.accessPolicies()).toEqual([next])
+        expect(open).toHaveBeenCalledTimes(2)
+        await fs.unlink(filePath)
+        expect(await reader.accessPolicies()).toEqual([])
+      } finally {
+        stat.mockRestore()
+        open.mockRestore()
+        await fs.rm(replacement, { force: true })
+      }
+    })
+
+    it('never returns a stale allow or caches a read failure or malformed settings', async () => {
+      const reader = new ServerSettingsOverlayReader(filePath)
+      await writeOverlay({ accessPolicies: [] })
+      expect(await reader.accessPolicies()).toEqual([])
+      const stat = jest.spyOn(fs, 'stat').mockRejectedValueOnce(Object.assign(new Error(), { code: 'EACCES' }))
+      try {
+        expect(await reader.accessPolicies()).toBeNull()
+      } finally {
+        stat.mockRestore()
+      }
+      for (const raw of ['{', 'null', '[]', '{"accessPolicies":null}', '{"accessPolicies":[{}]}']) {
+        await fs.writeFile(filePath, raw)
+        expect(await reader.accessPolicies()).toBeNull()
+      }
+      await writeOverlay({ accessPolicies: [policy] })
+      expect(await reader.accessPolicies()).toEqual([policy])
+    })
+  })
+
   describe('signupLimits()', () => {
     it('reads only the numeric signup-cap fields an admin has persisted', async () => {
       await writeOverlay({

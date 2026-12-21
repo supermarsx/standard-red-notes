@@ -1,4 +1,4 @@
-import { promises as fs } from 'fs'
+import { type BigIntStats, promises as fs } from 'fs'
 
 import { ProofOfWorkOverlay } from '../../Domain/ProofOfWork/ProofOfWorkConfig'
 import {
@@ -7,7 +7,12 @@ import {
   RegistrationConfigOverlay,
 } from '../../Domain/Registration/RegistrationConfig'
 import { SignupLimitsConfigOverlay } from '../../Domain/Registration/SignupLimitsConfig'
-import { EMAIL_DELIVERY_TLS_MODES, EmailDeliveryConfig } from '@standardrednotes/domain-core'
+import {
+  type AccessPolicy,
+  EMAIL_DELIVERY_TLS_MODES,
+  EmailDeliveryConfig,
+  validAccessPolicies,
+} from '@standardrednotes/domain-core'
 
 /**
  * Standard Red Notes: read-only view of the api-gateway's persisted runtime
@@ -26,12 +31,51 @@ import { EMAIL_DELIVERY_TLS_MODES, EmailDeliveryConfig } from '@standardrednotes
  *
  * PRECEDENCE (same contract as the gateway resolver): a persisted admin value
  * WINS over env; absence falls through to env, then the default (off).
- * Reads are lazy (per call, never cached) so an admin toggle takes effect on
- * the next scheduled run without a restart. Never throws — a missing/corrupt
- * file degrades to `undefined`.
+ * Ordinary overlay reads are lazy and uncached. Access policies have a separate
+ * fail-closed read path with a metadata check on every authorization.
  */
 export class ServerSettingsOverlayReader {
   constructor(private readonly filePath: string | undefined) {}
+
+  private policyCache?: { stamp: string; policies: AccessPolicy[] }
+
+  /** Check every authorization against the current file. Never cache the settings or a read failure. */
+  async accessPolicies(): Promise<AccessPolicy[] | null> {
+    if (!this.filePath) {
+      return []
+    }
+    try {
+      const stamp = (s: BigIntStats) => [s.mtimeNs, s.ctimeNs, s.dev, s.ino, s.size].join(':')
+      const current = await fs.stat(this.filePath, { bigint: true })
+      if (!current.isFile()) {
+        return null
+      }
+      if (this.policyCache?.stamp === stamp(current)) {
+        return this.policyCache.policies
+      }
+      // An atomic rename can race stat → open. Associate the bytes with the
+      // descriptor we actually read, never with the earlier path stat.
+      const file = await fs.open(this.filePath, 'r')
+      try {
+        const before = stamp(await file.stat({ bigint: true }))
+        const settings: unknown = JSON.parse(await file.readFile('utf8'))
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+          return null
+        }
+        const policies = 'accessPolicies' in settings ? settings.accessPolicies : []
+        if (!validAccessPolicies(policies) || before !== stamp(await file.stat({ bigint: true }))) {
+          return null
+        }
+        this.policyCache = { stamp: before, policies }
+        return policies
+      } finally {
+        await file.close()
+      }
+    } catch (error) {
+      this.policyCache = undefined
+      return (error as NodeJS.ErrnoException | null)?.code === 'ENOENT' ? [] : null
+    }
+  }
 
   async contactDiscovery(): Promise<{ mode: 'off' | 'mutual' | 'approval' | 'open'; allowAvatars: boolean }> {
     const overlay = await this.read()

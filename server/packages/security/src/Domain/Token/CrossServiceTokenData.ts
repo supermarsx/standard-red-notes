@@ -67,6 +67,8 @@ export type CrossServiceTokenData = {
    */
   ai_enabled?: boolean
   ai_request_limit?: number
+  /** Restrictions apply after resolving the account override or inherited server default. */
+  ai_policy_limits?: { aiRequests?: number; aiFiveHourTokens?: number; aiWeeklyTokens?: number }
   /**
    * Optional per-user token-window overrides. Absent means inherit the
    * server-wide rolling 5-hour / weekly token limit independently.

@@ -1,6 +1,7 @@
 import { Result, UniqueEntityId, UseCaseInterface, Uuid } from '@standardrednotes/domain-core'
 
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
+import type { McpAllowed } from '../../AccessPolicies'
 
 import { GetMcpTokenKeysDTO } from './GetMcpTokenKeysDTO'
 import { GetMcpTokenKeysResult } from './GetMcpTokenKeysResult'
@@ -12,7 +13,10 @@ import { GetMcpTokenKeysResult } from './GetMcpTokenKeysResult'
  * user so one user can never read another user's wrapped keys.
  */
 export class GetMcpTokenKeys implements UseCaseInterface<GetMcpTokenKeysResult> {
-  constructor(private mcpTokenRepository: McpTokenRepositoryInterface) {}
+  constructor(
+    private mcpTokenRepository: McpTokenRepositoryInterface,
+    private mcpAllowed?: McpAllowed,
+  ) {}
 
   async execute(dto: GetMcpTokenKeysDTO): Promise<Result<GetMcpTokenKeysResult>> {
     const userUuidOrError = Uuid.create(dto.userUuid)
@@ -25,6 +29,7 @@ export class GetMcpTokenKeys implements UseCaseInterface<GetMcpTokenKeysResult> 
     if (
       !mcpToken ||
       mcpToken.props.userUuid !== userUuid.value ||
+      (this.mcpAllowed && !(await this.mcpAllowed(userUuid.value))) ||
       (mcpToken.props.expiresAt != null && !(mcpToken.props.expiresAt.getTime() > Date.now()))
     ) {
       return Result.fail('MCP token not found')

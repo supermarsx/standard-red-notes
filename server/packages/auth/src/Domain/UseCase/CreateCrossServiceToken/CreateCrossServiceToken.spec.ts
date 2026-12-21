@@ -28,6 +28,8 @@ import { SettingRepositoryInterface } from '../../Setting/SettingRepositoryInter
 import { Setting } from '../../Setting/Setting'
 import { SettingCrypterInterface } from '../../Setting/SettingCrypterInterface'
 import { GetSetting } from '../GetSetting/GetSetting'
+import type { GroupRepositoryInterface } from '../../Group/GroupRepositoryInterface'
+import type { ReadPolicies } from '../../AccessPolicies'
 
 describe('CreateCrossServiceToken', () => {
   let userProjector: ProjectorInterface<User>
@@ -56,6 +58,8 @@ describe('CreateCrossServiceToken', () => {
     generation?: AuthSessionGenerationService,
     inactivity?: SessionInactivityService,
     tokens?: McpTokenRepositoryInterface,
+    groups?: GroupRepositoryInterface,
+    readPolicies?: ReadPolicies,
   ) =>
     new CreateCrossServiceToken(
       userProjector,
@@ -71,10 +75,12 @@ describe('CreateCrossServiceToken', () => {
       applicationVersionThresholdForTokenVersion2,
       applicationVersionThresholdForTokenVersion3,
       getSetting,
-      undefined,
+      groups,
       generation,
       inactivity,
       tokens,
+      [],
+      readPolicies,
     )
   describe('relay authority', () => {
     const relayTokenUuid = '11111111-1111-4111-8111-111111111111'
@@ -869,13 +875,129 @@ describe('CreateCrossServiceToken', () => {
     })
   })
 
+  describe('access policy enforcement', () => {
+    const group = '11111111-1111-4111-8111-111111111111'
+    const policy = {
+      id: group,
+      name: 'Group policy',
+      everyone: false,
+      enabled: true,
+      users: [],
+      groups: [group],
+      roles: [],
+      domains: [],
+      deny: ['liveSync', 'workflows', 'davBridge', 'ocr'],
+      limits: { aiRequests: 10, aiFiveHourTokens: 200, aiWeeklyTokens: 600 },
+    }
+    const findByUserUuid = jest.fn()
+    const read = jest.fn()
+    const create = () =>
+      createUseCase(
+        undefined,
+        undefined,
+        readMemberships,
+        undefined,
+        undefined,
+        undefined,
+        { findByUserUuid } as unknown as GroupRepositoryInterface,
+        read,
+      )
+    const claims = () => (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls.at(-1)[0]
+    beforeEach(() => {
+      findByUserUuid.mockReset().mockResolvedValue([{ id: group, props: { roleNames: ['Editors'] } }])
+      read.mockReset().mockResolvedValue([policy])
+      const values = new Map([
+        [SettingName.NAMES.AiRequestLimit, '5'],
+        [SettingName.NAMES.AiFiveHourTokenLimit, '400'],
+        [SettingName.NAMES.AiEnabled, 'false'],
+        [SettingName.NAMES.WorkflowsEnabled, 'true'],
+        [SettingName.NAMES.CaldavEnabled, 'true'],
+        [SettingName.NAMES.OcrServerAllowed, 'true'],
+        [SettingName.NAMES.DavBridgeAllowed, 'true'],
+      ])
+      jest.spyOn(getSetting, 'readTokenFeatureSettings').mockResolvedValue(values)
+    })
+
+    it('uses one group lookup and emits minimum matching policy caps separately from user quotas', async () => {
+      read.mockResolvedValue([
+        policy,
+        {
+          ...policy,
+          id: user.uuid,
+          groups: [],
+          roles: ['Editors'],
+          deny: ['collaboration'],
+          limits: { aiWeeklyTokens: 500 },
+        },
+      ])
+      expect((await create().execute({ user })).isFailed()).toBe(false)
+      expect(findByUserUuid).toHaveBeenCalledTimes(1)
+      expect(claims()).toMatchObject({
+        ai_enabled: false,
+        ai_request_limit: 5,
+        ai_five_hour_token_limit: 400,
+        ai_policy_limits: { aiRequests: 10, aiFiveHourTokens: 200, aiWeeklyTokens: 500 },
+        collaboration_enabled: false,
+        live_sync_enabled: false,
+        caldav_enabled: true,
+        dav_bridge_allowed: false,
+      })
+      for (const key of ['workflows_enabled', 'ocr_server_allowed', 'ai_weekly_token_limit']) {
+        expect(claims()).not.toHaveProperty(key)
+      }
+    })
+
+    it('keeps ordinary authentication but denies controlled capabilities on unreadable policies or group failure', async () => {
+      jest.spyOn(getSetting, 'readTokenFeatureSettings').mockResolvedValue(new Map())
+      read.mockResolvedValueOnce(null)
+      findByUserUuid.mockRejectedValue(new Error('offline'))
+      const mint = create()
+      for (let i = 0; i < 2; i++) {
+        expect((await mint.execute({ user })).isFailed()).toBe(false)
+        expect(claims()).toMatchObject({ ai_enabled: false, collaboration_enabled: false, live_sync_enabled: false })
+        expect(claims()).not.toHaveProperty('caldav_enabled')
+        expect(claims().dav_bridge_allowed).toBe(false)
+      }
+      read.mockResolvedValue([])
+      await mint.execute({ user })
+      expect(claims()).toMatchObject({ ai_enabled: true, collaboration_enabled: true, live_sync_enabled: true })
+      expect(claims()).not.toHaveProperty('workflows_enabled')
+      expect(claims()).not.toHaveProperty('dav_bridge_allowed')
+      expect(claims()).not.toHaveProperty('ai_policy_limits')
+    })
+
+    it('keeps absent user limits absent so server defaults still apply and omits caps for deny-only policies', async () => {
+      jest.spyOn(getSetting, 'readTokenFeatureSettings').mockResolvedValue(new Map())
+      const mint = create()
+      await mint.execute({ user })
+      expect(claims().ai_policy_limits).toEqual(policy.limits)
+      expect(claims().ai_request_limit).toBeUndefined()
+      expect(claims()).not.toHaveProperty('ai_five_hour_token_limit')
+      expect(claims()).not.toHaveProperty('ai_weekly_token_limit')
+      read.mockResolvedValue([{ ...policy, deny: ['ai'], limits: {} }])
+      await mint.execute({ user })
+      expect(claims().ai_enabled).toBe(false)
+      expect(claims()).not.toHaveProperty('ai_policy_limits')
+    })
+
+    it('rejects MCP sessions and relay workers without removing scope or denying ordinary logins', async () => {
+      read.mockResolvedValue([{ ...policy, groups: [], domains: ['test.te'], deny: ['mcp'] }])
+      const mint = create()
+      expect((await mint.execute({ user, session })).isFailed()).toBe(false)
+      expect((await mint.execute({ user, session, relayRequest: true })).isFailed()).toBe(true)
+      session.mcpScopeTagUuids = '[]'
+      expect((await mint.execute({ user, session })).isFailed()).toBe(true)
+      expect(tokenEncoder.encodeExpirableToken).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('RBAC group-conferred roles', () => {
     it('should union roles conferred by the user groups into the token roles', async () => {
       const groupRepository = {
         findByUserUuid: jest.fn().mockResolvedValue([
-          { props: { roleNames: ['ADMIN_USER'] } },
+          { id: '11111111-1111-4111-8111-111111111111', props: { roleNames: ['ADMIN_USER'] } },
           // A duplicate of a direct role must not be added twice.
-          { props: { roleNames: ['role1'] } },
+          { id: '22222222-2222-4222-8222-222222222222', props: { roleNames: ['role1'] } },
         ]),
       }
 

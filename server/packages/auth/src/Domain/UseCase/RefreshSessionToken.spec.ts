@@ -35,7 +35,7 @@ describe('RefreshSessionToken', () => {
   let getSessionFromToken: GetSessionFromToken
   let userRepository: UserRepositoryInterface
 
-  const createUseCase = () =>
+  const createUseCase = (mcpAllowed?: (uuid: string) => Promise<boolean>) =>
     new RefreshSessionToken(
       sessionService,
       domainEventFactory,
@@ -45,6 +45,9 @@ describe('RefreshSessionToken', () => {
       cooldownSessionTokens,
       getSessionFromToken,
       logger,
+      undefined,
+      undefined,
+      mcpAllowed,
     )
   const createUseCaseWithConfirmation = (user: User | null, overrides: Partial<RegistrationConfig> = {}) => {
     userRepository.findOneByUuid = jest.fn().mockResolvedValue(user)
@@ -106,6 +109,18 @@ describe('RefreshSessionToken', () => {
     logger.warn = jest.fn()
 
     userRepository = {} as jest.Mocked<UserRepositoryInterface>
+  })
+
+  it('withholds rotation of an existing MCP session after policy denial', async () => {
+    session.mcpScopeTagUuids = '[]'
+    const result = await createUseCase(async () => false).execute({
+      authTokenFromHeaders: '123',
+      refreshTokenFromHeaders: '1:2:3',
+      requestMetadata: { url: '/v1/sessions/refresh', method: 'POST' },
+      apiVersion: ApiVersion.VERSIONS.v20200115,
+    })
+    expect(result).toMatchObject({ success: false, errorTag: 'invalid-refresh-token' })
+    expect(sessionService.refreshTokens).not.toHaveBeenCalled()
   })
 
   it('should refresh session token', async () => {

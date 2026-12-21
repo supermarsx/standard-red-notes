@@ -515,6 +515,7 @@ import { TriggerNextcloudBackupForAllUsers } from '../Domain/UseCase/TriggerNext
 import { NextcloudBackupStateStore } from '../Domain/Setting/NextcloudBackupStateStore'
 import { NextcloudBackupCompletedEventHandler } from '../Domain/Handler/NextcloudBackupCompletedEventHandler'
 import { ServerSettingsOverlayReader } from '../Infra/FS/ServerSettingsOverlayReader'
+import { mcpAccessCheck } from '../Domain/AccessPolicies'
 import { ProofOfWorkChallengeRepositoryInterface } from '../Domain/ProofOfWork/ProofOfWorkChallengeRepositoryInterface'
 import { ProofOfWorkConfig } from '../Domain/ProofOfWork/ProofOfWorkConfig'
 import { ProofOfWorkConfigResolverInterface } from '../Domain/ProofOfWork/ProofOfWorkConfigResolverInterface'
@@ -2269,6 +2270,13 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_UserRepository),
         ),
       )
+    const policyReader = new ServerSettingsOverlayReader(env.get('SERVER_SETTINGS_PATH', true) || undefined)
+    const readPolicies = () => policyReader.accessPolicies()
+    const mcpAllowed = mcpAccessCheck(
+      readPolicies,
+      container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
+      container.get<GroupRepositoryInterface>(TYPES.Auth_GroupRepository),
+    )
     container
       .bind<CreateMcpToken>(TYPES.Auth_CreateMcpToken)
       .toConstantValue(
@@ -2277,6 +2285,7 @@ export class ContainerConfigLoader {
           container.get(TYPES.Auth_UserRepository),
           (userUuid) => membershipReconciler.readForToken(userUuid),
           container.get<string[]>(TYPES.Auth_READONLY_USERS),
+          mcpAllowed,
         ),
       )
     container
@@ -2288,13 +2297,15 @@ export class ContainerConfigLoader {
     container
       .bind<AuthenticateWithMcpToken>(TYPES.Auth_AuthenticateWithMcpToken)
       .toConstantValue(
-        new AuthenticateWithMcpToken(container.get(TYPES.Auth_McpTokenRepository), (userUuid) =>
-          membershipReconciler.readForToken(userUuid),
+        new AuthenticateWithMcpToken(
+          container.get(TYPES.Auth_McpTokenRepository),
+          (userUuid) => membershipReconciler.readForToken(userUuid),
+          mcpAllowed,
         ),
       )
     container
       .bind<GetMcpTokenKeys>(TYPES.Auth_GetMcpTokenKeys)
-      .toConstantValue(new GetMcpTokenKeys(container.get(TYPES.Auth_McpTokenRepository)))
+      .toConstantValue(new GetMcpTokenKeys(container.get(TYPES.Auth_McpTokenRepository), mcpAllowed))
     container
       .bind<RegisterWebhook>(TYPES.Auth_RegisterWebhook)
       .toConstantValue(new RegisterWebhook(container.get(TYPES.Auth_WebhookRepository)))
@@ -2630,6 +2641,7 @@ export class ContainerConfigLoader {
           container.get<winston.Logger>(TYPES.Auth_Logger),
           container.get<UserRepositoryInterface>(TYPES.Auth_UserRepository),
           container.get<RegistrationConfigResolverInterface>(TYPES.Auth_RegistrationConfigResolver),
+          mcpAllowed,
         ),
       )
     container
@@ -3209,6 +3221,7 @@ export class ContainerConfigLoader {
         container.get(SessionInactivityService),
         container.get<McpTokenRepositoryInterface>(TYPES.Auth_McpTokenRepository),
         container.get<string[]>(TYPES.Auth_READONLY_USERS),
+        readPolicies,
       ),
     )
     container.bind<ProcessUserRequest>(TYPES.Auth_ProcessUserRequest).to(ProcessUserRequest)

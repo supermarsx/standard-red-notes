@@ -40,6 +40,15 @@ describe('AuthenticateWithMcpToken', () => {
     mcpTokenRepository.updateLastUsedAt = jest.fn().mockResolvedValue(undefined)
   })
 
+  it('rejects a valid credential before recording use when MCP is denied', async () => {
+    mcpTokenRepository.findById = jest.fn().mockResolvedValue(await buildToken())
+    const allowed = jest.fn().mockResolvedValue(false)
+    const auth = new AuthenticateWithMcpToken(mcpTokenRepository, undefined, allowed)
+    expect((await auth.execute({ token: `${tokenUuid}.${secret}` })).getError()).toBe('Invalid MCP token')
+    expect(allowed).toHaveBeenCalledWith(userUuid)
+    expect(mcpTokenRepository.updateLastUsedAt).not.toHaveBeenCalled()
+  })
+
   const vault = {
     vaultUuid: '11111111-1111-4111-8111-111111111111',
     vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',

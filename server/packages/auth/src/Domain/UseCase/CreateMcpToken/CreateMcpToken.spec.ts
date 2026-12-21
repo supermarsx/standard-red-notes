@@ -47,6 +47,12 @@ describe('CreateMcpToken', () => {
     expect(result.getValue().expiresAt).toEqual(saved.props.expiresAt)
   })
 
+  it('refuses issuance for a denied user before storing credentials', async () => {
+    const create = new CreateMcpToken(mcpTokenRepository, userRepository, undefined, [], async () => false)
+    expect((await create.execute(validDto)).isFailed()).toBe(true)
+    expect(mcpTokenRepository.save).not.toHaveBeenCalled()
+  })
+
   const vault = {
     vaultUuid: '11111111-1111-4111-8111-111111111111',
     vaultSystemIdentifier: '22222222-2222-4222-8222-222222222222',

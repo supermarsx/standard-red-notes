@@ -3,6 +3,7 @@ import { mcpResourceScope } from '@standardrednotes/security'
 import { Result, UniqueEntityId, UseCaseInterface } from '@standardrednotes/domain-core'
 
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
+import type { McpAllowed } from '../../AccessPolicies'
 import { ReadMemberships, resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
 
 import { AuthenticateWithMcpTokenDTO } from './AuthenticateWithMcpTokenDTO'
@@ -24,6 +25,7 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
   constructor(
     private mcpTokenRepository: McpTokenRepositoryInterface,
     private readMemberships?: ReadMemberships,
+    private mcpAllowed?: McpAllowed,
   ) {}
 
   async execute(dto: AuthenticateWithMcpTokenDTO): Promise<Result<AuthenticateWithMcpTokenResult>> {
@@ -51,6 +53,10 @@ export class AuthenticateWithMcpToken implements UseCaseInterface<AuthenticateWi
 
     if (mcpToken.props.expiresAt !== null && !(mcpToken.props.expiresAt.getTime() > Date.now())) {
       return Result.fail('MCP token has expired')
+    }
+
+    if (this.mcpAllowed && !(await this.mcpAllowed(mcpToken.props.userUuid))) {
+      return Result.fail('Invalid MCP token')
     }
 
     let resource

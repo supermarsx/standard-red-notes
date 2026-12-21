@@ -6,6 +6,7 @@ import { McpToken } from '../../McpToken/McpToken'
 import { ReadMemberships, resolveMcpResourceGrant } from '../../McpToken/McpResourceGrant'
 import { McpTokenRepositoryInterface } from '../../McpToken/McpTokenRepositoryInterface'
 import { User } from '../../User/User'
+import type { McpAllowed } from '../../AccessPolicies'
 import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 
 import { CreateMcpTokenDTO } from './CreateMcpTokenDTO'
@@ -23,6 +24,7 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
     private userRepository: UserRepositoryInterface,
     private readMemberships?: ReadMemberships,
     private readonlyUsers: string[] = [],
+    private mcpAllowed?: McpAllowed,
   ) {}
 
   async execute(dto: CreateMcpTokenDTO): Promise<Result<CreateMcpTokenResult>> {
@@ -43,6 +45,9 @@ export class CreateMcpToken implements UseCaseInterface<CreateMcpTokenResult> {
     const user = await this.userRepository.findOneByUuid(userUuid)
     if (user === null) {
       return Result.fail('Could not create MCP token: user not found.')
+    }
+    if (this.mcpAllowed && !(await this.mcpAllowed(userUuid.value, user))) {
+      return Result.fail('MCP access unavailable')
     }
 
     const label = (dto.label ?? '').trim()

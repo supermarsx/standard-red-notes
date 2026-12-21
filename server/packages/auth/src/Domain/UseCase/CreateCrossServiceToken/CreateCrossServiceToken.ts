@@ -21,6 +21,7 @@ import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 
 import { CreateCrossServiceTokenDTO } from './CreateCrossServiceTokenDTO'
 import { GroupRepositoryInterface } from '../../Group/GroupRepositoryInterface'
+import { accessGroups, effectiveRestrictions, type ReadPolicies } from '../../AccessPolicies'
 import { GetSubscriptionSetting } from '../GetSubscriptionSetting/GetSubscriptionSetting'
 import { GetRegularSubscriptionForUser } from '../GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { GetActiveSessionsForUser } from '../GetActiveSessionsForUser'
@@ -60,6 +61,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     private inactivity?: SessionInactivityService,
     private mcpTokens?: McpTokenRepositoryInterface,
     private readonlyUsers: string[] = [],
+    private readPolicies?: ReadPolicies,
   ) {}
 
   async execute(dto: CreateCrossServiceTokenDTO): Promise<Result<string>> {
@@ -90,20 +92,38 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       3: this.applicationVersionThresholdForTokenVersion3,
     }
 
-    const settings = await this.getSetting.readTokenFeatureSettings(user.uuid)
+    const [settings, groups, policies] = await Promise.all([
+      this.getSetting.readTokenFeatureSettings(user.uuid),
+      accessGroups(user.uuid, this.groupRepository),
+      this.readPolicies ? this.readPolicies() : [],
+    ])
+    const projectedRoles = this.projectRoles(roles, groups?.roles)
+    const { deny, limits } = effectiveRestrictions(
+      policies,
+      user,
+      groups,
+      projectedRoles.map((role) => role.name),
+    )
     const authTokenData: CrossServiceTokenData = {
       user: this.projectUser(user),
-      roles: this.projectRoles(roles, await this.groupConferredRoleNames(user.uuid)),
+      roles: projectedRoles,
       shared_vault_owner_context: undefined,
       hasContentLimit: hasContentLimit,
       version: this.determineTokenVersion(applicationVersionThresholds, dto.applicationVersion),
-      collaboration_enabled: settings.get(SettingName.NAMES.CollaborationEnabled) !== 'false',
-      live_sync_enabled: settings.get(SettingName.NAMES.LiveSyncEnabled) !== 'false',
+      collaboration_enabled:
+        !deny.includes('collaboration') && settings.get(SettingName.NAMES.CollaborationEnabled) !== 'false',
+      live_sync_enabled: !deny.includes('liveSync') && settings.get(SettingName.NAMES.LiveSyncEnabled) !== 'false',
       // Standard Red Notes: per-user AI gating + metering (default-on; an admin
       // disabling AI_ENABLED for an abusive user rides along here so the
       // api-gateway can FAIL CLOSED before spending the provider key).
-      ai_enabled: settings.get(SettingName.NAMES.AiEnabled) !== 'false',
+      ai_enabled: !deny.includes('ai') && settings.get(SettingName.NAMES.AiEnabled) !== 'false',
       ai_request_limit: positiveQuota(settings.get(SettingName.NAMES.AiRequestLimit)),
+    }
+
+    // The gateway resolves missing user limits from its own defaults before
+    // applying these caps. A policy must never replace a lower default.
+    if (Object.keys(limits).length) {
+      authTokenData.ai_policy_limits = limits
     }
 
     const aiFiveHourTokenLimit = positiveQuota(settings.get(SettingName.NAMES.AiFiveHourTokenLimit))
@@ -119,22 +139,22 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // emitted ONLY when the admin-managed WorkflowsEnabled setting is literally
     // 'true'. Absent means disabled, so pre-existing tokens (and the spec'd
     // payload shape) stay byte-identical for non-entitled users.
-    if (settings.get(SettingName.NAMES.WorkflowsEnabled) === 'true') {
+    if (!deny.includes('workflows') && settings.get(SettingName.NAMES.WorkflowsEnabled) === 'true') {
       authTokenData.workflows_enabled = true
     }
 
     // Standard Red Notes: CalDAV is OPT-IN (default-off). Only a literal 'true'
     // is carried across services; absent keeps older tokens compatible and makes
     // the API gateway fail closed for users who never enabled CalDAV.
-    if (settings.get(SettingName.NAMES.CaldavEnabled) === 'true') {
+    if (!deny.includes('caldav') && settings.get(SettingName.NAMES.CaldavEnabled) === 'true') {
       authTokenData.caldav_enabled = true
     }
 
-    // Standard Red Notes: the DAV BRIDGE is OPT-IN (default-off) and
-    // administrator-set, same shape as WORKFLOWS above. Only a literal 'true'
-    // is carried; absent keeps every pre-existing token byte-identical and makes
-    // the api-gateway relay fail closed for users nobody enabled.
-    if (settings.get(SettingName.NAMES.DavBridgeAllowed) === 'true') {
+    // Explicit policy denial must survive a gateway-wide allowAllUsers override.
+    // Otherwise keep the existing opt-in shape, including absence for 'false'.
+    if (deny.includes('davBridge')) {
+      authTokenData.dav_bridge_allowed = false
+    } else if (settings.get(SettingName.NAMES.DavBridgeAllowed) === 'true') {
       authTokenData.dav_bridge_allowed = true
     }
 
@@ -143,7 +163,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // OcrServerAllowed setting is literally 'true'. Absent means not allowed, so
     // the api-gateway OcrController FAILS CLOSED (server OCR is an E2E downgrade)
     // and pre-existing tokens for non-entitled users stay byte-identical.
-    if (settings.get(SettingName.NAMES.OcrServerAllowed) === 'true') {
+    if (!deny.includes('ocr') && settings.get(SettingName.NAMES.OcrServerAllowed) === 'true') {
       authTokenData.ocr_server_allowed = true
     }
 
@@ -222,6 +242,14 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       }
       resolvedSession = activeSessionsResponse.sessions[0]
       authTokenData.session = this.projectSession(activeSessionsResponse.sessions[0])
+    }
+
+    // Dropping the scope would turn an MCP session into an ordinary session.
+    if (
+      deny.includes('mcp') &&
+      (dto.relayRequest || resolvedSession?.mcpScopeTagUuids != null || resolvedSession?.mcpExpiresAt != null)
+    ) {
+      return Result.fail('MCP access unavailable')
     }
 
     // Standard Red Notes: thread MCP scope from the session into the
@@ -395,35 +423,6 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       access: session.readonlyAccess || resource?.folderScoped ? 'read' : 'write',
       ...resource,
       tagUuids: tagUuids ?? undefined,
-    }
-  }
-
-  /**
-   * Standard Red Notes: resolve the role names conferred by the RBAC groups the
-   * user belongs to. These are unioned into the token's roles at MINT time so
-   * a role granted via a group (e.g. ADMIN_USER through an "admins"
-   * group) is honored by role-gated endpoints exactly like a directly-assigned
-   * role — without it, effective roles and token roles diverge forever and a
-   * genuine admin is denied (403) no matter how often the session refreshes.
-   * Best-effort: a group-lookup failure must never block token minting.
-   */
-  private async groupConferredRoleNames(userUuid: string): Promise<string[]> {
-    if (this.groupRepository === undefined) {
-      return []
-    }
-
-    try {
-      const groups = await this.groupRepository.findByUserUuid(Uuid.create(userUuid).getValue())
-      const roleNames = new Set<string>()
-      for (const group of groups) {
-        for (const roleName of group.props.roleNames) {
-          roleNames.add(roleName)
-        }
-      }
-
-      return Array.from(roleNames)
-    } catch {
-      return []
     }
   }
 
