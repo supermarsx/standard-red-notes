@@ -211,6 +211,9 @@ export abstract class AuthMiddleware extends BaseMiddleware {
    */
   private projectSettings(decodedToken: CrossServiceTokenData): Record<string, unknown> {
     const settings: Record<string, unknown> = {}
+    if (decodedToken.ai_policy_limits) {
+      settings.aiPolicyLimits = decodedToken.ai_policy_limits
+    }
 
     if (decodedToken.ai_enabled === false) {
       settings[SettingName.NAMES.AiEnabled] = 'false'
@@ -243,12 +246,12 @@ export abstract class AuthMiddleware extends BaseMiddleware {
       settings[SettingName.NAMES.CaldavEnabled] = 'true'
     }
 
-    // DAV_BRIDGE_ALLOWED is OPT-IN (default-off) and administrator-set: auth
-    // emits `dav_bridge_allowed` only for a literal 'true'. Anything else stays
-    // absent, so the relay fails closed for old tokens and for users nobody
-    // enabled.
+    // Only a signed boolean false overrides the operator's allowAllUsers grant.
+    // Older tokens without this claim still inherit the server policy.
     if (decodedToken.dav_bridge_allowed === true) {
       settings[SettingName.NAMES.DavBridgeAllowed] = 'true'
+    } else if (decodedToken.dav_bridge_allowed === false) {
+      settings[SettingName.NAMES.DavBridgeAllowed] = 'false'
     }
 
     // OCR_SERVER_ALLOWED is OPT-IN (default-off) like WORKFLOWS_ENABLED: auth

@@ -108,7 +108,13 @@ describe('DavBridgeController', () => {
   let logger: { error: jest.Mock; info: jest.Mock }
   let controller: DavBridgeController
 
-  const expectedCaller: DavBridgeCaller = { userUuid: USER, permitted: true, readOnlySession: false, mcpScoped: false }
+  const expectedCaller: DavBridgeCaller = {
+    userUuid: USER,
+    permitted: true,
+    policyDenied: false,
+    readOnlySession: false,
+    mcpScoped: false,
+  }
 
   beforeEach(() => {
     service = serviceMock()
@@ -142,6 +148,7 @@ describe('DavBridgeController', () => {
       await controller.config(request(), fakeResponse(userLocals({ settings })))
 
       expect(service.config.mock.calls[0][0].permitted).toBe(permitted)
+      expect(service.config.mock.calls[0][0].policyDenied).toBe(value === 'false')
     })
 
     it('does not read the permission from another opt-in flag or from no settings at all', async () => {

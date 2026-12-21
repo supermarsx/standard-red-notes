@@ -103,8 +103,19 @@ describe('AssistantController', () => {
         getFreshCredential: jest.fn().mockResolvedValue({ token: 'personal-access', accountId: 'owner' }),
         unpair: jest.fn(),
       }
-      const controller = new AssistantController({ openaiBaseURL: 'https://other.invalid' }, '', '', 0, [], undefined,
-        undefined, undefined, 0, 0, personal as never)
+      const controller = new AssistantController(
+        { openaiBaseURL: 'https://other.invalid' },
+        '',
+        '',
+        0,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        0,
+        0,
+        personal as never,
+      )
       const response = responseWith()
       response.locals.user.uuid = owner
       response.locals.session = { uuid: 'session' }
@@ -264,6 +275,14 @@ describe('AssistantController', () => {
       )
       // The metered request that exceeded the cap is rolled back.
       expect(redis.decr).toHaveBeenCalled()
+    })
+
+    it('applies a lower policy cap before sending a request to the provider', async () => {
+      redis.incr.mockResolvedValue(3)
+      const response = responseWith({ aiPolicyLimits: { aiRequests: 2 } })
+      await makeController(50).streamCompletion(streamRequest(), response)
+      expect(statusMock).toHaveBeenCalledWith(429)
+      expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ error: expect.objectContaining({ limit: 2 }) }))
     })
 
     it('applies the global cap when there is no per-user override', async () => {
@@ -552,6 +571,25 @@ describe('AssistantController', () => {
           tokens: expect.objectContaining({
             fiveHour: expect.objectContaining({ usedTokens: 120, limitTokens: 1000 }),
             weekly: expect.objectContaining({ usedTokens: 120, limitTokens: 5000 }),
+          }),
+        }),
+      )
+    })
+
+    it('caps inherited limits without raising a stricter default or account override', async () => {
+      redis.get.mockResolvedValue(null)
+      redis.zrangebyscore.mockResolvedValue([])
+      const response = responseWith({
+        [SettingName.NAMES.AiWeeklyTokenLimit]: 900,
+        aiPolicyLimits: { aiRequests: 20, aiFiveHourTokens: 200, aiWeeklyTokens: 1200 },
+      })
+      await makeController(5, { fiveHour: 0, weekly: 5000 }).usage({ query: {} } as unknown as Request, response)
+      expect(jsonMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          daily: expect.objectContaining({ limitRequests: 5 }),
+          tokens: expect.objectContaining({
+            fiveHour: expect.objectContaining({ limitTokens: 200 }),
+            weekly: expect.objectContaining({ limitTokens: 900 }),
           }),
         }),
       )

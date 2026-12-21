@@ -30,12 +30,11 @@ function callerFrom(response: Response): DavBridgeCaller {
   if (typeof userUuid !== 'string' || userUuid.length === 0) {
     throw davRefusal.sessionNotPermitted('no-user')
   }
+  const permission = locals.settings?.[SettingName.NAMES.DavBridgeAllowed]
   return {
     userUuid,
-    // Only the literal the gateway's own middleware projects for a token that
-    // carries `dav_bridge_allowed: true`. Absent, 'false' and anything else
-    // are all "not permitted".
-    permitted: locals.settings?.[SettingName.NAMES.DavBridgeAllowed] === 'true',
+    permitted: permission === 'true',
+    policyDenied: permission === 'false',
     readOnlySession: locals.readOnlyAccess === true,
     mcpScoped: locals.mcpScope !== undefined && locals.mcpScope !== null,
   }

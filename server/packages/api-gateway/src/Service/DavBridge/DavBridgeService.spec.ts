@@ -89,6 +89,28 @@ describe('DavBridgeService', () => {
       expect((await connect(unpermitted)).origin).toBe(ORIGIN)
     })
 
+    it.each([true, false])(
+      'honors policy denial with allowAllUsers=%s while retaining cleanup',
+      async (allowAllUsers) => {
+        await start({ env: { enabled: true, allowAllUsers } })
+        const account = await connectAndPin()
+        const denied = { ...alice, permitted: false, policyDenied: true }
+        expect(await bridge.service.config(denied)).toMatchObject({ enabled: true, allowed: false, available: false })
+        for (const action of [
+          () => connect(denied),
+          () => bridge.service.replaceSecret(denied, account.id, { secret: 'replacement' }),
+          () => bridge.service.setPin(denied, account.id, { principalPath: PRINCIPAL, calendarHomePath: HOME }),
+          () => propfind(account, denied),
+        ]) {
+          expect(await refusalFrom(action())).toMatchObject({ tag: 'dav-bridge-not-allowed', httpStatus: 403 })
+        }
+        expect(bridge.attempts).toHaveLength(0)
+        expect(await bridge.service.listAccounts(denied)).toHaveLength(1)
+        await bridge.service.deleteAccount(denied, account.id)
+        expect(await bridge.service.listAccounts(denied)).toHaveLength(0)
+      },
+    )
+
     it('reports the switch before the permission, so a disabled server says so to everyone', async () => {
       await start({ env: { enabled: false } })
 

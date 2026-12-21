@@ -107,7 +107,12 @@ interface StreamRequestBody {
   purpose?: unknown
 }
 
+function cappedLimit(limit: number, cap?: number): number {
+  return cap && Number.isSafeInteger(cap) && cap > 0 ? (limit > 0 ? Math.min(limit, cap) : cap) : limit
+}
+
 interface ResolvedUserLimits {
+  policy?: { aiRequests?: number; aiFiveHourTokens?: number; aiWeeklyTokens?: number }
   // Whether AI is enabled for this user. `undefined` means "not resolvable from
   // the cross-service token / locals" and the caller should fall back to allow.
   aiEnabled?: boolean
@@ -190,14 +195,18 @@ export class AssistantController extends BaseHttpController {
     }
 
     return {
-      fiveHour:
+      fiveHour: cappedLimit(
         limits.perUserFiveHourTokenLimit !== undefined && limits.perUserFiveHourTokenLimit > 0
           ? limits.perUserFiveHourTokenLimit
           : global.fiveHour,
-      weekly:
+        limits.policy?.aiFiveHourTokens,
+      ),
+      weekly: cappedLimit(
         limits.perUserWeeklyTokenLimit !== undefined && limits.perUserWeeklyTokenLimit > 0
           ? limits.perUserWeeklyTokenLimit
           : global.weekly,
+        limits.policy?.aiWeeklyTokens,
+      ),
     }
   }
 
@@ -1212,7 +1221,11 @@ export class AssistantController extends BaseHttpController {
 
   // A distinct path prevents older gateways from silently routing personal
   // conversations to an unrelated deployment profile.
-  @httpPost('/personal/stream', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware, TYPES.ApiGateway_UserRateLimitMiddleware)
+  @httpPost(
+    '/personal/stream',
+    TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware,
+    TYPES.ApiGateway_UserRateLimitMiddleware,
+  )
   async personalStream(request: Request, response: Response): Promise<void> {
     const owner = this.personalOwner(response)
     if (!owner) {
@@ -2049,7 +2062,7 @@ export class AssistantController extends BaseHttpController {
 
   private effectiveLimit(limits: ResolvedUserLimits, globalDailyLimit: number = this.globalDailyLimit): number {
     if (limits.perUserLimit !== undefined && limits.perUserLimit > 0) {
-      return limits.perUserLimit
+      return cappedLimit(limits.perUserLimit, limits.policy?.aiRequests)
     }
     // IMPORTANT: a return value of 0 means UNLIMITED (no daily cap is enforced).
     // The global ceiling comes from the ASSISTANT_DAILY_REQUEST_LIMIT env var —
@@ -2060,7 +2073,7 @@ export class AssistantController extends BaseHttpController {
     // (a per-user override via the AI_REQUEST_LIMIT setting takes precedence
     // above). Any value <= 0 is intentionally treated as unlimited — do not
     // "fix" this to a default cap.
-    return globalDailyLimit > 0 ? globalDailyLimit : 0
+    return cappedLimit(globalDailyLimit > 0 ? globalDailyLimit : 0, limits.policy?.aiRequests)
   }
 
   /**
@@ -2087,7 +2100,7 @@ export class AssistantController extends BaseHttpController {
       return {}
     }
 
-    const result: ResolvedUserLimits = {}
+    const result: ResolvedUserLimits = { policy: settings.aiPolicyLimits as ResolvedUserLimits['policy'] }
 
     const enabledRaw = settings[SettingName.NAMES.AiEnabled]
     if (enabledRaw !== undefined && enabledRaw !== null) {

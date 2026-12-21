@@ -59,8 +59,14 @@ export interface DavBridgeCaller {
   userUuid: string
   /** The administrator-set DAV_BRIDGE_ALLOWED permission, as carried by the session token. */
   permitted: boolean
+  /** Explicit policy restriction. An absent grant alone must still allow server-wide access. */
+  policyDenied?: boolean
   readOnlySession: boolean
   mcpScoped: boolean
+}
+
+function bridgeAllowed(caller: DavBridgeCaller, allowAllUsers: boolean): boolean {
+  return !caller.mcpScoped && caller.policyDenied !== true && (allowAllUsers || caller.permitted)
 }
 
 export type DavAccountStatus = 'unverified' | 'ok' | 'password-rejected' | 'secret-unreadable'
@@ -200,7 +206,7 @@ export class DavBridgeService {
       resolved = undefined
     }
     const enabled = resolved?.enabled ?? false
-    const allowed = !caller.mcpScoped && (resolved?.allowAllUsers === true || caller.permitted)
+    const allowed = bridgeAllowed(caller, resolved?.allowAllUsers === true)
 
     return {
       enabled,
@@ -676,7 +682,7 @@ export class DavBridgeService {
     if (!settings.modeImplemented) {
       throw davRefusal.modeUnsupported()
     }
-    if (!settings.allowAllUsers && !caller.permitted) {
+    if (!bridgeAllowed(caller, settings.allowAllUsers)) {
       throw davRefusal.bridgeNotAllowed()
     }
     return settings

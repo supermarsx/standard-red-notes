@@ -133,6 +133,14 @@ describe('AuthMiddleware settings projection', () => {
     }
   })
 
+  it('keeps policy caps distinct from per-account overrides until server defaults are resolved', async () => {
+    const caps = { aiRequests: 12, aiFiveHourTokens: 300, aiWeeklyTokens: 1500 }
+    const settings = await runWith({ ...baseToken(), ai_policy_limits: caps, ai_request_limit: 4 })
+    expect(settings.aiPolicyLimits).toEqual(caps)
+    expect(settings[SettingName.NAMES.AiRequestLimit]).toBe(4)
+    expect(settings[SettingName.NAMES.AiWeeklyTokenLimit]).toBeUndefined()
+  })
+
   it('projects ocr_server_allowed onto locals.settings when the token carries it', async () => {
     const settings = await runWith({ ...baseToken(), ocr_server_allowed: true })
     expect(settings[SettingName.NAMES.OcrServerAllowed]).toBe('true')
@@ -170,10 +178,11 @@ describe('AuthMiddleware settings projection', () => {
     expect(falseValue[SettingName.NAMES.CaldavEnabled]).toBeUndefined()
   })
 
-  it('projects only a literal dav_bridge_allowed opt-in and otherwise fails closed', async () => {
+  it('distinguishes explicit DAV policy denial from absent and non-boolean claims', async () => {
     const allowed = await runWith({ ...baseToken(), dav_bridge_allowed: true })
     const absent = await runWith(baseToken())
     const falseValue = await runWith({ ...baseToken(), dav_bridge_allowed: false })
+    const falseString = await runWith({ ...baseToken(), dav_bridge_allowed: 'false' as unknown as boolean })
     const truthyString = await runWith({
       ...baseToken(),
       dav_bridge_allowed: 'true' as unknown as boolean,
@@ -182,7 +191,8 @@ describe('AuthMiddleware settings projection', () => {
 
     expect(allowed[SettingName.NAMES.DavBridgeAllowed]).toBe('true')
     expect(absent[SettingName.NAMES.DavBridgeAllowed]).toBeUndefined()
-    expect(falseValue[SettingName.NAMES.DavBridgeAllowed]).toBeUndefined()
+    expect(falseValue[SettingName.NAMES.DavBridgeAllowed]).toBe('false')
+    expect(falseString[SettingName.NAMES.DavBridgeAllowed]).toBeUndefined()
     expect(truthyString[SettingName.NAMES.DavBridgeAllowed]).toBeUndefined()
     expect(otherOptIns[SettingName.NAMES.DavBridgeAllowed]).toBeUndefined()
   })
