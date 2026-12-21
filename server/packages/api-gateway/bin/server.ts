@@ -10,6 +10,7 @@ import '../src/Controller/v1/ActionsController'
 import '../src/Controller/v1/AdminController'
 import '../src/Controller/v1/ClientHealthController'
 import '../src/Controller/v1/AuthentikController'
+import '../src/Controller/v1/AuthentikScimController'
 import '../src/Controller/v1/InvoicesController'
 import '../src/Controller/v1/RevisionsController'
 import '../src/Controller/v1/ItemsController'
@@ -321,6 +322,7 @@ void container
 
       app.use(cookieParser() as never)
 
+      app.use('/v1/authentik/scim/v2', json({ type: ['application/scim+json', 'application/json'], limit: '2mb' }))
       app.use(json({ limit: requestPayloadLimit }))
       app.use(
         text({

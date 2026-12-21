@@ -937,6 +937,7 @@ export class HomeServer implements HomeServerInterface {
             },
           }),
         )
+        app.use('/v1/authentik/scim/v2', json({ type: ['application/scim+json', 'application/json'], limit: '2mb' }))
         app.use(json({ limit: requestPayloadLimit }))
         app.use(raw({ limit: requestPayloadLimit, type: 'application/octet-stream' }))
         app.use(
