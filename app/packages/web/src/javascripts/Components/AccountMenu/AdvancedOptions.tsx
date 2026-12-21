@@ -10,6 +10,7 @@ import { alertDialog } from '@standardrednotes/ui-services'
 
 type Props = {
   allowServerSelection?: boolean
+  verifiedEmail?: boolean
   disabled?: boolean
   onPrivateUsernameModeChange?: (isPrivate: boolean, identifier?: string) => void
   onStrictSignInChange?: (isStrictSignIn: boolean) => void
@@ -19,6 +20,7 @@ type Props = {
 
 const AdvancedOptions: FunctionComponent<Props> = ({
   allowServerSelection = true,
+  verifiedEmail = false,
   disabled = false,
   onPrivateUsernameModeChange,
   onStrictSignInChange,
@@ -129,13 +131,13 @@ const AdvancedOptions: FunctionComponent<Props> = ({
               <Checkbox
                 name="private-workspace"
                 label={t('privateUsernameMode')}
-                checked={isPrivateUsername}
-                disabled={disabled || isRecoveryCodes}
+                checked={isPrivateUsername && !verifiedEmail}
+                disabled={disabled || isRecoveryCodes || verifiedEmail}
                 onChange={handleIsPrivateUsernameChange}
               />
             </div>
 
-            {isPrivateUsername && (
+            {isPrivateUsername && !verifiedEmail && (
               <>
                 <DecoratedInput
                   className={{ container: 'mb-2' }}

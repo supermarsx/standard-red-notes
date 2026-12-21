@@ -8,6 +8,20 @@ import challengeModal from './challengeModal'
 import challengeHeadings from './challengeHeadings'
 
 const auth = {
+  authentikChecking: 'Checking sign-in options…',
+  authentikStart: 'Verify with Authentik',
+  authentikSwitch: 'Use a different Authentik account',
+  authentikRequired:
+    'Verify your email with Authentik first. You still need your Red Notes password and any required second factor.',
+  authentikOptional:
+    'You can verify your email with Authentik. Your Red Notes password and any required second factor still apply.',
+  authentikWaiting:
+    'Finish verification in the new tab, then return here. If no tab opened, allow pop-ups and try again.',
+  authentikVerified: 'Authentik verified {{email}}. Continue with your Red Notes password.',
+  authentikMismatch: 'The verified email changed. Go back and check the email before creating your account.',
+  authentikFailed: 'Authentik verification is unavailable or failed. Please try again.',
+  authentikTimeout: 'Verification timed out after five minutes. Please try again.',
+  authentikRetry: 'Retry Authentik verification',
   ...signInFlows,
   ...challengeModal,
   ...challengeHeadings,

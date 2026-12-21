@@ -2256,6 +2256,20 @@ const ptPT: LocaleResource = {
     dayWithCount_other: 'Dias',
   },
   auth: {
+    authentikChecking: 'A verificar as opções de início de sessão…',
+    authentikStart: 'Verificar com o Authentik',
+    authentikSwitch: 'Usar outra conta do Authentik',
+    authentikRequired:
+      'Verifique primeiro o seu endereço de correio eletrónico com o Authentik. Continua a precisar da palavra-passe do Red Notes e do segundo fator, se exigido.',
+    authentikOptional:
+      'Pode verificar o seu endereço de correio eletrónico com o Authentik. Continua a precisar da palavra-passe do Red Notes e do segundo fator, se exigido.',
+    authentikWaiting:
+      'Conclua a verificação no novo separador e volte aqui. Se não abriu nenhum separador, permita janelas pop-up e tente novamente.',
+    authentikVerified: 'O Authentik verificou {{email}}. Continue com a sua palavra-passe do Red Notes.',
+    authentikMismatch: 'O endereço verificado mudou. Volte atrás e confirme o endereço antes de criar a conta.',
+    authentikFailed: 'A verificação pelo Authentik está indisponível ou falhou. Tente novamente.',
+    authentikTimeout: 'A verificação expirou ao fim de cinco minutos. Tente novamente.',
+    authentikRetry: 'Repetir a verificação com o Authentik',
     purchaseSignInInstead: 'Iniciar sessão em alternativa',
     purchaseSubscribeWithoutAccount: 'Subscrever sem conta',
     registrationPasswordsMismatch: 'As palavras-passe não coincidem. Tente novamente.',

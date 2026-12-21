@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { AccountMenuPane } from './AccountMenuPane'
+import { Authentik, useAuthentik } from './Authentik'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import DecoratedPasswordInput from '@/Components/Input/DecoratedPasswordInput'
@@ -35,7 +36,7 @@ type Props = {
 const CreateAccount: FunctionComponent<Props> = ({
   allowServerSelection = true,
   setMenuPane,
-  email,
+  email: manualEmail,
   setEmail,
   password,
   setPassword,
@@ -43,6 +44,9 @@ const CreateAccount: FunctionComponent<Props> = ({
   setWorkspaceIdentifier,
 }) => {
   const { t } = useTranslation('auth')
+  const auth = useAuthentik()
+  const { canSubmit } = auth
+  const email = auth.email ?? manualEmail
   const emailInputRef = useRef<HTMLInputElement>(null)
   const passwordInputRef = useRef<HTMLInputElement>(null)
   const [isPrivateUsername, setIsPrivateUsername] = useState(false)
@@ -78,6 +82,9 @@ const CreateAccount: FunctionComponent<Props> = ({
   const handleRegisterFormSubmit: FormEventHandler = useCallback(
     (e) => {
       e.preventDefault()
+      if (!canSubmit()) {
+        return
+      }
 
       if (!email || email.length === 0) {
         emailInputRef.current?.focus()
@@ -93,7 +100,7 @@ const CreateAccount: FunctionComponent<Props> = ({
       setPassword(password)
       setMenuPane(AccountMenuPane.ConfirmPassword)
     },
-    [email, password, setPassword, setMenuPane, setEmail],
+    [canSubmit, email, password, setPassword, setMenuPane, setEmail],
   )
 
   const handleKeyDown: KeyboardEventHandler = useCallback(
@@ -133,10 +140,11 @@ const CreateAccount: FunctionComponent<Props> = ({
         />
         <div className="text-base font-bold">{t('createAccount')}</div>
       </div>
+      <Authentik auth={auth} />
       <form onSubmit={handleRegisterFormSubmit} className="mb-1 px-3">
         <DecoratedInput
           className={{ container: 'mb-2' }}
-          disabled={isPrivateUsername}
+          disabled={isPrivateUsername || !!auth.email}
           left={[<Icon type="email" className="text-neutral" />]}
           onChange={handleEmailChange}
           onKeyDown={handleKeyDown}
@@ -171,11 +179,19 @@ const CreateAccount: FunctionComponent<Props> = ({
           value={workspaceIdentifier}
           spellcheck={false}
         />
-        <Button className="mt-1" label={t('common:next')} primary onClick={handleRegisterFormSubmit} fullWidth={true} />
+        <Button
+          className="mt-1"
+          label={t('common:next')}
+          primary
+          onClick={handleRegisterFormSubmit}
+          disabled={auth.blocked}
+          fullWidth
+        />
       </form>
       <HorizontalSeparator classes="my-2" />
       <AdvancedOptions
         allowServerSelection={allowServerSelection}
+        verifiedEmail={!!auth.email}
         onPrivateUsernameModeChange={onPrivateUsernameChange}
       />
     </>

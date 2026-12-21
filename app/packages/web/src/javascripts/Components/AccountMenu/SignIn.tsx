@@ -24,6 +24,7 @@ import ConfirmNoMergeDialog from './ConfirmNoMergeDialog'
 import { useTranslation } from 'react-i18next'
 import { achievements, METRICS } from '@/Achievements'
 import { renderSignInCopy, signInErrorCopy, type SignInCopy } from './signInCopy'
+import { Authentik, useAuthentik } from './Authentik'
 
 type Props = {
   onClose?: () => void
@@ -37,7 +38,10 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const { t: tSettings } = useTranslation('settings')
 
   const { notesAndTagsCount } = application.accountMenuController
-  const [email, setEmail] = useState('')
+  const auth = useAuthentik()
+  const { canSubmit, recheck } = auth
+  const [manualEmail, setEmail] = useState('')
+  const email = auth.email ?? manualEmail
   const [password, setPassword] = useState('')
   // Standard Red Notes: optional workspace name for "multiple accounts per
   // email" (server flag WORKSPACES_PER_EMAIL_ENABLED). Always shown as optional;
@@ -160,6 +164,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
         console.error(err)
         achievements.increment(METRICS.failedLoginsTotal)
         setError(signInErrorCopy(err, 'signInFailed'))
+        recheck()
         setPassword('')
         setHVMToken('')
         passwordInputRef?.current?.blur()
@@ -175,6 +180,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
     isEphemeral,
     isStrictSignin,
     password,
+    recheck,
     shouldMergeLocal,
     workspaceIdentifier,
   ])
@@ -198,6 +204,8 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           try {
             const parsed = JSON.parse(error)
             if (parsed.captchaURL) {
+              setHVMToken('')
+              recheck()
               setCaptchaURL(parsed.captchaURL)
               return
             }
@@ -209,6 +217,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
         close()
       })
       .catch((error: unknown) => {
+        recheck()
         console.error(error)
         achievements.increment(METRICS.failedLoginsTotal)
         setError(signInErrorCopy(error, 'signInRecoveryFailed'))
@@ -219,7 +228,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       .finally(() => {
         setIsSigningIn(false)
       })
-  }, [close, application.signInWithRecoveryCodes, email, hvmToken, password, recoveryCodes, shouldMergeLocal])
+  }, [close, application.signInWithRecoveryCodes, email, hvmToken, password, recheck, recoveryCodes, shouldMergeLocal])
 
   const recoverAccount = useCallback(() => {
     setIsSigningIn(true)
@@ -233,6 +242,8 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       })
       .then((result: Result<RecoverAccountResult>) => {
         if (result.isFailed()) {
+          setHVMToken('')
+          recheck()
           setError(signInErrorCopy(result.getError(), 'signInRecoveryFailed'))
           return
         }
@@ -269,12 +280,14 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
         setRecoveryNotice({ key: 'signInRecoveryPasswordChangedWithoutCode' })
       })
       .catch(() => {
+        setHVMToken('')
+        recheck()
         setError({ key: 'signInRecoveryFailed' })
       })
       .finally(() => {
         setIsSigningIn(false)
       })
-  }, [accountRecoveryCode, application.recoverAccount, newPassword, newPasswordConfirmation, shouldMergeLocal])
+  }, [accountRecoveryCode, application.recoverAccount, newPassword, newPasswordConfirmation, recheck, shouldMergeLocal])
 
   const onPrivateUsernameChange = useCallback(
     (newisPrivateUsername: boolean, privateUsernameIdentifier?: string) => {
@@ -287,6 +300,9 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   )
 
   const performSignIn = useCallback(() => {
+    if (!canSubmit()) {
+      return
+    }
     if (isAccountRecovery) {
       if (!accountRecoveryCode || !newPassword || !newPasswordConfirmation) {
         setError({ key: 'signInRecoveryFieldsRequired' })
@@ -323,6 +339,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
     signIn()
   }, [
     accountRecoveryCode,
+    canSubmit,
     email,
     isAccountRecovery,
     isRecoverySignIn,
@@ -340,6 +357,9 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
     (e: React.SyntheticEvent) => {
       e.preventDefault()
 
+      if (!canSubmit()) {
+        return
+      }
       if (captchaURL) {
         setShowCaptcha(true)
         return
@@ -347,7 +367,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
 
       performSignIn()
     },
-    [captchaURL, performSignIn],
+    [canSubmit, captchaURL, performSignIn],
   )
 
   const handleKeyDown: KeyboardEventHandler = useCallback(
@@ -446,7 +466,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
         label={t(isSigningIn ? 'signInRecoveryProgress' : 'signInRecoverySubmit')}
         primary
         onClick={handleSignInFormSubmit}
-        disabled={isSigningIn}
+        disabled={isSigningIn || auth.blocked}
         fullWidth
       />
       {notesAndTagsCount > 0 ? (
@@ -530,7 +550,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           onChange={handleEmailChange}
           onFocus={resetInvalid}
           onKeyDown={handleKeyDown}
-          disabled={isSigningIn || isPrivateUsername}
+          disabled={isSigningIn || isPrivateUsername || !!auth.email}
           ref={emailInputRef}
           spellcheck={false}
         />
@@ -575,7 +595,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           label={isSigningIn ? t('signingIn') : t('account:signIn')}
           primary
           onClick={handleSignInFormSubmit}
-          disabled={isSigningIn}
+          disabled={isSigningIn || auth.blocked}
           fullWidth={true}
         />
         <Checkbox
@@ -597,6 +617,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       <HorizontalSeparator classes="my-2" />
       <AdvancedOptions
         disabled={isSigningIn}
+        verifiedEmail={!!auth.email}
         onPrivateUsernameModeChange={onPrivateUsernameChange}
         onStrictSignInChange={handleStrictSigninChange}
         onRecoveryCodesChange={onRecoveryCodesChange}
@@ -622,6 +643,9 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
 
   const confirmSignInWithoutMerge = useCallback(() => {
     setShowNoMergeConfirmation(false)
+    if (!canSubmit()) {
+      return
+    }
     if (isAccountRecovery) {
       recoverAccount()
     } else if (isRecoverySignIn) {
@@ -629,7 +653,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
     } else {
       signIn()
     }
-  }, [isAccountRecovery, isRecoverySignIn, recoverAccount, recoverySignIn, signIn])
+  }, [canSubmit, isAccountRecovery, isRecoverySignIn, recoverAccount, recoverySignIn, signIn])
 
   return (
     <>
@@ -652,6 +676,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
               : t('account:signIn')}
         </div>
       </div>
+      {!showCaptcha && !freshAccountRecoveryCode && !recoveryNotice && <Authentik auth={auth} disabled={isSigningIn} />}
       {showCaptcha ? (
         <div className="p-[10px]">{captchaIframe}</div>
       ) : freshAccountRecoveryCode ? (

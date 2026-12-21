@@ -20,6 +20,7 @@ import { isErrorResponse } from '@standardrednotes/snjs'
 import MergeLocalDataCheckbox from './MergeLocalDataCheckbox'
 import ConfirmNoMergeDialog from './ConfirmNoMergeDialog'
 import { useTranslation } from 'react-i18next'
+import { Authentik, useAuthentik } from './Authentik'
 import i18n from '@/Internationalization/i18n'
 import { RegistrationErrorCopy, registrationErrorCopy } from './registrationErrorCopy'
 
@@ -45,6 +46,8 @@ const ConfirmPassword: FunctionComponent<Props> = ({
 }) => {
   const application = useApplication()
   const { t } = useTranslation('auth')
+  const auth = useAuthentik(email)
+  const { canSubmit, recheck } = auth
 
   const { notesAndTagsCount } = application.accountMenuController
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -65,6 +68,9 @@ const ConfirmPassword: FunctionComponent<Props> = ({
   const close = closeMenu ?? application.accountMenuController.closeAccountMenu
 
   const register = useCallback(() => {
+    if (!canSubmit()) {
+      return
+    }
     if (inviteToken !== undefined && application.getHost.execute().getValue() !== window.defaultSyncServer) {
       setError({ key: 'inviteServerMismatch' })
       return
@@ -103,11 +109,25 @@ const ConfirmPassword: FunctionComponent<Props> = ({
       .catch((err) => {
         console.error(err)
         setError(registrationErrorCopy(err))
+        setHVMToken('')
+        recheck()
       })
       .finally(() => {
         setIsRegistering(false)
       })
-  }, [application, close, email, hvmToken, isEphemeral, password, shouldMergeLocal, workspaceIdentifier, inviteToken])
+  }, [
+    application,
+    canSubmit,
+    close,
+    email,
+    hvmToken,
+    isEphemeral,
+    password,
+    recheck,
+    shouldMergeLocal,
+    workspaceIdentifier,
+    inviteToken,
+  ])
 
   const captchaIframe = useCaptcha(captchaURL, (token) => {
     setHVMToken(token)
@@ -141,6 +161,9 @@ const ConfirmPassword: FunctionComponent<Props> = ({
   }, [shouldMergeLocal])
 
   const checkIfCaptchaRequiredAndRegister = useCallback(() => {
+    if (!canSubmit()) {
+      return
+    }
     application
       .getCaptchaUrl()
       .then((response) => {
@@ -160,11 +183,14 @@ const ConfirmPassword: FunctionComponent<Props> = ({
         setCaptchaURL('')
         register()
       })
-  }, [application, register])
+  }, [application, canSubmit, register])
 
   const handleConfirmFormSubmit: FormEventHandler = useCallback(
     (e) => {
       e.preventDefault()
+      if (!canSubmit()) {
+        return
+      }
 
       if (!password) {
         passwordInputRef.current?.focus()
@@ -185,7 +211,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({
 
       checkIfCaptchaRequiredAndRegister()
     },
-    [checkIfCaptchaRequiredAndRegister, confirmPassword, password, notesAndTagsCount, shouldMergeLocal],
+    [canSubmit, checkIfCaptchaRequiredAndRegister, confirmPassword, password, notesAndTagsCount, shouldMergeLocal],
   )
 
   const handleKeyDown: KeyboardEventHandler = useCallback(
@@ -215,6 +241,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({
 
   const confirmPasswordForm = (
     <>
+      <Authentik auth={auth} disabled={isRegistering} />
       <div className="mb-3 px-3 text-sm">
         {t('passwordResetWarningPart1')} <span className="text-danger">{t('passwordResetWarningHighlight')}</span>
         {t('passwordResetWarningPart2')}
@@ -243,7 +270,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({
           className="mt-1 mb-3"
           label={isRegistering ? t('creatingAccount') : t('createAccountAndSignIn')}
           onClick={handleConfirmFormSubmit}
-          disabled={isRegistering}
+          disabled={isRegistering || auth.blocked}
         />
         <Checkbox
           name="is-ephemeral"
