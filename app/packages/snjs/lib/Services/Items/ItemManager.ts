@@ -488,18 +488,18 @@ export class ItemManager extends Services.AbstractService implements Services.It
      */
     const deferSort = source === Models.PayloadEmitSource.LocalDatabaseLoaded
 
-    const affectedContentTypesArray = Array.from(affectedContentTypes.values())
     for (const controller of this.allDisplayControllers) {
-      if (controller.contentTypes.some((ct) => affectedContentTypesArray.includes(ct))) {
+      if (controller.contentTypes.some((ct) => affectedContentTypes.has(ct))) {
         controller.onCollectionChange(delta, deferSort)
       }
     }
 
-    this.notifyObserversByUiAdjustingDelta(delta, source, sourceKey)
+    this.notifyObserversByUiAdjustingDelta(delta, affectedContentTypes, source, sourceKey)
   }
 
   private notifyObserversByUiAdjustingDelta(
     delta: Models.ItemDelta,
+    affectedContentTypes: ReadonlySet<string>,
     source: Models.PayloadEmitSource,
     sourceKey?: string,
   ) {
@@ -540,6 +540,7 @@ export class ItemManager extends Services.AbstractService implements Services.It
       itemsToRemoveFromUI,
       delta.ignored,
       delta.unerrored,
+      affectedContentTypes,
       source,
       sourceKey,
     )
@@ -551,10 +552,17 @@ export class ItemManager extends Services.AbstractService implements Services.It
     removed: (Models.DeletedItemInterface | Models.EncryptedItemInterface)[],
     ignored: Models.EncryptedItemInterface[],
     unerrored: Models.DecryptedItemInterface[],
+    affectedContentTypes: ReadonlySet<string>,
     source: Models.PayloadEmitSource,
     sourceKey?: string,
   ) {
+    // UI adjustment can drop items, but a single-type batch still has only that type.
+    const singleType = affectedContentTypes.size === 1
     const selector = <I extends Models.ItemInterface>(items: I[]) => {
+      if (singleType || items.length === 0) {
+        return () => items.slice()
+      }
+
       let byType: Map<string, I[]> | undefined
       return (types: string[]): I[] => {
         if (types.includes(ContentType.TYPES.Any)) {
@@ -588,11 +596,20 @@ export class ItemManager extends Services.AbstractService implements Services.It
     const selectIgnored = selector(ignored)
     const selectUnerrored = selector(unerrored)
     for (const observer of frozenObservers) {
-      const filteredChanged = selectChanged(observer.contentType)
-      const filteredInserted = selectInserted(observer.contentType)
-      const filteredDiscarded = selectRemoved(observer.contentType)
-      const filteredIgnored = selectIgnored(observer.contentType)
-      const filteredUnerrored = selectUnerrored(observer.contentType)
+      const types = observer.contentType
+      if (
+        singleType &&
+        !types.includes(ContentType.TYPES.Any) &&
+        !types.some((type) => affectedContentTypes.has(type))
+      ) {
+        continue
+      }
+
+      const filteredChanged = selectChanged(types)
+      const filteredInserted = selectInserted(types)
+      const filteredDiscarded = selectRemoved(types)
+      const filteredIgnored = selectIgnored(types)
+      const filteredUnerrored = selectUnerrored(types)
 
       if (
         filteredChanged.length === 0 &&

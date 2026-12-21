@@ -143,7 +143,7 @@ describe('itemManager', () => {
   })
 
   describe('bulk observer dispatch', () => {
-    it('does not rescan a note batch for every unrelated observer', () => {
+    it('dispatches a note-only batch without reading item types again, even for mixed subscriptions', () => {
       let contentTypeReads = 0
       const notes = Array.from({ length: 1000 }, (_, i) => ({
         uuid: 'note-' + i,
@@ -157,14 +157,23 @@ describe('itemManager', () => {
         itemManager.addObserver(ContentType.TYPES.Tag, unrelated)
       }
       const received = jest.fn()
+      let mixedCount = 0
+      itemManager.addObserver([ContentType.TYPES.Tag, ContentType.TYPES.Note], ({ changed }) => {
+        mixedCount += changed.length
+        changed.length = 0
+      })
+      itemManager.addObserver([ContentType.TYPES.Tag, ContentType.TYPES.File], unrelated)
       itemManager.addObserver(ContentType.TYPES.Note, received)
 
-      itemManager['notifyObservers'](notes, [], [], [], [], Models.PayloadEmitSource.LocalDatabaseLoaded)
+      const types = new Set([ContentType.TYPES.Note])
+      itemManager['notifyObservers'](notes, [], [], [], [], types, Models.PayloadEmitSource.LocalDatabaseLoaded)
 
+      expect(contentTypeReads).toBe(0)
+      expect(mixedCount).toBe(1000)
       expect(unrelated).not.toHaveBeenCalled()
       expect(received).toHaveBeenCalledTimes(1)
+      expect(received.mock.calls[0][0].changed).toHaveLength(1000)
       expect(received.mock.calls[0][0].changed).toEqual(notes)
-      expect(contentTypeReads).toBeLessThanOrEqual(notes.length)
     })
 
     it('preserves mixed-type ordering, independent arrays, and observer registration snapshots', () => {
@@ -184,7 +193,17 @@ describe('itemManager', () => {
       itemManager.addObserver([ContentType.TYPES.Tag, ContentType.TYPES.Note], mixed)
       itemManager.addObserver(ContentType.TYPES.Any, wildcard)
 
-      itemManager['notifyObservers'](changed, [], [], [], [], Models.PayloadEmitSource.LocalDatabaseLoaded, 'batch')
+      const types = new Set([ContentType.TYPES.Note, ContentType.TYPES.Tag])
+      itemManager['notifyObservers'](
+        changed,
+        [],
+        [],
+        [],
+        [],
+        types,
+        Models.PayloadEmitSource.LocalDatabaseLoaded,
+        'batch',
+      )
 
       expect(sameType.mock.calls[0][0].changed).toEqual([first, last])
       expect(mixed.mock.calls[0][0].changed).toEqual(changed)
