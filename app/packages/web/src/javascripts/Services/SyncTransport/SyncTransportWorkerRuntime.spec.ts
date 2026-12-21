@@ -577,14 +577,19 @@ describe('SyncTransportWorkerRuntime', () => {
       })
     await connect()
     const stalled = harness.sockets[0]
+    const close = jest.spyOn(stalled, 'close').mockImplementation(() => {
+      stalled.readyState = 2
+    })
     jest.advanceTimersByTime(7_000)
     await flush()
-    expect(stalled.closes).toContainEqual({ code: 4000, reason: 'ack-timeout' })
+    expect(close).toHaveBeenCalledWith(4000, 'ack-timeout')
     jest.advanceTimersByTime(1_000)
     await flush()
     await connect()
     const replacement = harness.sockets.at(-1)!
+    expect(replacement).not.toBe(stalled)
     replacement.open()
+    stalled.abort()
     const auth = JSON.parse(replacement.sent[0])
     replacement.receive(
       serverFrame('AUTHENTICATED', auth.commandId, {
@@ -4820,6 +4825,29 @@ describe('SyncTransportWorkerRuntime', () => {
       await harness.runtime.handle({ type: 'EXECUTE', clientRequestId: 'save', body: body(), sessionScope: SESSION_A })
       await jest.advanceTimersByTimeAsync(1_000)
       expect(ticketRequests(harness, 'save')).toHaveLength(1)
+    })
+
+    it('bounds a closing handshake that started before the first ping', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      socket.readyState = 2
+      await jest.advanceTimersByTimeAsync(91_000)
+      expect(socket.sent).toHaveLength(1)
+      expect(ticketRequests(harness, 'ready')).toHaveLength(2)
+    })
+
+    it('redials after a missed heartbeat even if the browser never finishes closing', async () => {
+      const harness = setup()
+      const socket = await readySocket(harness)
+      const close = jest.spyOn(socket, 'close').mockImplementation(() => {
+        socket.readyState = 2
+      })
+      await jest.advanceTimersByTimeAsync(91_000)
+      expect(close).toHaveBeenCalledWith(4000, 'pong-timeout')
+      expect(ticketRequests(harness, 'ready')).toHaveLength(2)
+      socket.abort()
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(ticketRequests(harness, 'ready')).toHaveLength(2)
     })
 
     it('bounds permanent congestion without sending or extending the first silence deadline', async () => {

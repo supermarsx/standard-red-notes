@@ -1639,7 +1639,7 @@ export class SyncTransportWorkerRuntime {
         code: 'SOCKET_CLOSED',
         retryable: true,
       })
-      this.socket?.close(4000, 'invite acknowledgement failed')
+      this.retireSocket(this.socket, 'invite acknowledgement failed')
     }
   }
 
@@ -5016,6 +5016,21 @@ export class SyncTransportWorkerRuntime {
     }
   }
 
+  // WebSocket.close() may wait for buffered writes and a peer handshake.
+  // Retire this generation immediately. A delayed close event is harmless
+  // because onClose checks socket identity before touching any state.
+  private retireSocket(socket: SyncSocketLike | undefined, reason: string): void {
+    if (!socket || this.socket !== socket) {
+      return
+    }
+    void this.onClose(socket, { code: 4000, reason, wasClean: false })
+    try {
+      socket.close(4000, reason)
+    } catch {
+      // The transport has already handed recovery to onClose.
+    }
+  }
+
   private async onClose(socket: SyncSocketLike, event: SyncSocketCloseEvent): Promise<void> {
     if (this.socket !== socket) {
       return
@@ -5239,7 +5254,7 @@ export class SyncTransportWorkerRuntime {
       }
       this.ackTimeout = undefined
       if (socket) {
-        socket.close(4000, 'ack-timeout')
+        this.retireSocket(socket, 'ack-timeout')
       } else {
         void this.fallback('ack-timeout', this.outboxRecord)
       }
@@ -5271,7 +5286,13 @@ export class SyncTransportWorkerRuntime {
   }
 
   private sendHeartbeat(): void {
-    if (!this.socket || this.socket.readyState !== 1 || this.state !== 'READY') {
+    if (!this.socket || this.state !== 'READY') {
+      return
+    }
+    if (this.socket.readyState !== 1) {
+      // Allow the browser to deliver the peer's close reason, but bound a
+      // stalled closing handshake even if the last ping was answered.
+      this.awaitPong()
       return
     }
     if (this.socket.bufferedAmount > MAX_SYNC_BUFFERED_BYTES) {
@@ -5301,9 +5322,7 @@ export class SyncTransportWorkerRuntime {
         })
         .catch(() => {
           // A closing generation already owns recovery; a live congested one must reconnect.
-          if (this.socket === socket && socket.readyState === 1) {
-            socket.close(4000, 'heartbeat-write-failed')
-          }
+          this.retireSocket(socket, 'heartbeat-write-failed')
         })
     }
   }
@@ -5319,9 +5338,10 @@ export class SyncTransportWorkerRuntime {
     if (this.pongTimeout) {
       return
     }
+    const socket = this.socket
     this.pongTimeout = this.scheduleTimeout(() => {
       this.pongTimeout = undefined
-      this.socket?.close(4000, 'pong-timeout')
+      this.retireSocket(socket, 'pong-timeout')
     }, PONG_DEADLINE_MS)
   }
 
