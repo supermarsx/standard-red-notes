@@ -52,6 +52,8 @@ describe('AdminController auth-server pass-through routes', () => {
     'startService',
     'getLogs',
     'getServerSettings',
+    'getAccessPolicies',
+    'setAccessPolicies',
     'getEditorPolicy',
     'getUserEditorPolicy',
     'setUserEditorPolicy',

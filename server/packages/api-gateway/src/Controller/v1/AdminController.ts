@@ -12,10 +12,12 @@ import {
   RoleName,
   Uuid,
   validateEmailRecipient,
+  validAccessPolicies,
   validRevisionPolicy,
 } from '@standardrednotes/domain-core'
 import { Role } from '@standardrednotes/security'
 import { TYPES } from '../../Bootstrap/Types'
+import { hasOnlyKeys } from '../../Infra/SecureJsonFileStore'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'
 import { AssistantProviderConfig, configuredProviders } from '../../Service/Assistant/providers/factory'
@@ -1709,6 +1711,77 @@ export class AdminController extends BaseHttpController {
     })
     response.setHeader('Cache-Control', 'no-store')
     response.json(result)
+  }
+
+  @httpGet('/access-policies', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async getAccessPolicies(_request: Request, response: Response): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store')
+    if (response.locals.mcpScope || !this.requestorIsAdmin(response)) {
+      response.status(403).json({ error: { message: 'Admin role required.' } })
+      return
+    }
+    if (!this.serverSettingsResolver) {
+      response.status(503).json({ error: { message: 'Server settings are not available on this deployment.' } })
+      return
+    }
+    try {
+      response.json(await this.serverSettingsResolver.readAccessPolicies())
+    } catch {
+      response.status(503).json({ error: { message: 'Access policies could not be read.' } })
+    }
+  }
+
+  @httpPut('/access-policies', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async setAccessPolicies(request: Request, response: Response): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store')
+    if (response.locals.mcpScope || !this.requestorIsAdmin(response)) {
+      response.status(403).json({ error: { message: 'Admin role required.' } })
+      return
+    }
+    if (!this.serverSettingsResolver) {
+      response.status(503).json({ error: { message: 'Server settings are not available on this deployment.' } })
+      return
+    }
+    const body: unknown = request.body
+    if (
+      !hasOnlyKeys(body, ['policies', 'previous']) ||
+      !Object.hasOwn(body, 'policies') ||
+      !Object.hasOwn(body, 'previous')
+    ) {
+      response.status(400).json({ error: { message: 'Invalid access policies or previous policies.' } })
+      return
+    }
+    // A JSON parser in another VM can produce foreign prototypes. Normalize
+    // those arrays before both domain validation and strict snapshot comparison.
+    const localJson = (value: unknown): unknown =>
+      Array.isArray(value) && !(value instanceof Array) ? JSON.parse(JSON.stringify(value)) : value
+    const policies = localJson(body.policies)
+    const previous = localJson(body.previous)
+    if (!validAccessPolicies(policies) || !validAccessPolicies(previous)) {
+      response.status(400).json({ error: { message: 'Invalid access policies or previous policies.' } })
+      return
+    }
+    const result = await this.serverSettingsResolver.replaceAccessPolicies(policies, previous).catch(() => 'failed')
+    if (result === 'conflict') {
+      response.status(409).json({ error: { message: 'Access policies changed. Reload before saving.' } })
+      return
+    }
+    if (result === 'too-large') {
+      response.status(413).json({ error: { message: 'Access policies exceed the shared settings size limit.' } })
+      return
+    }
+    if (result !== 'updated') {
+      const message =
+        result === 'unconfigured' ? 'Configure a shared SERVER_SETTINGS_PATH first.' : 'Access policies could not be saved.'
+      response.status(503).json({ error: { message } })
+      return
+    }
+    this.logger?.info('admin access policies updated', {
+      audit: 'admin.access-policies.update',
+      adminUuid: (response.locals as { user?: { uuid?: string } }).user?.uuid,
+      changedSettings: ['accessPolicies'],
+    })
+    response.json({ policies, configured: true })
   }
 
   /** Masked runtime settings and their sources, available to instance administrators. */

@@ -6,6 +6,7 @@ import {
 import { AssistantProviderConfig } from '../Assistant/providers/factory'
 import {
   EMAIL_DELIVERY_TLS_MODES,
+  type AccessPolicy,
   EmailDeliveryConfig as LegacyEmailDeliveryConfig,
   EmailDeliveryTlsMode,
   ResolvedEmailDeliveryConfig,
@@ -595,6 +596,16 @@ export class ServerSettingsResolver {
   /** Pass-through so route handlers only need the resolver injected. */
   async applyPatch(patch: ServerSettingsPatch): Promise<void> {
     await this.store.update(patch)
+  }
+
+  async readAccessPolicies(): Promise<{ policies: AccessPolicy[]; configured: boolean }> {
+    // Never present a broken overlay to an administrator as an empty list.
+    const { accessPolicies } = await this.store.read()
+    return { policies: accessPolicies ?? [], configured: this.store.accessPoliciesConfigured }
+  }
+
+  async replaceAccessPolicies(policies: AccessPolicy[], previous: AccessPolicy[]) {
+    return this.store.replaceAccessPolicies(policies, previous)
   }
 
   async resolveBranding(): Promise<InstanceBranding> {

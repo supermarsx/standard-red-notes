@@ -3,6 +3,7 @@ import 'reflect-metadata'
 import { promises as fs } from 'fs'
 import * as os from 'os'
 import * as path from 'path'
+import { runInNewContext } from 'node:vm'
 import { Request, Response } from 'express'
 import { RoleName } from '@standardrednotes/domain-core'
 
@@ -618,6 +619,179 @@ describe('AdminController server-status', () => {
 
     const settingsController = (adminEmailDeliveryService?: AdminEmailDeliveryService) =>
       makeController({ serverSettingsResolver: resolver, logger, workflowsService, adminEmailDeliveryService })
+
+    describe('access policies', () => {
+      const policy = {
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        name: 'Private policy name',
+        enabled: true,
+        everyone: false,
+        users: ['550e8400-e29b-41d4-a716-446655440001'],
+        groups: [],
+        roles: ['CORE_USER'],
+        domains: ['private.example'],
+        deny: ['collaboration', 'liveSync'],
+        limits: { aiRequests: 42, aiWeeklyTokens: 2147483647 },
+      }
+      const admin = () => responseWith([{ name: RoleName.NAMES.AdminUser }])
+      const put = async (policies: unknown, previous: unknown = []) =>
+        settingsController().setAccessPolicies({ body: { policies, previous } } as Request, admin())
+      let file: string
+      const open = () =>
+        new ServerSettingsResolver(new ServerSettingsStore(file), { assistant: {}, updateCheckUrl: '' })
+
+      beforeEach(() => {
+        file = path.join(dir, 'server-settings.json')
+        jest.replaceProperty(process, 'env', { ...process.env, SERVER_SETTINGS_PATH: file })
+        resolver = open()
+      })
+
+      it('requires the admin role on both routes', async () => {
+        await settingsController().getAccessPolicies({} as Request, responseWith([]))
+        expect(statusMock).toHaveBeenCalledWith(403)
+        await settingsController().setAccessPolicies(
+          { body: { policies: [policy], previous: [] } } as Request,
+          responseWith([]),
+        )
+        expect(statusMock).toHaveBeenCalledWith(403)
+        expect(logger.info).not.toHaveBeenCalled()
+        await expect(fs.stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
+      })
+
+      it.each(['read', 'write'])('denies both routes to admin MCP tokens with %s access', async (access) => {
+        const response = admin()
+        response.locals.mcpScope = { access }
+        await settingsController().getAccessPolicies({} as Request, response)
+        await settingsController().setAccessPolicies({ body: { policies: [policy], previous: [] } } as Request, response)
+        expect(statusMock.mock.calls).toEqual([[403], [403]])
+        expect(logger.info).not.toHaveBeenCalled()
+        await expect(fs.stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
+      })
+
+      it('validates cross-realm JSON before checking the previous snapshot', async () => {
+        const foreign = (value: unknown): unknown => runInNewContext('JSON.parse(text)', { text: JSON.stringify(value) })
+        await put(foreign([policy]), foreign([]))
+        expect(jsonMock).toHaveBeenCalledWith({ configured: true, policies: [policy] })
+        await put(foreign([{ ...policy, deny: ['unknown'] }]), foreign([policy]))
+        expect(statusMock).toHaveBeenCalledWith(400)
+        await put(foreign([]), foreign([policy]))
+        expect(jsonMock).toHaveBeenCalledWith({ configured: true, policies: [] })
+      })
+
+      it('accepts a request larger than the overlay when both snapshots individually fit', async () => {
+        const domains = Array.from({ length: 100 }, (_, i) => i + '.' + 'x'.repeat(50) + '.test')
+        const previous = Array.from({ length: 100 }, (_, i) => ({
+          ...policy,
+          id: '550e8400-e29b-41d4-a716-' + String(i).padStart(12, '0'),
+          domains,
+        }))
+        const policies = previous.map((entry) => ({ ...entry, enabled: false }))
+        expect(Buffer.byteLength(JSON.stringify({ previous, policies }))).toBeGreaterThan(1024 * 1024)
+        await put(previous)
+        expect(statusMock).not.toHaveBeenCalled()
+        await put(policies, previous)
+        expect(statusMock).not.toHaveBeenCalled()
+        expect((await open().readAccessPolicies()).policies).toEqual(policies)
+      })
+
+      it('reports the local-only fallback as unconfigured and refuses writes', async () => {
+        delete process.env.SERVER_SETTINGS_PATH
+        resolver = open()
+        await settingsController().getAccessPolicies({} as Request, admin())
+        expect(jsonMock).toHaveBeenCalledWith({ configured: false, policies: [] })
+        await put([policy])
+        expect(statusMock).toHaveBeenCalledWith(503)
+        expect(logger.info).not.toHaveBeenCalled()
+        await expect(fs.stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
+      })
+
+      it('round trips the shared overlay, preserves unrelated patches and audits names only', async () => {
+        const response = admin()
+        await settingsController().getAccessPolicies({} as Request, response)
+        expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
+        expect(jsonMock).toHaveBeenCalledWith({ policies: [], configured: true })
+        await resolver.applyPatch({ editor: { hideSingleTab: true } })
+        await put([policy])
+        expect(jsonMock).toHaveBeenCalledWith({ policies: [policy], configured: true })
+        expect(logger.info).toHaveBeenCalledWith('admin access policies updated', {
+          audit: 'admin.access-policies.update',
+          adminUuid: 'admin-1',
+          changedSettings: ['accessPolicies'],
+        })
+        await open().applyPatch({ ai: { dailyRequestLimit: 75 } })
+        expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual({
+          accessPolicies: [policy],
+          editor: { hideSingleTab: true },
+          ai: { dailyRequestLimit: 75 },
+        })
+        expect(JSON.stringify(await resolver.view())).not.toContain(policy.name)
+        await settingsController().getAccessPolicies({} as Request, admin())
+        expect(jsonMock).toHaveBeenCalledWith({ policies: [policy], configured: true })
+        await put([], [Object.fromEntries(Object.entries(policy).reverse())])
+        expect(jsonMock).toHaveBeenCalledWith({ policies: [], configured: true })
+        expect(await open().readAccessPolicies()).toEqual({ policies: [], configured: true })
+      })
+
+      it('serializes competing writes across stores and rejects a stale previous list without rewriting', async () => {
+        const other = { ...policy, name: 'Another policy' }
+        const results = await Promise.all([
+          resolver.replaceAccessPolicies([policy], []),
+          open().replaceAccessPolicies([other], []),
+        ])
+        expect(results.sort()).toEqual(['conflict', 'updated'])
+        const before = await fs.readFile(file, 'utf8')
+        await put([])
+        expect(statusMock).toHaveBeenCalledWith(409)
+        expect(await fs.readFile(file, 'utf8')).toBe(before)
+        expect(logger.info).not.toHaveBeenCalled()
+      })
+
+      it('rejects invalid policies, stale-check inputs, and unexpected fields before writing', async () => {
+        const invalid = [
+          { ...policy, everyone: true },
+          { ...policy, limits: { aiRequests: 0 } },
+          { ...policy, deny: [], limits: {} },
+          { ...policy, deny: ['grant'] },
+          { ...policy, domains: ['Private.Example'] },
+          { ...policy, roles: ['duplicate', 'duplicate'] },
+        ]
+        for (const body of [
+          { policies: [] },
+          { policies: [], previous: [], extra: true },
+          { policies: [], previous: [invalid[0]] },
+          { policies: [policy, policy], previous: [] },
+          ...invalid.map((entry) => ({ policies: [entry], previous: [] })),
+        ]) {
+          await settingsController().setAccessPolicies({ body } as Request, admin())
+          expect(statusMock).toHaveBeenCalledWith(400)
+        }
+        await expect(fs.stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
+        expect(logger.info).not.toHaveBeenCalled()
+      })
+
+      it('never presents a damaged policy as empty or overwrites it', async () => {
+        const raw = JSON.stringify({ accessPolicies: [{ ...policy, name: '' }] })
+        await fs.writeFile(file, raw)
+        await settingsController().getAccessPolicies({} as Request, admin())
+        expect(statusMock).toHaveBeenCalledWith(503)
+        await put([])
+        expect(statusMock).toHaveBeenCalledWith(503)
+        expect(await fs.readFile(file, 'utf8')).toBe(raw)
+        expect(logger.info).not.toHaveBeenCalled()
+      })
+
+      it('refuses oversized shared settings without replacing the prior document', async () => {
+        const domains = Array.from({ length: 100 }, (_, i) => i + '.' + 'x'.repeat(60) + '.' + 'y'.repeat(60) + '.test')
+        const policies = Array.from({ length: 100 }, (_, i) => ({
+          ...policy,
+          id: '550e8400-e29b-41d4-a716-' + String(i).padStart(12, '0'),
+          domains,
+        }))
+        await put(policies)
+        expect(statusMock).toHaveBeenCalledWith(413)
+        await expect(fs.stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
+      })
+    })
 
     it('serves only public branding defaults without authentication or cache reuse', async () => {
       await resolver.applyPatch({ ai: { openaiApiKey: 'saved-private-key' } })

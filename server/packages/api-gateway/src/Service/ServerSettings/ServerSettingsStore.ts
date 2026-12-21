@@ -1,3 +1,5 @@
+import { resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import {
   SYNC_TRAFFIC_BOUNDS,
   validSyncTrafficValue,
@@ -18,6 +20,8 @@ import {
   RevisionPolicySettings,
   RevisionPolicyPatch,
   REVISION_POLICY_DEFAULTS,
+  type AccessPolicy,
+  validAccessPolicies,
   validRevisionPolicy,
 } from '@standardrednotes/domain-core'
 import {
@@ -392,6 +396,7 @@ export type UserEditorPolicyPatch = Partial<Record<UserEditorPolicyKey, boolean 
 export const isEditorPolicyUserId = (id: string): boolean => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/u.test(id)
 
 export interface PersistedServerSettings {
+  accessPolicies?: AccessPolicy[]
   branding?: BrandingSettings
   userEditorPolicies?: Record<string, UserEditorPolicy>
   editor?: {
@@ -889,6 +894,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
             ),
         }),
       revisions: (candidate) => validRevisionPolicy(candidate),
+      accessPolicies: validAccessPolicies,
       branding: (candidate) => parseBrandingSettings(candidate) !== undefined,
       userEditorPolicies: (candidate) =>
         isJsonObject(candidate) &&
@@ -1101,13 +1107,20 @@ export interface ServerSettingsPatch {
   }
 }
 
+const MAX_SETTINGS_BYTES = 1024 * 1024
+
 export class ServerSettingsStore {
   private readonly store: SecureJsonFileStore<PersistedServerSettings>
   private readonly emailDeliveryCipher: EmailDeliveryCipher
+  readonly accessPoliciesConfigured: boolean
 
   constructor(filePath: string, emailDeliveryEncryptionKey?: string) {
+    // The local fallback is not necessarily visible to the enforcing services.
+    const sharedPath = process.env.SERVER_SETTINGS_PATH
+    this.accessPoliciesConfigured = Boolean(sharedPath?.trim() && resolve(sharedPath) === resolve(filePath))
     this.store = new SecureJsonFileStore({
       filePath,
+      maxBytes: MAX_SETTINGS_BYTES,
       validate: isPersistedServerSettings,
     })
     this.emailDeliveryCipher = new EmailDeliveryCipher(emailDeliveryEncryptionKey)
@@ -1115,6 +1128,29 @@ export class ServerSettingsStore {
 
   async read(): Promise<PersistedServerSettings> {
     return (await this.store.read()) ?? {}
+  }
+
+  async replaceAccessPolicies(
+    policies: AccessPolicy[],
+    previous: AccessPolicy[],
+  ): Promise<'updated' | 'conflict' | 'unconfigured' | 'too-large'> {
+    if (!this.accessPoliciesConfigured) {
+      return 'unconfigured'
+    }
+    // Read under the same file lock as every other settings patch. Compare
+    // only policies so unrelated changes are carried forward without a conflict.
+    return this.store.runExclusive(async (transaction) => {
+      const current = (await transaction.read()) ?? {}
+      if (!isDeepStrictEqual(current.accessPolicies ?? [], previous)) {
+        return 'conflict'
+      }
+      const next = { ...current, accessPolicies: policies }
+      if (Buffer.byteLength(JSON.stringify(next, null, 2), 'utf8') > MAX_SETTINGS_BYTES) {
+        return 'too-large'
+      }
+      await transaction.write(next)
+      return 'updated'
+    })
   }
 
   /**
