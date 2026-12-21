@@ -251,6 +251,8 @@ describe('60day inactivity policy with real SQL state', () => {
   })
   it('uses the actual default server clock and fails closed if the policy singleton is absent', async () => {
     const real = new SessionInactivityService(db.getRepository(Session), ephemeral)
+    // This case uses the wall clock, so the session must be fresh on that clock.
+    now = Date.now()
     const s = session()
     const before = Date.now()
     expect(await real.check(s, true)).toBe(true)
