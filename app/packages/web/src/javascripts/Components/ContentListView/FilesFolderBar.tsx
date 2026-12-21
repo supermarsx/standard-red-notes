@@ -142,21 +142,37 @@ export const filterItemsByFolder = (
     return items
   }
 
-  if (filter === FilesFolderFilterNone) {
-    return items.filter((item) => {
-      // A file is "unfiled" if no folder references it. Non-file items (notes use noteReferences) are left as-is.
-      if (!(item instanceof FileItem)) {
-        return true
-      }
-      return !navigationController.folders.some((folder) => folder.isReferencingItem(item))
-    })
+  const unfiled = filter === FilesFolderFilterNone
+  let folders = navigationController.folders
+  if (!unfiled) {
+    const folder = folders.find((candidate) => candidate.uuid === filter)
+    if (!folder) {
+      return items
+    }
+    folders = [folder]
   }
 
-  const folder = navigationController.folders.find((candidate) => candidate.uuid === filter)
-  if (!folder) {
-    return items
+  // SNFolder.isReferencingItem scans references by UUID. Index them once
+  // per pass, so moving a file never leaves a cached membership behind.
+  const referenced = new Set<string>()
+  const indirect: SNFolder[] = []
+  for (const folder of folders) {
+    const references = folder.references
+    if (!references) {
+      indirect.push(folder)
+      continue
+    }
+    for (const reference of references) {
+      referenced.add(reference.uuid)
+    }
   }
-  return items.filter((item) => folder.isReferencingItem(item))
+  return items.filter((item) => {
+    if (unfiled && !(item instanceof FileItem)) {
+      return true
+    }
+    const member = referenced.has(item.uuid) || indirect.some((folder) => folder.isReferencingItem(item))
+    return unfiled ? !member : member
+  })
 }
 
 export default observer(FilesFolderBar)
