@@ -1,16 +1,32 @@
-import { AdminNotice } from './AdminNotice'
 import { useEffect, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
-import { alertsFor, percent, releaseName, totals, type Snapshot } from './clientHealthSummary'
+import { alertsFor, percent, readHealthSnapshot, releaseName, totals, type Snapshot } from './clientHealthSummary'
+
+function readFailure(status: number) {
+  switch (status) {
+    case 401:
+      return 'Your session has expired. Sign in again to view client health.'
+    case 403:
+      return 'This session does not have permission to view client health. Check your admin access.'
+    case 404:
+      return 'This server does not expose the client health summary. Check the server version and routing.'
+    case 503:
+      return 'Client health storage is unavailable. Check the server’s Redis connection and refresh.'
+    default:
+      return `The server could not return client health (HTTP ${status}). Try refreshing.`
+  }
+}
 
 export function useHealthSummary(app: WebApplication, admin: boolean, forbidden: (r: { status: number }) => void) {
   const [snapshot, setSnapshot] = useState<Snapshot>()
-  const [error, setError] = useState(false)
+  const [failure, setFailure] = useState<string>()
   const [loading, setLoading] = useState(false)
   const [refresh, setRefresh] = useState(0)
   useEffect(() => {
     if (!admin) {
       setSnapshot(undefined)
+      setLoading(false)
+      setFailure(undefined)
       return
     }
     let stopped = false
@@ -24,38 +40,40 @@ export function useHealthSummary(app: WebApplication, admin: boolean, forbidden:
       setLoading(true)
       const timeout = setTimeout(() => controller.abort(), 15000)
       try {
-        const result = await app.httpOnlyJsonRequest<Snapshot>(
-          'GET',
-          '/v1/client-health/summary',
-          undefined,
-          controller.signal,
-        )
+        // Settle the panel even if an embedded HTTP client ignores cancellation.
+        const result = await Promise.race([
+          app.httpOnlyJsonRequest<unknown>('GET', '/v1/client-health/summary', undefined, controller.signal),
+          new Promise<never>((_, reject) =>
+            controller.signal.addEventListener('abort', () => reject(), { once: true }),
+          ),
+        ])
         if (stopped) {
           return
         }
-        if (result.status === 403 || result.status === 401) {
-          forbidden(result)
-          setSnapshot(undefined)
-          stopped = true
-          setLoading(false)
-          setError(true)
+        if (!result.ok) {
+          setFailure(readFailure(result.status))
+          if (result.status === 403 || result.status === 401) {
+            forbidden(result)
+            setSnapshot(undefined)
+            stopped = true
+            setLoading(false)
+          }
           return
         }
-        if (
-          !result.ok ||
-          typeof result.data?.capturedAt !== 'string' ||
-          !Array.isArray(result.data?.days) ||
-          !result.data.days.every(
-            (d) => Array.isArray(d?.releases) && d.releases.every((r) => r?.counts && typeof r.version === 'string'),
-          )
-        ) {
-          throw new Error()
+        const summary = readHealthSnapshot(result.data)
+        if (!summary) {
+          setFailure('The server returned an invalid client health summary. Check the server version and refresh.')
+          return
         }
-        setSnapshot(result.data)
-        setError(false)
+        setSnapshot(summary)
+        setFailure(undefined)
       } catch {
         if (!stopped) {
-          setError(true)
+          setFailure(
+            controller.signal.aborted
+              ? 'Client health timed out after 15 seconds. Try refreshing.'
+              : 'Could not reach the client health service. Check your connection and refresh.',
+          )
         }
       } finally {
         request = undefined
@@ -76,7 +94,13 @@ export function useHealthSummary(app: WebApplication, admin: boolean, forbidden:
       document.removeEventListener('visibilitychange', wake)
     }
   }, [app, admin, forbidden, refresh])
-  return { snapshot, error, loading, reload: () => setRefresh((v) => v + 1), alerts: alertsFor(snapshot?.days ?? []) }
+  return {
+    snapshot,
+    error: failure,
+    loading,
+    reload: () => setRefresh((v) => v + 1),
+    alerts: alertsFor(snapshot?.days ?? []),
+  }
 }
 
 const labels: Record<string, string> = {
@@ -149,27 +173,29 @@ export function AdminClientHealthTab({ health }: { health: ReturnType<typeof use
     <section className="space-y-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Client health</h2>
-        <button className="border-border rounded border px-3 py-1" disabled={loading} onClick={reload}>
+        <button type="button" className="border-border rounded border px-3 py-1" disabled={loading} onClick={reload}>
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
       <p className="text-passive-0">
-        Reporting is on by default for signed-in accounts. Sessions are daily estimates, including multiple sign-ins on the same device. Times are
-        UTC.{' '}
+        Reporting is on by default for signed-in accounts. Sessions are daily estimates, including multiple sign-ins on
+        the same device. Times are UTC.{' '}
         {snapshot &&
           (error ? 'Stale · last successful refresh ' : 'Updated ') +
             snapshot.capturedAt?.slice(0, 19).replace('T', ' ')}
       </p>
-      {error && (
-        <AdminNotice
-          message={
-            'Client health unavailable. Check server support, access and Redis.' +
-            (snapshot ? ' Showing the last successful refresh.' : '')
-          }
-        />
+      {loading && <p role="status">{snapshot ? 'Refreshing client health…' : 'Loading client health…'}</p>}
+      {!loading && !snapshot && !error && <p role="status">Waiting to load client health…</p>}
+      {error && !loading && (
+        <div role="alert" className="border-danger bg-danger-faded rounded border p-3">
+          {error}
+          {snapshot && ' Showing the last successful refresh.'}
+        </div>
       )}
       {snapshot && !names.length && (
-        <p>No reports in seven days. Users can turn reporting off under Preferences → Sync. Health is unknown.</p>
+        <p role="status">
+          No reports in seven days. Users can turn reporting off under Preferences → Sync. Health is unknown.
+        </p>
       )}
       {names.length > 0 && (
         <>

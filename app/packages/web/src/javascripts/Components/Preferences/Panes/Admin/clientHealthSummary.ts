@@ -9,6 +9,40 @@ export type Release = {
 export type HealthDay = { day: string; active: number; affected: number; releases: Release[] }
 export type Snapshot = { days: HealthDay[]; capturedAt: string }
 
+const isCount = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0
+
+export function readHealthSnapshot(body: unknown): Snapshot | undefined {
+  const data = body && typeof body === 'object' && 'data' in body ? body.data : body
+  const snapshot = data as Snapshot | undefined
+  if (
+    typeof snapshot?.capturedAt !== 'string' ||
+    !Number.isFinite(Date.parse(snapshot.capturedAt)) ||
+    !Array.isArray(snapshot.days) ||
+    !snapshot.days.every(
+      (day) =>
+        typeof day?.day === 'string' &&
+        isCount(day.active) &&
+        isCount(day.affected) &&
+        Array.isArray(day.releases) &&
+        day.releases.every(
+          (row) =>
+            typeof row?.platform === 'string' &&
+            typeof row.version === 'string' &&
+            typeof row.build === 'string' &&
+            isCount(row.active) &&
+            isCount(row.affected) &&
+            row.counts &&
+            typeof row.counts === 'object' &&
+            !Array.isArray(row.counts) &&
+            Object.values(row.counts).every(isCount),
+        ),
+    )
+  ) {
+    return undefined
+  }
+  return snapshot
+}
+
 export function releaseName(r: Release) {
   return [r.platform, r.version, r.build].join(' · ')
 }
