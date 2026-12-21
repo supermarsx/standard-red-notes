@@ -208,10 +208,18 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
       }
       // Avoid copying a large ciphertext just to discover that it exceeds the remaining budget.
       const remaining = transferLimit - bytes - (items.length ? 1 : 0)
-      const itemBytes =
-        (item.props.content?.length ?? 0) > remaining
-          ? Infinity
-          : Buffer.byteLength(JSON.stringify(this.itemHttpMapper.toProjection(item)))
+      let itemBytes = Infinity
+      if ((item.props.content?.length ?? 0) <= remaining) {
+        const projection = this.itemHttpMapper.toProjection(item)
+        const content = projection.content
+        // Printable ASCII excluding quotes and backslashes needs no JSON escapes.
+        // Count ciphertext directly and serialize only the metadata for sizing.
+        if (typeof content === 'string' && !/[^\x20-\x21\x23-\x5b\x5d-\x7e]/.test(content)) {
+          itemBytes = content.length + Buffer.byteLength(JSON.stringify({ ...projection, content: '' }))
+        } else {
+          itemBytes = Buffer.byteLength(JSON.stringify(projection))
+        }
+      }
       if (itemBytes > remaining) {
         if (!items.length) {
           items.push(item)

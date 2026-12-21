@@ -1,4 +1,6 @@
-import { TimerInterface } from '@standardrednotes/time'
+import { Timer, TimerInterface } from '@standardrednotes/time'
+import { ItemHttpMapper } from '../../../../Mapping/Http/ItemHttpMapper'
+import { SyncItemTimer } from '../../../../Mapping/Http/SyncItemTimer'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'
 import { ItemTransferCalculatorInterface } from '../../../Item/ItemTransferCalculatorInterface'
 import { GetItems } from './GetItems'
@@ -69,6 +71,62 @@ describe('GetItems', () => {
 
     sharedVaultUserRepository = {} as jest.Mocked<SharedVaultUserRepositoryInterface>
     sharedVaultUserRepository.findByUserUuid = jest.fn().mockResolvedValue([])
+  })
+
+  it.each([
+    '004:' + 'aAzZ09+/='.repeat(256),
+    ' !"#$%&\'()*+,-./',
+    'back\\slash',
+    'line\nbreak\u0000',
+    'é漢字😀',
+    '\ud800',
+    '',
+    null,
+  ])('keeps exact JSON byte boundaries and cursors for content case %#', async (content) => {
+    const secondUuid = '22222222-2222-2222-2222-222222222222'
+    const timestamp = 1709251199999001
+    const second = Item.create(
+      {
+        ...item.props,
+        timestamps: Timestamps.create(timestamp, timestamp).getValue(),
+        content,
+      },
+      new UniqueEntityId(secondUuid),
+    ).getValue()
+    const uuids = [itemUuid, secondUuid]
+    itemRepository.findContentSizePage = jest.fn().mockResolvedValue({
+      descriptors: [],
+      timestamps: new Map([
+        [itemUuid, 123],
+        [secondUuid, timestamp],
+      ]),
+      hasMore: false,
+    })
+    itemTransferCalculator.computeItemUuidsToFetch = jest.fn().mockResolvedValue({
+      uuids,
+      transferLimitBreachedBeforeEndOfItems: false,
+    })
+    itemRepository.findAll = jest.fn().mockResolvedValue([second, item])
+    const reference = new ItemHttpMapper(new Timer())
+    const exact = Buffer.byteLength(JSON.stringify([item, second].map((row) => reference.toProjection(row))))
+    const read = async (limit: number) => {
+      const useCase = new GetItems(
+        itemRepository,
+        sharedVaultUserRepository,
+        limit,
+        itemTransferCalculator,
+        new SyncItemTimer(),
+        maxItemsSyncLimit,
+      )
+      const result = await useCase.execute({
+        userUuid: item.props.userUuid.value,
+        contentType: undefined,
+        limit: undefined,
+      })
+      return result.getValue()
+    }
+    expect(await read(exact)).toMatchObject({ items: [item, second], cursorToken: undefined })
+    expect(await read(exact - 1)).toMatchObject({ items: [item], cursorToken: cursorToken(123, itemUuid) })
   })
 
   it('returns items', async () => {

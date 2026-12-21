@@ -76,6 +76,7 @@ import { Transform } from 'stream'
 import { resolve } from 'path'
 import { ItemHttpRepresentation } from '../Mapping/Http/ItemHttpRepresentation'
 import { ItemHttpMapper } from '../Mapping/Http/ItemHttpMapper'
+import { SyncItemTimer } from '../Mapping/Http/SyncItemTimer'
 import { SavedItemHttpRepresentation } from '../Mapping/Http/SavedItemHttpRepresentation'
 import { SavedItemHttpMapper } from '../Mapping/Http/SavedItemHttpMapper'
 import { ItemConflictHttpRepresentation } from '../Mapping/Http/ItemConflictHttpRepresentation'
@@ -467,12 +468,13 @@ export class ContainerConfigLoader {
     container
       .bind<MapperInterface<ItemHash, ItemHashHttpRepresentation>>(TYPES.Sync_ItemHashHttpMapper)
       .toConstantValue(new ItemHashHttpMapper())
+    const syncItemTimer = new SyncItemTimer()
     container
       .bind<MapperInterface<Item, ItemHttpRepresentation>>(TYPES.Sync_ItemHttpMapper)
-      .toConstantValue(new ItemHttpMapper(container.get(TYPES.Sync_Timer)))
+      .toConstantValue(new ItemHttpMapper(syncItemTimer))
     container
       .bind<MapperInterface<Item, SavedItemHttpRepresentation>>(TYPES.Sync_SavedItemHttpMapper)
-      .toConstantValue(new SavedItemHttpMapper(container.get(TYPES.Sync_Timer)))
+      .toConstantValue(new SavedItemHttpMapper(syncItemTimer))
     container
       .bind<MapperInterface<ItemConflict, ItemConflictHttpRepresentation>>(TYPES.Sync_ItemConflictHttpMapper)
       .toConstantValue(
