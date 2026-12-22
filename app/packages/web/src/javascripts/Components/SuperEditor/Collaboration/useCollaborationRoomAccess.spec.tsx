@@ -225,6 +225,170 @@ describe('useCollaborationRoomAccess security transitions', () => {
     },
   )
 
+  it.each([
+    'stream',
+    'completed sync',
+    'rotated',
+    'same epoch',
+    'replayed capability',
+    'replayed activation',
+    'retained document',
+    'changed revision',
+    'denied',
+    'existing',
+    'twice',
+    'activation',
+  ])(
+    'waits for the first vault receipt and requires a fresh grant after a security-revoked reservation (%s)',
+    async (scenario) => {
+      const template = {
+        uuid: 'created-in-vault',
+        key_system_identifier: 'vault-key',
+        shared_vault_uuid: scenario === 'completed sync' ? 'shared' : undefined,
+        text: '',
+        dirty: false,
+        neverSynced: true,
+        serverUpdatedAtTimestamp: 0,
+      }
+      const saved = { ...template, text: 'confirmed', neverSynced: false, serverUpdatedAtTimestamp: 100 }
+      let live: typeof template | undefined = scenario === 'existing' ? saved : undefined
+      let notifyNote!: () => void
+      let notifyApp!: (event: ApplicationEvent) => Promise<void>
+      const sync = jest.fn()
+      const application = {
+        items: {
+          findItem: () => live,
+          streamItems: (types: string[], callback: () => void) => {
+            if (types.includes(ContentType.TYPES.Note)) {
+              notifyNote = callback
+            }
+            return jest.fn()
+          },
+        },
+        sync: { sync },
+        vaultLocks: { addEventObserver: () => jest.fn() },
+        sockets: { addEventObserver: () => jest.fn(), isWebSocketConnectionOpen: () => true },
+        addEventObserver: (callback: typeof notifyApp) => {
+          notifyApp = callback
+          return jest.fn()
+        },
+      } as never
+      const sent: CollabFrame[] = []
+      const { channel, receive } = createAutoLeaseChannel(sent)
+      const send = channel.send
+      let revoked = false
+      channel.send = (frame) => {
+        if (
+          (scenario === 'activation' && frame.t === 'room-join') ||
+          (frame.t === 'room-reserve' &&
+            !['stream', 'completed sync', 'activation'].includes(scenario) &&
+            (!revoked || scenario === 'twice'))
+        ) {
+          sent.push(frame)
+          revoked = true
+          receive({ t: 'room-denied', room: frame.room, requestId: frame.requestId, reason: 'security-revoked' })
+          return
+        }
+        send(frame)
+      }
+      mockedCreateChannel.mockReturnValue(channel)
+      const grant = mockedPrepare.getMockImplementation()!
+      const newEpoch = 'room_epoch_0000000000000002'
+      mockedPrepare.mockImplementation(async (...args) => {
+        if (revoked && scenario === 'denied') {
+          return { available: false, reason: 'Revoked', recovery: 'terminal' }
+        }
+        const result = await grant(...args)
+        if (!revoked || !result.available) {
+          return result
+        }
+        if (scenario === 'changed revision') {
+          live = { ...saved, serverUpdatedAtTimestamp: 101 }
+        }
+        const replay =
+          scenario === 'replayed capability' || (scenario === 'replayed activation' && args[2]?.bootstrapChallenge)
+        return {
+          ...result,
+          capability: replay ? result.capability : 'fresh',
+          roomEpoch: scenario === 'same epoch' ? roomEpoch : newEpoch,
+        }
+      })
+      const View = () => {
+        // The lifetime prop can stay a template while the item store advances.
+        latestAccess = useCollaborationRoomAccess(
+          application,
+          (scenario === 'existing' ? saved : template) as never,
+          true,
+        )
+        return null
+      }
+      await act(async () => {
+        root.render(createElement(View))
+        await flushMicrotasks(40)
+      })
+      if (scenario !== 'existing') {
+        expect(latestAccess).toMatchObject({ status: 'disabled', recovery: 'transient' })
+        live = { ...template, dirty: true }
+        await act(async () => {
+          notifyNote()
+          await notifyApp(ApplicationEvent.CompletedFullSync)
+          await flushMicrotasks()
+        })
+        expect(mockedPrepare).not.toHaveBeenCalled()
+        expect(sent).toEqual([])
+        live = saved
+        const retainedState = jest.fn()
+        const unregister =
+          scenario === 'retained document'
+            ? CollaborativeDocumentRegistry.set(saved.uuid, {
+                epoch: roomEpoch,
+                retainedState,
+                state: jest.fn(),
+                subscribe: jest.fn(),
+              })
+            : undefined
+        try {
+          await act(async () => {
+            if (scenario === 'completed sync') {
+              await notifyApp(ApplicationEvent.CompletedFullSync)
+            } else {
+              notifyNote()
+            }
+            await flushMicrotasks(60)
+          })
+          expect(retainedState).not.toHaveBeenCalled()
+        } finally {
+          unregister?.()
+        }
+      }
+      expect(mockedPrepare.mock.calls[0][1]).toBe(saved)
+      expect(sync).not.toHaveBeenCalled()
+      const reserves = sent.filter((frame) => frame.t === 'room-reserve')
+      expect(reserves).toHaveLength(['rotated', 'twice', 'replayed activation'].includes(scenario) ? 2 : 1)
+      if (scenario === 'rotated') {
+        expect(reserves[1].requestId).not.toBe(reserves[0].requestId)
+        expect(reserves[1]).toMatchObject({ expectedRoomEpoch: newEpoch, cap: 'fresh' })
+      }
+      if (['stream', 'completed sync', 'rotated'].includes(scenario)) {
+        expect(latestAccess).toMatchObject({ status: 'ready', initialEditorState: 'confirmed' })
+        expect(sent.filter((frame) => frame.t === 'room-join')).toHaveLength(1)
+      } else {
+        expect(latestAccess).toMatchObject({ status: 'disabled', recovery: 'terminal', retriesExhausted: true })
+        const count = mockedPrepare.mock.calls.length
+        await act(async () => {
+          notifyNote()
+          await notifyApp(ApplicationEvent.CompletedFullSync)
+          window.dispatchEvent(new Event('focus'))
+          await flushMicrotasks()
+        })
+        expect(mockedPrepare).toHaveBeenCalledTimes(count)
+        const singleAttempt = scenario === 'existing' || scenario === 'retained document'
+        expect(count).toBe(singleAttempt ? 1 : scenario === 'replayed activation' ? 3 : 2)
+        expect(sent.filter((frame) => frame.t === 'room-join')).toHaveLength(scenario === 'activation' ? 1 : 0)
+      }
+    },
+  )
+
   it('keeps a typed permission denial stopped across timers and completed syncs', async () => {
     jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] })
     try {

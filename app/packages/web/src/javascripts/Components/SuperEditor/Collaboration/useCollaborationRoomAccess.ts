@@ -215,6 +215,13 @@ type CollaborationAuthorizationContext = {
   expectedRoomEpoch?: string
 }
 
+function awaitingVaultCreation(note: SNNote): boolean {
+  return (
+    Boolean(note.key_system_identifier || note.shared_vault_uuid) &&
+    (note.neverSynced === true || (note.serverUpdatedAtTimestamp ?? 0) <= 0)
+  )
+}
+
 /**
  * Establish a freshness barrier before an editor lease can become authoritative.
  * A fresh request-bound authorization returns the server's canonical encrypted-item
@@ -235,6 +242,13 @@ export async function prepareSynchronizedEditorAccess(
     }
   }
   let candidate = initialNote
+  if (awaitingVaultCreation(candidate)) {
+    return {
+      available: false,
+      reason: collabSessionSetupReasons.collabSessionSetupVaultIdentitySyncing,
+      recovery: 'transient',
+    }
+  }
   // A vault move changes local key scope before encrypted sync acknowledges it.
   // Do not request a capability for that new scope while the server still owns the old one.
   if (
@@ -251,7 +265,7 @@ export async function prepareSynchronizedEditorAccess(
       sourceDescription: 'Saving the note vault identity before live collaboration',
     })
     const current = application.items.findItem<SNNote>(initialNote.uuid)
-    if (!current || current.dirty === true || isLitePayload(current.payload)) {
+    if (!current || current.dirty === true || awaitingVaultCreation(current) || isLitePayload(current.payload)) {
       return {
         available: false,
         reason: collabSessionSetupReasons.collabSessionSetupVaultIdentitySyncing,
@@ -675,8 +689,16 @@ async function establishEditorAccess(
   expectedIdentity?: ExpectedEditorIdentity,
   signal?: AbortSignal,
   retainedBase?: RetainedEditorBase,
+  firstVaultSync = false,
 ): Promise<EstablishedEditorAccess | LeaseFailure> {
-  const first = await attemptEditorAccess(application, initialNote, expectedIdentity, signal, retainedBase)
+  const first = await attemptEditorAccess(
+    application,
+    initialNote,
+    expectedIdentity,
+    signal,
+    retainedBase,
+    firstVaultSync,
+  )
   if (!('reason' in first) || first.denial?.reason !== 'epoch-mismatch') {
     return first
   }
@@ -711,21 +733,52 @@ async function attemptEditorAccess(
   expectedIdentity?: ExpectedEditorIdentity,
   signal?: AbortSignal,
   retainedBase?: RetainedEditorBase,
+  firstVaultSync = false,
 ): Promise<EstablishedEditorAccess | LeaseFailure> {
+  let rotated: { failure: LeaseFailure; previous: AvailableSynchronizedEditorAccess; requestId: string } | undefined
   for (let attempt = 0; attempt < MAX_BOOTSTRAP_REVISION_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) {
       return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
     }
     const requestId = createCollaborationRequestId()
-    const beforeReservation = await prepareSynchronizedEditorAccess(
-      application,
-      initialNote,
-      {
-        leaseRequestId: requestId,
-        expectedRoomEpoch: expectedIdentity?.roomEpoch,
-      },
-      retainedBase,
-    )
+    let beforeReservation: SynchronizedEditorAccess
+    if (rotated) {
+      // Exactly one discovery, never the sync/revision retry loop or a retained
+      // provider's document. The gateway does not disclose an epoch on revocation.
+      const { previous, failure } = rotated
+      const current = application.items.findItem<SNNote>(previous.noteUuid)
+      if (
+        attempt !== 1 ||
+        requestId === rotated.requestId ||
+        !current ||
+        !matchesCanonicalEditorSnapshot(application, previous, current)
+      ) {
+        return failure
+      }
+      const fresh = await prepareCollaborationAccess(application, current, { leaseRequestId: requestId })
+      if (
+        !fresh.available ||
+        fresh.roomEpoch === previous.roomEpoch ||
+        fresh.capability === previous.capability ||
+        fresh.serverUpdatedAtTimestamp !== previous.serverUpdatedAtTimestamp ||
+        CollaborativeDocumentRegistry.get(previous.noteUuid) ||
+        !matchesCanonicalEditorSnapshot(application, previous) ||
+        !matchesExpectedEditorIdentity(fresh, fresh.noteUuid, { ...previous, roomEpoch: undefined })
+      ) {
+        return failure
+      }
+      beforeReservation = { ...fresh, initialEditorState: previous.initialEditorState }
+    } else {
+      beforeReservation = await prepareSynchronizedEditorAccess(
+        application,
+        initialNote,
+        {
+          leaseRequestId: requestId,
+          expectedRoomEpoch: expectedIdentity?.roomEpoch,
+        },
+        retainedBase,
+      )
+    }
     if (signal?.aborted) {
       return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
     }
@@ -774,7 +827,21 @@ async function attemptEditorAccess(
         return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
       }
       if ('reason' in reservation) {
-        return reservation
+        // A newly persisted vault scope can rotate a provisional room on its first
+        // reserve. Never reuse that grant. Only a fresh authorization for a different
+        // epoch and the same clean snapshot can proceed, once, before any lease exists.
+        if (
+          firstVaultSync &&
+          attempt === 0 &&
+          !retainedBase &&
+          expectedIdentity?.roomEpoch === undefined &&
+          reservation.denial?.reason === 'security-revoked' &&
+          !CollaborativeDocumentRegistry.get(initialNote.uuid)
+        ) {
+          rotated = { failure: reservation, previous: beforeReservation, requestId }
+          continue
+        }
+        return rotated?.failure ?? reservation
       }
       if (reservation.roomEpoch !== beforeReservation.roomEpoch) {
         transaction.cancel()
@@ -797,6 +864,15 @@ async function attemptEditorAccess(
         bootstrapChallenge: reservation.bootstrapChallenge,
         expectedRoomEpoch: reservation.roomEpoch,
       })
+      if (
+        rotated &&
+        (!activationAccess.available ||
+          activationAccess.capability === rotated.previous.capability ||
+          activationAccess.serverUpdatedAtTimestamp !== rotated.previous.serverUpdatedAtTimestamp ||
+          !matchesCanonicalEditorSnapshot(application, rotated.previous))
+      ) {
+        return rotated.failure
+      }
       if (signal?.aborted) {
         return { reason: collabSessionSetupReasons.collabSessionSetupEditorLeaseCanceled }
       }
@@ -876,7 +952,10 @@ export function useCollaborationRoomAccess(
   note: SNNote,
   electEditorBootstrap = false,
 ): CollaborationRoomAccessState {
-  const committedNote = useRef<{ noteUuid: string; note: SNNote }>({ noteUuid: note.uuid, note })
+  const liveNote = application.items.findItem<SNNote>(note.uuid) ?? note
+  const waitingForCreation = awaitingVaultCreation(liveNote)
+  const pendingVaultCreation = useRef(false)
+  const committedNote = useRef<{ noteUuid: string; note: SNNote }>({ noteUuid: note.uuid, note: liveNote })
   const [revision, refresh] = useReducer((value: number) => value + 1, 0)
   const [preparationRetryRevision, retryPreparation] = useReducer((value: number) => value + 1, 0)
   const hasReadyAccess = useRef(false)
@@ -904,8 +983,8 @@ export function useCollaborationRoomAccess(
   const [providerOwnsCanonicalState, setProviderOwnsCanonicalState] = useState(false)
 
   useLayoutEffect(() => {
-    committedNote.current = { noteUuid: note.uuid, note }
-  }, [note])
+    committedNote.current = { noteUuid: note.uuid, note: liveNote }
+  }, [note.uuid, liveNote])
 
   useEffect(() => {
     const invalidateActiveLease = (): void => {
@@ -1076,7 +1155,7 @@ export function useCollaborationRoomAccess(
   }, [application])
 
   void revision
-  const source = resolveCollaborationKeySource(application, application.items.findItem<SNNote>(note.uuid) ?? note)
+  const source = resolveCollaborationKeySource(application, liveNote)
   const noteUuid = note.uuid
   const sourceId = source.available ? source.sourceId : `disabled:${source.reason}`
   const sourceUserUuid = source.available ? source.userUuid : undefined
@@ -1109,6 +1188,7 @@ export function useCollaborationRoomAccess(
    */
   useLayoutEffect(() => {
     syncDrivenRetryBudget.current = MAX_SYNC_DRIVEN_PREPARATION_RETRIES
+    pendingVaultCreation.current = false
     recoveryAllowed.current = true
     recoveryDelay.current = ROOM_RECOVERY_INITIAL_DELAY_MS
   }, [noteUuid, sourceId, sourceUserUuid, sourceSessionUser])
@@ -1148,6 +1228,21 @@ export function useCollaborationRoomAccess(
 
     if (sourceUnavailableReason) {
       setPrepared({ ...preparedIdentity, result: { available: false, reason: sourceUnavailableReason } })
+      return
+    }
+    if (waitingForCreation) {
+      // Templates are not in the item store yet and may not even be dirty.
+      // Wait for this note's first receipt without blocking local editing or
+      // spending the normal recovery budget on unrelated sync completions.
+      pendingVaultCreation.current = true
+      setPrepared({
+        ...preparedIdentity,
+        result: {
+          available: false,
+          reason: collabSessionSetupReasons.collabSessionSetupVaultIdentitySyncing,
+          recovery: 'transient',
+        },
+      })
       return
     }
     if (application.sockets.isWebSocketConnectionOpen?.() === false) {
@@ -1235,6 +1330,8 @@ export function useCollaborationRoomAccess(
         return
       }
       const activeNote = committed.note
+      const firstVaultSync = pendingVaultCreation.current
+      pendingVaultCreation.current = false
       activePreparations.current += 1
       const preparation = electEditorBootstrap
         ? establishEditorAccess(
@@ -1247,6 +1344,8 @@ export function useCollaborationRoomAccess(
               sessionUser: sourceSessionUser!,
             },
             preparationController.signal,
+            undefined,
+            firstVaultSync,
           ).then((result) => ({ editor: true as const, result }))
         : prepareCollaborationAccess(application, activeNote).then((result) => ({ editor: false as const, result }))
       void preparation
@@ -1554,6 +1653,7 @@ export function useCollaborationRoomAccess(
     sourceSessionUser,
     sourceUnavailableReason,
     sourceUserUuid,
+    waitingForCreation,
   ])
 
   if (!preparedMatchesSource || !prepared.result) {
