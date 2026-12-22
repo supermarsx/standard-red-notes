@@ -817,6 +817,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "选择要连接的节点…",
     "mapResetView": "重置视图",
+    "mapArrangeRadial": "围绕中心主题排列分支",
     "mapArrangeTree": "自动排列为树状图",
     "mapAddNode": "添加节点",
     "mapRecoveryNotice": "无法将这条笔记的内容读取为导图。原始文本会保留到您编辑导图为止。",

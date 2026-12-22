@@ -817,6 +817,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "接続するノードを選んでください…",
     "mapResetView": "表示をリセット",
+    "mapArrangeRadial": "中心のトピックを囲むように枝を配置",
     "mapArrangeTree": "ツリー状に自動配置",
     "mapAddNode": "ノードを追加",
     "mapRecoveryNotice": "このノートの内容をマップとして読み込めませんでした。マップを編集するまでは元のテキストが保持されます。",

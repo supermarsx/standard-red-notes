@@ -90,6 +90,8 @@ it('relocalizes the open map and creates sample labels in the selected language 
     act(flush)
     expect(container.textContent).toContain('5 nœuds')
     expect(container.textContent).toContain('Sujet 1')
+    const arrange = button('Disposer les branches autour du sujet central')
+    expect(arrange?.title).toBe('Disposer les branches autour du sujet central')
     const [saved] = saveAndAwaitLocalPropagation.mock.calls[0]
     expect(parseMapDocument(saved.text).document.nodes[0].text).toBe('Idée centrale')
 

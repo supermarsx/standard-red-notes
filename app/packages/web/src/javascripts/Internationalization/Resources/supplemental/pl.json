@@ -831,6 +831,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "Wybierz węzeł do połączenia…",
     "mapResetView": "Przywróć widok",
+    "mapArrangeRadial": "Rozmieść gałęzie wokół głównego tematu",
     "mapArrangeTree": "Ułóż automatycznie jako drzewo",
     "mapAddNode": "Dodaj węzeł",
     "mapRecoveryNotice": "Nie udało się odczytać treści tej notatki jako mapy. Oryginalny tekst zostanie zachowany do czasu edycji mapy.",

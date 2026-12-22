@@ -817,6 +817,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "Kies een knooppunt om te verbinden…",
     "mapResetView": "Weergave herstellen",
+    "mapArrangeRadial": "Takken rond het centrale onderwerp schikken",
     "mapArrangeTree": "Automatisch als boom rangschikken",
     "mapAddNode": "Knooppunt toevoegen",
     "mapRecoveryNotice": "De inhoud van deze notitie kon niet als kaart worden gelezen. De oorspronkelijke tekst blijft bewaard totdat je de kaart bewerkt.",

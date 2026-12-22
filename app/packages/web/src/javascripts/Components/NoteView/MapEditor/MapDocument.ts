@@ -13,6 +13,8 @@
  * changes — the note is marked as a map purely via `note.editorIdentifier`.
  */
 
+import { arrangeMindMap, isMindMap, mindMapChildPosition } from './MindMapLayout'
+
 export const MAP_DOCUMENT_VERSION = 1
 
 export type MapNode = {
@@ -233,7 +235,7 @@ export const addNode = (doc: MapDocument, x: number, y: number, text = ''): MapD
 
 /**
  * Add a child node connected to `parentId` via both `parentId` (tree) and an
- * explicit edge (graph). Auto-positioned just below-right of the parent.
+ * explicit edge (graph). Only the new node gets a position.
  */
 export const addChildNode = (doc: MapDocument, parentId: string, text = ''): MapDocument => {
   const parent = doc.nodes.find((n) => n.id === parentId)
@@ -244,8 +246,9 @@ export const addChildNode = (doc: MapDocument, parentId: string, text = ''): Map
   const child: MapNode = {
     id: createMapId('node'),
     text,
-    x: parent.x + (childCount - 1) * 160,
-    y: parent.y + 120,
+    ...(isMindMap(doc)
+      ? mindMapChildPosition(doc, parent)
+      : { x: parent.x + (childCount - 1) * 160, y: parent.y + 120 }),
     parentId,
   }
   return normalizeMapDocument([...doc.nodes, child], [...doc.edges, { from: parentId, to: child.id }], doc.version)
@@ -338,12 +341,14 @@ export const createFamilyTreeStarter = (labels: { root: string; parent: string }
 }
 
 /**
- * A lightweight auto-arrange for tree-shaped maps: lay nodes out top-down by
- * generation (using `parentId`), spacing siblings evenly. Nodes without a
- * parent become roots. Returns a new document; leaves non-tree-connected nodes
- * where they are.
+ * Explicit arrangement only. Mind maps spread around their central idea.
+ * Family trees lay out top-down by generation using parentId.
  */
 export const autoArrangeTree = (doc: MapDocument): MapDocument => {
+  if (isMindMap(doc)) {
+    return arrangeMindMap(doc)
+  }
+
   const childrenByParent = new Map<string | undefined, MapNode[]>()
   for (const node of doc.nodes) {
     const key = node.parentId

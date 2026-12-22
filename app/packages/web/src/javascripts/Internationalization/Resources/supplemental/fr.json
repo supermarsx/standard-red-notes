@@ -824,6 +824,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "Choisissez un nœud à relier…",
     "mapResetView": "Réinitialiser la vue",
+    "mapArrangeRadial": "Disposer les branches autour du sujet central",
     "mapArrangeTree": "Disposer automatiquement en arbre",
     "mapAddNode": "Ajouter un nœud",
     "mapRecoveryNotice": "Le contenu de cette note n’a pas pu être lu comme une carte. Le texte d’origine est conservé jusqu’à ce que vous modifiiez la carte.",

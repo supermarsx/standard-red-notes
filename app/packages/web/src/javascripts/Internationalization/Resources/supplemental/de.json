@@ -817,6 +817,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "Wähle einen Knoten zum Verbinden aus…",
     "mapResetView": "Ansicht zurücksetzen",
+    "mapArrangeRadial": "Zweige um das zentrale Thema anordnen",
     "mapArrangeTree": "Automatisch als Baum anordnen",
     "mapAddNode": "Knoten hinzufügen",
     "mapRecoveryNotice": "Der Inhalt dieser Notiz konnte nicht als Diagramm gelesen werden. Der ursprüngliche Text bleibt bis zur ersten Bearbeitung des Diagramms erhalten.",

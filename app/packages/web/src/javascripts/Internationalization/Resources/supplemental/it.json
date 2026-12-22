@@ -824,6 +824,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "Scegli un nodo da collegare…",
     "mapResetView": "Ripristina vista",
+    "mapArrangeRadial": "Disponi i rami intorno al tema centrale",
     "mapArrangeTree": "Disponi automaticamente ad albero",
     "mapAddNode": "Aggiungi nodo",
     "mapRecoveryNotice": "Non è stato possibile leggere questa nota come mappa. Il testo originale viene conservato finché non modifichi la mappa.",

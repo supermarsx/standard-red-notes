@@ -845,6 +845,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "اختر عقدة للاتصال بها…",
     "mapResetView": "إعادة ضبط العرض",
+    "mapArrangeRadial": "ترتيب الفروع حول الموضوع الرئيسي",
     "mapArrangeTree": "ترتيب تلقائي على هيئة شجرة",
     "mapAddNode": "إضافة عقدة",
     "mapRecoveryNotice": "تعذّرت قراءة محتوى هذه الملاحظة كخريطة. سيبقى النص الأصلي محفوظًا حتى تعدّل الخريطة.",

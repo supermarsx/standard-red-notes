@@ -2,6 +2,7 @@ const mapEditor = {
   mapPreview: '{{name}} · {{nodes}} · {{links}}',
   mapPickConnection: 'Choose a node to connect…',
   mapResetView: 'Reset view',
+  mapArrangeRadial: 'Arrange branches around the central topic',
   mapArrangeTree: 'Auto-arrange as a tree',
   mapAddNode: 'Add node',
   mapRecoveryNotice:

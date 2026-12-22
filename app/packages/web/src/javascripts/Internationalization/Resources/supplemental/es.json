@@ -824,6 +824,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "Elige un nodo para conectarlo…",
     "mapResetView": "Restablecer vista",
+    "mapArrangeRadial": "Distribuir las ramas alrededor del tema central",
     "mapArrangeTree": "Organizar automáticamente en árbol",
     "mapAddNode": "Añadir nodo",
     "mapRecoveryNotice": "No se pudo leer el contenido de esta nota como un mapa. El texto original se conserva hasta que edites el mapa.",

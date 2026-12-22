@@ -31,6 +31,7 @@ import {
   setNodeText,
 } from './MapDocument'
 import { createLocalizedFamilyTreeStarter, createLocalizedMindMapStarter } from './MapStarterCopy'
+import { isMindMap } from './MindMapLayout'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Map. */
 export { MapEditorIdentifier } from '@/Constants/StructuredNoteEditors'
@@ -349,6 +350,8 @@ export const MapEditor: FunctionComponent<Props> = ({
   }, [document.edges, document.nodes, nodeById])
 
   const isEmpty = document.nodes.length === 0
+  const radial = useMemo(() => isMindMap(document), [document])
+  const arrangeLabel = radial ? t('mapArrangeRadial') : t('mapArrangeTree')
 
   return (
     <div
@@ -405,10 +408,10 @@ export const MapEditor: FunctionComponent<Props> = ({
                 className="hover:bg-default rounded p-1 disabled:opacity-50"
                 onClick={handleAutoArrange}
                 disabled={isEmpty}
-                title={t('mapArrangeTree')}
-                aria-label={t('mapArrangeTree')}
+                title={arrangeLabel}
+                aria-label={arrangeLabel}
               >
-                <Icon type="menu-arrow-down-alt" size="small" />
+                <Icon type={radial ? 'share' : 'menu-arrow-down-alt'} size="small" />
               </button>
               <button
                 className="hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-sm"

@@ -817,6 +817,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "Bağlamak için bir düğüm seçin…",
     "mapResetView": "Görünümü sıfırla",
+    "mapArrangeRadial": "Dalları ana konunun etrafına yerleştir",
     "mapArrangeTree": "Ağaç olarak otomatik düzenle",
     "mapAddNode": "Düğüm ekle",
     "mapRecoveryNotice": "Bu notun içeriği harita olarak okunamadı. Haritayı düzenleyene kadar özgün metin korunur.",

@@ -817,6 +817,7 @@
     "mapPreview": "{{name}} · {{nodes}} · {{links}}",
     "mapPickConnection": "연결할 노드를 선택하세요…",
     "mapResetView": "보기 초기화",
+    "mapArrangeRadial": "중심 주제 주위에 가지 배치",
     "mapArrangeTree": "트리로 자동 배치",
     "mapAddNode": "노드 추가",
     "mapRecoveryNotice": "이 노트의 내용을 맵으로 읽을 수 없습니다. 맵을 편집할 때까지 원본 텍스트가 유지됩니다.",

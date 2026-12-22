@@ -273,6 +273,77 @@ describe('MapDocument', () => {
   })
 
   describe('autoArrangeTree', () => {
+    const starter = () => createMindMapStarter({ root: 'Idea', topic: String })
+
+    it('restores a flattened edge-only starter around its saved center only on explicit arrange', () => {
+      const map = starter()
+      const flat = map.nodes.reduce((current, node, i) => moveNode(current, node.id, i * 170, 80), map)
+      const saved = parseMapDocument(serializeMapDocument(flat)).document
+      expect(saved).toEqual(flat)
+      const result = autoArrangeTree(saved)
+      expect(result.nodes.map(({ x, y }) => [x, y])).toEqual([
+        [0, 80],
+        [0, -120],
+        [200, 80],
+        [0, 280],
+        [-200, 80],
+      ])
+      expect(result.edges).toEqual(saved.edges)
+      expect(autoArrangeTree(result)).toEqual(result)
+    })
+
+    it('fans descendants within their branch despite cross-links, leaving detached cards alone', () => {
+      const map = starter()
+      const [, north, east] = map.nodes
+      const first = addChildNode(map, north.id)
+      const second = addChildNode(first, north.id)
+      const deep = addChildNode(second, first.nodes[5].id)
+      const linked = connectNodes(deep, east.id, deep.nodes[7].id)
+      const result = autoArrangeTree(addNode(linked, 33, 99, 'Free'))
+      const [left, right, leaf, free] = result.nodes.slice(5)
+      expect(left.x).toBeLessThan(north.x)
+      expect(right.x).toBeGreaterThan(north.x)
+      expect(left.y).toBeLessThan(north.y)
+      expect(leaf.y).toBeLessThan(left.y)
+      expect(leaf.x).toBeLessThan(left.x)
+      expect(free).toMatchObject({ x: 33, y: 99 })
+      expect(result.edges).toEqual(linked.edges)
+    })
+
+    it('adds outward from manually placed topics and fills a central gap without moving siblings', () => {
+      const map = starter()
+      const manual = moveNode(map, map.nodes[1].id, 340, 50)
+      const added = addChildNode(manual, manual.nodes[1].id)
+      expect(added.nodes.slice(0, 5)).toEqual(manual.nodes)
+      expect(added.nodes[5].x).toBeLessThan(340)
+      expect(added.nodes[5].y).toBeLessThan(50)
+      const extra = addChildNode(map, map.nodes[0].id)
+      expect(extra.nodes[5].x).not.toBe(400)
+      expect(extra.nodes[5].y).not.toBe(300)
+      expect(extra.nodes.slice(0, 5)).toEqual(map.nodes)
+    })
+
+    it('keeps crowded siblings on separate cards before and after arranging', () => {
+      let map = starter()
+      for (let i = 0; i < 10; i++) {
+        map = addChildNode(map, map.nodes[2].id)
+      }
+      for (const { nodes } of [map, autoArrangeTree(map)]) {
+        for (const [index, node] of nodes.entries()) {
+          expect(
+            nodes.slice(0, index).some((other) => Math.abs(node.x - other.x) < 140 && Math.abs(node.y - other.y) < 56),
+          ).toBe(false)
+        }
+      }
+    })
+
+    it('keeps the family starter and new generations top-down even with duplicate explicit edges', () => {
+      const family = createFamilyTreeStarter({ root: 'Me', parent: 'Parent' })
+      const extended = addChildNode(family, family.nodes[1].id)
+      expect(extended.nodes[3]).toMatchObject({ x: 120, y: 400 })
+      expect(autoArrangeTree(extended).nodes.map(({ y }) => y)).toEqual([80, 210, 210, 340])
+    })
+
     it('positions tree nodes top-down by generation', () => {
       const base = doc([
         { id: 'root', text: 'R', x: 999, y: 999, parentId: undefined },

@@ -2,6 +2,7 @@ const mapEditor = {
   mapPreview: '{{name}} · {{nodes}} · {{links}}',
   mapPickConnection: 'Escolha um nó para ligar…',
   mapResetView: 'Repor a vista',
+  mapArrangeRadial: 'Dispor os ramos à volta do tema central',
   mapArrangeTree: 'Organizar automaticamente em árvore',
   mapAddNode: 'Adicionar nó',
   mapRecoveryNotice:
