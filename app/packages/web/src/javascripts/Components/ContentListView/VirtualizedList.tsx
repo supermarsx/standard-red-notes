@@ -65,6 +65,7 @@ type Props<T extends { uuid: string }> = {
   renderItem: (item: T, index: number) => ReactNode
   /** Called when the user nears the end (parity with the old paginate-on-scroll). */
   onNearEnd?: () => void
+  onVisibleRange?: (start: number, end: number) => void
 }
 
 /**
@@ -279,7 +280,16 @@ class HeightFenwick {
 }
 
 function VirtualizedListInner<T extends { uuid: string }>(
-  { items, indexByUuid, scrollContainerRef, estimatedItemHeight, overscan, renderItem, onNearEnd }: Props<T>,
+  {
+    items,
+    indexByUuid,
+    scrollContainerRef,
+    estimatedItemHeight,
+    overscan,
+    renderItem,
+    onNearEnd,
+    onVisibleRange,
+  }: Props<T>,
   ref: React.ForwardedRef<VirtualizedListInterface>,
 ): ReactElement {
   const fallbackEstimate = estimatedItemHeight ?? DEFAULT_ESTIMATED_HEIGHT
@@ -397,13 +407,24 @@ function VirtualizedListInner<T extends { uuid: string }>(
     [items.length, fenwick, measureVersion],
   )
 
-  const startIndex = Math.max(0, findStartIndex(scrollTop) - over)
+  const firstVisible = findStartIndex(scrollTop)
+  const startIndex = Math.max(0, firstVisible - over)
   let endIndex = startIndex
   const viewportBottom = scrollTop + (viewportHeight || currentEstimate())
   while (endIndex < items.length && offsetForIndex(endIndex) < viewportBottom) {
     endIndex++
   }
+  const visibleEnd = endIndex
   endIndex = Math.min(items.length, endIndex + over)
+
+  useEffect(() => {
+    if (!onVisibleRange || !viewportHeight) {
+      return
+    }
+    // Avoid storage writes while scrolling, measuring rows or loading a new list.
+    const timer = setTimeout(() => onVisibleRange(firstVisible, visibleEnd), 250)
+    return () => clearTimeout(timer)
+  }, [firstVisible, visibleEnd, viewportHeight, onVisibleRange])
 
   const visibleItems = items.slice(startIndex, endIndex)
   const topSpacer = offsetForIndex(startIndex)

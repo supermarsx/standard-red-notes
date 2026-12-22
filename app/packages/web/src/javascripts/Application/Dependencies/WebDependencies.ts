@@ -225,6 +225,13 @@ export class WebDependencies extends DependencyContainer {
         application.items,
         application.sync,
         application.events,
+        () => {
+          const history = application.recentNotesState
+          return {
+            recent: history.recordingEnabled ? history.entries.slice(0, 12).map((entry) => entry.uuid) : [],
+            tabs: application.itemControllerGroup.itemControllers.slice(0, 4).map((tab) => tab.item?.uuid ?? ''),
+          }
+        },
       )
     })
 

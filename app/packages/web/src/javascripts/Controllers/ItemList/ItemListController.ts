@@ -67,6 +67,7 @@ import {
   VaultLockServiceEventPayload,
 } from '@standardrednotes/snjs'
 import { getFullNoteText } from '@/Utils/Items/rehydrateLazyDecryptedNote'
+import { MAX_PINNED_NOTES } from '@/Services/WorkspaceStartup/launchPriority'
 import {
   action,
   computed,
@@ -130,6 +131,7 @@ export class ItemListController
   private noteSearchGeneration = 0
   notes: SNNote[] = []
   items: ListableContentItem[] = []
+  launchPinnedUuids: string[] = []
   /**
    * Standard Red Notes: uuid -> index map over `this.items`, rebuilt once each
    * time `this.items` is reassigned in performReloadItems. Selection helpers
@@ -1186,9 +1188,14 @@ export class ItemListController
     // or ranks rows. On the common identity path collect them during indexing.
     const notes: SNNote[] = items === displayed ? [] : this.itemManager.getDisplayableNotes().slice()
     const itemsIndexByUuid = new Map<string, number>()
+    const pinned: string[] = []
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
-      itemsIndexByUuid.set(item.uuid, i)
+      const uuid = item.uuid
+      itemsIndexByUuid.set(uuid, i)
+      if (pinned.length < MAX_PINNED_NOTES && item.pinned && isNote(item) && !item.trashed) {
+        pinned.push(uuid)
+      }
       if (items === displayed && isNote(item)) {
         notes.push(item)
       }
@@ -1199,6 +1206,7 @@ export class ItemListController
       this.notes = notes
       this.items = items.slice()
       this.itemsIndexByUuid = itemsIndexByUuid
+      this.launchPinnedUuids = pinned
     })
 
     await this.recomputeSelectionAfterItemsReload(source)

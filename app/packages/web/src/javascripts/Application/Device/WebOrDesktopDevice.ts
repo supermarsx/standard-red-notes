@@ -18,6 +18,7 @@ import {
 } from '@standardrednotes/snjs'
 import { Database, DatabaseCrossTabHooks, type DatabaseAlertFormatter, type DatabaseAlertPresenter } from '../Database'
 import { ownStorageKeysIn } from './OwnedStorageKeys'
+import { boundedPriorities } from '@/Services/WorkspaceStartup/launchPriority'
 
 const KEYCHAIN_MUTATION_LOCK = 'standard-red-notes-keychain-mutation'
 const KEYCHAIN_MUTATION_LOCK_UNAVAILABLE =
@@ -190,6 +191,7 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
      * the entry key is simply the uuid.
      */
     const metadata = await this.databaseForIdentifier(identifier).getAllMetadata()
+    const uuidPriority = boundedPriorities(Array.isArray(options.uuidPriority) ? options.uuidPriority : [])
 
     const {
       itemsKeyPayloads,
@@ -197,7 +199,7 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
       keySystemItemsKeyPayloads,
       contentTypePriorityPayloads,
       remainingPayloads,
-    } = GetSortedPayloadsByPriority(metadata, options)
+    } = GetSortedPayloadsByPriority(metadata, { ...options, uuidPriority })
 
     const itemsKeysChunk: DatabaseKeysLoadChunk = {
       keys: itemsKeyPayloads.map((item) => item.uuid),
@@ -218,7 +220,17 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
     const remainingKeys = remainingPayloads.map((item) => item.uuid)
 
     const remainingKeysChunks: DatabaseKeysLoadChunk[] = []
-    for (let i = 0; i < remainingKeys.length; i += options.batchSize) {
+    // The sorter puts matching UUIDs first. Emit them after required metadata
+    // without waiting for the rest of a full web decryption batch.
+    const priority = new Set(uuidPriority)
+    let firstRegular = 0
+    while (firstRegular < remainingKeys.length && priority.has(remainingKeys[firstRegular])) {
+      firstRegular++
+    }
+    for (let i = 0; i < firstRegular; i += options.batchSize) {
+      remainingKeysChunks.push({ keys: remainingKeys.slice(i, Math.min(firstRegular, i + options.batchSize)) })
+    }
+    for (let i = firstRegular; i < remainingKeys.length; i += options.batchSize) {
       remainingKeysChunks.push({
         keys: remainingKeys.slice(i, i + options.batchSize),
       })

@@ -232,11 +232,13 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     items: Item[],
     listRef?: { current: VirtualizedListInterface | null },
     indexByUuid?: ReadonlyMap<string, number>,
+    onVisibleRange?: (start: number, end: number) => void,
   ) {
     const scrollContainerRef = { current: container as HTMLElement | null }
     const element = createElement(VirtualizedList, {
       items,
       indexByUuid,
+      onVisibleRange,
       scrollContainerRef,
       estimatedItemHeight: BOOTSTRAP_ESTIMATE,
       overscan: OVERSCAN,
@@ -328,6 +330,27 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     expect(learnedError / trueTotal).toBeLessThan(0.05)
     // And decisively better than the constant it bootstrapped from.
     expect(learnedError * 5).toBeLessThan(bootstrapError)
+  })
+
+  it('reports the settled viewport without overscan or intermediate scroll positions', () => {
+    jest.useFakeTimers()
+    try {
+      const items = makeItems(100)
+      setRowHeights(items, () => 60)
+      const report = jest.fn()
+      mount(items, undefined, undefined, report)
+      act(() => {
+        container.scrollTop = 600
+      })
+      expect(report).not.toHaveBeenCalled()
+      act(() => {
+        jest.advanceTimersByTime(250)
+      })
+      expect(report).toHaveBeenCalledTimes(1)
+      expect(report).toHaveBeenCalledWith(10, 15)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('does not reprice thousands of unseen rows above the viewport on a wheel jump to the tail', () => {

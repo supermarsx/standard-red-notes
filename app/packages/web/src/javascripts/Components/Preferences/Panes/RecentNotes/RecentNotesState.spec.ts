@@ -50,6 +50,7 @@ const makeHarness = (
     getPreference: (key: string, def: unknown) => (prefs[key] !== undefined ? prefs[key] : def),
     setPreference,
     itemControllerGroup: group,
+    persistence: { refreshLaunchPriority: jest.fn() },
     sync: { isDatabaseLoaded: () => opts.databaseLoaded !== false },
     addEventObserver: (callback: () => Promise<void>, event: ApplicationEvent) => {
       observers.set(event, callback)
@@ -234,6 +235,7 @@ describe('clear', () => {
     state.clear()
     expect(state.entries).toEqual([])
     expect(h.setPreference).toHaveBeenLastCalledWith(PrefKey.RecentNotesHistory, [])
+    expect(h.application.persistence.refreshLaunchPriority).toHaveBeenCalled()
     state.deinit()
   })
 })

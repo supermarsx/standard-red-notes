@@ -329,7 +329,12 @@ export class WorkspaceStartupService {
     } else if (mode === 'view') {
       panes.openPaneTab(view, false)
     } else if (initial) {
-      for (const saved of initial.items) {
+      // Start the foreground editor first. The final reorder still uses the saved tab order.
+      const foreground = initial.items.find((item) => item.uuid === initial.activeItemUuid)
+      const openingOrder = foreground
+        ? [foreground, ...initial.items.filter((item) => item !== foreground)]
+        : initial.items
+      for (const saved of openingOrder) {
         if (!canCommit()) {
           throw new ChecklistEditorOpeningCanceledError('A newer workspace selection superseded startup.')
         }

@@ -29,6 +29,7 @@ const Persistence = ({ application }: Props) => {
   const choose = (next: StartupBehavior) => {
     application.setValue(STARTUP_BEHAVIOR_KEY, next)
     application.setValue(ShouldPersistNoteStateKey, next === 'resume')
+    application.persistence.refreshLaunchPriority()
     setBehavior(next)
   }
 

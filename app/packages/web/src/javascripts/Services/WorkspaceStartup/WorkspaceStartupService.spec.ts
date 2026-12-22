@@ -124,6 +124,7 @@ describe('workspace startup arbitration', () => {
     expect(state.app.setValue).not.toHaveBeenCalled()
     await state.event(ApplicationEvent.LocalDataLoaded)
     await tick()
+    expect(state.group.createItemController.mock.calls[0][0].file.uuid).toBe('a')
     expect(state.group.itemControllers.map((entry) => entry.item.uuid)).toEqual(['b', 'a'])
     expect((state.group.activeItemViewController as { item: { uuid: string } } | undefined)?.item.uuid).toBe('a')
     expect(state.group.closeItemControllerAfterSaving).toHaveBeenCalledTimes(1)

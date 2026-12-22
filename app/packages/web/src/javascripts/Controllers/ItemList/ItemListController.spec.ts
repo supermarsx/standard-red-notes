@@ -102,6 +102,8 @@ describe('item list controller', () => {
           return String(i)
         },
         content_type: i % 2 ? ContentType.TYPES.Note : ContentType.TYPES.File,
+        pinned: i >= 5000,
+        trashed: i === 5001,
       }))
       const display = jest.fn().mockReturnValue(rows)
       const criteria = jest.fn()
@@ -133,6 +135,7 @@ describe('item list controller', () => {
       expect(criteria.mock.calls[0][0].folders).toEqual([folder])
       expect(display).toHaveBeenCalledTimes(2)
       expect(reads).toBe(20000)
+      expect(controller.launchPinnedUuids).toEqual(['5003', '5005', '5007', '5009', '5011', '5013'])
       expect(application.items.getDisplayableNotes).not.toHaveBeenCalled()
       expect(controller.notes).toHaveLength(5000)
       expect(controller.notes[0]).toBe(rows[1])

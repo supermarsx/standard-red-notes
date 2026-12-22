@@ -57,7 +57,10 @@ export class RecentNotesState {
           this.recordOpenedNote(uuid)
         }
       }),
-      application.addEventObserver(async () => this.refreshPreferences(), ApplicationEvent.PreferencesChanged),
+      application.addEventObserver(async () => {
+        this.refreshPreferences()
+        application.persistence.refreshLaunchPriority()
+      }, ApplicationEvent.PreferencesChanged),
       application.addEventObserver(async () => {
         this.refreshPreferences()
         if (this.activeNoteUuid && this.recordingEnabled) {
@@ -93,6 +96,7 @@ export class RecentNotesState {
       this.recordingEnabled = enabled
     })
     await this.application.setPreference(PrefKey.RecentNotesRecordingEnabled, enabled)
+    this.application.persistence.refreshLaunchPriority()
   }
 
   async setHistoryLimit(limit: number): Promise<void> {
@@ -105,6 +109,7 @@ export class RecentNotesState {
     })
     await this.application.setPreference(PrefKey.RecentNotesHistoryLimit, limit)
     this.persist(this.entries)
+    this.application.persistence.refreshLaunchPriority()
   }
 
   private readFromPreferences(): RecentNoteEntry[] {
@@ -156,5 +161,6 @@ export class RecentNotesState {
   clear(): void {
     this.setEntries([])
     this.persist([])
+    this.application.persistence.refreshLaunchPriority()
   }
 }

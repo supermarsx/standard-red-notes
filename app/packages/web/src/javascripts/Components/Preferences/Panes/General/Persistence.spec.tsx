@@ -15,7 +15,12 @@ beforeAll(() => {
 describe('startup choices', () => {
   it('defaults to all open tabs and saves new-note and specific-view choices', async () => {
     const setValue = jest.fn()
-    const app = { getValue: () => undefined, setValue } as unknown as WebApplication
+    const refreshLaunchPriority = jest.fn()
+    const app = {
+      getValue: () => undefined,
+      setValue,
+      persistence: { refreshLaunchPriority },
+    } as unknown as WebApplication
     const container = document.createElement('div')
     document.body.append(container)
     const root = createRoot(container)
@@ -26,6 +31,7 @@ describe('startup choices', () => {
         Array.from(container.querySelectorAll('label')).find((entry) => entry.textContent?.trim() === text)!
       await act(async () => label('A new note').click())
       expect(setValue).toHaveBeenCalledWith(STARTUP_BEHAVIOR_KEY, 'new-note')
+      expect(refreshLaunchPriority).toHaveBeenCalled()
       await act(async () => label('A specific view').click())
       await act(async () => {
         const select = container.querySelector('select')!

@@ -7,7 +7,8 @@ import { ListableContentItem } from './Types/ListableContentItem'
 import ContentListItem from './ContentListItem'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { classNames } from '@standardrednotes/utils'
-import { SNTag } from '@standardrednotes/snjs'
+import { isNote, SNTag } from '@standardrednotes/snjs'
+import { MAX_VISIBLE_NOTES } from '@/Services/WorkspaceStartup/launchPriority'
 import { ItemListController } from '@/Controllers/ItemList/ItemListController'
 import { useMediaQuery, MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
 import { VirtualizedList, VirtualizedListInterface } from './VirtualizedList'
@@ -70,6 +71,13 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const virtualListRef = useRef<VirtualizedListInterface | null>(null)
+  const rememberVisible = useCallback(
+    (start: number, end: number) => {
+      const notes = items.slice(start, Math.min(end, start + MAX_VISIBLE_NOTES)).filter(isNote)
+      application.persistence.updateVisibleNotes(notes.filter((note) => !note.trashed).map((note) => note.uuid))
+    },
+    [application, items],
+  )
 
   // Standard Red Notes: register a scroll-to-uuid handler so the controller's
   // scrollToItem (used by selection, keyboard nav, new-note creation) can bring a
@@ -193,6 +201,7 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
         scrollContainerRef={scrollContainerRef}
         estimatedItemHeight={estimatedRowHeight(!!hideDate, !!hideNotePreview)}
         renderItem={renderItem}
+        onVisibleRange={rememberVisible}
       />
     </div>
   )

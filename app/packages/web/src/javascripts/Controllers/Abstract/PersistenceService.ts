@@ -1,4 +1,5 @@
 import { ShouldPersistNoteStateKey } from '@/Components/Preferences/Panes/General/Persistence'
+import { boundedPriorities, MAX_VISIBLE_NOTES } from '@/Services/WorkspaceStartup/launchPriority'
 import {
   ApplicationEvent,
   ContentType,
@@ -17,6 +18,8 @@ import { ItemListController } from '../ItemList/ItemListController'
 export class PersistenceService implements InternalEventHandlerInterface {
   private capturedStartupState = false
   private startupState?: PersistedStateValue
+  private visibleUuids: string[] = []
+  private lastPriority?: string
 
   constructor(
     private itemListController: ItemListController,
@@ -25,15 +28,23 @@ export class PersistenceService implements InternalEventHandlerInterface {
     private items: ItemManagerInterface,
     private sync: SyncServiceInterface,
     private eventBus: InternalEventBusInterface,
+    private launchContext: () => { recent: string[]; tabs: string[] } = () => ({ recent: [], tabs: [] }),
   ) {
     eventBus.addEventHandler(this, ApplicationEvent.LocalDataLoaded)
     eventBus.addEventHandler(this, ApplicationEvent.LocalDataIncrementalLoad)
     eventBus.addEventHandler(this, CrossControllerEvent.HydrateFromPersistedValues)
     eventBus.addEventHandler(this, CrossControllerEvent.RequestValuePersistence)
+    eventBus.addEventHandler(this, ApplicationEvent.SignedOut)
+    eventBus.addEventHandler(this, ApplicationEvent.SignedIn)
   }
 
   async handleEvent(event: InternalEventInterface): Promise<void> {
     switch (event.type) {
+      case ApplicationEvent.SignedOut:
+      case ApplicationEvent.SignedIn:
+        this.visibleUuids = []
+        this.lastPriority = undefined
+        break
       case ApplicationEvent.LocalDataLoaded: {
         // The first incremental batch may not contain the remembered note.
         // Retry after the complete database load even if a fallback was shown.
@@ -86,18 +97,53 @@ export class PersistenceService implements InternalEventHandlerInterface {
     }
 
     this.persistValues(values)
+    this.refreshLaunchPriority()
+  }
 
-    const selectedItemsState = values['selected-items-controller']
-    const navigationSelectionState = values['navigation-controller']
-    const launchPriorityUuids: string[] = []
-    if (selectedItemsState.selectedUuids.length) {
-      launchPriorityUuids.push(...selectedItemsState.selectedUuids)
-    }
-    if (navigationSelectionState.selectedTagUuid) {
-      launchPriorityUuids.push(navigationSelectionState.selectedTagUuid)
-    }
+  updateVisibleNotes(uuids: string[]): void {
+    this.visibleUuids = uuids.slice(0, MAX_VISIBLE_NOTES)
+    this.refreshLaunchPriority()
+  }
 
-    this.sync.setLaunchPriorityUuids(launchPriorityUuids)
+  refreshLaunchPriority(): void {
+    // Never replace a remembered workspace with a temporary incremental-load fallback.
+    if (!this.sync.isDatabaseLoaded()) {
+      return
+    }
+    const priority = this.persistenceEnabled ? this.launchPriorities() : []
+    const signature = JSON.stringify(priority)
+    if (signature !== this.lastPriority) {
+      this.sync.setLaunchPriorityUuids(priority)
+      this.lastPriority = signature
+    }
+  }
+
+  private launchPriorities(): string[] {
+    const list = this.itemListController
+    const { recent, tabs } = this.launchContext()
+    const selected: string[] = []
+    for (const uuid of list.selectedUuids) {
+      selected.push(uuid)
+      if (selected.length === 4) {
+        break
+      }
+    }
+    const lastOpened = recent.filter((uuid) => {
+      const item = this.items.findItem(uuid)
+      return item?.content_type === ContentType.TYPES.Note && !item.trashed
+    })
+    const tag = this.navigationController.getPersistableValue().selectedTagUuid
+    // Reserve room for each source even after select-all or a large tab session.
+    return boundedPriorities([
+      list.activeControllerItem?.uuid ?? '',
+      tag,
+      ...selected,
+      ...lastOpened.slice(0, 1),
+      ...this.visibleUuids,
+      ...list.launchPinnedUuids,
+      ...lastOpened.slice(1, 6),
+      ...tabs.slice(0, 4),
+    ])
   }
 
   hydrateFromPersistedValues(values: PersistedStateValue | undefined): void {
@@ -126,6 +172,9 @@ export class PersistenceService implements InternalEventHandlerInterface {
     }
 
     void this.storage.removeValue(StorageKey.MasterStatePersistenceKey)
+    this.visibleUuids = []
+    this.sync.setLaunchPriorityUuids([])
+    this.lastPriority = undefined
   }
 
   getPersistedValues(): PersistedStateValue {
