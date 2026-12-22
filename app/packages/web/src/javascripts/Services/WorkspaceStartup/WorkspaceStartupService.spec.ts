@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import type { WebApplication } from '@/Application/WebApplication'
-import { ApplicationEvent, ContentType } from '@standardrednotes/snjs'
+import { ApplicationEvent, ContentType, ProtectionEvent } from '@standardrednotes/snjs'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { WorkspaceStartupService } from './WorkspaceStartupService'
 import { STARTUP_BEHAVIOR_KEY, STARTUP_VIEW_KEY, WORKSPACE_STATE_KEY } from './workspaceState'
@@ -91,14 +91,32 @@ describe('workspace startup arbitration', () => {
       restoreWorkspaceViewTabs: jest.fn(),
       openPaneTab: jest.fn(),
     }
+    let onNotes!: (batch: { inserted: { uuid: string }[]; changed: never[]; unerrored: never[] }) => void
+    let protectionEvent!: (event: ProtectionEvent) => Promise<void>
+    const stopNotes = jest.fn()
     const app = {
+      options: { allowNoteSelectionStatePersistence: true },
+      protections: {
+        isLocked: jest.fn(async () => false),
+        addEventObserver: (callback: typeof protectionEvent) => {
+          protectionEvent = callback
+          return jest.fn()
+        },
+      },
+      isAuthorizedToRenderItem: jest.fn(() => true),
       sessions: { getUser: () => ({ uuid: owner }) },
       getValue: (key: string) => values.get(key),
       setValue: jest.fn((key, value) => values.set(key, value)),
       itemControllerGroup: group,
       paneController: panes,
       itemListController: { hasExplicitSelectionIntent: false, createNewNote: jest.fn().mockResolvedValue(undefined) },
-      items: { findItem: jest.fn(item) },
+      items: {
+        findItem: jest.fn((uuid: string): ReturnType<typeof item> | undefined => item(uuid)),
+        addObserver: (_type: string, callback: typeof onNotes) => {
+          onNotes = callback
+          return stopNotes
+        },
+      },
       sync: { isDatabaseLoaded: () => true },
       addEventObserver: (callback: typeof observer) => {
         observer = callback
@@ -111,6 +129,9 @@ describe('workspace startup arbitration', () => {
       group,
       panes,
       values,
+      notes: (uuid: string) => onNotes({ inserted: [{ uuid }], changed: [], unerrored: [] }),
+      protectionEvent,
+      stopNotes,
       changed: () => changed(),
       event: (event: ApplicationEvent) => observer(event),
       changeOwner: (value: string) => {
@@ -118,6 +139,122 @@ describe('workspace startup arbitration', () => {
       },
     }
   }
+  function loading(mode = 'resume') {
+    const state = setup(mode)
+    state.app.sync.isDatabaseLoaded = () => false
+    state.values.set(WORKSPACE_STATE_KEY, {
+      ...(state.values.get(WORKSPACE_STATE_KEY) as object),
+      activeItemUuid: 'b',
+      activeViewId: undefined,
+    })
+    return state
+  }
+
+  it('opens only the foreground note as it arrives and reconciles once at full load', async () => {
+    const state = loading()
+    state.app.items.findItem.mockReturnValueOnce(undefined)
+    await state.event(ApplicationEvent.LocalDataIncrementalLoad)
+    await tick()
+    expect(state.group.createItemController).not.toHaveBeenCalled()
+    state.notes('b')
+    state.notes('b')
+    await tick()
+    expect(state.group.activeItemViewController?.item.uuid).toBe('b')
+    expect(state.group.createItemController).toHaveBeenCalledTimes(1)
+    expect(state.group.closeItemControllerAfterSaving).not.toHaveBeenCalled()
+    expect(state.panes.restoreWorkspaceViewTabs).not.toHaveBeenCalled()
+    expect(state.app.setValue).not.toHaveBeenCalled()
+    state.app.sync.isDatabaseLoaded = () => true
+    await state.event(ApplicationEvent.LocalDataLoaded)
+    await tick()
+    expect(state.group.createItemController).toHaveBeenCalledTimes(1)
+    await jest.advanceTimersByTimeAsync(16)
+    expect(state.group.createItemController).toHaveBeenCalledTimes(2)
+    expect(state.panes.openPaneTab).not.toHaveBeenCalled()
+    expect(state.group.itemControllers.map((controller) => controller.item.uuid)).toEqual(['b', 'a'])
+    service.deinit()
+    expect(state.stopNotes).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['locked', 'denied', 'selection', 'disabled', 'view', 'new-note', 'pane', 'file', 'opening'])(
+    'skips early restore for %s',
+    async (reason) => {
+      const state = loading(reason)
+      if (reason === 'locked') state.app.protections.isLocked.mockResolvedValue(true)
+      if (reason === 'denied') state.app.isAuthorizedToRenderItem.mockReturnValue(false)
+      if (reason === 'selection') state.app.itemListController.hasExplicitSelectionIntent = true
+      if (reason === 'disabled') state.app.options.allowNoteSelectionStatePersistence = false
+      if (reason === 'opening') state.group.isOpeningItemController = true
+      if (reason === 'pane' || reason === 'file')
+        Object.assign(
+          state.values.get(WORKSPACE_STATE_KEY) as object,
+          reason === 'pane' ? { activeViewId: AppPaneId.Calendar } : { activeItemUuid: 'a' },
+        )
+      await state.event(ApplicationEvent.LocalDataIncrementalLoad)
+      await tick()
+      expect(state.group.createItemController).not.toHaveBeenCalled()
+      expect(state.app.setValue).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['lock', 'permission', 'pane', 'account', 'selection', 'dispose'])(
+    'invalidates an early open on %s',
+    async (reason) => {
+      const state = loading()
+      let release!: () => void
+      state.group.createItemController.mockImplementationOnce(async (context) => {
+        await new Promise<void>((resolve) => {
+          release = resolve
+        })
+        return { item: context.note }
+      })
+      await state.event(ApplicationEvent.LocalDataIncrementalLoad)
+      await tick()
+      const context = state.group.createItemController.mock.calls[0][0]
+      expect(context.canCommit()).toBe(true)
+      if (reason === 'lock') await state.protectionEvent(ProtectionEvent.BiometricsSoftLockEngaged)
+      if (reason === 'permission') state.app.isAuthorizedToRenderItem.mockReturnValue(false)
+      if (reason === 'pane') state.panes.viewTabInteractionVersion++
+      if (reason === 'account') state.changeOwner('other')
+      if (reason === 'selection') state.app.itemListController.hasExplicitSelectionIntent = true
+      if (reason === 'dispose') service.deinit()
+      expect(context.canCommit()).toBe(false)
+      release()
+      await tick()
+      expect(state.group.setActiveItemController).not.toHaveBeenCalled()
+    },
+  )
+
+  it('queues full reconciliation behind a pending foreground open', async () => {
+    const state = loading()
+    let release!: () => void
+    state.group.createItemController.mockImplementationOnce(async (context) => {
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const controller = { item: context.note }
+      state.group.itemControllers.push(controller)
+      return controller
+    })
+    await state.event(ApplicationEvent.LocalDataIncrementalLoad)
+    await tick()
+    state.app.sync.isDatabaseLoaded = () => true
+    await state.event(ApplicationEvent.LocalDataLoaded)
+    expect(state.group.createItemController).toHaveBeenCalledTimes(1)
+    release()
+    await jest.advanceTimersByTimeAsync(20)
+    expect(state.group.itemControllers.map((controller) => controller.item.uuid)).toEqual(['b', 'a'])
+    expect(state.panes.restoreWorkspaceViewTabs).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open a denied tab during full reconciliation', async () => {
+    const state = setup()
+    state.app.isAuthorizedToRenderItem.mockImplementation((item?: { uuid: string }) => item?.uuid !== 'a')
+    await state.event(ApplicationEvent.LocalDataLoaded)
+    await tick()
+    expect(state.group.itemControllers.map((controller) => controller.item.uuid)).toEqual(['b'])
+  })
+
   it('restores all ordered tabs and active view, drains fallback before closing', async () => {
     const state = setup()
     state.changed()

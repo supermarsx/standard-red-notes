@@ -1,6 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { ChecklistEditorOpeningCanceledError } from '@/Components/NoteView/Controller/ItemGroupController'
-import { ApplicationEvent, ContentType, FileItem, SNNote } from '@standardrednotes/snjs'
+import { ApplicationEvent, ContentType, FileItem, ProtectionEvent, SNNote } from '@standardrednotes/snjs'
 import { reaction } from 'mobx'
 import {
   readWorkspaceState,
@@ -18,12 +18,16 @@ import {
   readNamedWorkspaces,
 } from './workspaceState'
 
-/** Restore all real tabs after data readiness, without recording startup fallbacks. */
+/** Preview the saved foreground note during load, then reconcile all tabs, without recording startup fallbacks. */
 export class WorkspaceStartupService {
   private readonly disposers: (() => void)[] = []
   private disposed = false
   private captured = false
   private applied = false
+  private earlyPending = false
+  private earlyOpened = false
+  private softLocked = false
+  private signingOut = false
   private pending = false
   private retry = false
   private attempts = 0
@@ -45,9 +49,36 @@ export class WorkspaceStartupService {
         () => JSON.stringify([application.paneController.viewTabs, application.paneController.activeViewTabId]),
         () => this.persist(),
       ),
+      application.items.addObserver(ContentType.TYPES.Note, ({ inserted, changed, unerrored }) => {
+        const uuid = this.initial?.activeItemUuid
+        if (
+          uuid &&
+          !this.applied &&
+          !this.earlyOpened &&
+          [inserted, changed, unerrored].some((batch) => batch.some((note) => note.uuid === uuid))
+        ) {
+          this.tryForeground()
+        }
+      }),
+      application.protections.addEventObserver(async (event) => {
+        if (event === ProtectionEvent.BiometricsSoftLockEngaged) {
+          this.softLocked = true
+          this.generation++
+        } else if (event === ProtectionEvent.BiometricsSoftLockDisengaged) {
+          this.softLocked = false
+          this.tryForeground()
+          this.schedule()
+        }
+      }),
       application.addEventObserver(async (event) => {
+        if (event === ApplicationEvent.PreparingForSignOut) {
+          this.signingOut = true
+          this.generation++
+        }
         if (event === ApplicationEvent.SignedIn || event === ApplicationEvent.SignedOut) {
           this.generation += 1
+          this.signingOut = false
+          this.earlyOpened = false
           this.closedItems = []
           clearTimeout(this.timer)
           this.captured = false
@@ -60,6 +91,7 @@ export class WorkspaceStartupService {
         }
         if (event === ApplicationEvent.LocalDataIncrementalLoad) {
           this.capture()
+          this.tryForeground()
         }
         if (
           event === ApplicationEvent.LocalDataLoaded ||
@@ -172,7 +204,7 @@ export class WorkspaceStartupService {
 
   async loadNamedWorkspace(id: string): Promise<{ opened: boolean; skipped: number }> {
     const selected = this.namedWorkspaces().find((entry) => entry.id === id)
-    if (!selected || this.restoringNamed || this.pending) {
+    if (!selected || this.restoringNamed || this.earlyPending || this.pending) {
       return { opened: false, skipped: 0 }
     }
     this.restoringNamed = true
@@ -263,11 +295,106 @@ export class WorkspaceStartupService {
     this.captured = true
   }
 
-  private schedule(): void {
-    if (this.disposed || this.applied || !this.captured || !this.application.sync.isDatabaseLoaded()) {
+  private tryForeground(): void {
+    const app = this.application
+    const group = app.itemControllerGroup
+    const panes = app.paneController
+    const state = this.initial
+    if (
+      !state ||
+      this.mode !== 'resume' ||
+      state.activeViewId ||
+      !state.activeItemUuid ||
+      this.disposed ||
+      this.applied ||
+      this.interacted ||
+      this.earlyPending ||
+      this.earlyOpened ||
+      this.pending ||
+      this.restoringNamed ||
+      this.softLocked ||
+      this.signingOut ||
+      !app.options.allowNoteSelectionStatePersistence ||
+      app.sync.isDatabaseLoaded() ||
+      group.isOpeningItemController ||
+      panes.activeViewTabId ||
+      panes.viewTabInteractionVersion !== 0 ||
+      app.itemListController.hasExplicitSelectionIntent ||
+      state.owner !== this.currentOwner()
+    ) {
       return
     }
-    if (this.pending) {
+    const saved = state.items.find((item) => item.uuid === state.activeItemUuid)
+    if (saved?.kind !== 'note' || !this.authorizedItem(saved)) {
+      return
+    }
+
+    const generation = this.generation
+    const viewIntent = panes.viewTabInteractionVersion
+    const active = group.activeItemViewController
+    const canCommit = () =>
+      !this.disposed &&
+      !this.interacted &&
+      generation === this.generation &&
+      state.owner === this.currentOwner() &&
+      !app.itemListController.hasExplicitSelectionIntent &&
+      app.options.allowNoteSelectionStatePersistence &&
+      !panes.activeViewTabId &&
+      panes.viewTabInteractionVersion === viewIntent &&
+      group.activeItemViewController === active &&
+      !!this.authorizedItem(saved)
+
+    // Never await editor initialization inside an item observer. It can emit a hydrated note itself.
+    this.earlyPending = true
+    void app.protections
+      .isLocked()
+      .then(async (locked) => {
+        if (locked || !canCommit() || group.isOpeningItemController || app.sync.isDatabaseLoaded()) {
+          return
+        }
+        const existing = group.itemControllers.find((controller) => controller.item?.uuid === saved.uuid)
+        const controller =
+          existing ??
+          (await group.createItemController({
+            note: this.authorizedItem(saved) as SNNote,
+            openInNewTile: true,
+            keepActiveController: true,
+            canCommit,
+          }))
+        if (generation !== this.generation || this.disposed || (await app.protections.isLocked())) {
+          return
+        }
+        if (canCommit()) {
+          group.setActiveItemController(controller)
+        }
+        if (generation === this.generation && group.activeItemViewController === controller) {
+          this.earlyOpened = true
+        }
+      })
+      .catch(() => {
+        // The normal restore can retry after the database and permissions settle.
+      })
+      .finally(() => {
+        this.earlyPending = false
+        if (this.retry) {
+          this.retry = false
+          this.schedule()
+        }
+      })
+  }
+
+  private schedule(): void {
+    if (
+      this.disposed ||
+      this.applied ||
+      this.softLocked ||
+      this.signingOut ||
+      !this.captured ||
+      !this.application.sync.isDatabaseLoaded()
+    ) {
+      return
+    }
+    if (this.earlyPending || this.pending) {
       this.retry = true
       return
     }
@@ -317,6 +444,16 @@ export class WorkspaceStartupService {
       panes.viewTabInteractionVersion === viewIntent &&
       group.activeItemViewController?.item?.uuid === expectedActive
 
+    // Let the foreground editor paint before initializing the remaining controllers.
+    if (this.earlyOpened && initial && initial.items.length > 1) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 16))
+      if (this.disposed || generation !== this.generation) {
+        return
+      }
+    }
+    if ((await app.protections.isLocked()) || generation !== this.generation || this.disposed) {
+      return
+    }
     if (!canCommit()) {
       if (this.generation === generation && this.currentOwner() === owner) {
         this.applied = true
@@ -341,15 +478,15 @@ export class WorkspaceStartupService {
         if (group.itemControllers.some((controller) => controller.item?.uuid === saved.uuid)) {
           continue
         }
-        const item = app.items.findItem<SNNote | FileItem>(saved.uuid)
-        if (!item || (item.content_type !== ContentType.TYPES.Note && item.content_type !== ContentType.TYPES.File)) {
+        const item = this.authorizedItem(saved)
+        if (!item) {
           continue
         }
         const opened = await group.createItemController({
           ...(item.content_type === ContentType.TYPES.Note ? { note: item as SNNote } : { file: item as FileItem }),
           openInNewTile: true,
           keepActiveController: true,
-          canCommit,
+          canCommit: () => canCommit() && !!this.authorizedItem(saved),
         })
         if (expectedActive === undefined && group.activeItemViewController === opened) {
           expectedActive = opened.item.uuid
@@ -358,8 +495,12 @@ export class WorkspaceStartupService {
       if (!canCommit()) {
         throw new ChecklistEditorOpeningCanceledError('A newer workspace selection superseded startup.')
       }
-      const wanted = new Set(initial.items.map((item) => item.uuid))
-      const restored = group.itemControllers.filter((controller) => wanted.has(controller.item?.uuid))
+      const wanted = new Map(initial.items.map((item) => [item.uuid, item]))
+      const isRestorable = (uuid: string | undefined) => {
+        const saved = uuid && wanted.get(uuid)
+        return saved && !!this.authorizedItem(saved)
+      }
+      const restored = group.itemControllers.filter((controller) => isRestorable(controller.item?.uuid))
       // Preserve order, and remove only automatic fallback tabs once replacements exist.
       if (restored.length) {
         group.reorderItemControllers(initial.items.map((item) => item.uuid))
@@ -372,10 +513,17 @@ export class WorkspaceStartupService {
         if (!canCommit()) {
           throw new ChecklistEditorOpeningCanceledError('A newer workspace selection superseded startup.')
         }
-        const selected = restored.find((controller) => controller.item?.uuid === initial.activeItemUuid) ?? restored[0]
+        const available = restored.filter((controller) => isRestorable(controller.item?.uuid))
+        const selected =
+          available.find((controller) => controller.item?.uuid === initial.activeItemUuid) ?? available[0]
+        if (!selected) {
+          return
+        }
         group.setActiveItemController(selected)
       }
-      const views = initial.views.filter((tab) => tab.kind !== 'conflict' || !!app.items.findItem(tab.noteUuid))
+      const views = initial.views.filter(
+        (tab) => tab.kind !== 'conflict' || !!this.authorizedItem({ kind: 'note', uuid: tab.noteUuid }),
+      )
       panes.restoreWorkspaceViewTabs(views, initial.activeViewId)
     }
     if (!this.disposed && this.generation === generation && this.currentOwner() === owner) {
@@ -412,6 +560,8 @@ export class WorkspaceStartupService {
     if (
       this.disposed ||
       this.restoringNamed ||
+      this.softLocked ||
+      this.signingOut ||
       !this.applied ||
       !app.sync.isDatabaseLoaded() ||
       this.currentOwner() !== this.owner ||
