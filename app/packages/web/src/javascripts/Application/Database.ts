@@ -48,6 +48,7 @@ export interface DatabaseCrossTabHooks {
 
 export class Database {
   private locked = true
+  private previewCapacity?: Promise<boolean>
   private db?: IDBDatabase
   private newDatabasePending = false
   private crossTabHooks?: DatabaseCrossTabHooks
@@ -524,6 +525,89 @@ export class Database {
         resolve(strings)
       }
     })
+  }
+
+  // Attach only encrypted projections to the existing rows. There is no second
+  // database to migrate or wipe. A normal edit replaces the row and implicitly
+  // invalidates its preview. Never broadcast these cache writes as user edits.
+  public async cacheNotePreviews(
+    entries: { uuid: string; content: string; enc_item_key: string; preview: Uint8Array }[],
+  ) {
+    const db = this.db
+    if (!db || this.locked || this.crossTabHooks?.isWriteBlocked?.()) {
+      return
+    }
+    // Leave space for authoritative edits on nearly-full devices. Check once
+    // per connection. The warmup itself is capped at 16 MiB per launch.
+    if (navigator.storage?.estimate) {
+      this.previewCapacity ??= navigator.storage
+        .estimate()
+        .then(({ quota, usage }) => quota !== undefined && usage !== undefined && quota - usage >= 64 * 1024 * 1024)
+        .catch(() => false)
+      if (!(await this.previewCapacity)) {
+        return
+      }
+    }
+    // Do not let cache maintenance starve a queued edit, or reopen a closed DB.
+    for (let start = 0; start < entries.length;) {
+      if (this.db !== db || this.crossTabHooks?.isWriteBlocked?.()) {
+        return
+      }
+      let end = start,
+        size = 0
+      while (end < entries.length && end - start < 64 && size < 2 * 1024 * 1024) {
+        size += entries[end++].content.length
+      }
+      const batch = entries.slice(start, end)
+      start = end
+      const ok = await new Promise<boolean>((resolve) => {
+        const tx = db.transaction(STORE_NAME, READ_WRITE)
+        const timer = setTimeout(() => {
+          try {
+            tx.abort()
+          } catch {
+            /* Already closed. */
+          }
+          resolve(false)
+        }, 2000)
+        const finish = (ok: boolean) => {
+          clearTimeout(timer)
+          resolve(ok)
+        }
+        tx.oncomplete = () => finish(true)
+        tx.onabort = () => finish(false)
+        tx.onerror = (event) => {
+          event.stopPropagation()
+          finish(false)
+        }
+        const store = tx.objectStore(STORE_NAME)
+        for (const entry of batch) {
+          const read = store.get(entry.uuid)
+          read.onsuccess = () => {
+            const current = read.result
+            if (
+              this.db !== db ||
+              this.crossTabHooks?.isWriteBlocked?.() ||
+              !current ||
+              current.dirty ||
+              current.deleted ||
+              current.uuid !== entry.uuid ||
+              current.content !== entry.content ||
+              current.enc_item_key !== entry.enc_item_key
+            ) {
+              return
+            }
+            // Compare and update within the SAME transaction. Never reinsert a
+            // deleted row or replace newer sync metadata with the startup copy.
+            current.srnPreviewV1 = entry.preview
+            store.put(current)
+          }
+        }
+      })
+      if (!ok) {
+        throw new Error('Preview cache write unavailable')
+      }
+    }
   }
 
   public async savePayload(payload: any): Promise<void> {

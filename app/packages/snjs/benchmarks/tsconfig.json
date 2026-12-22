@@ -1,0 +1,5 @@
+{
+  "extends": "../lib/tsconfig.json",
+  "compilerOptions": { "rootDir": "../../..", "noEmit": true, "emitDeclarationOnly": false },
+  "include": ["./ColdLoad.spec.ts"]
+}

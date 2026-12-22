@@ -134,6 +134,45 @@ const buildDatabaseWithMock = (mockDb: any): Database => {
   return database
 }
 
+describe('encrypted note preview writes', () => {
+  it('checks the live row in one transaction without recreating deleted notes or undoing peer edits', async () => {
+    const db = new Database('test')
+    db.unlock()
+    const preview = new Uint8Array([9])
+    const rows = [
+      { uuid: 'ok', content: 'cipher', enc_item_key: 'key', lastSyncEnd: 'newer' },
+      { uuid: 'edit', content: 'changed', enc_item_key: 'key' },
+      { uuid: 'dirty', content: 'cipher', enc_item_key: 'key', dirty: true },
+      { uuid: 'rotate', content: 'cipher', enc_item_key: 'other' },
+    ]
+    const put = jest.fn()
+    const tx = new MockTransaction(null)
+    const read = jest.fn((uuid: string) => {
+      const request = new MockRequest()
+      request.result = rows.find((row) => row.uuid === uuid)
+      fireAsync(() => request.onsuccess?.({ target: request }))
+      return request
+    })
+    const transaction = jest.fn(() => tx)
+    tx.setStore({ get: read, put } as unknown as MockObjectStore)
+    ;(db as any).db = { transaction }
+    const writes = ['ok', 'edit', 'dirty', 'rotate', 'removed'].map((uuid) => ({
+      uuid,
+      content: 'cipher',
+      enc_item_key: 'key',
+      preview,
+    }))
+    const pending = db.cacheNotePreviews(writes)
+    tx.complete()
+    await pending
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(put).toHaveBeenCalledWith({ ...rows[0], lastSyncEnd: 'newer', srnPreviewV1: preview })
+    db.setCrossTabHooks({ isWriteBlocked: () => true })
+    await db.cacheNotePreviews(writes)
+    expect(transaction).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('local storage quota warnings', () => {
   it('reports a synchronous write-transaction quota error without swallowing the original error', async () => {
     const error = new DOMException('Quota exceeded', 'QuotaExceededError')

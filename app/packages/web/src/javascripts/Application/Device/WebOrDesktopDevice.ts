@@ -237,6 +237,10 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
     return result
   }
 
+  cacheNotePreviews(identifier: string, entries: Parameters<Database['cacheNotePreviews']>[0]) {
+    return this.databaseForIdentifier(identifier).cacheNotePreviews(entries)
+  }
+
   async getAllDatabaseEntries(identifier: ApplicationIdentifier) {
     return this.databaseForIdentifier(identifier).getAllPayloads()
   }

@@ -20,7 +20,9 @@ import {
 } from '@standardrednotes/utils'
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { RevisionChangeTracker } from './RevisionChangeTracker'
+import { FullContentCache } from './FullContentCache'
 import { SavedPayloadTracker, type SavedPayloadListener } from './SavedPayloadTracker'
+import { NotePreviews, PreviewWarmup, previewBatches, type PreviewDevice } from './NotePreviews'
 import { OfflineSyncOperation } from '@Lib/Services/Sync/Offline/Operation'
 import { PayloadManager } from '../Payloads/PayloadManager'
 import { LegacyApiService } from '../Api/ApiService'
@@ -214,6 +216,7 @@ export class SyncService
 
   private majorChangeThreshold = DEFAULT_MAJOR_CHANGE_THRESHOLD
   private clientLocked = false
+  private readonly fullContentCache: FullContentCache
   private databaseLoaded = false
 
   private syncPositionCheckpoint?: SyncPositionCheckpoint
@@ -285,6 +288,7 @@ export class SyncService
     protected override internalEventBus: InternalEventBusInterface,
   ) {
     super(internalEventBus)
+    this.fullContentCache = new FullContentCache(internalEventBus, () => this.previewWarmup?.cancel())
     this.opStatus = this.initializeStatus()
     this.registerNetworkAvailabilityListeners()
   }
@@ -477,6 +481,7 @@ export class SyncService
    * we want to reset any sync tokens we have.
    */
   public async onNewDatabaseCreated(): Promise<void> {
+    this.fullContentCache.clear()
     await this.clearSyncPositionTokens()
   }
 
@@ -488,7 +493,13 @@ export class SyncService
     this.storageService.setValue(StorageKey.LaunchPriorityUuids, launchPriorityUuids)
   }
 
+  public override async blockDeinit(): Promise<void> {
+    this.fullContentCache.stop()
+    await super.blockDeinit()
+  }
+
   public override deinit(): void {
+    this.fullContentCache.stop()
     this.revisionChanges.clear()
     this.savedPayloads.clear()
     this.dealloced = true
@@ -527,6 +538,7 @@ export class SyncService
   }
 
   public lockSyncing(): void {
+    this.fullContentCache.clear()
     this.clientLocked = true
   }
 
@@ -626,6 +638,7 @@ export class SyncService
    * Called by application when sign in or registration occurs.
    */
   public resetSyncState(): void {
+    this.fullContentCache.clear()
     this.dirtyIndexAtLastPresyncSave = undefined
     this.lastSyncDate = undefined
     this.outOfSync = false
@@ -665,6 +678,28 @@ export class SyncService
       throw Error('Refusing to load database payloads from a stale or incomplete storage context.')
     }
 
+    // A cross-tab edit or deletion may finish while a prefetched batch is
+    // decrypting. Keep the newer in-memory result, including discarded rows.
+    const touched = new Set<string>()
+    const unsubscribe = this.payloadManager.addObserver?.(ContentType.TYPES.Any, ({ changed, inserted, discarded }) => {
+      for (const rows of [changed, inserted, discarded]) {
+        for (const row of rows) {
+          touched.add(row.uuid)
+        }
+      }
+    })
+    this.touchedDuringLoad = touched
+    try {
+      await this.drainDatabasePayloads()
+    } finally {
+      unsubscribe?.()
+      this.touchedDuringLoad = undefined
+    }
+  }
+
+  private touchedDuringLoad?: Set<string>
+
+  private async drainDatabasePayloads() {
     const chunks = await this.device.getDatabaseLoadChunks(
       {
         batchSize: this.options.loadBatchSize,
@@ -797,7 +832,7 @@ export class SyncService
       const payloads = read.entries.map(createPayloadFromEntry).filter(isNotUndefined)
 
       try {
-        await this.processPayloadBatch(payloads, totalProcessedCount, payloadCount)
+        await this.processPayloadBatch(payloads, totalProcessedCount, payloadCount, read.entries)
         successfullyEmittedCount += payloads.length
       } catch (e) {
         this.logger.error(
@@ -991,10 +1026,58 @@ export class SyncService
     }, LIVE_SYNC_DEBOUNCE_MS)
   }
 
+  private previewWarmup?: PreviewWarmup
+
+  private async loadEncryptedBatch(encrypted: EncryptedPayloadInterface[], entries?: FullyFormedTransferPayload[]) {
+    const split = CreateDecryptionSplitWithKeyLookup(SplitPayloadsByEncryptionType(encrypted))
+    const device = this.device as DeviceInterface & PreviewDevice
+    const items = split.usesItemsKeyWithKeyLookup?.items
+    if (
+      !entries ||
+      !this.options.lazyDecryptEnabled ||
+      !device.cacheNotePreviews ||
+      !items?.length ||
+      !globalThis.crypto?.subtle ||
+      typeof TextEncoder === 'undefined' ||
+      new Set(encrypted.map((p) => p.uuid)).size !== encrypted.length
+    ) {
+      return this.maybeStripBodiesForLazyDecrypt(await this.encryptionService.decryptSplit(split))
+    }
+
+    const previews = new NotePreviews(this.identifier, this.encryptionService, entries)
+    const hits = await previewBatches(items, (p) => previews.read(p))
+    const misses = items.filter((_, index) => !hits[index])
+    // EncryptionService emits items-key results last, in input order. Leave
+    // other key families untouched and merge hits back into their exact slots.
+    split.usesItemsKeyWithKeyLookup = misses.length ? { items: misses } : undefined
+    const decoded = await this.encryptionService.decryptSplit(split)
+    const projected = this.maybeStripBodiesForLazyDecrypt(decoded)
+    const offset = projected.length - misses.length
+    if (offset < 0 || misses.some((p, i) => projected[offset + i]?.uuid !== p.uuid)) {
+      // Preserve the standard path's behavior even for an unexpected result shape.
+      const original = CreateDecryptionSplitWithKeyLookup(SplitPayloadsByEncryptionType(encrypted))
+      return this.maybeStripBodiesForLazyDecrypt(await this.encryptionService.decryptSplit(original))
+    }
+
+    if (misses.length) {
+      this.previewWarmup ??= new PreviewWarmup()
+      this.previewWarmup.schedule(
+        this.identifier,
+        device as Required<PreviewDevice>,
+        this.encryptionService,
+        misses,
+        projected.slice(offset),
+      )
+    }
+    let next = offset
+    return projected.slice(0, offset).concat(hits.map((hit) => hit ?? projected[next++]))
+  }
+
   private async processPayloadBatch(
     batch: FullyFormedPayloadInterface<ItemContent>[],
     currentPosition?: number,
     payloadCount?: number,
+    entries?: FullyFormedTransferPayload[],
   ) {
     this.logger.debug('Processing batch at index', currentPosition, 'length', batch.length)
     const encrypted: EncryptedPayloadInterface[] = []
@@ -1008,21 +1091,14 @@ export class SyncService
       }
     }
 
-    const encryptionSplit = SplitPayloadsByEncryptionType(encrypted)
-    const decryptionSplit = CreateDecryptionSplitWithKeyLookup(encryptionSplit)
+    const emittable = await this.loadEncryptedBatch(encrypted, entries)
 
-    const results = await this.encryptionService.decryptSplit(decryptionSplit)
-
-    /**
-     * LAZY-DECRYPT (flag-gated): on the cold-load path, extract metadata then DISCARD bulky
-     * bodies (note `text`) so resident heap tracks the working set, not the whole corpus. The
-     * resulting "lite" payloads are NEVER dirty and are refused by every mutation/sync seam;
-     * full content is re-hydrated on demand via getFullContent(uuid). With the flag off this is
-     * a pure pass-through (byte-identical behavior).
-     */
-    const emittable = this.maybeStripBodiesForLazyDecrypt(results)
-
-    await this.payloadManager.emitPayloads([...nonencrypted, ...emittable], PayloadEmitSource.LocalDatabaseLoaded)
+    const ready = [...nonencrypted, ...emittable]
+    const touched = this.touchedDuringLoad
+    await this.payloadManager.emitPayloads(
+      touched?.size ? ready.filter((row) => !touched.has(row.uuid)) : ready,
+      PayloadEmitSource.LocalDatabaseLoaded,
+    )
 
     void this.notifyEvent(SyncEvent.LocalDataIncrementalLoad)
 
@@ -1093,9 +1169,20 @@ export class SyncService
    * mutate, callers must emit it back into state first (so the collection holds full content)
    * and then mutate, OR mutate via the application's standard change path after re-hydration.
    */
-  public async getFullContentPayload(uuid: string): Promise<DecryptedPayloadInterface | undefined> {
+  public getFullContentPayload(uuid: string): Promise<DecryptedPayloadInterface | undefined> {
+    const manager = this.options.lazyDecryptEnabled && !this.clientLocked ? this.payloadManager : undefined
+    return this.fullContentCache.read(uuid, manager, this.device, (current, reuse) =>
+      this.readFullContentPayload(uuid, current, reuse),
+    )
+  }
+
+  private async readFullContentPayload(
+    uuid: string,
+    current: () => boolean,
+    reuse?: (row: EncryptedPayloadInterface) => DecryptedPayloadInterface | undefined,
+  ): Promise<DecryptedPayloadInterface | undefined> {
     const entries = await this.device.getDatabaseEntries(this.identifier, [uuid])
-    if (!entries || entries.length === 0) {
+    if (!current() || !entries || entries.length === 0) {
       return undefined
     }
 
@@ -1120,6 +1207,10 @@ export class SyncService
       return undefined
     }
 
+    const cached = reuse?.(rawPayload)
+    if (cached) {
+      return cached
+    }
     const encryptionSplit = SplitPayloadsByEncryptionType([rawPayload])
     const decryptionSplit = CreateDecryptionSplitWithKeyLookup(encryptionSplit)
     const results = await this.encryptionService.decryptSplit(decryptionSplit)
