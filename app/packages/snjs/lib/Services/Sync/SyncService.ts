@@ -22,6 +22,7 @@ import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { RevisionChangeTracker } from './RevisionChangeTracker'
 import { FullContentCache } from './FullContentCache'
 import { SavedPayloadTracker, type SavedPayloadListener } from './SavedPayloadTracker'
+import { DatabaseLoadPacer, hasPendingInput, yieldDatabaseLoad } from './DatabaseLoadPacer'
 import { NotePreviews, PreviewWarmup, previewBatches, type PreviewDevice } from './NotePreviews'
 import { OfflineSyncOperation } from '@Lib/Services/Sync/Offline/Operation'
 import { PayloadManager } from '../Payloads/PayloadManager'
@@ -700,11 +701,12 @@ export class SyncService
   private touchedDuringLoad?: Set<string>
 
   private async drainDatabasePayloads() {
+    const launchPriority = new Set(this.launchPriorityUuids)
     const chunks = await this.device.getDatabaseLoadChunks(
       {
         batchSize: this.options.loadBatchSize,
         contentTypePriority: ContentTypeLocalLoadPriorty,
-        uuidPriority: this.launchPriorityUuids,
+        uuidPriority: [...launchPriority],
       },
       this.identifier,
     )
@@ -740,12 +742,6 @@ export class SyncService
       keySystemItemsKeyEntries.map(createPayloadFromEntry).filter(isNotUndefined),
     )
 
-    /**
-     * Map in batches to give interface a chance to update. Note that total decryption
-     * time is constant regardless of batch size. Decrypting 3000 items all at once or in
-     * batches will result in the same time spent. It's the emitting/painting/rendering
-     * that requires batch size optimization.
-     */
     const payloadCount = chunks.remainingChunksItemCount
     let totalProcessedCount = 0
 
@@ -767,10 +763,10 @@ export class SyncService
       0,
     )
 
-    let chunkIndex = 0
+    const pacer = new DatabaseLoadPacer(this.options.loadBatchSize)
+    let launchPaintPending = false
     let successfullyEmittedCount = 0
     const failedChunkKeys: string[] = []
-    const ChunkIndexOfContentTypePriorityItems = 0
 
     /**
      * PIPELINE PREFETCH (perf, ordering-preserving). The drain loop used to run
@@ -825,32 +821,54 @@ export class SyncService
         if (!isChunkFullEntry(chunk)) {
           extendArray(failedChunkKeys, chunk.keys)
         }
-        chunkIndex++
         continue
       }
 
-      const payloads = read.entries.map(createPayloadFromEntry).filter(isNotUndefined)
+      // Keep metadata and the sorted launch prefix ahead of all background waits.
+      let priorityEnd = i === 0 ? read.entries.length : 0
+      while (priorityEnd < read.entries.length && launchPriority.has(read.entries[priorityEnd].uuid)) {
+        priorityEnd++
+      }
 
-      try {
-        await this.processPayloadBatch(payloads, totalProcessedCount, payloadCount, read.entries)
-        successfullyEmittedCount += payloads.length
-      } catch (e) {
-        this.logger.error(
-          'loadDatabasePayloads: batch failed, continuing with remaining chunks',
-          safeErrorLogMetadata(e),
-        )
-        if (!isChunkFullEntry(chunk)) {
-          extendArray(failedChunkKeys, chunk.keys)
+      let offset = 0
+      do {
+        const priority = offset < priorityEnd
+        if (launchPaintPending && !priority && read.entries.length > 0) {
+          await yieldDatabaseLoad(0)
+          launchPaintPending = false
         }
-      }
+        const end = priority ? priorityEnd : Math.min(read.entries.length, offset + pacer.batchSize)
+        const entries = offset === 0 && end === read.entries.length ? read.entries : read.entries.slice(offset, end)
+        const started = globalThis.performance?.now() ?? Date.now()
+        const payloads = entries.map(createPayloadFromEntry).filter(isNotUndefined)
+        try {
+          await this.processPayloadBatch(payloads, totalProcessedCount, payloadCount, entries)
+          successfullyEmittedCount += payloads.length
+        } catch (e) {
+          this.logger.error(
+            'loadDatabasePayloads: batch failed, continuing with remaining chunks',
+            safeErrorLogMetadata(e),
+          )
+          if (!isChunkFullEntry(chunk)) {
+            extendArray(
+              failedChunkKeys,
+              entries.map((entry) => entry.uuid),
+            )
+          }
+        }
+        totalProcessedCount += payloads.length
+        offset = end
 
-      const shouldSleepOnlyAfterFirstRegularBatch = chunkIndex > ChunkIndexOfContentTypePriorityItems
-      if (shouldSleepOnlyAfterFirstRegularBatch && prefetchedEntries) {
-        await sleep(this.options.sleepBetweenBatches, false, 'Sleeping to allow interface to update')
-      }
-
-      totalProcessedCount += payloads.length
-      chunkIndex++
+        if (priority && i > 0) {
+          launchPaintPending = true
+        } else if (i > 0 && (offset < read.entries.length || prefetchedEntries)) {
+          const pending = hasPendingInput()
+          const elapsed = (globalThis.performance?.now() ?? Date.now()) - started
+          if (pacer.record(entries.length, elapsed, pending)) {
+            await yieldDatabaseLoad(pending ? this.options.sleepBetweenBatches : 0)
+          }
+        }
+      } while (offset < read.entries.length)
     }
 
     await this.verifyColdLoadCompleteness(expectedRemainingEntryCount, successfullyEmittedCount, failedChunkKeys)

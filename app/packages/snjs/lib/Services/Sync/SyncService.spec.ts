@@ -1655,6 +1655,46 @@ describe('SyncService cold-load STREAMING (large-vault OOM fix)', () => {
     expect(service.isDatabaseLoaded()).toBe(false)
   })
 
+  it('keeps launch entries first and retries only a failed slice of a prefetched read', async () => {
+    const metadata = makeEntry()
+    const launch = makeEntry()
+    const regular = Array.from({ length: 515 }, () => makeEntry())
+    const rows = [metadata, launch, ...regular]
+    const byKey = new Map(rows.map((row) => [row.uuid, row]))
+    const getDatabaseEntries = jest.fn(async (_id: string, keys: string[]) => keys.map((key) => byKey.get(key)))
+    const device = {
+      getDatabaseEntries,
+      getDatabaseLoadChunks: jest.fn().mockResolvedValue({
+        keys: {
+          itemsKeys: { keys: [] },
+          keySystemRootKeys: { keys: [] },
+          keySystemItemsKeys: { keys: [] },
+          remainingChunks: [{ keys: [metadata.uuid] }, { keys: rows.slice(1).map((row) => row.uuid) }],
+        },
+        remainingChunksItemCount: rows.length,
+      }),
+    }
+    const service = createService(device, { loadBatchSize: 5000 })
+    const priorities = service as unknown as { readonly launchPriorityUuids: string[] }
+    jest.spyOn(priorities, 'launchPriorityUuids', 'get').mockReturnValue([launch.uuid])
+    const batches: string[][] = []
+    const target = service as unknown as { processPayloadBatch: (batch: { uuid: string }[]) => Promise<void> }
+    jest.spyOn(target, 'processPayloadBatch').mockImplementation(async (batch) => {
+      batches.push(batch.map((row) => row.uuid))
+      if (batches.length === 3) {
+        throw new Error('failed slice')
+      }
+    })
+
+    await service.loadDatabasePayloads()
+
+    const failed = regular.slice(0, 512).map((row) => row.uuid)
+    expect(batches).toEqual([[metadata.uuid], [launch.uuid], failed, regular.slice(512).map((row) => row.uuid), failed])
+    expect(getDatabaseEntries).toHaveBeenCalledTimes(3)
+    expect(getDatabaseEntries).toHaveBeenLastCalledWith('test-identifier', failed)
+    expect(service.isDatabaseLoaded()).toBe(true)
+  })
+
   it('STREAMS: never reads the whole DB at once; fetches each chunk by keys on demand', async () => {
     // Five regular entries spread across keyed chunks (batchSize 2 -> 3 chunks),
     // plus a single items-key entry that must be available up front.
