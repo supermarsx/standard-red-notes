@@ -1692,9 +1692,16 @@ export class SyncService
      * like any other dirty item. If re-hydration is impossible we SKIP+log (never push a stripped
      * payload) rather than stall the whole sync.
      */
+    const recoveries: DecryptedPayloadInterface[] = []
+    const unindexed: { item: DecryptedItemInterface; full: DecryptedPayloadInterface }[] = []
+    let deferredRecovery = false
     for (const liteItem of this.dirtyLiteItems()) {
+      const original = liteItem.payload
+      const dirtyIndex = original.dirtyIndex
+      const indexed = this.itemManager.findItem(liteItem.uuid)
       const full = await this.getFullContentPayload(liteItem.uuid)
-      if (!full || isLitePayload(full)) {
+      if (!full || isLitePayload(full) || full.uuid !== liteItem.uuid || full.content_type !== original.content_type) {
+        deferredRecovery = true
         this.logger.error(
           'prepareForSync: could not re-hydrate full content for dirty lite item, skipping persist/upload to avoid body-stripped write',
           liteItem.uuid,
@@ -1702,7 +1709,20 @@ export class SyncService
         continue
       }
 
-      const rehydrated = this.rehydrateDirtyLiteItemForUpload(liteItem, full)
+      // The disk read may have raced a removal, sync or another edit (even
+      // one with the same dirty index). Never merge into a replacement.
+      const current = this.itemManager.findItem(liteItem.uuid)
+      if (!current && !indexed) {
+        // Defer unindexed entries until we can confirm dirty-set membership
+        // at the write boundary. Never reinsert or upload an absent item.
+        unindexed.push({ item: liteItem, full })
+        continue
+      }
+      if (!current || current.payload !== original || !current.dirty || current.payload.dirtyIndex !== dirtyIndex) {
+        deferredRecovery = true
+        continue
+      }
+      const rehydrated = this.rehydrateDirtyLiteItemForUpload(current, full)
 
       /**
        * Replace the lite item in memory with the full, dirty payload (LocalChanged = a local
@@ -1711,14 +1731,7 @@ export class SyncService
        */
       await this.payloadManager.emitPayloads([rehydrated], PayloadEmitSource.LocalChanged)
 
-      /** Persist the full body so a pre-upload reload doesn't lose it. */
-      decryptedPayloads.push(rehydrated)
-
-      /** Include the now-full live item in the upload set so the edit reaches the SERVER. */
-      const live = this.itemManager.findItem(liteItem.uuid)
-      if (live && !isLitePayload(live.payload)) {
-        items.push(live)
-      }
+      recoveries.push(rehydrated)
     }
 
     /**
@@ -1734,6 +1747,22 @@ export class SyncService
     })
 
     const payloadsNeedingSave = this.popPayloadsNeedingPreSyncSave(safeDecryptedPayloads)
+    for (const { item, full } of unindexed) {
+      if (!this.itemManager.findItem(item.uuid) && this.itemManager.getDirtyItems().includes(item)) {
+        payloadsNeedingSave.push(this.rehydrateDirtyLiteItemForUpload(item, full))
+      } else {
+        deferredRecovery = true
+      }
+    }
+    // Emission observers and later disk reads can supersede earlier recoveries.
+    // A recovered body needs its own write even if its old index was seen before.
+    const toPersist = recoveries.filter((payload) => {
+      const live = this.itemManager.findItem(payload.uuid)
+      return live?.payload === payload && payload.dirty
+    })
+    for (const payload of toPersist) {
+      payloadsNeedingSave.push(payload)
+    }
 
     const hidePersistErrorDueToWaitingOnKeyDownload = options.mode === SyncMode.DownloadFirst
     const didPersistPayloads = await this.persistPayloadsWithResult(payloadsNeedingSave, {
@@ -1745,17 +1774,27 @@ export class SyncService
        */
       rethrowKeyLookupFailure: !this.accountKeysMayStillBeDownloaded(online),
     })
-    /**
-     * Advance the pre-sync persistence watermark only AFTER the write commits. Advancing it
-     * before awaiting persistence caused the retry to filter out the exact payloads whose
-     * first write failed.
-     */
-    if (didPersistPayloads) {
-      this.dirtyIndexAtLastPresyncSave = frozenDirtyIndex
-    }
-
     if (options.onPresyncSave) {
       options.onPresyncSave()
+    }
+
+    // Only the exact version submitted to storage can join this upload.
+    // Leave the watermark behind deferred edits so the next pass saves them.
+    if (toPersist.length !== recoveries.length) {
+      deferredRecovery = true
+    }
+    for (const payload of toPersist) {
+      const live = this.itemManager.findItem(payload.uuid)
+      if (live?.payload === payload && payload.dirty) {
+        items.push(live)
+      } else {
+        deferredRecovery = true
+      }
+    }
+    // Advance only after a committed write. Otherwise the retry could filter
+    // out the payloads whose first write failed or whose recovery was deferred.
+    if (didPersistPayloads && !deferredRecovery) {
+      this.dirtyIndexAtLastPresyncSave = frozenDirtyIndex
     }
 
     /**
