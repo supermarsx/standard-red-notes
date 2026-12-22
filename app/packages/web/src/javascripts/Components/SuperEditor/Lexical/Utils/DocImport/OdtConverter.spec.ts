@@ -14,7 +14,8 @@ installExportTestEnv()
 import * as zip from '@zip.js/zip.js'
 import { buildOdtBlob } from '../DocExport/OdtGenerator'
 import { DocBlock } from '../DocExport/DocModel'
-import { OdtConverter, ODT_IMPORT_MIME_TYPE, odfContentToHtml } from './OdtConverter'
+import { OdtConverter, ODT_IMPORT_MIME_TYPE } from './OdtConverter'
+import { odfContentToHtml } from './odfContentToHtml'
 import { HeadlessSuperConverter } from '../../../Tools/HeadlessSuperConverter'
 import {
   makeConvertDeps,

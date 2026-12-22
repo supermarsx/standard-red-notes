@@ -29,7 +29,7 @@ import {
   ApiVersion,
 } from '@standardrednotes/snjs'
 import { action, computed, makeObservable, observable } from 'mobx'
-import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
+import { startAuthentication, startRegistration } from '@/Application/WebAuthnPrompts'
 import { PanelResizedData } from '@/Types/PanelResizedData'
 import { getBlobFromBase64, isDesktopApplication, isDev } from '@/Utils'
 import {

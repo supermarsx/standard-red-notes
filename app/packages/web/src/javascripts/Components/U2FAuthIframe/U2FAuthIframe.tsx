@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '../Button/Button'
-import { startAuthentication } from '@simplewebauthn/browser'
+import { startAuthentication } from '@/Application/WebAuthnPrompts'
 import { log, LoggingDomain } from '@/Logging'
 import { changeLanguage, waitForInitialInterfaceLanguage } from '@/Internationalization/i18n'
 import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'

@@ -14,7 +14,6 @@
  */
 import { parseFileName } from '@standardrednotes/utils'
 import { Converter } from '@standardrednotes/ui-services'
-import { prepareDocxEquations } from './docxEquationImport'
 import { DocumentImportError } from './DocumentImportError'
 
 export const DOCX_IMPORT_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -48,7 +47,10 @@ export class DocxConverter implements Converter {
       )
     }
 
-    const mammoth = (await import('mammoth')).default
+    const [{ default: mammoth }, { prepareDocxEquations }] = await Promise.all([
+      import('mammoth'),
+      import('./docxEquationImport'),
+    ])
     let text: string
     try {
       const { arrayBuffer, restore } = await prepareDocxEquations(await file.arrayBuffer())

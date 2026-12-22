@@ -1,5 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
+import { startRegistration, startAuthentication } from '@/Application/WebAuthnPrompts'
 import i18n from 'i18next'
 import {
   AppLockPasskeyCredential,
