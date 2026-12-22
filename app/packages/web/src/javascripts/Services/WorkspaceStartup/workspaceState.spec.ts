@@ -13,7 +13,7 @@ describe('workspace resume metadata', () => {
   it('defaults to all-tab resume and a valid startup view', () => {
     expect(startupBehavior(undefined)).toBe('resume')
     expect(startupBehavior('old-setting')).toBe('resume')
-    expect(startupView('invalid')).toBe(AppPaneId.Home)
+    expect(startupView('invalid')).toBe(AppPaneId.NotesExplorer)
   })
   it('rejects another account and malformed versions', () => {
     expect(readWorkspaceState({ version: 1, owner: 'other', items: [], views: [] }, 'me')).toBeUndefined()

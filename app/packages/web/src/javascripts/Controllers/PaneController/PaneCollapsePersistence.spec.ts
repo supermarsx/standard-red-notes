@@ -253,6 +253,7 @@ const makeHarness = (
       publishSync: jest.fn(),
       deinit: jest.fn(),
     } as unknown as InternalEventBusInterface,
+    () => true,
   )
 
   return {

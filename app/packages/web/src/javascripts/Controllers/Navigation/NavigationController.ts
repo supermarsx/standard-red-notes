@@ -1840,7 +1840,7 @@ export class NavigationController
     }
 
     // The Files view returned above, so only an explicit table-view tag reaches this.
-    if (tag && this.tagUsesTableView(tag)) {
+    if (tag && this.tagUsesTableView(tag) && (userTriggered || this.paneController.notesPanelEnabled)) {
       this.paneController.setPaneLayout(PaneLayout.TableView)
     } else if (userTriggered) {
       this.paneController.setPaneLayout(PaneLayout.ItemSelection)

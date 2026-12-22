@@ -2087,6 +2087,12 @@ const ptPT: LocaleResource = {
     // ContentListView
     notesAndFiles: 'Notas e ficheiros',
     selectAllItems: 'Selecionar todos os itens',
+    explorerItems_one: '{{count, number}} item',
+    explorerItems_other: '{{count, number}} itens',
+    explorerItems_many: '{{count, number}} itens',
+    explorerCompact: 'Compacta',
+    explorerStandard: 'Normal',
+    explorerSelect: 'Selecionar',
     selectedCount: '{{count, number}} selecionados',
     cancelMultipleSelection: 'Cancelar seleção múltipla',
     noFilesInFolder: 'Nenhum ficheiro nesta pasta.',

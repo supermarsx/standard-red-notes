@@ -6,7 +6,7 @@ import { Result, SyncUseCaseInterface } from '@standardrednotes/snjs'
 export class PanesForLayout implements SyncUseCaseInterface<AppPaneId[]> {
   constructor(private _isTabletOrMobileScreen: IsTabletOrMobileScreen) {}
 
-  execute(layout: PaneLayout): Result<AppPaneId[]> {
+  execute(layout: PaneLayout, notesPanelEnabled = false): Result<AppPaneId[]> {
     const screen = this._isTabletOrMobileScreen.execute().getValue()
     if (screen.isTablet) {
       if (layout === PaneLayout.TagSelection || layout === PaneLayout.TableView) {
@@ -22,6 +22,8 @@ export class PanesForLayout implements SyncUseCaseInterface<AppPaneId[]> {
       } else if (layout === PaneLayout.Editing) {
         return Result.ok([AppPaneId.Navigation, AppPaneId.Items, AppPaneId.Editor])
       }
+    } else if (!notesPanelEnabled) {
+      return Result.ok([AppPaneId.Navigation, AppPaneId.Editor])
     } else {
       if (layout === PaneLayout.TableView) {
         return Result.ok([AppPaneId.Navigation, AppPaneId.Items])

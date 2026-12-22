@@ -150,6 +150,17 @@ describe('workspace startup arbitration', () => {
     return state
   }
 
+  it('opens Explorer only after loading a workspace without saved state', async () => {
+    const state = loading()
+    state.values.delete(WORKSPACE_STATE_KEY)
+    await state.event(ApplicationEvent.LocalDataIncrementalLoad)
+    expect(state.panes.openPaneTab).not.toHaveBeenCalled()
+    state.app.sync.isDatabaseLoaded = () => true
+    await state.event(ApplicationEvent.LocalDataLoaded)
+    await tick()
+    expect(state.panes.openPaneTab).toHaveBeenCalledWith(AppPaneId.NotesExplorer, false)
+  })
+
   it('opens only the foreground note as it arrives and reconciles once at full load', async () => {
     const state = loading()
     state.app.items.findItem.mockReturnValueOnce(undefined)

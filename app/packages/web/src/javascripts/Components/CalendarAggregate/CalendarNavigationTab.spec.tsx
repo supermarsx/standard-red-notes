@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+jest.mock('../ContentListView/ContentListView', () => () => null)
 jest.mock('../FilesView/FilesView', () => () => null)
 
 import { initializeI18n } from '@/Internationalization/i18n'

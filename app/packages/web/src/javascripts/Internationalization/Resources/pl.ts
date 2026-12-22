@@ -472,6 +472,13 @@ const pl: LocaleResource = {
   notes: {
     notesAndFiles: 'Notatki i pliki',
     selectAllItems: 'Zaznacz wszystkie elementy',
+    explorerItems_one: 'Elementy ({{count, number}})',
+    explorerItems_other: 'Elementy ({{count, number}})',
+    explorerItems_few: 'Elementy ({{count, number}})',
+    explorerItems_many: 'Elementy ({{count, number}})',
+    explorerCompact: 'Kompaktowy',
+    explorerStandard: 'Standardowy',
+    explorerSelect: 'Zaznacz',
     selectedCount: 'Zaznaczono: {{count, number}}',
     cancelMultipleSelection: 'Anuluj zaznaczenie wielokrotne',
     noFilesInFolder: 'Brak plików w tym folderze.',

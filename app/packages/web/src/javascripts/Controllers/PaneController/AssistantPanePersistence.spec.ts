@@ -8,6 +8,7 @@ import { PanesForLayout } from '../../Application/UseCase/PanesForLayout'
 import { IsTabletOrMobileScreen } from '../../Application/UseCase/IsTabletOrMobileScreen'
 import { AppPaneId } from '../../Components/Panes/AppPaneMetadata'
 import { CommandService } from '../../Components/CommandPalette/CommandService'
+import { PaneLayout } from './PaneLayout'
 import { PaneController } from './PaneController'
 
 type Harness = {
@@ -34,7 +35,9 @@ function installMatchMedia(isMobile: boolean): void {
   })
 }
 
-function makeHarness(options: { isMobile?: boolean; assistantPreference?: unknown } = {}): Harness {
+function makeHarness(
+  options: { isMobile?: boolean; assistantPreference?: unknown; panel?: () => boolean } = {},
+): Harness {
   const isMobile = options.isMobile ?? false
   installMatchMedia(isMobile)
 
@@ -73,12 +76,18 @@ function makeHarness(options: { isMobile?: boolean; assistantPreference?: unknow
       }),
     })),
   } as unknown as IsTabletOrMobileScreen
-  const panesForLayout = {
-    execute: jest.fn(() => ({ getValue: () => [AppPaneId.Navigation, AppPaneId.Items, AppPaneId.Editor] })),
-  } as unknown as PanesForLayout
+  const panesForLayout = new PanesForLayout(screen)
 
   return {
-    controller: new PaneController(preferences, keyboardService, commands, screen, panesForLayout, eventBus),
+    controller: new PaneController(
+      preferences,
+      keyboardService,
+      commands,
+      screen,
+      panesForLayout,
+      eventBus,
+      options.panel ?? (() => true),
+    ),
     localValues,
     setLocalValue,
   }
@@ -151,5 +160,51 @@ describe('PaneController assistant visibility persistence', () => {
     expect(harness.controller.panes).toEqual([AppPaneId.Editor, AppPaneId.Assistant])
     expect(harness.setLocalValue).not.toHaveBeenCalled()
     expect(harness.localValues.get(LocalPrefKey.AssistantPaneOpen)).toBe(true)
+  })
+})
+
+describe('Notes presentation', () => {
+  it('uses one closable explorer and routes navigation back to it without changing collapse preferences', async () => {
+    const { controller, setLocalValue } = makeHarness({ panel: () => false, assistantPreference: true })
+    await controller.handleEvent(localPreferencesChanged)
+    expect(controller.panes).toEqual([AppPaneId.Navigation, AppPaneId.Editor, AppPaneId.Assistant])
+    // Preferences can arrive before an incremental foreground note restore.
+    expect(controller.activeViewTabId).toBeUndefined()
+    controller.openPaneTab(AppPaneId.NotesExplorer, false)
+    controller.closeViewTab(AppPaneId.NotesExplorer)
+    expect(controller.viewTabs).toEqual([])
+    controller.setPaneLayout(PaneLayout.ItemSelection)
+    controller.setPaneLayout(PaneLayout.TableView)
+    expect(controller.viewTabs).toHaveLength(1)
+    expect(controller.activeViewTabId).toBe(AppPaneId.NotesExplorer)
+    controller.toggleListPane()
+    expect(controller.viewTabs).toEqual([])
+    expect(setLocalValue).not.toHaveBeenCalled()
+  })
+
+  it('switches live, filters restored tabs and preserves an unrelated foreground view', async () => {
+    let enabled = false
+    const { controller } = makeHarness({ panel: () => enabled })
+    await controller.handleEvent(localPreferencesChanged)
+    controller.openPaneTab(AppPaneId.NotesExplorer, false)
+    const saved = controller.viewTabs.slice()
+    enabled = true
+    controller.refreshNotesPresentation()
+    controller.restoreWorkspaceViewTabs(saved, AppPaneId.NotesExplorer)
+    expect(controller.viewTabs).toEqual([])
+    expect(controller.panes).toContain(AppPaneId.Items)
+    controller.openPaneTab(AppPaneId.Home)
+    enabled = false
+    controller.refreshNotesPresentation()
+    expect(controller.panes).not.toContain(AppPaneId.Items)
+    expect(controller.activeViewTabId).toBe(AppPaneId.Home)
+  })
+
+  it('uses the mobile list even when the saved workspace opens Notes', async () => {
+    const { controller } = makeHarness({ panel: () => false, isMobile: true })
+    await controller.handleEvent(localPreferencesChanged)
+    controller.openPaneTab(AppPaneId.NotesExplorer)
+    expect(controller.panes).toEqual([AppPaneId.Navigation, AppPaneId.Items])
+    expect(controller.viewTabs).toEqual([])
   })
 })

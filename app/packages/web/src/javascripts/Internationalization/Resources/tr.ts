@@ -474,6 +474,11 @@ const tr: LocaleResource = {
   notes: {
     notesAndFiles: 'Notlar ve Dosyalar',
     selectAllItems: 'Tüm öğeleri seç',
+    explorerItems_one: 'Öğeler ({{count, number}})',
+    explorerItems_other: 'Öğeler ({{count, number}})',
+    explorerCompact: 'Kompakt',
+    explorerStandard: 'Standart',
+    explorerSelect: 'Seç',
     selectedCount: '{{count, number}} seçili',
     cancelMultipleSelection: 'Çoklu seçimi iptal et',
     noFilesInFolder: 'Bu klasörde dosya yok.',

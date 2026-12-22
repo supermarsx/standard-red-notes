@@ -9,6 +9,7 @@ import { PersistenceService } from '../Abstract/PersistenceService'
 import { PersistedStateValue, PersistenceKey, StorageKey } from '@standardrednotes/ui-services'
 import { ShouldPersistNoteStateKey } from '@/Components/Preferences/Panes/General/Persistence'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'
+import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { ItemsReloadSource } from './ItemsReloadSource'
 
 /**
@@ -85,6 +86,13 @@ describe('notes-list double click opens a new tab', () => {
   let store: Map<string, SNNote>
   let eventBus: InternalEventBus
   let itemManager: ItemManagerInterface
+  const panes = {
+    isInMobileView: false,
+    activeViewTab: undefined as { id: AppPaneId } | undefined,
+    setPaneLayout: jest.fn(),
+    closeViewTab: jest.fn(),
+    setActiveViewTab: jest.fn(),
+  }
   let controllerWasDeinitialized: boolean
 
   const items = () =>
@@ -101,6 +109,8 @@ describe('notes-list double click opens a new tab', () => {
     }) as unknown as ItemManagerInterface
 
   beforeEach(() => {
+    panes.activeViewTab = undefined
+    panes.setActiveViewTab.mockClear()
     initializers.clear()
     controllerWasDeinitialized = false
     store = new Map([
@@ -142,13 +152,7 @@ describe('notes-list double click opens a new tab', () => {
 
     controller = new ItemListController(
       { activeModifiers: new Set(), cancelAllKeyboardModifiers: jest.fn() } as never,
-      {
-        isInMobileView: false,
-        activeViewTab: undefined,
-        setPaneLayout: jest.fn(),
-        closeViewTab: jest.fn(),
-        setActiveViewTab: jest.fn(),
-      } as never,
+      panes as never,
       {
         selected: undefined,
         selectedFolder: undefined,
@@ -166,6 +170,7 @@ describe('notes-list double click opens a new tab', () => {
       { exclusivelyShownVault: undefined } as never,
       undefined,
       {
+        requiresPasscode: jest.fn(() => false),
         authorizeItemAccess: jest.fn().mockResolvedValue(true),
         authorizeProtectedActionForItems: jest.fn(async (candidates: unknown) => candidates),
       } as never,
@@ -191,6 +196,17 @@ describe('notes-list double click opens a new tab', () => {
         recomputeSelectionAfterItemsReload: (source: ItemsReloadSource) => Promise<void>
       }
     ).recomputeSelectionAfterItemsReload(source)
+
+  it('keeps explorer foreground on reload and hands off when the selected note is clicked again', async () => {
+    await controller.openNote('note-a')
+    controller.replaceSelection(store.get('note-a')!)
+    panes.activeViewTab = { id: AppPaneId.NotesExplorer }
+    await recomputeAfterReload(ItemsReloadSource.UserTriggeredTagChange)
+    expect(panes.setActiveViewTab).not.toHaveBeenCalled()
+    await controller.selectItem('note-a', true)
+    expect(panes.setActiveViewTab).toHaveBeenCalledWith(undefined)
+    expect(openUuids()).toEqual(['note-a'])
+  })
 
   it('keeps an open file tab through a background reload of a notes-only list', async () => {
     const file = { ...makeNote('file'), content_type: ContentType.TYPES.File } as SNNote

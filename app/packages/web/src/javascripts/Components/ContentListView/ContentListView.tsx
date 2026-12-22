@@ -10,7 +10,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { PANEL_NAME_NOTES } from '@/Constants/Constants'
 import { FileItem, Platform, PrefKey, WebAppEvent, SystemViewId } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
-import { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShortcutLabel } from '../KeyboardShortcutIndicator/shortcutKeyLabel'
 import ContentList from '@/Components/ContentListView/ContentList'
@@ -44,12 +44,17 @@ type Props = {
   className?: string
   id: string
   children?: React.ReactNode
-  onPanelWidthLoad: (width: number) => void
+  explorer?: boolean
+  onPanelWidthLoad?: (width: number) => void
 }
 
+// Keep the density choice while moving between editor tabs, scoped to this session.
+const compactExplorers = new WeakSet<WebApplication>()
+
 const ContentListView = forwardRef<HTMLDivElement, Props>(
-  ({ application, className, id, children, onPanelWidthLoad }, ref) => {
+  ({ application, className, id, children, onPanelWidthLoad, explorer = false }, ref) => {
     const { t } = useTranslation('notes')
+    const [compact, setCompact] = useState(() => compactExplorers.has(application))
     const shortcutLabel = useShortcutLabel()
     const {
       paneController,
@@ -81,6 +86,9 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
     const { addDragTarget, removeDragTarget } = useFileDragNDrop()
 
     useEffect(() => {
+      if (explorer) {
+        return
+      }
       return application.addWebEventObserver((event, data) => {
         if (event === WebAppEvent.PanelResized) {
           const { panel, width } = data as PanelResizedData
@@ -93,14 +101,14 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
           }
         }
       })
-    }, [application, navigationController, selectedAsTag])
+    }, [application, navigationController, selectedAsTag, explorer])
 
     useEffect(() => {
       const panelWidth = selectedTag?.preferences?.panelWidth || application.getPreference(PrefKey.NotesPanelWidth)
-      if (panelWidth) {
+      if (panelWidth && onPanelWidthLoad && !explorer) {
         onPanelWidthLoad(panelWidth)
       }
-    }, [selectedTag, application, onPanelWidthLoad])
+    }, [selectedTag, application, onPanelWidthLoad, explorer])
 
     const fileDropCallback = useCallback(
       async (file: FileItem) => {
@@ -301,9 +309,13 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
     return (
       <div
         id={id}
-        className={classNames(className, 'sn-component section pt-safe-top h-full overflow-hidden')}
+        className={classNames(
+          className,
+          'sn-component section h-full overflow-hidden',
+          explorer ? 'notes-explorer relative flex min-h-0 w-full min-w-0 flex-1 flex-col' : 'pt-safe-top',
+        )}
         aria-label={t('notesAndFiles')}
-        ref={mergeRefs([ref, innerRef, setElement])}
+        ref={mergeRefs([ref, innerRef, ...(explorer ? [] : [setElement])])}
       >
         {isMobileScreen && !itemListController.isMultipleSelectionMode && (
           <FloatingAddButton onClick={addNewItem} label={addButtonLabel} style={dailyMode ? 'danger' : 'info'} />
@@ -335,6 +347,43 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
             )}
           </div>
         </div>
+        {explorer && !dailyMode && !shouldUseTableView && !itemListController.isMultipleSelectionMode && (
+          <div className="border-border text-passive-0 flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
+            <span className="me-auto tabular-nums">{t('explorerItems', { count: items.length })}</span>
+            <div className="bg-contrast flex rounded-lg p-0.5" role="group" aria-label={t('view')}>
+              {[false, true].map((dense) => (
+                <button
+                  type="button"
+                  key={String(dense)}
+                  aria-pressed={compact === dense}
+                  className={classNames(
+                    'hover:text-text rounded-md px-3 py-1',
+                    compact === dense && 'bg-default text-text font-medium shadow-sm',
+                  )}
+                  onClick={() => {
+                    if (dense) {
+                      compactExplorers.add(application)
+                    } else {
+                      compactExplorers.delete(application)
+                    }
+                    setCompact(dense)
+                  }}
+                >
+                  {dense ? t('explorerCompact') : t('explorerStandard')}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={!items.length}
+              className="hover:bg-contrast text-text flex items-center gap-1.5 rounded-md px-2 py-1 disabled:opacity-50"
+              onClick={() => itemListController.enableMultipleSelectionMode()}
+            >
+              <Icon type="select-all" size="small" />
+              {t('explorerSelect')}
+            </button>
+          </div>
+        )}
         {!itemListController.isMultipleSelectionMode && <QuickActionsBar application={application} />}
         {itemListController.isMultipleSelectionMode && (
           <div className="border-border flex items-center border-s-2 border-b border-s-transparent py-2.5 pe-4">
@@ -397,10 +446,16 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
           shouldUseTableView ? (
             <ContentTableView items={filteredItems} application={application} />
           ) : (
-            <ContentList items={filteredItems} selectedUuids={selectedUuids} application={application} />
+            <ContentList
+              items={filteredItems}
+              selectedUuids={selectedUuids}
+              application={application}
+              compact={explorer && compact}
+              explorer={explorer}
+            />
           )
         ) : null}
-        {isMobileScreen && itemListController.isMultipleSelectionMode && (
+        {(explorer || isMobileScreen) && itemListController.isMultipleSelectionMode && (
           <MobileMultiSelectionToolbar notesController={notesController} navigationController={navigationController} />
         )}
         <div className="h-safe-bottom absolute bottom-0 w-full" />

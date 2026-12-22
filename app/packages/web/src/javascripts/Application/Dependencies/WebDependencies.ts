@@ -1,3 +1,4 @@
+import { isNotesPanelEnabled } from '@/View/editorBehavior'
 import { visibleDefaultEditor } from '@/Utils/noteTypeVisibility'
 import i18n from '@/Internationalization/i18n'
 import {
@@ -19,7 +20,12 @@ import {
 } from '@standardrednotes/ui-services'
 import { DependencyContainer } from '@standardrednotes/utils'
 import { Web_TYPES } from './Types'
-import { BackupServiceInterface, GetHost, IsApplicationUsingThirdPartyHost, isDesktopDevice } from '@standardrednotes/snjs'
+import {
+  BackupServiceInterface,
+  GetHost,
+  IsApplicationUsingThirdPartyHost,
+  isDesktopDevice,
+} from '@standardrednotes/snjs'
 import { DesktopManager } from '../Device/DesktopManager'
 import { MomentsService } from '@/Controllers/Moments/MomentsService'
 import { PersistenceService } from '@/Controllers/Abstract/PersistenceService'
@@ -247,6 +253,7 @@ export class WebDependencies extends DependencyContainer {
         this.get<IsTabletOrMobileScreen>(Web_TYPES.IsTabletOrMobileScreen),
         this.get<PanesForLayout>(Web_TYPES.PanesForLayout),
         application.events,
+        () => isNotesPanelEnabled(application),
       )
     })
 

@@ -44,8 +44,14 @@ const PanelToggleButtons = () => {
   const { t: tNotes } = useTranslation('notes')
   const { t: tSettings } = useTranslation('settings')
 
-  const { isNavigationPaneCollapsed, isListPaneCollapsed, toggleNavigationPane, toggleListPane, focusModeEnabled } =
-    useResponsiveAppPane()
+  const {
+    notesPanelEnabled,
+    isNavigationPaneCollapsed,
+    isListPaneCollapsed,
+    toggleNavigationPane,
+    toggleListPane,
+    focusModeEnabled,
+  } = useResponsiveAppPane()
 
   const navigationStatus = sidebarPaneStatus({
     present: !isNavigationPaneCollapsed,
@@ -81,18 +87,20 @@ const PanelToggleButtons = () => {
         expanded={!navigationHidden}
         unavailable={navigationStatus === SidebarPaneStatus.HiddenByFocusMode}
       />
-      <PaneCollapseButton
-        onClick={toggleListPane}
-        label={labelFor(
-          listStatus,
-          tNotes('expandNotesPanel'),
-          tNotes('collapseNotesPanel'),
-          tSettings('footerNotesHiddenByFocusMode'),
-        )}
-        icon={listHidden ? 'notes-pane-expand' : 'notes-pane-collapse'}
-        expanded={!listHidden}
-        unavailable={listStatus === SidebarPaneStatus.HiddenByFocusMode}
-      />
+      {notesPanelEnabled && (
+        <PaneCollapseButton
+          onClick={toggleListPane}
+          label={labelFor(
+            listStatus,
+            tNotes('expandNotesPanel'),
+            tNotes('collapseNotesPanel'),
+            tSettings('footerNotesHiddenByFocusMode'),
+          )}
+          icon={listHidden ? 'notes-pane-expand' : 'notes-pane-collapse'}
+          expanded={!listHidden}
+          unavailable={listStatus === SidebarPaneStatus.HiddenByFocusMode}
+        />
+      )}
     </div>
   )
 }

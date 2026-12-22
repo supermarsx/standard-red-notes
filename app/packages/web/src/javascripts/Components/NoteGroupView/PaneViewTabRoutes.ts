@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
+import NotesExplorerView from '../NotesExplorer/NotesExplorerView'
 import HomeView from '../Home/HomeView'
 import DashboardView from '../Dashboard/DashboardView'
 import RemindersView from '../RemindersAggregate/RemindersView'
@@ -28,6 +29,7 @@ export type PaneViewTabProps = {
  */
 export const PANE_VIEW_TAB_ROUTES: Partial<Record<AppPaneId, ComponentType<PaneViewTabProps>>> = {
   [AppPaneId.Assistant]: AssistantEditorTab,
+  [AppPaneId.NotesExplorer]: NotesExplorerView,
   [AppPaneId.Home]: HomeView,
   [AppPaneId.Dashboard]: DashboardView,
   [AppPaneId.Reminders]: RemindersView,

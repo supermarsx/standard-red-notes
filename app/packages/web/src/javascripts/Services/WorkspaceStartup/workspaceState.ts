@@ -50,7 +50,7 @@ export function startupBehavior(value: unknown): StartupBehavior {
 }
 
 export function startupView(value: unknown): AppPaneId {
-  return TABBABLE_PANES.find((pane) => pane.paneId === value)?.paneId ?? AppPaneId.Home
+  return TABBABLE_PANES.find((pane) => pane.paneId === value)?.paneId ?? AppPaneId.NotesExplorer
 }
 
 /** Local resume metadata contains identifiers, never note text or stored titles. */

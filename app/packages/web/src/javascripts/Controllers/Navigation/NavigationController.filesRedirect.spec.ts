@@ -63,6 +63,13 @@ describe('setSelectedTag and the retired Files view', () => {
     expect(publishSync).not.toHaveBeenCalled()
   })
 
+  it('does not foreground Explorer while restoring a table tag behind a saved note', async () => {
+    const { controller, setPaneLayout } = buildController()
+    jest.mocked(controller.tagUsesTableView).mockReturnValue(true)
+    await controller.setSelectedTag(regularTag, 'all', { userTriggered: false })
+    expect(setPaneLayout).not.toHaveBeenCalled()
+  })
+
   it('still selects an ordinary tag normally', async () => {
     const { controller, openPaneTab, publishSync } = buildController()
 

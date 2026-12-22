@@ -1,3 +1,5 @@
+import { useExplorerShortcuts } from '../NotesExplorer/useExplorerShortcuts'
+import { useEditorBehavior } from '@/View/editorBehavior'
 import { PANEL_NAME_NAVIGATION, PANEL_NAME_NOTES } from '@/Constants/Constants'
 import { ElementIds } from '@/Constants/ElementIDs'
 import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
@@ -87,6 +89,12 @@ const PanesSystemComponent = () => {
   const application = useApplication()
   const isTabletOrMobileScreenWrapped = useIsTabletOrMobileScreen()
   const { isTabletOrMobile, isTablet, isMobile } = isTabletOrMobileScreenWrapped
+  const { notesPanelEnabled } = useEditorBehavior(application)
+  useExplorerShortcuts(application)
+  useEffect(() => {
+    application.paneController.refreshNotesPresentation()
+  }, [application, notesPanelEnabled, isTabletOrMobile])
+
   const previousIsTabletOrMobileWrapped = usePrevious(isTabletOrMobileScreenWrapped)
 
   const paneController = useResponsiveAppPane()
@@ -610,6 +618,9 @@ const PanesSystemComponent = () => {
             </ComponentErrorBoundary>
           )
         } else if (pane === AppPaneId.Items) {
+          if (!application.paneController.notesPanelEnabled) {
+            return null
+          }
           return (
             <ComponentErrorBoundary
               key="content-list-view"

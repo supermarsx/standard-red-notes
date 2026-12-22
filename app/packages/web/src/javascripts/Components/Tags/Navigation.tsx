@@ -28,6 +28,7 @@ import AggregateViewSectionButtons from '../AggregateViews/AggregateViewSectionB
 import ResearchSectionButton from '../Research/ResearchSectionButton'
 import BookmarksSectionButton from '../Bookmarks/BookmarksSectionButton'
 import TemplatesSectionButton from '../Templates/TemplatesSectionButton'
+import NotesSectionButton from './NotesSectionButton'
 import FilesSectionButton from '../FilesView/FilesSectionButton'
 import WorkflowsSectionButton from '../Workflows/WorkflowsSectionButton'
 import usePreference, { useLocalPreference } from '@/Hooks/usePreference'
@@ -128,6 +129,7 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
               <BrandLockup size={24} className="text-text mx-3 my-2 text-sm" />
             ))}
           {(!isMini || isSearchingTags) && <TagSearchBar navigationController={application.navigationController} />}
+          {!application.paneController.notesPanelEnabled && <NotesSectionButton application={application} />}
           <HomeSectionButton application={application} />
           <NotificationsSectionButton application={application} />
           <DashboardSectionButton application={application} />

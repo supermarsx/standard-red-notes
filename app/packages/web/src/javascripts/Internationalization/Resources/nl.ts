@@ -474,6 +474,11 @@ const nl: LocaleResource = {
   notes: {
     notesAndFiles: 'Notities & bestanden',
     selectAllItems: 'Alle items selecteren',
+    explorerItems_one: 'Items ({{count, number}})',
+    explorerItems_other: 'Items ({{count, number}})',
+    explorerCompact: 'Compact',
+    explorerStandard: 'Standaard',
+    explorerSelect: 'Selecteren',
     selectedCount: '{{count, number}} geselecteerd',
     cancelMultipleSelection: 'Meervoudige selectie annuleren',
     noFilesInFolder: 'Geen bestanden in deze map.',

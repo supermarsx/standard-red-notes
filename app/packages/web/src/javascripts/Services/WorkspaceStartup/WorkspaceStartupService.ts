@@ -1,3 +1,4 @@
+import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import type { WebApplication } from '@/Application/WebApplication'
 import { ChecklistEditorOpeningCanceledError } from '@/Components/NoteView/Controller/ItemGroupController'
 import { ApplicationEvent, ContentType, FileItem, ProtectionEvent, SNNote } from '@standardrednotes/snjs'
@@ -525,6 +526,9 @@ export class WorkspaceStartupService {
         (tab) => tab.kind !== 'conflict' || !!this.authorizedItem({ kind: 'note', uuid: tab.noteUuid }),
       )
       panes.restoreWorkspaceViewTabs(views, initial.activeViewId)
+    } else if (!panes.notesPanelEnabled && !panes.viewTabs.length && !viewIntent) {
+      // Only choose a default after resume has had a chance to open the saved note.
+      panes.openPaneTab(AppPaneId.NotesExplorer, false)
     }
     if (!this.disposed && this.generation === generation && this.currentOwner() === owner) {
       this.applied = true

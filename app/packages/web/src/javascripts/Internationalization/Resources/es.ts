@@ -474,6 +474,12 @@ const es: LocaleResource = {
   notes: {
     notesAndFiles: 'Notas y archivos',
     selectAllItems: 'Seleccionar todos los elementos',
+    explorerItems_one: 'Elementos ({{count, number}})',
+    explorerItems_other: 'Elementos ({{count, number}})',
+    explorerItems_many: 'Elementos ({{count, number}})',
+    explorerCompact: 'Compacta',
+    explorerStandard: 'Estándar',
+    explorerSelect: 'Seleccionar',
     selectedCount: '{{count, number}} seleccionados',
     cancelMultipleSelection: 'Cancelar la selección múltiple',
     noFilesInFolder: 'No hay archivos en esta carpeta.',

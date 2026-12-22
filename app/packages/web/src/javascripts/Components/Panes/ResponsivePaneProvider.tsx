@@ -10,6 +10,7 @@ type ResponsivePaneData = {
   selectedPane: AppPaneId
   toggleListPane: () => void
   toggleNavigationPane: () => void
+  notesPanelEnabled: boolean
   isListPaneCollapsed: boolean
   isNavigationPaneCollapsed: boolean
   panes: PaneController['panes']
@@ -100,6 +101,7 @@ const ResponsivePaneProvider = ({ paneController, children }: ProviderProps) => 
       selectedPane: currentSelectedPane,
       toggleAppPane,
       presentPane: paneController.presentPane,
+      notesPanelEnabled: paneController.notesPanelEnabled,
       isListPaneCollapsed: paneController.isListPaneCollapsed,
       isNavigationPaneCollapsed: paneController.isNavigationPaneCollapsed,
       toggleListPane: paneController.toggleListPane,
@@ -117,6 +119,7 @@ const ResponsivePaneProvider = ({ paneController, children }: ProviderProps) => 
       currentSelectedPane,
       toggleAppPane,
       paneController.panes,
+      paneController.notesPanelEnabled,
       paneController.isListPaneCollapsed,
       paneController.isNavigationPaneCollapsed,
       paneController.toggleListPane,

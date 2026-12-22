@@ -1,4 +1,7 @@
-import { TOGGLE_LIST_PANE_KEYBOARD_COMMAND, TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND } from '@standardrednotes/ui-services'
+import {
+  TOGGLE_LIST_PANE_KEYBOARD_COMMAND,
+  TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND,
+} from '@standardrednotes/ui-services'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
@@ -10,7 +13,7 @@ import { NAVIGATION_PANE_MINI_PREF_KEY } from '../Tags/navigationMini'
 
 const PanelSettingsSection = () => {
   const { t } = useTranslation('settings')
-  const { isListPaneCollapsed, isNavigationPaneCollapsed, toggleListPane, toggleNavigationPane } =
+  const { notesPanelEnabled, isListPaneCollapsed, isNavigationPaneCollapsed, toggleListPane, toggleNavigationPane } =
     useResponsiveAppPane()
 
   /**
@@ -54,14 +57,16 @@ const PanelSettingsSection = () => {
       >
         {t('panelSettingsMiniTags')}
       </MenuSwitchButtonItem>
-      <MenuSwitchButtonItem
-        className="items-center"
-        checked={!isListPaneCollapsed}
-        onChange={toggleListPane}
-        shortcut={listShortcut}
-      >
-        {t('panelSettingsShowNotes')}
-      </MenuSwitchButtonItem>
+      {notesPanelEnabled && (
+        <MenuSwitchButtonItem
+          className="items-center"
+          checked={!isListPaneCollapsed}
+          onChange={toggleListPane}
+          shortcut={listShortcut}
+        >
+          {t('panelSettingsShowNotes')}
+        </MenuSwitchButtonItem>
+      )}
     </div>
   )
 }

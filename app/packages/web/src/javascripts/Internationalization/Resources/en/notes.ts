@@ -58,6 +58,11 @@ const notes = {
   ...clipper,
   ...autoOrganizeUi,
   // ContentListView
+  explorerItems_one: '{{count, number}} item',
+  explorerItems_other: '{{count, number}} items',
+  explorerCompact: 'Compact',
+  explorerStandard: 'Standard',
+  explorerSelect: 'Select',
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',
   selectedCount: '{{count, number}} selected',

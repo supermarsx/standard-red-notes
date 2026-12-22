@@ -1,6 +1,32 @@
 @import './scrollbar';
 
 #items-column {
+  &.notes-explorer {
+    container-type: inline-size;
+    border-inline-end: 0;
+
+    @container (min-width: 46rem) {
+      #items-title-bar-container {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%);
+        align-items: start;
+        gap: 1.5rem;
+        padding-inline: 1.25rem;
+
+        [role='search'] {
+          padding-top: 0;
+        }
+
+        .section-title-bar-header:only-child {
+          grid-column: 1 / -1;
+        }
+      }
+
+      .content-list-item {
+        padding-inline: 0.5rem;
+      }
+    }
+  }
   background-color: var(--items-column-background-color);
   font-size: var(--sn-stylekit-font-size-h2);
   user-select: none;

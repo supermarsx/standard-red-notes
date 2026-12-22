@@ -493,8 +493,12 @@ class NoteGroupView extends AbstractComponent<Props, State> {
   private renderLocalized = (t: TFunction<'settings'>) => {
     const settingsTabOpen = this.state.viewTabs.some((tab) => tab.id === SETTINGS_TAB_ID)
     const settingsActive = this.state.activeViewTabId === SETTINGS_TAB_ID
+    // Explorer owns the selection toolbar. Replacing it with the editor's bulk
+    // action page on the second click would prevent selecting another row.
     const showMultipleSelection =
-      !settingsActive && (this.state.showMultipleSelectedNotes || this.state.showMultipleSelectedFiles)
+      !settingsActive &&
+      this.state.activeViewTabId !== AppPaneId.NotesExplorer &&
+      (this.state.showMultipleSelectedNotes || this.state.showMultipleSelectedFiles)
 
     const controllers = this.state.controllers
     const hasControllers = controllers.length > 0

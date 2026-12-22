@@ -27,7 +27,7 @@ import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 // re-render path the app uses — a plain object would be swallowed by the memo
 // that mobx-react-lite's observer() puts around the component.
 // ---------------------------------------------------------------------------
-const paneCollapse = observable({ navigation: false, list: false, focusMode: false })
+const paneCollapse = observable({ enabled: true, navigation: false, list: false, focusMode: false })
 const paneState = {
   toggleNavigationPane: jest.fn(),
   toggleListPane: jest.fn(),
@@ -39,6 +39,9 @@ jest.mock('../Panes/ResponsivePaneProvider', () => ({
   useResponsiveAppPane: () => ({
     get isNavigationPaneCollapsed() {
       return paneCollapse.navigation
+    },
+    get notesPanelEnabled() {
+      return paneCollapse.enabled
     },
     get isListPaneCollapsed() {
       return paneCollapse.list
@@ -122,6 +125,7 @@ describe('panel toggles in the footer bar', () => {
 
   beforeEach(() => {
     runInAction(() => {
+      paneCollapse.enabled = true
       paneCollapse.navigation = false
       paneCollapse.list = false
       paneCollapse.focusMode = false
@@ -171,6 +175,16 @@ describe('panel toggles in the footer bar', () => {
       expanded: button.getAttribute('aria-expanded'),
       element: button as HTMLButtonElement,
     }))
+
+  it('removes only the notes toggle when switching to explorer mode', () => {
+    const footer = renderFooter()
+    act(() => {
+      runInAction(() => {
+        paneCollapse.enabled = false
+      })
+    })
+    expect(toggleButtonsIn(footer).map((button) => button.label)).toEqual(['Collapse topics panel'])
+  })
 
   it('renders both toggles inside the real footer bar element', () => {
     const footerBar = renderFooter()

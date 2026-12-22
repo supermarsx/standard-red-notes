@@ -26,6 +26,7 @@ import { PrefKey, SystemViewId } from '@standardrednotes/snjs'
 
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { applyDeploymentBranding } from '@/Branding/DeploymentBranding'
+import { AppPaneId } from '../Panes/AppPaneMetadata'
 import HomeView from '../Home/HomeView'
 import Authentication from '../Preferences/Panes/Account/Authentication'
 import Language from '../Preferences/Panes/General/Language'
@@ -150,7 +151,7 @@ const mockApplication = {
     starredTags: [],
   },
   featuresController: { isVaultsEnabled: () => false, hasSmartViews: true },
-  paneController: { activeViewTab: undefined as unknown, openPaneTab: jest.fn() },
+  paneController: { notesPanelEnabled: true, activeViewTab: undefined as unknown, openPaneTab: jest.fn() },
   notificationsController: { unreadCount: 0 },
   items: { streamItems: () => () => undefined },
   accountMenuController: { toggleShow: jest.fn() },
@@ -176,6 +177,7 @@ describe('Navigation mini mode', () => {
     eventObservers.clear()
     mockScreen = { isTabletOrMobile: false, isTablet: false, isMobile: false }
     mockApplication.navigationController.isSearching = false
+    mockApplication.paneController.notesPanelEnabled = true
     mockApplication.notificationsController.unreadCount = 0
     container = document.createElement('div')
     document.body.appendChild(container)
@@ -185,6 +187,15 @@ describe('Navigation mini mode', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
+  })
+
+  it('opens the Notes tab from its sidebar button in explorer mode', async () => {
+    mockApplication.paneController.notesPanelEnabled = false
+    await renderNavigation()
+    const notes = entries().find((entry) => entry.textContent === 'Notes')
+    expect(notes).toBeDefined()
+    notes?.click()
+    expect(mockApplication.paneController.openPaneTab).toHaveBeenCalledWith(AppPaneId.NotesExplorer)
   })
 
   it('renders the full column with visible labels while the preference is off', async () => {

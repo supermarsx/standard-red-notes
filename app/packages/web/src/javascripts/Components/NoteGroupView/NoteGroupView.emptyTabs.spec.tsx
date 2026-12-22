@@ -7,6 +7,7 @@ import { act, createElement, createRef, ReactElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { WebApplication } from '@/Application/WebApplication'
+import { AppPaneId } from '../Panes/AppPaneMetadata'
 
 const noop = () => undefined
 
@@ -24,7 +25,10 @@ jest.mock('../FileView/FileView', () => stub('file-view'))
 jest.mock('../NoteView/NoteConflictResolutionModal/NoteConflictResolutionView', () => stub('conflict-view'))
 jest.mock('./TilesToolbar', () => stub('tiles-toolbar'))
 jest.mock('./EmptyTabView', () => stub('empty-tab-view'))
-jest.mock('./PaneViewTabRoutes', () => ({ __esModule: true, PANE_VIEW_TAB_ROUTES: {} }))
+jest.mock('./PaneViewTabRoutes', () => ({
+  __esModule: true,
+  PANE_VIEW_TAB_ROUTES: { [AppPaneId.NotesExplorer]: stub('notes-explorer').default },
+}))
 jest.mock('@/Hooks/useLifecycleAnimation', () => {
   const setElement = () => undefined
   return { useLifecycleAnimation: ({ open }: { open: boolean }) => [open, setElement] }
@@ -136,6 +140,22 @@ const splitButton = () =>
   container.querySelector('button[aria-label="Split: show notes side by side"]') as HTMLButtonElement | null
 
 describe('editor tab bar with no tabs open', () => {
+  it('keeps the explorer available when multiple rows are selected', () => {
+    const { application } = makeApplication([])
+    const view = createRef<NoteGroupView>()
+    mount(createElement(NoteGroupView, { application, ref: view }), application)
+    const id = AppPaneId.NotesExplorer
+    act(() =>
+      view.current!.setState({
+        viewTabs: [{ id, paneId: id, kind: 'pane', title: 'Notes', icon: 'notes' }],
+        activeViewTabId: id,
+        showMultipleSelectedNotes: true,
+      }),
+    )
+    expect(container.querySelector('[data-testid="notes-explorer"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="multiple-selected-notes"]')).toBeNull()
+  })
+
   it('retains the exact hidden editor node while opening a successor, without turning retention into a split view', () => {
     const first = { runtimeId: 'first', item: { uuid: 'first-note', title: 'First' } }
     const second = { runtimeId: 'second', item: { uuid: 'second-note', title: 'Second' } }

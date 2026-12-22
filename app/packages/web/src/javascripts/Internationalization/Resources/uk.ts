@@ -473,6 +473,13 @@ const uk: LocaleResource = {
   notes: {
     notesAndFiles: 'Нотатки й файли',
     selectAllItems: 'Виділити всі елементи',
+    explorerItems_one: 'Елементи ({{count, number}})',
+    explorerItems_other: 'Елементи ({{count, number}})',
+    explorerItems_few: 'Елементи ({{count, number}})',
+    explorerItems_many: 'Елементи ({{count, number}})',
+    explorerCompact: 'Компактний',
+    explorerStandard: 'Стандартний',
+    explorerSelect: 'Вибрати',
     selectedCount: '{{count, number}} вибрано',
     cancelMultipleSelection: 'Скасувати множинний вибір',
     noFilesInFolder: 'У цій теці немає файлів.',

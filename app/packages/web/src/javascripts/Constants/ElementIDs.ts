@@ -12,6 +12,7 @@ export const ElementIds = {
   BookmarksColumn: 'bookmarks-column',
   TemplatesColumn: 'templates-column',
   NotificationsColumn: 'notifications-column',
+  NotesExplorerColumn: 'notes-explorer-column',
   FilesColumn: 'files-column',
   WorkflowsColumn: 'workflows-column',
   EditorContent: 'editor-content',

@@ -109,6 +109,7 @@ import {
 import { Persistable } from '../Abstract/Persistable'
 import { PaneController } from '../PaneController/PaneController'
 import { requestCloseAllOpenModalsAndPopovers } from '@/Utils/CloseOpenModalsAndPopovers'
+import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { PaneLayout } from '../PaneController/PaneLayout'
 import { RecentActionsState } from '../../Application/Recents'
 
@@ -799,6 +800,9 @@ export class ItemListController
 
   async openNote(uuid: string, canCommit?: () => boolean): Promise<void> {
     if (this.activeControllerItem?.uuid === uuid) {
+      if (this.isExploringNotes && (!canCommit || canCommit())) {
+        this.handOffEditorColumnToOpenedNote()
+      }
       return
     }
 
@@ -1873,6 +1877,10 @@ export class ItemListController
     return !this.isItemSelected(activeItem)
   }
 
+  private get isExploringNotes(): boolean {
+    return this.paneController?.activeViewTab?.id === AppPaneId.NotesExplorer
+  }
+
   shouldSelectFirstItem = (itemsReloadSource: ItemsReloadSource) => {
     if (this._isNativeMobileWeb.execute().getValue()) {
       return false
@@ -1927,6 +1935,16 @@ export class ItemListController
      */
     if (this.itemControllerGroup.isOpeningItemController) {
       log(LoggingDomain.Selection, 'Leaving selection unchanged: an item controller open is in flight')
+      return
+    }
+
+    // A folder or search change updates explorer rows without opening the first result.
+    if (this.isExploringNotes) {
+      const item = activeController?.item
+      if (activeController && item && !this.itemManager.findItem(item.uuid)) {
+        this.closeItemController(activeController)
+        this.deselectItem(item)
+      }
       return
     }
 
@@ -2351,6 +2369,9 @@ export class ItemListController
 
     const controller = await this.createNewNoteController(useTitle, createdAt, autofocusBehavior, false, canCommit)
 
+    if (this.isExploringNotes && (userTriggered || canCommit?.())) {
+      this.handOffEditorColumnToOpenedNote()
+    }
     this.scrollToItem(controller.item)
 
     if (userTriggered) {
@@ -2375,6 +2396,9 @@ export class ItemListController
   }
 
   selectFirstItem = async () => {
+    if (this.isExploringNotes) {
+      return
+    }
     const item = this.getFirstNonProtectedItem()
 
     if (this.isTableViewEnabled && !isMobileScreen()) {
@@ -2803,6 +2827,9 @@ export class ItemListController
         await this.openNote(item.uuid, canCommit)
       } else if (item.content_type === ContentType.TYPES.File) {
         await this.openFile(item.uuid)
+        if (userTriggered && this.isExploringNotes && this.activeControllerItem?.uuid === item.uuid) {
+          this.handOffEditorColumnToOpenedNote()
+        }
       }
       if (!this.itemControllerGroup || (canCommit && !canCommit())) {
         return
@@ -2852,7 +2879,8 @@ export class ItemListController
         this.lastSelectedItem = item
       }
     } else {
-      const shouldSelectNote = hasMoreThanOneSelected || !this.selectedUuids.has(uuid)
+      const shouldSelectNote =
+        hasMoreThanOneSelected || !this.selectedUuids.has(uuid) || (userTriggered && this.isExploringNotes)
       if (shouldSelectNote && (isAuthorizedForAccess || (requiresPasscode && userTriggered))) {
         this.replaceSelection(item)
         await this.openSingleSelectedItem({ userTriggered: userTriggered ?? false })

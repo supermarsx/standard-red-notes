@@ -67,6 +67,7 @@ export class PaneController extends AbstractViewController implements InternalEv
    * tab bar (Home, Dashboard, Reminders, Todos, Research) instead of taking over
    * the whole window as columns.
    */
+  notesPanelEnabled = false
   viewTabs: ViewTab[] = []
   activeViewTabId: string | undefined = undefined
 
@@ -83,13 +84,19 @@ export class PaneController extends AbstractViewController implements InternalEv
   }
 
   restoreWorkspaceViewTabs(tabs: ViewTab[], activeId?: string): void {
+    if (this.notesPanelEnabled) {
+      tabs = tabs.filter((tab) => tab.id !== AppPaneId.NotesExplorer)
+      if (activeId === AppPaneId.NotesExplorer) {
+        this.setPaneLayout(PaneLayout.ItemSelection)
+      }
+    }
     this.viewTabs = tabs
     this.activeViewTabId = tabs.some((tab) => tab.id === activeId) ? activeId : undefined
     this.emptyTabCounter = Math.max(
       0,
       ...tabs.filter((tab) => tab.kind === 'empty').map((tab) => Number(tab.id.slice(6))),
     )
-    if (tabs.length) {
+    if (tabs.length && !(this.notesPanelEnabled && activeId === AppPaneId.NotesExplorer)) {
       this.presentPane(AppPaneId.Editor)
     }
   }
@@ -141,7 +148,7 @@ export class PaneController extends AbstractViewController implements InternalEv
   }
 
   get listPaneState(): SidebarPaneState {
-    return listPaneStateFrom({ collapsedPreference: this.listPaneExplicitelyCollapsed })
+    return listPaneStateFrom({ collapsedPreference: !this.notesPanelEnabled || this.listPaneExplicitelyCollapsed })
   }
 
   private isAssistantPanePersistedOpen(): boolean {
@@ -168,10 +175,14 @@ export class PaneController extends AbstractViewController implements InternalEv
     private _isTabletOrMobileScreen: IsTabletOrMobileScreen,
     private _panesForLayout: PanesForLayout,
     eventBus: InternalEventBusInterface,
+    private readonly readNotesPanelEnabled: () => boolean = () => false,
   ) {
     super(eventBus)
 
+    this.notesPanelEnabled = this.shouldUseNotesPanel()
     makeObservable(this, {
+      notesPanelEnabled: observable,
+      refreshNotesPresentation: action,
       panes: observable,
       viewTabs: observable,
       activeViewTabId: observable,
@@ -260,6 +271,9 @@ export class PaneController extends AbstractViewController implements InternalEv
   }
 
   async handleEvent(event: InternalEventInterface): Promise<void> {
+    if (event.type === ApplicationEvent.PreferencesChanged || event.type === ApplicationEvent.LocalPreferencesChanged) {
+      this.refreshNotesPresentation()
+    }
     if (event.type === ApplicationEvent.PreferencesChanged) {
       this.restorePanelWidths()
 
@@ -301,6 +315,38 @@ export class PaneController extends AbstractViewController implements InternalEv
       listPaneState: this.listPaneState,
       restoreAssistant: this.isAssistantPanePersistedOpen(),
     })
+  }
+
+  private shouldUseNotesPanel(): boolean {
+    return (
+      this.isInMobileView ||
+      this._isTabletOrMobileScreen.execute().getValue().isTabletOrMobile ||
+      this.readNotesPanelEnabled()
+    )
+  }
+
+  refreshNotesPresentation = () => {
+    const enabled = this.shouldUseNotesPanel()
+    if (enabled === this.notesPanelEnabled) {
+      return
+    }
+    this.notesPanelEnabled = enabled
+    if (enabled) {
+      const wasActive = this.activeViewTabId === AppPaneId.NotesExplorer
+      this.viewTabs = this.viewTabs.filter((tab) => tab.id !== AppPaneId.NotesExplorer)
+      if (wasActive) {
+        this.activeViewTabId = undefined
+      }
+      if (this.panes.length && (wasActive || !this.listPaneExplicitelyCollapsed)) {
+        this.setPaneLayout(wasActive ? PaneLayout.ItemSelection : PaneLayout.Editing)
+      }
+    } else if (this.panes.length) {
+      const wasBrowsing = !this.panes.includes(AppPaneId.Editor)
+      this.setPaneLayout(PaneLayout.Editing)
+      if (wasBrowsing && !this.activeViewTabId) {
+        this.openPaneTab(AppPaneId.NotesExplorer, false)
+      }
+    }
   }
 
   /**
@@ -394,6 +440,7 @@ export class PaneController extends AbstractViewController implements InternalEv
   setIsInMobileView = (isInMobileView: boolean) => {
     const wasInMobileView = this.isInMobileView
     this.isInMobileView = isInMobileView
+    this.refreshNotesPresentation()
 
     // Mobile uses a navigation stack and may legitimately place another pane
     // after Assistant. As soon as the same controller returns to desktop,
@@ -406,7 +453,12 @@ export class PaneController extends AbstractViewController implements InternalEv
   setPaneLayout = (layout: PaneLayout) => {
     log(LoggingDomain.Panes, 'Set pane layout', layout)
 
-    const panes = this._panesForLayout.execute(layout).getValue()
+    const browsing = layout === PaneLayout.ItemSelection || layout === PaneLayout.TableView
+    if (browsing && !this.notesPanelEnabled) {
+      this.openPaneTab(AppPaneId.NotesExplorer)
+      return
+    }
+    const panes = this._panesForLayout.execute(layout, this.notesPanelEnabled).getValue()
 
     if (panes.includes(AppPaneId.Items) && this.listPaneExplicitelyCollapsed && layout !== PaneLayout.ItemSelection) {
       removeFromArray(panes, AppPaneId.Items)
@@ -432,6 +484,10 @@ export class PaneController extends AbstractViewController implements InternalEv
   presentPane = (pane: AppPaneId) => {
     log(LoggingDomain.Panes, 'Presenting pane', pane)
 
+    if (pane === AppPaneId.Items && !this.notesPanelEnabled) {
+      this.openPaneTab(AppPaneId.NotesExplorer)
+      return
+    }
     if (pane === AppPaneId.Assistant) {
       this.persistAssistantPaneOpen(true)
     }
@@ -518,6 +574,10 @@ export class PaneController extends AbstractViewController implements InternalEv
    * column visible so the tab content shows (important on mobile).
    */
   openPaneTab = (paneId: AppPaneId, userTriggered = true) => {
+    if (paneId === AppPaneId.NotesExplorer && this.notesPanelEnabled) {
+      this.setPaneLayout(PaneLayout.ItemSelection)
+      return
+    }
     const meta = TABBABLE_PANES.find((entry) => entry.paneId === paneId)
     if (!meta) {
       return
@@ -603,6 +663,14 @@ export class PaneController extends AbstractViewController implements InternalEv
   }
 
   toggleListPane = () => {
+    if (!this.notesPanelEnabled) {
+      if (this.activeViewTabId === AppPaneId.NotesExplorer) {
+        this.closeViewTab(AppPaneId.NotesExplorer)
+      } else {
+        this.openPaneTab(AppPaneId.NotesExplorer)
+      }
+      return
+    }
     if (this.panes.includes(AppPaneId.Items)) {
       this.removePane(AppPaneId.Items)
       this.preferences.setLocalValue(LocalPrefKey.ListPaneCollapsed, true)

@@ -2,6 +2,7 @@ import { ElementIds } from '@/Constants/ElementIDs'
 
 export enum AppPaneId {
   Navigation = 'NavigationColumn',
+  NotesExplorer = 'NotesExplorerColumn',
   Items = 'ItemsColumn',
   Editor = 'EditorColumn',
   Assistant = 'AssistantColumn',
@@ -21,6 +22,7 @@ export enum AppPaneId {
 
 export const AppPaneIdToDivId = {
   [AppPaneId.Navigation]: ElementIds.NavigationColumn,
+  [AppPaneId.NotesExplorer]: ElementIds.NotesExplorerColumn,
   [AppPaneId.Items]: ElementIds.ItemsColumn,
   [AppPaneId.Editor]: ElementIds.EditorColumn,
   [AppPaneId.Assistant]: ElementIds.AssistantColumn,

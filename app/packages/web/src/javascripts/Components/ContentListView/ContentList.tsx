@@ -17,6 +17,8 @@ type Props = {
   application: WebApplication
   items: ListableContentItem[]
   selectedUuids: ItemListController['selectedUuids']
+  compact?: boolean
+  explorer?: boolean
 }
 
 /**
@@ -59,11 +61,13 @@ function estimatedRowHeight(hideDate: boolean, hidePreview: boolean): number {
   )
 }
 
-const ContentList: FunctionComponent<Props> = ({ application, items, selectedUuids }) => {
+const ContentList: FunctionComponent<Props> = ({ application, items, selectedUuids, compact, explorer }) => {
   const { filesController, itemListController, navigationController, notesController } = application
 
   const { selectPreviousItem, selectNextItem } = itemListController
-  const { hideTags, hideDate, hideNotePreview, hideEditorIcon } = itemListController.webDisplayOptions
+  const { hideDate, hideEditorIcon } = itemListController.webDisplayOptions
+  const hideNotePreview = compact || itemListController.webDisplayOptions.hideNotePreview
+  const hideTags = compact || itemListController.webDisplayOptions.hideTags
   const { sortBy } = itemListController.displayOptions
   const selectedTag = navigationController.selected
 
@@ -71,6 +75,18 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const virtualListRef = useRef<VirtualizedListInterface | null>(null)
+  // Return to the open note once when switching back to the explorer. Re-sorting,
+  // incoming sync and subsequent selection changes must never pull the scroll bar.
+  const initialSelection = useRef(
+    explorer && selectedUuids.size === 1 ? selectedUuids.values().next().value : undefined,
+  )
+  useEffect(() => {
+    const uuid = initialSelection.current
+    initialSelection.current = undefined
+    if (uuid && virtualListRef.current?.hasUuid(uuid)) {
+      virtualListRef.current.scrollToUuid(uuid, 'auto', 'nearest')
+    }
+  }, [])
   const rememberVisible = useCallback(
     (start: number, end: number) => {
       const notes = items.slice(start, Math.min(end, start + MAX_VISIBLE_NOTES)).filter(isNote)

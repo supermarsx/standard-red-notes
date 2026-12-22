@@ -513,6 +513,11 @@ const ja: LocaleResource = {
   notes: {
     notesAndFiles: 'ノートとファイル',
     selectAllItems: 'すべての項目を選択',
+    explorerItems_one: '項目 ({{count, number}})',
+    explorerItems_other: '項目 ({{count, number}})',
+    explorerCompact: 'コンパクト',
+    explorerStandard: '標準',
+    explorerSelect: '選択',
     selectedCount: '{{count, number}}件選択中',
     cancelMultipleSelection: '複数選択をキャンセル',
     noFilesInFolder: 'このフォルダにファイルはありません。',

@@ -63,6 +63,7 @@ export const viewTabOwnsCreateShortcut = (tab: ViewTab | undefined): boolean =>
  */
 export const TABBABLE_PANES: { paneId: AppPaneId; title: string; labelKey: string; icon: VectorIconNameOrEmoji }[] = [
   { paneId: AppPaneId.Assistant, title: 'Assistant', labelKey: 'settings:assistant', icon: 'assistant' },
+  { paneId: AppPaneId.NotesExplorer, title: 'Notes', labelKey: 'navigation:notes', icon: 'notes' },
   { paneId: AppPaneId.Home, title: 'Home', labelKey: 'settings:home', icon: 'window' },
   { paneId: AppPaneId.Dashboard, title: 'Dashboard', labelKey: 'navigation:dashboard', icon: 'dashboard' },
   { paneId: AppPaneId.Reminders, title: 'Reminders', labelKey: 'settings:reminders', icon: 'clock' },

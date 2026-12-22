@@ -568,6 +568,11 @@ const de: LocaleResource = {
     // ContentListView
     notesAndFiles: 'Notizen & Dateien',
     selectAllItems: 'Alle Elemente auswählen',
+    explorerItems_one: 'Elemente ({{count, number}})',
+    explorerItems_other: 'Elemente ({{count, number}})',
+    explorerCompact: 'Kompakt',
+    explorerStandard: 'Standard',
+    explorerSelect: 'Auswählen',
     selectedCount: '{{count, number}} ausgewählt',
     cancelMultipleSelection: 'Mehrfachauswahl abbrechen',
     noFilesInFolder: 'Keine Dateien in diesem Ordner.',
