@@ -49,8 +49,12 @@ const DecryptionWorker = ((DecryptionWorkerModule as { default?: { new (): Worke
  */
 const BATCH_SIZE = 500
 
+// V004 ciphertext is ASCII. Budget the dominant clone cost without encoding the
+// strings again. A single larger item must travel alone, never split or skipped.
+const MAX_BATCH_CONTENT_CHARS = 1024 * 1024
+
 /**
- * Floor on the per-message slice when a big load is spread across many workers, so
+ * Floor on the count-based target before applying the ciphertext budget, so
  * saturating a high-core box doesn't degenerate into a flood of trivially small
  * postMessages (each still carries fixed per-round-trip overhead).
  */
@@ -124,6 +128,7 @@ export interface DecryptionPoolConfig {
 export class DecryptionPool implements PayloadDecryptionPoolInterface {
   private workers: PoolWorker[] = []
   private nextWorker = 0
+  private readonly waiting: (() => void)[] = []
   private nextRequestId = 1
   private destroyed = false
   private maxWorkers: number
@@ -152,7 +157,7 @@ export class DecryptionPool implements PayloadDecryptionPoolInterface {
     lastError: '',
   }
 
-  /** Lifetime respawn counter, capped at MAX_RESPAWNS (see respawnAndPick). */
+  /** Lifetime respawn counter, capped at MAX_RESPAWNS. */
   private respawnCount = 0
 
   constructor(config: DecryptionPoolConfig = {}) {
@@ -185,8 +190,7 @@ export class DecryptionPool implements PayloadDecryptionPoolInterface {
 
   /**
    * Update the worker ceiling at runtime (e.g. when the pref loads after launch).
-   * Never tears down existing workers; lowering the cap just stops further growth
-   * and trims rotation down to the new ceiling. Raising it lets the next big batch
+   * Lowering the cap retires surplus workers. Raising it lets the next big batch
    * spawn more workers lazily.
    */
   setMaxWorkers(configured?: number): void {
@@ -317,21 +321,13 @@ export class DecryptionPool implements PayloadDecryptionPoolInterface {
     })
   }
 
-  /** Respawn a worker (bounded by MAX_RESPAWNS) and return one to retry a batch on. */
-  private respawnAndPick(): PoolWorker | null {
-    if (this.destroyed || typeof Worker === 'undefined') {
-      return null
-    }
-    if (this.respawnCount >= MAX_RESPAWNS) {
-      return null
+  private respawn(): boolean {
+    if (this.destroyed || typeof Worker === 'undefined' || this.respawnCount >= MAX_RESPAWNS) {
+      return false
     }
     this.respawnCount++
     this.stats.respawns++
-    const count = this.ensureWorkers(Math.max(1, this.workers.length + 1))
-    if (count === 0) {
-      return null
-    }
-    return this.workers[this.nextWorker++ % this.workers.length]
+    return this.ensureWorkers(this.workers.length + 1) > 0
   }
 
   private backoff(attempt: number): Promise<void> {
@@ -345,37 +341,57 @@ export class DecryptionPool implements PayloadDecryptionPoolInterface {
    * fallback — the batch is never silently dropped.
    */
   private async sendWithRetry(
-    entry: PoolWorker,
     jobs: PooledDecryptionJob[],
   ): Promise<Extract<DecryptionWorkerResponse, { type: 'decrypted' }>> {
-    let worker: PoolWorker | null = entry
     let lastError: Error | null = null
 
     for (let attempt = 0; attempt <= MAX_BATCH_RETRIES; attempt++) {
-      if (!worker) {
-        break
+      // Share the in-flight limit across overlapping decrypt calls and retries.
+      // Only start the response deadline when a worker is actually free.
+      let worker: PoolWorker | undefined
+      while (!worker) {
+        if (!this.isAvailable) {
+          this.waiting.shift()?.()
+          throw lastError ?? new Error('decryption pool unavailable')
+        }
+        for (let i = 0; i < this.workers.length; i++) {
+          const candidate = this.workers[this.nextWorker++ % this.workers.length]
+          if (candidate.pending.size === 0) {
+            worker = candidate
+            break
+          }
+        }
+        if (!worker) {
+          await new Promise<void>((resolve) => this.waiting.push(resolve))
+        }
       }
       try {
         const response = await this.send(worker, jobs)
-        if (response.type === 'decrypted') {
+        if (
+          response.type === 'decrypted' &&
+          Array.isArray(response.results) &&
+          response.results.length === jobs.length
+        ) {
           return response
         }
         // Worker-level error response (e.g. libsodium failed to init): the worker is
         // effectively dead for this work, so drop it before retrying on a fresh one.
-        lastError = new Error(response.message || 'decryption worker batch failed')
+        lastError = new Error(response.type === 'error' ? response.message : 'decryption worker result count mismatch')
         this.dropWorker(worker, lastError)
       } catch (error) {
-        // send() timed out (and already dropped the hung worker).
         lastError = error instanceof Error ? error : new Error(String(error))
+      } finally {
+        this.waiting.shift()?.()
       }
 
-      if (attempt < MAX_BATCH_RETRIES) {
-        await this.backoff(attempt)
-        this.stats.batchRetries++
-        worker = this.respawnAndPick()
-      } else {
-        worker = null
+      if (attempt === MAX_BATCH_RETRIES || this.destroyed) {
+        break
       }
+      await this.backoff(attempt)
+      if (!this.respawn()) {
+        break
+      }
+      this.stats.batchRetries++
     }
 
     throw lastError ?? new Error('decryption batch failed after retries')
@@ -393,7 +409,7 @@ export class DecryptionPool implements PayloadDecryptionPoolInterface {
 
     // Decide how wide to grow the pool BEFORE dispatch.
     //  - Bulk cold-load (>= SATURATE_THRESHOLD jobs): use every core up to
-    //    maxWorkers, but never assign a worker fewer than MIN_BATCH_SIZE jobs.
+    //    maxWorkers, targeting at least MIN_BATCH_SIZE jobs per worker.
     //  - Small/medium: original conservative ramp — one worker per BATCH_SIZE jobs
     //    — so a couple-batch load never spawns more than the initial workers.
     const workerTarget =
@@ -406,32 +422,32 @@ export class DecryptionPool implements PayloadDecryptionPoolInterface {
       throw new Error('decryption pool unavailable')
     }
 
-    // Slice size: spread evenly across the live workers so none idles, capped at
-    // BATCH_SIZE (never a bigger message/clone than the original path) and floored
-    // at MIN_BATCH_SIZE. For small/medium loads perWorker >= BATCH_SIZE, so this
-    // collapses to the original fixed BATCH_SIZE slicing — behavior is identical.
-    const perWorker = Math.ceil(jobs.length / workerCount)
-    const batchSize = Math.min(BATCH_SIZE, Math.max(MIN_BATCH_SIZE, perWorker))
-
-    // Split into round-robin batches across the live workers.
-    const batches: { start: number; jobs: PooledDecryptionJob[]; entry: PoolWorker }[] = []
-    for (let start = 0; start < jobs.length; start += batchSize) {
-      const slice = jobs.slice(start, start + batchSize)
-      const entry = this.workers[this.nextWorker % this.workers.length]
-      this.nextWorker++
-      batches.push({ start, jobs: slice, entry })
-    }
-
+    // Balance whole waves: 5000 small jobs on 8 workers take two waves of
+    // ~313 each instead of ten batches of 500 with six workers idle at the end.
+    const waves = Math.ceil(jobs.length / (workerCount * BATCH_SIZE))
+    const batchSize = Math.max(MIN_BATCH_SIZE, Math.ceil(jobs.length / (workerCount * waves)))
     const results: (DecryptedParameters<C> | ErrorDecryptingParameters)[] = new Array(jobs.length)
+    let cursor = 0
+    let failed = false
 
-    await Promise.all(
-      batches.map(async (batch) => {
+    // Claim ranges synchronously before awaiting. Faster workers pull more
+    // ranges, while each result still lands at its original input offset.
+    const drain = async () => {
+      while (!failed && cursor < jobs.length) {
+        const start = cursor
+        let chars = 0
+        while (cursor < jobs.length && cursor - start < batchSize) {
+          chars += jobs[cursor].encrypted.content.length
+          if (cursor > start && chars > MAX_BATCH_CONTENT_CHARS) {
+            break
+          }
+          cursor++
+        }
         let response: Extract<DecryptionWorkerResponse, { type: 'decrypted' }>
         try {
-          // Bounded, self-healing send: times out a hung worker, respawns, and
-          // retries on a fresh worker before giving up.
-          response = await this.sendWithRetry(batch.entry, batch.jobs)
+          response = await this.sendWithRetry(jobs.slice(start, cursor))
         } catch (error) {
+          failed = true
           this.stats.batchesFailed++
           // Surface so the service-level fallback re-runs the whole call sync —
           // items are never dropped, they are re-decrypted on the main thread.
@@ -439,10 +455,12 @@ export class DecryptionPool implements PayloadDecryptionPoolInterface {
         }
         this.stats.batchesOk++
         for (let i = 0; i < response.results.length; i++) {
-          results[batch.start + i] = response.results[i] as DecryptedParameters<C> | ErrorDecryptingParameters
+          results[start + i] = response.results[i] as DecryptedParameters<C> | ErrorDecryptingParameters
         }
-      }),
-    )
+      }
+    }
+
+    await Promise.all(Array.from({ length: workerCount }, drain))
 
     return results
   }

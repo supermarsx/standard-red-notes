@@ -16,6 +16,9 @@ let constructedWorkers = 0
 // the existing lazy-spawn tests are unaffected.
 let hangFirstN = 0
 let throwFirstN = 0
+let truncateFirstN = 0
+let hold = false
+const batches: { worker: number; count: number; chars: number; finish: () => void }[] = []
 
 class FakeWorker {
   onmessage: ((event: { data: unknown }) => void) | null = null
@@ -27,7 +30,7 @@ class FakeWorker {
     this.ordinal = constructedWorkers
   }
 
-  postMessage(message: { type: string; requestId: number; jobs: unknown[] }): void {
+  postMessage(message: { requestId: number; jobs: { encrypted: { uuid: string; content: string } }[] }): void {
     if (this.ordinal <= throwFirstN) {
       throw new DOMException('Cannot clone batch', 'DataCloneError')
     }
@@ -35,16 +38,26 @@ class FakeWorker {
       // Hung worker: swallow the batch, never respond.
       return
     }
-    // Respond asynchronously, mirroring a real worker round-trip.
-    setTimeout(() => {
+    const finish = () => {
       this.onmessage?.({
         data: {
           type: 'decrypted',
           requestId: message.requestId,
-          results: message.jobs.map(() => ({ uuid: 'x' })),
+          results:
+            this.ordinal <= truncateFirstN ? [] : message.jobs.map(({ encrypted }) => ({ uuid: encrypted.uuid })),
         },
       })
-    }, 0)
+    }
+    if (hold) {
+      batches.push({
+        worker: this.ordinal,
+        count: message.jobs.length,
+        chars: message.jobs.reduce((total, job) => total + job.encrypted.content.length, 0),
+        finish,
+      })
+    } else {
+      setTimeout(finish, 0)
+    }
   }
 
   terminate(): void {
@@ -59,9 +72,9 @@ jest.mock('./decryption.worker', () => ({ __esModule: true, default: FakeWorker 
 // BATCH_SIZE inside the pool — one batch per 500 jobs.
 const BATCH_SIZE = 500
 
-const makeJobs = (count: number) =>
+const makeJobs = (count: number, content = '004:encrypted') =>
   Array.from({ length: count }, (_, i) => ({
-    encrypted: { uuid: String(i) },
+    encrypted: { uuid: String(i), content },
     itemsKey: 'deadbeef',
   })) as never[]
 
@@ -74,6 +87,9 @@ describe('DecryptionPool lazy spawn', () => {
     constructedWorkers = 0
     hangFirstN = 0
     throwFirstN = 0
+    truncateFirstN = 0
+    hold = false
+    batches.length = 0
     ;(global as { Worker?: unknown }).Worker = FakeWorker as unknown
     // Plenty of cores so the max ceiling is large and growth is observable.
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 40, configurable: true })
@@ -101,6 +117,62 @@ describe('DecryptionPool lazy spawn', () => {
     pool.destroy()
   })
 
+  it('balances waves and lets a fast worker pull more work without reordering results', async () => {
+    hold = true
+    const pool = new DecryptionPool({ maxWorkers: 2 })
+    const result = pool.decrypt(makeJobs(1500))
+    expect(batches.map((batch) => batch.count)).toEqual([375, 375])
+    const slow = batches.shift()!
+    for (let i = 0; i < 3; i++) {
+      expect(batches).toHaveLength(1)
+      const fast = batches.shift()!
+      expect(fast.worker).not.toBe(slow.worker)
+      expect(fast.count).toBe(375)
+      fast.finish()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    slow.finish()
+    expect((await result).map((item) => item.uuid)).toEqual(Array.from({ length: 1500 }, (_, i) => String(i)))
+    pool.destroy()
+  })
+
+  it('bounds ciphertext per message and sends an oversized item alone across overlapping calls', async () => {
+    hold = true
+    const pool = new DecryptionPool({ maxWorkers: 1 })
+    const mib = 1024 * 1024
+    const first = pool.decrypt(makeJobs(5, 'a'.repeat(mib / 2)))
+    const second = pool.decrypt(makeJobs(2, 'b'.repeat(mib + 1)))
+    const sizes = []
+    for (let i = 0; i < 5; i++) {
+      expect(batches).toHaveLength(1)
+      const batch = batches.shift()!
+      sizes.push(batch.chars)
+      batch.finish()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    expect(sizes.sort((a, b) => a - b)).toEqual([mib / 2, mib, mib, mib + 1, mib + 1])
+    expect((await first).map((item) => item.uuid)).toEqual(['0', '1', '2', '3', '4'])
+    expect((await second).map((item) => item.uuid)).toEqual(['0', '1'])
+    pool.destroy()
+  })
+
+  it('rejects incomplete responses after bounded retries without dispatching the remaining ranges', async () => {
+    jest.useFakeTimers()
+    truncateFirstN = Infinity
+    const pool = new DecryptionPool({ maxWorkers: 1 })
+    try {
+      const result = expect(pool.decrypt(makeJobs(2000))).rejects.toThrow(/result count mismatch/)
+      await jest.advanceTimersByTimeAsync(1000)
+      await result
+      expect(pool.stats.batchRetries).toBe(2)
+      expect(pool.stats.batchesFailed).toBe(1)
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      pool.destroy()
+      jest.useRealTimers()
+    }
+  })
+
   it('retires a worker whose postMessage throws and clears its abandoned timeout before retrying', async () => {
     jest.useFakeTimers()
     throwFirstN = 1
@@ -114,7 +186,7 @@ describe('DecryptionPool lazy spawn', () => {
         (error: Error) => ({ error }),
       )
       await jest.advanceTimersByTimeAsync(1000)
-      expect(await outcome).toEqual({ results: [{ uuid: 'x' }] })
+      expect(await outcome).toEqual({ results: [{ uuid: '0' }] })
       expect(terminate).toHaveBeenCalledTimes(1)
       expect(pool.stats.batchTimeouts).toBe(0)
       expect(jest.getTimerCount()).toBe(0)
@@ -264,14 +336,18 @@ describe('DecryptionPool lazy spawn', () => {
     jest.useFakeTimers()
     try {
       hangFirstN = Number.POSITIVE_INFINITY
-      const pool = new DecryptionPool()
+      const pool = new DecryptionPool({ maxWorkers: 1 })
 
       const promise = pool.decrypt(makeJobs(10))
       const expectation = expect(promise).rejects.toBeInstanceOf(Error)
+      const queued = expect(pool.decrypt(makeJobs(5000))).rejects.toThrow(/unavailable/)
       // Tear the pool down while the batch is still awaiting a hung worker.
       pool.destroy()
       await jest.advanceTimersByTimeAsync(31_000)
-      await expectation
+      await Promise.all([expectation, queued])
+      expect(pool.stats.batchTimeouts).toBe(0)
+      expect(pool.stats.respawns).toBe(0)
+      expect(jest.getTimerCount()).toBe(0)
     } finally {
       jest.useRealTimers()
     }
