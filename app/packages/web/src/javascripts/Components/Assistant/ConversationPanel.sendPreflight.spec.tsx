@@ -762,6 +762,70 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     })
   }
 
+  const overloaded = 'Our servers are currently overloaded. Please try again later.'
+  const retryButton = () =>
+    [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Try again')
+  const overloadDraft = async () => {
+    jest.mocked(runConversationMode).mockResolvedValueOnce({ finalText: overloaded, stopReason: 'error', steps: 1 })
+    await act(async () => {
+      render(false)
+      await flush()
+    })
+    typeDraft('Explain my budget')
+    await sendDraft()
+    expect(container.textContent).toContain(overloaded)
+    expect(retryButton()).toBeDefined()
+    expect(runConversationMode).toHaveBeenCalledTimes(1)
+  }
+
+  it('retries an overloaded first message exactly once and only on request', async () => {
+    await overloadDraft()
+    const retry = retryButton()!
+    await act(async () => {
+      retry.click()
+      retry.click()
+      await flush()
+    })
+    expect(runConversationMode).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('textarea')!.value).toBe('')
+    expect(container.textContent?.match(/Explain my budget/g)).toHaveLength(1)
+  })
+
+  it('does not send an overloaded draft to a different note or overwrite edits', async () => {
+    await overloadDraft()
+    typeDraft('A different question')
+    expect(retryButton()).toBeUndefined()
+    typeDraft('Explain my budget')
+    jest.mocked(resolveContextNoteUuids).mockReturnValue(['different-note'])
+    await act(async () => {
+      retryButton()!.click()
+      await flush()
+    })
+    expect(runConversationMode).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('textarea')!.value).toBe('Explain my budget')
+  })
+
+  it('continues a partial overloaded response with the original excerpt guard', async () => {
+    jest.mocked(runConversationMode).mockImplementationOnce(async (_mode, _history, callbacks) => {
+      callbacks.onTextDelta?.('Already answered')
+      return { finalText: overloaded, stopReason: 'error', steps: 1 }
+    })
+    await act(async () => {
+      render('recover-overload', undefined, { noteUuid: 'context-note', contextKind: 'selection' })
+      await flush()
+    })
+    await act(async () => {
+      retryButton()!.click()
+      await flush()
+    })
+    expect(runConversationMode).toHaveBeenCalledTimes(2)
+    expect(container.textContent).toContain('Already answered')
+    expect(container.textContent).toContain('Do not repeat completed actions')
+    expect(jest.mocked(runConversationMode).mock.calls[1][2].systemPrompt).toContain(
+      'does not authorize reading or changing the rest of the note',
+    )
+  })
+
   const composerBinding = (): AssistantSharedChatBinding => ({
     ready: true,
     history: {

@@ -279,6 +279,20 @@ type ConversationPrompt = {
   context?: AssistantContextSelection
 }
 
+// The proxy can forward an overload as a stream error without an HTTP status.
+// Keep retry state local to this chat session, outside persisted error text.
+type OverloadRetry = {
+  errorId: string
+  userId: string
+  request: ConversationPrompt & { context: AssistantContextSelection }
+  noteUuids: Set<string>
+  restored: boolean
+  progress: boolean
+}
+
+const sameRetryFiles = (current: AssistantAttachment[], original: AssistantAttachment[] = []) =>
+  current.length === original.length && current.every((file, index) => file === original[index])
+
 const KNOWN_ASSISTANT_TOOL_NAMES = new Set([...TOOL_DEFINITIONS.map((tool) => tool.name), 'delegate'])
 const MAX_LIVE_ASSISTANT_NOTE_CHANGES = 6
 
@@ -604,6 +618,7 @@ function ConversationPanelImpl({
   // Mirror of `messages` kept in sync synchronously so a queued run started from
   // the previous run's finally block builds history from the latest transcript.
   const messagesRef = useRef<UIMessage[]>(messages)
+  const [overload, setOverload] = useState<OverloadRetry>()
   // Steering messages awaiting injection into the in-flight run.
   const steerQueueRef = useRef<string[]>([])
   // Pending follow-up prompts to run after the current run finishes.
@@ -1372,6 +1387,7 @@ function ConversationPanelImpl({
             setTokenWindows(null)
             // Account changes and root-key changes are hard privacy boundaries.
             sessionEpochRef.current += 1
+            setOverload(undefined)
             composerSessionValidRef.current = false
             composerUpdateRef.current = () => undefined
             inputRef.current = ''
@@ -1561,7 +1577,7 @@ function ConversationPanelImpl({
           inputRef.current ||
           attachmentsRef.current.length
         ) {
-          return
+          return false
         }
         attachmentsRef.current = request.attachments ?? []
         setAttachments(attachmentsRef.current)
@@ -1570,6 +1586,7 @@ function ConversationPanelImpl({
         if (turnIds.length) {
           setMessagesSynced((current) => current.filter((message) => !turnIds.includes(message.id)))
         }
+        return true
       }
       if (!modelReady) {
         restoreSubmission()
@@ -1612,6 +1629,7 @@ function ConversationPanelImpl({
         }
         return
       }
+      setOverload(undefined)
       activeRunModeRef.current = runMode
       const promptText = request.providerPrompt
       const controller = new AbortController()
@@ -1893,6 +1911,25 @@ function ConversationPanelImpl({
       let hasRunTool = false
       let textAfterTools = false
       let actionDenied = false
+      const reportRunFailure = (failure: Extract<UIMessage, { kind: 'error' }>) => {
+        const progress = hasRunText || hasRunTool
+        const restored = !progress && restoreSubmission([pendingUserMessage.id, assistantId]) === true
+        if (
+          !actionDenied &&
+          !failure.errorKey &&
+          /\b(?:overloaded|overloaded_error|server_overloaded)\b/i.test(failure.text)
+        ) {
+          setOverload({
+            errorId: failure.id,
+            userId: pendingUserMessage.id,
+            request: { ...request, context: activeContextSelection },
+            noteUuids: resolvedNoteUuids,
+            restored,
+            progress,
+          })
+        }
+        setMessagesSynced((prev) => [...prev, failure])
+      }
       let waitingForSteeredResponse = false
       const updateAssistant = (updater: (message: Extract<UIMessage, { kind: 'assistant' }>) => void) => {
         setMessagesSynced((prev) => {
@@ -2377,29 +2414,21 @@ function ConversationPanelImpl({
         finishRunActivities()
 
         if (!controller.signal.aborted && result.stopReason === 'error') {
-          if (!hasRunText && !hasRunTool) {
-            restoreSubmission([pendingUserMessage.id, assistantId])
-          }
-          setMessagesSynced((prev) => [
-            ...prev,
+          reportRunFailure(
             result.errorKey || !result.finalText
               ? {
                   ...localizedChatError(newId(), result.errorKey ?? 'assistantSendRunFailed'),
                   ...(request.directive ? { recoveryDirective: request.directive } : {}),
                 }
               : { kind: 'error', id: newId(), text: result.finalText, describeError: result.describeError },
-          ])
+          )
         }
       } catch (error) {
         textDeltas.flush()
         if (canFinalizeSession()) {
           finishRunActivities()
           if (!controller.signal.aborted) {
-            if (!hasRunText && !hasRunTool) {
-              restoreSubmission([pendingUserMessage.id, assistantId])
-            }
-            setMessagesSynced((prev) => [
-              ...prev,
+            reportRunFailure(
               error instanceof AssistantCompletionError
                 ? {
                     kind: 'error',
@@ -2411,7 +2440,7 @@ function ConversationPanelImpl({
                     newId(),
                     error instanceof AssistantChatSendError ? error.key : 'assistantSendRunFailed',
                   ),
-            ])
+            )
           }
         }
       } finally {
@@ -2529,6 +2558,40 @@ function ConversationPanelImpl({
     setInput('')
     void runPrompt({ providerPrompt: trimmed, attachments: sent, context: contextSelectionRef.current })
   }, [input, attachments, attachmentsBusy, isRunning, notifyFirstMessage, runPrompt, setInput])
+
+  const retryOverload = () => {
+    if (!overload || abortRef.current || attachmentsBusy || messagesRef.current.at(-1)?.id !== overload.errorId) {
+      return
+    }
+    const { request, noteUuids, restored, progress, userId } = overload
+    const scope = resolveContextNoteUuids(application, request.context)
+    if (scope.length !== noteUuids.size || scope.some((id) => !noteUuids.has(id))) {
+      setMessagesSynced((previous) => [...previous, localizedChatError(newId(), 'assistantSendContextChanged')])
+      return
+    }
+    if (restored) {
+      // The failed turn was removed from history. Send the original once, and
+      // never overwrite a new draft or attach a different file.
+      if (inputRef.current !== request.providerPrompt || !sameRetryFiles(attachmentsRef.current, request.attachments)) {
+        return
+      }
+      attachmentsRef.current = []
+      setAttachments([])
+      setInput('')
+      void runPrompt(request)
+    } else if (messagesRef.current.some((entry) => entry.kind === 'user' && entry.id === userId)) {
+      // The original turn is already in history. Resume from there without
+      // replaying tool calls, attachments or the original selected text.
+      const providerPrompt = copy(progress ? 'assistantContinuePrompt' : 'assistantTryAgain')
+      const directive = request.directive
+      void runPrompt({
+        providerPrompt,
+        mode: request.mode,
+        context: request.context,
+        ...(directive && { directive: { ...directive, instruction: providerPrompt, providerPrompt } }),
+      })
+    }
+  }
 
   // Steer: inject guidance into the in-flight run without restarting it.
   const handleSteer = useCallback(() => {
@@ -2737,6 +2800,20 @@ function ConversationPanelImpl({
               message={message}
               onApplyNoteChange={applyNoteChangeHistory}
               onRemoveMessage={removeMessage}
+              onRetryOverload={
+                overload?.errorId === message.id &&
+                message === messages.at(-1) &&
+                isConfigured &&
+                modelReady &&
+                !isRunning &&
+                !preparingPrompt &&
+                !attachmentsBusy &&
+                (!overload.restored ||
+                  (input === overload.request.providerPrompt &&
+                    sameRetryFiles(attachments, overload.request.attachments)))
+                  ? retryOverload
+                  : undefined
+              }
               onRecover={
                 message.kind === 'error' &&
                 message === messages.at(-1) &&
@@ -3007,7 +3084,9 @@ export const MessageBubble = memo(function MessageBubble({
   onApplyNoteChange,
   onRemoveMessage,
   onRecover,
+  onRetryOverload,
 }: {
+  onRetryOverload?: () => void
   onRecover?: (prompt: string) => void
   message: UIMessage
   onApplyNoteChange: (toolId: string, direction: AssistantNoteChangeDirection) => void
@@ -3058,16 +3137,21 @@ export const MessageBubble = memo(function MessageBubble({
     return (
       <AssistantMessageActions message={{ ...message, text }} onRemoveMessage={onRemoveMessage}>
         {(messageTextRef) => (
-          <div
-            className="border-danger bg-default text-danger rounded-lg border px-2.5 py-1.5 text-sm leading-5"
-          >
+          <div className="border-danger bg-default text-danger rounded-lg border px-2.5 py-1.5 text-sm leading-5">
             <div ref={messageTextRef}>{text}</div>
+            {onRetryOverload && (
+              <div className="mt-2">
+                <Button small label={copy('assistantTryAgain')} onClick={onRetryOverload} />
+              </div>
+            )}
             {onRecover && (interrupted || retry) && (
               <div className="mt-2">
                 <Button
                   small
                   label={copy(interrupted ? 'assistantContinueResponse' : 'assistantTryAgain')}
-                  onClick={() => onRecover(copy(interrupted ? 'assistantContinuePrompt' : 'assistantRetryChangesPrompt'))}
+                  onClick={() =>
+                    onRecover(copy(interrupted ? 'assistantContinuePrompt' : 'assistantRetryChangesPrompt'))
+                  }
                 />
               </div>
             )}
