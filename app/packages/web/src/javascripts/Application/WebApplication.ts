@@ -139,7 +139,7 @@ import { ClientSyncDiagnostics } from '@/Services/SyncTransport/ClientSyncDiagno
 export type WebEventObserver = (event: WebAppEvent, data?: unknown) => void
 
 export class WebApplication extends SNApplication implements WebApplicationInterface {
-  readonly clientSyncDiagnostics = new ClientSyncDiagnostics()
+  readonly clientSyncDiagnostics = new ClientSyncDiagnostics(() => this.sync.completedOnlineDownloadFirstSync)
   readonly enableUnfinishedFeatures: boolean = window?.enabledUnfinishedFeatures
 
   private readonly deps = new WebDependencies(this)
@@ -331,6 +331,7 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     }
 
     this.disposers.push(this.addEventObserver(this.clientSyncDiagnostics.observe))
+    this.disposers.push(() => this.clientSyncDiagnostics.startupTimings.stop())
     this.disposers.push(
       this.sync.addEventObserver(async (event, data) => {
         if (event === SyncEvent.PaginatedSyncRequestCompleted) {

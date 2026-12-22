@@ -5,6 +5,7 @@ import type { WebApplication } from '@/Application/WebApplication'
 import { getManualSyncModeEnabled } from '@/Utils/ManualSyncSetting'
 import englishSyncDiagnostics from '@/Internationalization/Resources/en/syncDiagnosticsExtras'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
+import { StartupTimings } from './StartupTimings'
 
 const CAPACITY = 60
 const REQUEST_CAPACITY = 40
@@ -116,6 +117,8 @@ type ItemConflictRound = {
 
 /** Per-workspace, in-memory only. Read raw failures through an allowlist before retaining anything. */
 export class ClientSyncDiagnostics {
+  constructor(private readonly onlineDownloadCompleted: () => boolean = () => false) {}
+
   private healthListeners = new Set<(event: string, count: number) => void>()
   subscribeHealth(listener: (event: string, count: number) => void) {
     this.healthListeners.add(listener)
@@ -133,6 +136,7 @@ export class ClientSyncDiagnostics {
     }
   }
   private readonly start = performance.now()
+  readonly startupTimings = new StartupTimings(this.start)
   private readonly startedAt = new Date().toISOString()
   private entries: Entry[] = []
   private dropped = 0
@@ -242,7 +246,13 @@ export class ClientSyncDiagnostics {
   }
 
   observe = async (event: ApplicationEvent, data?: unknown) => {
+    if (event === ApplicationEvent.LocalDataLoaded) {
+      this.startupTimings.localLoaded()
+    } else if (event === ApplicationEvent.CompletedInitialSync) {
+      this.startupTimings.initialSyncCompleted(this.onlineDownloadCompleted())
+    }
     if (event === ApplicationEvent.SignedOut) {
+      this.startupTimings.stop()
       this.notifyHealth('signed-out')
       this.entries = []
       this.dropped = 0
@@ -320,6 +330,7 @@ export function readClientSyncReport(application: WebApplication) {
       serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
     },
     startup: {
+      timingsMs: application.clientSyncDiagnostics.startupTimings.snapshot(),
       prepared: application.isStarted(),
       unlocked: application.isLaunched(),
       localDatabaseLoaded: application.sync.isDatabaseLoaded(),

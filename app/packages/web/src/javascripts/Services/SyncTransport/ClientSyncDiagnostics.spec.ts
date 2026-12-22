@@ -92,7 +92,7 @@ it('makes a report even with a stalled startup and no worker', () => {
   expect(report).toMatchObject({
     capturedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     traceStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-    startup: { prepared: false, unlocked: false, localDatabaseLoaded: false },
+    startup: { prepared: false, unlocked: false, localDatabaseLoaded: false, timingsMs: {} },
     transport: { state: 'not-installed', worker: { state: 'not-installed' } },
   })
   expect(JSON.stringify(report)).not.toContain('private-workspace')

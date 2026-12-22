@@ -48,7 +48,9 @@ import {
   KeyboardEventHandler,
   RefObject,
   Suspense,
+  useEffect,
 } from 'react'
+import type { StartupTimings } from '@/Services/SyncTransport/StartupTimings'
 import { Translation, useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import { loadSuperEditor } from '../SuperEditor/loadSuperEditor'
@@ -171,6 +173,25 @@ type State = {
 function NoteRegion(props: ComponentPropsWithRef<'div'>) {
   const { t } = useTranslation('notes')
   return <div {...props} role="region" aria-label={t('noteRegionLabel', { defaultValue: 'Note' })} />
+}
+
+function StartupEditorObserver({
+  timings,
+  container,
+  mode,
+  writable,
+}: {
+  timings: StartupTimings
+  container: RefObject<HTMLDivElement | null>
+  mode: string
+  writable: boolean
+}) {
+  useEffect(() => {
+    if (container.current) {
+      return timings.observeEditor(container.current, mode, writable)
+    }
+  }, [container, mode, timings, writable])
+  return null
 }
 
 class NoteView extends AbstractComponent<NoteViewProps, State> {
@@ -1692,6 +1713,16 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
           </div>
         )}
 
+        {this.state.editorStateDidLoad &&
+          !this.controller.isTemplateNote &&
+          this.application.clientSyncDiagnostics?.startupTimings && (
+            <StartupEditorObserver
+              timings={this.application.clientSyncDiagnostics.startupTimings}
+              container={this.editorContentRef}
+              mode={editorMode}
+              writable={!this.state.noteLocked && !this.state.readonly}
+            />
+          )}
         <EditorContentWithSafeAreaPadding editorLineWidth={this.state.editorLineWidth} ref={this.editorContentRef}>
           {editorMode === 'component' && this.state.editorComponentViewer && (
             <div className="component-view relative flex-grow">
