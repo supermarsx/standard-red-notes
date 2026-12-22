@@ -63,10 +63,11 @@ import {
   SyncServiceInterface,
   PayloadEmitSource,
   VaultListingInterface,
+  ProtectionEvent,
   VaultLockServiceEvent,
   VaultLockServiceEventPayload,
 } from '@standardrednotes/snjs'
-import { getFullNoteText } from '@/Utils/Items/rehydrateLazyDecryptedNote'
+import { getFullNoteText, isLiteNote } from '@/Utils/Items/rehydrateLazyDecryptedNote'
 import { MAX_PINNED_NOTES } from '@/Services/WorkspaceStartup/launchPriority'
 import {
   action,
@@ -322,15 +323,21 @@ export class ItemListController
    * all" so behavior is unchanged until the user configures a whitelist/blacklist.
    */
   private searchIndexScope: SearchIndexScope = DEFAULT_SEARCH_INDEX_SCOPE
+  private indexRevision = 0
+  private indexBuild?: { revision: number; promise: Promise<void> }
+  // Only reuse capped text for the exact immutable lite note that supplied it.
+  private indexedLiteBodies = new WeakMap<SNNote, string>()
   /** Coalesced buffer of pending incremental index updates from the item stream. */
   private pendingIndexChanges: Map<string, IndexableNote> = new Map()
   private pendingIndexRemovals: Set<string> = new Set()
-  private flushIndexUpdates = debounce(() => {
+  private flushIndexUpdates = debounce(() => this.applyPendingIndexUpdates(), 250)
+
+  private applyPendingIndexUpdates(): void {
     // The custom debounce (Utils.ts) has no `.cancel()`, so a trailing flush can
     // fire AFTER deinit(), where destroyAllObjectProperties has deleted every field
     // (including `searchIndex`). Guard against the post-destroy state so the flush is
     // a safe no-op instead of throwing on `undefined.isBuilt`.
-    if (!this.searchIndex) {
+    if (!this.searchIndex || this.indexBuild?.revision === this.indexRevision) {
       return
     }
     if (!this.searchIndex.isBuilt) {
@@ -346,7 +353,7 @@ export class ItemListController
     this.pendingIndexChanges.clear()
     this.pendingIndexRemovals.clear()
     this.searchIndex.updateMany(changed, removed)
-  }, 250)
+  }
 
   lastSelectedItem: ListableContentItem | undefined
   selectedUuids: Set<UuidString> = observable(new Set<UuidString>())
@@ -487,6 +494,7 @@ export class ItemListController
     eventBus.addEventHandler(this, CrossControllerEvent.ActiveEditorChanged)
     eventBus.addEventHandler(this, VaultDisplayServiceEvent.VaultDisplayOptionsChanged)
     eventBus.addEventHandler(this, VaultLockServiceEvent.VaultLocked)
+    eventBus.addEventHandler(this, ProtectionEvent.BiometricsSoftLockEngaged)
 
     this.disposers.push(
       itemManager.streamItems<SNNote>(
@@ -713,7 +721,13 @@ export class ItemListController
         break
       }
 
+      case ProtectionEvent.BiometricsSoftLockEngaged: {
+        this.flushSearchIndex()
+        break
+      }
+
       case VaultLockServiceEvent.VaultLocked: {
+        this.flushSearchIndex()
         const payload = event.payload as VaultLockServiceEventPayload[VaultLockServiceEvent.VaultLocked]
         this.closeVaultItemControllers((item) => item.key_system_identifier === payload.vault.systemIdentifier)
         break
@@ -1110,6 +1124,14 @@ export class ItemListController
     }
     // Operators such as is:pinned and in:title need no body hydration, tags or file graph.
     const { protections, itemManager } = this
+    // The model has already enforced visibility. Never turn index hits into rows
+    // or reuse a previous revision's text after the live item was replaced.
+    const indexedBody = () => {
+      const body = this.indexedLiteBodies.get(item as SNNote)
+      return body && !noteLike.protected && this.isSearchIndexEnabled && itemManager.findItem(item.uuid) === item
+        ? body
+        : undefined
+    }
     let protectedByPin: boolean | undefined
     const pinProtected = () => (protectedByPin ??= protections.requiresPasscode(item))
     // Prefer the editor identifier's trailing segment (e.g. "code" from
@@ -1121,9 +1143,13 @@ export class ItemListController
     return {
       title: noteLike.title ?? '',
       get text() {
-        if (pinProtected()) return ''
+        if (pinProtected()) {
+          return ''
+        }
         const rawText = noteLike.text
-        return rawText ? extractPlaintextFromNoteText(rawText, noteLike.noteType) : (searchableBodyForItem(item) ?? '')
+        return rawText
+          ? extractPlaintextFromNoteText(rawText, noteLike.noteType)
+          : (indexedBody() ?? searchableBodyForItem(item) ?? '')
       },
       noteType,
       get tagTitles() {
@@ -1266,24 +1292,66 @@ export class ItemListController
   private toIndexableNote(item: { uuid: string; title?: string; text?: string; noteType?: NoteType }): IndexableNote {
     const rawText = item.text ?? ''
     const text = rawText.length > 0 ? extractPlaintextFromNoteText(rawText, item.noteType) : ''
-    return { uuid: item.uuid, title: item.title ?? '', text }
+    // Apply the same combined title/body cap before retaining or cloning hydrated prose.
+    const title = item.title ?? ''
+    const limit = this.searchIndexMaxBodyLength > 0 ? this.searchIndexMaxBodyLength : 50_000
+    return { uuid: item.uuid, title, text: text.slice(0, Math.max(0, limit - title.length - 1)) }
   }
 
   /**
    * LAZY-DECRYPT: build the full set of indexable notes for a FULL (re)build,
    * re-hydrating the body of any "lite" (body-stripped) note from IndexedDB so the
-   * background search index covers real prose, not empty bodies. With the flag off
-   * no note is lite, so getFullNoteText returns the in-memory text unchanged and
-   * this is equivalent to a plain map(toIndexableNote) (just async).
+   * background search index covers real prose. Resident bodies need no disk read.
    */
-  private async buildIndexableNotes(): Promise<IndexableNote[]> {
-    const notes = this.getScopedIndexableNotes()
-    return Promise.all(
-      notes.map(async (note) => {
-        const text = this.protections.requiresPasscode(note) ? '' : await getFullNoteText(this.sync, note)
-        return this.toIndexableNote({ uuid: note.uuid, title: note.title, text, noteType: note.noteType })
-      }),
-    )
+  private async buildIndexableNotes(
+    notes: SNNote[],
+    revision: number,
+    liteBodies: WeakMap<SNNote, string>,
+  ): Promise<IndexableNote[]> {
+    const unique = new Map<string, SNNote>()
+    for (const note of notes) {
+      unique.set(note.uuid, note)
+    }
+    const source = unique.values()
+    const results: IndexableNote[] = []
+    let cursor = 0
+    const hydrate = async (end: number) => {
+      while (revision === this.indexRevision && cursor < end) {
+        const position = cursor++
+        const note = source.next().value!
+        const lite = isLiteNote(note)
+        let text = ''
+        if (!this.protections.requiresPasscode(note)) {
+          if (lite) {
+            try {
+              text = await getFullNoteText(this.sync, note)
+            } catch {
+              // One unreadable payload should not discard the rest of the index.
+            }
+            if (revision !== this.indexRevision) {
+              return
+            }
+            text = this.protections.requiresPasscode(note) ? '' : text || searchableBodyForItem(note) || ''
+          } else {
+            text = note.text
+          }
+        }
+        const entry = this.toIndexableNote({ uuid: note.uuid, title: note.title, text, noteType: note.noteType })
+        results[position] = entry
+        if (lite && entry.text && !note.protected) {
+          liteBodies.set(note, entry.text)
+        }
+      }
+    }
+    while (revision === this.indexRevision && cursor < unique.size) {
+      const end = Math.min(cursor + 256, unique.size)
+      await Promise.all(Array.from({ length: Math.min(8, end - cursor) }, () => hydrate(end)))
+      // A run of already-resident notes otherwise never returns to the UI.
+      if (cursor < unique.size) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      }
+    }
+    return results
   }
 
   /**
@@ -1293,6 +1361,9 @@ export class ItemListController
    * new scope is applied; we don't rebuild here to keep this a pure state setter.
    */
   setSearchIndexScope = (scope: SearchIndexScope): void => {
+    if (scope.mode !== this.searchIndexScope.mode || scope.tagIds.join() !== this.searchIndexScope.tagIds.join()) {
+      this.flushSearchIndex()
+    }
     this.searchIndexScope = scope
   }
 
@@ -1332,7 +1403,7 @@ export class ItemListController
     inserted: { uuid: string; title?: string; text?: string; noteType?: NoteType }[],
     removed: { uuid: string }[],
   ): void {
-    if (!this.searchIndex.isBuilt) {
+    if (!this.searchIndex.isBuilt && this.indexBuild?.revision !== this.indexRevision) {
       return
     }
     for (const item of removed) {
@@ -1362,7 +1433,13 @@ export class ItemListController
    */
   async rebuildSearchIndex(): Promise<void> {
     this.reconcileSearchIndexOptions()
-    if (this.shouldSkipFullIndexBuild()) {
+    const revision = this.indexRevision
+    const previous = this.indexBuild
+    if (previous?.revision === revision) {
+      return previous.promise
+    }
+    const notes = this.getScopedIndexableNotes()
+    if (notes.length > this.maxIndexedNotes) {
       // Too many displayable notes to safely build the full Tier-2 index; leave it
       // off (Tier-1 substring/preview search still works) to avoid OOM.
       log(
@@ -1372,21 +1449,43 @@ export class ItemListController
       )
       return
     }
-    await this.searchIndex.rebuild(await this.buildIndexableNotes())
+    const index = this.searchIndex
+    const build = async () => {
+      // On invalidation let outstanding reads settle before starting a replacement.
+      if (previous) {
+        await previous.promise.catch(() => undefined)
+      }
+      if (revision !== this.indexRevision) {
+        return
+      }
+      const liteBodies = new WeakMap<SNNote, string>()
+      const entries = await this.buildIndexableNotes(notes, revision, liteBodies)
+      if (revision !== this.indexRevision) {
+        return
+      }
+      await index.rebuild(entries)
+      if (revision === this.indexRevision) {
+        this.indexedLiteBodies = liteBodies
+      }
+    }
+    const promise = Promise.resolve()
+      .then(build)
+      .finally(() => {
+        if (this.indexBuild?.promise !== promise) {
+          return
+        }
+        this.indexBuild = undefined
+        // The first build has no live index yet. Replay the latest change per UUID
+        // across both the asynchronous body reads and worker tokenization.
+        this.applyPendingIndexUpdates()
+      })
+    this.indexBuild = { revision, promise }
+    return promise
   }
 
   /** Configured ceiling above which the full Tier-2 index build is skipped (OOM guard). */
   private get maxIndexedNotes(): number {
     return this.preferences.getValue(PrefKey.MaxIndexedNotes, PrefDefaults[PrefKey.MaxIndexedNotes])
-  }
-
-  /**
-   * True when the displayable-note count exceeds the MaxIndexedNotes ceiling, in
-   * which case the full Tier-2 index build is skipped so a huge account never
-   * triggers the OOM-prone build. Tier-1 (substring/preview) search is unaffected.
-   */
-  private shouldSkipFullIndexBuild(): boolean {
-    return this.getScopedIndexableNotes().length > this.maxIndexedNotes
   }
 
   /**
@@ -1407,6 +1506,7 @@ export class ItemListController
       this.searchIndexCacheSize = cacheSize
       this.searchIndexMaxBodyLength = maxBodyLength
       const wasKilled = this.searchIndex.isKilled
+      this.flushSearchIndex()
       this.searchIndex.destroy()
       this.searchIndex = new ThreadedSearchIndex({
         queryCacheSize: cacheSize,
@@ -1424,6 +1524,10 @@ export class ItemListController
 
   /** Clear the background search index; the next query rebuilds it lazily. */
   flushSearchIndex(): void {
+    this.indexRevision++
+    this.indexedLiteBodies = new WeakMap()
+    this.pendingIndexChanges.clear()
+    this.pendingIndexRemovals.clear()
     this.searchIndex.flush()
   }
 
@@ -1443,6 +1547,7 @@ export class ItemListController
    * substring fallback. Reversible via restartSearchIndexWorker().
    */
   killSearchIndexWorker(): void {
+    this.indexRevision++
     this.searchIndex.killWorker()
   }
 
@@ -1642,17 +1747,7 @@ export class ItemListController
     // on every query, and by the MaxIndexedNotes ceiling so a huge account never
     // triggers the OOM-prone full build (Tier-1 substring/preview search still works).
     if (!this.searchIndex.isBuilt) {
-      if (this.shouldSkipFullIndexBuild()) {
-        log(
-          LoggingDomain.Search,
-          'Skipping lazy search index build: displayable notes exceed MaxIndexedNotes ceiling',
-          this.maxIndexedNotes,
-        )
-        return null
-      }
-      void this.buildIndexableNotes()
-        .then((notes) => this.searchIndex.rebuild(notes))
-        .catch(() => undefined)
+      void this.rebuildSearchIndex().catch(() => undefined)
     }
 
     const rank = this.preferences.getValue(PrefKey.AiPoweredSearchEnabled, PrefDefaults[PrefKey.AiPoweredSearchEnabled])

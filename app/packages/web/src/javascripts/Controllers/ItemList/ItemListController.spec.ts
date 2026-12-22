@@ -739,6 +739,128 @@ describe('item list controller', () => {
     })
   })
 
+  describe('full search hydration', () => {
+    const lite = (uuid: string) =>
+      ({
+        uuid,
+        title: 'Title',
+        pinned: true,
+        text: '',
+        preview_plain: 'excerpt',
+        payload: { content: { __lazyLite: true } },
+      }) as unknown as SNNote
+
+    beforeEach(() => {
+      Object.assign(controller, {
+        preferences: {
+          getValue: (key: string, fallback: unknown) => (key === 'searchIndexEnabled' ? true : fallback),
+        },
+      })
+      application.items.findItem = jest.fn()
+      application.items.getDisplayableNotes = jest.fn()
+    })
+
+    it('shares lazy and explicit builds, bounds reads and uses resident bodies without disk access', async () => {
+      const notes = Array.from({ length: 41 }, (_, i) => lite(String(i)))
+      const resident = { uuid: 'local', title: 'Local', text: 'resident' } as SNNote
+      jest.mocked(application.items.getDisplayableNotes).mockReturnValue([...notes, lite('0'), resident])
+      let active = 0
+      let peak = 0
+      const read = jest.fn(async () => {
+        peak = Math.max(peak, ++active)
+        await Promise.resolve()
+        active--
+        return { content: { text: 'hydrated' } }
+      })
+      Object.assign(application.sync, { getFullContentPayload: read })
+      runInAction(() => {
+        controller.noteFilterText = 'hydrated'
+      })
+      controller['applySearchIndexOrdering'](notes)
+      await Promise.all([controller.rebuildSearchIndex(), controller.rebuildSearchIndex()])
+      expect(application.items.getDisplayableNotes).toHaveBeenCalledTimes(1)
+      expect(read).toHaveBeenCalledTimes(41)
+      expect(peak).toBeGreaterThan(1)
+      expect(peak).toBeLessThanOrEqual(8)
+      expect(controller['searchIndex'].search('resident')).toEqual(['local'])
+      expect(controller['searchIndex'].search('hydrated')).toHaveLength(41)
+    })
+
+    it('replays edits, insertions and removals during the first hydration and worker build', async () => {
+      const notes = [lite('edit'), lite('gone')]
+      jest.mocked(application.items.getDisplayableNotes).mockReturnValue(notes)
+      Object.assign(application.sync, {
+        getFullContentPayload: jest.fn().mockResolvedValue({ content: { text: 'obsolete' } }),
+      })
+      controller['reconcileSearchIndexOptions']()
+      const index = controller['searchIndex']
+      const rebuild = index.rebuild.bind(index)
+      jest.spyOn(index, 'rebuild').mockImplementationOnce(async (input) => {
+        controller['collectIndexUpdates']([{ uuid: 'edit', text: 'newest' }], [{ uuid: 'added', text: 'fresh' }], [])
+        controller['applyPendingIndexUpdates']()
+        await rebuild(input)
+      })
+      const building = controller.rebuildSearchIndex()
+      await Promise.resolve()
+      controller['collectIndexUpdates']([{ uuid: 'edit', text: 'intermediate' }], [], [{ uuid: 'gone' }])
+      await building
+      expect(index.search('newest')).toEqual(['edit'])
+      expect(index.search('fresh')).toEqual(['added'])
+      expect(index.search('obsolete')).toEqual([])
+      expect(index.size).toBe(2)
+    })
+
+    it('revokes outstanding reads on purge and lets only the replacement publish', async () => {
+      const read = jest.fn().mockResolvedValue({ content: { text: 'oldbody' } })
+      Object.assign(application.sync, { getFullContentPayload: read })
+      jest
+        .mocked(application.items.getDisplayableNotes)
+        .mockReturnValue(Array.from({ length: 20 }, (_, i) => lite(String(i))))
+      const old = controller.rebuildSearchIndex()
+      await Promise.resolve()
+      expect(read).toHaveBeenCalledTimes(8)
+      controller.flushSearchIndex()
+      jest
+        .mocked(application.items.getDisplayableNotes)
+        .mockReturnValue([{ uuid: 'new', text: 'replacement' } as SNNote])
+      await Promise.all([old, controller.rebuildSearchIndex()])
+      expect(read.mock.calls.length).toBeLessThanOrEqual(8)
+      expect(controller['searchIndex'].search('replacement')).toEqual(['new'])
+      expect(controller['searchIndex'].size).toBe(1)
+    })
+
+    it('matches beyond previews only on admitted lite instances and honors PIN changes and purge', async () => {
+      const visible = lite('visible')
+      const restricted = lite('restricted')
+      const broken = lite('broken')
+      application.items.findItem = jest.fn().mockReturnValue(visible)
+      jest.mocked(application.items.getDisplayableNotes).mockReturnValue([visible, restricted, broken])
+      jest.mocked(application.protections.requiresPasscode).mockImplementation((item) => item === restricted)
+      const read = jest
+        .fn()
+        .mockResolvedValueOnce({ content: { text: 'hiddenword' } })
+        .mockRejectedValueOnce(Error())
+      Object.assign(application.sync, { getFullContentPayload: read })
+      await controller.rebuildSearchIndex()
+      expect(read).not.toHaveBeenCalledWith('restricted')
+      expect(controller['searchIndex'].search('excerpt')).toEqual(['broken'])
+      runInAction(() => {
+        controller.noteFilterText = 'is:pinned hiddenword'
+      })
+      const filter = () => controller['applyOperatorFilter']([visible, restricted, lite('visible')])
+      expect(filter()).toEqual([visible])
+      expect(controller['applyOperatorFilter']([])).toEqual([])
+      application.items.findItem = jest.fn().mockReturnValue(lite('visible'))
+      expect(filter()).toEqual([])
+      application.items.findItem = jest.fn().mockReturnValue(visible)
+      jest.mocked(application.protections.requiresPasscode).mockReturnValue(true)
+      expect(filter()).toEqual([])
+      jest.mocked(application.protections.requiresPasscode).mockReturnValue(false)
+      controller.flushSearchIndex()
+      expect(filter()).toEqual([])
+    })
+  })
+
   describe('MaxIndexedNotes ceiling (OOM guard)', () => {
     const setPrefs = (overrides: Record<string, unknown>) => {
       ;(controller as unknown as { preferences: { getValue: jest.Mock } }).preferences = {
