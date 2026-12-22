@@ -13,6 +13,20 @@ export type DatabaseAlertFormatter = (
 export type DatabaseAlertPresenter = (message: () => string) => Promise<void>
 
 const STORE_NAME = 'items'
+const LOAD_METADATA = 'loadMetadata'
+type LoadMetadata = { uuid: string; content_type: string; updated_at: Date }
+
+function projectMetadata({ uuid, content_type, updated_at }: LoadMetadata): LoadMetadata {
+  return { uuid, content_type, updated_at }
+}
+
+function itemStores(db: IDBDatabase): string | string[] {
+  return db.objectStoreNames?.contains(LOAD_METADATA) ? [STORE_NAME, LOAD_METADATA] : STORE_NAME
+}
+
+function metadataStore(tx: IDBTransaction): IDBObjectStore | undefined {
+  return tx.objectStoreNames?.contains(LOAD_METADATA) ? tx.objectStore(LOAD_METADATA) : undefined
+}
 const READ_WRITE = 'readwrite'
 
 const QUOTE_EXCEEDED_ERROR = 'QuotaExceededError'
@@ -178,7 +192,7 @@ export class Database {
   }
 
   private openDatabaseConnection(): Promise<IDBDatabase> {
-    const request = window.indexedDB.open(this.databaseName, 1)
+    const request = window.indexedDB.open(this.databaseName, 2)
     return new Promise((resolve, reject) => {
       let settled = false
       const finish = () => {
@@ -260,7 +274,12 @@ export class Database {
         db.onversionchange = () => {
           db.close()
         }
-        /* Create an objectStore for this database */
+        // Never rebuild the items store or signal a new account during an upgrade.
+        // Backfill outside the versionchange transaction, under the read watchdog.
+        db.createObjectStore(LOAD_METADATA, { keyPath: 'uuid' })
+        if (event.oldVersion !== 0) {
+          return
+        }
         const objectStore = db.createObjectStore(STORE_NAME, {
           keyPath: 'uuid',
         })
@@ -286,12 +305,16 @@ export class Database {
       resolve: (value: T) => void,
       reject: (error: unknown) => void,
       progress: () => void,
+      metadata?: IDBObjectStore,
     ) => void,
+    projection?: 'read' | 'populate',
   ): Promise<T> {
     const attempt = async (db: IDBDatabase) => {
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
-        const transaction = db.transaction(STORE_NAME)
+        const transaction = projection
+          ? db.transaction(itemStores(db), projection === 'populate' ? READ_WRITE : 'readonly')
+          : db.transaction(STORE_NAME)
         return await new Promise<T>((resolve, reject) => {
           let lastProgress = Date.now()
           const progress = () => {
@@ -324,7 +347,7 @@ export class Database {
           transaction.onerror = fail
           transaction.onabort = fail
           timer = setTimeout(checkForStall, ITEM_DATABASE_STALL_MS)
-          read(transaction.objectStore(STORE_NAME), resolve, reject, progress)
+          read(transaction.objectStore(STORE_NAME), resolve, reject, progress, projection && metadataStore(transaction))
         })
       } catch (error) {
         if ((error instanceof ItemDatabaseStalledError || retryableReadError(error)) && this.db === db) {
@@ -378,77 +401,123 @@ export class Database {
     })
   }
 
-  /** Keep one readonly snapshot and discard ciphertext after projecting each page. */
-  public async getAllMetadata(): Promise<{ uuid: string; content_type: string; updated_at: Date }[]> {
-    let useCursor = false
-    return this.readItems('getAllMetadata', (objectStore, resolve, reject, progress) => {
-      const metadata: { uuid: string; content_type: string; updated_at: Date }[] = []
-      const skippedUuids: string[] = []
-      const collect = (value: any) => {
-        if (!isString(value.content_type) || value.content_type.length === 0) {
-          skippedUuids.push(value.uuid)
-        } else {
-          metadata.push({ uuid: value.uuid, content_type: value.content_type, updated_at: value.updated_at })
+  public async getAllMetadata(): Promise<LoadMetadata[]> {
+    const db = await this.openDatabase()
+    if (!db?.objectStoreNames?.contains(LOAD_METADATA)) {
+      return this.scanMetadata(false)
+    }
+    // Both stores change atomically. Before the first complete backfill the projection
+    // can only be a subset of items. Check completeness in the same snapshot as getAll.
+    const cached = await this.readItems<LoadMetadata[] | undefined>(
+      'getAllMetadata',
+      (items, resolve, _, progress, index) => {
+        if (!index) {
+          resolve(undefined)
+          return
         }
-      }
-      const finish = () => {
-        if (skippedUuids.length > 0) {
-          console.warn(
-            `[Database] getAllMetadata: ${skippedUuids.length} item(s) skipped due to missing/empty content_type: ${skippedUuids.join(', ')}`,
-          )
+        const count = items.count()
+        const rows = index.getAll()
+        rows.onsuccess = () => {
+          progress()
+          resolve(count.result === rows.result.length ? rows.result : undefined)
         }
-        resolve(metadata)
+      },
+      'read',
+    )
+    if (cached) {
+      return cached.filter((row) => isString(row.content_type) && row.content_type.length > 0)
+    }
+    if (!this.crossTabHooks?.isWriteBlocked?.()) {
+      try {
+        return await this.scanMetadata(true)
+      } catch {
+        // A failed optional backfill (e.g. low storage) must never prevent offline reads.
       }
+    }
+    return this.scanMetadata(false)
+  }
 
-      if (
-        !useCursor &&
-        objectStore.keyPath === 'uuid' &&
-        typeof objectStore.getAll === 'function' &&
-        typeof IDBKeyRange !== 'undefined'
-      ) {
-        // A stalled or aborted page gets the existing single retry at cursor granularity.
-        useCursor = true
-        const readPage = (limit: number, range?: IDBKeyRange) => {
-          const request = objectStore.getAll(range, limit)
-          request.onerror = () => reject(request.error ?? new Error('IndexedDB getAllMetadata page failed'))
-          request.onsuccess = () => {
-            try {
-              progress()
-              const rows = request.result
-              let largest = 0
-              for (const row of rows) {
-                collect(row)
-                largest = Math.max(largest, typeof row.content === 'string' ? row.content.length : 0)
-              }
-              if (rows.length < limit) {
-                finish()
-                return
-              }
-              // Estimate from the last page. Cap rows even for tiny or non-string bodies.
-              const nextLimit = Math.max(1, Math.min(64, Math.floor((1024 * 1024) / Math.max(1, largest))))
-              readPage(nextLimit, IDBKeyRange.lowerBound(rows[rows.length - 1].uuid, true))
-            } catch (error) {
-              reject(error)
-            }
+  private scanMetadata(populate: boolean): Promise<LoadMetadata[]> {
+    let useCursor = false
+    return this.readItems(
+      'getAllMetadata',
+      (objectStore, resolve, reject, progress, index) => {
+        const metadata: LoadMetadata[] = []
+        index?.clear()
+        const skippedUuids: string[] = []
+        const collect = (value: any) => {
+          const row = projectMetadata(value)
+          index?.put(row)
+          if (!isString(value.content_type) || value.content_type.length === 0) {
+            skippedUuids.push(value.uuid)
+          } else {
+            metadata.push(row)
           }
         }
-        readPage(8)
-        return
-      }
-
-      const cursorRequest = objectStore.openCursor()
-      cursorRequest.onerror = () => reject(cursorRequest.error ?? new Error('IndexedDB getAllMetadata cursor failed'))
-      cursorRequest.onsuccess = (event) => {
-        const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result
-        if (cursor) {
-          progress()
-          collect(cursor.value)
-          cursor.continue()
-        } else {
-          finish()
+        const finish = () => {
+          if (skippedUuids.length > 0) {
+            console.warn(
+              `[Database] getAllMetadata: ${skippedUuids.length} item(s) skipped due to missing/empty content_type: ${skippedUuids.join(', ')}`,
+            )
+          }
+          if (index) {
+            index.transaction.oncomplete = () => resolve(metadata)
+          } else {
+            resolve(metadata)
+          }
         }
-      }
-    })
+
+        if (
+          !useCursor &&
+          objectStore.keyPath === 'uuid' &&
+          typeof objectStore.getAll === 'function' &&
+          typeof IDBKeyRange !== 'undefined'
+        ) {
+          // A stalled or aborted page gets the existing single retry at cursor granularity.
+          useCursor = true
+          const readPage = (limit: number, range?: IDBKeyRange) => {
+            const request = objectStore.getAll(range, limit)
+            request.onerror = () => reject(request.error ?? new Error('IndexedDB getAllMetadata page failed'))
+            request.onsuccess = () => {
+              try {
+                progress()
+                const rows = request.result
+                let largest = 0
+                for (const row of rows) {
+                  collect(row)
+                  largest = Math.max(largest, typeof row.content === 'string' ? row.content.length : 0)
+                }
+                if (rows.length < limit) {
+                  finish()
+                  return
+                }
+                // Estimate from the last page. Cap rows even for tiny or non-string bodies.
+                const nextLimit = Math.max(1, Math.min(64, Math.floor((1024 * 1024) / Math.max(1, largest))))
+                readPage(nextLimit, IDBKeyRange.lowerBound(rows[rows.length - 1].uuid, true))
+              } catch (error) {
+                reject(error)
+              }
+            }
+          }
+          readPage(8)
+          return
+        }
+
+        const cursorRequest = objectStore.openCursor()
+        cursorRequest.onerror = () => reject(cursorRequest.error ?? new Error('IndexedDB getAllMetadata cursor failed'))
+        cursorRequest.onsuccess = (event) => {
+          const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result
+          if (cursor) {
+            progress()
+            collect(cursor.value)
+            cursor.continue()
+          } else {
+            finish()
+          }
+        }
+      },
+      populate ? 'populate' : undefined,
+    )
   }
 
   public async getPayloadsForKeys(keys: string[]): Promise<any[]> {
@@ -635,7 +704,7 @@ export class Database {
     const db = (await this.openDatabase()) as IDBDatabase
     let transaction: IDBTransaction
     try {
-      transaction = db.transaction(STORE_NAME, READ_WRITE)
+      transaction = db.transaction(itemStores(db), READ_WRITE)
     } catch (error) {
       if ((error as { name?: string })?.name === QUOTE_EXCEEDED_ERROR) {
         reportLocalStorageHealth('quota-exceeded', 'items')
@@ -698,7 +767,7 @@ export class Database {
         settleReject(error)
       }
       const objectStore = transaction.objectStore(STORE_NAME)
-      void this.putItems(objectStore, payloads).catch((error) => {
+      void this.putItems(objectStore, payloads, metadataStore(transaction)).catch((error) => {
         /**
          * Request success only means IndexedDB accepted the operation into the
          * transaction. Durability is established exclusively by transaction.oncomplete.
@@ -715,11 +784,12 @@ export class Database {
     })
   }
 
-  private async putItems(objectStore: IDBObjectStore, items: any[]): Promise<void> {
+  private async putItems(objectStore: IDBObjectStore, items: any[], index?: IDBObjectStore): Promise<void> {
     await Promise.all(
       items.map((item) => {
         return new Promise<void>((resolve, reject) => {
           const request = objectStore.put(item)
+          index?.put(projectMetadata(item))
           request.onsuccess = () => resolve()
           request.onerror = () => {
             /**
@@ -746,7 +816,7 @@ export class Database {
   public async deletePayload(uuid: string): Promise<void> {
     const db = (await this.openDatabase()) as IDBDatabase
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, READ_WRITE)
+      const transaction = db.transaction(itemStores(db), READ_WRITE)
       let settled = false
       const settleResolve = () => {
         if (!settled) {
@@ -770,6 +840,7 @@ export class Database {
         settleReject(target.error ?? transaction.error ?? new Error('IndexedDB delete transaction aborted'))
       }
       const request = transaction.objectStore(STORE_NAME).delete(uuid)
+      metadataStore(transaction)?.delete(uuid)
       request.onerror = () => {
         const error = request.error ?? new Error('IndexedDB delete request failed')
         try {

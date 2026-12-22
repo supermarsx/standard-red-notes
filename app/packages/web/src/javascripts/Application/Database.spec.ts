@@ -291,6 +291,53 @@ describe('IndexedDB stalls', () => {
   }
 
   describe('paged metadata', () => {
+    it('reads the complete projection without requesting item bodies', async () => {
+      const { database, requests } = openRequests()
+      const reading = database.getAllMetadata()
+      const count = new MockRequest()
+      const projected = new MockRequest()
+      const names = { contains: (name: string) => name === 'loadMetadata' }
+      const items = { count: () => count, getAll: jest.fn() }
+      const transaction = jest.fn(() => ({
+        objectStoreNames: names,
+        objectStore: (name: string) => (name === 'items' ? items : { getAll: () => projected }),
+      }))
+      succeedRequest(requests[0], { transaction, objectStoreNames: names })
+      await flushMicrotasks()
+      const note = { uuid: 'n', content_type: 'Note', updated_at: new Date() }
+      succeedRequest(count, 2)
+      succeedRequest(projected, [note, { uuid: 'invalid' }])
+      expect(await reading).toEqual([note])
+      expect(transaction).toHaveBeenCalledWith(['items', 'loadMetadata'], 'readonly')
+      expect(items.getAll).not.toHaveBeenCalled()
+    })
+
+    it('backfills an incomplete projection without copying content, then waits for commit', async () => {
+      const { database, requests } = openRequests()
+      const reading = database.getAllMetadata()
+      const names = { contains: (name: string) => name === 'loadMetadata' }
+      const count = new MockRequest()
+      const projected = new MockRequest()
+      const page = new MockRequest()
+      const items = { count: () => count, keyPath: 'uuid', getAll: () => page }
+      const tx = {
+        objectStoreNames: names,
+        objectStore: (name: string): unknown => (name === 'items' ? items : index),
+        oncomplete: jest.fn(),
+      }
+      const index = { getAll: () => projected, put: jest.fn(), clear: jest.fn(), transaction: tx }
+      succeedRequest(requests[0], { transaction: () => tx, objectStoreNames: names })
+      await flushMicrotasks()
+      succeedRequest(count, 1)
+      succeedRequest(projected, [])
+      await flushMicrotasks()
+      const note = { uuid: 'n', content_type: 'Note', updated_at: new Date() }
+      succeedRequest(page, [{ ...note, content: 'encrypted', srnPreviewV1: 'preview' }])
+      expect(index.put).toHaveBeenCalledWith(note)
+      tx.oncomplete()
+      expect(await reading).toEqual([note])
+    })
+
     const originalRange = Object.getOwnPropertyDescriptor(window, 'IDBKeyRange')
     beforeEach(() => {
       Object.defineProperty(window, 'IDBKeyRange', {
