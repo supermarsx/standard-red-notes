@@ -66,6 +66,7 @@ export default function AdminUserEditorPolicies({
     ['showMissingSurvivorAlert', t('sharing:showMissingSurvivorAlert'), t('hideForAccount'), t('showForAccount')],
     ['showLegacyNoteTypes', t('showLegacyNoteTypes'), t('hideForAccount'), t('showForAccount')],
     ['formBuilderEnabled', t('formBuilder'), t('hideForAccount'), t('showForAccount')],
+    ['notesPanelEnabled', t('notesPresentation'), t('notesExplorerTab'), t('notesSidePanel')],
     ['hideSingleTab', t('singleTabBar'), t('showForAccount'), t('hideForAccount')],
     ['useSkeletonLoaders', t('loadingAppearance'), t('accountPolicySpinners'), t('accountPolicySkeletons')],
   ] as const

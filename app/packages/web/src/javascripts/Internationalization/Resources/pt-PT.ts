@@ -839,6 +839,9 @@ const ptPT: LocaleResource = {
     allowLocalMultiCursor: 'Permitir a edição com vários cursores',
     localCursorStatus: 'Um cursor.',
     localCursorStatusMultiple: '{{count, number}} cursores. Prima Esc para voltar a um só cursor.',
+    notesPresentation: 'Disposição das notas',
+    notesExplorerTab: 'Separador do explorador de notas',
+    notesSidePanel: 'Painel lateral de notas',
     hideSingleTabBar: 'Ocultar a barra de separadores quando só há um separador aberto',
     carryRecurringSubtasks: 'Incluir as subtarefas nas ocorrências seguintes',
     carryRecurringSubtasksHelp:

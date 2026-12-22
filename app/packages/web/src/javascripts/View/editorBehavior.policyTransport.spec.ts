@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import type { WebApplication } from '@/Application/WebApplication'
 import { refreshInterfaceLanguagePolicy } from '@/Internationalization/useInterfaceLanguage'
-import { recurringSubtasksEnabled, refreshEditorBehavior } from './editorBehavior'
+import { isNotesPanelEnabled, NOTES_PANEL, recurringSubtasksEnabled, refreshEditorBehavior } from './editorBehavior'
 
 function applicationFixture(signedIn = true) {
   const getUser = jest.fn((): { uuid: string } | undefined => (signedIn ? { uuid: 'account' } : undefined))
@@ -103,4 +103,25 @@ it('shares a fresh editor policy across sequential editor mounts and refreshes i
   } finally {
     now.mockRestore()
   }
+})
+
+it('defaults to Explorer and applies only boolean Notes panel policies for the current account', async () => {
+  const { application, serverGetJsonRequest, getUser } = applicationFixture()
+  expect(isNotesPanelEnabled(application)).toBe(false)
+  const getPreference = jest.fn().mockReturnValue(true)
+  Object.assign(application, { getPreference })
+  expect(isNotesPanelEnabled(application)).toBe(true)
+  expect(getPreference).toHaveBeenCalledWith(NOTES_PANEL)
+  serverGetJsonRequest.mockResolvedValueOnce({ ok: true, data: { notesPanelEnabled: false } })
+  await refreshEditorBehavior(application)
+  expect(isNotesPanelEnabled(application)).toBe(false)
+  getUser.mockReturnValue({ uuid: 'other' })
+  expect(isNotesPanelEnabled(application)).toBe(true)
+  getPreference.mockReturnValue(false)
+  serverGetJsonRequest.mockResolvedValueOnce({ ok: true, data: { notesPanelEnabled: true } })
+  await refreshEditorBehavior(application)
+  expect(isNotesPanelEnabled(application)).toBe(true)
+  serverGetJsonRequest.mockResolvedValueOnce({ ok: true, data: { notesPanelEnabled: 'true' } })
+  await refreshEditorBehavior(application, true)
+  expect(isNotesPanelEnabled(application)).toBe(false)
 })

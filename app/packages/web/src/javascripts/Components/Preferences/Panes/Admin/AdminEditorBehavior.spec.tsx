@@ -32,6 +32,12 @@ it('saves the multi-cursor switch and reflects the current server policy without
   const root = createRoot(host)
   try {
     await act(async () => root.render(<AdminEditorBehavior application={application} />))
+    const notes = host.querySelector<HTMLSelectElement>('select:has(option[value="explorer"])')!
+    expect(notes.value).toBe('account')
+    expect(Array.from(notes.options, (option) => option.text).slice(1)).toEqual([
+      'Notes explorer tab',
+      'Notes side panel',
+    ])
     const label = Array.from(host.querySelectorAll('label')).find(
       (entry) => entry.textContent === 'Allow multi-cursor editing',
     )

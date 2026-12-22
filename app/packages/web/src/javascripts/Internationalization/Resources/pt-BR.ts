@@ -132,6 +132,9 @@ const ptBR: LocaleResource = {
     allowLocalMultiCursor: 'Permitir a edição com vários cursores',
     localCursorStatus: 'Um cursor.',
     localCursorStatusMultiple: '{{count, number}} cursores. Pressione Esc para voltar a um só cursor.',
+    notesPresentation: 'Layout das notas',
+    notesExplorerTab: 'Aba do explorador de notas',
+    notesSidePanel: 'Painel lateral de notas',
     hideSingleTabBar: 'Ocultar a barra de abas quando houver apenas uma aba aberta',
     carryRecurringSubtasks: 'Incluir as subtarefas nas próximas ocorrências',
     carryRecurringSubtasksHelp:

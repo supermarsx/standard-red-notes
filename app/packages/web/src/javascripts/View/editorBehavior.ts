@@ -3,6 +3,7 @@ import { ApplicationEvent } from '@standardrednotes/snjs'
 import { PrefKey } from '@standardrednotes/models'
 import type { WebApplication } from '@/Application/WebApplication'
 
+export const NOTES_PANEL = PrefKey.NotesPanelEnabled
 export const HIDE_SINGLE_TAB = PrefKey.HideSingleWorkspaceTab
 export const RECURRING_SUBTASKS = PrefKey.PropagateRecurringChecklistSubtasks
 export const LOCAL_MULTI_CURSOR = PrefKey.LocalMultiCursorEnabled
@@ -13,6 +14,7 @@ export const FORM_BUILDER = PrefKey.FormBuilderEnabled
 
 export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval' | 'open'
 export type UserEditorPolicy = {
+  notesPanelEnabled?: boolean
   hideSingleTab?: boolean
   useSkeletonLoaders?: boolean
   showLegacyNoteTypes?: boolean
@@ -54,6 +56,7 @@ export function refreshEditorBehavior(application: WebApplication, force = false
           ...data,
           localMultiCursorEnabled:
             typeof data.localMultiCursorEnabled === 'boolean' ? data.localMultiCursorEnabled : undefined,
+          notesPanelEnabled: typeof data.notesPanelEnabled === 'boolean' ? data.notesPanelEnabled : undefined,
           useSkeletonLoaders: typeof data.useSkeletonLoaders === 'boolean' ? data.useSkeletonLoaders : undefined,
           showLegacyNoteTypes: typeof data.showLegacyNoteTypes === 'boolean' ? data.showLegacyNoteTypes : undefined,
           formBuilderEnabled: typeof data.formBuilderEnabled === 'boolean' ? data.formBuilderEnabled : undefined,
@@ -88,6 +91,10 @@ export function recurringSubtasksEnabled(application?: WebApplication | null): b
     (policyFor(application)?.allowRecurringSubtasks !== false &&
       application.getPreference?.(RECURRING_SUBTASKS) !== false)
   )
+}
+
+export function isNotesPanelEnabled(application?: WebApplication | null): boolean {
+  return policyFor(application)?.notesPanelEnabled ?? application?.getPreference?.(NOTES_PANEL) === true
 }
 
 export function legacyNoteTypesVisible(application?: WebApplication | null): boolean {
@@ -126,6 +133,7 @@ export function useEditorBehavior(application?: WebApplication | null) {
   const policy = policyFor(application) ?? {}
   return {
     policy,
+    notesPanelEnabled: isNotesPanelEnabled(application),
     hideSingleTab: policy.hideSingleTab ?? application?.getPreference?.(HIDE_SINGLE_TAB) !== false,
     propagateSubtasks: recurringSubtasksEnabled(application),
     localMultiCursorEnabled:

@@ -23,6 +23,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     allowRecurringSubtasks?: boolean
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean | null
+    notesPanelEnabled?: boolean | null
     showLegacyNoteTypes?: boolean | null
     formBuilderEnabled?: boolean | null
     showMissingSurvivorAlert?: boolean | null
@@ -74,6 +75,26 @@ export default function AdminEditorBehavior({ application }: { application: WebA
             <option value="account">{t('loadingAppearanceUserChoice')}</option>
             <option value="hide">{t('hideLegacyNoteTypesForEveryone')}</option>
             <option value="show">{t('showLegacyNoteTypesForEveryone')}</option>
+          </select>
+        </label>
+        <label className="my-3 flex items-center gap-2">
+          {t('notesPresentation')}
+          <select
+            disabled={saving}
+            value={
+              appearance.notesPanelEnabled === undefined
+                ? 'account'
+                : appearance.notesPanelEnabled
+                  ? 'panel'
+                  : 'explorer'
+            }
+            onChange={({ currentTarget: { value } }) =>
+              void save({ notesPanelEnabled: value === 'account' ? null : value === 'panel' })
+            }
+          >
+            <option value="account">{t('loadingAppearanceUserChoice')}</option>
+            <option value="explorer">{t('notesExplorerTab')}</option>
+            <option value="panel">{t('notesSidePanel')}</option>
           </select>
         </label>
         <label className="my-3 flex items-center gap-2">

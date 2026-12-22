@@ -180,6 +180,30 @@ it('defaults to skeletons and restores the user choice after an admin clears eit
   expect(checkboxes()[0]?.disabled).toBe(false)
 })
 
+it('saves the classic Notes panel choice and locks it while managed', async () => {
+  const { application, setPreference } = buildHarness()
+  const serverGetJsonRequest = jest.fn().mockResolvedValue({ ok: true, data: {} })
+  Object.assign(application, { sessions: { getUser: () => ({ uuid: 'account' }) }, serverGetJsonRequest })
+  await renderCard(EditorBehavior)
+  const choice = container.querySelector<HTMLSelectElement>('select:has(option[value="explorer"])')!
+  expect(Array.from(choice.options, (option) => option.text)).toEqual(['Notes explorer tab', 'Notes side panel'])
+  expect(choice.value).toBe('explorer')
+  await act(async () => {
+    choice.value = 'panel'
+    choice.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(setPreference).toHaveBeenCalledWith('notesPanelEnabled', true)
+  expect(choice.value).toBe('panel')
+  serverGetJsonRequest.mockResolvedValue({ ok: true, data: { notesPanelEnabled: false } })
+  await act(() => refreshEditorBehavior(application, true))
+  expect(choice.disabled).toBe(true)
+  expect(choice.value).toBe('explorer')
+  serverGetJsonRequest.mockResolvedValue({ ok: true, data: {} })
+  await act(() => refreshEditorBehavior(application, true))
+  expect(choice.disabled).toBe(false)
+  expect(choice.value).toBe('panel')
+})
+
 it('updates the multi-cursor preference live, honours admin denial, and restores the account choice', async () => {
   const { application, setPreference } = buildHarness()
   const serverGetJsonRequest = jest.fn().mockResolvedValue({ ok: true, data: {} })
