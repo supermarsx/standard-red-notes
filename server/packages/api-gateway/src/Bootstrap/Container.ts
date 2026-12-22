@@ -1191,6 +1191,7 @@ export class ContainerConfigLoader {
               await serverSettingsStore.updateUserEditorPolicy(userUuid.toLowerCase(), {
                 hideSingleTab: null,
                 useSkeletonLoaders: null,
+                notesPanelEnabled: null,
                 showLegacyNoteTypes: null,
                 showMissingSurvivorAlert: null,
               })

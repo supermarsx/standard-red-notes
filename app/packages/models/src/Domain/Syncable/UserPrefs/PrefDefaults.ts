@@ -187,6 +187,7 @@ export const PrefDefaults = {
   // -1 inherits the instance threshold, 0 explicitly disables that warning.
   [PrefKey.TrashAlertItems]: -1,
   [PrefKey.TrashAlertMiB]: -1,
+  [PrefKey.NotesPanelEnabled]: false,
   [PrefKey.ShowLegacyNoteTypes]: false,
   [PrefKey.FormBuilderEnabled]: false,
   [PrefKey.InterfaceLanguage]: 'auto',

@@ -1442,6 +1442,7 @@ export class LegacyApiService
       allowRecurringSubtasks?: boolean | null
       localMultiCursorEnabled?: boolean | null
       useSkeletonLoaders?: boolean | null
+      notesPanelEnabled?: boolean | null
       showLegacyNoteTypes?: boolean | null
       formBuilderEnabled?: boolean | null
       showMissingSurvivorAlert?: boolean | null

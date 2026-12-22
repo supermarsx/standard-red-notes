@@ -21,6 +21,7 @@ import { PrefKey } from './PrefKey'
  */
 describe('PrefDefaults', () => {
   it('inherits both trash alert thresholds until the account overrides them', () => {
+    expect(PrefDefaults[PrefKey.NotesPanelEnabled]).toBe(false)
     expect(PrefDefaults[PrefKey.TrashAlertItems]).toBe(-1)
     expect(PrefDefaults[PrefKey.TrashAlertMiB]).toBe(-1)
   })

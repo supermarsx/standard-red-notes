@@ -313,6 +313,7 @@ export enum PrefKey {
   ShowMissingSurvivorAlert = 'showMissingSurvivorAlert',
   TrashAlertItems = 'trashAlertItems',
   TrashAlertMiB = 'trashAlertMiB',
+  NotesPanelEnabled = 'notesPanelEnabled',
   ShowLegacyNoteTypes = 'showLegacyNoteTypes',
   FormBuilderEnabled = 'formBuilderEnabled',
   InterfaceLanguage = 'interfaceLanguage',
@@ -590,6 +591,7 @@ export type PrefValue = {
   [PrefKey.ShowMissingSurvivorAlert]: boolean
   [PrefKey.TrashAlertItems]: number
   [PrefKey.TrashAlertMiB]: number
+  [PrefKey.NotesPanelEnabled]: boolean
   [PrefKey.ShowLegacyNoteTypes]: boolean
   [PrefKey.FormBuilderEnabled]: boolean
   [PrefKey.InterfaceLanguage]: string

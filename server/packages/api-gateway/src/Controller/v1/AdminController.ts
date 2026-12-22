@@ -1593,6 +1593,7 @@ export class AdminController extends BaseHttpController {
             instanceAppearance: {
               hideSingleTab: server.hideSingleTab,
               useSkeletonLoaders: server.useSkeletonLoaders,
+              notesPanelEnabled: server.notesPanelEnabled,
               showLegacyNoteTypes: server.showLegacyNoteTypes,
               formBuilderEnabled: server.formBuilderEnabled,
               showMissingSurvivorAlert: server.showMissingSurvivorAlert,
@@ -1603,6 +1604,7 @@ export class AdminController extends BaseHttpController {
       allowRecurringSubtasks: policy.allowRecurringSubtasks,
       localMultiCursorEnabled: policy.localMultiCursorEnabled ?? true,
       useSkeletonLoaders: policy.useSkeletonLoaders,
+      notesPanelEnabled: policy.notesPanelEnabled,
       showLegacyNoteTypes: policy.showLegacyNoteTypes,
       formBuilderEnabled: policy.formBuilderEnabled,
       showMissingSurvivorAlert: policy.showMissingSurvivorAlert,
@@ -2031,6 +2033,7 @@ export class AdminController extends BaseHttpController {
         'allowRecurringSubtasks',
         'localMultiCursorEnabled',
         'useSkeletonLoaders',
+        'notesPanelEnabled',
         'showLegacyNoteTypes',
         'formBuilderEnabled',
         'showMissingSurvivorAlert',

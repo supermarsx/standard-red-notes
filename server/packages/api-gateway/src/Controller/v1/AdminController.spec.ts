@@ -1104,32 +1104,35 @@ describe('AdminController server-status', () => {
       }
     })
 
-    it('supports instance and per-account Form builder policies and restores inheritance', async () => {
-      const controller = settingsController()
-      const userUuid = '00000000-0000-4000-8000-000000000001'
-      const admin = () => responseWith([{ name: RoleName.NAMES.AdminUser }])
-      const read = async (expected: boolean | undefined) => {
-        const response = responseWith([{ name: RoleName.NAMES.CoreUser }])
-        response.locals.user = { uuid: userUuid }
-        await controller.getEditorPolicy({} as Request, response)
-        expect(jsonMock).toHaveBeenLastCalledWith(expect.objectContaining({ formBuilderEnabled: expected }))
-      }
-      await read(undefined)
-      await controller.setServerSettings({ body: { editor: { formBuilderEnabled: true } } } as Request, admin())
-      await read(true)
-      for (const [value, expected] of [
-        [false, false],
-        [null, true],
-      ] as const) {
-        await controller.setUserEditorPolicy(
-          { params: { userUuid }, body: { formBuilderEnabled: value } } as unknown as Request,
-          admin(),
-        )
-        await read(expected)
-      }
-      await controller.setServerSettings({ body: { editor: { formBuilderEnabled: null } } } as Request, admin())
-      await read(undefined)
-    })
+    it.each(['formBuilderEnabled', 'notesPanelEnabled'])(
+      'supports instance and per-account %s policies and restores inheritance',
+      async (key) => {
+        const controller = settingsController()
+        const userUuid = '00000000-0000-4000-8000-000000000001'
+        const admin = () => responseWith([{ name: RoleName.NAMES.AdminUser }])
+        const read = async (expected: boolean | undefined) => {
+          const response = responseWith([{ name: RoleName.NAMES.CoreUser }])
+          response.locals.user = { uuid: userUuid }
+          await controller.getEditorPolicy({} as Request, response)
+          expect(jsonMock).toHaveBeenLastCalledWith(expect.objectContaining({ [key]: expected }))
+        }
+        await read(undefined)
+        await controller.setServerSettings({ body: { editor: { [key]: true } } } as Request, admin())
+        await read(true)
+        for (const [value, expected] of [
+          [false, false],
+          [null, true],
+        ] as const) {
+          await controller.setUserEditorPolicy(
+            { params: { userUuid }, body: { [key]: value } } as unknown as Request,
+            admin(),
+          )
+          await read(expected)
+        }
+        await controller.setServerSettings({ body: { editor: { [key]: null } } } as Request, admin())
+        await read(undefined)
+      },
+    )
 
     it.each([
       'localMultiCursorEnabled',
@@ -1137,6 +1140,7 @@ describe('AdminController server-status', () => {
       'allowContactDiscoveryAvatars',
       'showLegacyNoteTypes',
       'formBuilderEnabled',
+      'notesPanelEnabled',
     ])('rejects unauthorized and malformed %s policy changes before persistence', async (policy) => {
       const controller = settingsController()
       await controller.setServerSettings(

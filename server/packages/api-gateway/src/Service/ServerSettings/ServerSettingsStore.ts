@@ -384,6 +384,7 @@ export interface PersistedDavBridgeSettings {
 export const USER_EDITOR_POLICY_KEYS = [
   'hideSingleTab',
   'useSkeletonLoaders',
+  'notesPanelEnabled',
   'showLegacyNoteTypes',
   'formBuilderEnabled',
   'showMissingSurvivorAlert',
@@ -404,6 +405,7 @@ export interface PersistedServerSettings {
     allowRecurringSubtasks?: boolean
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean
+    notesPanelEnabled?: boolean
     showLegacyNoteTypes?: boolean
     formBuilderEnabled?: boolean
     showMissingSurvivorAlert?: boolean
@@ -907,6 +909,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
           allowRecurringSubtasks: isBoolean,
           localMultiCursorEnabled: isBoolean,
           useSkeletonLoaders: isBoolean,
+          notesPanelEnabled: isBoolean,
           showLegacyNoteTypes: isBoolean,
           formBuilderEnabled: isBoolean,
           showMissingSurvivorAlert: isBoolean,
@@ -1003,6 +1006,7 @@ export interface ServerSettingsPatch {
     allowRecurringSubtasks?: boolean | null
     localMultiCursorEnabled?: boolean | null
     useSkeletonLoaders?: boolean | null
+    notesPanelEnabled?: boolean | null
     showLegacyNoteTypes?: boolean | null
     formBuilderEnabled?: boolean | null
     showMissingSurvivorAlert?: boolean | null
@@ -1228,6 +1232,7 @@ export class ServerSettingsStore {
         this.applyKey(data.editor, 'allowRecurringSubtasks', patch.editor.allowRecurringSubtasks)
         this.applyKey(data.editor, 'localMultiCursorEnabled', patch.editor.localMultiCursorEnabled)
         this.applyKey(data.editor, 'useSkeletonLoaders', patch.editor.useSkeletonLoaders)
+        this.applyKey(data.editor, 'notesPanelEnabled', patch.editor.notesPanelEnabled)
         this.applyKey(data.editor, 'showLegacyNoteTypes', patch.editor.showLegacyNoteTypes)
         this.applyKey(data.editor, 'formBuilderEnabled', patch.editor.formBuilderEnabled)
         this.applyKey(data.editor, 'showMissingSurvivorAlert', patch.editor.showMissingSurvivorAlert)
