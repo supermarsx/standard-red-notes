@@ -87,9 +87,14 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
     }
   })
 
-  it('offloads to a real worker when one is available', () => {
+  it('starts one worker lazily on the first rebuild', async () => {
     const index = new ThreadedSearchIndex()
+    index.flush()
+    expect(workers()).toHaveLength(0)
+    await index.rebuild([{ uuid: 'a', title: 'Hello', text: '' }])
     expect(index.isThreaded).toBe(true)
+    await index.rebuild([])
+    expect(workers()).toHaveLength(1)
     index.destroy()
   })
 
@@ -98,15 +103,13 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
     try {
       ;(globalThis as { __hangRebuild?: boolean }).__hangRebuild = true
       const index = new ThreadedSearchIndex()
-      // Let the configure round-trip settle so the worker is considered live.
-      await jest.advanceTimersByTimeAsync(1)
-      expect(index.isThreaded).toBe(true)
 
       const notes = [
         { uuid: 'a', title: 'Hello', text: 'world alpha' },
         { uuid: 'b', title: 'Beta', text: 'gamma delta' },
       ]
       const rebuildPromise = index.rebuild(notes)
+      expect(index.isThreaded).toBe(true)
       // Drive past the per-request deadline: the send times out, the worker is torn
       // down, and rebuild() falls back to the synchronous local build.
       await jest.advanceTimersByTimeAsync(31_000)
@@ -144,7 +147,9 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
     jest.useFakeTimers()
     try {
       const index = new ThreadedSearchIndex()
+      const build = index.rebuild([])
       await jest.advanceTimersByTimeAsync(1)
+      await build
       expect(index.isThreaded).toBe(true)
       const terminatesBefore = (globalThis as { __terminateCount?: number }).__terminateCount ?? 0
 
@@ -351,7 +356,9 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
     try {
       ;(globalThis as { __throwSearchPost?: string }).__throwSearchPost = 'configure'
       const index = new ThreadedSearchIndex()
+      const pending = index.rebuild([])
       index.killWorker()
+      await pending
       index.restartWorker()
       await jest.advanceTimersByTimeAsync(31000)
       expect(index.isThreaded).toBe(true)

@@ -83,10 +83,11 @@ export class ThreadedSearchIndex {
   private killed = false
   private progressListener: SearchIndexProgressListener | null = null
 
+  private workerStartAttempted = false
+
   constructor(options: SearchIndexOptions = {}) {
     this.options = options
     this.local = new SearchIndex(options)
-    this.tryStartWorker()
   }
 
   /** True when a real Web Worker is offloading builds; false for the inline fallback. */
@@ -117,6 +118,7 @@ export class ThreadedSearchIndex {
   }
 
   private tryStartWorker(): void {
+    this.workerStartAttempted = true
     if (typeof Worker === 'undefined' || this.destroyed || this.killed) {
       return
     }
@@ -230,6 +232,11 @@ export class ThreadedSearchIndex {
   async rebuild(notes: IndexableNote[]): Promise<void> {
     if (this.destroyed) {
       return
+    }
+    // Defer worker creation until needed. Subsequent attempts belong to the
+    // bounded restart policy or an explicit restartWorker().
+    if (!this.workerStartAttempted) {
+      this.tryStartWorker()
     }
     const build = { updates: new Map<string, IndexableNote | null>() }
     this.activeBuild = build

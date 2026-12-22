@@ -53,6 +53,7 @@ export class SearchIndexRunner {
    */
   currentJob: { processed: number; total: number } | null = null
 
+  private cancelWarmup?: () => void
   private intervalHandle: ReturnType<typeof setInterval> | null = null
   private idleHandle: number | null = null
   private idleCooldownHandle: ReturnType<typeof setTimeout> | null = null
@@ -91,7 +92,12 @@ export class SearchIndexRunner {
 
     // Auto-start the scheduler on launch when the user left it enabled.
     if (this.settings.enabled) {
-      this.start()
+      this.setIsRunning(true)
+      this.armScheduler()
+      // Timed modes already have a first tick. Only on-change needs a baseline.
+      if (this.settings.schedulerMode === 'on-change') {
+        this.scheduleWarmup()
+      }
     }
   }
 
@@ -255,6 +261,7 @@ export class SearchIndexRunner {
     if (this.disposed || this.isIndexing) {
       return
     }
+    this.cancelWarmup?.()
     this.setIsIndexing(true)
     this.setStatus('indexing')
     try {
@@ -312,12 +319,39 @@ export class SearchIndexRunner {
    * results) and reset the runner status. The next query/rebuild repopulates it.
    */
   purgeIndex(): void {
+    this.cancelWarmup?.()
     this.application.itemListController.flushSearchIndex()
     this.setIsIndexing(false)
     this.setStatus(this.settings.enabled ? 'idle' : 'disabled')
   }
 
   // --- scheduler -----------------------------------------------------------
+
+  private scheduleWarmup(): void {
+    // A query can finish building the index while launch is still busy.
+    const run = () => {
+      if (this.cancelWarmup !== cancel) {
+        return
+      }
+      this.cancelWarmup = undefined
+      if (!this.application.itemListController.searchIndexState.isBuilt) {
+        void this.rebuildNow()
+      }
+    }
+    const cancel = () => {
+      this.cancelWarmup = undefined
+      unschedule()
+    }
+    let unschedule: () => void
+    if (typeof globalThis.requestIdleCallback === 'function') {
+      const handle = globalThis.requestIdleCallback(run, { timeout: 5000 })
+      unschedule = () => globalThis.cancelIdleCallback?.(handle)
+    } else {
+      const handle = setTimeout(run, 1000)
+      unschedule = () => clearTimeout(handle)
+    }
+    this.cancelWarmup = cancel
+  }
 
   private armScheduler(): void {
     this.clearScheduler()
@@ -339,7 +373,7 @@ export class SearchIndexRunner {
         this.scheduleIdleRebuild(generation)
         break
       // 'on-change' relies on the controller's incremental collectIndexUpdates path
-      // (kept live by the initial rebuild in start()); 'manual'/'off' arm nothing.
+      // after warmup or the first query; 'manual'/'off' arm nothing.
       case 'on-change':
       case 'manual':
       case 'off':
@@ -385,6 +419,7 @@ export class SearchIndexRunner {
   }
 
   private clearScheduler(): void {
+    this.cancelWarmup?.()
     this.schedulerGeneration++
     if (this.intervalHandle !== null) {
       clearInterval(this.intervalHandle)

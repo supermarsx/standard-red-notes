@@ -89,9 +89,52 @@ describe('SearchIndexRunner', () => {
       ready.forEach((callback) => callback())
     }
 
+    it('defers on-change warmup and skips an index built by a query', () => {
+      const { application, itemListController } = makeApplication()
+      runner = new SearchIndexRunner(application as never)
+      expect(runner.isRunning).toBe(true)
+      expect(callbacks.size).toBe(1)
+      expect(itemListController.rebuildSearchIndex).not.toHaveBeenCalled()
+      itemListController.searchIndexState.isBuilt = true
+      grantIdleTime()
+      expect(itemListController.rebuildSearchIndex).not.toHaveBeenCalled()
+    })
+
+    it.each(['manual', 'off', 'interval', 'idle'] as const)('respects %s at launch', (schedulerMode) => {
+      const { application, itemListController } = makeApplication()
+      application.getValue.mockReturnValue({ schedulerMode })
+      runner = new SearchIndexRunner(application as never)
+      grantIdleTime()
+      expect(itemListController.rebuildSearchIndex).not.toHaveBeenCalled()
+      expect(jest.getTimerCount()).toBe(['interval', 'idle'].includes(schedulerMode) ? 1 : 0)
+    })
+
+    it.each(['stop', 'deinit', 'killWorker', 'purgeIndex', 'rebuildNow'] as const)(
+      'revokes queued launch work on %s',
+      async (action) => {
+        const { application, itemListController } = makeApplication()
+        runner = new SearchIndexRunner(application as never)
+        const stale = [...callbacks.values()][0]
+        await runner[action]()
+        expect(callbacks.size).toBe(0)
+        stale()
+        expect(itemListController.rebuildSearchIndex).toHaveBeenCalledTimes(action === 'rebuildNow' ? 1 : 0)
+      },
+    )
+
+    it('defers warmup with a timer when idle callbacks are unavailable', () => {
+      Reflect.deleteProperty(globalThis, 'requestIdleCallback')
+      const { application, itemListController } = makeApplication()
+      runner = new SearchIndexRunner(application as never)
+      expect(itemListController.rebuildSearchIndex).not.toHaveBeenCalled()
+      jest.runOnlyPendingTimers()
+      expect(itemListController.rebuildSearchIndex).toHaveBeenCalledTimes(1)
+    })
+
     it('enforces a cooldown even when the browser grants idle time immediately', async () => {
       const { application, itemListController } = makeApplication()
       runner = new SearchIndexRunner(application as never)
+      grantIdleTime()
       await settle()
       runner.setSchedulerMode('idle')
 
@@ -112,6 +155,7 @@ describe('SearchIndexRunner', () => {
     it('cannot re-arm after disposal while an idle rebuild is in flight', async () => {
       const { application, itemListController } = makeApplication()
       runner = new SearchIndexRunner(application as never)
+      grantIdleTime()
       await settle()
       let finish!: () => void
       itemListController.rebuildSearchIndex.mockImplementationOnce(
@@ -135,6 +179,7 @@ describe('SearchIndexRunner', () => {
     it('does not let an old completion duplicate a newly armed idle scheduler', async () => {
       const { application, itemListController } = makeApplication()
       runner = new SearchIndexRunner(application as never)
+      grantIdleTime()
       await settle()
       let finish!: () => void
       itemListController.rebuildSearchIndex.mockImplementationOnce(
@@ -158,6 +203,7 @@ describe('SearchIndexRunner', () => {
     it('rejects an already queued idle callback after stop and restart', async () => {
       const { application, itemListController } = makeApplication()
       runner = new SearchIndexRunner(application as never)
+      grantIdleTime()
       await settle()
       runner.setSchedulerMode('idle')
       jest.advanceTimersByTime(cadence)
@@ -177,6 +223,7 @@ describe('SearchIndexRunner', () => {
       Reflect.deleteProperty(globalThis, 'requestIdleCallback')
       const { application, itemListController } = makeApplication()
       runner = new SearchIndexRunner(application as never)
+      jest.runOnlyPendingTimers()
       await settle()
       runner.setSchedulerMode('idle')
       jest.advanceTimersByTime(cadence - 1)
@@ -264,10 +311,6 @@ describe('SearchIndexRunner', () => {
     const { application, itemListController, getStored } = makeApplication()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const runner = new SearchIndexRunner(application as any)
-    // Let the constructor's initial rebuildNow() settle so isIndexing is cleared
-    // before we exercise setScope (which skips rebuilding mid-flight).
-    await Promise.resolve()
-    await Promise.resolve()
     itemListController.setSearchIndexScope.mockClear()
     itemListController.rebuildSearchIndex.mockClear()
 
