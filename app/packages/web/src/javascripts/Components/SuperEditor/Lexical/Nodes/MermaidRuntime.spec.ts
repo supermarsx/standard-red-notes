@@ -146,6 +146,14 @@ beforeEach(() => {
   fakeMermaid.mermaidAPI.defaultConfig = undefined
 })
 
+it('uses the native mind map layout for preview and export without changing hierarchy charts', async () => {
+  const text = '---\ntitle: Plan\n---\n%% topics\nmindmap\n  root((Plan))\n    Research\n    Launch'
+  await renderMermaidDiagram(request({ text }))
+  await renderMermaidDiagram(request({ text, forExport: true }))
+  await renderMermaidDiagram(request({ text: 'flowchart TD\n  CEO --> Team' }))
+  expect(initialized.map(({ layout }) => layout)).toEqual(['cose-bilkent', 'cose-bilkent', 'dagre'])
+})
+
 describe('one bad diagram does not break the next', () => {
   it('uses portable SVG text labels for exports while keeping the normal editor configuration intact', async () => {
     await renderMermaidDiagram(request({ forExport: true }))
