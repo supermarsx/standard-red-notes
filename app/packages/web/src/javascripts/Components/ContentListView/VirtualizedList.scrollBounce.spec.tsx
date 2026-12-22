@@ -371,6 +371,28 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     expect(container.querySelector('#item-7999')).not.toBeNull()
   })
 
+  it('uses the physical end with bottom padding, fractional rows and late badge growth', () => {
+    const items = makeItems(200)
+    setRowHeights(items, (index) => (index < 170 ? 81 : 170.25))
+    Object.defineProperty(container, 'scrollHeight', {
+      configurable: true,
+      get: () => Math.round(computeScrollHeight(container)) + 8,
+    })
+    const rerender = mount(items)
+    act(() => {
+      container.scrollTop = container.scrollHeight - container.clientHeight
+    })
+    expect(container.querySelector('#item-199')).not.toBeNull()
+    expect(container.scrollHeight - container.scrollTop - container.clientHeight).toBeLessThanOrEqual(1)
+    act(() => {
+      container.dispatchEvent(new WheelEvent('wheel', { deltaY: 130 }))
+    })
+    setRowHeights(items, (index) => (index < 170 ? 81 : 200.25))
+    rerender()
+    expect(container.scrollHeight - container.scrollTop - container.clientHeight).toBeLessThanOrEqual(1)
+    expect(container.querySelector('#item-199')).not.toBeNull()
+  })
+
   it('settles exactly on the corrected bottom when a drag to the estimated bottom lands SHORT (rows taller than the estimate)', () => {
     const items = makeItems(40)
     // The common, measured case: the tail of the list measures in TALLER than

@@ -305,12 +305,11 @@ function VirtualizedListInner<T extends { uuid: string }>(
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(0)
 
-  /**
-   * Standard Red Notes: a height correction waiting for the bottom-pin effect to
-   * decide what to do about it. Written by the measure effect from LIVE DOM in
-   * the same commit as the correction; consumed exactly once by the pin.
-   */
-  const pendingCorrectionRef = useRef<{ atBottom: boolean; budgetPx: number } | null>(null)
+  // The actual scroll extent includes padding, fractional pixels and margins
+  // outside the Fenwick estimates. Keep a pin only while the live offset still
+  // matches the user's last arrival at the physical end of this exact list.
+  const tailId = items[items.length - 1]?.uuid
+  const bottomRef = useRef<{ top: number; tail: string } | null>(null)
 
   /**
    * Standard Red Notes: an in-flight `scrollToUuid` whose target row had not
@@ -438,7 +437,11 @@ function VirtualizedListInner<T extends { uuid: string }>(
     }
 
     const onScroll = () => {
-      setScrollTop(container.scrollTop)
+      const top = container.scrollTop
+      const max = container.scrollHeight - container.clientHeight
+      bottomRef.current =
+        tailId && max > 0 && Math.abs(max - top) <= BOTTOM_PIN_EPSILON_PX ? { top, tail: tailId } : null
+      setScrollTop(top)
       if (onNearEnd && container.scrollHeight - container.scrollTop - container.clientHeight < NEAR_END_THRESHOLD_PX) {
         onNearEnd()
       }
@@ -465,9 +468,11 @@ function VirtualizedListInner<T extends { uuid: string }>(
       window.addEventListener('load', initialMeasure, { once: true })
     }
 
-    const takeControl = () => {
+    const takeControl = (event: Event) => {
       pendingScrollRef.current = null
-      pendingCorrectionRef.current = null
+      if (event.type !== 'wheel' || (event as WheelEvent).deltaY < 0) {
+        bottomRef.current = null
+      }
     }
     container.addEventListener('wheel', takeControl, { passive: true })
     container.addEventListener('touchstart', takeControl, { passive: true })
@@ -494,7 +499,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
         window.removeEventListener('resize', measureViewport)
       }
     }
-  }, [scrollContainerRef, onNearEnd])
+  }, [scrollContainerRef, onNearEnd, tailId])
 
   // After render, measure the rendered rows and update the height cache. If any
   // height changed materially, apply the change to the Fenwick tree as an
@@ -502,6 +507,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
   // recompute. `startIndex` maps each rendered child back to its absolute row
   // index for the point update.
   const sliceRef = useRef<HTMLDivElement | null>(null)
+  const measuredSliceHeight = useRef(0)
   useLayoutEffect(() => {
     // Skip measuring while the page is still loading: offsetHeight forces a
     // synchronous layout flush (pre-load, that is exactly the forced-layout /
@@ -517,25 +523,23 @@ function VirtualizedListInner<T extends { uuid: string }>(
       return
     }
 
-    // Standard Red Notes: ask "is the viewport resting at the bottom?" HERE, at
-    // the moment the correction is discovered, from the live scroll offset — not
-    // from a ref written inside the async scroll listener, which is a record of
-    // where the viewport was the last time that listener happened to run and so
-    // can describe a position the user has already left (see the pin effect).
-    //
-    // `scrollTop` and `clientHeight` are read live. The bottom they are measured
-    // against is the list's OWN pre-correction total, deliberately not
-    // `container.scrollHeight`: between React's render and this layout effect the
-    // container is a hybrid — the rendered rows already contribute their real
-    // heights while the spacers around them still carry the pre-correction
-    // estimate — so its scrollHeight is neither the geometry the user's gesture
-    // was aimed at nor the corrected one. `totalBefore` is exactly the height the
-    // current spacers were computed from, i.e. the list as the user found it.
+    measuredSliceHeight.current = sliceEl.getBoundingClientRect().height
     const container = scrollContainerRef.current
-    const totalBefore = fenwick.total()
-    const distanceFromBottomBefore = container
-      ? totalBefore - container.scrollTop - container.clientHeight
-      : Number.POSITIVE_INFINITY
+    const bottom = bottomRef.current
+    if (bottom && container) {
+      // Compositor scrolling can precede its scroll event. Never pull a user
+      // back down if the live offset has already moved away from the pin.
+      if (bottom.tail !== tailId || Math.abs(container.scrollTop - bottom.top) > 0.5 || pendingScrollRef.current) {
+        bottomRef.current = null
+      } else if (endIndex === items.length) {
+        const max = Math.max(0, container.scrollHeight - container.clientHeight)
+        if (Math.abs(max - bottom.top) > 0.5) {
+          container.scrollTop = max
+          bottom.top = container.scrollTop
+          setScrollTop(bottom.top)
+        }
+      }
+    }
 
     let changed = false
     const children = sliceEl.children
@@ -545,7 +549,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
       if (!uuid) {
         continue
       }
-      const measured = el.offsetHeight
+      const measured = el.getBoundingClientRect().height || el.offsetHeight
       if (measured > 0 && Math.abs((heightCache.current.get(uuid) ?? -1) - measured) > 0.5) {
         rememberMeasuredHeight(uuid, measured)
         const absoluteIndex = startIndex + i
@@ -571,84 +575,27 @@ function VirtualizedListInner<T extends { uuid: string }>(
       calibratedEstimate.current = fenwick.estimate
     }
     if (changed) {
-      // A correction normally cascades: applying it re-renders, the re-render
-      // reveals rows that have never been measured either, and this effect runs
-      // again. All of that happens inside ONE synchronous React flush (layout
-      // effects' state updates are flushed before the browser is handed back
-      // control), so the user cannot have scrolled in between — which is why the
-      // first pass's live at-bottom reading is still the truth about where they
-      // are, and why a later pass (whose DOM already carries the correction, and
-      // therefore no longer looks "at the bottom") must not overwrite it. The
-      // budget accumulates over the cascade for the same reason.
-      const outstanding = pendingCorrectionRef.current
-      pendingCorrectionRef.current = {
-        atBottom: (outstanding ? outstanding.atBottom : false) || distanceFromBottomBefore < BOTTOM_PIN_EPSILON_PX,
-        // How much height this correction actually moved. The pin below may not
-        // move the viewport by more than this: a height correction is entitled
-        // to compensate for itself and for nothing else.
-        budgetPx: (outstanding ? outstanding.budgetPx : 0) + Math.abs(fenwick.total() - totalBefore),
-      }
       setMeasureVersion((v) => v + 1)
     }
   })
 
-  /**
-   * Standard Red Notes: re-pins the viewport to the corrected bottom after a
-   * measurement changes the list's height under a user who was resting there.
-   *
-   * Rows are carried at the estimate until they are first rendered and measured
-   * above, and because the list is windowed the tail is only ever measured once
-   * the user scrolls into it — so the very gesture that lands them at what looks
-   * like the bottom is also what corrects a whole batch of tail rows for the
-   * first time. That correction moves the container's real scrollHeight out from
-   * under the current scrollTop: too short and the browser clamps the scroll
-   * offset up (felt as a bounce); too long — which is what real rows measurably
-   * do, see DEFAULT_ESTIMATED_HEIGHT — and the drag stops short of the end.
-   * Either way this effect runs in the commit that applied the correction
-   * (keyed on measureVersion, which only changes when something really changed)
-   * and settles the container on the corrected bottom.
-   *
-   * It is deliberately narrow, because it moves the user's viewport:
-   *
-   * - The "was at the bottom" observation is taken in the measure effect above,
-   *   in the same commit and immediately before the correction, from the LIVE
-   *   scroll offset (against the list's own pre-correction total — see the note
-   *   there on why not `container.scrollHeight`). It used to come from
-   *   `atBottomRef`, written ONLY inside the async `scroll` listener — so with
-   *   compositor-driven scrolling (a wheel or
-   *   a touch fling, where the listener runs behind the actual scroll offset)
-   *   the ref could still say "at the bottom" after the user had scrolled well
-   *   away, and a height correction landing in that window would yank the
-   *   viewport onto the last item. Measured in Chrome: with the stale ref, a
-   *   correction arriving after the user had moved 12,502px away from the bottom
-   *   pulled them 100% of the way back onto the last row.
-   * - The observation is ONE-SHOT: it is consumed here and cleared, so no later
-   *   commit can act on it a second time.
-   * - The move is capped by how much height the correction actually changed. A
-   *   height correction is entitled to compensate for itself and nothing else;
-   *   a larger move means the premise no longer holds, and doing nothing is the
-   *   safe answer.
-   * - A pending `scrollToUuid` owns the viewport, so the pin stands down.
-   */
+  // Row contents (previews, fonts and vault badges) can resize after the
+  // parent commit. Observe one slice, not thousands of individual rows.
   useLayoutEffect(() => {
-    const correction = pendingCorrectionRef.current
-    pendingCorrectionRef.current = null
-    if (!correction || !correction.atBottom || pendingScrollRef.current) {
+    const slice = sliceRef.current
+    if (!slice || typeof ResizeObserver === 'undefined') {
       return
     }
-    const container = scrollContainerRef.current
-    if (!container) {
-      return
-    }
-    const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight)
-    const move = maxScrollTop - container.scrollTop
-    if (Math.abs(move) < 0.5 || Math.abs(move) > correction.budgetPx + 2) {
-      return
-    }
-    container.scrollTop = maxScrollTop
-    setScrollTop(container.scrollTop)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measureVersion])
+    const observer = new ResizeObserver(() => {
+      const height = slice.getBoundingClientRect().height
+      if (height !== measuredSliceHeight.current) {
+        measuredSliceHeight.current = height
+        setMeasureVersion((v) => v + 1)
+      }
+    })
+    observer.observe(slice)
+    return () => observer.disconnect()
+  }, [])
 
   /**
    * The scrollTop that brings row `index` into view, or null if it is already
@@ -700,6 +647,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
       // the refinement effect below can re-aim from the real measurement once
       // this scroll has actually rendered the row.
       pendingScrollRef.current = { uuid: items[index].uuid, behavior, block, attempts: 0 }
+      bottomRef.current = null
       container.scrollTo({ top: target, behavior })
       // Update the slice immediately rather than waiting for the scroll event,
       // so the target row mounts and can then be focused by callers.
