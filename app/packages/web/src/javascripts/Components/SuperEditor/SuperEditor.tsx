@@ -1395,7 +1395,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
       <ErrorBoundary>
         <LinkingControllerProvider controller={linkingController}>
           <FilesControllerProvider controller={filesController}>
-            <EditorControlsProvider identity={retrievedLifetime} room={authorizedEditorNote?.uuid}>
+            <EditorControlsProvider identity={retrievedLifetime}>
               {!authorizedEditorNote ? (
                 <div className="text-passive-1 flex h-full items-center justify-center text-sm">
                   {t('editor:noteEditorAccessChanging')}
