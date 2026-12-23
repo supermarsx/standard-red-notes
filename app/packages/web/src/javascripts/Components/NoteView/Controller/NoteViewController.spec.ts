@@ -618,6 +618,36 @@ describe('note view controller', () => {
     expect((controller as unknown as { item?: SNNote }).item).toBeUndefined()
   })
 
+  it('serializes the first edit behind an in-flight vault template insertion', async () => {
+    const note = { uuid: 'first', key_system_identifier: 'vault' } as SNNote
+    application.items.findItem = jest.fn().mockReturnValue(note)
+    const controller = new NoteViewController(
+      note,
+      application.items,
+      application.mutator,
+      application.sync,
+      application.sessions,
+      application.preferences,
+      application.componentManager,
+      application.alerts,
+      application.isNativeMobileWebUseCase,
+    )
+    await controller.initialize()
+    controller.isTemplateNote = true
+    const insertion = Deferred()
+    application.mutator.insertItem = jest.fn().mockReturnValue(insertion.promise)
+    application.mutator.changeItem = jest.fn().mockResolvedValue(note)
+    const creating = controller.insertTemplatedNote()
+    const edit = controller.saveAndAwaitLocalPropagation({ text: 'first edit', bypassDebouncer: true })
+    await Promise.resolve()
+    expect(application.mutator.changeItem).not.toHaveBeenCalled()
+    insertion.resolve(note)
+    await Promise.all([creating, edit])
+    expect(application.mutator.insertItem).toHaveBeenCalledTimes(1)
+    expect(application.mutator.changeItem).toHaveBeenCalledTimes(1)
+    controller.deinit()
+  })
+
   it('should wait until item finishes saving locally before deiniting', async () => {
     const note = {
       uuid: 'note-uuid',

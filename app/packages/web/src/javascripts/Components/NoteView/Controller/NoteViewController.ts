@@ -365,14 +365,31 @@ export class NoteViewController implements ItemViewControllerInterface {
     )
   }
 
+  private insertingTemplate?: Promise<DecryptedItemInterface>
+
   public insertTemplatedNote(): Promise<DecryptedItemInterface> {
+    if (this.insertingTemplate) {
+      return this.insertingTemplate
+    }
     log(LoggingDomain.NoteView, 'Inserting template note')
     this.isTemplateNote = false
     // Achievements: count newly-created spreadsheet notes (web-local, best-effort).
     if (this.item?.noteType === NoteType.Spreadsheet) {
       achievements.increment(METRICS.spreadsheetNotesCreated)
     }
-    return this.mutator.insertItem(this.item)
+    const template = this.item
+    this.insertingTemplate = this.mutator
+      .insertItem(template)
+      .catch((error) => {
+        if (!this.dealloced && this.item === template && !this.items.findItem(template.uuid)) {
+          this.isTemplateNote = true
+        }
+        throw error
+      })
+      .finally(() => {
+        this.insertingTemplate = undefined
+      })
+    return this.insertingTemplate
   }
 
   /**
@@ -541,9 +558,8 @@ export class NoteViewController implements ItemViewControllerInterface {
   private async performSaveAndAwaitLocalPropagation(params: NoteSaveFunctionParams): Promise<void> {
     log(LoggingDomain.NoteView, 'Saving note', params)
 
-    const isTemplate = this.isTemplateNote
-
-    if (isTemplate) {
+    // A first keystroke can arrive while explicit vault creation is inserting.
+    if (this.isTemplateNote || this.insertingTemplate) {
       await this.insertTemplatedNote()
     }
 

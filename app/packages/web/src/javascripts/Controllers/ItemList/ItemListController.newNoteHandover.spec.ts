@@ -319,6 +319,25 @@ describe('new-note editor handover (t99)', () => {
     controller.deselectAll()
   }
 
+  it.each(['button', 'new tab', 'placeholder', 'ordinary'])(
+    'starts the first vault sync only for explicit creation (%s)',
+    async (mode) => {
+      const template = Object.assign(makeNote('new-note', 5000), {
+        key_system_identifier: mode === 'ordinary' ? undefined : 'vault-key',
+        shared_vault_uuid: mode === 'new tab' ? 'shared-vault' : undefined,
+      })
+      ;(application.items.createTemplateItem as jest.Mock).mockReturnValue(template)
+      if (mode === 'new tab') {
+        await controller.openNewNoteInNewTile()
+      } else {
+        await controller.createNewNote('New', undefined, 'editor', mode !== 'placeholder')
+      }
+      const explicitVault = mode === 'button' || mode === 'new tab'
+      expect((group.activeItemViewController as NoteViewController).isTemplateNote).toBe(!explicitVault)
+      expect(application.sync.sync).toHaveBeenCalledTimes(explicitVault ? 1 : 0)
+    },
+  )
+
   it('keeps the brand-new note in the editor when an item change lands while it is initializing', async () => {
     await openNoteAAsActiveEditor()
     emitDuringInitialize = emitChangeForNoteA

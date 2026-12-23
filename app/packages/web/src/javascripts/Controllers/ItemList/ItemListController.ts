@@ -2186,6 +2186,7 @@ export class ItemListController
     autofocusBehavior: TemplateNoteViewAutofocusBehavior = 'editor',
     openInNewTile = false,
     canCommit?: () => boolean,
+    userTriggered = false,
   ) {
     const selectedTag = this.navigationController.selected
 
@@ -2235,6 +2236,18 @@ export class ItemListController
      */
     if (controller instanceof NoteViewController) {
       this.keepActiveItemOpenForSystemView(controller.item.uuid)
+      // A vault room needs the first server revision. An explicit create must
+      // reach encrypted sync even if the user has not typed a single character.
+      // Never materialize automatic placeholders or wait for network access here.
+      if (
+        userTriggered &&
+        !controller.dealloced &&
+        controller.isTemplateNote &&
+        (controller.item.key_system_identifier || controller.item.shared_vault_uuid)
+      ) {
+        await controller.insertTemplatedNote()
+        void this.sync.sync({ sourceDescription: 'Creating a vault note' }).catch(console.error)
+      }
     }
 
     if (isFolderSelected && controller instanceof NoteViewController) {
@@ -2294,7 +2307,7 @@ export class ItemListController
   openNewNoteInNewTile = async (): Promise<void> => {
     const useTitle = this.titleForNewNote()
 
-    const controller = await this.createNewNoteController(useTitle, undefined, 'editor', true)
+    const controller = await this.createNewNoteController(useTitle, undefined, 'editor', true, undefined, true)
 
     this.scrollToItem(controller.item)
 
@@ -2367,7 +2380,14 @@ export class ItemListController
 
     const useTitle = title || this.titleForNewNote(createdAt)
 
-    const controller = await this.createNewNoteController(useTitle, createdAt, autofocusBehavior, false, canCommit)
+    const controller = await this.createNewNoteController(
+      useTitle,
+      createdAt,
+      autofocusBehavior,
+      false,
+      canCommit,
+      userTriggered,
+    )
 
     if (this.isExploringNotes && (userTriggered || canCommit?.())) {
       this.handOffEditorColumnToOpenedNote()
