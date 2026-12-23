@@ -1,3 +1,4 @@
+import { sourceMarker, sourceSelector, type SourcePointer } from './MermaidSourceCursor'
 import type { Provider, SyncCursorPositionsFn } from '@lexical/yjs'
 import { $getNearestNodeFromDOMNode, type LexicalEditor } from 'lexical'
 import * as Y from 'yjs'
@@ -64,10 +65,12 @@ export function trackChartPointers(
 ) {
   const view = doc.defaultView!
   let active: { frame: HTMLElement; pointerId: number; resize: boolean; x: number; y: number } | undefined
+  let code: HTMLTextAreaElement | undefined
   let raf: number | undefined
   let idle: number | undefined
   const clear = () => {
     active = undefined
+    code = undefined
     if (raf !== undefined) {
       view.cancelAnimationFrame(raf)
     }
@@ -83,6 +86,38 @@ export function trackChartPointers(
   const publish = () => {
     raf = undefined
     const b = binding()
+    if (code) {
+      if (
+        !b ||
+        !editor.isEditable() ||
+        !editor.getRootElement()?.contains(code) ||
+        doc.activeElement !== code ||
+        !awareness.getLocalState() ||
+        code.value.length > 2_000_000
+      ) {
+        clear()
+        return
+      }
+      const id = sharedId(b, code)
+      if (!id) {
+        clear()
+        return
+      }
+      const backward = code.selectionDirection === 'backward'
+      const pointer: SourcePointer = {
+        client: id.client,
+        clock: id.clock,
+        kind: 'mermaid',
+        part: 'source',
+        anchor: backward ? code.selectionEnd : code.selectionStart,
+        focus: backward ? code.selectionStart : code.selectionEnd,
+        length: code.value.length,
+      }
+      if (JSON.stringify(awareness.getLocalState()?.chartPointer) !== JSON.stringify(pointer)) {
+        awareness.setLocalStateField('chartPointer', pointer)
+      }
+      return
+    }
     if (
       !active ||
       !b ||
@@ -122,7 +157,40 @@ export function trackChartPointers(
       awareness.setLocalStateField('chartPointer', pointer)
     }
   }
+  const sourceChange = () => {
+    const input = doc.activeElement
+    if (
+      !(input instanceof HTMLTextAreaElement) ||
+      !input.matches(sourceSelector) ||
+      input.readOnly ||
+      !editor.getRootElement()?.contains(input)
+    ) {
+      if (code) {
+        clear()
+      }
+      return
+    }
+    active = undefined
+    view.clearTimeout(idle)
+    code = input
+    if (raf === undefined) {
+      raf = view.requestAnimationFrame(publish)
+    }
+  }
+  const sourceBlur = (event: FocusEvent) => {
+    if (code && event.target === code) {
+      clear()
+    }
+  }
+  const sourceEvents = ['focusin', 'selectionchange', 'select', 'input', 'keyup', 'pointerup']
+  for (const type of sourceEvents) {
+    doc.addEventListener(type, sourceChange, true)
+  }
+  doc.addEventListener('focusout', sourceBlur, true)
   const move = (event: PointerEvent) => {
+    if (code && doc.activeElement === code) {
+      return
+    }
     if (active?.resize && event.pointerId !== active.pointerId) {
       return
     }
@@ -160,7 +228,7 @@ export function trackChartPointers(
     }
   }
   const escape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && active) {
+    if (event.key === 'Escape' && (active || code)) {
       clear()
     }
   }
@@ -178,7 +246,7 @@ export function trackChartPointers(
   // A large document can have thousands of mapped nodes. Only walk it on
   // a target change. Revalidate the cached key against the shared Yjs item.
   const keys = new Map<number, string>()
-  function lookup(b: Binding, client: number, pointer: ChartPointer) {
+  function lookup(b: Binding, client: number, pointer: ChartPointer | SourcePointer) {
     const cached = keys.get(client)
     if (cached && 'collabNodeMap' in b) {
       const type = b.collabNodeMap.get(cached)?.getSharedType()
@@ -202,6 +270,9 @@ export function trackChartPointers(
     }
   }
   function paint(b: Binding | undefined, overlay: HTMLElement | null, states: ReturnType<Awareness['getStates']>) {
+    if (code && (!editor.isEditable() || !editor.getRootElement()?.contains(code))) {
+      clear()
+    }
     if (active && (!editor.isEditable() || !editor.getRootElement()?.contains(active.frame))) {
       clear()
     }
@@ -211,9 +282,28 @@ export function trackChartPointers(
         if (!state.chartPointer || client === b.clientID || visible.size >= 32) {
           continue
         }
-        const pointer = state.chartPointer as ChartPointer
+        const pointer = state.chartPointer as ChartPointer | SourcePointer
         const key = lookup(b, client, pointer)
         const wrapper = key ? editor.getElementByKey(key) : null
+        const previous = markers.get(client)
+        if (previous?.dataset.mermaidSourcePeer || (previous && pointer.part === 'source')) {
+          previous.remove()
+          markers.delete(client)
+        }
+        if (pointer.part === 'source') {
+          const input = wrapper?.querySelector<HTMLTextAreaElement>(sourceSelector)
+          if (input && !input.readOnly && editor.getRootElement()?.contains(input)) {
+            const color = /^#[0-9a-f]{6}$/i.test(state.color) ? state.color : collaboratorColor(String(client))
+            const marker = sourceMarker(input, pointer, color, state.name)
+            if (marker) {
+              marker.dataset.chartPeer = String(client)
+              overlay.append(marker)
+              markers.set(client, marker)
+              visible.add(client)
+            }
+          }
+          continue
+        }
         const frame = wrapper?.querySelector<HTMLElement>(pointer.kind === 'chart' ? chart : mermaid)
         if (!frame || !editor.getRootElement()?.contains(frame)) {
           continue
@@ -291,6 +381,10 @@ export function trackChartPointers(
   return {
     paint,
     dispose() {
+      for (const type of sourceEvents) {
+        doc.removeEventListener(type, sourceChange, true)
+      }
+      doc.removeEventListener('focusout', sourceBlur, true)
       view.removeEventListener('keydown', escape, true)
       view.removeEventListener('lostpointercapture', end, true)
       view.removeEventListener('pointermove', move, true)

@@ -1773,6 +1773,23 @@ export class EncryptedYjsProvider implements Provider {
   }
 
   private normalizeChartPointer(value: unknown): Record<string, unknown> {
+    const sourceFields = ['client', 'clock', 'kind', 'part', 'anchor', 'focus', 'length']
+    if (this.isClosedAwarenessRecord(value, sourceFields) && Object.keys(value).length === sourceFields.length) {
+      const { client, clock, kind, part, anchor, focus, length } = value
+      if (
+        kind !== 'mermaid' ||
+        part !== 'source' ||
+        ![client, clock, anchor, focus, length].every(
+          (n) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0,
+        ) ||
+        Number(length) > 2_000_000 ||
+        Number(anchor) > Number(length) ||
+        Number(focus) > Number(length)
+      ) {
+        throw new Error('invalid-awareness-chart-pointer')
+      }
+      return { client, clock, kind, part, anchor, focus, length }
+    }
     const fields = ['client', 'clock', 'kind', 'x', 'y', 'part', 'width', 'height', 'anchor']
     if (!this.isClosedAwarenessRecord(value, fields) || Object.keys(value).length !== fields.length) {
       throw new Error('invalid-awareness-chart-pointer')

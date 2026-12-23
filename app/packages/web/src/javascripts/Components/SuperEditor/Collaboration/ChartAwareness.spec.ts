@@ -111,3 +111,55 @@ it('projects between two Yjs replicas with distinct node keys, zoom and size, wi
     jest.useRealTimers()
   }
 })
+
+it('tracks the active Mermaid textarea selection by shared block and clears it on blur', () => {
+  jest.useFakeTimers()
+  const a = new Y.Doc()
+  const b = new Y.Doc()
+  a.getXmlFragment('charts').insert(0, [new Y.XmlElement('chart')])
+  Y.applyUpdate(b, Y.encodeStateAsUpdate(a))
+  const sender = mount(a, 20, 400, 0.5)
+  const receiver = mount(b, 50, 300, 1.5)
+  const input = (frame: HTMLElement) => {
+    const field = frame.appendChild(document.createElement('textarea'))
+    field.dataset.mermaidCodeInput = 'true'
+    field.value = 'A --> B'
+    field.getBoundingClientRect = () => new DOMRect(30, 10, 200, 100)
+    return field
+  }
+  const original = document.createRange.bind(document)
+  const geometry = jest.spyOn(document, 'createRange').mockImplementation(() =>
+    Object.assign(original(), {
+      getBoundingClientRect: () => new DOMRect(80, 40, 0, 20),
+      getClientRects: () => [new DOMRect(80, 40, 30, 20)],
+    }),
+  )
+  try {
+    const from = input(sender.frame)
+    const to = input(receiver.frame)
+    from.focus()
+    from.setSelectionRange(1, 6, 'backward')
+    from.dispatchEvent(new Event('select', { bubbles: true }))
+    jest.advanceTimersByTime(20)
+    const pointer = sender.awareness.getLocalState()?.chartPointer
+    expect(pointer).toMatchObject({ kind: 'mermaid', part: 'source', anchor: 6, focus: 1, length: 7 })
+    expect(JSON.stringify(pointer)).not.toContain(from.value)
+    const marker = receiver.update(sender.awareness)!
+    expect(marker.textContent).toBe('Sam')
+    expect(marker.children).toHaveLength(3)
+    expect((marker.children[1] as HTMLElement).style.left).toBe('50px')
+    to.value = 'stale'
+    expect(receiver.update(sender.awareness)).toBeNull()
+    from.setSelectionRange(3, 3)
+    from.dispatchEvent(new Event('keyup', { bubbles: true }))
+    jest.advanceTimersByTime(20)
+    expect(sender.awareness.getLocalState()?.chartPointer).toMatchObject({ anchor: 3, focus: 3 })
+    from.blur()
+    expect(sender.awareness.getLocalState()?.chartPointer).toBeUndefined()
+  } finally {
+    geometry.mockRestore()
+    sender.dispose()
+    receiver.dispose()
+    jest.useRealTimers()
+  }
+})

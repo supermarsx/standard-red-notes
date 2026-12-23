@@ -4694,7 +4694,13 @@ describe('Encrypted selection region metadata', () => {
       provider.connect()
       await flushMicrotasksUntil(() => provider.isRoomJoined())
       let clock = 0
-      for (const chartPointer of [frame, svg, resize, undefined]) {
+      for (const chartPointer of [
+        frame,
+        svg,
+        resize,
+        { kind: 'mermaid', part: 'source', client: 1, clock: 0, anchor: 30000, focus: 1, length: 32000 },
+        undefined,
+      ]) {
         const state = chartPointer ? { ...PEER_STATE, chartPointer } : PEER_STATE
         inbound.deliver(rawAwarenessFrame(room, [{ clientId: remote, clock: ++clock, state }]))
         await provider.flush()
@@ -4719,6 +4725,8 @@ describe('Encrypted selection region metadata', () => {
         undefined,
         { ...frame, kind: 'svg' },
         { ...frame, part: 'chart' },
+        { kind: 'mermaid', part: 'source', client: 1, clock: 0, anchor: 3, focus: 1, length: 2 },
+        { kind: 'mermaid', part: 'source', client: 1, clock: 0, anchor: 0, focus: 1, length: 2, text: 'secret' },
         { ...frame, width: 1 },
         { ...frame, part: 'svg', height: 1 },
         { ...frame, data: 'private' },
