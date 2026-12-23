@@ -1,3 +1,4 @@
+import RibbonOverflow from './RibbonOverflow'
 import InsertGallery from './InsertGallery'
 import { insertSheet } from '../Blocks/Dataview'
 import ToolbarButton from './ToolbarButton'
@@ -4054,6 +4055,7 @@ const ToolbarPlugin = ({
             ref={commandPanelRef}
             className={classNames(
               'flex w-full flex-wrap',
+              !isAutoHideActive && 'relative',
               // Collapsed, this panel is taken out of the flow and drawn under
               // the tab row, OVER the note, so the text being read does not move
               // when it comes and goes. It keeps the bar's own side padding, so
@@ -4081,6 +4083,9 @@ const ToolbarPlugin = ({
                 'data-[super-toolbar-autohide=revealed]:pointer-events-auto data-[super-toolbar-autohide=revealed]:visible data-[super-toolbar-autohide=revealed]:opacity-100 data-[super-toolbar-autohide=revealed]:transition-opacity motion-reduce:data-[super-toolbar-autohide=revealed]:transition-none',
             )}
           >
+            {showToolbarControls && horizontalScroll && !isMobile && (
+              <RibbonOverflow key={effectiveTabId} panel={commandPanelRef} />
+            )}
             {isReviewActive || !showToolbarControls ? null : isViewActive ? (
               <RibbonCommands disabled={!contentReady}>
                 <ViewRibbon noteUuid={activeNoteUuid} />
