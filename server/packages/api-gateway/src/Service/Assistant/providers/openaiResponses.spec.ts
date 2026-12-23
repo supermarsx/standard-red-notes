@@ -209,6 +209,7 @@ describe('OpenAIResponsesProvider', () => {
         temperature: 0.2,
         top_p: 0.9,
         max_output_tokens: 321,
+        parallel_tool_calls: false,
         tools: [
           expect.objectContaining({ type: 'function', name: wireName, description: 'Looks up data', strict: false }),
         ],

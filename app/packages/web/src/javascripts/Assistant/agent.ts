@@ -373,14 +373,20 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
         ? `This turn offers these server-mediated internet tools: ${webTools.map((tool) => tool.name).join(', ')}. When the user's request calls for online information, use the applicable available tool, subject to approval. Do not claim that internet access is unavailable without attempting the tool. An offered tool does not prove its server backend is configured: if it returns an availability or configuration error, explain that specific failure honestly and do not fabricate results. Private context must not be disclosed without the user's explicit authorization.`
         : 'No internet tools are offered for this turn. Do not claim to have searched or read the web; do not invent the reason these tools are unavailable.'
       checkBoundary()
+      // Leave space for the tool envelope and reasoning. Keep the smaller
+      // target for later turns so a successful repair doesn't reset the plan.
+      const argumentTarget = 1800 / 2 ** repairs
+      const callGuidance = tools.length
+        ? `\nUse at most one function call per turn. Aim for under ${argumentTarget} characters of compact JSON arguments. Skip preambles, optional fields and redundant copies of source text. For large changes, work in independently valid sections, waiting for each result before continuing. Never split JSON, truncate required content or weaken revision checks. If an indivisible change cannot fit, explain the constraint and offer a smaller scope before writing.`
+        : ''
       const patchGuidance = tools.some((tool) => tool.name === 'notes.patchBlocks')
-        ? '\nGroup related operations into one bounded notes.patchBlocks call per note per response. Wait for its result before planning further edits. Read the next targets with notes.readBlocks against the latest revision. Never infer checklist items omitted by a truncated read.'
+        ? '\nUse notes.patchBlocks for one small related set of operations on one note. Wait for its result before planning further edits. Read the next targets with notes.readBlocks against the latest revision. Never infer checklist items omitted by a truncated read.'
         : ''
       const repairGuidance = repairing
         ? '\nThe previous function call was incomplete. None of the proposed tools in that turn ran. Continue the existing task from the confirmed tool results above. Do not repeat completed work. Send one smaller complete function call with valid JSON, splitting large edits into separate steps if needed. Do not repeat any introductory text.'
         : ''
       const stream = provider.send({
-        system: `${systemPrompt}\n\nCurrent tool availability: ${webCapability}${patchGuidance}${repairGuidance}`,
+        system: `${systemPrompt}\n\nCurrent tool availability: ${webCapability}${callGuidance}${patchGuidance}${repairGuidance}`,
         messages: history,
         tools,
         signal: cancellation.signal,

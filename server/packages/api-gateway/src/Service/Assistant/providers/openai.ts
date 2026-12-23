@@ -102,7 +102,7 @@ export class OpenAIProvider implements Provider {
         temperature: req.temperature,
         top_p: req.topP,
         stop: req.stop,
-        ...(tools.length > 0 ? { tools } : {}),
+        ...(tools.length > 0 ? { tools, parallel_tool_calls: false } : {}),
         stream: true,
         // Emit a final usage-only chunk so the proxy can forward token consumption
         // to the browser footer. Upstreams that don't support it ignore the option.

@@ -14,11 +14,13 @@ import { webSearch } from './webTools'
 class ScriptedProvider implements Provider {
   readonly id = 'scripted'
   step = 0
+  readonly systems: string[] = []
   readonly seenMessages: ChatMessage[][] = []
 
   constructor(private readonly script: Array<(messages: ChatMessage[]) => ProviderEvent[]>) {}
 
-  async *send(req: { messages: ChatMessage[] }): AsyncIterable<ProviderEvent> {
+  async *send(req: { messages: ChatMessage[]; system: string }): AsyncIterable<ProviderEvent> {
+    this.systems.push(req.system)
     this.seenMessages.push(req.messages.map((m) => ({ ...m })))
     const fn = this.script[this.step] ?? (() => [{ kind: 'finish', stopReason: 'end_turn' } as ProviderEvent])
     this.step++
@@ -73,6 +75,11 @@ describe('partial proxy recovery', () => {
       finalText: 'Done',
     })
     expect(session.calls.map((call) => call.args)).toEqual([{}, { fixed: true }])
+    expect(provider.systems[0]).toContain('at most one function call')
+    expect(provider.systems[0]).toContain('under 1800 characters')
+    expect(provider.systems[2]).toContain('under 900 characters')
+    expect(provider.systems[3]).toContain('under 900 characters')
+    expect(provider.systems[3]).not.toContain('previous function call was incomplete')
     expect(provider.seenMessages[2]).toEqual(provider.seenMessages[1])
     expect(onToolRecovery).toHaveBeenCalledTimes(1)
   })
@@ -84,6 +91,7 @@ describe('partial proxy recovery', () => {
       stopReason: 'error',
     })
     expect(session.calls).toHaveLength(0)
+    expect(provider.systems[2]).toContain('under 450 characters')
     const repeated = new ScriptedProvider([
       () => [tool, { kind: 'finish', stopReason: 'tool_use' }],
       () => [malformed],

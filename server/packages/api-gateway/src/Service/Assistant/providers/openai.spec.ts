@@ -104,6 +104,7 @@ describe('OpenAIProvider wire contract', () => {
 
     expect(wireName).toMatch(/^[A-Za-z0-9_-]{1,64}$/)
     expect(wireName).not.toBe('notes.list')
+    expect(request.parallel_tool_calls).toBe(false)
     expect(request.tools.map((tool: { function: { name: string } }) => tool.function.name)).toEqual([
       wireName,
       'delegate',
@@ -130,6 +131,7 @@ describe('OpenAIProvider wire contract', () => {
     )
 
     expect(create.mock.calls[0][0]).not.toHaveProperty('tools')
+    expect(create.mock.calls[0][0]).not.toHaveProperty('parallel_tool_calls')
     expect(create.mock.calls[0][0]).not.toHaveProperty('max_tokens')
   })
 

@@ -156,6 +156,7 @@ export class DirectProvider implements Provider {
     if (tools.length > 0) {
       body.tools = tools
       body.tool_choice = 'auto'
+      body.parallel_tool_calls = false
     }
 
     const signal = req.signal ?? this.options.signal

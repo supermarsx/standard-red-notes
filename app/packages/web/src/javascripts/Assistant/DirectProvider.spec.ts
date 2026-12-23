@@ -117,6 +117,7 @@ describe('DirectProvider endpoint behavior', () => {
       messages: [{ role: 'user', content: 'describe', images }],
     })
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body).not.toHaveProperty('parallel_tool_calls')
     expect(body.messages[1].content).toEqual([
       { type: 'text', text: 'describe' },
       { type: 'image_url', image_url: { url: images[0].dataUrl } },
@@ -289,6 +290,7 @@ describe('DirectProvider endpoint behavior', () => {
     }
 
     expect(wireName).toMatch(/^[A-Za-z0-9_-]{1,64}$/)
+    expect(sent).toHaveProperty('parallel_tool_calls', false)
     expect(sent.tools.map((tool) => tool.function.name)).toEqual([wireName, 'delegate'])
     expect(sent.messages[1].tool_calls?.[0].function.name).toBe(wireName)
     expect(sent).not.toHaveProperty('max_tokens')

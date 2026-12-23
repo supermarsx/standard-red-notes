@@ -412,7 +412,7 @@ export class OpenAIResponsesProvider implements Provider {
         ...(req.maxOutputTokens !== undefined ? { max_output_tokens: req.maxOutputTokens } : {}),
         temperature: req.temperature,
         top_p: req.topP,
-        ...(tools.length > 0 ? { tools, tool_choice: 'auto' as const, parallel_tool_calls: true } : {}),
+        ...(tools.length > 0 ? { tools, tool_choice: 'auto' as const, parallel_tool_calls: false } : {}),
         store: false,
         stream: true,
       },
