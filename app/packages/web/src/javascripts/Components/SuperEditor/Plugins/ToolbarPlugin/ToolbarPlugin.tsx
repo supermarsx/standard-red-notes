@@ -3093,6 +3093,7 @@ const ToolbarPlugin = ({
       <ToolbarButton
         name={t('layoutEditOnPages', { defaultValue: 'Edit on pages' })}
         aria-label={t('layoutEditOnPages', { defaultValue: 'Edit on pages' })}
+        className="srn-layout-command"
         aria-pressed={noteLayout.pagedEditing}
         active={noteLayout.pagedEditing}
         onSelect={() => updateNoteLayout({ pagedEditing: !noteLayout.pagedEditing })}
@@ -3109,6 +3110,7 @@ const ToolbarPlugin = ({
       <ToolbarButton
         name={t('layoutPagePreview', { defaultValue: 'Page preview' })}
         aria-label={t('layoutPagePreview', { defaultValue: 'Page preview' })}
+        className="srn-layout-command"
         aria-pressed={noteLayout.pagePreview}
         active={noteLayout.pagePreview}
         onSelect={() => updateNoteLayout({ pagePreview: !noteLayout.pagePreview })}
@@ -3638,6 +3640,35 @@ const ToolbarPlugin = ({
   const effectiveTabId =
     activeTabId && ribbonTabs.some((tab) => tab.id === activeTabId) ? activeTabId : (ribbonTabs[0]?.id ?? null)
   const isContextualActive = effectiveTabId === CONTEXTUAL_TAB_ID
+  useEffect(() => {
+    setLayoutMenu(undefined)
+    breakSelection.current = null
+  }, [effectiveTabId, activeNoteUuid, isEditable])
+
+  // Form popovers lack the automatic focus provided by Menu. Give Escape
+  // a target inside the popover without opening the keyboard on touch screens.
+  const focusLayoutPanel = useCallback(
+    (panel: HTMLDivElement | null) => {
+      if (panel && !isMobile) {
+        // The positioned surface starts invisible while its anchor is measured.
+        let remainingFrames = 12
+        const focusWhenVisible = () => {
+          if (!panel.isConnected || panel.contains(panel.ownerDocument.activeElement)) {
+            return
+          }
+          if (getComputedStyle(panel).visibility === 'hidden') {
+            if (remainingFrames-- > 0) {
+              requestAnimationFrame(focusWhenVisible)
+            }
+            return
+          }
+          panel.focus({ preventScroll: true })
+        }
+        requestAnimationFrame(focusWhenVisible)
+      }
+    },
+    [isMobile],
+  )
   const isViewActive = effectiveTabId === 'view'
   const isFormActive = effectiveTabId === 'form'
   const isReviewActive = fullRibbon && effectiveTabId === 'review'
@@ -5263,7 +5294,9 @@ const ToolbarPlugin = ({
         documentElement={popoverDocumentElement}
       >
         <div
-          className="max-h-[min(65vh,32rem)] w-full overflow-y-auto px-3 py-2 md:w-[min(20rem,calc(100vw-2rem))]"
+          ref={focusLayoutPanel}
+          tabIndex={-1}
+          className="max-h-[min(65vh,32rem)] w-full overflow-y-auto px-3 py-2 outline-none md:w-[min(20rem,calc(100vw-2rem))]"
           onKeyDown={(event) => {
             if (event.key !== 'Escape') {
               event.stopPropagation()
@@ -5289,7 +5322,16 @@ const ToolbarPlugin = ({
         portal={false}
         documentElement={popoverDocumentElement}
       >
-        <div className="w-80 max-w-full px-3 py-2" onKeyDown={(event) => event.stopPropagation()}>
+        <div
+          ref={focusLayoutPanel}
+          tabIndex={-1}
+          className="w-80 max-w-full px-3 py-2 outline-none"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') {
+              event.stopPropagation()
+            }
+          }}
+        >
           <p className="text-passive-1 mb-3 text-xs">{t('layoutBandsExportHelp')}</p>
 
           {/* Subsection 1 — Page numbers (styling is out of scope for this band). */}

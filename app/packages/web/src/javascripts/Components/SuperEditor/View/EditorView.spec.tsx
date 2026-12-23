@@ -234,7 +234,10 @@ it('retranslates read-mode view controls in place and keeps them usable without 
   await act(async () => editor.setEditable(false))
   patch.mockClear()
   const toolbar = section().querySelector('[role="toolbar"]')!
-  expect(toolbar.textContent).toContain('View changes apply to this open read-only note.')
+  expect(toolbar.querySelector('.super-toolbar [role="status"]')).toBeNull()
+  expect(toolbar.querySelector('[role="status"]')?.textContent).toContain(
+    'View changes apply to this open read-only note.',
+  )
   const movement = toolbar.querySelector('option[value="vertical"]')!.closest('select')!
 
   try {

@@ -44,27 +44,29 @@ export default function ViewRibbon({ noteUuid }: { noteUuid?: string }) {
     <div
       role="toolbar"
       aria-label={t('viewRibbonTools', { defaultValue: 'View tools' })}
-      className="super-toolbar flex w-full min-w-0 flex-none flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 py-1"
+      className="flex w-full min-w-0 flex-none flex-col"
     >
-      <ViewPageTools noteUuid={noteUuid} />
-      <ViewBookmarks key={noteUuid} noteUuid={noteUuid} editable={editable} />
-      <EditorViewFields
-        ribbon
-        value={{ ...settings, commentsVisible: state.commentsOpen }}
-        onChange={(patch) => {
-          if (patch.commentsVisible !== undefined) {
-            controls.setCommentsLayout({ commentsOpen: patch.commentsVisible })
-          }
-          update(patch)
-        }}
-      />
+      <div className="super-toolbar flex w-full min-w-0 flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden p-1">
+        <ViewPageTools noteUuid={noteUuid} />
+        <ViewBookmarks key={noteUuid} noteUuid={noteUuid} editable={editable} />
+        <EditorViewFields
+          ribbon
+          value={{ ...settings, commentsVisible: state.commentsOpen }}
+          onChange={(patch) => {
+            if (patch.commentsVisible !== undefined) {
+              controls.setCommentsLayout({ commentsOpen: patch.commentsVisible })
+            }
+            update(patch)
+          }}
+        />
+      </div>
       {!editable && (
-        <p className="text-passive-1 w-full text-xs">
+        <p role="status" className="text-passive-1 px-2 pb-1 text-xs leading-snug">
           {t('viewReadOnlyScope', { defaultValue: 'View changes apply to this open read-only note.' })}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-danger w-full text-xs">
+        <p role="alert" className="text-danger px-2 pb-1 text-xs leading-snug">
           {error}
         </p>
       )}
