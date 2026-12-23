@@ -169,6 +169,11 @@ const files = {
   textPreviewLanguageCode: 'Source code',
 
   // ZoomableImage
+  diagramWheelZoom: 'Zoom diagram with the scroll wheel',
+  diagramScrollMode: 'Scroll',
+  diagramZoomMode: 'Zoom',
+  diagramZoomHint: 'Scrolling moves the note. Click to zoom the diagram with the wheel or pan with one finger.',
+  diagramScrollHint: 'Wheel zoom is on. Click to scroll the note over the diagram.',
   zoomOut: 'Zoom out',
   zoomIn: 'Zoom in',
   resetToActualSize: 'Reset to actual size',

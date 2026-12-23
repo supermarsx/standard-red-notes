@@ -369,3 +369,31 @@ describe('the mounted viewport applies the configured mode and cap', () => {
     expect(x).toBeCloseTo(0, 4)
   })
 })
+
+it('scrolls the note by default and lets readers opt into wheel zoom without losing their scale', () => {
+  act(() => root.render(createElement(MermaidSvgViewport, { svg: TALL_SVG, zoomPan: true })))
+  const toggle = controlsPill()!.querySelector<HTMLButtonElement>('button[aria-pressed]')!
+  const wheel = (deltaY: number) => {
+    const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, clientX: 50, clientY: 50 })
+    act(() => {
+      innerBox().dispatchEvent(event)
+    })
+    return event.defaultPrevented
+  }
+  const initial = scaleOf(svgHost())
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  expect(wheel(-100)).toBe(false)
+  expect(scaleOf(svgHost())).toBe(initial)
+  act(() => toggle.click())
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  expect(wheel(0)).toBe(false)
+  expect(wheel(-100)).toBe(true)
+  const zoomed = scaleOf(svgHost())
+  expect(zoomed).toBeGreaterThan(initial)
+  act(() => toggle.click())
+  expect(wheel(100)).toBe(false)
+  expect(scaleOf(svgHost())).toBe(zoomed)
+  act(() => toggle.click())
+  act(() => root.render(createElement(MermaidSvgViewport, { svg: TALL_SVG, zoomPan: false })))
+  expect(wheel(-100)).toBe(false)
+})

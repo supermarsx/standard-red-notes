@@ -31,8 +31,8 @@ import {
  * image lightbox (`imageZoomTransform.ts`, driving `ZoomableImage.tsx` — see
  * `FileComponent.tsx` -> `FilePreview.tsx` -> `ImagePreview.tsx` for how that's
  * wired for images) rather than inventing a new interaction language: mouse
- * wheel zooms centred on the cursor, pointer-drag pans (touch included, since
- * Pointer Events unify mouse/touch/pen), two-finger pinch zooms on touch, and
+ * wheel zoom is opt-in so readers can scroll through an inline chart.
+ * Pointer-drag pans, two-finger pinch zooms on touch, and
  * +/- / percentage-reset / fit buttons mirror the lightbox's control row.
  *
  * The one addition ZoomableImage's full-screen viewer doesn't need: this is an
@@ -405,6 +405,9 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
   const [transform, setTransform] = useState<ZoomTransform>({ scale: 1, offsetX: 0, offsetY: 0 })
   const [boxHeight, setBoxHeight] = useState(MIN_PREVIEW_HEIGHT)
   const [hasSize, setHasSize] = useState(false)
+  // A reading preference for this mounted viewport only. Switching it must
+  // never edit a shared note, reset the transform or disable the zoom buttons.
+  const [wheelZoom, setWheelZoom] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
 
   const panState = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null)
@@ -499,13 +502,12 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
   // while zooming.
   useLayoutEffect(() => {
     const el = viewportRef.current
-    // Pan/zoom switched off: the listener is never registered at all, so a wheel
-    // over the diagram scrolls the note exactly as it does over plain text.
-    if (!el || !zoomPan) {
+    // In scroll mode leave native wheel routing (and inertia) to the browser.
+    if (!el || !zoomPan || !wheelZoom) {
       return
     }
     const onWheel = (event: WheelEvent) => {
-      if (naturalSize.current.width <= 0) {
+      if (naturalSize.current.width <= 0 || !event.deltaY || !event.cancelable) {
         return
       }
       event.preventDefault()
@@ -516,7 +518,7 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [localPoint, zoomPan])
+  }, [localPoint, zoomPan, wheelZoom])
 
   const zoomAtCenter = useCallback(
     (factor: number) => {
@@ -557,21 +559,24 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
 
   // --- Pointer-based panning (unifies mouse/touch/pen; the editor also runs on
   // touch devices, so drag-to-pan must not be a mouse-only handler). ---
-  const onPointerDown = useCallback((event: React.PointerEvent) => {
-    if (naturalSize.current.width <= 0) {
-      return
-    }
-    if (event.button !== 0 && event.pointerType === 'mouse') {
-      return
-    }
-    if (event.pointerType === 'touch' && pinchState.current) {
-      return
-    }
-    ;(event.target as Element).setPointerCapture?.(event.pointerId)
-    panState.current = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY }
-    hasInteracted.current = true
-    setIsPanning(true)
-  }, [])
+  const onPointerDown = useCallback(
+    (event: React.PointerEvent) => {
+      if (naturalSize.current.width <= 0) {
+        return
+      }
+      if (event.button !== 0 && event.pointerType === 'mouse') {
+        return
+      }
+      if (event.pointerType === 'touch' && (!wheelZoom || pinchState.current)) {
+        return
+      }
+      ;(event.target as Element).setPointerCapture?.(event.pointerId)
+      panState.current = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY }
+      hasInteracted.current = true
+      setIsPanning(true)
+    },
+    [wheelZoom],
+  )
 
   const onPointerMove = useCallback((event: React.PointerEvent) => {
     const state = panState.current
@@ -648,8 +653,9 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
     >
       <div
         ref={viewportRef}
-        className={(zoomPan ? 'touch-none ' : '') + 'relative overflow-hidden select-none'}
+        className="relative overflow-hidden select-none"
         style={{
+          touchAction: zoomPan ? (wheelZoom ? 'none' : 'pan-y') : undefined,
           height: `${scrollHeight ?? boxHeight}px`,
           overflow: viewportOverflowFor(hasSize),
           cursor: hasSize && zoomPan ? (isPanning ? 'grabbing' : 'grab') : 'default',
@@ -692,7 +698,7 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
 
       {hasSize && zoomPan ? (
         <div
-          className="border-border bg-default shadow-main invisible absolute end-2 bottom-2 flex items-center gap-1 rounded border border-solid px-1.5 py-1 group-focus-within/mermaid-viewport:visible group-hover/mermaid-viewport:visible"
+          className="border-border bg-default shadow-main pointer-events-none absolute end-2 bottom-2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded border border-solid px-1.5 py-1 opacity-0 group-focus-within/mermaid-viewport:pointer-events-auto group-focus-within/mermaid-viewport:opacity-100 group-hover/mermaid-viewport:pointer-events-auto group-hover/mermaid-viewport:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
           data-mermaid-viewport-controls="true"
         >
           <StyledTooltip label={t('zoomOut')} localizeLabel={false}>
@@ -727,6 +733,18 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
             </button>
           </StyledTooltip>
           <div className="bg-border mx-0.5 h-4 w-px" />
+          <StyledTooltip label={t(wheelZoom ? 'diagramScrollHint' : 'diagramZoomHint')} localizeLabel={false}>
+            <button
+              type="button"
+              aria-label={t('diagramWheelZoom')}
+              aria-pressed={wheelZoom}
+              className="text-neutral hover:bg-contrast aria-pressed:bg-info aria-pressed:text-info-contrast flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-xs"
+              onClick={() => setWheelZoom((value) => !value)}
+            >
+              <Icon type={wheelZoom ? 'search' : 'arrows-vertical'} size="small" />
+              {t(wheelZoom ? 'diagramZoomMode' : 'diagramScrollMode')}
+            </button>
+          </StyledTooltip>
           <StyledTooltip label={t('fitWidth')} localizeLabel={false}>
             <button
               type="button"
