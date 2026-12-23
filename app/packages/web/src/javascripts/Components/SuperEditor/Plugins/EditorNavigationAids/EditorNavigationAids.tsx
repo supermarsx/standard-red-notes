@@ -1,3 +1,4 @@
+import { collectMinimapMedia, paintMinimapMedia } from './minimapMedia'
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -6,6 +7,7 @@ import { collectVisualLines, minimapScrollTarget, visibleLineStart, VisualLine }
 import './EditorNavigationAids.scss'
 
 type Snapshot = {
+  media: ReturnType<typeof collectMinimapMedia>
   lines: VisualLine[]
   contentHeight: number
   width: number
@@ -13,7 +15,15 @@ type Snapshot = {
   viewportHeight: number
   trackHeight: number
 }
-const EMPTY: Snapshot = { lines: [], contentHeight: 1, width: 1, viewportTop: 0, viewportHeight: 0, trackHeight: 0 }
+const EMPTY: Snapshot = {
+  media: [],
+  lines: [],
+  contentHeight: 1,
+  width: 1,
+  viewportTop: 0,
+  viewportHeight: 0,
+  trackHeight: 0,
+}
 
 /** A screen-only view of the existing editor DOM, with no cloned editor or document writes. */
 export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string; children: ReactNode }) {
@@ -83,6 +93,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
           return
         }
         setSnapshot({
+          media: layout.minimap ? collectMinimapMedia(root) : [],
           lines: collectVisualLines(root),
           contentHeight: Math.max(1, root.scrollHeight),
           width: Math.max(1, root.clientWidth),
@@ -111,7 +122,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         childList: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'],
+        attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'src', 'viewBox', 'width', 'height'],
       })
       const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule)
       resize?.observe(root)
@@ -166,7 +177,8 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         Math.max(1, Math.min(3, line.height * scaleY)),
       )
     }
-  }, [layout.minimap, snapshot.lines, snapshot.trackHeight, snapshot.contentHeight, snapshot.width])
+    return paintMinimapMedia(context, snapshot.media, 60 / snapshot.width, scaleY)
+  }, [layout.minimap, snapshot.media, snapshot.lines, snapshot.trackHeight, snapshot.contentHeight, snapshot.width])
   const visible = []
   if (layout.lineNumbers) {
     for (let index = visibleLineStart(snapshot.lines, snapshot.viewportTop); index < snapshot.lines.length; index++) {
