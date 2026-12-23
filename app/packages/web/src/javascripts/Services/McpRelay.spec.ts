@@ -45,7 +45,7 @@ function fixture() {
   const job = { id, tokenUuid, ciphertext: '' }
   const finish = jest.fn()
   let done: () => void
-  const httpOnlyJsonRequest = jest.fn(async (_method, _path, body) => {
+  const serverJsonRequest = jest.fn(async (_path, body) => {
     if (body.action === 'take') return { ok: true, data: { job } }
     finish(body)
     done()
@@ -62,7 +62,7 @@ function fixture() {
         Object.entries(values).forEach(([k, v]) => storage.set(k, v)),
       setValueAndAwaitPersist: async (k: string, v: unknown) => storage.set(k, v),
     },
-    httpOnlyJsonRequest,
+    serverJsonRequest,
     legacyApi: { listMcpTokens: async () => ({ data: { mcpTokens: tokens } }) },
     addEventObserver: () => jest.fn(),
   } as unknown as WebApplication
@@ -83,21 +83,34 @@ function fixture() {
     await jest.advanceTimersByTimeAsync(ms)
     await result
   }
-  return { application, grant, edit, tokens, job, submit, finish, httpOnlyJsonRequest, stop }
+  return { application, grant, edit, tokens, job, submit, finish, serverJsonRequest, stop }
 }
+
+it('uses HTTP only after a bounded poll explicitly leaves a large job unclaimed', async () => {
+  const f = fixture()
+  await saveRelayGrant(f.application, f.grant)
+  f.serverJsonRequest.mockResolvedValueOnce({ ok: true, data: { requiresHttp: true, job: null } } as never)
+  const take = jest.fn().mockResolvedValue({ ok: true, data: { job: f.job } })
+  f.application.httpOnlyJsonRequest = take
+  await f.submit()
+  expect(take).toHaveBeenCalledTimes(1)
+  expect(f.serverJsonRequest.mock.calls[0][1]).toMatchObject({ bounded: true, action: 'take' })
+  expect(applyRelayEdit).toHaveBeenCalledTimes(1)
+  f.stop()
+})
 
 it('opens a bridge envelope and acknowledges once without sending plaintext', async () => {
   const f = fixture()
   await saveRelayGrant(f.application, f.grant)
   await f.submit()
   expect(f.finish).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'applied', noteUuid: f.edit.uuid }))
-  expect(JSON.stringify(f.httpOnlyJsonRequest.mock.calls)).not.toContain('secret text')
+  expect(JSON.stringify(f.serverJsonRequest.mock.calls)).not.toContain('secret text')
   await f.submit(100)
   expect(f.finish).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'rejected' }))
   expect(applyRelayEdit).toHaveBeenCalledTimes(1)
   await forgetRelayGrant(f.application, f.grant.tokenUuid)
   await jest.advanceTimersByTimeAsync(5000)
-  expect(f.httpOnlyJsonRequest).toHaveBeenCalledTimes(4)
+  expect(f.serverJsonRequest).toHaveBeenCalledTimes(4)
   f.stop()
 })
 
@@ -120,8 +133,10 @@ it('retries a transient failure to report a saved edit without running it again'
   try {
     await saveRelayGrant(f.application, f.grant)
     let retry!: () => void
-    const receipt = new Promise<void>((resolve) => { retry = resolve })
-    f.httpOnlyJsonRequest.mockResolvedValueOnce({ok:true,data:{job:f.job}}).mockImplementationOnce(async () => {
+    const receipt = new Promise<void>((resolve) => {
+      retry = resolve
+    })
+    f.serverJsonRequest.mockResolvedValueOnce({ ok: true, data: { job: f.job } }).mockImplementationOnce(async () => {
       retry()
       throw new Error('network interrupted')
     })
@@ -129,8 +144,8 @@ it('retries a transient failure to report a saved edit without running it again'
     await receipt
     await jest.advanceTimersByTimeAsync(250)
     await applied
-    expect(f.httpOnlyJsonRequest.mock.calls[2][2]).toEqual(f.httpOnlyJsonRequest.mock.calls[1][2])
-    expect(f.finish).toHaveBeenCalledWith(expect.objectContaining({status:'applied'}))
+    expect(f.serverJsonRequest.mock.calls[2][1]).toEqual(f.serverJsonRequest.mock.calls[1][1])
+    expect(f.finish).toHaveBeenCalledWith(expect.objectContaining({ status: 'applied' }))
     expect(applyRelayEdit).toHaveBeenCalledTimes(1)
   } finally {
     f.stop()
@@ -142,13 +157,17 @@ it('recovers polling when an operation ignores cancellation and discards a late 
   try {
     await saveRelayGrant(f.application, f.grant)
     let release!: () => void
-    const blocked = new Promise<void>((resolve) => { release = resolve })
-    f.httpOnlyJsonRequest.mockImplementationOnce(async () => {
-      await blocked
-      return {ok:true,data:{job:f.job}}
-    }).mockResolvedValueOnce({ok:true})
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    f.serverJsonRequest
+      .mockImplementationOnce(async () => {
+        await blocked
+        return { ok: true, data: { job: f.job } }
+      })
+      .mockResolvedValueOnce({ ok: true })
     await jest.advanceTimersByTimeAsync(45_001)
-    expect(f.httpOnlyJsonRequest).toHaveBeenCalledTimes(2)
+    expect(f.serverJsonRequest).toHaveBeenCalledTimes(2)
     release()
     await jest.advanceTimersByTimeAsync(1)
     expect(applyRelayEdit).not.toHaveBeenCalled()
@@ -160,15 +179,15 @@ it('recovers polling when an operation ignores cancellation and discards a late 
 
 it('resumes immediately on reconnect, single-flights wakeups and stops listening on disposal', async () => {
   const f = fixture()
-  await saveRelayGrant(f.application,f.grant)
-  f.httpOnlyJsonRequest.mockRejectedValueOnce(new Error('offline'))
+  await saveRelayGrant(f.application, f.grant)
+  f.serverJsonRequest.mockRejectedValueOnce(new Error('offline'))
   await jest.advanceTimersByTimeAsync(0)
   window.dispatchEvent(new Event('online'))
   window.dispatchEvent(new Event('pageshow'))
   await f.submit()
-  expect(f.httpOnlyJsonRequest).toHaveBeenCalledTimes(3)
+  expect(f.serverJsonRequest).toHaveBeenCalledTimes(3)
   f.stop()
   window.dispatchEvent(new Event('online'))
   await jest.advanceTimersByTimeAsync(5000)
-  expect(f.httpOnlyJsonRequest).toHaveBeenCalledTimes(3)
+  expect(f.serverJsonRequest).toHaveBeenCalledTimes(3)
 })

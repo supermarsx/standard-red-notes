@@ -162,12 +162,15 @@ export function observeMcpRelay(app: WebApplication) {
       if (!tokenUuids.length) {
         return
       }
-      const result = await app.httpOnlyJsonRequest<{ job: Job | null }>(
-        'POST',
+      let result = await app.serverJsonRequest<{ job: Job | null; requiresHttp?: boolean }>(
         endpoint,
-        { action: 'take', tokenUuids },
+        { action: 'take', tokenUuids, bounded: true },
         signal,
       )
+      // Only a definitive unclaimed response can move the poll to HTTP.
+      if (result.ok && result.data?.requiresHttp && !signal.aborted && storageKey(app) === key) {
+        result = await app.httpOnlyJsonRequest('POST', endpoint, { action: 'take', tokenUuids }, signal)
+      }
       if (!result.ok) {
         throw new Error()
       }
@@ -197,7 +200,7 @@ export function observeMcpRelay(app: WebApplication) {
         if (signal.aborted || storageKey(app) !== key) {
           return
         }
-        const reply = await app.httpOnlyJsonRequest('POST', endpoint, receipt, signal).catch(() => undefined)
+        const reply = await app.serverJsonRequest(endpoint, receipt, signal).catch(() => undefined)
         if (reply?.ok || (reply?.status && reply.status < 500)) {
           break
         }

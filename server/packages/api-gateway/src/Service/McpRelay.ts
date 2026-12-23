@@ -39,7 +39,7 @@ if action == 'submit' then
   redis.call('PEXPIRE', deadlines, 45000)
   return {'pending'}
 end
-if action == 'take' then
+if action == 'take' or action == 'take-bounded' then
   local allowed = {}
   for i = 5, #ARGV do allowed[ARGV[i]] = true end
   for _, candidate in ipairs(redis.call('ZRANGE', deadlines, 0, -1)) do
@@ -47,6 +47,8 @@ if action == 'take' then
     if allowed[owner] then
       local body = redis.call('HGET', jobs, candidate..':body')
       if body then
+        -- Check before claiming. The buffered RPC reply needs room for its envelope.
+        if action == 'take-bounded' and #body > 393216 then return {'unclaimed-large'} end
         redis.call('HSET', jobs, candidate..':claim', session)
         redis.call('HDEL', jobs, candidate..':body')
         return {'job', candidate, owner, body}
@@ -153,12 +155,15 @@ export async function relayMcpJob(redis: Redis | undefined, locals: ResponseLoca
       key + 'deadlines',
       key + 'seen',
       key + 'receipt:' + jobId,
-      action,
+      action === 'take' && body.bounded === true ? 'take-bounded' : action,
       jobId,
       token,
       session.uuid,
       ...args,
     )) as string[]
+    if (action === 'take' && state === 'unclaimed-large') {
+      return { code: 200, data: { job: null, requiresHttp: true } }
+    }
     if (state === 'full') {
       return error(429, 'RELAY_FULL')
     }

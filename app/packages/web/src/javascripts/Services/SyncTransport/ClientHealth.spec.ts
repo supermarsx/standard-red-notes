@@ -16,13 +16,13 @@ it('reports by default, scopes opt-outs to the account and discards pending erro
     isNativeMobileWeb: () => false,
     sessions: { getUser: () => ({ uuid }), isCurrentSessionReadOnly: () => false },
     clientSyncDiagnostics: diagnostics,
-    httpOnlyJsonRequest: http,
+    serverJsonRequest: http,
   } as unknown as WebApplication
   const stop = startReporting(app)
   try {
     expect(reportingEnabled(app)).toBe(true)
     await jest.advanceTimersByTimeAsync(10000)
-    expect(http.mock.calls[0][2].counts).toEqual({})
+    expect(http.mock.calls[0][1].counts).toEqual({})
     reportRenderError('editor', new TypeError('secret'))
     reportRenderError('secret', new SyntaxError('private'))
     await diagnostics.observe(ApplicationEvent.FailedSync, { message: 'secret' })
@@ -30,7 +30,7 @@ it('reports by default, scopes opt-outs to the account and discards pending erro
     diagnostics.record('conflict-copy-created')
     diagnostics.recordSyncRequest({ route: '/v1/items', method: 'POST', carrier: 'http', durationMs: 10, status: 409 })
     await jest.advanceTimersByTimeAsync(2600)
-    expect(http.mock.calls[1][2]).toEqual({
+    expect(http.mock.calls[1][1]).toEqual({
       platform: 'web',
       version: '1.2.3',
       build: expect.any(String),
@@ -49,7 +49,7 @@ it('reports by default, scopes opt-outs to the account and discards pending erro
     expect(http).toHaveBeenCalledTimes(2)
     setReporting(app, true)
     await jest.advanceTimersByTimeAsync(1)
-    expect(http.mock.calls[2][2].counts).toEqual({})
+    expect(http.mock.calls[2][1].counts).toEqual({})
     setReporting(app, false)
     await diagnostics.observe(ApplicationEvent.SignedOut)
     uuid = ''
@@ -58,7 +58,7 @@ it('reports by default, scopes opt-outs to the account and discards pending erro
     expect(reportingEnabled(app)).toBe(true)
     reportRenderError('editor', new Error())
     await jest.advanceTimersByTimeAsync(3000)
-    expect(http.mock.calls[3][2].counts).toEqual({ 'error-editor-other': 1 })
+    expect(http.mock.calls[3][1].counts).toEqual({ 'error-editor-other': 1 })
     uuid = 'first'
     expect(reportingEnabled(app)).toBe(false)
     reportRenderError('editor', new Error())
@@ -84,7 +84,7 @@ describe('signed-in health uploads', () => {
     isNativeMobileWeb: () => false,
     sessions: { getUser: () => (uuid ? { uuid } : undefined), isCurrentSessionReadOnly: () => readOnly },
     clientSyncDiagnostics: diagnostics,
-    httpOnlyJsonRequest: http,
+    serverJsonRequest: http,
   } as unknown as WebApplication
 
   beforeEach(() => {
@@ -108,7 +108,6 @@ describe('signed-in health uploads', () => {
     readOnly = false
     await diagnostics.observe(ApplicationEvent.SignedIn)
     expect(http).toHaveBeenCalledWith(
-      'POST',
       '/v1/client-health/report',
       { platform: 'web', version: '1.26.1', build: expect.any(String), counts: {} },
       expect.any(AbortSignal),
@@ -125,7 +124,7 @@ describe('signed-in health uploads', () => {
     await jest.advanceTimersByTimeAsync(9999)
     expect(http).toHaveBeenCalledTimes(1)
     await jest.advanceTimersByTimeAsync(1)
-    expect(http.mock.calls[1][2].counts).toEqual({ 'conflict-items': 3, 'conflict-copy': 1, 'sync-ok': 1 })
+    expect(http.mock.calls[1][1].counts).toEqual({ 'conflict-items': 3, 'conflict-copy': 1, 'sync-ok': 1 })
     expect(JSON.stringify(http.mock.calls)).not.toContain('private')
   })
 
@@ -141,7 +140,7 @@ describe('signed-in health uploads', () => {
     expect(http).toHaveBeenCalledTimes(1)
     await jest.advanceTimersByTimeAsync(1)
     expect(http).toHaveBeenCalledTimes(2)
-    expect(http.mock.calls[1][2].counts).toEqual({ 'sync-ok': 10 })
+    expect(http.mock.calls[1][1].counts).toEqual({ 'sync-ok': 10 })
   })
 
   it('waits for a writable restored session and drains conflicts arriving during an upload', async () => {
@@ -163,7 +162,7 @@ describe('signed-in health uploads', () => {
     await jest.advanceTimersByTimeAsync(3000)
     finish()
     await jest.advanceTimersByTimeAsync(7000)
-    expect(http.mock.calls[1][2].counts).toEqual({ 'conflict-items': 1000 })
+    expect(http.mock.calls[1][1].counts).toEqual({ 'conflict-items': 1000 })
   })
 
   it('does not resurrect an aborted batch or block a new request after opt-out and re-enable', async () => {
@@ -179,9 +178,9 @@ describe('signed-in health uploads', () => {
     diagnostics.record('conflict-copy-created')
     await jest.advanceTimersByTimeAsync(2500)
     setReporting(app, false)
-    expect(http.mock.calls[0][3].aborted).toBe(true)
+    expect(http.mock.calls[0][2].aborted).toBe(true)
     setReporting(app, true)
-    expect(http.mock.calls[1][2].counts).toEqual({})
+    expect(http.mock.calls[1][1].counts).toEqual({})
     fail()
     await jest.advanceTimersByTimeAsync(300000)
     expect(http).toHaveBeenCalledTimes(2)
@@ -197,13 +196,13 @@ describe('signed-in health uploads', () => {
     await jest.advanceTimersByTimeAsync(299999)
     expect(http).toHaveBeenCalledTimes(1)
     await jest.advanceTimersByTimeAsync(1)
-    expect(http.mock.calls[1][2].counts).toEqual({ 'conflict-copy': 2 })
+    expect(http.mock.calls[1][1].counts).toEqual({ 'conflict-copy': 2 })
     diagnostics.record('conflict-copy-created')
     await diagnostics.observe(ApplicationEvent.SignedOut)
     uuid = 'next'
     await diagnostics.observe(ApplicationEvent.SignedIn)
     await jest.advanceTimersByTimeAsync(60000)
-    expect(http.mock.calls[2][2].counts).toEqual({})
+    expect(http.mock.calls[2][1].counts).toEqual({})
     expect(http).toHaveBeenCalledTimes(3)
   })
 })

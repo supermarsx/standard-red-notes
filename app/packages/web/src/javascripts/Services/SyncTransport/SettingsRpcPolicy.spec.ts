@@ -102,3 +102,13 @@ it('keeps the independently built browser and server route policies identical', 
   ).replace(/\r\n/g, '\n')
   expect(client).toBe(server)
 })
+
+it('limits socket relay access to bounded worker polls and receipts', () => {
+  const path = '/v1/mcp-tokens/relay'
+  expect(isSettingsRpcRequest('POST', path, { action: 'take', bounded: true })).toBe(true)
+  expect(isSettingsRpcRequest('POST', path, { action: 'take' })).toBe(false)
+  expect(isSettingsRpcRequest('POST', path, { action: 'finish' })).toBe(true)
+  expect(isSettingsRpcRequest('POST', path, { action: 'submit' })).toBe(false)
+  expect(isSettingsRpcRequest('POST', '/v1/mcp-tokens/presence')).toBe(true)
+  expect(isSettingsRpcRequest('POST', '/v1/client-health/report')).toBe(true)
+})

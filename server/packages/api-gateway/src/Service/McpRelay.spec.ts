@@ -145,7 +145,9 @@ integration('atomic relay on Redis', () => {
     expect((await run({ ...client, mcpScope: { ...client.mcpScope!, relayTokenUuid: other } }, status)).data).toEqual({
       status: 'expired',
     })
-    expect((await run({ ...client, user: { ...client.user, uuid: other } }, status)).data).toEqual({ status: 'expired' })
+    expect((await run({ ...client, user: { ...client.user, uuid: other } }, status)).data).toEqual({
+      status: 'expired',
+    })
     expect((await run(client, status)).data).toEqual({ status: 'applied', noteUuid: finish.noteUuid })
   })
 
@@ -179,4 +181,13 @@ integration('atomic relay on Redis', () => {
     expect((await run(client, another(18))).code).toBe(429)
     expect((await run(client, status)).data).toEqual({ status: 'rejected' })
   })
+})
+
+it('leaves oversized relay jobs unclaimed for a larger transport', async () => {
+  evaluate.mockResolvedValueOnce(['unclaimed-large'])
+  await expect(relayMcpJob(fake, worker, { ...take, bounded: true })).resolves.toEqual({
+    code: 200,
+    data: { job: null, requiresHttp: true },
+  })
+  expect(evaluate.mock.calls[0]).toContain('take-bounded')
 })

@@ -78,6 +78,18 @@ const routes: ReadonlyArray<readonly [string, RegExp]> = [
 /** No session issuance/refresh/logout, account credentials, MFA challenge, raw or multipart routes. */
 export function isSettingsRpcRequest(method: string, path: string, body?: unknown): boolean {
   const pathname = settingsPathname(path)
+  if (method === 'POST' && (pathname === '/v1/client-health/report' || pathname === '/v1/mcp-tokens/presence')) {
+    return true
+  }
+  if (method === 'POST' && pathname === '/v1/mcp-tokens/relay') {
+    // Only the signed-in worker. Token clients cannot submit jobs through this lane.
+    return (
+      !!body &&
+      typeof body === 'object' &&
+      'action' in body &&
+      (body.action === 'finish' || (body.action === 'take' && 'bounded' in body && body.bounded === true))
+    )
+  }
   if (!pathname) {
     return false
   }

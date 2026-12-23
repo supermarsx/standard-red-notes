@@ -171,8 +171,7 @@ export function startReporting(app: WebApplication) {
     const timeout = setTimeout(() => controller.abort(), 8000)
     next = Date.now() + 10000
     try {
-      const result = await app.httpOnlyJsonRequest(
-        'POST',
+      const result = await app.serverJsonRequest(
         '/v1/client-health/report',
         { version, platform, build, counts },
         controller.signal,

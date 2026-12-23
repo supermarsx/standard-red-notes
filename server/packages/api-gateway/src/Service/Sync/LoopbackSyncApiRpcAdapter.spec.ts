@@ -12,6 +12,9 @@ const identity = {
 describe('LoopbackSyncApiRpcAdapter', () => {
   it.each([
     ['PUT', '/v1/admin/server-settings'],
+    ['POST', '/v1/mcp-tokens/presence'],
+    ['POST', '/v1/client-health/report'],
+    ['POST', '/v1/mcp-tokens/relay'],
     ['POST', '/v1/admin/email-delivery/test'],
     ['DELETE', '/v1/admin/invite-links/link-1'],
     ['PUT', '/v1/users/user-1/settings'],
@@ -32,7 +35,12 @@ describe('LoopbackSyncApiRpcAdapter', () => {
         method,
         path,
         headers: {},
-        body: method === 'GET' ? undefined : { enabled: true },
+        body:
+          method === 'GET'
+            ? undefined
+            : path === '/v1/mcp-tokens/relay'
+              ? { action: 'take', bounded: true }
+              : { enabled: true },
         idempotencyKey: method === 'GET' ? undefined : 'settings-once',
         stream: false,
       }
