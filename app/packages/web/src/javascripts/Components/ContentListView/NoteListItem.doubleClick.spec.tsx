@@ -36,10 +36,6 @@ jest.mock('./ListItemTitle', () => ({
   __esModule: true,
   ListItemTitle: () => createElement('div', { 'data-testid': 'title' }),
 }))
-jest.mock('@/Hooks/useContextMenuEvent', () => ({
-  __esModule: true,
-  useContextMenuEvent: () => undefined,
-}))
 jest.mock('@/Hooks/useItem', () => ({
   __esModule: true,
   default: () => undefined,
@@ -73,6 +69,7 @@ const makeApplication = (openTabs: { uuid: string }[], activeIndex: number) => {
       recentlyCreatedNoteUuid: undefined,
       enableMultipleSelectionMode: noop,
       replaceSelection: noop,
+      selectNoteForContextMenu: jest.fn().mockResolvedValue(true),
       reorderNoteByDrag: noop,
       openSingleSelectedItem,
       openListItemInNewTabFromDoubleClick: async (uuid: string, displaced: Displaced) => {
@@ -111,12 +108,14 @@ afterEach(() => {
   container.remove()
 })
 
+const menuLocation = jest.fn()
+const menuOpen = jest.fn()
 const mountRow = (application: WebApplication, item: SNNote, selected: boolean, onSelect: jest.Mock) => {
   act(() => {
     root.render(
       createElement(NoteListItem, {
         application,
-        notesController: { setContextMenuClickLocation: noop, setContextMenuOpen: noop },
+        notesController: { setContextMenuClickLocation: menuLocation, setContextMenuOpen: menuOpen },
         onSelect,
         item,
         selected,
@@ -126,6 +125,22 @@ const mountRow = (application: WebApplication, item: SNNote, selected: boolean, 
   })
   return container.querySelector(`[id="${item.uuid}"]`) as HTMLElement
 }
+
+it('opens the context menu at the pointer without opening the note', async () => {
+  const { application, openSingleSelectedItem } = makeApplication([{ uuid: 'active' }], 0)
+  const onSelect = jest.fn()
+  const row = mountRow(application, note('other'), false, onSelect)
+  const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 32, clientY: 75 })
+  await act(async () => {
+    row.dispatchEvent(event)
+  })
+  expect(event.defaultPrevented).toBe(true)
+  expect(application.itemListController.selectNoteForContextMenu).toHaveBeenCalledWith('other')
+  expect(menuLocation).toHaveBeenCalledWith({ x: 32, y: 75 })
+  expect(menuOpen).toHaveBeenCalledWith(true)
+  expect(onSelect).not.toHaveBeenCalled()
+  expect(openSingleSelectedItem).not.toHaveBeenCalled()
+})
 
 /** The event sequence a browser emits for a double click on one element. */
 const doubleClick = (row: HTMLElement) => {

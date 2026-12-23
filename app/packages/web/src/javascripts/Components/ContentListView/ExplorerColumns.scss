@@ -1,0 +1,103 @@
+.explorer-head,
+.explorer-body {
+  container-type: inline-size;
+  scrollbar-gutter: stable;
+}
+.explorer-head {
+  overflow: hidden;
+}
+.explorer-columns {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-inline-end: 1rem;
+  > * {
+    min-width: 0;
+  }
+  .explorer-title {
+    flex: 1 1 0;
+  }
+  .explorer-tags {
+    flex: 0 0 19cqi;
+  }
+  .explorer-type {
+    flex: 0 0 12cqi;
+  }
+  .explorer-modified,
+  .explorer-created {
+    flex: 0 0 10rem;
+  }
+}
+.explorer-head .explorer-columns {
+  padding-inline-start: calc(3.25rem + 2px);
+}
+.explorer-body .explorer-note {
+  align-items: center;
+  min-height: 3rem;
+  padding-block: 0.25rem;
+  > :first-child {
+    flex: 0 0 2.25rem;
+    padding: 0;
+    padding-inline-start: 0.75rem;
+  }
+  .explorer-name > div {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .explorer-preview {
+    max-height: 1.25rem;
+    opacity: 0.8;
+    overflow: hidden;
+  }
+  .explorer-preview > div > div {
+    margin-block: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+  .explorer-preview * {
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+  }
+}
+.explorer-body[data-density='compact'] .explorer-note {
+  min-height: 2.125rem;
+  .explorer-title {
+    display: flex;
+    align-items: center;
+  }
+  .explorer-title > :first-child {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+  .explorer-title:has(.explorer-preview > div:not(:empty)) > :first-child {
+    max-width: 65%;
+  }
+}
+@container (width < 74rem) {
+  .explorer-columns .explorer-created {
+    display: none;
+  }
+}
+@container (width < 52rem) {
+  .explorer-columns .explorer-type {
+    display: none;
+  }
+}
+@container (width < 40rem) {
+  .explorer-columns {
+    gap: 0.5rem;
+    padding-inline-end: 0.5rem;
+  }
+  .explorer-head .explorer-columns {
+    padding-inline-start: calc(2.75rem + 2px);
+  }
+  .explorer-columns .explorer-tags {
+    display: none;
+  }
+  .explorer-columns .explorer-modified {
+    flex-basis: 7rem;
+  }
+}

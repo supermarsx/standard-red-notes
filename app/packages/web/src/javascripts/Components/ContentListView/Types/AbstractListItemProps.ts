@@ -11,6 +11,7 @@ export type AbstractListItemProps<I extends ListableContentItem> = {
   filesController: FilesController
   notesController: NotesController
   onSelect: (item: ListableContentItem, userTriggered?: boolean) => Promise<{ didSelect: boolean }>
+  explorer?: boolean
   hideDate: boolean
   hideIcon: boolean
   hideTags: boolean
@@ -29,6 +30,7 @@ export function doListItemPropsMeritRerender(
 ): boolean {
   const simpleComparison: (keyof AbstractListItemProps<ListableContentItem>)[] = [
     'onSelect',
+    'explorer',
     'hideDate',
     'hideIcon',
     'hideTags',
@@ -100,6 +102,8 @@ function doesItemChangeMeritRerender(previous: ListableContentItem, next: Listab
     'hidePreview',
     'preview_html',
     'preview_plain',
+    'noteType',
+    'editorIdentifier',
     'archived',
     'starred',
     'pinned',

@@ -1,3 +1,5 @@
+import { ExplorerHeader } from './ExplorerColumns'
+import './ExplorerColumns.scss'
 import { WebApplication } from '@/Application/WebApplication'
 import { KeyboardKey } from '@standardrednotes/ui-services'
 import { observer } from 'mobx-react-lite'
@@ -66,8 +68,8 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
 
   const { selectPreviousItem, selectNextItem } = itemListController
   const { hideDate, hideEditorIcon } = itemListController.webDisplayOptions
-  const hideNotePreview = compact || itemListController.webDisplayOptions.hideNotePreview
-  const hideTags = compact || itemListController.webDisplayOptions.hideTags
+  const hideNotePreview = itemListController.webDisplayOptions.hideNotePreview
+  const hideTags = itemListController.webDisplayOptions.hideTags
   const { sortBy } = itemListController.displayOptions
   const selectedTag = navigationController.selected
 
@@ -138,6 +140,10 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
         return []
       }
 
+      if (explorer) {
+        return application.getItemTags(item)
+      }
+
       if (!selectedTag) {
         return []
       }
@@ -151,7 +157,7 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
 
       return tags
     },
-    [hideTags, selectedTag, application],
+    [hideTags, selectedTag, application, explorer],
   )
 
   const renderItem = useCallback(
@@ -159,6 +165,7 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
       return (
         <ContentListItem
           key={item.uuid}
+          explorer={explorer}
           application={application}
           item={item}
           selected={selectedUuids.has(item.uuid)}
@@ -176,6 +183,7 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
     },
     [
       application,
+      explorer,
       selectedUuids,
       hideDate,
       hideNotePreview,
@@ -190,19 +198,30 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
   )
 
   return (
-    <div
-      ref={scrollContainerRef}
-      className={classNames(
-        'infinite-scroll overflow-x-hidden overflow-y-auto focus:shadow-none focus:outline-none',
-        'md:max-h-full pointer-coarse:md:overflow-y-auto',
-        'flex-grow',
-        isMobileScreen ? !itemListController.isMultipleSelectionMode && 'pb-safe-bottom' : 'pb-2',
+    <>
+      {explorer && (
+        <ExplorerHeader
+          application={application}
+          hideTags={hideTags}
+          hideDate={hideDate}
+          scrollRef={scrollContainerRef}
+        />
       )}
-      id={ElementIds.ContentList}
-      onKeyDown={onKeyDown}
-      tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
-    >
-      {/*
+      <div
+        ref={scrollContainerRef}
+        data-density={explorer ? (compact ? 'compact' : 'standard') : undefined}
+        className={classNames(
+          'infinite-scroll overflow-x-hidden overflow-y-auto focus:shadow-none focus:outline-none',
+          'md:max-h-full pointer-coarse:md:overflow-y-auto',
+          'flex-grow',
+          explorer && 'explorer-body',
+          isMobileScreen ? !itemListController.isMultipleSelectionMode && 'pb-safe-bottom' : 'pb-2',
+        )}
+        id={ElementIds.ContentList}
+        onKeyDown={onKeyDown}
+        tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
+      >
+        {/*
         Standard Red Notes: the list is fully windowed and already receives the
         ENTIRE item set via `items`, so scroll-driven pagination (onNearEnd) is
         pure churn — every near-end scroll rebuilt `this.items` (a new array
@@ -210,16 +229,17 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
         500k notes. The pagination apparatus (notesToDisplay/paginate/renderedItems)
         has been removed entirely; we deliberately do NOT forward onNearEnd.
       */}
-      <VirtualizedList
-        ref={virtualListRef}
-        items={items}
-        indexByUuid={itemListController.indexForItems(items)}
-        scrollContainerRef={scrollContainerRef}
-        estimatedItemHeight={estimatedRowHeight(!!hideDate, !!hideNotePreview)}
-        renderItem={renderItem}
-        onVisibleRange={rememberVisible}
-      />
-    </div>
+        <VirtualizedList
+          ref={virtualListRef}
+          items={items}
+          indexByUuid={itemListController.indexForItems(items)}
+          scrollContainerRef={scrollContainerRef}
+          estimatedItemHeight={explorer ? (compact ? 34 : 48) : estimatedRowHeight(!!hideDate, !!hideNotePreview)}
+          renderItem={renderItem}
+          onVisibleRange={rememberVisible}
+        />
+      </div>
+    </>
   )
 }
 

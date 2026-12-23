@@ -1,3 +1,4 @@
+import { ExplorerCells } from './ExplorerColumns'
 import { isFile, SNNote } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, MouseEvent, useCallback, useRef, useState } from 'react'
@@ -24,6 +25,7 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
   application,
   notesController,
   onSelect,
+  explorer,
   hideDate,
   hideIcon,
   hideTags,
@@ -63,16 +65,7 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
       return
     }
 
-    let shouldOpenContextMenu = selected
-
-    if (!selected) {
-      const { didSelect } = await onSelect(item)
-      if (didSelect) {
-        shouldOpenContextMenu = true
-      }
-    }
-
-    if (shouldOpenContextMenu) {
+    if ((await application.itemListController.selectNoteForContextMenu(item.uuid)) && listItemRef.current) {
       openNoteContextMenu(posX, posY)
     }
   }
@@ -188,7 +181,9 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
         node.remove()
       }
     })
-    element.childNodes[2].remove()
+    while (element.childNodes.length > 2) {
+      element.lastChild?.remove()
+    }
     if (element instanceof HTMLDivElement) {
       element.style.width = `${listItemRef.current.clientWidth}px`
       element.style.position = 'absolute'
@@ -207,6 +202,7 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
       role="button"
       className={classNames(
         'content-list-item text-text flex w-full cursor-pointer items-stretch border-s-2',
+        explorer && 'explorer-columns explorer-note border-b-border border-b text-xs',
         selected
           ? `selected ${
               application.itemListController.isMultipleSelectionMode ? 'border-info' : `border-accessory-tint-${tint}`
@@ -252,20 +248,34 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
       ) : (
         <div className="pr-4" />
       )}
-      <div className={`min-w-0 flex-grow ${hasOffsetBorder && 'border-border border-b border-solid'} px-0 py-3`}>
-        <ListItemTitle item={item} />
-        <ListItemNotePreviewText item={item} hidePreview={hidePreview} />
-        <ListItemMetadata
+      {explorer ? (
+        <ExplorerCells
+          application={application}
           item={item}
+          tags={tags}
+          hideTags={hideTags}
+          hidePreview={hidePreview}
           hideDate={hideDate}
-          sortBy={sortBy}
-          lastEditor={<NoteLastEditor note={liveItem ?? item} />}
+          hasFiles={hasFiles}
         />
-        <ListItemTags hideTags={hideTags} tags={tags} />
-        <ListItemConflictIndicator item={item} />
-        <ListItemVaultInfo item={item} className="mt-1.5" />
-      </div>
-      <ListItemFlagIcons className="p-3" item={item} hasFiles={hasFiles} hasBorder={hasOffsetBorder} />
+      ) : (
+        <>
+          <div className={`min-w-0 flex-grow ${hasOffsetBorder && 'border-border border-b border-solid'} px-0 py-3`}>
+            <ListItemTitle item={item} />
+            <ListItemNotePreviewText item={item} hidePreview={hidePreview} />
+            <ListItemMetadata
+              item={item}
+              hideDate={hideDate}
+              sortBy={sortBy}
+              lastEditor={<NoteLastEditor note={liveItem ?? item} />}
+            />
+            <ListItemTags hideTags={hideTags} tags={tags} />
+            <ListItemConflictIndicator item={item} />
+            <ListItemVaultInfo item={item} className="mt-1.5" />
+          </div>
+          <ListItemFlagIcons className="p-3" item={item} hasFiles={hasFiles} hasBorder={hasOffsetBorder} />
+        </>
+      )}
     </div>
   )
 }

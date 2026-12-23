@@ -1,3 +1,4 @@
+import { ExplorerSort, orderExplorerItems } from './explorerSort'
 import { ListableContentItem } from '@/Components/ContentListView/Types/ListableContentItem'
 import { FilesFolderFilter, FilesFolderFilterAll } from '@/Components/ContentListView/FilesFolderBar'
 import { FilesSortBy, FilesSortDirection } from '@/Utils/Items/sortFiles'
@@ -133,6 +134,18 @@ export class ItemListController
   private noteSearchGeneration = 0
   notes: SNNote[] = []
   items: ListableContentItem[] = []
+  explorerSort: ExplorerSort | undefined = undefined
+
+  setExplorerSort = (sort?: ExplorerSort) => {
+    if (this.explorerSort === sort) {
+      return
+    }
+    if (sort) {
+      this.setRelevanceSortActive(false)
+    }
+    this.explorerSort = sort
+    void this.reloadItems(ItemsReloadSource.DisplayOptionsChange)
+  }
   launchPinnedUuids: string[] = []
   /**
    * Standard Red Notes: uuid -> index map over `this.items`, rebuilt once each
@@ -433,6 +446,8 @@ export class ItemListController
       // recursively enhancing every entry on each interim and final reload.
       notes: observableRef,
       items: observableRef,
+      explorerSort: observableRef,
+      setExplorerSort: action,
       showDisplayOptionsMenu: observable,
       relevanceSortActive: observable,
       aiContextualOrder: observable,
@@ -1212,7 +1227,7 @@ export class ItemListController
     }
 
     const displayed = this.itemManager.getDisplayableNotesAndFiles()
-    const items = this.applySearchOrdering(this.applyOperatorFilter(displayed))
+    const items = orderExplorerItems(this.applySearchOrdering(this.applyOperatorFilter(displayed)), this.explorerSort)
 
     // Notes retain model order and membership even when web search filters
     // or ranks rows. On the common identity path collect them during indexing.
@@ -2489,6 +2504,9 @@ export class ItemListController
   }
 
   setRelevanceSortActive = (active: boolean): void => {
+    if (active) {
+      this.explorerSort = undefined
+    }
     this.relevanceSortActive = active
   }
 
@@ -2870,6 +2888,25 @@ export class ItemListController
     this.isMultipleSelectionMode = true
   }
 
+  /** Target menu actions without opening an editor, changing panes or recording a recent. */
+  selectNoteForContextMenu = async (uuid: UuidString): Promise<boolean> => {
+    const note = this.itemManager.findItem<SNNote>(uuid)
+    if (!note || !isNote(note)) {
+      return false
+    }
+    if (this.selectedUuids.has(uuid)) {
+      return true
+    }
+    if (this.protections.requiresPasscode(note) && !this.protections.canAccessPasscodeProtectedItems()) {
+      return false
+    }
+    if (!(await this.protections.authorizeItemAccess(note)) || this.itemManager.findItem(uuid) !== note) {
+      return false
+    }
+    this.replaceSelection(note)
+    return true
+  }
+
   selectItemUsingInstance = async (
     item: ListableContentItem,
     userTriggered?: boolean,
@@ -3068,7 +3105,7 @@ export class ItemListController
 
   /** Standard Red Notes: whether the notes list is currently in Custom (manual) sort mode. */
   get isCustomSortMode(): boolean {
-    return this.displayOptions.sortBy === CollectionSort.Custom
+    return !this.explorerSort && this.displayOptions.sortBy === CollectionSort.Custom
   }
 
   /**

@@ -261,6 +261,9 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
   }, [itemListController])
 
   const exitRelevanceSortIfActive = useCallback(() => {
+    if (itemListController.explorerSort) {
+      itemListController.setExplorerSort(undefined)
+    }
     if (itemListController.relevanceSortActive) {
       itemListController.exitRelevanceSort()
     }
@@ -355,12 +358,20 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
             exitRelevanceSortIfActive()
             toggleSortByDateModified()
           }}
-          checked={!isRelevanceSortActive && preferences.sortBy === CollectionSort.UpdatedAt}
+          checked={
+            !itemListController.explorerSort &&
+            !isRelevanceSortActive &&
+            preferences.sortBy === CollectionSort.UpdatedAt
+          }
         >
           <div className="ml-1 flex flex-grow items-center justify-between md:ml-2">
             <span>{t('dateModified')}</span>
             <SortIcon
-              enabled={!isRelevanceSortActive && preferences.sortBy === CollectionSort.UpdatedAt}
+              enabled={
+                !itemListController.explorerSort &&
+                !isRelevanceSortActive &&
+                preferences.sortBy === CollectionSort.UpdatedAt
+              }
               reverse={preferences.sortReverse}
             />
           </div>
@@ -372,12 +383,20 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
             exitRelevanceSortIfActive()
             toggleSortByCreationDate()
           }}
-          checked={!isRelevanceSortActive && preferences.sortBy === CollectionSort.CreatedAt}
+          checked={
+            !itemListController.explorerSort &&
+            !isRelevanceSortActive &&
+            preferences.sortBy === CollectionSort.CreatedAt
+          }
         >
           <div className="ml-1 flex flex-grow items-center justify-between md:ml-2">
             <span>{t('creationDate')}</span>
             <SortIcon
-              enabled={!isRelevanceSortActive && preferences.sortBy === CollectionSort.CreatedAt}
+              enabled={
+                !itemListController.explorerSort &&
+                !isRelevanceSortActive &&
+                preferences.sortBy === CollectionSort.CreatedAt
+              }
               reverse={preferences.sortReverse}
             />
           </div>
@@ -389,12 +408,18 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
             exitRelevanceSortIfActive()
             toggleSortByTitle()
           }}
-          checked={!isRelevanceSortActive && preferences.sortBy === CollectionSort.Title}
+          checked={
+            !itemListController.explorerSort && !isRelevanceSortActive && preferences.sortBy === CollectionSort.Title
+          }
         >
           <div className="ml-1 flex flex-grow items-center justify-between md:ml-2">
             <span>{t('title')}</span>
             <SortIcon
-              enabled={!isRelevanceSortActive && preferences.sortBy === CollectionSort.Title}
+              enabled={
+                !itemListController.explorerSort &&
+                !isRelevanceSortActive &&
+                preferences.sortBy === CollectionSort.Title
+              }
               reverse={preferences.sortReverse}
             />
           </div>
@@ -406,7 +431,9 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
             exitRelevanceSortIfActive()
             selectCustomSort()
           }}
-          checked={!isRelevanceSortActive && preferences.sortBy === CollectionSort.Custom}
+          checked={
+            !itemListController.explorerSort && !isRelevanceSortActive && preferences.sortBy === CollectionSort.Custom
+          }
         >
           <div className="ml-1 flex flex-grow items-center justify-between md:ml-2">
             <span>{t('customDragToReorder')}</span>

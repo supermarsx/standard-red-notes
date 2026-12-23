@@ -338,6 +338,29 @@ describe('new-note editor handover (t99)', () => {
     },
   )
 
+  it('targets another note for context actions without replacing the open tab or adding a recent', async () => {
+    await openNoteAAsActiveEditor()
+    const active = group.activeItemViewController
+    const recents = application.recents.add as jest.Mock
+    recents.mockClear()
+    expect(await controller.selectNoteForContextMenu(liteNoteC.uuid)).toBe(true)
+    expect([...controller.selectedUuids]).toEqual([liteNoteC.uuid])
+    expect(group.activeItemViewController).toBe(active)
+    expect(active?.item.uuid).toBe(noteA.uuid)
+    expect(recents).not.toHaveBeenCalled()
+    controller.setSelectedUuids(new Set([noteA.uuid, liteNoteC.uuid]))
+    expect(await controller.selectNoteForContextMenu(noteA.uuid)).toBe(true)
+    expect(controller.selectedUuids.size).toBe(2)
+  })
+
+  it('leaves selection alone for denied and missing context targets', async () => {
+    controller.replaceSelection(noteA)
+    ;(application.protections.authorizeItemAccess as jest.Mock).mockResolvedValue(false)
+    expect(await controller.selectNoteForContextMenu(liteNoteC.uuid)).toBe(false)
+    expect(await controller.selectNoteForContextMenu('missing')).toBe(false)
+    expect([...controller.selectedUuids]).toEqual([noteA.uuid])
+  })
+
   it('keeps the brand-new note in the editor when an item change lands while it is initializing', async () => {
     await openNoteAAsActiveEditor()
     emitDuringInitialize = emitChangeForNoteA
