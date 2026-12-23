@@ -235,7 +235,8 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
     right = geometry?.right ?? 57
   const step = width + GAP
   const verticalStep = height + GAP
-  const actualScale = layout.pageZoom || (availableWidth > 0 ? Math.min(1, availableWidth / (width + 48)) : 0.75)
+  const actualScale =
+    layout.readingZoom * (layout.pageZoom || (availableWidth > 0 ? Math.min(1, availableWidth / (width + 48)) : 0.75))
   const scrollToPage = useCallback(
     (index: number) => {
       const element = viewport.current
@@ -394,7 +395,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
       {band('footer', index)}
     </div>
   )
-  const rulerScale = paged ? actualScale : 1
+  const rulerScale = paged ? actualScale : layout.readingZoom
   const rulerWidth = paged ? width * rulerScale : availableWidth
   const rulerStep = 10 * PX_PER_MM * rulerScale
   const rulerTicks = Math.floor(rulerWidth / rulerStep)
@@ -496,7 +497,9 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
             style={
               paged && !vertical
                 ? { width: pages * step - GAP + 48, height: height + 48, zoom: actualScale }
-                : undefined
+                : !paged && layout.readingZoom !== 1
+                  ? { zoom: layout.readingZoom }
+                  : undefined
             }
             inert={vertical || undefined}
           >

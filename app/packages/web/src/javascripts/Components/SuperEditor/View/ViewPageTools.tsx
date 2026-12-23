@@ -42,6 +42,7 @@ export function ViewPageTools({ noteUuid }: { noteUuid?: string }) {
   const update = (patch: Partial<NoteLayout>) => {
     saveNoteLayout(noteUuid, { ...loadNoteLayout(noteUuid), ...patch })
   }
+  const percent = Math.round(layout.readingZoom * 100)
   const formatter = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' })
   return (
     <>
@@ -79,6 +80,49 @@ export function ViewPageTools({ noteUuid }: { noteUuid?: string }) {
             ))}
           </select>
         </label>
+        <div
+          role="group"
+          aria-label={t('documentZoom', { defaultValue: 'Document zoom' })}
+          className="flex items-center justify-between gap-1 text-xs"
+        >
+          <button
+            type="button"
+            className={actionClass}
+            aria-label={t('files:zoomOut')}
+            disabled={percent <= 50}
+            onClick={() => update({ readingZoom: (percent - 10) / 100 })}
+          >
+            −
+          </button>
+          <input
+            type="range"
+            min={50}
+            max={300}
+            step={5}
+            value={percent}
+            aria-label={t('documentZoom', { defaultValue: 'Document zoom' })}
+            aria-valuetext={formatter.format(layout.readingZoom)}
+            className="w-16 min-w-0 flex-1"
+            onChange={(event) => update({ readingZoom: Number(event.target.value) / 100 })}
+          />
+          <button
+            type="button"
+            className={actionClass}
+            aria-label={t('files:zoomIn')}
+            disabled={percent >= 300}
+            onClick={() => update({ readingZoom: (percent + 10) / 100 })}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="hover:bg-default min-w-11 rounded px-1 py-1 tabular-nums"
+            title={t('files:resetTo100', { scale: formatter.format(1) })}
+            onClick={() => update({ readingZoom: 1 })}
+          >
+            {formatter.format(layout.readingZoom)}
+          </button>
+        </div>
       </RibbonGroup>
       <RibbonGroup label={t('viewGuidesGroup')}>
         {(

@@ -238,6 +238,12 @@ it('retranslates read-mode view controls in place and keeps them usable without 
   expect(toolbar.querySelector('[role="status"]')?.textContent).toContain(
     'View changes apply to this open read-only note.',
   )
+  const slider = toolbar.querySelector<HTMLInputElement>('input[aria-label="Document zoom"]')!
+  await act(async () => (slider.nextElementSibling as HTMLButtonElement).click())
+  expect(loadNoteLayout('first').readingZoom).toBe(1.1)
+  expect(slider.value).toBe('110')
+  await act(async () => (slider.parentElement!.lastElementChild as HTMLButtonElement).click())
+  expect(loadNoteLayout('first').readingZoom).toBe(1)
   const movement = toolbar.querySelector('option[value="vertical"]')!.closest('select')!
 
   try {

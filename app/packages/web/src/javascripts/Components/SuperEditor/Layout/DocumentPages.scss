@@ -275,3 +275,9 @@
     --srn-page-inline-start: var(--srn-page-right);
   }
 }
+
+@media print {
+  .srn-document-pages:not([data-srn-paged-editing]) .srn-document-edit-track {
+    zoom: 1 !important;
+  }
+}

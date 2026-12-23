@@ -72,20 +72,23 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         }
         return root.closest<HTMLElement>('.editor-scroller') ?? root
       }
+      // Visual line and media rectangles are screen pixels. Scroll offsets
+      // and client sizes remain CSS pixels under the document's reading zoom.
+      const scale = () => (root.offsetWidth ? root.getBoundingClientRect().width / root.offsetWidth || 1 : 1)
       const viewport = () => {
         const element = scroller()
         const rootBox = root.getBoundingClientRect()
         const box = element.getBoundingClientRect()
         return {
-          viewportTop: element === root ? element.scrollTop : box.top - rootBox.top,
-          viewportHeight: element.clientHeight,
+          viewportTop: element === root ? element.scrollTop * scale() : box.top - rootBox.top,
+          viewportHeight: box.height || element.clientHeight,
           trackHeight: shell.current?.clientHeight ?? 0,
         }
       }
       scroll.current = (top) => {
         const element = scroller()
         const current = viewport().viewportTop
-        element.scrollTo({ top: element.scrollTop + top - current, behavior: 'auto' })
+        element.scrollTo({ top: element.scrollTop + (top - current) / scale(), behavior: 'auto' })
       }
       const measure = () => {
         timer = undefined
@@ -95,8 +98,8 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         setSnapshot({
           media: layout.minimap ? collectMinimapMedia(root) : [],
           lines: collectVisualLines(root),
-          contentHeight: Math.max(1, root.scrollHeight),
-          width: Math.max(1, root.clientWidth),
+          contentHeight: Math.max(1, root.scrollHeight * scale()),
+          width: Math.max(1, root.clientWidth * scale()),
           ...viewport(),
         })
       }

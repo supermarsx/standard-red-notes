@@ -283,6 +283,7 @@ export type NoteLayout = {
   showGridlines: boolean
   pageMovement: 'horizontal' | 'vertical'
   pageZoom: number
+  readingZoom: number
   /** Screen-only paper editing and live page preview, independent of export content. */
   pagedEditing: boolean
   pagePreview: boolean
@@ -328,6 +329,7 @@ export const DEFAULT_NOTE_LAYOUT: NoteLayout = {
   showGridlines: false,
   pageMovement: 'horizontal',
   pageZoom: 0,
+  readingZoom: 1,
   pagedEditing: false,
   pagePreview: false,
   lineNumbers: false,
@@ -504,6 +506,10 @@ export function normalizeNoteLayout(raw: unknown): NoteLayout {
     showRuler: candidate.showRuler === true,
     showGridlines: candidate.showGridlines === true,
     pageMovement: candidate.pageMovement === 'vertical' ? 'vertical' : 'horizontal',
+    readingZoom:
+      typeof candidate.readingZoom === 'number' && Number.isFinite(candidate.readingZoom)
+        ? Math.min(3, Math.max(0.5, candidate.readingZoom))
+        : 1,
     pageZoom:
       typeof candidate.pageZoom === 'number' && PAGE_ZOOM_PRESETS.includes(candidate.pageZoom) ? candidate.pageZoom : 0,
     lineNumbers: candidate.lineNumbers === true,
