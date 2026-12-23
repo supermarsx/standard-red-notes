@@ -49,11 +49,72 @@ describe('partial proxy recovery', () => {
   const tool: ProviderEvent = { kind: 'tool-call', name: 'echo', id: 'tool', args: {} }
   const options = { systemPrompt: '', resumeInterruptedText: true, maxSteps: 5 }
 
+  const malformed: ProviderEvent = {
+    kind: 'error',
+    message: 'The configured assistant provider returned an incomplete function call. No tools were run.',
+  }
+  it('discards the rejected batch and repairs from the last successful tool result', async () => {
+    const provider = new ScriptedProvider([
+      () => [tool, { kind: 'finish', stopReason: 'tool_use' }],
+      () => [{ kind: 'tool-call', id: 'bad', name: 'echo', args: { discard: true } }, malformed],
+      () => [
+        { kind: 'tool-call', id: 'fixed', name: 'echo', args: { fixed: true } },
+        { kind: 'finish', stopReason: 'tool_use' },
+      ],
+      () => [
+        { kind: 'text-delta', delta: 'Done' },
+        { kind: 'finish', stopReason: 'end_turn' },
+      ],
+    ])
+    const session = new RecordingSession()
+    const onToolRecovery = jest.fn()
+    expect(await run([], { ...options, provider, session, onToolRecovery })).toMatchObject({
+      steps: 4,
+      finalText: 'Done',
+    })
+    expect(session.calls.map((call) => call.args)).toEqual([{}, { fixed: true }])
+    expect(provider.seenMessages[2]).toEqual(provider.seenMessages[1])
+    expect(onToolRecovery).toHaveBeenCalledTimes(1)
+  })
+  it('bounds recovery even for unlimited runs and rejects a reused completed call ID', async () => {
+    const session = new RecordingSession()
+    const provider = new ScriptedProvider(Array.from({ length: 5 }, () => () => [malformed]))
+    expect(await run([], { ...options, provider, session, maxSteps: 0 })).toMatchObject({
+      steps: 3,
+      stopReason: 'error',
+    })
+    expect(session.calls).toHaveLength(0)
+    const repeated = new ScriptedProvider([
+      () => [tool, { kind: 'finish', stopReason: 'tool_use' }],
+      () => [malformed],
+      () => [tool, { kind: 'finish', stopReason: 'tool_use' }],
+    ])
+    expect(await run([], { ...options, provider: repeated, session })).toMatchObject({ stopReason: 'error' })
+    expect(session.calls).toHaveLength(1)
+  })
+  it('honors stop before sending a repair', async () => {
+    const controller = new AbortController()
+    const provider = new ScriptedProvider([() => [malformed]])
+    expect(
+      await run([], {
+        ...options,
+        provider,
+        session: new RecordingSession(),
+        signal: controller.signal,
+        onToolRecovery: () => controller.abort(),
+      }),
+    ).toMatchObject({ stopReason: 'aborted' })
+    expect(provider.step).toBe(1)
+  })
+
   it('continues once from the delivered prefix without replaying prior tools or duplicating text', async () => {
     const provider = new ScriptedProvider([
       () => [tool, { kind: 'finish', stopReason: 'tool_use' }],
       () => [start, interrupted],
-      () => [{ kind: 'text-delta', delta: 'second' }, { kind: 'finish', stopReason: 'end_turn' }],
+      () => [
+        { kind: 'text-delta', delta: 'second' },
+        { kind: 'finish', stopReason: 'end_turn' },
+      ],
     ])
     const session = new RecordingSession()
     const chunks: string[] = []

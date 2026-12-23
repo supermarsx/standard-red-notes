@@ -279,9 +279,9 @@ type ConversationPrompt = {
   context?: AssistantContextSelection
 }
 
-// The proxy can forward an overload as a stream error without an HTTP status.
+// Recovery preserves the originating note scope, mode, draft and attachments.
 // Keep retry state local to this chat session, outside persisted error text.
-type OverloadRetry = {
+type RunRecovery = {
   errorId: string
   userId: string
   request: ConversationPrompt & { context: AssistantContextSelection }
@@ -618,7 +618,9 @@ function ConversationPanelImpl({
   // Mirror of `messages` kept in sync synchronously so a queued run started from
   // the previous run's finally block builds history from the latest transcript.
   const messagesRef = useRef<UIMessage[]>(messages)
-  const [overload, setOverload] = useState<OverloadRetry>()
+  const composerField = useRef<HTMLTextAreaElement>(null)
+  const [repairingTool, setRepairingTool] = useState(false)
+  const [recovery, setRecovery] = useState<RunRecovery>()
   // Steering messages awaiting injection into the in-flight run.
   const steerQueueRef = useRef<string[]>([])
   // Pending follow-up prompts to run after the current run finishes.
@@ -1387,7 +1389,7 @@ function ConversationPanelImpl({
             setTokenWindows(null)
             // Account changes and root-key changes are hard privacy boundaries.
             sessionEpochRef.current += 1
-            setOverload(undefined)
+            setRecovery(undefined)
             composerSessionValidRef.current = false
             composerUpdateRef.current = () => undefined
             inputRef.current = ''
@@ -1629,7 +1631,7 @@ function ConversationPanelImpl({
         }
         return
       }
-      setOverload(undefined)
+      setRecovery(undefined)
       activeRunModeRef.current = runMode
       const promptText = request.providerPrompt
       const controller = new AbortController()
@@ -1914,12 +1916,8 @@ function ConversationPanelImpl({
       const reportRunFailure = (failure: Extract<UIMessage, { kind: 'error' }>) => {
         const progress = hasRunText || hasRunTool
         const restored = !progress && restoreSubmission([pendingUserMessage.id, assistantId]) === true
-        if (
-          !actionDenied &&
-          !failure.errorKey &&
-          /\b(?:overloaded|overloaded_error|server_overloaded)\b/i.test(failure.text)
-        ) {
-          setOverload({
+        if (!actionDenied && failure.errorKey !== 'assistantRunRepeatedFailures') {
+          setRecovery({
             errorId: failure.id,
             userId: pendingUserMessage.id,
             request: { ...request, context: activeContextSelection },
@@ -2274,10 +2272,18 @@ function ConversationPanelImpl({
               },
             },
             resumeInterruptedText: true,
+            onToolRecovery: () => {
+              if (!isSessionCurrent()) {
+                return
+              }
+              textAfterTools = true
+              setRepairingTool(true)
+            },
             onTextDelta: (delta) => {
               if (!isSessionCurrent() || !delta) {
                 return
               }
+              setRepairingTool(false)
               if (textAfterTools && hasActiveText) {
                 textDeltas.push('\n\n')
               }
@@ -2304,6 +2310,7 @@ function ConversationPanelImpl({
               if (!isSessionCurrent()) {
                 return
               }
+              setRepairingTool(false)
               toolPresence.prepare(call)
               hasRunTool = true
               waitingForSteeredResponse = false
@@ -2444,6 +2451,7 @@ function ConversationPanelImpl({
           }
         }
       } finally {
+        setRepairingTool(false)
         setResearchProgress(null)
         controller.signal.removeEventListener('abort', disposeAssistantPresence)
         disposeAssistantPresence()
@@ -2559,11 +2567,11 @@ function ConversationPanelImpl({
     void runPrompt({ providerPrompt: trimmed, attachments: sent, context: contextSelectionRef.current })
   }, [input, attachments, attachmentsBusy, isRunning, notifyFirstMessage, runPrompt, setInput])
 
-  const retryOverload = () => {
-    if (!overload || abortRef.current || attachmentsBusy || messagesRef.current.at(-1)?.id !== overload.errorId) {
+  const retryRun = () => {
+    if (!recovery || abortRef.current || attachmentsBusy || messagesRef.current.at(-1)?.id !== recovery.errorId) {
       return
     }
-    const { request, noteUuids, restored, progress, userId } = overload
+    const { request, noteUuids, restored, progress, userId } = recovery
     const scope = resolveContextNoteUuids(application, request.context)
     if (scope.length !== noteUuids.size || scope.some((id) => !noteUuids.has(id))) {
       setMessagesSynced((previous) => [...previous, localizedChatError(newId(), 'assistantSendContextChanged')])
@@ -2800,21 +2808,37 @@ function ConversationPanelImpl({
               message={message}
               onApplyNoteChange={applyNoteChangeHistory}
               onRemoveMessage={removeMessage}
-              onRetryOverload={
-                overload?.errorId === message.id &&
+              onEditRequest={
+                message.kind === 'error' && message === messages.at(-1) && !isRunning && !preparingPrompt
+                  ? () => composerField.current?.focus()
+                  : undefined
+              }
+              onSettings={
+                message.kind === 'error'
+                  ? () => application.preferencesController.openPreferences('assistant')
+                  : undefined
+              }
+              retryLabel={
+                recovery?.progress && message.kind === 'error' && message.errorKey
+                  ? copy('assistantContinueResponse')
+                  : copy('assistantTryAgain')
+              }
+              onRetryRun={
+                recovery?.errorId === message.id &&
                 message === messages.at(-1) &&
                 isConfigured &&
                 modelReady &&
                 !isRunning &&
                 !preparingPrompt &&
                 !attachmentsBusy &&
-                (!overload.restored ||
-                  (input === overload.request.providerPrompt &&
-                    sameRetryFiles(attachments, overload.request.attachments)))
-                  ? retryOverload
+                (!recovery.restored ||
+                  (input === recovery.request.providerPrompt &&
+                    sameRetryFiles(attachments, recovery.request.attachments)))
+                  ? retryRun
                   : undefined
               }
               onRecover={
+                recovery?.errorId !== message.id &&
                 message.kind === 'error' &&
                 message === messages.at(-1) &&
                 messages.some((entry) => entry.kind === 'user') &&
@@ -2837,6 +2861,11 @@ function ConversationPanelImpl({
               }
             />
           ))}
+          {isRunning && repairingTool && (
+            <div role="status" className="text-passive-1 text-xs">
+              {copy('assistantRepairingTool')}
+            </div>
+          )}
           {isRunning && researchProgress && (
             <div role="status" className="text-passive-1 text-xs">
               {researchWebStatus ??
@@ -3037,6 +3066,7 @@ function ConversationPanelImpl({
           </div>
         )}
         <AssistantComposer
+          editorRef={composerField}
           attachments={attachments}
           attachmentError={attachmentError ? copy(attachmentError) : undefined}
           attachmentsBusy={attachmentsBusy}
@@ -3084,9 +3114,15 @@ export const MessageBubble = memo(function MessageBubble({
   onApplyNoteChange,
   onRemoveMessage,
   onRecover,
-  onRetryOverload,
+  onRetryRun,
+  onEditRequest,
+  onSettings,
+  retryLabel,
 }: {
-  onRetryOverload?: () => void
+  onEditRequest?: () => void
+  onSettings?: () => void
+  retryLabel?: string
+  onRetryRun?: () => void
   onRecover?: (prompt: string) => void
   message: UIMessage
   onApplyNoteChange: (toolId: string, direction: AssistantNoteChangeDirection) => void
@@ -3139,12 +3175,24 @@ export const MessageBubble = memo(function MessageBubble({
         {(messageTextRef) => (
           <div className="border-danger bg-default text-danger rounded-lg border px-2.5 py-1.5 text-sm leading-5">
             <div ref={messageTextRef}>{text}</div>
-            {onRetryOverload && (
+            <div className="text-text mt-1 flex flex-wrap gap-2 text-xs">
+              {onEditRequest && (
+                <button type="button" className="hover:underline" onClick={onEditRequest}>
+                  {copy('assistantReviseRequest')}
+                </button>
+              )}
+              {onSettings && (
+                <button type="button" className="hover:underline" onClick={onSettings}>
+                  {copy('assistantOpenSettings')}
+                </button>
+              )}
+            </div>
+            {onRetryRun && (
               <div className="mt-2">
-                <Button small label={copy('assistantTryAgain')} onClick={onRetryOverload} />
+                <Button small label={retryLabel ?? copy('assistantTryAgain')} onClick={onRetryRun} />
               </div>
             )}
-            {onRecover && (interrupted || retry) && (
+            {!onRetryRun && onRecover && (interrupted || retry) && (
               <div className="mt-2">
                 <Button
                   small

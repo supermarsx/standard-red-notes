@@ -38,6 +38,7 @@ export interface AgentOptions {
   signal?: AbortSignal
   control?: AgentControl
   resumeInterruptedText?: boolean
+  onToolRecovery?: () => void
   onTextDelta?: (chunk: string) => void
   onToolCall?: (call: AssistantToolCall) => void
   onToolResult?: (callId: string, result: string, outcome: ToolExecutionOutcome, describeFailure?: () => string) => void
@@ -339,6 +340,11 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
     abortAwareSession.setAbortSignal?.(cancellation.signal)
     checkBoundary()
 
+    // Only repair a rejected proposal. No provider replay state or partial
+    // arguments from a failed stream enter the next request.
+    let repairs = 0
+    let repairing = false
+    const completedCallIds = new Set<string>()
     let resumed = false
     let partial = ''
     turns: for (let step = 1; ; step++) {
@@ -370,8 +376,11 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
       const patchGuidance = tools.some((tool) => tool.name === 'notes.patchBlocks')
         ? '\nGroup related operations into one bounded notes.patchBlocks call per note per response. Wait for its result before planning further edits. Read the next targets with notes.readBlocks against the latest revision. Never infer checklist items omitted by a truncated read.'
         : ''
+      const repairGuidance = repairing
+        ? '\nThe previous function call was incomplete. None of the proposed tools in that turn ran. Continue the existing task from the confirmed tool results above. Do not repeat completed work. Send one smaller complete function call with valid JSON, splitting large edits into separate steps if needed. Do not repeat any introductory text.'
+        : ''
       const stream = provider.send({
-        system: `${systemPrompt}\n\nCurrent tool availability: ${webCapability}${patchGuidance}`,
+        system: `${systemPrompt}\n\nCurrent tool availability: ${webCapability}${patchGuidance}${repairGuidance}`,
         messages: history,
         tools,
         signal: cancellation.signal,
@@ -409,6 +418,24 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
           stopReason = event.stopReason
           providerReplay = event.providerReplay
         } else if (event.kind === 'error') {
+          // Direct providers localize these failures. Older gateways send
+          // only their exact English messages without a structured error key.
+          const rejectedCall = [
+            getAssistantCopy('assistantTransportToolIncomplete'),
+            getAssistantCopy('assistantTransportToolMissing'),
+            getAssistantCopy('assistantTransportToolArguments'),
+            'The configured assistant provider returned an incomplete function call.',
+            'The configured assistant provider returned an incomplete function call. No tools were run.',
+            'The configured assistant provider did not return its function call.',
+            'The configured assistant provider returned malformed function-call arguments.',
+          ].includes(event.message)
+          if (rejectedCall && tools.length && !stopReason && repairs < 2 && (unlimitedSteps || step < maxSteps)) {
+            checkBoundary()
+            repairs++
+            repairing = true
+            opts.onToolRecovery?.()
+            continue turns
+          }
           // A fresh text-only continuation, never a replay of a tool turn. Charge
           // it to the same step, deadline, cancellation and ownership budgets.
           if (
@@ -513,6 +540,15 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
         }
       }
 
+      if (repairing && toolCalls.some((call) => completedCallIds.has(call.id))) {
+        return {
+          finalText: getAssistantCopy('assistantRunRepeatedFailures'),
+          errorKey: 'assistantRunRepeatedFailures',
+          steps: step,
+          stopReason: 'error',
+        }
+      }
+      repairing = false
       // A correction received before tool execution supersedes this proposed
       // tool turn. Preserve only the assistant's readable plan; replaying the
       // stale tool calls would either execute against the user's correction or
@@ -565,6 +601,7 @@ export async function run(messages: ChatMessage[], opts: AgentOptions): Promise<
                   'Not executed. Review the preceding patch result, then use notes.readBlocks for the latest target before planning more changes. Send one atomic patch per note per turn. Never guess missing checklist items from a truncated read.',
               }
             : await session.call(toolCall.name, toolCall.args, toolCall.id)
+          completedCallIds.add(toolCall.id)
           const serialized = typeof result === 'string' ? result : JSON.stringify(result)
           history.push({ role: 'tool', content: serialized, toolCallId: toolCall.id, name: toolCall.name })
           const denied = isDeniedToolResult(result)

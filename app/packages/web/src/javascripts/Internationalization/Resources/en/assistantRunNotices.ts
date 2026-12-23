@@ -47,6 +47,8 @@ const assistantRunNotices = {
   assistantRunProviderError: 'The assistant provider ended with an error.',
   assistantContinueResponse: 'Continue',
   assistantTryAgain: 'Try again',
+  assistantReviseRequest: 'Edit or add instructions',
+  assistantRepairingTool: 'Incomplete function call. Requesting a smaller, complete call…',
   assistantContinuePrompt: 'Continue the interrupted response from where you stopped. Do not repeat completed actions.',
   assistantRetryChangesPrompt:
     'Re-read the original note and check which changes already succeeded. Correct the failed request and retry only the remaining changes. If the target is unclear, ask me first.',

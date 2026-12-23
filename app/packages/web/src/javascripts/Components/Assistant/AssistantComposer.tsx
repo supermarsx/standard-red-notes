@@ -1,10 +1,11 @@
 import { useAssistantCopy } from './useAssistantCopy'
-import { useId, useRef } from 'react'
+import { useId, useRef, type Ref } from 'react'
 import { MAX_ASSISTANT_ATTACHMENTS, type AssistantAttachment } from '@/Assistant/attachments'
 import { AttachmentPreview } from './ComposerAttachments'
 import Button from '@/Components/Button/Button'
 
 interface Props {
+  editorRef?: Ref<HTMLTextAreaElement>
   input: string
   running: boolean
   stopping?: boolean
@@ -25,6 +26,7 @@ interface Props {
 
 /** Keep the typing area stable when a running response exposes its controls. */
 export default function AssistantComposer({
+  editorRef,
   input,
   running,
   stopping = false,
@@ -94,6 +96,7 @@ export default function AssistantComposer({
       )}
 
       <textarea
+        ref={editorRef}
         aria-label={copy('assistantMessageComposer')}
         aria-describedby={running ? guidanceId : undefined}
         className="border-border bg-default focus:border-info min-h-[2.5rem] w-full min-w-0 resize-none rounded border px-3 py-2 text-sm focus:outline-none"

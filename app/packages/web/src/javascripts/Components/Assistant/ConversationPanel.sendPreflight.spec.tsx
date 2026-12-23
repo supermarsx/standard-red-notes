@@ -778,6 +778,19 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     expect(runConversationMode).toHaveBeenCalledTimes(1)
   }
 
+  it('offers retry, editing and settings for other provider failures without sending automatically', async () => {
+    jest
+      .mocked(runConversationMode)
+      .mockResolvedValueOnce({ finalText: 'The provider rejected the request.', stopReason: 'error', steps: 1 })
+    await act(async () => {
+      render('recover other')
+      await flush()
+    })
+    expect(runConversationMode).toHaveBeenCalledTimes(1)
+    expect(retryButton()).toBeDefined()
+    expect(container.textContent).toContain('Edit or add instructions')
+    expect(container.textContent).toMatch(/settings/i)
+  })
   it('retries an overloaded first message exactly once and only on request', async () => {
     await overloadDraft()
     const retry = retryButton()!
@@ -1083,9 +1096,13 @@ describe('Assistant immediate send feedback and preflight fences', () => {
         await flush()
       })
       const error = container.querySelector('div.border-danger.bg-default.text-danger')
-      expect(error?.textContent).toBe('Configure the AI endpoint and model in Preferences → Assistant.')
+      expect(error?.firstElementChild?.textContent).toBe(
+        'Configure the AI endpoint and model in Preferences → Assistant.',
+      )
       await act(() => changeLanguage('pt-PT'))
-      expect(error?.textContent).toBe('Configure o endereço do serviço de IA e o modelo em Preferências → Assistente.')
+      expect(error?.firstElementChild?.textContent).toBe(
+        'Configure o endereço do serviço de IA e o modelo em Preferências → Assistente.',
+      )
       expect(runConversationMode).not.toHaveBeenCalled()
     } finally {
       await act(() => changeLanguage('en-US'))
