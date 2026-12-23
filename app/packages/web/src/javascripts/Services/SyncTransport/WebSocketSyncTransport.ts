@@ -2621,6 +2621,17 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       case 'COMMAND_PERSISTED':
         pending.persisted = { body: message.body, command: message.command }
         break
+      case 'COMMAND_TOO_LARGE':
+        this.pending.delete(message.clientRequestId)
+        pending.reject(
+          Object.assign(
+            transportError(
+              'This collaboration save exceeds the negotiated upload limit. Local changes remain pending.',
+            ),
+            { code: 'SYNC_COMMAND_TOO_LARGE' },
+          ),
+        )
+        break
       case 'RECOVERY_EMPTY':
         this.pending.delete(message.clientRequestId)
         pending.resolve(undefined)

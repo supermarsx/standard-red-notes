@@ -506,6 +506,7 @@ export type SyncClientFrame = {
     | 'FILES_UPLOAD_FINISH'
     | 'FILES_CREDIT'
     | 'FILES_CANCEL'
+    | 'SYNC_COMMAND_PART'
     | 'SYNC_RESULT_CONFIG'
     | 'SYNC_RESULT_CREDIT'
   requestId: string
@@ -1148,6 +1149,7 @@ export type SyncWorkerToMainMessage =
       command: AccountSyncCommandMetadata
     }
   | { type: 'RESULT'; clientRequestId: string; commandId: string; result: unknown }
+  | { type: 'COMMAND_TOO_LARGE'; clientRequestId: string }
   | { type: 'RECOVERY_EMPTY'; clientRequestId: string }
   | {
       type: 'RECOVERY_REQUIRED'

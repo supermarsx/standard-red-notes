@@ -12,6 +12,11 @@ import { SyncFilesSession, type SyncFilesAdapter } from './filesSession.js'
 import { stringifySyncResult } from './syncResultJson.js'
 import {
   MAX_SYNC_COMMITTED_FRAME_BYTES,
+  MAX_SYNC_COMMAND_BYTES,
+  digestSyncCommandBody,
+  syncPayloadLength,
+  constantTimeDigestMatches,
+  type SyncCommandPartFrame,
   MAX_SYNC_EGRESS_BUFFERED_BYTES,
   MAX_SYNC_FRAME_BYTES,
   MAX_SYNC_QUEUED_BINARY_BYTES,
@@ -707,6 +712,7 @@ const SYNC_RESULT_MAX_DURATION_MS = 60_000
 const SYNC_RESULT_BUFFER_POLL_MS = 25
 const MAX_ACTIVE_SYNC_RESULT_BYTES = 64 * 1024 * 1024
 let activeSyncResultBytes = 0
+let activeCommandBytes = 0
 
 type ActiveSyncResult = {
   requestId: string
@@ -810,6 +816,68 @@ export class SyncCommandHandler {
   private readonly activeOperations = new Set<AbortController>()
   private readonly activeRpcs = new Map<string, ActiveRpc>()
   private syncResultChunks = false
+  private commandParts?: {
+    first: SyncCommandPartFrame
+    parts: string[]
+    bytes: number
+    timer: ReturnType<typeof setTimeout>
+  }
+  private clearCommandParts(): void {
+    if (this.commandParts) {
+      clearTimeout(this.commandParts.timer)
+      activeCommandBytes -= this.commandParts.bytes
+      this.commandParts = undefined
+    }
+  }
+
+  // Assemble only behind the authenticated, sequenced gate. One upload per
+  // socket, bounded across sockets as well as by the negotiated command limit.
+  private appendCommandPart(frame: SyncCommandPartFrame): SyncCommandFrame | undefined {
+    const { index, total, data } = frame.payload
+    if (!this.commandParts && index === 0) {
+      this.commandParts = {
+        first: frame,
+        parts: [],
+        bytes: 0,
+        timer: setTimeout(() => {
+          this.failAndClose('INVALID_ENVELOPE', 'Sync upload expired.')
+        }, 60_000),
+      }
+    }
+    const stream = this.commandParts
+    const bytes = Buffer.byteLength(data)
+    if (
+      !stream ||
+      index !== stream.parts.length ||
+      total !== stream.first.payload.total ||
+      frame.commandId !== stream.first.commandId ||
+      frame.requestId !== stream.first.requestId ||
+      frame.digest !== stream.first.digest ||
+      stream.bytes + bytes > MAX_SYNC_COMMAND_BYTES ||
+      activeCommandBytes + bytes > 64 * 1024 * 1024 ||
+      stream.bytes + this.queuedBytes > (this.options.trafficLimits?.().maxQueuedBytes ?? this.maxQueuedBytes)
+    ) {
+      throw new SyncProtocolError('INVALID_ENVELOPE', 'Invalid sync upload.')
+    }
+    stream.parts.push(data)
+    stream.bytes += bytes
+    activeCommandBytes += bytes
+    if (index + 1 !== total) {
+      return
+    }
+    clearTimeout(stream.timer)
+    const body: unknown = JSON.parse(stream.parts.join(''))
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      !constantTimeDigestMatches(frame.digest, digestSyncCommandBody(body as Record<string, unknown>))
+    ) {
+      throw new SyncProtocolError('INVALID_DIGEST', 'Invalid sync upload digest.')
+    }
+    const payload = { command: 'SYNC_ITEMS' as const, body: body as Record<string, unknown> }
+    return { ...frame, type: 'COMMAND', payload, payloadLength: syncPayloadLength(payload) }
+  }
   private activeSyncResult?: ActiveSyncResult
   private activeInviteSubscription?: ActiveInviteSubscription
   private collaborationEpochDiscovery?: CollaborationEpochDiscovery
@@ -1020,6 +1088,7 @@ export class SyncCommandHandler {
       return
     }
     this.closed = true
+    this.clearCommandParts()
     clearTimeout(this.authTimer)
     if (this.sessionRevalidationTimer) {
       clearTimeout(this.sessionRevalidationTimer)
@@ -1224,6 +1293,7 @@ export class SyncCommandHandler {
         protocolVersion: 1,
         nextClientSequence: this.expectedClientSequence,
         syncResultChunks: true,
+        syncCommandParts: true,
         operations: [
           // SYNC_ITEMS is the ONE capability that needs the durable command
           // port. It stays first in the list so a deployment that has the port
@@ -1258,6 +1328,27 @@ export class SyncCommandHandler {
       return
     }
 
+    if (frame.type === 'SYNC_COMMAND_PART') {
+      let complete
+      try {
+        complete = this.appendCommandPart(frame)
+      } catch {
+        this.failAndClose('INVALID_ENVELOPE', 'Invalid sync upload.')
+        return
+      }
+      if (!complete) {
+        return
+      }
+      // Keep the reservation until the backend settles, even if another frame arrives.
+      release()
+      try {
+        await this.dispatch('durable', () => this.handleFrame(complete))
+      } finally {
+        this.clearCommandParts()
+      }
+      return
+    }
+
     // The frame is admitted. Everything above had to happen in arrival order;
     // nothing below does, beyond the ordering its own lane guarantees -- so the
     // gate is released here, before a single backend call is made.
@@ -1275,7 +1366,7 @@ export class SyncCommandHandler {
     if (this.closed || !this.identity) {
       return
     }
-    if (frame.type === 'AUTH' || frame.type === 'SYNC_RESULT_CONFIG') {
+    if (frame.type === 'AUTH' || frame.type === 'SYNC_COMMAND_PART' || frame.type === 'SYNC_RESULT_CONFIG') {
       // Unreachable: the gate answers the handshake itself and refuses a second
       // AUTH with ALREADY_AUTHENTICATED before anything is dispatched. Written
       // as a narrowing guard rather than an assertion so that a frame type
@@ -2921,6 +3012,7 @@ export class SyncCommandHandler {
     this.options.metrics?.increment('protocol', code)
     this.sendError('protocol', 'protocol', code)
     this.closed = true
+    this.clearCommandParts()
     clearTimeout(this.authTimer)
     if (this.sessionRevalidationTimer) {
       clearTimeout(this.sessionRevalidationTimer)
@@ -3187,7 +3279,9 @@ const RPC_RESPONSE_HEADER_NAMES = new Set([
 ])
 
 function isAssistantStreamPath(path: string): boolean {
-  return ['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(new URL(path, 'http://rpc.invalid').pathname)
+  return ['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(
+    new URL(path, 'http://rpc.invalid').pathname,
+  )
 }
 
 function isAllowedRpcRequest(
@@ -3205,7 +3299,8 @@ function isAllowedRpcRequest(
   }
   const pathname = new URL(frame.payload.path, 'http://rpc.invalid').pathname
   return (
-    (['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(pathname) && operations.includes('STREAM_ASSISTANT')) ||
+    (['/v1/assistant/stream', '/v1/assistant/personal/stream'].includes(pathname) &&
+      operations.includes('STREAM_ASSISTANT')) ||
     /^\/v1\/assistant\/chats\/run-lease\/(acquire|renew|release)$/.test(pathname) ||
     /^\/v1\/assistant\/subscription\/(start|complete|unpair|unpair-all)$/.test(pathname) ||
     pathname === '/v1/web/search' ||

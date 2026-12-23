@@ -95,6 +95,8 @@ const AUTH_ACK_TIMEOUT_MS = SYNC_AUTH_DEADLINE_MS + 2_000
  * SYNC_BACKEND_TIMEOUT_MS). Mirrored, not imported: the worker bundle does not
  * take a server dependency.
  */
+const SYNC_COMMAND_PART_CHARS = 96 * 1024
+const MAX_SYNC_COMMAND_BYTES = 8 * 1024 * 1024
 const SYNC_BACKEND_TIMEOUT_MS = 15_000
 /**
  * Deliberately later than the server's own deadline. Set equal to it, the two
@@ -690,6 +692,7 @@ export class SyncTransportWorkerRuntime {
   /** True once COMMAND bytes have been handed to WebSocket.send. */
   private commandSent = false
   private resultDelivered = false
+  private syncCommandParts = false
   private syncResultChunks = false
   private syncResultStreamingDisabled = false
   private syncResultStream?: {
@@ -2600,6 +2603,7 @@ export class SyncTransportWorkerRuntime {
       this.clearAckDeadline()
       this.sequence = Number(nextSequence)
       this.negotiatedOperations = new Set(operations as SyncNegotiatedOperation[])
+      this.syncCommandParts = frame.payload.syncCommandParts === true && this.negotiatedOperations.has('SYNC_ITEMS')
       if (
         frame.payload.syncResultChunks === true &&
         this.negotiatedOperations.has('SYNC_ITEMS') &&
@@ -4457,6 +4461,7 @@ export class SyncTransportWorkerRuntime {
         return
       }
 
+      let multipart: string | undefined
       const digest = await digestSyncBody(active.body, this.subtle)
       if (!current()) {
         return
@@ -4486,8 +4491,17 @@ export class SyncTransportWorkerRuntime {
           payload,
           digest,
         }
-        if (frameByteLength(frame) > MAX_SYNC_FRAME_BYTES) {
-          await this.fallback('frame-too-large', undefined, true)
+        const frameSize = frameByteLength(frame)
+        const split = frameSize > MAX_SYNC_FRAME_BYTES && this.syncCommandParts && frameSize <= MAX_SYNC_COMMAND_BYTES
+        if (frameSize > MAX_SYNC_FRAME_BYTES && !split) {
+          if (active.context?.socketOnly) {
+            // Nothing dispatched, so there is no journal to recover. Keep the
+            // socket (including invites) and never replay a fenced save over HTTP.
+            this.active = undefined
+            this.dependencies.postMessage({ type: 'COMMAND_TOO_LARGE', clientRequestId: active.clientRequestId })
+          } else {
+            await this.fallback('frame-too-large', undefined, true)
+          }
           return
         }
         const record: SyncOutboxRecord = {
@@ -4539,11 +4553,21 @@ export class SyncTransportWorkerRuntime {
         this.commandFrameRequestId = frame.requestId
         this.statusFrameRequestId = undefined
         failureReason = 'reconnect-gap'
+        if (split) {
+          multipart = dispatchingRecord.bytes
+          return
+        }
         await this.writeFrameWithBackpressure(dispatchingRecord.bytes, current)
         if (current()) {
           this.startAckDeadline(COMMAND_ACK_TIMEOUT_MS)
         }
       })
+      if (multipart && current()) {
+        await this.sendCommandParts(multipart, current)
+        if (current()) {
+          this.startAckDeadline(COMMAND_ACK_TIMEOUT_MS)
+        }
+      }
     } catch (error) {
       if (!current()) {
         return
@@ -4654,10 +4678,14 @@ export class SyncTransportWorkerRuntime {
     }
     try {
       if (resend) {
-        await this.sendWithBackpressure(
-          this.resequencedCommand(record),
-          () => this.outboxRecord === record && this.active !== undefined,
-        )
+        const bytes = this.resequencedCommand(record)
+        const current = () =>
+          this.socketGeneration === socketGeneration && this.outboxRecord === record && this.active !== undefined
+        if (utf8Bytes(bytes).byteLength > MAX_SYNC_FRAME_BYTES) {
+          await this.sendCommandParts(bytes, current)
+        } else {
+          await this.sendWithBackpressure(bytes, current)
+        }
         if (this.socketGeneration === socketGeneration && this.outboxRecord === record && this.active) {
           this.startAckDeadline(COMMAND_ACK_TIMEOUT_MS)
         }
@@ -4898,6 +4926,55 @@ export class SyncTransportWorkerRuntime {
     return pending
   }
 
+  // Persist one logical command and pace its parts outside the outbound lock
+  // so invites, RPC, and keepalives can interleave with a large encrypted save.
+  private async sendCommandParts(bytes: string, current: () => boolean): Promise<void> {
+    if (!this.syncCommandParts) {
+      throw new Error('Gateway does not support segmented sync uploads.')
+    }
+    const command = JSON.parse(bytes) as SyncClientFrame
+    const body = command.payload.body as AccountSyncTransportRequest
+    const text = JSON.stringify(body)
+    const total = Math.ceil(text.length / SYNC_COMMAND_PART_CHARS)
+    const started = this.now()
+    let sent = 0
+    const allowed = () =>
+      current() &&
+      !body.items.some(
+        (item) =>
+          typeof item === 'object' &&
+          item !== null &&
+          this.collaborationSavers.get((item as { uuid: string }).uuid) === false,
+      )
+    for (let index = 0; index < total; index++) {
+      const payload = {
+        index,
+        total,
+        data: text.slice(index * SYNC_COMMAND_PART_CHARS, (index + 1) * SYNC_COMMAND_PART_CHARS),
+      }
+      const part: SyncClientFrame = {
+        ...command,
+        type: 'SYNC_COMMAND_PART',
+        payload,
+        payloadLength: payloadByteLength(payload),
+      }
+      const size = frameByteLength(part)
+      if (size > MAX_SYNC_FRAME_BYTES) {
+        throw new Error('Sync upload part exceeds the frame limit.')
+      }
+      sent += size
+      // Leave half the default 8 MiB/s ingress refill for the other lanes.
+      const delay = started + Math.ceil(((sent - 1024 * 1024) * 1000) / (4 * 1024 * 1024)) - this.now()
+      if (delay > 0) {
+        await new Promise<void>((resolve) => this.scheduleTimeout(resolve, delay))
+      }
+      if (!allowed()) {
+        throw new Error('Sync upload no longer active.')
+      }
+      await this.sendWithBackpressure(JSON.stringify(part), allowed)
+    }
+  }
+
   private sendWithBackpressure(bytes: string, current: () => boolean = () => true): Promise<void> {
     return this.enqueueOutbound(() => this.writeFrameWithBackpressure(bytes, current))
   }
@@ -5037,6 +5114,7 @@ export class SyncTransportWorkerRuntime {
     }
     const code = event.code ?? 0
     this.socket = undefined
+    this.syncCommandParts = false
     this.syncResultChunks = false
     this.syncResultStream = undefined
     this.statusFrameRequestId = undefined
@@ -5753,6 +5831,7 @@ export class SyncTransportWorkerRuntime {
     }
     const socket = this.socket
     this.socket = undefined
+    this.syncCommandParts = false
     this.syncResultChunks = false
     this.syncResultStream = undefined
     this.statusFrameRequestId = undefined

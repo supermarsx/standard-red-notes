@@ -1085,6 +1085,38 @@ describe('SyncCommandHandler', () => {
     handler.disconnect()
   })
 
+  it.each(['complete', 'gap', 'tamper'])('validates a segmented upload before durable dispatch (%s)', async (mode) => {
+    const { handler, socket } = await authenticatedHandler()
+    const body = { api: '20240226', items: [{ content: 'x'.repeat(600_000) }] }
+    const command = commandFrame('large', 1, body)
+    const data = JSON.stringify(body)
+    const size = 96 * 1024
+    const total = Math.ceil(data.length / size)
+    for (let index = 0; index < total; index++) {
+      const payload = {
+        index: mode === 'gap' && index === 1 ? 2 : index,
+        total,
+        data: data.slice(index * size, (index + 1) * size),
+      }
+      if (mode === 'tamper' && index === 1) {
+        payload.data = 'y' + payload.data.slice(1)
+      }
+      enqueue(handler, {
+        ...command,
+        type: 'SYNC_COMMAND_PART',
+        sequence: index + 1,
+        payload,
+        payloadLength: syncPayloadLength(payload),
+      })
+    }
+    await vi.waitFor(() =>
+      expect(socket.frames.some((f) => f.type === 'COMMITTED') || socket.closes.length > 0).toBe(true),
+    )
+    expect(socket.frames.filter((f) => f.type === 'ACCEPTED')).toHaveLength(mode === 'complete' ? 1 : 0)
+    expect(socket.frames.filter((f) => f.type === 'COMMITTED')).toHaveLength(mode === 'complete' ? 1 : 0)
+    handler.disconnect()
+  })
+
   it('authenticates once and emits the frozen ACCEPTED then COMMITTED payloads', async () => {
     const { handler, socket } = await authenticatedHandler()
     const command = commandFrame('command-1', 1)
@@ -1097,6 +1129,7 @@ describe('SyncCommandHandler', () => {
       operations: ['SYNC_ITEMS'],
       nextClientSequence: 1,
       syncResultChunks: true,
+      syncCommandParts: true,
     })
     expect(socket.frames[1]).toMatchObject({
       type: 'ACCEPTED',
@@ -1164,6 +1197,7 @@ describe('SyncCommandHandler', () => {
       operations: ['AUTHORIZE_COLLABORATION', 'API_RPC', 'STREAM_ASSISTANT'],
       nextClientSequence: 1,
       syncResultChunks: true,
+      syncCommandParts: true,
     })
     expect(socket.closes).toHaveLength(0)
     handler.disconnect()
@@ -1192,6 +1226,7 @@ describe('SyncCommandHandler', () => {
       operations: ['SYNC_ITEMS', 'AUTHORIZE_COLLABORATION', 'API_RPC', 'STREAM_ASSISTANT'],
       nextClientSequence: 1,
       syncResultChunks: true,
+      syncCommandParts: true,
     })
     handler.disconnect()
   })

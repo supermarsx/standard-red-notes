@@ -76,6 +76,7 @@ export type SyncClientFrameType =
   | 'REAUTH'
   | 'COMMAND'
   | 'STATUS'
+  | 'SYNC_COMMAND_PART'
   | 'SYNC_RESULT_CONFIG'
   | 'SYNC_RESULT_CREDIT'
   | 'PING'
@@ -271,6 +272,12 @@ export interface SyncFilesCreditPayload extends SyncFilesTransferPayload {
 
 export type SyncAuthFrame = SyncFrameBase<'AUTH', SyncAuthPayload>
 export type SyncReauthFrame = SyncFrameBase<'REAUTH', SyncReauthPayload>
+export const SYNC_COMMAND_PART_CHARS = 96 * 1024
+export const MAX_SYNC_COMMAND_BYTES = 8 * 1024 * 1024
+export type SyncCommandPartFrame = SyncFrameBase<
+  'SYNC_COMMAND_PART',
+  { index: number; total: number; data: string }
+> & { digest: string }
 export type SyncCommandFrame = SyncFrameBase<'COMMAND', SyncCommandPayload> & { digest: string }
 export type SyncStatusRequestFrame = SyncFrameBase<'STATUS', JsonObject> & { digest: string }
 export type SyncResultConfigFrame = SyncFrameBase<'SYNC_RESULT_CONFIG', { enabled: true }>
@@ -295,6 +302,7 @@ export type SyncClientFrame =
   | SyncAuthFrame
   | SyncReauthFrame
   | SyncCommandFrame
+  | SyncCommandPartFrame
   | SyncStatusRequestFrame
   | SyncResultConfigFrame
   | SyncResultCreditFrame
@@ -595,6 +603,30 @@ export function parseSyncClientFrame(raw: string, rawBytes = Buffer.byteLength(r
       throw new SyncProtocolError('INVALID_ENVELOPE', 'Invalid REAUTH payload.')
     }
     return parsed as unknown as SyncReauthFrame
+  }
+
+  if (type === 'SYNC_COMMAND_PART') {
+    const payload = parsed.payload as JsonObject
+    const { index, total, data } = payload
+    if (
+      !hasExactKeys(parsed, [...commonKeys, 'digest']) ||
+      !hasExactKeys(payload, ['index', 'total', 'data']) ||
+      typeof parsed.digest !== 'string' ||
+      !DIGEST_PATTERN.test(parsed.digest) ||
+      !Number.isSafeInteger(total) ||
+      Number(total) < 2 ||
+      Number(total) > Math.ceil(MAX_SYNC_COMMAND_BYTES / SYNC_COMMAND_PART_CHARS) ||
+      !Number.isSafeInteger(index) ||
+      Number(index) < 0 ||
+      Number(index) >= Number(total) ||
+      typeof data !== 'string' ||
+      !data.length ||
+      data.length > SYNC_COMMAND_PART_CHARS ||
+      (Number(index) + 1 < Number(total) && data.length !== SYNC_COMMAND_PART_CHARS)
+    ) {
+      throw new SyncProtocolError('INVALID_ENVELOPE', 'Invalid sync command part.')
+    }
+    return parsed as unknown as SyncCommandPartFrame
   }
 
   if (type === 'COMMAND') {

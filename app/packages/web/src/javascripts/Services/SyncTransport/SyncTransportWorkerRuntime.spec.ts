@@ -1119,6 +1119,7 @@ describe('SyncTransportWorkerRuntime', () => {
     context?: { operationId?: string; operationIndex?: number; socketOnly?: boolean },
     webDeployment?: WebDeploymentAnnouncement,
     syncResultChunks = false,
+    syncCommandParts = false,
   ) => {
     await harness.runtime.handle({
       type: 'EXECUTE',
@@ -1149,6 +1150,7 @@ describe('SyncTransportWorkerRuntime', () => {
         nextClientSequence: 1,
         webDeployment,
         ...(syncResultChunks ? { syncResultChunks } : {}),
+        ...(syncCommandParts ? { syncCommandParts } : {}),
       }),
     )
     // Persisting the command includes an async digest and outbox write before
@@ -4367,6 +4369,53 @@ describe('SyncTransportWorkerRuntime', () => {
       expectDispatchedRecoveryWithoutHttpFallback(harness, 'client-1', command.commandId, operationId)
     },
   )
+
+  it.each([true, false])(
+    'keeps large saves on a negotiated socket with one journal entry (fenced %s)',
+    async (socketOnly) => {
+      const harness = setup()
+      const request = { api: '20240226', items: [{ content: 'x'.repeat(600_000) }], limit: 150 }
+      const socket = await authorize(
+        harness,
+        request,
+        't'.repeat(40),
+        SESSION_A,
+        undefined,
+        { socketOnly },
+        undefined,
+        false,
+        true,
+      )
+      for (let i = 0; i < 8; i++) {
+        await flush()
+      }
+      const parts = framesOfType(socket, 'SYNC_COMMAND_PART')
+      expect(parts.length).toBeGreaterThan(1)
+      expect(parts.map((part) => part.sequence)).toEqual(parts.map((_, i) => i + 1))
+      expect(new Set(parts.map((part) => part.commandId)).size).toBe(1)
+      expect(JSON.parse(parts.map((part) => part.payload.data).join(''))).toEqual(request)
+      expect(harness.messages.filter((m) => m.type === 'COMMAND_PERSISTED')).toHaveLength(1)
+      expect(harness.messages.some((m) => ['RECOVERY_REQUIRED', 'HTTP_FALLBACK'].includes(m.type))).toBe(false)
+      expect(socket.readyState).toBe(1)
+    },
+  )
+
+  it('keeps the legacy socket alive when an unsent fenced save is too large', async () => {
+    const harness = setup()
+    const socket = await authorize(
+      harness,
+      { api: '20240226', items: [{ content: 'x'.repeat(600_000) }], limit: 150 },
+      't'.repeat(40),
+      SESSION_A,
+      undefined,
+      { socketOnly: true },
+    )
+    expect(harness.messages).toContainEqual({ type: 'COMMAND_TOO_LARGE', clientRequestId: 'client-1' })
+    expect(socket.readyState).toBe(1)
+    expect(
+      harness.messages.some((m) => ['RECOVERY_REQUIRED', 'HTTP_FALLBACK', 'COMMAND_PERSISTED'].includes(m.type)),
+    ).toBe(false)
+  })
 
   it('falls back exactly once when a ticket expires before any command bytes can be sent', async () => {
     const harness = setup()
