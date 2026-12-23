@@ -1,10 +1,11 @@
+import { ColumnContext } from './ExplorerColumnOptions'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { ExplorerColumn } from '@/Controllers/ItemList/explorerSort'
 import { getNoteTypeFilterLabel, getNoteTypePickerMetadata, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { NoteType } from '@standardrednotes/features'
 import { isNote, SNNote } from '@standardrednotes/snjs'
 import { observer } from 'mobx-react-lite'
-import { RefObject, useEffect } from 'react'
+import { RefObject, useEffect, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListItemTitle } from './ListItemTitle'
 import ListItemNotePreviewText from './ListItemNotePreviewText'
@@ -38,6 +39,18 @@ export const ExplorerHeader = observer(function ExplorerHeader({
   const { copy } = useNoteTypePickerCopy()
   const controller = application.itemListController
   const sort = controller.explorerSort
+  const columns = useContext(ColumnContext)
+  useEffect(() => {
+    if (
+      sort &&
+      sort.column !== 'title' &&
+      (!columns[sort.column] ||
+        (sort.column === 'tags' && hideTags) ||
+        (hideDate && (sort.column === 'created' || sort.column === 'modified')))
+    ) {
+      controller.setExplorerSort(undefined)
+    }
+  }, [columns, controller, sort, hideTags, hideDate])
   useEffect(() => () => controller.setExplorerSort(undefined), [controller])
   const change = (column: ExplorerColumn) => {
     const descending = sort?.column === column ? !sort.descending : column === 'modified' || column === 'created'
@@ -47,6 +60,12 @@ export const ExplorerHeader = observer(function ExplorerHeader({
       locale: i18n.language,
       value: (item) => {
         switch (column) {
+          case 'pinned':
+            return Number(!!item.pinned)
+          case 'protected':
+            return Number(!!item.protected)
+          case 'id':
+            return item.uuid
           case 'title':
             return item.title
           case 'modified':
@@ -91,9 +110,12 @@ export const ExplorerHeader = observer(function ExplorerHeader({
       <div className="explorer-columns" role="row">
         {heading('title', t('title'))}
         {!hideTags && heading('tags', t('navigation:tags'))}
-        {heading('type', t('noteType'))}
-        {!hideDate && heading('modified', t('modified'))}
-        {!hideDate && heading('created', t('creationDate'))}
+        {columns.type && heading('type', t('noteType'))}
+        {!hideDate && columns.modified && heading('modified', t('modified'))}
+        {!hideDate && columns.created && heading('created', t('creationDate'))}
+        {columns.pinned && heading('pinned', t('pinned', { defaultValue: 'Pinned' }))}
+        {columns.protected && heading('protected', t('protected'))}
+        {columns.id && heading('id', t('noteId', { defaultValue: 'Note ID' }))}
       </div>
     </div>
   )
@@ -107,7 +129,8 @@ type CellProps = Pick<
 export function ExplorerCells({ application, item, tags, hideTags, hideDate, hidePreview, hasFiles }: CellProps) {
   const { copy } = useNoteTypePickerCopy()
   const { t } = useTranslation('notes')
-  const type = typeLabel(item, application, copy)
+  const columns = useContext(ColumnContext)
+  const type = columns.type ? typeLabel(item, application, copy) : undefined
   return (
     <>
       <div className="explorer-title">
@@ -121,7 +144,7 @@ export function ExplorerCells({ application, item, tags, hideTags, hideDate, hid
           <ListItemVaultInfo item={item} className="ms-1" />
         </div>
         <div className="explorer-preview text-passive-0 min-w-0">
-          <ListItemNotePreviewText item={item} hidePreview={hidePreview} />
+          <ListItemNotePreviewText item={item} hidePreview={hidePreview || !columns.preview} />
         </div>
       </div>
       {!hideTags && (
@@ -134,10 +157,12 @@ export function ExplorerCells({ application, item, tags, hideTags, hideDate, hid
           {tags.length > 2 && <span className="text-passive-0">+{tags.length - 2}</span>}
         </div>
       )}
-      <span className="explorer-type truncate" title={type}>
-        {type}
-      </span>
-      {!hideDate && (
+      {columns.type && (
+        <span className="explorer-type truncate" title={type}>
+          {type}
+        </span>
+      )}
+      {!hideDate && columns.modified && (
         <time
           className="explorer-modified truncate tabular-nums"
           title={(item.userModifiedDate ?? item.created_at).toLocaleString()}
@@ -145,10 +170,17 @@ export function ExplorerCells({ application, item, tags, hideTags, hideDate, hid
           {item.updatedAtString || t('now')}
         </time>
       )}
-      {!hideDate && (
+      {!hideDate && columns.created && (
         <time className="explorer-created truncate tabular-nums" title={item.created_at.toLocaleString()}>
           {item.createdAtString || t('now')}
         </time>
+      )}
+      {columns.pinned && <span className="explorer-pinned">{item.pinned ? '✓' : '—'}</span>}
+      {columns.protected && <span className="explorer-protected">{item.protected ? '✓' : '—'}</span>}
+      {columns.id && (
+        <span className="explorer-id truncate font-mono" title={item.uuid}>
+          {item.uuid}
+        </span>
       )}
     </>
   )

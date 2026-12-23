@@ -15,17 +15,24 @@
     min-width: 0;
   }
   .explorer-title {
-    flex: 1 1 0;
+    flex: 1 0 25cqi;
   }
   .explorer-tags {
-    flex: 0 0 19cqi;
+    flex: 0 1 19cqi;
   }
   .explorer-type {
-    flex: 0 0 12cqi;
+    flex: 0 1 12cqi;
   }
   .explorer-modified,
   .explorer-created {
-    flex: 0 0 10rem;
+    flex: 0 1 10rem;
+  }
+  .explorer-pinned,
+  .explorer-protected {
+    flex: 0 1 6rem;
+  }
+  .explorer-id {
+    flex: 0 1 9rem;
   }
 }
 .explorer-head .explorer-columns {
@@ -77,12 +84,15 @@
   }
 }
 @container (width < 74rem) {
-  .explorer-columns .explorer-created {
+  .explorer-columns .explorer-created,
+  .explorer-columns .explorer-id {
     display: none;
   }
 }
 @container (width < 52rem) {
-  .explorer-columns .explorer-type {
+  .explorer-columns .explorer-type,
+  .explorer-columns .explorer-pinned,
+  .explorer-columns .explorer-protected {
     display: none;
   }
 }

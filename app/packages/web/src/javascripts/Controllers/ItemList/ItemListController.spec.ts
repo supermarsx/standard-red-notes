@@ -151,6 +151,30 @@ describe('item list controller', () => {
     }
   })
 
+  it('indexes 100k notes atomically and reuses positions for a same-order update', async()=>{
+    const rows=Array.from({length:100000},(_,i)=>({uuid:String(i),content_type:ContentType.TYPES.Note,title:'Note '+((i*7919)%100000)}))
+    application.items.getDisplayableNotesAndFiles=jest.fn().mockReturnValue(rows)
+    application.items.getDisplayableNotes=jest.fn().mockReturnValue(rows)
+    Object.assign(application.navigationController,{selected:{}})
+    controller['recomputeSelectionAfterItemsReload']=jest.fn().mockResolvedValue(undefined)
+    const start=performance.now()
+    await controller.reloadItems(ItemsReloadSource.ItemStream)
+    const indexed=performance.now()
+    const first=controller.indexForItems(controller.items)
+    expect(first?.get('99999')).toBe(99999)
+    rows[2]={...rows[2],title:'Z'}
+    await controller.reloadItems(ItemsReloadSource.ItemStream)
+    expect(controller.indexForItems(controller.items)).toBe(first)
+    const updated=performance.now()
+    Object.assign(controller,{explorerSort:{column:'title',locale:'en',descending:false,value:(item:SNNote)=>item.title}})
+    const sorting=controller.reloadItems(ItemsReloadSource.DisplayOptionsChange)
+    expect(controller.indexForItems(controller.items)).toBe(first)
+    await sorting
+    expect(controller.items[99999].title).toBe('Z')
+    expect(controller.indexForItems(controller.items)?.get('2')).toBe(99999)
+    console.info('100k list (ms)',{initial:indexed-start,update:updated-indexed,sort:performance.now()-updated})
+  },30000)
+
   it('keeps the original notes snapshot when web search filters the displayed rows', async () => {
     const notes = [{ uuid: 'a' }, { uuid: 'b' }] as SNNote[]
     application.items.getDisplayableNotes = jest.fn().mockReturnValue(notes)

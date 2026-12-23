@@ -1,9 +1,10 @@
+import { ColumnContext } from './ExplorerColumnOptions'
 import { ExplorerHeader } from './ExplorerColumns'
 import './ExplorerColumns.scss'
 import { WebApplication } from '@/Application/WebApplication'
 import { KeyboardKey } from '@standardrednotes/ui-services'
 import { observer } from 'mobx-react-lite'
-import { FunctionComponent, KeyboardEventHandler, useCallback, useEffect, useRef } from 'react'
+import { FunctionComponent, KeyboardEventHandler, useContext, useCallback, useEffect, useRef } from 'react'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
 import { ListableContentItem } from './Types/ListableContentItem'
 import ContentListItem from './ContentListItem'
@@ -69,7 +70,8 @@ const ContentList: FunctionComponent<Props> = ({ application, items, selectedUui
   const { selectPreviousItem, selectNextItem } = itemListController
   const { hideDate, hideEditorIcon } = itemListController.webDisplayOptions
   const hideNotePreview = itemListController.webDisplayOptions.hideNotePreview
-  const hideTags = itemListController.webDisplayOptions.hideTags
+  const columns = useContext(ColumnContext)
+  const hideTags = itemListController.webDisplayOptions.hideTags || (!!explorer && !columns.tags)
   const { sortBy } = itemListController.displayOptions
   const selectedTag = navigationController.selected
 

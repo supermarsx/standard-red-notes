@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
+import { ColumnContext, defaults } from './ExplorerColumnOptions'
 import { ExplorerHeader } from './ExplorerColumns'
 import type { ExplorerSort } from '@/Controllers/ItemList/explorerSort'
 
@@ -44,7 +45,16 @@ it('toggles column directions, respects hidden fields and clears the transient s
     click('modified')
     expect(controller.explorerSort?.descending).toBe(false)
     render(true)
-    expect(host.querySelectorAll('button')).toHaveLength(2)
+    expect(host.querySelectorAll('button')).toHaveLength(1)
+    expect(host.querySelector('.explorer-type')).toBeNull()
+    act(() =>
+      root.render(
+        <ColumnContext.Provider value={{ ...defaults, type: true, pinned: true, protected: true, id: true }}>
+          <ExplorerHeader application={application} hideTags hideDate scrollRef={scrollRef} />
+        </ColumnContext.Provider>,
+      ),
+    )
+    expect(host.querySelectorAll('button')).toHaveLength(5)
     click('type')
     expect(controller.explorerSort).toMatchObject({ column: 'type', descending: false })
   } finally {

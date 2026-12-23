@@ -13,6 +13,7 @@ jest.mock('@/Hooks/useMediaQuery', () => ({
   useMediaQuery: () => false,
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm' },
 }))
+jest.mock('../Popover/Popover', () => () => null)
 jest.mock('./Header/ContentListHeader', () => () => null)
 jest.mock('../SearchBar/SearchBar', () => () => <input type="search" />)
 jest.mock('../QuickActions/QuickActionsBar', () => () => null)
@@ -35,7 +36,7 @@ it('keeps density across tab changes without resizing or changing the classic pa
   const select = jest.fn()
   const width = jest.fn()
   const application = {
-    itemListController: { items: [{}], displayOptions: {}, enableMultipleSelectionMode: select },
+    itemListController: { items: [{}], webDisplayOptions: {}, displayOptions: {}, enableMultipleSelectionMode: select },
     navigationController: { isInAnySystemView: () => true },
     paneController: {},
     commands: { addWithShortcut: jest.fn() },

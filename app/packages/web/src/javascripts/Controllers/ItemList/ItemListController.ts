@@ -1,4 +1,12 @@
-import { ExplorerSort, orderExplorerItems } from './explorerSort'
+import {
+  ExplorerOrderCache,
+  ExplorerSort,
+  orderExplorerItems,
+  LARGE_LIST,
+  orderLargeExplorerItems,
+  filterLargeExplorerItems,
+  yieldListWork,
+} from './explorerSort'
 import { ListableContentItem } from '@/Components/ContentListView/Types/ListableContentItem'
 import { FilesFolderFilter, FilesFolderFilterAll } from '@/Components/ContentListView/FilesFolderBar'
 import { FilesSortBy, FilesSortDirection } from '@/Utils/Items/sortFiles'
@@ -312,6 +320,8 @@ export class ItemListController
     hideEditorIcon: false,
   }
   isTableViewEnabled = false
+  private orderCache: ExplorerOrderCache = {}
+  private listGeneration = 0
   private reloadItemsPromise?: Promise<unknown>
 
   /**
@@ -394,6 +404,7 @@ export class ItemListController
   private recentlyCreatedNoteTimeout: ReturnType<typeof setTimeout> | undefined = undefined
 
   override deinit() {
+    this.listGeneration++
     super.deinit()
     if (this.recentlyCreatedNoteTimeout) {
       clearTimeout(this.recentlyCreatedNoteTimeout)
@@ -1198,7 +1209,7 @@ export class ItemListController
    * query is still enforced by the model substring filter; here we additionally
    * enforce operator constraints and any negated / scoped (`in:`) free text.
    */
-  private applyOperatorFilter(items: ListableContentItem[]): ListableContentItem[] {
+  private applyOperatorFilter(items: ListableContentItem[], current = () => true) {
     const parsed = this.parsedSearchQuery
     const needsPredicate =
       parsed.hasOperators || parsed.freeTextTerms.some((term) => term.negated) || this.searchCaseSensitive
@@ -1207,12 +1218,19 @@ export class ItemListController
     }
 
     const predicate = buildSearchPredicate(parsed, { caseSensitive: this.searchCaseSensitive })
-    return items.filter((item) => predicate(this.toSearchableNote(item)))
+    const matches = (item: ListableContentItem) => predicate(this.toSearchableNote(item))
+    return items.length >= LARGE_LIST
+      ? filterLargeExplorerItems(items.slice(), matches, current)
+      : items.filter(matches)
   }
 
   reloadItems = async (source: ItemsReloadSource): Promise<void> => {
+    const generation = ++this.listGeneration
     if (this.reloadItemsPromise) {
       await this.reloadItemsPromise
+      if (generation !== this.listGeneration) {
+        return
+      }
     }
 
     this.reloadItemsPromise = this.performReloadItems(source)
@@ -1227,21 +1245,71 @@ export class ItemListController
     }
 
     const displayed = this.itemManager.getDisplayableNotesAndFiles()
-    const items = orderExplorerItems(this.applySearchOrdering(this.applyOperatorFilter(displayed)), this.explorerSort)
+    const generation = this.listGeneration
+    const current = () => this.listGeneration === generation
+    const filtering = this.applyOperatorFilter(displayed, current)
+    const filtered = Array.isArray(filtering) ? filtering : await filtering
+    if (!filtered || !current()) {
+      return
+    }
+    const candidates = this.applySearchOrdering(filtered)
+    const sort = this.explorerSort
+    const large = candidates.length >= LARGE_LIST
+    // Snapshot manager-owned arrays before yielding. Publish rows, pins and
+    // positions atomically so a click never resolves against a partial index.
+    if (!large || sort !== this.orderCache.sort) {
+      this.orderCache = {}
+    }
+    const direct = candidates === displayed && !sort
+    const notes: SNNote[] = direct ? [] : this.itemManager.getDisplayableNotes().slice()
+    const items =
+      large && sort
+        ? await orderLargeExplorerItems(candidates.slice(), sort, current, yieldListWork, this.orderCache)
+        : sort
+          ? orderExplorerItems(candidates, sort)
+          : candidates.slice()
+    if (!items || !current()) {
+      return
+    }
 
-    // Notes retain model order and membership even when web search filters
-    // or ranks rows. On the common identity path collect them during indexing.
-    const notes: SNNote[] = items === displayed ? [] : this.itemManager.getDisplayableNotes().slice()
-    const itemsIndexByUuid = new Map<string, number>()
+    let itemsIndexByUuid = this.itemsIndexByUuid
+    let reuse = large && items.length === this.items.length
+    if (!reuse) {
+      itemsIndexByUuid = new Map()
+    }
+    let deadline = performance.now() + 6
     const pinned: string[] = []
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       const uuid = item.uuid
-      itemsIndexByUuid.set(uuid, i)
+      if (reuse && itemsIndexByUuid.get(uuid) !== i) {
+        reuse = false
+        itemsIndexByUuid = new Map()
+        for (let j = 0; j < i; j++) {
+          itemsIndexByUuid.set(items[j].uuid, j)
+          if (large && (j & 1023) === 1023 && performance.now() >= deadline) {
+            await yieldListWork()
+            if (!current()) {
+              return
+            }
+            deadline = performance.now() + 6
+          }
+        }
+      }
+      if (!reuse) {
+        itemsIndexByUuid.set(uuid, i)
+      }
+      if (large && (i & 1023) === 1023 && performance.now() >= deadline) {
+        await yieldListWork()
+        if (!current()) {
+          return
+        }
+        deadline = performance.now() + 6
+      }
       if (pinned.length < MAX_PINNED_NOTES && item.pinned && isNote(item) && !item.trashed) {
         pinned.push(uuid)
       }
-      if (items === displayed && isNote(item)) {
+      if (direct && isNote(item)) {
         notes.push(item)
       }
     }
@@ -1249,7 +1317,7 @@ export class ItemListController
     runInAction(() => {
       // Keep the controller isolated from manager-owned arrays.
       this.notes = notes
-      this.items = items.slice()
+      this.items = items
       this.itemsIndexByUuid = itemsIndexByUuid
       this.launchPinnedUuids = pinned
     })

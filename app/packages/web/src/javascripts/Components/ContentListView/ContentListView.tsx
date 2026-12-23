@@ -1,3 +1,4 @@
+import { ColumnContext, ColumnOptions, readColumns } from './ExplorerColumnOptions'
 import {
   CANCEL_SEARCH_COMMAND,
   CREATE_NEW_NOTE_KEYBOARD_COMMAND,
@@ -54,6 +55,7 @@ const compactExplorers = new WeakSet<WebApplication>()
 const ContentListView = forwardRef<HTMLDivElement, Props>(
   ({ application, className, id, children, onPanelWidthLoad, explorer = false }, ref) => {
     const { t } = useTranslation('notes')
+    const [columns, setColumns] = useState(readColumns)
     const [compact, setCompact] = useState(() => compactExplorers.has(application))
     const shortcutLabel = useShortcutLabel()
     const {
@@ -360,6 +362,13 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
           <div className="explorer-tools text-passive-0 flex shrink-0 items-center gap-2 px-4 pb-2 text-xs">
             <QuickActionsBar application={application} compact />
             <div className="explorer-view-tools ms-auto flex shrink-0 items-center gap-2">
+              <ColumnOptions
+                columns={columns}
+                change={setColumns}
+                hideTags={itemListController.webDisplayOptions.hideTags}
+                hideDate={itemListController.webDisplayOptions.hideDate}
+                hidePreview={itemListController.webDisplayOptions.hideNotePreview}
+              />
               <div className="bg-contrast flex rounded-lg p-0.5" role="group" aria-label={t('view')}>
                 {[false, true].map((dense) => (
                   <button
@@ -473,13 +482,15 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
           shouldUseTableView ? (
             <ContentTableView items={filteredItems} application={application} />
           ) : (
-            <ContentList
-              items={filteredItems}
-              selectedUuids={selectedUuids}
-              application={application}
-              compact={explorer && compact}
-              explorer={explorer}
-            />
+            <ColumnContext.Provider value={columns}>
+              <ContentList
+                items={filteredItems}
+                selectedUuids={selectedUuids}
+                application={application}
+                compact={explorer && compact}
+                explorer={explorer}
+              />
+            </ColumnContext.Provider>
           )
         ) : null}
         {(explorer || isMobileScreen) && itemListController.isMultipleSelectionMode && (
