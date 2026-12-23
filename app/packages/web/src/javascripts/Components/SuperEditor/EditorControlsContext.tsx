@@ -88,9 +88,23 @@ export function createEditorControlsState(identity?: object) {
 
 const EditorControlsContext = createContext<ReturnType<typeof createEditorControlsState> | null>(null)
 
-export function EditorControlsProvider({ identity, children }: { identity: object; children: ReactNode }) {
+export const EditorRoomContext = createContext<string | undefined>(undefined)
+
+export function EditorControlsProvider({
+  identity,
+  children,
+  room,
+}: {
+  identity: object
+  children: ReactNode
+  room?: string
+}) {
   const state = useMemo(() => createEditorControlsState(identity), [identity])
-  return <EditorControlsContext.Provider value={state}>{children}</EditorControlsContext.Provider>
+  return (
+    <EditorRoomContext.Provider value={room}>
+      <EditorControlsContext.Provider value={state}>{children}</EditorControlsContext.Provider>
+    </EditorRoomContext.Provider>
+  )
 }
 
 export function useEditorControlsState() {

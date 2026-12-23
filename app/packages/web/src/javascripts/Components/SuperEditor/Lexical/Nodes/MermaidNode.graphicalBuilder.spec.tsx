@@ -319,7 +319,10 @@ it('groups linked Sankey flows, persists the mapping and returns to direct flows
   expect(category.options[0].textContent).toBe('No grouping')
   expect(category.options[1].disabled).toBe(true)
   await choose(category, '3')
-  expect(container.querySelector('pre')?.textContent).toContain('Income,Home,9\nHome,Rent,9')
+  const source = container.querySelector<HTMLTextAreaElement>('textarea[data-mermaid-code-input]')!
+  expect(source.readOnly).toBe(true)
+  expect(container.querySelector('.MermaidCode__number')).toBeTruthy()
+  expect(source.value).toContain('Income,Home,9\nHome,Rent,9')
   expect(byLabel('Source D1')?.textContent).toContain('Home')
   const saved = () => editor!.getEditorState().toJSON().root.children[0]
   expect(saved()).toMatchObject({ code: manual, tableLink: { categoryColumn: 3 } })

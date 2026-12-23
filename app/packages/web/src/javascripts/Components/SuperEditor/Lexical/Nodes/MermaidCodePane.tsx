@@ -90,24 +90,49 @@ export const MERMAID_CODE_INPUT_ATTRIBUTE = 'data-mermaid-code-input'
 type MermaidCodePaneProps = {
   /** The source being edited. Controlled, exactly as the bare textarea was. */
   value: string
-  onChange: (value: string) => void
+  onChange?: (value: string) => void
   /** The live preference. `false` renders the original bare textarea. */
   highlight: boolean
   placeholder?: string
   ariaLabel?: string
 }
 
-/**
- * One line's worth of spans.
- *
- * The comparator is custom because `tokens` is a fresh array on every
- * tokenisation, so the default shallow compare would never match. Comparing
- * `text` alone is sound — the tokens are a pure function of the line's text and
- * the diagram family — which is why `familyToken` is in the props: it is the
- * only other input, and it changes whenever the declaring line does.
- */
+// A directive or frontmatter edit can reclassify subsequent unchanged lines.
+function sameTokens(left: MermaidToken[], right: MermaidToken[]) {
+  return (
+    left.length === right.length &&
+    left.every(
+      (token, i) => token.type === right[i].type && token.start === right[i].start && token.end === right[i].end,
+    )
+  )
+}
+
+// Classify remaining unquoted runs without fragmenting labels into per-word spans.
+function sourceClass(text: string, token: MermaidToken, slice: string, family: MermaidSyntaxFamily) {
+  if (token.type !== 'text' || !slice.trim()) {
+    return MERMAID_TOKEN_CLASS[token.type]
+  }
+  const before = text[token.start - 1]
+  if (
+    (before && '[({'.includes(before)) ||
+    (before === ':' && (family === 'sequence' || family === 'state')) ||
+    family === 'mindmap'
+  ) {
+    return 'MermaidCode__label'
+  }
+  return 'MermaidCode__identifier'
+}
+
 const MermaidCodeLine = memo(
-  function MermaidCodeLine({ text, tokens }: { text: string; tokens: MermaidToken[]; family: MermaidSyntaxFamily }) {
+  function MermaidCodeLine({
+    text,
+    tokens,
+    family,
+  }: {
+    text: string
+    tokens: MermaidToken[]
+    family: MermaidSyntaxFamily
+  }) {
     // ONE BLOCK PER LINE, and no newline characters anywhere in the underlay.
     //
     // The first version was a single continuous `pre-wrap` flow with the
@@ -131,7 +156,7 @@ const MermaidCodeLine = memo(
       <span className={MERMAID_CODE_LINE_CLASS}>
         {tokens.map((token, index) => {
           const slice = text.slice(token.start, token.end)
-          const className = MERMAID_TOKEN_CLASS[token.type]
+          const className = sourceClass(text, token, slice, family)
           // An unclassified run becomes a bare text node, not an empty span:
           // no element at all is the one thing guaranteed to lay out exactly
           // like the same characters inside the textarea.
@@ -146,7 +171,8 @@ const MermaidCodeLine = memo(
       </span>
     )
   },
-  (previous, next) => previous.text === next.text && previous.family === next.family,
+  (previous, next) =>
+    previous.text === next.text && previous.family === next.family && sameTokens(previous.tokens, next.tokens),
 )
 
 export default function MermaidCodePane({
@@ -206,7 +232,9 @@ export default function MermaidCodePane({
    * function of the props: a double-invoked render rebuilds exactly the same
    * entries.
    */
-  const lineCacheRef = useRef<{ text: string; family: MermaidSyntaxFamily; element: React.JSX.Element }[]>([])
+  const lineCacheRef = useRef<
+    { text: string; tokens: MermaidToken[]; family: MermaidSyntaxFamily; element: React.JSX.Element }[]
+  >([])
   const children = useMemo(() => {
     if (!lines) {
       lineCacheRef.current = []
@@ -215,11 +243,12 @@ export default function MermaidCodePane({
     const previous = lineCacheRef.current
     const next = lines.map((line: MermaidTokenizedLine, index: number) => {
       const hit = previous[index]
-      if (hit && hit.text === line.text && hit.family === family) {
+      if (hit && hit.text === line.text && hit.family === family && sameTokens(hit.tokens, line.tokens)) {
         return hit
       }
       return {
         text: line.text,
+        tokens: line.tokens,
         family,
         element: <MermaidCodeLine key={index} text={line.text} tokens={line.tokens} family={family} />,
       }
@@ -236,7 +265,7 @@ export default function MermaidCodePane({
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLTextAreaElement>) => {
-      onChange(event.target.value)
+      onChange?.(event.target.value)
     },
     [onChange],
   )
@@ -335,7 +364,8 @@ export default function MermaidCodePane({
           MERMAID_CODE_LAYER_CLASS +
           (highlight ? ' MermaidCode__input--highlighted' : '')
         }
-        rows={rows}
+        rows={onChange ? rows : Math.min(rows, 11)}
+        readOnly={!onChange}
         value={value}
         spellCheck={false}
         autoCorrect="off"

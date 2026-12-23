@@ -257,9 +257,11 @@
 .MermaidCode__keyword {
   color: var(--srn-mermaid-token-keyword);
 }
+.MermaidCode__identifier,
 .MermaidCode__property {
   color: var(--srn-mermaid-token-property);
 }
+.MermaidCode__label,
 .MermaidCode__string {
   color: var(--srn-mermaid-token-string);
 }

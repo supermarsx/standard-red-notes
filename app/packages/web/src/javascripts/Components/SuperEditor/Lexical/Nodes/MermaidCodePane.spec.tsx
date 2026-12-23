@@ -141,6 +141,15 @@ describe('with highlighting on', () => {
     render({ value: SOURCE, highlight: true })
   })
 
+  it('distinguishes node identifiers from unquoted labels and refreshes multiline directives', () => {
+    expect(underlay()?.querySelector('.MermaidCode__identifier')?.textContent?.trim()).toBe('A')
+    expect(underlay()?.querySelector('.MermaidCode__label')?.textContent).toBe('Start')
+    render({ value: 'flowchart LR\n%%{init: {\nA[Start]\n}}%%', highlight: true })
+    expect(underlay()?.querySelector('.MermaidCode__label')).toBeNull()
+    render({ value: 'flowchart LR\n%% comment\nA[Start]\n}}%%', highlight: true })
+    expect(underlay()?.querySelector('.MermaidCode__label')?.textContent).toBe('Start')
+  })
+
   it('renders both layers', () => {
     expect(underlay()).not.toBeNull()
     expect(underlay()?.tagName).toBe('PRE')

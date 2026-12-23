@@ -56,6 +56,7 @@ import {
 } from './MermaidAppTheme'
 import MermaidCodePane from './MermaidCodePane'
 import { renderMermaidDiagram } from './MermaidRuntime'
+import { MermaidCollaboration } from './MermaidCollaboration'
 import { useMermaidSourceHighlightingEnabled } from './MermaidSourceHighlightPreference'
 
 const DEFAULT_MERMAID = 'graph TD\n  A[Start] --> B{Decision}\n  B -->|Yes| C[OK]\n  B -->|No| D[Rethink]'
@@ -466,6 +467,7 @@ function MermaidComponent({
         data-mermaid-top-bar="true"
       >
         <span className="font-semibold">{t('blockMermaidDiagram')}</span>
+        <MermaidCollaboration />
         <div className="flex flex-wrap items-center gap-2">
           {isEditable && !tableLink ? (
             <button
@@ -588,9 +590,7 @@ function MermaidComponent({
                 {grid}
                 <details className="px-2 text-xs">
                   <summary className="cursor-pointer">{t('mermaidBlockSource')}</summary>
-                  <pre dir="ltr" className="max-h-64 overflow-auto p-2 text-xs">
-                    {preview}
-                  </pre>
+                  <MermaidCodePane value={preview} highlight={highlightSource} ariaLabel={t('mermaidBlockSource')} />
                 </details>
               </>
             ) : (
