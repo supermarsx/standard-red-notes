@@ -1401,7 +1401,7 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     const shared = {
       ready: true,
       refresh: jest.fn(async () => undefined),
-      checkpoint: jest.fn(async () => {
+      checkpoint: jest.fn(async (): Promise<void> => {
         const error = new AssistantChatStorageError('QUOTA_EXCEEDED', 'write')
         error.message = 'SECRET private chat text'
         throw error
@@ -1415,6 +1415,19 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     expect(container.textContent).toContain('QUOTA_EXCEEDED (write)')
     expect(container.textContent).toContain('Free some disk space')
     expect(container.textContent).not.toContain('SECRET')
+    const retry = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Retry access to chat storage',
+    )
+    expect(retry).toBeDefined()
+    shared.checkpoint.mockClear()
+    shared.checkpoint.mockImplementation(async () => undefined)
+    await act(async () => {
+      retry!.click()
+      await flush()
+    })
+    expect(shared.checkpoint).toHaveBeenCalledTimes(1)
+    expect(container.contains(retry!)).toBe(false)
+    expect(runConversationMode).not.toHaveBeenCalled()
   })
 
   it('does not start the provider when shared readiness disappears during preflight', async () => {

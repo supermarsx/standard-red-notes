@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { TextDecoder, TextEncoder } from 'node:util'
 import {
   AssistantChatHistoryStorage,
   assistantChatRetainsFullText,
@@ -14,6 +15,10 @@ import {
   readAssistantChatHistoryResult,
   sanitizeAssistantChatMessages,
 } from './assistantChatHistory'
+
+beforeAll(() => {
+  Object.assign(globalThis, { TextEncoder, TextDecoder })
+})
 
 const createStorage = () => {
   const values = new Map<string, unknown>()
@@ -337,6 +342,35 @@ describe('assistant chat history', () => {
     )
   })
 
+  it('persists and restores a large reversible change without storing duplicate raw snapshots', async () => {
+    const { storage, values } = createStorage()
+    const before = { title: 'Note', text: '資料'.repeat(90000), previewPlain: 'preview', noteType: 'super' }
+    const change = {
+      noteUuid: 'one',
+      noteTitle: 'Note',
+      before,
+      after: { ...before, text: before.text + '!' },
+      patch: 'diff --git a/note b/note',
+      addedLines: 1,
+      removedLines: 1,
+      truncated: false,
+      position: 'after' as const,
+    }
+    const messages: PersistedAssistantMessage[] = [
+      {
+        kind: 'assistant',
+        id: 'message',
+        text: '',
+        activities: [{ name: 'notes.update', label: 'Edit', id: 'tool', outcome: 'succeeded', noteChange: change }],
+      },
+    ]
+    await persistAssistantChatHistory(storage, 'account', 'packed', messages)
+    const serialized = JSON.stringify(values.get(keyFor('account', 'packed')))
+    expect(serialized).toContain('deflate-v1')
+    expect(serialized.length).toBeLessThan(96000)
+    expect(readAssistantChatHistory(storage, 'account', 'packed')[0].activities?.[0].noteChange).toEqual(change)
+  })
+
   it('omits malformed, oversized, non-first-party, and non-successful note changes without dropping audit activity', async () => {
     const { storage } = createStorage()
     const validShape = {
@@ -365,8 +399,8 @@ describe('assistant chat history', () => {
         outcome: 'succeeded',
         noteChange: {
           ...validShape,
-          before: { ...validShape.before, text: '€'.repeat(20_000) },
-          after: { ...validShape.after, text: '€'.repeat(20_000) },
+          before: { ...validShape.before, text: '€'.repeat(48_001) },
+          after: { ...validShape.after, text: '€'.repeat(48_001) },
         },
       },
       { id: 'not-first-party', name: 'notes.read', label: 'Read', outcome: 'succeeded', noteChange: validShape },
@@ -499,6 +533,12 @@ describe('assistant chat history', () => {
 
   it('enforces a separate transcript byte budget for otherwise valid note changes', async () => {
     const { storage } = createStorage()
+    let seed = 12
+    const noise = () =>
+      Array.from({ length: 35000 }, () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        return String.fromCharCode(48 + (seed >>> 26))
+      }).join('')
     const activities = Array.from({ length: 6 }, (_, index) => ({
       id: `large-change-${index}`,
       name: 'notes.update',
@@ -507,8 +547,8 @@ describe('assistant chat history', () => {
       noteChange: {
         noteUuid: `large-note-${index}`,
         noteTitle: `Large note ${index}`,
-        before: { title: 'Before', text: 'a'.repeat(35_000), previewPlain: '', noteType: 'plain-text' },
-        after: { title: 'After', text: 'b'.repeat(35_000), previewPlain: '', noteType: 'plain-text' },
+        before: { title: 'Before', text: noise(), previewPlain: '', noteType: 'plain-text' },
+        after: { title: 'After', text: noise(), previewPlain: '', noteType: 'plain-text' },
         patch: `diff --git a/note.md b/note.md\n-large ${index}\n+large ${index}`,
         addedLines: 1,
         removedLines: 1,

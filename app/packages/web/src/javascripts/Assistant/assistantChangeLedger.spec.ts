@@ -1,5 +1,5 @@
 import { ContentType, MutationType, NoteMutator, NoteType, PayloadEmitSource, SNNote } from '@standardrednotes/snjs'
-import { TextEncoder as NodeTextEncoder } from 'node:util'
+import { TextDecoder as NodeTextDecoder, TextEncoder as NodeTextEncoder } from 'node:util'
 import { WebApplication } from '@/Application/WebApplication'
 import { buildAssistantNoteChange, createAssistantNoteSnapshot } from './assistantNoteChanges'
 import {
@@ -72,6 +72,9 @@ const noteWithLedger = (noteUuid: string, getValue: () => unknown): SNNote =>
 
 describe('assistant encrypted per-note change ledger', () => {
   beforeAll(() => {
+    if (!globalThis.TextDecoder) {
+      Object.defineProperty(globalThis, 'TextDecoder', { configurable: true, value: NodeTextDecoder })
+    }
     if (!globalThis.TextEncoder) {
       Object.defineProperty(globalThis, 'TextEncoder', { configurable: true, value: NodeTextEncoder })
     }
@@ -138,8 +141,36 @@ describe('assistant encrypted per-note change ledger', () => {
     expect(loaded.records[0].undo).toEqual(created.undo)
   })
 
+  it('round trips a large Super edit inside the encrypted ledger through undo and redo', async () => {
+    const undo = noteChange()
+    const content = 'Résumé 📅 '.repeat(21000)
+    undo.before = { ...undo.before, noteType: NoteType.Super, text: content }
+    undo.after = { ...undo.after, noteType: NoteType.Super, text: content + '!' }
+    const initial = record({ undo })
+    const harness = actionHarness(initial)
+    const wire = JSON.stringify(
+      appendAssistantChangeRecord(
+        noteWithLedger('note-1', () => undefined),
+        initial,
+      ),
+    )
+    expect(wire.length).toBeLessThan(128 * 1024)
+    expect(wire).toContain('deflate-v1')
+    harness.appData.set(NoteAssistantChangesKey, JSON.parse(wire))
+    expect(getAssistantChangeLedger(harness.note).records[0].undo).toEqual(undo)
+    await applyAssistantChangeHistory(harness.application, undo, 'undo')
+    expect(harness.note.text).toBe(content)
+    expect(getAssistantChangeLedger(harness.note).records[0].status).toBe('undone')
+    await applyAssistantChangeHistory(harness.application, undo, 'redo')
+    expect(harness.note.text).toBe(content + '!')
+    expect(JSON.stringify(harness.appData.get(NoteAssistantChangesKey))).toContain('deflate-v1')
+    const corrupt = JSON.parse(wire)
+    corrupt.records[0].undo.bytes = 999999999
+    expect(getAssistantChangeLedger(noteWithLedger('note-1', () => corrupt)).records).toEqual([])
+  })
+
   it('keeps bounded newest history and removes duplicate operation ids', () => {
-    let stored: AssistantChangeLedgerEnvelope | undefined
+    let stored: ReturnType<typeof appendAssistantChangeRecord> | undefined
     const note = noteWithLedger('note-1', () => stored)
     const now = Date.parse('2026-08-19T12:00:00.000Z')
     for (let index = 0; index < MAX_ASSISTANT_CHANGE_RECORDS + 5; index++) {

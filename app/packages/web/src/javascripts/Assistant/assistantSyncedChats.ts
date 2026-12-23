@@ -8,7 +8,7 @@ import {
 /** Account-private chat records travel through the ordinary E2E encrypted item/socket sync pipeline. */
 import { DecryptedItemInterface, DecryptedItemMutator, ItemContent } from '@standardrednotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
-import { PersistedAssistantMessage, sanitizeAssistantChatMessages } from './assistantChatHistory'
+import { PersistedAssistantMessage, sanitizeAssistantChatMessages, storeAssistantMessage } from './assistantChatHistory'
 import type { AssistantWorkTabKind, ChatTab } from './chatTabs'
 import { AssistantConversationMode, isAssistantConversationMode } from './conversationModes'
 import {
@@ -254,7 +254,12 @@ function normalizeSerializedChatContent(value: unknown, ownerUuid: string): Sync
       return undefined
     }
     seen.add(message.id)
-    entries.push({ message, at: candidate.at, revision: candidate.revision, parentId: candidate.parentId })
+    entries.push({
+      message: storeAssistantMessage(message),
+      at: candidate.at,
+      revision: candidate.revision,
+      parentId: candidate.parentId,
+    })
   }
   const deniedToolNames = raw.deniedToolNames ?? []
   if (
@@ -800,7 +805,12 @@ export class AssistantSyncedChats {
           continue
         }
         if (!ownership.has(message.id) || ownership.get(message.id) === this.writerId) {
-          entries.push({ message, parentId, at: previous.get(message.id)?.at ?? updatedAt + entries.length, revision })
+          entries.push({
+            message: storeAssistantMessage(message),
+            parentId,
+            at: previous.get(message.id)?.at ?? updatedAt + entries.length,
+            revision,
+          })
         }
         parentId = message.id
       }

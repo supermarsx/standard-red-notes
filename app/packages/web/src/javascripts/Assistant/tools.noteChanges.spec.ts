@@ -13,7 +13,7 @@ import {
   SNNote,
 } from '@standardrednotes/snjs'
 import { webcrypto } from 'node:crypto'
-import { TextEncoder as NodeTextEncoder } from 'node:util'
+import { TextDecoder as NodeTextDecoder, TextEncoder as NodeTextEncoder } from 'node:util'
 import { WebApplication } from '@/Application/WebApplication'
 import { AssistantTools } from './tools'
 import { applyAssistantNoteChange, AssistantNoteChange, captureAssistantNoteSnapshot } from './assistantNoteChanges'
@@ -38,6 +38,9 @@ const makeNote = (title: string, text: string, overrides: Partial<NoteContent> =
 
 describe('AssistantTools note change presentation', () => {
   beforeAll(() => {
+    if (!globalThis.TextDecoder) {
+      Object.defineProperty(globalThis, 'TextDecoder', { configurable: true, value: NodeTextDecoder })
+    }
     if (!globalThis.TextEncoder) {
       Object.defineProperty(globalThis, 'TextEncoder', { configurable: true, value: NodeTextEncoder })
     }
@@ -228,9 +231,13 @@ describe('AssistantTools note change presentation', () => {
       presentPane: () => undefined,
     })
 
-    await expect(tools.call('notes.update', { uuid: live.uuid, text: '€'.repeat(40_000) })).rejects.toThrow(
-      /encrypted undo record/,
-    )
+    // High-entropy text remains above the budget even after compression.
+    let seed = 42
+    const text = Array.from({ length: 40000 }, () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return String.fromCharCode(0x4e00 + (seed >>> 18))
+    }).join('')
+    await expect(tools.call('notes.update', { uuid: live.uuid, text })).rejects.toThrow(/encrypted undo record/)
     expect(changeItem).not.toHaveBeenCalled()
   })
 
@@ -340,7 +347,7 @@ describe('AssistantTools note change presentation', () => {
                 version: 1,
                 checked: false,
                 $: { srnChecklistTodoId: 'other-' + index },
-                children: [{ type: 'text', version: 1, text: 'Unchanged task ' + index }],
+                children: [{ type: 'text', version: 1, text: 'Unchanged task '.repeat(31) + index }],
               })),
             ],
           },
@@ -450,9 +457,11 @@ describe('AssistantTools note change presentation', () => {
 
     expect(result).toMatchObject({ ok: true, status: 'applied', note: { uuid: 'note-1', title: 'Office setup' } })
     const updatedDocument = JSON.parse(live.text)
-    expect(originalText.length).toBeGreaterThan(40_000)
+    expect(originalText.length).toBeGreaterThan(128_000)
     expect(updatedDocument.root.children[1].children).toHaveLength(302)
-    expect(updatedDocument.root.children[1].children.slice(2)).toEqual(superDocument.root.children[1].children?.slice(1))
+    expect(updatedDocument.root.children[1].children.slice(2)).toEqual(
+      superDocument.root.children[1].children?.slice(1),
+    )
     expect(updatedDocument.root.children[1].children[0]).toEqual(
       (superDocument.root.children[1] as { children: unknown[] }).children[0],
     )

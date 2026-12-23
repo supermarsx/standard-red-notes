@@ -7,6 +7,7 @@ import {
   MutationType,
   PayloadTimestampDefaults,
 } from '@standardrednotes/snjs'
+import { TextDecoder, TextEncoder } from 'node:util'
 import { WebApplication } from '@/Application/WebApplication'
 import * as chatHistory from './assistantChatHistory'
 import {
@@ -393,6 +394,35 @@ it('preserves the exact catalog length budget for empty, multiple, escaped and u
   }))
   expect(store['catalogSerializedLength']).toBe(JSON.stringify(expected).length)
 })
+it('round trips packed undo data between encrypted chat writers', async () => {
+  Object.assign(globalThis, { TextEncoder, TextDecoder })
+  const h = harness()
+  const a = new AssistantSyncedChats(h.application, 'a')
+  const b = new AssistantSyncedChats(h.application, 'b')
+  const before = { title: 'Note', text: 'Task 📅 '.repeat(40000), previewPlain: 'preview', noteType: 'super' }
+  const noteChange = {
+    noteUuid: 'one',
+    noteTitle: 'Note',
+    before,
+    after: { ...before, text: before.text + '!' },
+    patch: 'diff --git a/note b/note',
+    addedLines: 1,
+    removedLines: 1,
+    truncated: false,
+    position: 'after' as const,
+  }
+  await a.save({ id: 'chat', title: 'Saved', userRenamed: false }, [
+    {
+      kind: 'assistant',
+      id: 'msg',
+      text: '',
+      activities: [{ name: 'notes.update', label: 'Edit', id: 'tool', outcome: 'succeeded', noteChange }],
+    },
+  ])
+  expect(JSON.stringify([...h.values.values()])).toContain('deflate-v1')
+  expect((await b.read())[0].messages[0].activities?.[0].noteChange).toEqual(noteChange)
+})
+
 it('syncs private checkpoints while preserving other device messages', async () => {
   const h = harness(),
     a = new AssistantSyncedChats(h.application, 'a'),

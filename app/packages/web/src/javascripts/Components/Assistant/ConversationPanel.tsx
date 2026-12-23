@@ -2727,6 +2727,11 @@ function ConversationPanelImpl({
                   : copy('assistantRetryStorage'),
               })}
           {historyFailureDetail && <span> {formatChatStorageDiagnostic(historyFailureDetail, copy)}</span>}
+          {historyFailure === 'write' && effectivePersistenceAllowed && (
+            <button type="button" className="ms-2 font-semibold underline" onClick={() => void flushChatHistory()}>
+              {copy('assistantRetryChatStorage')}
+            </button>
+          )}
         </div>
       )}
       {todos.length > 0 && (

@@ -1,3 +1,4 @@
+import { packChange, unpackChange } from './assistantChangeStorage'
 import { normalizeAssistantAttachments, AssistantAttachment } from './attachments'
 import { isAssistantChatErrorKey, type AssistantChatErrorKey } from './assistantChatFailureCopy'
 import { sanitizeAssistantChatStorageFailure, type AssistantChatStorageFailure } from './assistantChatStorageFailure'
@@ -208,7 +209,7 @@ const MAX_NOTE_TITLE_CHARS = 512
 const MAX_NOTE_TEXT_CHARS = 48_000
 // A checklist stores full Lexical nodes for every row. One large Super edit
 // can use the existing journal budget without raising the transcript ceiling.
-export const MAX_SUPER_SNAPSHOT_CHARS = 128_000
+export const MAX_SUPER_SNAPSHOT_CHARS = 512_000
 const MAX_NOTE_PREVIEW_PLAIN_CHARS = 8_000
 const MAX_NOTE_PREVIEW_HTML_CHARS = 16_000
 const MAX_NOTE_EDITOR_IDENTIFIER_CHARS = 256
@@ -414,10 +415,32 @@ export const sanitizeAssistantNoteChange = (value: unknown): PersistedAssistantN
   }
   const budget =
     before.noteType === 'super' && after.noteType === 'super' ? MAX_NOTE_CHANGE_TRANSCRIPT_BYTES : MAX_NOTE_CHANGE_BYTES
-  return approximateUtf8Bytes(JSON.stringify(sanitized)) <= budget ? sanitized : undefined
+  return approximateUtf8Bytes(JSON.stringify(packChange(sanitized))) <= budget ? sanitized : undefined
 }
 
-const sanitizeActivity = (value: unknown, includeNoteChanges: boolean): PersistedAssistantToolActivity | undefined => {
+/** Wire representation only. Older clients see ordinary audit rows without a partial undo. */
+export function storeAssistantMessage(message: PersistedAssistantMessage): PersistedAssistantMessage {
+  if (!message.activities) {
+    return message
+  }
+  return {
+    ...message,
+    activities: message.activities.map((activity) => {
+      const { noteChange, ...audit } = activity
+      if (!noteChange) {
+        return activity
+      }
+      const packed = packChange(noteChange)
+      return packed === noteChange ? activity : { ...audit, packedNoteChange: packed }
+    }),
+  }
+}
+
+const sanitizeActivity = (
+  value: unknown,
+  includeNoteChanges: boolean,
+  remaining?: { count: number },
+): PersistedAssistantToolActivity | undefined => {
   if (typeof value !== 'object' || value === null) {
     return undefined
   }
@@ -458,7 +481,12 @@ const sanitizeActivity = (value: unknown, includeNoteChanges: boolean): Persiste
 
   const noteChange =
     includeNoteChanges && outcome === 'succeeded' && NOTE_CHANGE_TOOL_NAMES.has(activity.name)
-      ? sanitizeAssistantNoteChange(activity.noteChange)
+      ? sanitizeAssistantNoteChange(
+          activity.noteChange ??
+            (activity.packedNoteChange && remaining && remaining.count-- > 0
+              ? unpackChange(activity.packedNoteChange)
+              : undefined),
+        )
       : undefined
 
   return {
@@ -476,6 +504,7 @@ const sanitizeMessage = (
   includeActivities: boolean,
   includeNoteChanges: boolean,
   boundUntrustedInput: boolean,
+  remaining: { count: number },
 ): PersistedAssistantMessage | undefined => {
   if (typeof value !== 'object' || value === null) {
     return undefined
@@ -503,7 +532,10 @@ const sanitizeMessage = (
     : []
   const activities = includeActivities
     ? rawActivities
-        .map((activity) => sanitizeActivity(activity, includeNoteChanges))
+        .slice()
+        .reverse()
+        .map((activity) => sanitizeActivity(activity, includeNoteChanges, remaining))
+        .reverse()
         .filter((activity) => activity !== undefined)
     : []
 
@@ -557,8 +589,12 @@ const cap = (
   boundUntrustedInput = false,
 ): PersistedAssistantMessage[] => {
   const input = boundUntrustedInput ? messages.slice(-MAX_UNTRUSTED_INPUT_MESSAGES) : messages
+  const remaining = { count: MAX_NOTE_CHANGES_PER_TRANSCRIPT }
   const sanitized = input
-    .map((message) => sanitizeMessage(message, includeActivities, includeNoteChanges, boundUntrustedInput))
+    .slice()
+    .reverse()
+    .map((message) => sanitizeMessage(message, includeActivities, includeNoteChanges, boundUntrustedInput, remaining))
+    .reverse()
     .filter((message) => message !== undefined)
 
   // Select the newest durable change records before applying display/audit
@@ -575,7 +611,7 @@ const cap = (
       if (!activity.noteChange || noteChangeCount >= MAX_NOTE_CHANGES_PER_TRANSCRIPT) {
         continue
       }
-      const bytes = approximateUtf8Bytes(JSON.stringify(activity.noteChange))
+      const bytes = approximateUtf8Bytes(JSON.stringify(packChange(activity.noteChange)))
       if (noteChangeBytes + bytes > MAX_NOTE_CHANGE_TRANSCRIPT_BYTES) {
         continue
       }
@@ -648,7 +684,7 @@ const cap = (
     }
   }
 
-  if (approximateUtf8Bytes(JSON.stringify(bounded)) <= MAX_STORED_TRANSCRIPT_BYTES) {
+  if (approximateUtf8Bytes(JSON.stringify(bounded.map(storeAssistantMessage))) <= MAX_STORED_TRANSCRIPT_BYTES) {
     return bounded
   }
 
@@ -663,7 +699,9 @@ const cap = (
       ...(message.steered !== undefined ? { steered: message.steered } : {}),
       activities: (message.activities ?? []).filter((activity) => retainedNoteChanges.has(activity)),
     }))
-  return approximateUtf8Bytes(JSON.stringify(durableOnly)) <= MAX_STORED_TRANSCRIPT_BYTES ? durableOnly : []
+  return approximateUtf8Bytes(JSON.stringify(durableOnly.map(storeAssistantMessage))) <= MAX_STORED_TRANSCRIPT_BYTES
+    ? durableOnly
+    : []
 }
 
 const sanitizeDeniedToolNames = (value: unknown): string[] | undefined => {
@@ -784,7 +822,7 @@ export function readAssistantChatHistoryResult(
     }
     storage.setValue(assistantChatHistoryStorageKey(accountScope, tabId), {
       version: CURRENT_VERSION,
-      messages: parsed.messages,
+      messages: parsed.messages.map(storeAssistantMessage),
     } satisfies StoredHistoryV3)
     localStorage.removeItem(legacyKey)
     return { status: 'found', ...parsed }
@@ -819,7 +857,7 @@ export async function persistAssistantChatHistory(
       }
       storage.setValue(assistantChatHistoryStorageKey(accountScope, tabId), {
         version: CURRENT_VERSION,
-        messages: cap(messages, true, true),
+        messages: cap(messages, true, true).map(storeAssistantMessage),
         ...(sanitizedDeniedToolNames.length > 0 ? { deniedToolNames: sanitizedDeniedToolNames } : {}),
       } satisfies StoredHistoryV3)
     }
@@ -849,7 +887,7 @@ export async function persistAssistantChatHistoryStrict(
   const key = assistantChatHistoryStorageKey(accountScope, tabId)
   const value = {
     version: CURRENT_VERSION,
-    messages: cap(messages, true, true),
+    messages: cap(messages, true, true).map(storeAssistantMessage),
     ...(sanitizedDeniedToolNames.length > 0 ? { deniedToolNames: sanitizedDeniedToolNames } : {}),
   } satisfies StoredHistoryV3
   await storage.setValueAndAwaitPersist(key, value)

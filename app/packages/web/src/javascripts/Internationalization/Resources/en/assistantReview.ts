@@ -26,7 +26,8 @@ const assistantReview = {
   assistantReviewTargetMoved: 'The affected block moved or no longer exists. Review the current note and diff.',
   assistantReviewError_generic: 'The assistant change action could not be completed.',
   assistantReviewChanges: 'Changes',
-  assistantReviewError_storageLimit: 'The encrypted assistant change record exceeds its safe storage bounds.',
+  assistantReviewError_storageLimit:
+    'This edit exceeds the safe storage bounds for encrypted undo. Try a smaller edit or split the note into sections.',
   assistantReviewOperation_insert: 'Inserted content.',
   assistantReviewOperation_insertAt: 'Inserted content ({{kind}}) {{position}}.',
   assistantReviewOperation_move: 'Moved a block.',

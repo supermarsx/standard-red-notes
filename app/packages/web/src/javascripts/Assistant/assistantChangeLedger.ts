@@ -1,3 +1,4 @@
+import { packChange, unpackChange } from './assistantChangeStorage'
 import {
   AppDataField,
   isLitePayload,
@@ -37,8 +38,9 @@ export const NoteAssistantChangesKey = 'assistantChanges:v1' as unknown as AppDa
 export const MAX_ASSISTANT_CHANGE_RECORDS = 12
 export const ASSISTANT_CHANGE_RETENTION_MS = 90 * 24 * 60 * 60 * 1_000
 export const MAX_ASSISTANT_CHANGE_FRAGMENT_CHARS = 2_048
-const MAX_ASSISTANT_CHANGE_RECORD_BYTES = 128 * 1_024
 const MAX_ASSISTANT_CHANGE_LEDGER_BYTES = 384 * 1_024
+// Reserve the envelope and status changes even when one edit uses most of the ledger.
+const MAX_ASSISTANT_CHANGE_RECORD_BYTES = MAX_ASSISTANT_CHANGE_LEDGER_BYTES - 128
 const MAX_ASSISTANT_CHANGE_OPERATIONS = 32
 const MAX_ASSISTANT_CHANGE_LOCATORS = 32
 
@@ -82,6 +84,14 @@ export type AssistantChangeRecord = {
 export type AssistantChangeLedgerEnvelope = {
   version: 1
   records: AssistantChangeRecord[]
+}
+
+function storedRecord(record: AssistantChangeRecord) {
+  return { ...record, undo: packChange(record.undo) }
+}
+
+function storedLedger(ledger: AssistantChangeLedgerEnvelope) {
+  return { version: ledger.version, records: ledger.records.map(storedRecord) }
 }
 
 const emptyLedger = (): AssistantChangeLedgerEnvelope => ({ version: 1, records: [] })
@@ -211,16 +221,19 @@ function sanitizeUndo(value: unknown, noteUuid: string): AssistantNoteChange | u
   return undo as AssistantNoteChange
 }
 
-const historyTitle = (value: unknown): string | undefined =>
-  typeof value === 'string' && value.trim() && value.length <= 120 && !containsAsciiControlCharacter(value)
+function historyTitle(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() && value.length <= 120 && !containsAsciiControlCharacter(value)
     ? value.trim()
     : undefined
+}
 
 export type McpChange = { id: string; changeTitle: string; tool: string; createdAt: string; roomEdit?: true }
 
 export function getMcpChanges(note: SNNote, now = Date.now()): McpChange[] {
   const rows: unknown = note.getAppDomainValue?.('mcpChanges:v1' as unknown as AppDataField)
-  if (!Array.isArray(rows)) return []
+  if (!Array.isArray(rows)) {
+    return []
+  }
   return rows.slice(0, 50).flatMap((row) => {
     if (
       !isRecord(row) ||
@@ -228,8 +241,9 @@ export function getMcpChanges(note: SNNote, now = Date.now()): McpChange[] {
       !boundedIdentifier(row.tool, 64) ||
       !boundedIsoDate(row.createdAt) ||
       Date.parse(row.createdAt) < now - ASSISTANT_CHANGE_RETENTION_MS
-    )
+    ) {
       return []
+    }
     const changeTitle = historyTitle(row.changeTitle)
     return changeTitle
       ? [
@@ -263,7 +277,7 @@ export function sanitizeAssistantChangeRecord(
   const source = sanitizeSource(value.source)
   const baseRevision = sanitizeRevision(value.baseRevision)
   const newRevision = sanitizeRevision(value.newRevision)
-  const undo = sanitizeUndo(value.undo, expectedNoteUuid)
+  const undo = sanitizeUndo(unpackChange(value.undo), expectedNoteUuid)
   if (!source || !baseRevision || !newRevision || !undo || !Array.isArray(value.operations)) {
     return undefined
   }
@@ -299,7 +313,7 @@ export function sanitizeAssistantChangeRecord(
     status: value.status as AssistantChangeStatus,
     undo,
   }
-  return utf8Bytes(JSON.stringify(record)) <= MAX_ASSISTANT_CHANGE_RECORD_BYTES ? record : undefined
+  return utf8Bytes(JSON.stringify(storedRecord(record))) <= MAX_ASSISTANT_CHANGE_RECORD_BYTES ? record : undefined
 }
 
 function trimLedger(records: AssistantChangeRecord[], now = Date.now()): AssistantChangeRecord[] {
@@ -307,7 +321,7 @@ function trimLedger(records: AssistantChangeRecord[], now = Date.now()): Assista
   const uniqueChanges = new Set<string>()
   const uniqueOperations = new Set<string>()
   const kept: AssistantChangeRecord[] = []
-  let bytes = 0
+  let bytes = utf8Bytes(JSON.stringify(emptyLedger()))
   for (const record of [...records].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))) {
     if (Date.parse(record.createdAt) < cutoff || uniqueChanges.has(record.changeId)) {
       continue
@@ -315,7 +329,7 @@ function trimLedger(records: AssistantChangeRecord[], now = Date.now()): Assista
     if (record.operationIds.some((operationId) => uniqueOperations.has(operationId))) {
       continue
     }
-    const recordBytes = utf8Bytes(JSON.stringify(record))
+    const recordBytes = utf8Bytes(JSON.stringify(storedRecord(record))) + 1
     if (kept.length >= MAX_ASSISTANT_CHANGE_RECORDS || bytes + recordBytes > MAX_ASSISTANT_CHANGE_LEDGER_BYTES) {
       continue
     }
@@ -333,6 +347,7 @@ export function getAssistantChangeLedger(note: SNNote, now = Date.now()): Assist
     return emptyLedger()
   }
   const records = raw.records
+    .slice(0, MAX_ASSISTANT_CHANGE_RECORDS)
     .map((record) => sanitizeAssistantChangeRecord(record, note.uuid))
     .filter((record): record is AssistantChangeRecord => Boolean(record))
   return { version: 1, records: trimLedger(records, now) }
@@ -342,12 +357,19 @@ export function appendAssistantChangeRecord(
   note: SNNote,
   record: AssistantChangeRecord,
   now = Date.now(),
-): AssistantChangeLedgerEnvelope {
+): ReturnType<typeof storedLedger> {
   const sanitized = sanitizeAssistantChangeRecord(record, note.uuid)
   if (!sanitized) {
     throw new AssistantChangeActionError('storageLimit', getAssistantCopy('assistantReviewError_storageLimit'))
   }
-  return { version: 1, records: trimLedger([sanitized, ...getAssistantChangeLedger(note, now).records], now) }
+  const records = trimLedger([sanitized, ...getAssistantChangeLedger(note, now).records], now)
+  if (
+    !records.includes(sanitized) &&
+    !records.some((item) => Date.parse(item.createdAt) > Date.parse(sanitized.createdAt))
+  ) {
+    throw new AssistantChangeActionError('storageLimit', getAssistantCopy('assistantReviewError_storageLimit'))
+  }
+  return storedLedger({ version: 1, records })
 }
 
 export function findAssistantChangesByOperationIds(
@@ -495,7 +517,7 @@ async function persistAssistantChangeStatusUnlocked(
   }
   await application.mutator.changeItem<NoteMutator, SNNote>(
     note,
-    (mutator) => mutator.setAppDataItem(NoteAssistantChangesKey, envelope),
+    (mutator) => mutator.setAppDataItem(NoteAssistantChangesKey, storedLedger(envelope)),
     MutationType.NoUpdateUserTimestamps,
     PayloadEmitSource.LocalChanged,
   )
@@ -572,17 +594,20 @@ async function applyAssistantChangeHistoryUnlocked(
     retained
       ? (mutator, current) => {
           const ledger = getAssistantChangeLedger(current)
-          mutator.setAppDataItem(NoteAssistantChangesKey, {
-            version: 1,
-            records: trimLedger(
-              ledger.records.map((record) => {
-                if (record.changeId === retained.changeId && matchesHistoryChange(record, change)) {
-                  return { ...record, status, updatedAt: new Date().toISOString() }
-                }
-                return record
-              }),
-            ),
-          } satisfies AssistantChangeLedgerEnvelope)
+          mutator.setAppDataItem(
+            NoteAssistantChangesKey,
+            storedLedger({
+              version: 1,
+              records: trimLedger(
+                ledger.records.map((record) => {
+                  if (record.changeId === retained.changeId && matchesHistoryChange(record, change)) {
+                    return { ...record, status, updatedAt: new Date().toISOString() }
+                  }
+                  return record
+                }),
+              ),
+            }),
+          )
         }
       : undefined,
   )

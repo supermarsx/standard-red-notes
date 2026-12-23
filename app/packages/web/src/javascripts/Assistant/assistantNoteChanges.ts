@@ -251,7 +251,9 @@ export function buildAssistantNoteChange(input: {
     before,
     after,
     patch:
-      patch.length > MAX_DIFF_CHARS ? `${patch.slice(0, MAX_DIFF_CHARS)}\n${ASSISTANT_DIFF_TRUNCATION_MARKER}` : patch,
+      patch.length > MAX_DIFF_CHARS
+        ? `${patch.slice(0, MAX_DIFF_CHARS - ASSISTANT_DIFF_TRUNCATION_MARKER.length - 1)}\n${ASSISTANT_DIFF_TRUNCATION_MARKER}`
+        : patch,
     addedLines: body.addedLines + (titleChanged ? 1 : 0) + (format ? 1 : 0),
     removedLines: body.removedLines + (titleChanged ? 1 : 0) + (format ? 1 : 0),
     truncated: body.truncated || patch.length > MAX_DIFF_CHARS,
