@@ -283,6 +283,7 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
     }, [addNewItem, application.commands, createShortcutOwnedByViewTab, t])
 
     const dailyMode = selectedAsTag?.isDailyEntry
+    const explorerList = explorer && !dailyMode && !shouldUseTableView
 
     const handleDailyListSelection = useCallback(
       async (item: ListableContentItem, userTriggered: boolean) => {
@@ -320,11 +321,18 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
         {isMobileScreen && !itemListController.isMultipleSelectionMode && (
           <FloatingAddButton onClick={addNewItem} label={addButtonLabel} style={dailyMode ? 'danger' : 'info'} />
         )}
-        <div id="items-title-bar" className="section-title-bar border-border border-b border-solid">
+        <div
+          id="items-title-bar"
+          className={classNames(
+            'section-title-bar border-border border-solid',
+            explorerList ? 'explorer-top' : 'border-b',
+          )}
+        >
           <div id="items-title-bar-container">
             {selectedTag && (
               <ContentListHeader
                 application={application}
+                explorerCount={explorerList ? items.length : undefined}
                 searchResultCount={isFiltering ? items.length : undefined}
                 icon={icon}
                 addButtonLabel={addButtonLabel}
@@ -342,49 +350,53 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
                 application={application}
                 itemListController={itemListController}
                 searchOptionsController={searchOptionsController}
+                explorer={explorerList}
                 hideOptions={shouldUseTableView}
               />
             )}
           </div>
         </div>
-        {explorer && !dailyMode && !shouldUseTableView && !itemListController.isMultipleSelectionMode && (
-          <div className="border-border text-passive-0 flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
-            <span className="me-auto tabular-nums">{t('explorerItems', { count: items.length })}</span>
-            <div className="bg-contrast flex rounded-lg p-0.5" role="group" aria-label={t('view')}>
-              {[false, true].map((dense) => (
-                <button
-                  type="button"
-                  key={String(dense)}
-                  aria-pressed={compact === dense}
-                  className={classNames(
-                    'hover:text-text rounded-md px-3 py-1',
-                    compact === dense && 'bg-default text-text font-medium shadow-sm',
-                  )}
-                  onClick={() => {
-                    if (dense) {
-                      compactExplorers.add(application)
-                    } else {
-                      compactExplorers.delete(application)
-                    }
-                    setCompact(dense)
-                  }}
-                >
-                  {dense ? t('explorerCompact') : t('explorerStandard')}
-                </button>
-              ))}
+        {explorerList && !itemListController.isMultipleSelectionMode && (
+          <div className="explorer-tools text-passive-0 flex shrink-0 items-center gap-2 px-4 pb-2 text-xs">
+            <QuickActionsBar application={application} compact />
+            <div className="explorer-view-tools ms-auto flex shrink-0 items-center gap-2">
+              <div className="bg-contrast flex rounded-lg p-0.5" role="group" aria-label={t('view')}>
+                {[false, true].map((dense) => (
+                  <button
+                    type="button"
+                    key={String(dense)}
+                    aria-pressed={compact === dense}
+                    className={classNames(
+                      'hover:text-text rounded-md px-3 py-1',
+                      compact === dense && 'bg-default text-text font-medium shadow-sm',
+                    )}
+                    onClick={() => {
+                      if (dense) {
+                        compactExplorers.add(application)
+                      } else {
+                        compactExplorers.delete(application)
+                      }
+                      setCompact(dense)
+                    }}
+                  >
+                    {dense ? t('explorerCompact') : t('explorerStandard')}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label={t('explorerSelect')}
+                disabled={!items.length}
+                className="hover:bg-contrast text-text flex items-center gap-1.5 rounded-md px-2 py-1 disabled:opacity-50"
+                onClick={() => itemListController.enableMultipleSelectionMode()}
+              >
+                <Icon type="select-all" size="small" />
+                <span>{t('explorerSelect')}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={!items.length}
-              className="hover:bg-contrast text-text flex items-center gap-1.5 rounded-md px-2 py-1 disabled:opacity-50"
-              onClick={() => itemListController.enableMultipleSelectionMode()}
-            >
-              <Icon type="select-all" size="small" />
-              {t('explorerSelect')}
-            </button>
           </div>
         )}
-        {!itemListController.isMultipleSelectionMode && <QuickActionsBar application={application} />}
+        {!explorerList && !itemListController.isMultipleSelectionMode && <QuickActionsBar application={application} />}
         {itemListController.isMultipleSelectionMode && (
           <div className="border-border flex items-center border-s-2 border-b border-s-transparent py-2.5 pe-4">
             <div className="px-4">
@@ -432,6 +444,21 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
               rowClassName="h-9"
               label={itemListController.noteSearchPending ? t('searchingNotes') : t('loading')}
             />
+          ) : explorerList && isFiltering ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm">
+              <Icon type="search" className="text-passive-1" />
+              <p role="status">{t('files:noResults')}</p>
+              <button
+                type="button"
+                className="text-info rounded px-2 py-1 font-medium hover:underline"
+                onClick={() => {
+                  itemListController.clearFilterText()
+                  document.getElementById(ElementIds.SearchBar)?.focus()
+                }}
+              >
+                {t('editor:clearSearch')}
+              </button>
+            </div>
           ) : (
             <p className="empty-items-list opacity-50">{t('noItems')}</p>
           )

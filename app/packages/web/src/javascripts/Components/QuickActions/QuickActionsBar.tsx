@@ -12,10 +12,11 @@ import { loadQuickActions, QuickAction, saveQuickActions } from './quickActionsS
 import { defaultIconForAction, resolveQuickActionTarget, runQuickAction } from './runQuickAction'
 
 type Props = {
+  compact?: boolean
   application: WebApplication
 }
 
-const QuickActionsBar = ({ application }: Props) => {
+const QuickActionsBar = ({ application, compact }: Props) => {
   const { t } = useTranslation(['notes', 'navigation', 'settings'])
   const [actions, setActions] = useState<QuickAction[]>(() => loadQuickActions())
   const [showConfig, setShowConfig] = useState(false)
@@ -36,7 +37,11 @@ const QuickActionsBar = ({ application }: Props) => {
 
   return (
     <div
-      className="border-border bg-default flex w-full items-center gap-1 overflow-x-auto border-b px-3 py-1.5"
+      className={
+        compact
+          ? 'explorer-actions flex min-w-0 items-center gap-1 overflow-x-auto'
+          : 'border-border bg-default flex w-full items-center gap-1 overflow-x-auto border-b px-3 py-1.5'
+      }
       role="toolbar"
       aria-label={t('quickActionsToolbar')}
     >

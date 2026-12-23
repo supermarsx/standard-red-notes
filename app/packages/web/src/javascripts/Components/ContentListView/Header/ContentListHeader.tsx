@@ -33,6 +33,7 @@ export const getNavigationControlVisibility = (isTabletOrMobile: boolean, usesTa
 
 type Props = {
   application: WebApplication
+  explorerCount?: number
   searchResultCount?: number
   icon?: VectorIconNameOrEmoji
   addButtonLabel: string
@@ -47,6 +48,7 @@ type Props = {
 
 const ContentListHeader = ({
   application,
+  explorerCount,
   searchResultCount,
   icon,
   addButtonLabel,
@@ -61,7 +63,7 @@ const ContentListHeader = ({
   const { t, i18n } = useTranslation(['notes', 'navigation'])
   const systemViewLabelKey = getSystemViewLabelKey(selectedTag.uuid)
   const panelTitle =
-    searchResultCount !== undefined
+    explorerCount === undefined && searchResultCount !== undefined
       ? t('contentListSearchResults', { total: searchResultCount })
       : systemViewLabelKey
         ? t(`navigation:${systemViewLabelKey}`)
@@ -257,6 +259,48 @@ const ContentListHeader = ({
       </div>
     )
   }, [OptionsMenu, AddButton, FolderName, showNavigationMenu])
+
+  if (explorerCount !== undefined) {
+    return (
+      <>
+        <div className="explorer-scope flex min-w-0 items-center gap-2">
+          <NavigationMenuButton isVisible={showNavigationMenu} />
+          {icon && <Icon type={icon} className="text-passive-0 shrink-0" size="medium" />}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-text truncate text-base font-semibold" title={panelTitle}>
+                <bdi>{panelTitle}</bdi>
+              </h2>
+              <span
+                className="bg-contrast text-passive-0 shrink-0 rounded-full px-2 text-xs tabular-nums"
+                role="status"
+                aria-label={
+                  searchResultCount === undefined
+                    ? t('explorerItems', { count: explorerCount })
+                    : t('contentListSearchResults', { total: explorerCount })
+                }
+              >
+                {new Intl.NumberFormat(i18n.resolvedLanguage).format(explorerCount)}
+              </span>
+            </div>
+            {showSyncSubtitle && (
+              <div className="text-warning text-xs">{outOfSync ? t('potentiallyOutOfSync') : syncSubtitle}</div>
+            )}
+            {optionsSubtitle && (
+              <div className="text-passive-0 truncate text-xs" title={optionsSubtitle}>
+                {optionsSubtitle}
+              </div>
+            )}
+            <ListItemVaultInfo item={selectedTag} />
+          </div>
+        </div>
+        <div className="explorer-commands flex items-center gap-2">
+          {OptionsMenu}
+          {AddButton}
+        </div>
+      </>
+    )
+  }
 
   return (
     <div className="section-title-bar-header items-start gap-1">

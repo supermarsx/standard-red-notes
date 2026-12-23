@@ -9,12 +9,9 @@ import FileContextMenu from '../FileContextMenu/FileContextMenu'
 
 jest.mock('../ApplicationProvider', () => ({ useApplication: () => mockApplication }))
 jest.mock('../Panes/ResponsivePaneProvider', () => ({ useResponsiveAppPane: () => ({}) }))
-jest.mock(
-  '../Popover/Popover',
-  () =>
-    ({ open, children }: { open: boolean; children: ReactNode }) =>
-      open ? children : null,
-)
+jest.mock('../Popover/Popover', () => ({ open, children }: { open: boolean; children: ReactNode }) => {
+  return open ? children : null
+})
 jest.mock(
   '../Menu/Menu',
   () =>
@@ -66,7 +63,11 @@ function fixture() {
   return {
     notesController,
     filesController,
-    itemListController: { selectedFiles: [] as Item[], selectedUuids: new Set<string>() },
+    itemListController: {
+      selectNoteForContextMenu: jest.fn(),
+      selectedFiles: [] as Item[],
+      selectedUuids: new Set<string>(),
+    },
     items: { itemsReferencingItem: () => [] },
     vaults: { getItemVault: jest.fn() },
     vaultUsers: { isCurrentUserReadonlyVaultMember: () => true },
@@ -99,6 +100,12 @@ async function rightClick(kind: 'file' | 'note', selection: Item[] = []) {
   }
   select(selection)
   const target = selection[0] ?? item(kind)
+  itemListController.selectNoteForContextMenu.mockImplementation(async (uuid: string) => {
+    if (!itemListController.selectedUuids.has(uuid)) {
+      select([target])
+    }
+    return true
+  })
   const onSelect = jest.fn(async () => {
     select([target])
     return { didSelect: true }
@@ -123,7 +130,10 @@ async function rightClick(kind: 'file' | 'note', selection: Item[] = []) {
       .querySelector('[id]')!
       .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 21, clientY: 45 }))
   })
-  expect(onSelect).toHaveBeenCalledTimes(selection.length ? 0 : 1)
+  expect(onSelect).toHaveBeenCalledTimes(kind === 'note' || selection.length ? 0 : 1)
+  if (kind === 'note') {
+    expect(itemListController.selectNoteForContextMenu).toHaveBeenCalledWith(target.uuid)
+  }
   expect(
     kind === 'note' ? notesController.setContextMenuClickLocation : filesController.setFileContextMenuLocation,
   ).toHaveBeenCalledWith({ x: 21, y: 45 })
@@ -169,7 +179,9 @@ it.each(['note', 'file'] as const)('preserves the multi-%s selection for confirm
 })
 it.each(['cancel', 'changed', 'confirmed'])('guards mixed deletion after file confirmation (%s)', async (outcome) => {
   mockApplication.filesController.deleteFilesPermanently.mockImplementation(async () => {
-    if (outcome === 'changed') mockApplication.notesController.selectedNotes = [item('new')]
+    if (outcome === 'changed') {
+      mockApplication.notesController.selectedNotes = [item('new')]
+    }
     return outcome === 'cancel' ? undefined : { failed: [] }
   })
   const [, remove] = await rightClick('file', [item('file'), item('note')])
@@ -180,10 +192,18 @@ it.each(['locked', 'live', 'unauthorized', 'readonly'])(
   'blocks the whole selection for a %s member',
   async (reason) => {
     const file = item('file')
-    if (reason === 'locked') file.locked = true
-    if (reason === 'live') file.trashed = false
-    if (reason === 'unauthorized') mockApplication.isAuthorizedToRenderItem.mockReturnValue(false)
-    if (reason === 'readonly') mockApplication.vaults.getItemVault.mockReturnValue({ isSharedVaultListing: () => true })
+    if (reason === 'locked') {
+      file.locked = true
+    }
+    if (reason === 'live') {
+      file.trashed = false
+    }
+    if (reason === 'unauthorized') {
+      mockApplication.isAuthorizedToRenderItem.mockReturnValue(false)
+    }
+    if (reason === 'readonly') {
+      mockApplication.vaults.getItemVault.mockReturnValue({ isSharedVaultListing: () => true })
+    }
     const buttons = await rightClick('note', [item('note'), file])
     expect(buttons.every((button) => button.disabled)).toBe(true)
   },

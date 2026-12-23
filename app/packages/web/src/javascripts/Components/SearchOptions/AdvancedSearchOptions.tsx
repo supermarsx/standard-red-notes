@@ -1,3 +1,5 @@
+import type { SearchOptionsController } from '@/Controllers/SearchOptionsController'
+import SearchOptions from './SearchOptions'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +16,7 @@ import Switch from '../Switch/Switch'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
 
 type Props = {
+  searchOptions?: SearchOptionsController
   itemListController: ItemListController
 }
 
@@ -57,7 +60,7 @@ const fieldLabel = 'mb-1 block text-xs font-semibold text-passive-0'
 const fieldInput =
   'w-full rounded border border-border bg-default px-2 py-1.5 text-sm text-text focus:border-info focus:outline-none'
 
-const AdvancedSearchOptions = ({ itemListController }: Props) => {
+const AdvancedSearchOptions = ({ itemListController, searchOptions }: Props) => {
   const { t } = useTranslation('search')
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -87,6 +90,25 @@ const AdvancedSearchOptions = ({ itemListController }: Props) => {
 
   const togglePopover = useCallback(() => setOpen((value) => !value), [])
 
+  const activeCount = [
+    ...options.tags,
+    ...options.notTags,
+    options.type,
+    options.scope !== 'all',
+    ...Object.values(options.flags),
+    options.hasFiles,
+    options.createdAfter,
+    options.createdBefore,
+    options.updatedAfter,
+    options.updatedBefore,
+    itemListController.searchCaseSensitive,
+    searchOptions?.includeArchived,
+    searchOptions?.includeTrashed,
+    searchOptions?.includeProtectedContents,
+  ].filter(Boolean).length
+  // Keep the delimiter while typing the next topic. The normalized query
+  // intentionally omits trailing commas and whitespace.
+  const [topicDraft, setTopicDraft] = useState<string>()
   const tagsValue = options.tags.join(', ')
 
   // Quick presets target "recently modified" by default (updatedAfter), the most
@@ -108,12 +130,16 @@ const AdvancedSearchOptions = ({ itemListController }: Props) => {
           ref={buttonRef}
           role="button"
           aria-label={t('advancedFilters')}
-          aria-pressed={open}
+          aria-expanded={open}
+          data-active={!!activeCount}
           className="border-border text-neutral hover:bg-contrast flex items-center gap-1 rounded-full border px-2 py-1 text-sm transition"
           onClick={togglePopover}
         >
           <Icon type="tune" size="small" />
           <span>{t('filters')}</span>
+          {searchOptions && activeCount > 0 && (
+            <span className="bg-info text-info-contrast rounded-full px-1.5 text-xs">{activeCount}</span>
+          )}
         </button>
       </StyledTooltip>
 
@@ -123,10 +149,15 @@ const AdvancedSearchOptions = ({ itemListController }: Props) => {
         anchorElement={buttonRef}
         togglePopover={togglePopover}
         side="bottom"
-        align="start"
+        align={searchOptions ? 'end' : 'start'}
         className="py-2"
       >
         <div className="flex w-80 max-w-full flex-col gap-3 p-3">
+          {searchOptions && (
+            <div className="border-border border-b pb-3">
+              <SearchOptions searchOptions={searchOptions} />
+            </div>
+          )}
           <div>
             <label className={fieldLabel} htmlFor="adv-search-tags">
               {t('topicsLabel')}
@@ -136,15 +167,17 @@ const AdvancedSearchOptions = ({ itemListController }: Props) => {
               className={fieldInput}
               type="text"
               placeholder={t('topicsPlaceholder')}
-              value={tagsValue}
-              onChange={(event) =>
+              value={topicDraft ?? tagsValue}
+              onBlur={() => setTopicDraft(undefined)}
+              onChange={(event) => {
+                setTopicDraft(event.target.value)
                 update({
                   tags: event.target.value
                     .split(',')
                     .map((tag) => tag.trim())
                     .filter((tag) => tag.length > 0),
                 })
-              }
+              }}
             />
           </div>
 
@@ -291,8 +324,18 @@ const AdvancedSearchOptions = ({ itemListController }: Props) => {
           <button
             className="border-border text-neutral hover:bg-contrast mt-1 rounded border px-2 py-1.5 text-sm transition"
             onClick={() => {
+              setTopicDraft(undefined)
               itemListController.clearFilterText()
               itemListController.setSearchCaseSensitive(false)
+              if (searchOptions?.includeArchived) {
+                searchOptions.toggleIncludeArchived()
+              }
+              if (searchOptions?.includeTrashed) {
+                searchOptions.toggleIncludeTrashed()
+              }
+              if (searchOptions?.includeProtectedContents) {
+                void searchOptions.toggleIncludeProtectedContents()
+              }
             }}
           >
             {t('clearAllFilters')}

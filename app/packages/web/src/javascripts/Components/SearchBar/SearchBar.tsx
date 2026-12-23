@@ -18,10 +18,17 @@ type Props = {
   application: WebApplication
   itemListController: ItemListController
   searchOptionsController: SearchOptionsController
+  explorer?: boolean
   hideOptions?: boolean
 }
 
-const SearchBar = ({ application, itemListController, searchOptionsController, hideOptions = false }: Props) => {
+const SearchBar = ({
+  application,
+  itemListController,
+  searchOptionsController,
+  explorer,
+  hideOptions = false,
+}: Props) => {
   const { t } = useTranslation('search')
   const searchBarRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -37,7 +44,7 @@ const SearchBar = ({ application, itemListController, searchOptionsController, h
 
   const onNoteFilterKeyUp: KeyboardEventHandler = useCallback(
     (e) => {
-      if (e.key === KeyboardKey.Enter) {
+      if (!e.nativeEvent.isComposing && e.key === KeyboardKey.Enter) {
         onFilterEnter()
       }
     },
@@ -49,24 +56,54 @@ const SearchBar = ({ application, itemListController, searchOptionsController, h
     searchInputRef.current?.focus()
   }, [clearFilterText])
 
+  const field = (
+    <DecoratedInput
+      autocomplete={false}
+      id={ElementIds.SearchBar}
+      className={{
+        container: explorer ? 'explorer-input min-w-0 flex-1 px-1' : 'px-1',
+        input: 'placeholder:text-passive-0 text-base lg:text-sm',
+      }}
+      aria-label={t('placeholder')}
+      onKeyDown={
+        explorer
+          ? (event) => {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing && noteFilterText) {
+                event.preventDefault()
+                event.stopPropagation()
+                onClearSearch()
+              }
+            }
+          : undefined
+      }
+      placeholder={t('placeholder')}
+      value={noteFilterText}
+      ref={searchInputRef}
+      onChange={onNoteFilterTextChange}
+      onKeyUp={onNoteFilterKeyUp}
+      left={[<Icon type="search" className="text-passive-1 mr-1 h-4.5 w-4.5 flex-shrink-0" />]}
+      right={[noteFilterText && <ClearInputButton aria-label={t('editor:clearSearch')} onClick={onClearSearch} />]}
+      roundedFull={!explorer}
+    />
+  )
+  if (explorer) {
+    return (
+      <div className="explorer-search min-w-0" role="search" ref={searchBarRef}>
+        <div className="flex items-center gap-2">
+          {field}
+          {!hideOptions && (
+            <AdvancedSearchOptions itemListController={itemListController} searchOptions={searchOptionsController} />
+          )}
+        </div>
+        {!hideOptions && noteFilterText && (
+          <AiContextualSearch application={application} itemListController={itemListController} />
+        )}
+      </div>
+    )
+  }
   return (
     <div className="group pt-3 pb-0.5" role="search" ref={searchBarRef}>
-      <DecoratedInput
-        autocomplete={false}
-        id={ElementIds.SearchBar}
-        className={{
-          container: 'px-1',
-          input: 'placeholder:text-passive-0 text-base lg:text-sm',
-        }}
-        placeholder={t('placeholder')}
-        value={noteFilterText}
-        ref={searchInputRef}
-        onChange={onNoteFilterTextChange}
-        onKeyUp={onNoteFilterKeyUp}
-        left={[<Icon type="search" className="text-passive-1 mr-1 h-4.5 w-4.5 flex-shrink-0" />]}
-        right={[noteFilterText && <ClearInputButton onClick={onClearSearch} />]}
-        roundedFull
-      />
+      {field}
 
       <div
         className={classNames(

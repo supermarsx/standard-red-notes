@@ -5,25 +5,70 @@
     container-type: inline-size;
     border-inline-end: 0;
 
-    @container (min-width: 46rem) {
-      #items-title-bar-container {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(18rem, 42%);
-        align-items: start;
-        gap: 1.5rem;
-        padding-inline: 1.25rem;
-
-        [role='search'] {
-          padding-top: 0;
-        }
-
-        .section-title-bar-header:only-child {
-          grid-column: 1 / -1;
+    .explorer-top #items-title-bar-container {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'scope commands' 'search search';
+      align-items: center;
+      gap: 0.625rem 1rem;
+      padding: 0.875rem 1rem 0.625rem;
+      @container (min-width: 46rem) {
+        grid-template-areas: 'scope search commands';
+        grid-template-columns: minmax(0, 1fr) minmax(20rem, 49%) auto;
+      }
+    }
+    .explorer-scope {
+      grid-area: scope;
+    }
+    .explorer-commands {
+      grid-area: commands;
+    }
+    .explorer-search {
+      grid-area: search;
+      .explorer-input,
+      button[aria-expanded] {
+        height: 2.25rem;
+        border-radius: 0.625rem;
+      }
+      input {
+        min-width: 0;
+      }
+      button[aria-expanded] {
+        padding-inline: 0.75rem;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        &[data-active='true'],
+        &[aria-expanded='true'] {
+          color: var(--sn-stylekit-info-color);
+          border-color: currentColor;
         }
       }
-
-      .content-list-item {
+      > :nth-child(2) {
+        margin-top: 0.5rem;
+      }
+    }
+    .explorer-tools {
+      font-size: 0.8125rem;
+    }
+    .explorer-actions button {
+      white-space: nowrap;
+      font-size: 0.8125rem;
+    }
+    @container (width < 35rem) {
+      .explorer-view-tools > button > span,
+      .explorer-actions > button:first-child:last-child span {
+        display: none;
+      }
+      .explorer-view-tools button {
         padding-inline: 0.5rem;
+      }
+    }
+    @container (width < 24rem) {
+      .explorer-search button[aria-expanded] > span:first-of-type {
+        display: none;
+      }
+      .explorer-tools {
+        flex-wrap: wrap;
       }
     }
   }

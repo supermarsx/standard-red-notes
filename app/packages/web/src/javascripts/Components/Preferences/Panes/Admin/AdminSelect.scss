@@ -20,7 +20,7 @@
     color: var(--sn-stylekit-foreground-color);
     background-color: var(--sn-stylekit-background-color);
   }
-  @supports (appearance: base-select) {
+  @supports (appearance: base-select) and selector(::picker(select)) {
     &,
     &::picker(select) {
       appearance: base-select;
