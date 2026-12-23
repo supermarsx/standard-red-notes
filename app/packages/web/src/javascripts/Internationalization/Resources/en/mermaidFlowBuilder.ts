@@ -1,7 +1,8 @@
 export default {
   mermaidFlowReading: 'Reading flowchart…',
   mermaidFlowBlocked: 'The visual builder cannot edit this diagram',
-  mermaidFlowUseSource: 'Use the source editor to edit this diagram. The visual builder supports flowcharts.',
+  mermaidFlowUseSource:
+    'Use the source editor to edit this diagram. The visual builder supports flowcharts and mind maps.',
   mermaidFlowReadRejected: 'Mermaid could not read this source.',
   mermaidFlowReadUnsupported: 'The visual builder could not read this flowchart.',
   mermaidFlowReadUnknownCharacter: 'Mermaid cannot read the text from this point.',

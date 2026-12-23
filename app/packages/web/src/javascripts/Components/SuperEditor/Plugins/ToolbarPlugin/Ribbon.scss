@@ -259,6 +259,15 @@ $ribbon-scope: ':is(#super-mobile-toolbar, .super-toolbar, .super-ribbon-command
   [role='group'] {
     min-width: 0;
   }
+  &[data-mermaid-ribbon-control='alignment'] [role='group'] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    > button {
+      width: 100%;
+      justify-content: center;
+      align-items: center;
+    }
+  }
   &[data-mermaid-ribbon-control='customise'] {
     display: flex;
   }

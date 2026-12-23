@@ -1,3 +1,4 @@
+import MindMapBuilder from './MindMapBuilder'
 import * as React from 'react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -141,7 +142,10 @@ function DraftField({
   )
 }
 
-function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: (next: string) => void }) {
+function GraphicalBuilder(props: { code: string; onCodeChange: (next: string) => void }) {
+  return detectMermaidDiagramType(props.code) === 'mindmap' ? <MindMapBuilder {...props} /> : <FlowBuilder {...props} />
+}
+function FlowBuilder({ code, onCodeChange }: { code: string; onCodeChange: (next: string) => void }) {
   const { t, i18n } = useTranslation('editor')
   const { inspection, editing, error, edit } = useMermaidFlowBuilder(code, onCodeChange)
   const [query, setQuery] = useState('')
