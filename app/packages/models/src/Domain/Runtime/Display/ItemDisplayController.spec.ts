@@ -32,6 +32,67 @@ describe('item display controller', () => {
     expect(controller.items()[1]).toEqual(noteA)
   })
 
+  it.each(['asc', 'dsc'] as const)(
+    'moves a single edit stably without sorting unrelated notes (%s)',
+    (sortDirection) => {
+      const collection = new ItemCollection()
+      const rows = Array.from({ length: 512 }, (_, i) => createNoteWithContent({ title: 'Entry ' + (i % 65) }))
+      collection.set(rows)
+      const controller = new ItemDisplayController<SNNote>(collection, [ContentType.TYPES.Note], {
+        sortBy: 'title',
+        sortDirection,
+      })
+      const expected = controller.items().slice()
+      const spy = jest.spyOn(SortTwoItemsModule, 'sortTwoItems')
+      try {
+        for (let i = 0; i < 60; i++) {
+          const index = i % 3 === 0 ? 0 : i % 3 === 1 ? expected.length - 1 : (i * 97) % expected.length
+          const old = expected[index]
+          const changed = new SNNote(
+            old.payload.copy({ content: { ...old.payload.content, title: 'Entry ' + ((i * 7) % 67) } as NoteContent }),
+          )
+          const delta = CreateItemDelta({ changed: [changed] })
+          collection.onChange(delta)
+          spy.mockClear()
+          controller.onCollectionChange(delta)
+          const actual = controller.items()
+          expect(spy.mock.calls.length).toBeLessThan(16)
+          expected[index] = changed
+          expected.sort((a, b) => SortTwoItemsModule.sortTwoItems(a, b, 'title', sortDirection))
+          expect(actual.every((row, pos) => row === expected[pos])).toBe(true)
+          expect(actual).toHaveLength(expected.length)
+        }
+      } finally {
+        spy.mockRestore()
+      }
+    },
+  )
+
+  it('filters a sorted collection without comparing survivors and merges returning notes', () => {
+    const collection = new ItemCollection()
+    const rows = Array.from({ length: 500 }, (_, i) => createNoteWithContent({ title: 'Entry ' + (499 - i) }))
+    collection.set(rows)
+    const controller = new ItemDisplayController(collection, [ContentType.TYPES.Note], {
+      sortBy: 'title',
+      sortDirection: 'asc',
+    })
+    const initial = controller.items().slice()
+    const spy = jest.spyOn(SortTwoItemsModule, 'sortTwoItems')
+    try {
+      controller.setDisplayOptions({ customFilter: (note) => !!note.title?.startsWith('Entry 1') })
+      expect(controller.items().map((n) => n.uuid)).toEqual(
+        initial.filter((n) => n.title?.startsWith('Entry 1')).map((n) => n.uuid),
+      )
+      expect(spy).not.toHaveBeenCalled()
+      controller.setDisplayOptions({ customFilter: () => true })
+      expect(controller.items().map((n) => n.uuid)).toEqual(initial.map((n) => n.uuid))
+      controller.setDisplayOptions({ sortDirection: 'dsc' })
+      expect(controller.items().map((n) => n.uuid)).toEqual(initial.reverse().map((n) => n.uuid))
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('should filter items', () => {
     const collection = new ItemCollection()
     const noteA = createNoteWithContent({ title: 'a' })

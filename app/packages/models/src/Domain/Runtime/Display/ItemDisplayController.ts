@@ -5,7 +5,6 @@ import { AnyDisplayOptions, DisplayControllerDisplayOptions, GenericDisplayOptio
 import { sortTwoItems } from './SortTwoItems'
 import { CustomSortKey } from '../Collection/CollectionSort'
 import { UuidToSortedPositionMap, DisplayItem, ReadonlyItemCollection } from './Types'
-import { CriteriaValidatorInterface } from './Validator/CriteriaValidatorInterface'
 import { CollectionCriteriaValidator } from './Validator/CollectionCriteriaValidator'
 import { CustomFilterCriteriaValidator } from './Validator/CustomFilterCriteriaValidator'
 import { ExcludeVaultsCriteriaValidator } from './Validator/ExcludeVaultsCriteriaValidator'
@@ -104,10 +103,19 @@ export class ItemDisplayController<I extends DisplayItem, O extends AnyDisplayOp
   }
 
   setDisplayOptions(displayOptions: Partial<DisplayControllerDisplayOptions & O>): void {
-    this.options = { ...this.options, ...displayOptions }
-    this.needsSort = true
-    /** The comparator (sortBy/direction/custom order) may have changed; a full resort is required. */
-    this.needsFullResort = true
+    const previous = this.options
+    this.options = { ...previous, ...displayOptions }
+    // A narrower search or a different folder changes membership only. Always
+    // recheck visibility, but preserve the order of surviving rows and merge
+    // new matches with the same stable path used during loading.
+    if (
+      this.options.sortBy === CustomSortKey ||
+      previous.sortBy !== this.options.sortBy ||
+      previous.sortDirection !== this.options.sortDirection
+    ) {
+      this.needsSort = true
+      this.needsFullResort = true
+    }
 
     this.filterThenSortElements(this.collection.all(this.contentTypes) as I[])
   }
@@ -128,26 +136,29 @@ export class ItemDisplayController<I extends DisplayItem, O extends AnyDisplayOp
   }
 
   private passesAllFilters(element: I): boolean {
-    const filters: CriteriaValidatorInterface[] = [new CollectionCriteriaValidator(this.collection, element)]
-
+    if (!new CollectionCriteriaValidator(this.collection, element).passes()) {
+      return false
+    }
     if (this.vaultOptions) {
       const options = this.vaultOptions.getOptions()
-      if (isExclusionaryOptionsValue(options)) {
-        filters.push(new ExcludeVaultsCriteriaValidator([...options.exclude, ...options.locked], element))
-      } else {
-        filters.push(new ExclusiveVaultCriteriaValidator(options.exclusive, element))
+      const allowed = isExclusionaryOptionsValue(options)
+        ? new ExcludeVaultsCriteriaValidator([...options.exclude, ...options.locked], element).passes()
+        : new ExclusiveVaultCriteriaValidator(options.exclusive, element).passes()
+      if (!allowed) {
+        return false
       }
     }
-
-    if ('hiddenContentTypes' in this.options && this.options.hiddenContentTypes) {
-      filters.push(new HiddenContentCriteriaValidator(this.options.hiddenContentTypes, element))
+    if (
+      'hiddenContentTypes' in this.options &&
+      this.options.hiddenContentTypes &&
+      !new HiddenContentCriteriaValidator(this.options.hiddenContentTypes, element).passes()
+    ) {
+      return false
     }
-
     if ('customFilter' in this.options && this.options.customFilter) {
-      filters.push(new CustomFilterCriteriaValidator(this.options.customFilter, element))
+      return new CustomFilterCriteriaValidator(this.options.customFilter, element).passes()
     }
-
-    return filters.every((f) => f.passes())
+    return true
   }
 
   private filterThenSortElements(elements: I[], deferSort = false): void {
@@ -181,6 +192,9 @@ export class ItemDisplayController<I extends DisplayItem, O extends AnyDisplayOp
       const passes = this.passesAllFilters(element)
 
       if (passes) {
+        if (previousElement === element) {
+          continue
+        }
         if (previousElement != undefined) {
           /** Check to see if the element has changed its sort value. If so, we need to re-sort.
            * In Custom (manual) sort mode there is no per-item sort field; ordering changes only
@@ -197,6 +211,18 @@ export class ItemDisplayController<I extends DisplayItem, O extends AnyDisplayOp
           const pinChanged = previousElement.pinned !== element.pinned
 
           if (!compareValues(previousValue, newValue) || pinChanged) {
+            // A normal single save starts with a fully sorted, hole-free list.
+            // Deferred loads and custom ordering retain their existing full path.
+            if (
+              elements.length === 1 &&
+              !deferSort &&
+              !this.needsSort &&
+              !this.needsFullResort &&
+              this.options.sortBy !== CustomSortKey
+            ) {
+              this.repositionChangedItem(previousIndex)
+              continue
+            }
             /** Needs resort because its re-sort value has changed,
              * and thus its position might change */
             this.needsSort = true
@@ -249,6 +275,42 @@ export class ItemDisplayController<I extends DisplayItem, O extends AnyDisplayOp
       this.needsSort = false
       this.resortItems()
     }
+  }
+
+  private repositionChangedItem(from: number): void {
+    const rows = this.sortedItems
+    const changed = rows[from]
+    const compare = (i: number) => sortTwoItems(rows[i], changed, this.options.sortBy, this.options.sortDirection)
+    const earlier = from > 0 && compare(from - 1) > 0
+    if (!earlier && (from === rows.length - 1 || compare(from + 1) >= 0)) {
+      return
+    }
+
+    // Before the old slot, ties precede the edit. After it, ties follow it.
+    // These are the same tie rules as a stable sort of the replaced array.
+    let low = earlier ? 0 : from + 1
+    let high = earlier ? from : rows.length
+    while (low < high) {
+      const mid = (low + high) >>> 1
+      const diff = compare(mid)
+      if (diff < 0 || (earlier && diff === 0)) {
+        low = mid + 1
+      } else {
+        high = mid
+      }
+    }
+    const to = earlier ? low : low - 1
+    const next = rows.slice()
+    if (earlier) {
+      next.copyWithin(to + 1, to, from)
+    } else {
+      next.copyWithin(from, from + 1, to + 1)
+    }
+    next[to] = changed
+    for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+      this.sortMap[next[i].uuid] = i
+    }
+    this.sortedItems = next
   }
 
   /** Resort the sortedItems array, and update the saved positions */
