@@ -1,5 +1,11 @@
 /** @jest-environment jsdom */
-import { collectVisualLines, mergeVisualLines, minimapScrollTarget, visibleLineStart } from './geometry'
+import {
+  createLineCache,
+  collectVisualLines,
+  mergeVisualLines,
+  minimapScrollTarget,
+  visibleLineStart,
+} from './geometry'
 
 it('numbers wrapped visual lines while coalescing mixed formatting spans on a baseline', () => {
   const lines = mergeVisualLines([
@@ -53,4 +59,42 @@ it('centres click navigation on the selected document region and clamps its edge
   expect(minimapScrollTarget(-1, 2000, 400)).toBe(0)
   expect(minimapScrollTarget(2, 2000, 400)).toBe(1600)
   expect(minimapScrollTarget(0.5, 200, 400)).toBe(0)
+})
+
+it('reuses unchanged paragraph geometry while following shifts, edits and wrapping', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<p>one</p><p>two</p>'
+  const cache = createLineCache()
+  const blocks = Array.from(root.children)
+  let gap = 20,
+    width = 100
+  blocks.forEach((element, i) => {
+    element.getBoundingClientRect = () => new DOMRect(10, i * gap, width, 20)
+    element.getClientRects = () => [element.getBoundingClientRect()] as unknown as DOMRectList
+  })
+  const original = document.createRange.bind(document)
+  const calls: string[] = []
+  jest.spyOn(document, 'createRange').mockImplementation(() => {
+    const range = original()
+    Object.defineProperty(range, 'getClientRects', {
+      value: () => {
+        calls.push(range.toString())
+        return [range.startContainer.parentElement!.getBoundingClientRect()]
+      },
+    })
+    return range
+  })
+  try {
+    expect(collectVisualLines(root, cache)).toHaveLength(2)
+    gap = 40
+    blocks[0].firstChild!.nodeValue = 'changed'
+    cache.invalidate(blocks[0].firstChild)
+    expect(collectVisualLines(root, cache)[1].top).toBe(40)
+    expect(calls).toEqual(['one', 'two', 'changed'])
+    width = 80
+    expect(collectVisualLines(root, cache)[1].right).toBe(90)
+    expect(calls).toHaveLength(5)
+  } finally {
+    jest.restoreAllMocks()
+  }
 })

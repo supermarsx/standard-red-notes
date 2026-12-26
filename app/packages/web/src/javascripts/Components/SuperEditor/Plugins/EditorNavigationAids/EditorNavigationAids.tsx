@@ -3,7 +3,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { loadNoteLayout, NOTE_LAYOUT_SETTINGS_CHANGED_EVENT } from '../../Layout/layoutSettings'
-import { collectVisualLines, minimapScrollTarget, visibleLineStart, VisualLine } from './geometry'
+import { createLineCache, collectVisualLines, minimapScrollTarget, visibleLineStart, VisualLine } from './geometry'
 import './EditorNavigationAids.scss'
 
 type Snapshot = {
@@ -90,14 +90,21 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         const current = viewport().viewportTop
         element.scrollTo({ top: element.scrollTop + (top - current) / scale(), behavior: 'auto' })
       }
+      let cache = createLineCache()
+      let measuredWidth = 0
       const measure = () => {
         timer = undefined
         if (disposed) {
           return
         }
+        const width = root.getBoundingClientRect().width
+        if (width !== measuredWidth) {
+          measuredWidth = width
+          cache = createLineCache()
+        }
         setSnapshot({
           media: layout.minimap ? collectMinimapMedia(root) : [],
-          lines: collectVisualLines(root),
+          lines: collectVisualLines(root, cache),
           contentHeight: Math.max(1, root.scrollHeight * scale()),
           width: Math.max(1, root.clientWidth * scale()),
           ...viewport(),
@@ -115,11 +122,37 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         frame = requestAnimationFrame(() => {
           frame = undefined
           if (!disposed) {
-            setSnapshot((old) => ({ ...old, ...viewport() }))
+            const next = viewport()
+            setSnapshot((old) => {
+              if (
+                old.viewportTop === next.viewportTop &&
+                old.viewportHeight === next.viewportHeight &&
+                old.trackHeight === next.trackHeight
+              ) {
+                return old
+              }
+              return { ...old, ...next }
+            })
           }
         })
       }
-      const mutation = new MutationObserver(schedule)
+      const reset = () => {
+        cache = createLineCache()
+        schedule()
+      }
+      const mutation = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.target === root && record.type === 'attributes') {
+            reset()
+            return
+          }
+          cache.invalidate(record.target)
+          for (const added of Array.from(record.addedNodes)) {
+            cache.invalidate(added)
+          }
+        }
+        schedule()
+      })
       mutation.observe(root, {
         subtree: true,
         childList: true,
@@ -132,8 +165,8 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
       resize?.observe(shell.current)
       root.addEventListener('load', schedule, true)
       window.addEventListener('scroll', onScroll, true)
-      window.addEventListener('resize', schedule)
-      document.fonts?.addEventListener('loadingdone', schedule)
+      window.addEventListener('resize', reset)
+      document.fonts?.addEventListener('loadingdone', reset)
       schedule()
       disposeRoot = () => {
         disposed = true
@@ -147,8 +180,8 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         }
         root.removeEventListener('load', schedule, true)
         window.removeEventListener('scroll', onScroll, true)
-        window.removeEventListener('resize', schedule)
-        document.fonts?.removeEventListener('loadingdone', schedule)
+        window.removeEventListener('resize', reset)
+        document.fonts?.removeEventListener('loadingdone', reset)
         scroll.current = () => undefined
       }
     })

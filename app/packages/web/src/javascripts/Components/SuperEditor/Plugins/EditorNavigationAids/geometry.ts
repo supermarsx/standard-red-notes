@@ -22,59 +22,115 @@ export function mergeVisualLines(rectangles: VisualLine[]): VisualLine[] {
   return result
 }
 
-/** Read-only Range geometry, once per text node rather than once per character. */
-export function collectVisualLines(root: HTMLElement): VisualLine[] {
+type BlockMeasurement = { width: number; height: number; top: number; left: number; lines: VisualLine[] }
+
+// Never retain detached nodes. Only cache ordinary paragraph and heading
+// runs; tables, inline widgets and fragmented page layouts are measured live.
+export function createLineCache() {
+  const blocks = new WeakMap<Node, BlockMeasurement>()
+  return {
+    blocks,
+    invalidate(node: Node | null) {
+      for (let current = node; current; current = current.parentNode) {
+        blocks.delete(current)
+      }
+    },
+  }
+}
+
+export function collectVisualLines(root: HTMLElement, cache?: ReturnType<typeof createLineCache>): VisualLine[] {
   const origin = root.getBoundingClientRect()
   const rectangles: VisualLine[] = []
+  const offsetY = root.scrollTop - origin.top
+  const offsetX = root.scrollLeft - origin.left
   const append = (rect: DOMRect) => {
     if (rect.height > 0 && rect.width >= 0) {
       rectangles.push({
-        top: rect.top - origin.top + root.scrollTop,
+        top: rect.top + offsetY,
         height: rect.height,
-        left: rect.left - origin.left + root.scrollLeft,
-        right: rect.right - origin.left + root.scrollLeft,
+        left: rect.left + offsetX,
+        right: rect.right + offsetX,
       })
     }
   }
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  const range = document.createRange()
-  let node: Node | null
-  const excluded = (element: Element | null) => {
-    const blocked = element?.closest('[contenteditable="false"], [aria-hidden="true"], [hidden]')
-    // Read-only notes set contenteditable=false on the root itself; only nested
-    // decorators are excluded. Their labels are not document text lines.
-    return Boolean(blocked && blocked !== root && root.contains(blocked))
+  const doc = root.ownerDocument
+  const range = doc.createRange()
+  const excluded = '[contenteditable="false"], [aria-hidden="true"], [hidden]'
+  const filter = {
+    acceptNode(node: Node) {
+      if (node.nodeType === Node.ELEMENT_NODE && (node as Element).matches(excluded)) {
+        return NodeFilter.FILTER_REJECT
+      }
+      return NodeFilter.FILTER_ACCEPT
+    },
   }
-  while ((node = walker.nextNode())) {
-    if (!node.textContent || excluded(node.parentElement)) {
-      continue
+  const measure = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!node.nodeValue) {
+        return
+      }
+      range.selectNodeContents(node)
+    } else {
+      const element = node as HTMLElement
+      if (element.tagName === 'BR') {
+        range.selectNode(element)
+      } else {
+        if (
+          /^(P|LI|H[1-6]|BLOCKQUOTE)$/.test(element.tagName) &&
+          !element.textContent?.trim() &&
+          !element.querySelector('p,li,[contenteditable="false"]')
+        ) {
+          for (const rect of Array.from(element.getClientRects())) {
+            append(rect)
+          }
+        }
+        return
+      }
     }
-    range.selectNodeContents(node)
     for (const rect of Array.from(range.getClientRects())) {
       append(rect)
     }
   }
-  // Explicit empty soft lines (Shift+Enter) have no text node to measure.
-  for (const br of Array.from(root.querySelectorAll('br'))) {
-    if (excluded(br)) {
+  for (let block = root.firstChild; block; block = block.nextSibling) {
+    if (block.nodeType === Node.TEXT_NODE) {
+      measure(block)
       continue
     }
-    range.selectNode(br)
-    for (const rect of Array.from(range.getClientRects())) {
-      append(rect)
+    if (block.nodeType !== Node.ELEMENT_NODE || (block as Element).matches(excluded)) {
+      continue
     }
-  }
-  // Empty paragraphs/list items still occupy a visual line. Decorator widgets do not.
-  for (const block of Array.from(root.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,blockquote'))) {
+    const element = block as HTMLElement
+    const box = cache && /^(P|H[1-6])$/.test(element.tagName) ? element.getBoundingClientRect() : undefined
+    const previous = box && cache?.blocks.get(element)
+    const top = (box?.top ?? 0) + offsetY
+    const left = (box?.left ?? 0) + offsetX
+    if (box && previous && previous.width === box.width && previous.height === box.height) {
+      for (const rect of previous.lines) {
+        rectangles.push({
+          ...rect,
+          top: rect.top + top - previous.top,
+          left: rect.left + left - previous.left,
+          right: rect.right + left - previous.left,
+        })
+      }
+      continue
+    }
+    const start = rectangles.length
+    measure(block)
+    const walker = doc.createTreeWalker(block, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, filter)
+    let node: Node | null
+    while ((node = walker.nextNode())) {
+      measure(node)
+    }
     if (
-      block.textContent?.trim() ||
-      block.querySelector('p,li,[contenteditable="false"]') ||
-      block.closest('[hidden],[aria-hidden="true"]')
+      box &&
+      box.width &&
+      element.getClientRects().length === 1 &&
+      !element.querySelector('img,svg,canvas,[contenteditable="false"]')
     ) {
-      continue
-    }
-    for (const rect of Array.from(block.getClientRects())) {
-      append(rect)
+      cache?.blocks.set(element, { top, left, width: box.width, height: box.height, lines: rectangles.slice(start) })
+    } else {
+      cache?.blocks.delete(element)
     }
   }
   return mergeVisualLines(rectangles)
