@@ -1,8 +1,9 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewController'
-import { SNNote } from '@standardrednotes/snjs'
+import { SNNote, NoteType } from '@standardrednotes/snjs'
 import { useEffect, useState } from 'react'
-import { computePlaintextStats, extractPlaintextFromNoteText, NoteStats } from '@/Utils/NoteStats'
+import type { NoteStats } from '@/Utils/NoteStats'
+import { readNoteStats } from '@/Utils/NoteStatsReader'
 
 const RECOMPUTE_DEBOUNCE_MS = 300
 
@@ -19,7 +20,7 @@ const RECOMPUTE_DEBOUNCE_MS = 300
  *    content changes (typing, remote sync, etc).
  *
  * Recomputation is debounced (~300ms) so that rapid typing doesn't thrash the
- * (synchronous, best-effort) plaintext extraction + counting.
+ * (best-effort) plaintext extraction + counting.
  */
 export function useNoteStats(application: WebApplication): NoteStats | undefined {
   const [stats, setStats] = useState<NoteStats | undefined>(undefined)
@@ -28,12 +29,13 @@ export function useNoteStats(application: WebApplication): NoteStats | undefined
     let debounceTimeout: ReturnType<typeof setTimeout> | undefined
     let removeNoteObserver: (() => void) | undefined
 
+    let cancelStats: (() => void) | undefined
     const recomputeFromNote = (note: SNNote) => {
-      const plaintext = extractPlaintextFromNoteText(note.text, note.noteType)
-      setStats(computePlaintextStats(plaintext))
+      cancelStats = readNoteStats(note.text ?? '', note.noteType === NoteType.Super, setStats)
     }
 
     const scheduleRecompute = (note: SNNote) => {
+      cancelStats?.()
       if (debounceTimeout) {
         clearTimeout(debounceTimeout)
       }
@@ -41,6 +43,8 @@ export function useNoteStats(application: WebApplication): NoteStats | undefined
     }
 
     const detachNoteObserver = () => {
+      cancelStats?.()
+      cancelStats = undefined
       removeNoteObserver?.()
       removeNoteObserver = undefined
       if (debounceTimeout) {
@@ -52,10 +56,10 @@ export function useNoteStats(application: WebApplication): NoteStats | undefined
     const removeActiveControllerObserver = application.itemControllerGroup.addActiveControllerChangeObserver(
       (activeController) => {
         detachNoteObserver()
+        setStats(undefined)
 
         if (!(activeController instanceof NoteViewController)) {
           // No active note, or the active item is a file.
-          setStats(undefined)
           return
         }
 

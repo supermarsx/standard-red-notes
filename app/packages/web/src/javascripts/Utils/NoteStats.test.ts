@@ -73,3 +73,35 @@ describe('extractPlaintextFromNoteText', () => {
     expect(extractPlaintextFromNoteText('', NoteType.Super)).toBe('')
   })
 })
+
+it('matches word and paragraph counts for mixed whitespace and line endings', () => {
+  for (const space of [' ', '\r\n', '\n', '\u00a0', '\t', '\f', '\u2002', '\u2028', '\uFEFF']) {
+    for (const br of ['\r', '\n', '\r\n']) {
+      const text = ['', 'one', 'ç語😀', '', '', 'three', '', 'four', ''].join(space + br + space)
+      const normalized = text.replace(/\r\n?/g, '\n')
+      expect(computePlaintextStats(text)).toEqual({
+        characters: text.length,
+        charactersNoSpaces: text.replace(/\s/g, '').length,
+        words: text.split(/\s+/).filter(Boolean).length,
+        lines: normalized.split('\n').length,
+        paragraphs: normalized.split(/\n\s*\n/).filter((block) => block.trim()).length,
+      })
+    }
+  }
+})
+it('extracts exactly the indexed prefix across nested Super nodes and malformed input', () => {
+  const raw = JSON.stringify({ root: { children: [{ text: 'a' }, { children: [{ text: 'bcd' }, { text: 'efg' }] }] } })
+  for (let n = 0; n < 12; n++) {
+    expect(extractPlaintextFromNoteText(raw, NoteType.Super, n)).toBe('a\nbcd\nefg'.slice(0, n))
+    expect(extractPlaintextFromNoteText('malformed', NoteType.Super, n)).toBe('malformed'.slice(0, n))
+  }
+  const deep = '{"children":['.repeat(15000) + '{"text":"deep"}' + ']}'.repeat(15000)
+  expect(extractPlaintextFromNoteText(deep, NoteType.Super)).toBe('deep')
+})
+
+it('recognizes the same UTF-16 whitespace as JavaScript', () => {
+  const codes = Array.from({ length: 65536 }, (_, i) => String.fromCharCode(i)).join('')
+  const separated = codes.split('').join('x')
+  expect(computePlaintextStats(separated).charactersNoSpaces).toBe(separated.replace(/\s/g, '').length)
+  expect(computePlaintextStats(separated).words).toBe(separated.split(/\s+/).filter(Boolean).length)
+})
