@@ -10,7 +10,7 @@ export type ExplorerSort = {
 
 export const LARGE_LIST = 16384
 
-type Entry = { item: ListableContentItem; key: string | number; position?: number }
+type Entry = { item: ListableContentItem; key: string | number }
 export type ExplorerOrderCache = {
   sort?: ExplorerSort
   keys?: (string | number)[]
@@ -41,6 +41,41 @@ export function orderExplorerItems(items: ListableContentItem[], sort?: Explorer
     .map((entry) => entry.item)
 }
 
+// Only return rows that passed the live visibility filters. Rank IDs can
+// include hidden notes and stale matches. Unranked rows keep model order.
+export function orderByExplorerRank<T extends { uuid: string }>(items: T[], ids: readonly string[]) {
+  if (!ids.length || !items.length) {
+    return items
+  }
+  const rank = new Map<string, number>()
+  for (let i = 0; i < ids.length; i++) {
+    rank.set(ids[i], i)
+  }
+  const slots = new Array<T | undefined>(ids.length)
+  const tail: T[] = []
+  for (const item of items) {
+    const index = rank.get(item.uuid)
+    if (index === undefined) {
+      tail.push(item)
+    } else if (slots[index]) {
+      // Preserve duplicate visible rows if a nonstandard source provides them.
+      return items.slice().sort((a, b) => (rank.get(a.uuid) ?? ids.length) - (rank.get(b.uuid) ?? ids.length))
+    } else {
+      slots[index] = item
+    }
+  }
+  const result: T[] = []
+  for (const row of slots) {
+    if (row) {
+      result.push(row)
+    }
+  }
+  for (const row of tail) {
+    result.push(row)
+  }
+  return result
+}
+
 // Yield a task, not just a microtask. Input, painting and incoming sync can run
 // between slices. A background tab must make progress without animation frames.
 export function yieldListWork(): Promise<void> {
@@ -57,89 +92,196 @@ export async function orderLargeExplorerItems(
   pause = yieldListWork,
   cache?: ExplorerOrderCache,
 ) {
-  const compare = comparator(sort)
+  if (!current()) {
+    return
+  }
   const count = items.length
-  const runSize = 512
-  // A body edit often leaves every sort key unchanged. Reuse the permutation,
-  // never old note objects. Reading keys again catches changes to tag names.
   const keys = new Array<string | number>(count)
   const pins = new Uint8Array(count)
   let deadline = performance.now() + 6
-  let reuse = cache?.sort === sort && cache.order?.length === count
+  const resume = async () => {
+    await pause()
+    deadline = performance.now() + 6
+    return current()
+  }
+  const previous = cache?.sort?.column === sort.column && cache.sort.locale === sort.locale ? cache : undefined
+  const reversing = previous?.sort && previous.sort.descending !== sort.descending
+  const oldKeys = previous?.keys
+  const oldPins = previous?.pins
+  const oldOrder = previous?.order
+  let unchanged = oldOrder?.length === count
   for (let i = 0; i < count; i++) {
     keys[i] = sort.value(items[i])
     pins[i] = Number(!!items[i].pinned)
-    if (reuse && (keys[i] !== cache?.keys?.[i] || pins[i] !== cache?.pins?.[i])) {
-      reuse = false
+    if (unchanged && (keys[i] !== oldKeys?.[i] || pins[i] !== oldPins?.[i])) {
+      unchanged = false
     }
-    if ((i & 255) === 255 && performance.now() >= deadline) {
-      await pause()
-      if (!current()) {
-        return
+    if ((i & 255) === 255 && performance.now() >= deadline && !(await resume())) {
+      return
+    }
+  }
+  let order = unchanged && !reversing ? oldOrder : undefined
+  if (!order) {
+    let collate: Intl.Collator['compare'] | undefined
+    const compareKeys = (a: number, b: number) => {
+      if (sort.column !== 'pinned' && pins[a] !== pins[b]) {
+        return pins[b] - pins[a]
       }
-      deadline = performance.now() + 6
-    }
-  }
-  if (reuse && cache?.order) {
-    const order = cache.order
-    return items.map((_, i) => items[order[i]])
-  }
-  let source = new Array<Entry>(count)
-  let target = new Array<Entry>(count)
-  for (let start = 0; start < count; start += runSize) {
-    const run = items
-      .slice(start, start + runSize)
-      .map((item, i) => ({ item, key: keys[start + i], position: start + i }))
-      .sort(compare)
-    for (let i = 0; i < run.length; i++) {
-      source[start + i] = run[i]
-    }
-    if (performance.now() >= deadline) {
-      await pause()
-      if (!current()) {
-        return
+      const x = keys[a],
+        y = keys[b]
+      if (x === y) {
+        return 0
       }
-      deadline = performance.now() + 6
+      const diff =
+        typeof x === 'number' && typeof y === 'number'
+          ? x - y
+          : (collate ??= new Intl.Collator(sort.locale, { numeric: true, sensitivity: 'base' }).compare)(
+              String(x),
+              String(y),
+            )
+      return sort.descending ? -diff : diff
     }
-  }
-  for (let width = runSize; width < count; width *= 2) {
-    for (let start = 0; start < count; start += width * 2) {
-      const middle = Math.min(start + width, count)
-      const end = Math.min(start + width * 2, count)
-      let left = start
-      let right = middle
-      for (let i = start; i < end; i++) {
-        target[i] =
-          right === end || (left < middle && compare(source[left], source[right]) <= 0)
-            ? source[left++]
-            : source[right++]
-        if ((i & 511) === 511 && performance.now() >= deadline) {
-          await pause()
-          if (!current()) {
+    const compare = (a: number, b: number) => compareKeys(a, b) || a - b
+    // Reverse groups, preserving source order inside equal keys and keeping
+    // pinned and ordinary rows in separate partitions.
+    if (reversing && unchanged && oldOrder) {
+      order = new Uint32Array(count)
+      let start = 0,
+        out = 0
+      while (start < count) {
+        let end = start + 1
+        while (end < count && (sort.column === 'pinned' || pins[oldOrder[end]] === pins[oldOrder[start]])) {
+          end++
+        }
+        let group = end
+        for (let i = end - 1; i >= start; i--) {
+          if (i === start || compareKeys(oldOrder[i - 1], oldOrder[i]) !== 0) {
+            for (let j = i; j < group; j++) {
+              order[out++] = oldOrder[j]
+            }
+            group = i
+          }
+          if ((i & 511) === 0 && performance.now() >= deadline && !(await resume())) {
             return
           }
-          deadline = performance.now() + 6
+        }
+        start = end
+      }
+    }
+    // Reuse a monotone subsequence of source positions. It stays sorted even
+    // for equivalent localized keys because source-order ties never reverse.
+    // A rename, pin, insertion or move usually leaves just one row to insert.
+    if (!reversing && oldOrder && oldKeys && oldPins && Math.abs(oldOrder.length - count) <= 128) {
+      const match = (i: number, j: number) => keys[i] === oldKeys[j] && pins[i] === oldPins[j]
+      const remap = new Uint32Array(oldOrder.length)
+      const pending: number[] = []
+      let i = 0,
+        j = 0,
+        skips = 0
+      while (i < count && j < oldOrder.length && pending.length + skips <= 128) {
+        if (match(i, j)) {
+          remap[j++] = ++i
+        } else if (match(i + 1, j)) {
+          pending.push(i++)
+        } else if (match(i, j + 1)) {
+          j++
+          skips++
+        } else {
+          pending.push(i++)
+          j++
+          skips++
+        }
+        if (((i + j) & 2046) === 0 && performance.now() >= deadline && !(await resume())) {
+          return
+        }
+      }
+      if (pending.length + skips + count - i + oldOrder.length - j <= 128) {
+        while (i < count) {
+          pending.push(i++)
+        }
+        order = new Uint32Array(count)
+        let size = 0
+        for (let k = 0; k < oldOrder.length; k++) {
+          const next = remap[oldOrder[k]]
+          if (next) {
+            order[size++] = next - 1
+          }
+          if ((k & 2047) === 2047 && performance.now() >= deadline && !(await resume())) {
+            return
+          }
+        }
+        // Insert from right to left, moving each retained range only once.
+        pending.sort(compare)
+        for (let k = pending.length - 1; k >= 0; k--) {
+          let lo = 0,
+            hi = size
+          const row = pending[k]
+          while (lo < hi) {
+            const mid = (lo + hi) >>> 1
+            if (compare(order[mid], row) < 0) {
+              lo = mid + 1
+            } else {
+              hi = mid
+            }
+          }
+          order.copyWithin(lo + k + 1, lo, size)
+          order[lo + k] = row
+          size = lo
         }
       }
     }
-    const swap = source
-    source = target
-    target = swap
-  }
-  const order = new Uint32Array(count)
-  const sorted = new Array<ListableContentItem>(count)
-  for (let i = 0; i < count; i++) {
-    order[i] = source[i].position!
-    sorted[i] = source[i].item
-    if ((i & 1023) === 1023 && performance.now() >= deadline) {
-      await pause()
-      if (!current()) {
-        return
+    if (!order) {
+      const runSize = 512
+      let source = new Uint32Array(count)
+      let target = new Uint32Array(count)
+      for (let start = 0; start < count; start += runSize) {
+        const end = Math.min(start + runSize, count)
+        for (let i = start; i < end; i++) {
+          source[i] = i
+        }
+        source.subarray(start, end).sort(compare)
+        if (performance.now() >= deadline && !(await resume())) {
+          return
+        }
       }
-      deadline = performance.now() + 6
+      for (let width = runSize; width < count; width *= 2) {
+        for (let start = 0; start < count; start += width * 2) {
+          const middle = Math.min(start + width, count),
+            end = Math.min(start + 2 * width, count)
+          if (middle === end || compare(source[middle - 1], source[middle]) <= 0) {
+            target.set(source.subarray(start, end), start)
+            continue
+          }
+          let left = start,
+            right = middle
+          for (let i = start; i < end; i++) {
+            target[i] =
+              right === end || (left < middle && compare(source[left], source[right]) <= 0)
+                ? source[left++]
+                : source[right++]
+            if ((i & 511) === 511 && performance.now() >= deadline && !(await resume())) {
+              return
+            }
+          }
+        }
+        const swap = source
+        source = target
+        target = swap
+      }
+      order = source
     }
   }
-  if (cache) {
+  const sorted = new Array<ListableContentItem>(count)
+  for (let i = 0; i < count; i++) {
+    sorted[i] = items[order[i]]
+    if ((i & 2047) === 2047 && performance.now() >= deadline && !(await resume())) {
+      return
+    }
+  }
+  if (!current()) {
+    return
+  }
+  if (cache && (!unchanged || reversing)) {
     Object.assign(cache, { sort, keys, pins, order })
   }
   return sorted
@@ -162,6 +304,48 @@ export async function filterLargeExplorerItems(
         return
       }
       deadline = performance.now() + 6
+    }
+  }
+  return result
+}
+
+// Group equal scores in source order. Large queries typically have only a
+// handful of distinct scores. Avoid creating a scored copy of every document.
+export async function rankLargeExplorerItems<T>(
+  items: T[],
+  score: (row: T) => number,
+  current: () => boolean,
+  pause = yieldListWork,
+) {
+  const groups = new Map<number, T[]>()
+  let deadline = performance.now() + 6
+  for (let i = 0; i < items.length; i++) {
+    const row = items[i]
+    const value = score(row)
+    const group = groups.get(value)
+    if (group) {
+      group.push(row)
+    } else {
+      groups.set(value, [row])
+    }
+    if ((i & 63) === 63 && performance.now() >= deadline) {
+      await pause()
+      if (!current()) {
+        return
+      }
+      deadline = performance.now() + 6
+    }
+  }
+  if (!current()) {
+    return
+  }
+  if (!groups.size || (groups.size === 1 && groups.has(0))) {
+    return null
+  }
+  const result: T[] = []
+  for (const key of [...groups.keys()].sort((a, b) => b - a)) {
+    for (const row of groups.get(key)!) {
+      result.push(row)
     }
   }
   return result

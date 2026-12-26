@@ -2,6 +2,8 @@ import {
   ExplorerOrderCache,
   ExplorerSort,
   orderExplorerItems,
+  orderByExplorerRank,
+  rankLargeExplorerItems,
   LARGE_LIST,
   orderLargeExplorerItems,
   filterLargeExplorerItems,
@@ -25,7 +27,7 @@ import {
   isNoteInSearchIndexScope,
   SearchIndexScope,
 } from '@/Utils/Items/Search/searchIndexSettings'
-import { rankNotesByRelevance } from '@/Utils/Items/Search/RelevanceScore'
+import { createRelevanceScorer, rankNotesByRelevance } from '@/Utils/Items/Search/RelevanceScore'
 import {
   buildSearchPredicate,
   parseSearchQuery,
@@ -1137,8 +1139,11 @@ export class ItemListController
    * dropped out of the result and returned only after something else hydrated it —
    * i.e. the same query silently yielded different notes over time.
    */
-  private toSearchableNote(item: ListableContentItem): SearchableNote {
-    const noteLike = item as unknown as {
+  private createOperatorMatcher(predicate: (note: SearchableNote) => boolean) {
+    // One synchronous view per filter pass. Concurrent reloads never share a
+    // cursor, and expensive fields are touched only when the query needs them.
+    let item: ListableContentItem
+    let noteLike: {
       title?: string
       text?: string
       preview_plain?: string
@@ -1164,14 +1169,10 @@ export class ItemListController
     }
     let protectedByPin: boolean | undefined
     const pinProtected = () => (protectedByPin ??= protections.requiresPasscode(item))
-    // Prefer the editor identifier's trailing segment (e.g. "code" from
-    // org.standardnotes.code) so `editor:code` works even when noteType is unset,
-    // falling back to the structured NoteType.
-    const editorType = noteLike.editorIdentifier?.split('.').pop()
-    const noteType = noteLike.noteType ?? editorType
-
-    return {
-      title: noteLike.title ?? '',
+    const view: SearchableNote = {
+      get title() {
+        return noteLike.title ?? ''
+      },
       get text() {
         if (pinProtected()) {
           return ''
@@ -1181,23 +1182,45 @@ export class ItemListController
           ? extractPlaintextFromNoteText(rawText, noteLike.noteType)
           : (indexedBody() ?? searchableBodyForItem(item) ?? '')
       },
-      noteType,
+      get noteType() {
+        return noteLike.noteType ?? noteLike.editorIdentifier?.split('.').pop()
+      },
       get tagTitles() {
         return itemManager.getSortedTagsForItem(item).map((tag) => tag.title)
       },
       get protected() {
         return noteLike.protected === true || pinProtected()
       },
-      pinned: noteLike.pinned ?? false,
-      archived: noteLike.archived ?? false,
-      starred: noteLike.starred ?? false,
-      trashed: noteLike.trashed ?? false,
-      locked: noteLike.locked ?? false,
+      get pinned() {
+        return noteLike.pinned ?? false
+      },
+      get archived() {
+        return noteLike.archived ?? false
+      },
+      get starred() {
+        return noteLike.starred ?? false
+      },
+      get trashed() {
+        return noteLike.trashed ?? false
+      },
+      get locked() {
+        return noteLike.locked ?? false
+      },
       get hasFiles() {
         return itemManager.itemsReferencingItem(item).some(isFile)
       },
-      createdAt: item.created_at?.getTime() ?? 0,
-      updatedAt: (item.userModifiedDate ?? item.created_at)?.getTime() ?? 0,
+      get createdAt() {
+        return item.created_at?.getTime() ?? 0
+      },
+      get updatedAt() {
+        return (item.userModifiedDate ?? item.created_at)?.getTime() ?? 0
+      },
+    }
+    return (next: ListableContentItem) => {
+      item = next
+      noteLike = next as unknown as typeof noteLike
+      protectedByPin = undefined
+      return predicate(view)
     }
   }
 
@@ -1218,7 +1241,7 @@ export class ItemListController
     }
 
     const predicate = buildSearchPredicate(parsed, { caseSensitive: this.searchCaseSensitive })
-    const matches = (item: ListableContentItem) => predicate(this.toSearchableNote(item))
+    const matches = this.createOperatorMatcher(predicate)
     return items.length >= LARGE_LIST
       ? filterLargeExplorerItems(items.slice(), matches, current)
       : items.filter(matches)
@@ -1252,12 +1275,18 @@ export class ItemListController
     if (!filtered || !current()) {
       return
     }
-    const candidates = this.applySearchOrdering(filtered)
+    const candidates =
+      filtered.length >= LARGE_LIST && this.relevanceSortActive && this.searchFreeText.trim()
+        ? await this.orderLargeSearchResults(filtered.slice(), current)
+        : this.applySearchOrdering(filtered)
+    if (!candidates || !current()) {
+      return
+    }
     const sort = this.explorerSort
     const large = candidates.length >= LARGE_LIST
     // Snapshot manager-owned arrays before yielding. Publish rows, pins and
     // positions atomically so a click never resolves against a partial index.
-    if (!large || sort !== this.orderCache.sort) {
+    if (!large || sort?.column !== this.orderCache.sort?.column || sort?.locale !== this.orderCache.sort?.locale) {
       this.orderCache = {}
     }
     const direct = candidates === displayed && !sort
@@ -1354,16 +1383,10 @@ export class ItemListController
       return items
     }
 
-    const rankByUuid = new Map<string, number>()
-    hits.forEach((hit, index) => rankByUuid.set(hit.noteUuid, index))
-
-    // Stable sort: ranked items in relevance order; everything else keeps its
-    // existing relative order after them.
-    return [...items].sort((a, b) => {
-      const rankA = rankByUuid.has(a.uuid) ? (rankByUuid.get(a.uuid) as number) : Number.MAX_SAFE_INTEGER
-      const rankB = rankByUuid.has(b.uuid) ? (rankByUuid.get(b.uuid) as number) : Number.MAX_SAFE_INTEGER
-      return rankA - rankB
-    })
+    return orderByExplorerRank(
+      items,
+      hits.map((hit) => hit.noteUuid),
+    )
   }
 
   /**
@@ -1396,14 +1419,28 @@ export class ItemListController
     liteBodies: WeakMap<SNNote, string>,
   ): Promise<IndexableNote[]> {
     const unique = new Map<string, SNNote>()
-    for (const note of notes) {
+    // Snapshot the manager-owned list before the first cooperative yield.
+    const snapshot = notes.slice()
+    let deadline = performance.now() + 6
+    for (let i = 0; i < snapshot.length; i++) {
+      const note = snapshot[i]
       unique.set(note.uuid, note)
+      if ((i & 1023) === 1023 && performance.now() >= deadline) {
+        await yieldListWork()
+        if (revision !== this.indexRevision) {
+          return []
+        }
+        deadline = performance.now() + 6
+      }
     }
     const source = unique.values()
     const results: IndexableNote[] = []
     let cursor = 0
     const hydrate = async (end: number) => {
       while (revision === this.indexRevision && cursor < end) {
+        if (performance.now() >= deadline) {
+          return
+        }
         const position = cursor++
         const note = source.next().value!
         const lite = isLiteNote(note)
@@ -1433,9 +1470,11 @@ export class ItemListController
     while (revision === this.indexRevision && cursor < unique.size) {
       const end = Math.min(cursor + 256, unique.size)
       await Promise.all(Array.from({ length: Math.min(8, end - cursor) }, () => hydrate(end)))
-      // A run of already-resident notes otherwise never returns to the UI.
-      if (cursor < unique.size) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      // Do not pay a clamped browser timer for every 256 small resident
+      // notes. Heavy Super documents can exhaust the slice in far fewer.
+      if (cursor < unique.size && performance.now() >= deadline) {
+        await yieldListWork()
+        deadline = performance.now() + 6
       }
     }
     return results
@@ -1681,6 +1720,29 @@ export class ItemListController
     if (relevance) {
       return relevance
     }
+    return this.orderWithoutRelevance(items)
+  }
+
+  private async orderLargeSearchResults(items: ListableContentItem[], current: () => boolean) {
+    const score = createRelevanceScorer(this.searchFreeText)
+    const ranked = await rankLargeExplorerItems(items, (item) => score(this.relevanceFields(item)), current)
+    if (!current() || ranked === undefined) {
+      return
+    }
+    return this.applyContextualAiOrdering(ranked ?? this.orderWithoutRelevance(items))
+  }
+
+  private relevanceFields(item: ListableContentItem) {
+    return {
+      title: item.title ?? '',
+      text: extractPlaintextFromNoteText(
+        (item as { text?: string }).text ?? '',
+        (item as { noteType?: NoteType }).noteType,
+      ),
+    }
+  }
+
+  private orderWithoutRelevance(items: ListableContentItem[]) {
     const indexed = this.applySearchIndexOrdering(items)
     if (indexed) {
       return indexed
@@ -1774,28 +1836,14 @@ export class ItemListController
       return null
     }
 
-    const scorable = items.map((item) => ({
-      uuid: item.uuid,
-      title: item.title ?? '',
-      text: extractPlaintextFromNoteText(
-        (item as { text?: string }).text ?? '',
-        (item as { noteType?: NoteType }).noteType,
-      ),
-    }))
+    const scorable = items.map((item) => ({ uuid: item.uuid, ...this.relevanceFields(item) }))
 
     const rankedUuids = rankNotesByRelevance(scorable, query)
     if (rankedUuids.length === 0) {
       return null
     }
 
-    const rankByUuid = new Map<string, number>()
-    rankedUuids.forEach((uuid, index) => rankByUuid.set(uuid, index))
-
-    return [...items].sort((a, b) => {
-      const rankA = rankByUuid.has(a.uuid) ? (rankByUuid.get(a.uuid) as number) : Number.MAX_SAFE_INTEGER
-      const rankB = rankByUuid.has(b.uuid) ? (rankByUuid.get(b.uuid) as number) : Number.MAX_SAFE_INTEGER
-      return rankA - rankB
-    })
+    return orderByExplorerRank(items, rankedUuids)
   }
 
   /**
@@ -1848,14 +1896,7 @@ export class ItemListController
     // surface notes the existing display-options filter excluded (tags, archived,
     // trashed, protected, vaults). This keeps correctness identical to substring
     // search while letting the index decide ordering/relevance.
-    const rankByUuid = new Map<string, number>()
-    matchedUuids.forEach((uuid, index) => rankByUuid.set(uuid, index))
-
-    return [...items].sort((a, b) => {
-      const rankA = rankByUuid.has(a.uuid) ? (rankByUuid.get(a.uuid) as number) : Number.MAX_SAFE_INTEGER
-      const rankB = rankByUuid.has(b.uuid) ? (rankByUuid.get(b.uuid) as number) : Number.MAX_SAFE_INTEGER
-      return rankA - rankB
-    })
+    return orderByExplorerRank(items, matchedUuids)
   }
 
   private shouldLeaveSelectionUnchanged = (activeController: NoteViewController | FileViewController | undefined) => {

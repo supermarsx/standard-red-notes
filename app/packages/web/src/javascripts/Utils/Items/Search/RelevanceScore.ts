@@ -52,19 +52,31 @@ export function relevanceTokenize(value: string): string[] {
  *  - else 0 (term absent from this field).
  * The quality is multiplied by a frequency factor with diminishing returns.
  */
-function scoreFieldForTerm(fieldTokens: string[], term: string): number {
+function tokenChar(code: number) {
+  return (code >= 97 && code <= 122) || (code >= 48 && code <= 57)
+}
+
+// Query terms are alphanumeric and already at least two characters long.
+// Skip straight to matching words, counting a repeated substring only once per word.
+function scoreFieldForTerm(field: string, term: string): number {
   let occurrences = 0
   let bestQuality = 0
-  for (const token of fieldTokens) {
-    if (token === term) {
-      occurrences += 1
-      bestQuality = Math.max(bestQuality, EXACT_MATCH)
-    } else if (token.startsWith(term)) {
-      occurrences += 1
-      bestQuality = Math.max(bestQuality, PREFIX_MATCH)
-    } else if (token.includes(term)) {
-      occurrences += 1
-      bestQuality = Math.max(bestQuality, FUZZY_MATCH)
+  let from = 0
+  while (from < field.length) {
+    const hit = field.indexOf(term, from)
+    if (hit < 0) {
+      break
+    }
+    occurrences++
+    from = hit + term.length
+    const quality = tokenChar(field.charCodeAt(hit - 1))
+      ? FUZZY_MATCH
+      : tokenChar(field.charCodeAt(from))
+        ? PREFIX_MATCH
+        : EXACT_MATCH
+    bestQuality = Math.max(bestQuality, quality)
+    while (tokenChar(field.charCodeAt(from))) {
+      from++
     }
   }
   if (occurrences === 0) {
@@ -82,37 +94,43 @@ function scoreFieldForTerm(fieldTokens: string[], term: string): number {
  * Pure and synchronous so it is trivially unit-testable and reusable.
  */
 export function scoreNoteRelevance(note: RelevanceScorable, query: string): number {
+  return createRelevanceScorer(query)(note)
+}
+
+export function createRelevanceScorer(query: string) {
   const queryTerms = [...new Set(relevanceTokenize(query))]
-  if (queryTerms.length === 0) {
-    return 0
-  }
-
-  const titleTokens = relevanceTokenize(note.title ?? '')
-  const bodyTokens = relevanceTokenize(note.text ?? '')
-
-  let score = 0
-  let coveredTerms = 0
-
-  for (const term of queryTerms) {
-    const titleScore = scoreFieldForTerm(titleTokens, term)
-    const bodyScore = scoreFieldForTerm(bodyTokens, term)
-
-    if (titleScore > 0 || bodyScore > 0) {
-      coveredTerms += 1
+  return (note: RelevanceScorable): number => {
+    if (queryTerms.length === 0) {
+      return 0
     }
 
-    score += titleScore * TITLE_WEIGHT + bodyScore * BODY_WEIGHT
+    const titleTokens = (note.title ?? '').toLowerCase()
+    const bodyTokens = (note.text ?? '').toLowerCase()
+
+    let score = 0
+    let coveredTerms = 0
+
+    for (const term of queryTerms) {
+      const titleScore = scoreFieldForTerm(titleTokens, term)
+      const bodyScore = scoreFieldForTerm(bodyTokens, term)
+
+      if (titleScore > 0 || bodyScore > 0) {
+        coveredTerms += 1
+      }
+
+      score += titleScore * TITLE_WEIGHT + bodyScore * BODY_WEIGHT
+    }
+
+    if (coveredTerms === 0) {
+      return 0
+    }
+
+    // Reward covering more of the distinct query terms so multi-term coverage
+    // outranks a single heavily-repeated term.
+    score += coveredTerms * COVERAGE_BONUS
+
+    return score
   }
-
-  if (coveredTerms === 0) {
-    return 0
-  }
-
-  // Reward covering more of the distinct query terms so multi-term coverage
-  // outranks a single heavily-repeated term.
-  score += coveredTerms * COVERAGE_BONUS
-
-  return score
 }
 
 /**
@@ -126,8 +144,9 @@ export function rankNotesByRelevance<T extends RelevanceScorable & { uuid: strin
   notes: T[],
   query: string,
 ): string[] {
+  const score = createRelevanceScorer(query)
   const scored = notes
-    .map((note, index) => ({ uuid: note.uuid, index, score: scoreNoteRelevance(note, query) }))
+    .map((note, index) => ({ uuid: note.uuid, index, score: score(note) }))
     .filter((entry) => entry.score > 0)
 
   scored.sort((a, b) => {

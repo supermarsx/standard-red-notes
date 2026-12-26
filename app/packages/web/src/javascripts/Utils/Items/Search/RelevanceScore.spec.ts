@@ -7,6 +7,13 @@ describe('relevanceTokenize', () => {
 })
 
 describe('scoreNoteRelevance', () => {
+  it('counts matches once per alphanumeric token, including repeated and overlapping substrings', () => {
+    const score = (text: string) => scoreNoteRelevance({ title: '', text }, 'aa aa')
+    expect(score('aaaaaaa')).toBe(score('aax'))
+    expect(score('baaaa')).toBe(score('baa'))
+    expect(score('aa—aa')).toBe(score('aa aa'))
+    expect(score('aa0aa')).toBeLessThan(score('aa'))
+  })
   it('returns 0 when the query has no indexable tokens', () => {
     expect(scoreNoteRelevance({ title: 'Anything', text: 'body' }, '!')).toBe(0)
   })
