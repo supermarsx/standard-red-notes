@@ -40,11 +40,11 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
   const listItemRef = useRef<HTMLDivElement>(null)
   const liveItem = useItem<SNNote>(item.uuid)
 
-  const editor = liveItem ? application.componentManager.editorForNote(liveItem) : undefined
-  const noteType = liveItem?.noteType ? liveItem.noteType : editor ? editor.noteType : undefined
+  const noteType =
+    liveItem?.noteType || (liveItem ? application.componentManager.editorForNote(liveItem)?.noteType : undefined)
 
   const [icon, tint] = getIconAndTintForNoteType(noteType)
-  const hasFiles = application.items.itemsReferencingItem(item).filter(isFile).length > 0
+  const hasFiles = application.items.itemsReferencingItem(item).some(isFile)
 
   const openNoteContextMenu = (posX: number, posY: number) => {
     notesController.setContextMenuClickLocation({

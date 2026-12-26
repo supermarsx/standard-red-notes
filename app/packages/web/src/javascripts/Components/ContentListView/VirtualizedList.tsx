@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  memo,
   ReactElement,
   ReactNode,
   RefObject,
@@ -279,6 +280,17 @@ class HeightFenwick {
   }
 }
 
+// A scroll changes the window, not the contents of every overlapping row.
+// The list reference also invalidates related data (tags, badges) on reload.
+function WindowRow<T extends { uuid: string }>({
+  items,
+  index,
+  renderItem,
+}: Pick<Props<T>, 'items' | 'renderItem'> & { index: number }) {
+  return <>{renderItem(items[index], index)}</>
+}
+const MemoRow = memo(WindowRow) as typeof WindowRow
+
 function VirtualizedListInner<T extends { uuid: string }>(
   {
     items,
@@ -357,6 +369,10 @@ function VirtualizedListInner<T extends { uuid: string }>(
   // corrections are applied as O(log N) point updates in the layout effect
   // below — never a full re-sum on scroll — and a refined estimate is applied
   // with the O(1) setEstimate, not by re-seeding the tree.
+  // The controller reuses its immutable position map only when every UUID
+  // is still in the same slot. A body edit can then keep all three height
+  // arrays. Without a position map, the array itself identifies the order.
+  const orderIdentity = indexByUuid ?? items
   const fenwick = useMemo(() => {
     return new HeightFenwick(items, heightCache.current, calibratedEstimate.current ?? currentEstimate(), indexByUuid)
     // measureVersion is intentionally NOT a dependency: measure corrections are
@@ -365,7 +381,8 @@ function VirtualizedListInner<T extends { uuid: string }>(
     // is the running mean: it is pushed into the existing tree with the O(1)
     // `setEstimate` instead. `currentEstimate` only changes identity when the
     // `estimatedItemHeight` PROP changes, which does warrant a rebuild.
-  }, [items, indexByUuid, currentEstimate])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderIdentity, items.length, currentEstimate])
 
   const indexOfUuid = useCallback(
     (uuid: string) => (indexByUuid ? (indexByUuid.get(uuid) ?? -1) : items.findIndex((item) => item.uuid === uuid)),
@@ -425,7 +442,13 @@ function VirtualizedListInner<T extends { uuid: string }>(
     return () => clearTimeout(timer)
   }, [firstVisible, visibleEnd, viewportHeight, onVisibleRange])
 
-  const visibleItems = items.slice(startIndex, endIndex)
+  const visibleItems = useMemo(() => {
+    const rows: ReactElement[] = []
+    for (let index = startIndex; index < endIndex; index++) {
+      rows.push(<MemoRow key={items[index].uuid} items={items} index={index} renderItem={renderItem} />)
+    }
+    return rows
+  }, [items, startIndex, endIndex, renderItem])
   const topSpacer = offsetForIndex(startIndex)
   const bottomSpacer = Math.max(0, totalHeight - offsetForIndex(endIndex))
 
@@ -442,7 +465,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
       bottomRef.current =
         tailId && max > 0 && Math.abs(max - top) <= BOTTOM_PIN_EPSILON_PX ? { top, tail: tailId } : null
       setScrollTop(top)
-      if (onNearEnd && container.scrollHeight - container.scrollTop - container.clientHeight < NEAR_END_THRESHOLD_PX) {
+      if (onNearEnd && max - top < NEAR_END_THRESHOLD_PX) {
         onNearEnd()
       }
     }
@@ -577,7 +600,21 @@ function VirtualizedListInner<T extends { uuid: string }>(
     if (changed) {
       setMeasureVersion((v) => v + 1)
     }
-  })
+    // Pixel scrolls inside one window do not require new DOM measurements.
+    // The slice observer below schedules a pass when row geometry changes.
+  }, [
+    visibleItems,
+    measureVersion,
+    viewportHeight,
+    scrollContainerRef,
+    startIndex,
+    currentEstimate,
+    fenwick,
+    tailId,
+    endIndex,
+    items,
+    rememberMeasuredHeight,
+  ])
 
   // Row contents (previews, fonts and vault badges) can resize after the
   // parent commit. Observe one slice, not thousands of individual rows.
@@ -715,7 +752,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
       {/* At the tail, the bottom pin owns corrections. A second native anchor would undo them. */}
       {/* Spacer heights change during measurement. Only actual rows should anchor the viewport. */}
       <div style={{ height: topSpacer, overflowAnchor: 'none' }} aria-hidden />
-      <div ref={sliceRef}>{visibleItems.map((item, i) => renderItem(item, startIndex + i))}</div>
+      <div ref={sliceRef}>{visibleItems}</div>
       <div style={{ height: bottomSpacer, overflowAnchor: 'none' }} aria-hidden />
     </div>
   )

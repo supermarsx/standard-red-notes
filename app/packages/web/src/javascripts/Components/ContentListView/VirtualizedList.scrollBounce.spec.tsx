@@ -332,6 +332,35 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     expect(learnedError * 5).toBeLessThan(bootstrapError)
   })
 
+  it('renders only the incoming edge on scroll and refreshes the window on new data', () => {
+    const items = makeItems(100000)
+    setRowHeights(items, () => 60)
+    const renderItem = jest.fn((item: Item) => createElement('div', { id: item.uuid }, item.uuid))
+    const show = (rows: Item[]) =>
+      act(() => {
+        root.render(
+          createElement(VirtualizedList, {
+            items: rows,
+            scrollContainerRef: { current: container },
+            estimatedItemHeight: 60,
+            overscan: OVERSCAN,
+            renderItem,
+          }),
+        )
+      })
+    show(items)
+    renderItem.mockClear()
+    for (let i = 1; i <= 30; i++) {
+      act(() => {
+        container.scrollTop = i * 60
+      })
+    }
+    expect(renderItem).toHaveBeenCalledTimes(30)
+    renderItem.mockClear()
+    show(items.slice())
+    expect(renderItem).toHaveBeenCalledTimes(9)
+  })
+
   it('reports the settled viewport without overscan or intermediate scroll positions', () => {
     jest.useFakeTimers()
     try {
