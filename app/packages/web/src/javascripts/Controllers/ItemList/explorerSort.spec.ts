@@ -1,3 +1,4 @@
+import { sortRun } from './explorerSort.worker'
 import type { SNNote } from '@standardrednotes/snjs'
 import {
   rankLargeExplorerItems,
@@ -147,4 +148,67 @@ it('reverses runs without reversing ties or mixing the pin partitions', async ()
       expect(sorted?.every((row, index) => row === reference[index])).toBe(true)
     }
   }
+})
+
+it('merges worker runs with stable cross-run ties and uneven final runs', async () => {
+  const rows = Array.from({ length: 2049 }, (_, i) =>
+    note(['Z', '2', '22', '01', '1', 'Résumé', 'resume', 'あ', 'Å'][i % 9], i % 17 === 0),
+  )
+  for (const descending of [false, true]) {
+    const sort: ExplorerSort = { column: 'title', descending, locale: 'sv', value: (row) => row.title }
+    const sorted = await orderLargeExplorerItems(
+      rows,
+      sort,
+      () => true,
+      async () => {},
+      {},
+      async (keys, pins) => {
+        const source = new Uint32Array(rows.length),
+          width = 513
+        for (let offset = 0; offset < rows.length; offset += width) {
+          source.set(
+            sortRun({
+              keys: keys.slice(offset, offset + width) as string[],
+              pins: pins.slice(offset, offset + width),
+              offset,
+              locale: sort.locale,
+              descending,
+            }),
+            offset,
+          )
+        }
+        return { source, width }
+      },
+    )
+    const expected = orderExplorerItems(rows, sort)
+    expect(sorted?.every((row, i) => row === expected[i])).toBe(true)
+  }
+})
+
+it('discards late worker runs before publishing an order or writing cache', async () => {
+  const cache = {}
+  let current = true
+  const sorted = await orderLargeExplorerItems(
+    items,
+    { column: 'title', descending: false, locale: 'en', value: (row) => row.title },
+    () => current,
+    async () => {},
+    cache,
+    async () => {
+      current = false
+      return { source: new Uint32Array(items.length), width: items.length }
+    },
+  )
+  expect(sorted).toBeUndefined()
+  expect(cache).toEqual({})
+})
+
+it('snapshots sort direction even if the caller mutates and reuses the control', async () => {
+  const sort: ExplorerSort = { column: 'title', descending: false, locale: 'en', value: (item) => item.title }
+  const cache = {}
+  await orderLargeExplorerItems(items, sort, () => true, undefined, cache)
+  sort.descending = true
+  expect(await orderLargeExplorerItems(items, sort, () => true, undefined, cache)).toEqual(
+    orderExplorerItems(items, sort),
+  )
 })

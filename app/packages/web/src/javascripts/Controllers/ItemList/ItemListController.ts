@@ -1,3 +1,4 @@
+import { sortExplorerRuns } from './ExplorerSortPool'
 import {
   ExplorerOrderCache,
   ExplorerSort,
@@ -324,6 +325,7 @@ export class ItemListController
   isTableViewEnabled = false
   private orderCache: ExplorerOrderCache = {}
   private listGeneration = 0
+  private sortAbort?: AbortController
   private reloadItemsPromise?: Promise<unknown>
 
   /**
@@ -406,6 +408,7 @@ export class ItemListController
   private recentlyCreatedNoteTimeout: ReturnType<typeof setTimeout> | undefined = undefined
 
   override deinit() {
+    this.sortAbort?.abort()
     this.listGeneration++
     super.deinit()
     if (this.recentlyCreatedNoteTimeout) {
@@ -1248,6 +1251,7 @@ export class ItemListController
   }
 
   reloadItems = async (source: ItemsReloadSource): Promise<void> => {
+    this.sortAbort?.abort()
     const generation = ++this.listGeneration
     if (this.reloadItemsPromise) {
       await this.reloadItemsPromise
@@ -1293,7 +1297,17 @@ export class ItemListController
     const notes: SNNote[] = direct ? [] : this.itemManager.getDisplayableNotes().slice()
     const items =
       large && sort
-        ? await orderLargeExplorerItems(candidates.slice(), sort, current, yieldListWork, this.orderCache)
+        ? await orderLargeExplorerItems(
+            candidates.slice(),
+            sort,
+            current,
+            yieldListWork,
+            this.orderCache,
+            (keys, pins, options) => {
+              this.sortAbort = new AbortController()
+              return sortExplorerRuns(keys, pins, options, this.sortAbort.signal)
+            },
+          )
         : sort
           ? orderExplorerItems(candidates, sort)
           : candidates.slice()
@@ -1401,11 +1415,11 @@ export class ItemListController
    */
   private toIndexableNote(item: { uuid: string; title?: string; text?: string; noteType?: NoteType }): IndexableNote {
     const rawText = item.text ?? ''
-    const text = rawText.length > 0 ? extractPlaintextFromNoteText(rawText, item.noteType) : ''
     // Apply the same combined title/body cap before retaining or cloning hydrated prose.
     const title = item.title ?? ''
     const limit = this.searchIndexMaxBodyLength > 0 ? this.searchIndexMaxBodyLength : 50_000
-    return { uuid: item.uuid, title, text: text.slice(0, Math.max(0, limit - title.length - 1)) }
+    const text = extractPlaintextFromNoteText(rawText, item.noteType, Math.max(0, limit - title.length - 1))
+    return { uuid: item.uuid, title, text }
   }
 
   /**
@@ -2811,9 +2825,14 @@ export class ItemListController
   }
 
   clearFilterText = () => {
-    this.setNoteFilterText('')
-    this.onFilterEnter()
-    this.handleFilterTextChanged()
+    // setNoteFilterText already refreshes both the model and the visible list.
+    // Preserve the explicit reset when the input was empty to begin with.
+    if (this.noteFilterText === '') {
+      this.handleFilterTextChanged()
+    } else {
+      this.setNoteFilterText('')
+    }
+    this.desktopManager?.searchText('')
   }
 
   get selectedItemsCount(): number {

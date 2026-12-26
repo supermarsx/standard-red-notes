@@ -79,22 +79,31 @@ export function orderByExplorerRank<T extends { uuid: string }>(items: T[], ids:
 // Yield a task, not just a microtask. Input, painting and incoming sync can run
 // between slices. A background tab must make progress without animation frames.
 export function yieldListWork(): Promise<void> {
-  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
-  return scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0))
+  // Repeated scheduler.yield continuations can outrank ordinary timers for
+  // an entire multi-pass merge. Queue a normal task so debounced searches run.
+  const scheduler = (globalThis as { scheduler?: { postTask?: (task: () => void) => Promise<void> } }).scheduler
+  return scheduler?.postTask?.(() => undefined) ?? new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 // Stable merge of short native-sort runs. Resolve each localized key once on
 // the main thread (tag relationships and editor metadata are not cloneable).
 export async function orderLargeExplorerItems(
   items: ListableContentItem[],
-  sort: ExplorerSort,
+  requestedSort: ExplorerSort,
   current: () => boolean,
   pause = yieldListWork,
   cache?: ExplorerOrderCache,
+  background?: (
+    keys: (string | number)[],
+    pins: Uint8Array,
+    sort: ExplorerSort,
+  ) => Promise<{ source: Uint32Array; width: number } | undefined>,
 ) {
   if (!current()) {
     return
   }
+  // Keep the cache independent of a caller reusing its sort control object.
+  const sort = { ...requestedSort }
   const count = items.length
   const keys = new Array<string | number>(count)
   const pins = new Uint8Array(count)
@@ -231,10 +240,14 @@ export async function orderLargeExplorerItems(
       }
     }
     if (!order) {
-      const runSize = 512
-      let source = new Uint32Array(count)
-      let target = new Uint32Array(count)
-      for (let start = 0; start < count; start += runSize) {
+      const runs = background ? await background(keys, pins, sort) : undefined
+      if (!current()) {
+        return
+      }
+      const runSize = runs?.width ?? 512
+      let source = runs?.source ?? new Uint32Array(count)
+      let target: Uint32Array = new Uint32Array(count)
+      for (let start = runs ? count : 0; start < count; start += runSize) {
         const end = Math.min(start + runSize, count)
         for (let i = start; i < end; i++) {
           source[i] = i

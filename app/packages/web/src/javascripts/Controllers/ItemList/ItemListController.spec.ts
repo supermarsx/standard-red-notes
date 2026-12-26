@@ -267,6 +267,21 @@ describe('item list controller', () => {
     }
   })
 
+  it('clears a search with only one model filter and one list refresh', () => {
+    const display = jest.spyOn(controller, 'reloadNotesDisplayOptions').mockImplementation(() => undefined)
+    const reload = jest
+      .spyOn(controller as unknown as { performReloadItems: () => Promise<void> }, 'performReloadItems')
+      .mockResolvedValue(undefined)
+    runInAction(() => {
+      controller.noteFilterText = 'query'
+      controller.searchSubmitted = true
+      controller.clearFilterText()
+    })
+    expect(controller.noteFilterText).toBe('')
+    expect(controller.searchSubmitted).toBe(false)
+    expect(display).toHaveBeenCalledTimes(1)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
   it('keeps search pending until the latest filter reload completes', async () => {
     jest.spyOn(controller, 'reloadNotesDisplayOptions').mockImplementation(() => undefined)
     let finishFirst!: () => void
