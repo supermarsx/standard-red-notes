@@ -1,18 +1,11 @@
-// Main-thread client that runs the heavy index BUILD off the UI thread.
-//
-// The synchronous SearchIndex (SearchIndex.ts) is unchanged and still owns the
-// query path: ThreadedSearchIndex keeps a local SearchIndex instance that serves
-// search()/isBuilt/size synchronously exactly as before. What moves to the worker
-// is the expensive O(n) tokenization in rebuild()/updateMany(): we post the note
-// text to searchIndex.worker.ts, it builds and returns a structured-clone
-// snapshot, and we adopt it on the main thread via loadSnapshot() (cheap Map/Set
-// rehydration, no re-tokenization). The UI never janks on a big rebuild.
-//
-// Fallback: when Workers are unavailable (jest/jsdom, SSR, or worker construction
-// failure) we transparently build on the main thread — identical results, just
-// without the offload. Gate is `typeof Worker !== 'undefined'`.
-
-import { IndexableNote, SearchIndex, SearchIndexOptions, SearchQueryOptions } from './SearchIndex'
+import {
+  cappedBody,
+  textLimit,
+  IndexableNote,
+  SearchIndex,
+  SearchIndexOptions,
+  SearchQueryOptions,
+} from './SearchIndex'
 import { SearchIndexWorkerRequest, SearchIndexWorkerResponse } from './searchIndexWorkerProtocol'
 // worker-loader rewrites this module into a Worker constructor at build time (see
 // the `/\.worker\.tsx?$/` rule in web.webpack.config.js). Importing it as a
@@ -34,7 +27,7 @@ const SearchIndexWorker = ((SearchIndexWorkerModule as { default?: { new (): Wor
 
 /**
  * Per-request response deadline. A worker that HANGS mid-rebuild never fires onerror,
- * so without this rebuild()/updateMany() would await send() forever. On expiry we
+ * so without this rebuild() would await send() forever. On expiry we
  * tear the worker down (settling every pending send) and the caller falls back to the
  * synchronous local build — the index is never left unbuilt and the UI never freezes.
  */
@@ -65,7 +58,7 @@ type SearchIndexWorkerRequestPayload = DistributiveOmit<SearchIndexWorkerRequest
 
 export class ThreadedSearchIndex {
   /** Synchronous main-thread index that always serves queries (kept in sync). */
-  private readonly local: SearchIndex
+  private local: SearchIndex
   private worker: Worker | null = null
   private nextRequestId = 1
   private readonly pending = new Map<number, PendingResolver>()
@@ -86,7 +79,7 @@ export class ThreadedSearchIndex {
   private workerStartAttempted = false
 
   constructor(options: SearchIndexOptions = {}) {
-    this.options = options
+    this.options = { ...options }
     this.local = new SearchIndex(options)
   }
 
@@ -129,12 +122,6 @@ export class ThreadedSearchIndex {
         if (this.worker !== worker) {
           return
         }
-        // Progress heartbeats stream under the rebuild's requestId but must NOT settle
-        // (or delete) the pending request — only the final 'rebuilt' does that.
-        if (event.data.type === 'progress') {
-          this.progressListener?.({ processed: event.data.processed, total: event.data.total })
-          return
-        }
         const resolver = this.pending.get(event.data.requestId)
         if (resolver) {
           this.pending.delete(event.data.requestId)
@@ -164,7 +151,7 @@ export class ThreadedSearchIndex {
       this.worker = null
     }
     // Settle every in-flight send so no caller is left awaiting: resolve each with an
-    // error response, which makes rebuild()/updateMany() take their local fallback
+    // error response, which makes rebuild() take their local fallback
     // instead of hanging on a promise that will never resolve.
     for (const [requestId, resolver] of this.pending) {
       resolver({ type: 'error', requestId, message: 'search index worker torn down' })
@@ -223,12 +210,8 @@ export class ThreadedSearchIndex {
     })
   }
 
-  /**
-   * (Re)build the whole index from the given notes. Off-thread when possible; the
-   * resulting snapshot is adopted by the local index so subsequent search() calls
-   * are synchronous and identical to the non-threaded path. Falls back to building
-   * locally if the worker is missing or errors.
-   */
+  // Backpressure: allow only one batch in flight per build. Queries keep using
+  // the previous complete index until all batches and concurrent edits are ready.
   async rebuild(notes: IndexableNote[]): Promise<void> {
     if (this.destroyed) {
       return
@@ -240,28 +223,61 @@ export class ThreadedSearchIndex {
     }
     const build = { updates: new Map<string, IndexableNote | null>() }
     this.activeBuild = build
-    const worker = this.worker
-    const input = notes.map((note) => ({ ...note }))
+    const limit = textLimit(this.options)
+    const input = notes.map((note) => ({ uuid: note.uuid, title: note.title ?? '', text: cappedBody(note, limit) }))
+    const staged = new SearchIndex(this.options)
+    staged.rebuild([])
     try {
-      let snapshot: Extract<SearchIndexWorkerResponse, { type: 'rebuilt' }>['snapshot'] = null
-      if (worker) {
-        try {
-          const response = await this.send({ type: 'rebuild', notes: input })
-          if (response.type === 'rebuilt') {
-            snapshot = response.snapshot
+      let deadline = performance.now() + 6
+      for (let start = 0; start < input.length;) {
+        if (this.activeBuild !== build || this.destroyed) {
+          return
+        }
+        const worker = this.worker
+        let end = start,
+          chars = 0
+        // Bound both row overhead and clone cost for large documents.
+        while (end < input.length && end - start < (worker ? 512 : 64)) {
+          const note = input[end]
+          const size = note.title.length + note.text.length
+          if (end > start && chars + size > 131072) {
+            break
           }
-        } catch {
-          this.teardownWorker(worker)
+          chars += size
+          end++
+        }
+        const batch = input.slice(start, end)
+        let terms: string[][] | undefined
+        if (worker) {
+          try {
+            const response = await this.send({ type: 'rebuild', notes: batch })
+            if (response.type === 'rebuilt' && response.terms?.length === batch.length) {
+              terms = response.terms
+            } else {
+              this.teardownWorker(worker)
+            }
+          } catch {
+            this.teardownWorker(worker)
+          }
+          if (this.activeBuild !== build || this.destroyed) {
+            return
+          }
+          deadline = performance.now() + 6
+        }
+        staged.appendBatch(batch, terms)
+        start = end
+        this.progressListener?.({ processed: end, total: input.length })
+        if (this.activeBuild !== build) {
+          return
+        }
+        if (!this.worker && start < input.length && performance.now() >= deadline) {
+          const scheduler = (globalThis as { scheduler?: { postTask?: (task: () => void) => Promise<void> } }).scheduler
+          await (scheduler?.postTask?.(() => undefined) ?? new Promise((resolve) => setTimeout(resolve, 0)))
+          deadline = performance.now() + 6
         }
       }
-      // A purge, shutdown or newer rebuild revoked this result, including fallback.
       if (this.activeBuild !== build || this.destroyed) {
         return
-      }
-      if (snapshot) {
-        this.local.loadSnapshot(snapshot)
-      } else {
-        this.local.rebuild(input)
       }
       const changed: IndexableNote[] = []
       const removed: string[] = []
@@ -273,8 +289,9 @@ export class ThreadedSearchIndex {
         }
       }
       if (build.updates.size) {
-        this.local.updateMany(changed, removed)
+        staged.updateMany(changed, removed)
       }
+      this.local = staged
     } finally {
       if (this.activeBuild === build) {
         this.activeBuild = null
@@ -292,9 +309,7 @@ export class ThreadedSearchIndex {
 
   /**
    * Apply a coalesced batch of incremental changes. Mirrors SearchIndex.updateMany.
-   * Applied to the local index immediately (incremental work is cheap and keeps
-   * queries correct without a round-trip) and forwarded to the worker so its copy
-   * stays in sync for the next full rebuild.
+   * No worker mirror is needed. The next rebuild starts from fresh notes.
    */
   updateMany(changedOrInserted: IndexableNote[], removed: string[]): void {
     if (this.destroyed) {
@@ -309,10 +324,6 @@ export class ThreadedSearchIndex {
       }
     }
     this.local.updateMany(changedOrInserted, removed)
-    if (this.worker) {
-      const worker = this.worker
-      void this.send({ type: 'updateMany', changedOrInserted, removed }).catch(() => this.teardownWorker(worker))
-    }
   }
 
   /** Synchronous query — identical behavior/return contract to SearchIndex.search. */
@@ -324,10 +335,6 @@ export class ThreadedSearchIndex {
   flush(): void {
     this.activeBuild = null
     this.local.flush()
-    if (this.worker) {
-      const worker = this.worker
-      void this.send({ type: 'flush' }).catch(() => this.teardownWorker(worker))
-    }
   }
 
   refresh(): void {
@@ -351,7 +358,7 @@ export class ThreadedSearchIndex {
       this.worker.terminate()
       this.worker = null
     }
-    // Settle in-flight sends so no rebuild()/updateMany() is left awaiting forever.
+    // Settle in-flight sends so no rebuild() is left awaiting forever.
     for (const [requestId, resolver] of this.pending) {
       resolver({ type: 'error', requestId, message: 'search index worker killed' })
     }

@@ -1,4 +1,4 @@
-import { SearchIndex } from './SearchIndex'
+import { indexTerms, IndexableNote } from './SearchIndex'
 // Hardening tests for ThreadedSearchIndex: a HUNG search-index worker (one that
 // accepts a rebuild but never posts back, and never fires onerror) must never leave
 // rebuild() awaiting forever. The threaded index must time the worker out, settle the
@@ -23,7 +23,7 @@ jest.mock('./searchIndex.worker', () => {
       ;(globals.__searchWorkers ??= []).push(this)
     }
 
-    postMessage(message: { type: string; requestId: number }): void {
+    postMessage(message: { type: string; requestId: number; notes?: IndexableNote[] }): void {
       this.messages.push(message)
       const globals = globalThis as { __throwSearchPost?: string }
       if (globals.__throwSearchPost === message.type) {
@@ -42,14 +42,9 @@ jest.mock('./searchIndex.worker', () => {
           // Hang: accept the batch, never respond, never error.
           return
         }
-        // Emit a progress heartbeat BEFORE the terminal 'rebuilt' so tests can assert
-        // that progress is surfaced without prematurely settling the request.
-        respond({ type: 'progress', processed: 1, total: 2 })
-        respond({ type: 'rebuilt', size: 0, snapshot: null })
+        respond({ type: 'rebuilt', terms: message.notes?.map((note) => Array.from(indexTerms(note, 50000))) })
         return
       }
-      // updateMany / flush: ack with the matching "*ed" response.
-      respond({ type: `${message.type}ed` })
     }
 
     terminate(): void {
@@ -203,15 +198,21 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
       const progress: Array<{ processed: number; total: number }> = []
       index.setProgressListener((p) => progress.push(p))
 
-      const rebuildPromise = index.rebuild([
-        { uuid: 'a', title: 'A', text: 'one two' },
-        { uuid: 'b', title: 'B', text: 'three four' },
-      ])
-      await jest.advanceTimersByTimeAsync(1)
+      const notes = Array.from({ length: 1050 }, (_, i) => ({ uuid: String(i), title: 'Title', text: 'indexed' }))
+      const rebuildPromise = index.rebuild(notes)
+      await jest.advanceTimersByTimeAsync(10)
       await rebuildPromise
-
-      // The progress heartbeat came through AND the rebuild still resolved normally.
-      expect(progress).toContainEqual({ processed: 1, total: 2 })
+      expect(progress).toEqual([
+        { processed: 512, total: 1050 },
+        { processed: 1024, total: 1050 },
+        { processed: 1050, total: 1050 },
+      ])
+      expect(index.search('indexed')).toHaveLength(1050)
+      const posted = workers()[0].messages.length
+      index.updateMany([{ uuid: '10', title: 'edited', text: '' }], ['11'])
+      expect(index.search('edited')).toEqual(['10'])
+      expect(index.search('indexed')).toHaveLength(1048)
+      expect(workers()[0].messages).toHaveLength(posted)
       index.destroy()
     } finally {
       jest.useRealTimers()
@@ -231,11 +232,13 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
     worker: ReturnType<typeof workers>[number],
     notes: Array<{ uuid: string; title: string; text: string }>,
   ) => {
-    const local = new SearchIndex()
-    local.rebuild(notes)
     const request = worker.messages.filter((message) => message.type === 'rebuild').at(-1)!
     worker.onmessage?.({
-      data: { requestId: request.requestId, type: 'rebuilt', size: notes.length, snapshot: local.toSnapshot() },
+      data: {
+        requestId: request.requestId,
+        type: 'rebuilt',
+        terms: notes.map((note) => Array.from(indexTerms(note, 50000))),
+      },
     })
   }
 
@@ -298,10 +301,9 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
       const second = index.rebuild([{ uuid: 'new', title: 'current', text: '' }])
       reply(workers()[0], [{ uuid: 'new', title: 'current', text: '' }])
       await second
-      const oldIndex = new SearchIndex()
-      oldIndex.rebuild(old)
+
       workers()[0].onmessage?.({
-        data: { requestId: firstRequest.requestId, type: 'rebuilt', size: 1, snapshot: oldIndex.toSnapshot() },
+        data: { requestId: firstRequest.requestId, type: 'rebuilt', terms: [['obsolete']] },
       })
       await first
       expect(index.search('current')).toEqual(['new'])
@@ -368,5 +370,44 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  it('keeps queries live and replays intervening edits across batches', async () => {
+    const index = new ThreadedSearchIndex()
+    await index.rebuild([{ uuid: 'old', title: 'original', text: '' }])
+    const input = Array.from({ length: 600 }, (_, i) => ({ uuid: String(i), title: 'batch', text: '' }))
+    const seen: number[] = []
+    index.setProgressListener(({ processed }) => {
+      seen.push(processed)
+      expect(index.search('original')).toEqual(['old'])
+      expect(index.search('batch')).toEqual([])
+      if (processed === 512) index.updateMany([{ uuid: '0', title: 'edited', text: '' }], ['599'])
+    })
+    await index.rebuild(input)
+    expect(seen).toEqual([512, 600])
+    expect(index.search('batch')).toHaveLength(598)
+    expect(index.search('original')).toEqual([])
+    expect(index.search('edited')).toEqual(['0'])
+    index.destroy()
+  })
+  it('prevents a flushed fallback build from adopting a partial index', async () => {
+    const index = new ThreadedSearchIndex()
+    index.killWorker()
+    const listener = jest.fn(() => index.flush())
+    index.setProgressListener(listener)
+    await index.rebuild(Array.from({ length: 1024 }, (_, i) => ({ uuid: String(i), title: 'batch', text: '' })))
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(index.isBuilt).toBe(false)
+    expect(index.size).toBe(0)
+    index.destroy()
+  })
+  it('bounds worker input by the configured body limit before cloning', async () => {
+    const index = new ThreadedSearchIndex({ maxTextLengthPerNote: 8 })
+    await index.rebuild([{ uuid: 'one', title: 'abc', text: 'word hidden' }])
+    const request = workers()[0].messages.find((m) => m.type === 'rebuild')
+    expect(request).toMatchObject({ notes: [{ text: 'word' }] })
+    expect(index.search('word')).toEqual(['one'])
+    expect(index.search('hidden')).toEqual([])
+    index.destroy()
   })
 })

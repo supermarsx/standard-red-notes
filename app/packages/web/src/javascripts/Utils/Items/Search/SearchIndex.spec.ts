@@ -125,7 +125,7 @@ describe('SearchIndex', () => {
     expect(index.search('flour')).not.toBeNull()
   })
 
-  it('invalidates cached query results across mutations (generation bump)', () => {
+  it('invalidates cached query results across mutations', () => {
     const index = build()
     const first = index.search('flour water starter')
     expect(new Set(first)).toEqual(new Set(['n1', 'n3']))
@@ -139,4 +139,23 @@ describe('SearchIndex', () => {
     const result = index.search('flour water starter', { limit: 1 })
     expect(result?.length).toBe(1)
   })
+})
+
+it('keeps intersections stable across batched loads, cache eviction and snapshot restore', () => {
+  const index = new SearchIndex({ queryCacheSize: 2 })
+  const rows = Array.from({ length: 1000 }, (_, i) => ({
+    uuid: String(i),
+    title: 'Title',
+    text: 'words words test ' + (i % 2 ? 'odd' : 'even'),
+  }))
+  index.rebuild(rows)
+  const restored = new SearchIndex()
+  restored.loadSnapshot(index.toSnapshot()!)
+  index.remove('1')
+  expect(index.search('words odd test', { limit: 3 })).toEqual(['3', '5', '7'])
+  expect(restored.search('words odd test', { limit: 3 })).toEqual(['1', '3', '5'])
+  restored.updateMany([{ ...rows[1], text: 'changed' }], ['3'])
+  expect(restored.search('words odd test', { limit: 3 })).toEqual(['5', '7', '9'])
+  expect(restored.search('words odd test')).toHaveLength(498)
+  expect(restored.search('test even')).toHaveLength(500)
 })
