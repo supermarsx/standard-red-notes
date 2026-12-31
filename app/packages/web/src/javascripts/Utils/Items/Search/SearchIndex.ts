@@ -132,11 +132,17 @@ export interface SearchIndexSnapshot {
   noteText: Array<[string, { title: string; text: string }]>
 }
 
+// A unique identifier or rare word needs only one UUID. Allocate a Set when
+// another note shares it. Per-note lists point to the same record so repeated
+// words from separate worker batches don't retain a string copy per note.
+interface Posting {
+  term: string
+  uuids: string | Set<string>
+}
+
 export class SearchIndex {
-  /** Inverted index: term -> set of note uuids containing that term. */
-  private invertedIndex = new Map<string, Set<string>>()
-  /** Per-note unique terms, kept so a note can be removed/updated incrementally. */
-  private noteTokens = new Map<string, string[]>()
+  private invertedIndex = new Map<string, Posting>()
+  private noteTokens = new Map<string, Posting[]>()
   /** Decrypted title+text per note, kept for BM25 ranking of candidates. */
   private noteText = new Map<string, { title: string; text: string }>()
 
@@ -203,8 +209,11 @@ export class SearchIndex {
       return null
     }
     return {
-      invertedIndex: [...this.invertedIndex].map(([term, uuids]) => [term, [...uuids]]),
-      noteTokens: [...this.noteTokens].map(([uuid, tokens]) => [uuid, [...tokens]]),
+      invertedIndex: Array.from(this.invertedIndex, ([term, { uuids }]) => [
+        term,
+        typeof uuids === 'string' ? [uuids] : [...uuids],
+      ]),
+      noteTokens: Array.from(this.noteTokens, ([uuid, postings]) => [uuid, postings.map(({ term }) => term)]),
       noteText: [...this.noteText],
     }
   }
@@ -216,8 +225,17 @@ export class SearchIndex {
    * normally.
    */
   loadSnapshot(snapshot: SearchIndexSnapshot): void {
-    this.invertedIndex = new Map(snapshot.invertedIndex.map(([term, uuids]) => [term, new Set(uuids)]))
-    this.noteTokens = new Map(snapshot.noteTokens.map(([uuid, tokens]) => [uuid, tokens.slice()]))
+    this.invertedIndex.clear()
+    this.noteTokens.clear()
+    for (const [term, uuids] of snapshot.invertedIndex) {
+      this.invertedIndex.set(term, { term, uuids: uuids.length === 1 ? uuids[0] : new Set(uuids) })
+    }
+    for (const [uuid, tokens] of snapshot.noteTokens) {
+      this.noteTokens.set(
+        uuid,
+        tokens.map((term) => this.invertedIndex.get(term)!),
+      )
+    }
     this.noteText = new Map(snapshot.noteText)
     this.built = true
     this.queryCache.clear()
@@ -241,19 +259,23 @@ export class SearchIndex {
   private indexNote(note: IndexableNote, terms?: string[]): void {
     const title = note.title ?? ''
     const text = cappedBody(note, this.maxTextLength)
-    // Deletion only iterates these unique terms. Retain the worker's compact
-    // array directly instead of constructing a second hash table per note.
-    const tokens = terms ?? Array.from(indexTerms(note, this.maxTextLength))
-    this.noteTokens.set(note.uuid, tokens)
-    this.noteText.set(note.uuid, { title, text })
-    for (const token of tokens) {
-      let postings = this.invertedIndex.get(token)
-      if (!postings) {
-        postings = new Set<string>()
-        this.invertedIndex.set(token, postings)
+    const tokens = terms ?? indexTerms(note, this.maxTextLength)
+    const postings = new Array<Posting>(Array.isArray(tokens) ? tokens.length : tokens.size)
+    let i = 0
+    for (const term of tokens) {
+      let posting = this.invertedIndex.get(term)
+      if (!posting) {
+        posting = { term, uuids: note.uuid }
+        this.invertedIndex.set(term, posting)
+      } else if (typeof posting.uuids === 'string') {
+        posting.uuids = new Set([posting.uuids, note.uuid])
+      } else {
+        posting.uuids.add(note.uuid)
       }
-      postings.add(note.uuid)
+      postings[i++] = posting
     }
+    this.noteTokens.set(note.uuid, postings)
+    this.noteText.set(note.uuid, { title, text })
   }
 
   private unindexNote(uuid: string): void {
@@ -261,12 +283,16 @@ export class SearchIndex {
     if (!tokens) {
       return
     }
-    for (const token of tokens) {
-      const postings = this.invertedIndex.get(token)
-      if (postings) {
-        postings.delete(uuid)
-        if (postings.size === 0) {
-          this.invertedIndex.delete(token)
+    for (const posting of tokens) {
+      const { term, uuids } = posting
+      if (typeof uuids === 'string') {
+        this.invertedIndex.delete(term)
+      } else {
+        uuids.delete(uuid)
+        if (uuids.size === 1) {
+          posting.uuids = uuids.values().next().value!
+        } else if (uuids.size === 0) {
+          this.invertedIndex.delete(term)
         }
       }
     }
@@ -376,13 +402,13 @@ export class SearchIndex {
     // Intersect posting lists, smallest first for an early exit.
     const postingLists: Set<string>[] = []
     for (const token of queryTokens) {
-      const postings = this.invertedIndex.get(token)
-      if (!postings || postings.size === 0) {
+      const postings = this.invertedIndex.get(token)?.uuids
+      if (postings === undefined) {
         // A required term is absent entirely; no note can match.
         this.writeQueryCache(cacheKey, [])
         return []
       }
-      postingLists.push(postings)
+      postingLists.push(typeof postings === 'string' ? new Set([postings]) : postings)
     }
     postingLists.sort((a, b) => a.size - b.size)
 

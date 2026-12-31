@@ -139,6 +139,28 @@ describe('SearchIndex', () => {
     const result = index.search('flour water starter', { limit: 1 })
     expect(result?.length).toBe(1)
   })
+
+  it('preserves order as single matches become shared across batches and shrink after edits', () => {
+    const index = new SearchIndex()
+    index.rebuild([])
+    index.appendBatch([notes[0]], [['flour', 'starter']])
+    expect(index.search('flour starter')).toEqual(['n1'])
+    index.appendBatch([notes[2]], [['flour', 'recipe']])
+    expect(index.search('flour')).toEqual(['n1', 'n3'])
+    expect(index.search('starter recipe')).toEqual([])
+
+    const snapshot = JSON.parse(JSON.stringify(index.toSnapshot()))
+    const restored = new SearchIndex()
+    restored.loadSnapshot(snapshot)
+    restored.remove('n1')
+    expect(restored.search('flour recipe')).toEqual(['n3'])
+    expect(restored.search('starter')).toEqual([])
+    restored.addOrUpdate(notes[0])
+    expect(restored.search('flour')).toEqual(['n3', 'n1'])
+    restored.updateMany([], ['n1', 'n3'])
+    expect(restored.toSnapshot()?.invertedIndex).toEqual([])
+    expect(index.toSnapshot()).toEqual(snapshot)
+  })
 })
 
 it('keeps intersections stable across batched loads, cache eviction and snapshot restore', () => {
