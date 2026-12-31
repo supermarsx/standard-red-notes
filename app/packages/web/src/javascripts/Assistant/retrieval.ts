@@ -72,11 +72,7 @@ const BM25_K1 = 1.5
 const BM25_B = 0.75
 
 function tokenize(value: string): string[] {
-  const matches = value.toLowerCase().match(/[a-z0-9]+/g)
-  if (!matches) {
-    return []
-  }
-  return matches.filter((token) => token.length > 1)
+  return value.toLowerCase().match(/[a-z0-9]{2,}/g) ?? []
 }
 
 /**
@@ -118,11 +114,16 @@ interface ScoredChunk {
 
 export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveOptions = {}): RetrievalHit[] {
   const limit = options.limit && options.limit > 0 ? Math.floor(options.limit) : 5
-  const queryTerms = [...new Set(tokenize(query).filter((term) => !STOPWORDS.has(term)))]
-  if (queryTerms.length === 0) {
+  const queryTerms = new Set(tokenize(query).filter((term) => !STOPWORDS.has(term)))
+  if (queryTerms.size === 0 || limit === 0) {
     return []
   }
 
+  // Every token-bearing passage contributes to normalization, but only
+  // passages containing a query term need to survive until scoring.
+  let totalChunks = 0
+  let totalLength = 0
+  const documentFrequency = new Map<string, number>()
   const chunks: ScoredChunk[] = []
   for (const doc of docs) {
     chunkNote(doc.title, doc.text).forEach((chunkText, chunkIndex) => {
@@ -130,9 +131,22 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
       if (tokens.length === 0) {
         return
       }
-      const termFrequencies = new Map<string, number>()
+      totalChunks++
+      totalLength += tokens.length
+      let termFrequencies: Map<string, number> | undefined
       for (const token of tokens) {
-        termFrequencies.set(token, (termFrequencies.get(token) ?? 0) + 1)
+        if (!queryTerms.has(token)) {
+          continue
+        }
+        termFrequencies ??= new Map<string, number>()
+        const frequency = termFrequencies.get(token) ?? 0
+        if (frequency === 0) {
+          documentFrequency.set(token, (documentFrequency.get(token) ?? 0) + 1)
+        }
+        termFrequencies.set(token, frequency + 1)
+      }
+      if (!termFrequencies) {
+        return
       }
       chunks.push({
         noteUuid: doc.uuid,
@@ -145,56 +159,49 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
     })
   }
 
-  const totalChunks = chunks.length
-  if (totalChunks === 0) {
+  if (chunks.length === 0) {
     return []
   }
 
-  const averageLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0) / totalChunks
-
-  // Document frequency: how many chunks contain each query term.
-  const documentFrequency = new Map<string, number>()
+  const averageLength = totalLength / totalChunks
+  // Preserve query order for floating-point addition, including score ties.
+  const weights = new Map<string, number>()
   for (const term of queryTerms) {
-    let count = 0
-    for (const chunk of chunks) {
-      if (chunk.termFrequencies.has(term)) {
-        count += 1
-      }
+    const n = documentFrequency.get(term)
+    if (n) {
+      weights.set(term, Math.log(1 + (totalChunks - n + 0.5) / (n + 0.5)))
     }
-    documentFrequency.set(term, count)
-  }
-
-  const idf = (term: string): number => {
-    const n = documentFrequency.get(term) ?? 0
-    return Math.log(1 + (totalChunks - n + 0.5) / (n + 0.5))
   }
 
   const scored = chunks
     .map((chunk) => {
       let score = 0
-      for (const term of queryTerms) {
+      for (const [term, weight] of weights) {
         const frequency = chunk.termFrequencies.get(term) ?? 0
         if (frequency === 0) {
           continue
         }
         const denominator = frequency + BM25_K1 * (1 - BM25_B + (BM25_B * chunk.length) / (averageLength || 1))
-        score += idf(term) * ((frequency * (BM25_K1 + 1)) / denominator)
+        score += weight * ((frequency * (BM25_K1 + 1)) / denominator)
       }
       return { chunk, score }
     })
-    .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score)
 
   let ranked = scored
   if (options.perNote) {
-    const bestPerNote = new Map<string, (typeof scored)[number]>()
+    // The stable score sort already puts each note's best passage first.
+    const seen = new Set<string>()
+    ranked = []
     for (const entry of scored) {
-      const current = bestPerNote.get(entry.chunk.noteUuid)
-      if (!current || entry.score > current.score) {
-        bestPerNote.set(entry.chunk.noteUuid, entry)
+      if (!seen.has(entry.chunk.noteUuid)) {
+        seen.add(entry.chunk.noteUuid)
+        ranked.push(entry)
+        if (ranked.length === limit) {
+          break
+        }
       }
     }
-    ranked = [...bestPerNote.values()].sort((a, b) => b.score - a.score)
   }
 
   return ranked.slice(0, limit).map((entry) => ({

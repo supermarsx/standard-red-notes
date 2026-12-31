@@ -12,6 +12,24 @@ const docs: RetrievalDoc[] = [
 ]
 
 describe('retrieve (BM25)', () => {
+  it('counts unmatched passages in BM25, skips tokenless passages and preserves tied hit order', () => {
+    const rows = [
+      { uuid: 'aa', title: '', text: 'red red blue\n\nred blue\n\n! x' },
+      { uuid: 'bb', title: '', text: 'red red blue\n\ngray yellow black violet' },
+      { uuid: 'cc', title: '', text: 'blue' },
+    ]
+    const query = 'RED blue red the'
+    const hits = retrieve(rows, query)
+    expect(hits.map(({ noteUuid, chunkIndex, score }) => [noteUuid, chunkIndex, score])).toEqual([
+      ['aa', 0, 1.003],
+      ['bb', 0, 1.003],
+      ['aa', 1, 0.922],
+      ['cc', 0, 0.398],
+    ])
+    expect(retrieve(rows, query, { perNote: true, limit: 3 })).toEqual([hits[0], hits[1], hits[3]])
+    expect(retrieve(rows, query, { perNote: true, limit: 0.5 })).toEqual([])
+  })
+
   it('ranks the most relevant notes first for a query', () => {
     const hits = retrieve(docs, 'sourdough starter feeding', { perNote: true })
     expect(hits.length).toBeGreaterThan(0)
