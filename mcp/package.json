@@ -26,7 +26,7 @@
     "@standardnotes/domain-core": "^1.41.9",
     "@standardnotes/sncrypto-web": "1.14.11",
     "@standardnotes/snjs": "2.212.11",
-    "libsodium-wrappers-sumo": "0.8.4",
+    "libsodium-wrappers-sumo": "0.9.0",
     "uuid": "14.0.3",
     "zod": "^4.6.7"
   },
@@ -37,7 +37,7 @@
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
