@@ -51,7 +51,7 @@
  * 5. scrollToUuid re-aims from the real measurement instead of landing short of
  *    a row whose height it could only estimate.
  */
-import { act, createElement } from 'react'
+import { act, createElement, Profiler } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { VirtualizedList, VirtualizedListInterface } from './VirtualizedList'
 
@@ -359,6 +359,78 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     renderItem.mockClear()
     show(items.slice())
     expect(renderItem).toHaveBeenCalledTimes(9)
+  })
+
+  it('measures each mounted row once per new window during 100k-row scrolling', () => {
+    const items = makeItems(100_000)
+    setRowHeights(items, () => 60)
+    const onRender = jest.fn()
+    act(() => {
+      root.render(
+        createElement(
+          Profiler,
+          { id: 'list', onRender },
+          createElement(VirtualizedList, {
+            items,
+            scrollContainerRef: { current: container },
+            estimatedItemHeight: BOOTSTRAP_ESTIMATE,
+            overscan: OVERSCAN,
+            renderItem: (item: Item) => createElement('div', { id: item.uuid }, item.uuid),
+          }),
+        ),
+      )
+    })
+    onRender.mockClear()
+    const boxes = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    try {
+      for (let i = 1; i <= 100; i++) {
+        act(() => {
+          container.scrollTop = i * 60
+        })
+      }
+      const reads = boxes.mock.instances.filter((element) => element instanceof HTMLElement && element.id).length
+      expect(onRender).toHaveBeenCalledTimes(100)
+      expect(reads).toBeLessThanOrEqual(100 * (VIEWPORT_HEIGHT / 60 + 2 * OVERSCAN))
+      expect(rowBox(container, 'item-100')?.top).toBe(6000)
+    } finally {
+      boxes.mockRestore()
+    }
+  })
+
+  it('remeasures late row growth reported by the slice observer without a parent render', () => {
+    const original = globalThis.ResizeObserver
+    const callbacks = new Map<Element, () => void>()
+    globalThis.ResizeObserver = class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        callbacks.set(target, () => this.callback([], this))
+      }
+      unobserve(target: Element) {
+        callbacks.delete(target)
+      }
+      disconnect() {
+        callbacks.clear()
+      }
+    }
+    try {
+      const items = makeItems(100)
+      setRowHeights(items, () => 60)
+      mount(items)
+      act(() => {
+        container.scrollTop = 600
+      })
+      const slice = container.querySelector('#item-10')!.parentElement!
+      rowHeights.set('item-10', 90)
+      jest.spyOn(slice, 'getBoundingClientRect').mockReturnValue({ height: 570 } as DOMRect)
+      act(() => callbacks.get(slice)!())
+      act(() => {
+        container.scrollTop = 3000
+      })
+      expect(container.scrollHeight).toBe(6030)
+      expect(rowBox(container, 'item-50')?.top).toBe(3030)
+    } finally {
+      globalThis.ResizeObserver = original
+    }
   })
 
   it('reports the settled viewport without overscan or intermediate scroll positions', () => {

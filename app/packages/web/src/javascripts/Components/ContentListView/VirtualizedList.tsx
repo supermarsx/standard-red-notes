@@ -313,6 +313,9 @@ function VirtualizedListInner<T extends { uuid: string }>(
   // AND we have applied the corresponding Fenwick point update.
   const heightCache = useRef<Map<string, number>>(new Map())
   const [measureVersion, setMeasureVersion] = useState(0)
+  // An external resize needs fresh row measurements. Publishing measurements
+  // only changes the spacers, so it must not trigger a second read of every row.
+  const [resizeVersion, setResizeVersion] = useState(0)
 
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(0)
@@ -548,22 +551,6 @@ function VirtualizedListInner<T extends { uuid: string }>(
 
     measuredSliceHeight.current = sliceEl.getBoundingClientRect().height
     const container = scrollContainerRef.current
-    const bottom = bottomRef.current
-    if (bottom && container) {
-      // Compositor scrolling can precede its scroll event. Never pull a user
-      // back down if the live offset has already moved away from the pin.
-      if (bottom.tail !== tailId || Math.abs(container.scrollTop - bottom.top) > 0.5 || pendingScrollRef.current) {
-        bottomRef.current = null
-      } else if (endIndex === items.length) {
-        const max = Math.max(0, container.scrollHeight - container.clientHeight)
-        if (Math.abs(max - bottom.top) > 0.5) {
-          container.scrollTop = max
-          bottom.top = container.scrollTop
-          setScrollTop(bottom.top)
-        }
-      }
-    }
-
     let changed = false
     const children = sliceEl.children
     for (let i = 0; i < children.length; i++) {
@@ -579,9 +566,11 @@ function VirtualizedListInner<T extends { uuid: string }>(
         // Guard against a stale slice racing an items change; only point-update
         // when the index/uuid still line up with the current tree.
         if (absoluteIndex < items.length && items[absoluteIndex]?.uuid === uuid) {
+          // Keep the sample even if the estimate was exact. Only a geometry
+          // change or a pending navigation needs another commit to refine it.
+          changed ||= fenwick.heightAt(absoluteIndex) !== measured || pendingScrollRef.current !== null
           fenwick.set(absoluteIndex, measured)
         }
-        changed = true
       }
     }
 
@@ -604,7 +593,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
     // The slice observer below schedules a pass when row geometry changes.
   }, [
     visibleItems,
-    measureVersion,
+    resizeVersion,
     viewportHeight,
     scrollContainerRef,
     startIndex,
@@ -615,6 +604,30 @@ function VirtualizedListInner<T extends { uuid: string }>(
     items,
     rememberMeasuredHeight,
   ])
+
+  // Recheck the physical bottom after spacer corrections, including when
+  // the window itself did not change and requires no further measurement.
+  useLayoutEffect(() => {
+    if (document.readyState !== 'complete') {
+      return
+    }
+    const container = scrollContainerRef.current
+    const bottom = bottomRef.current
+    if (bottom && container) {
+      // Compositor scrolling can precede its scroll event. Never pull a user
+      // back down if the live offset has already moved away from the pin.
+      if (bottom.tail !== tailId || Math.abs(container.scrollTop - bottom.top) > 0.5 || pendingScrollRef.current) {
+        bottomRef.current = null
+      } else if (endIndex === items.length) {
+        const max = Math.max(0, container.scrollHeight - container.clientHeight)
+        if (Math.abs(max - bottom.top) > 0.5) {
+          container.scrollTop = max
+          bottom.top = container.scrollTop
+          setScrollTop(bottom.top)
+        }
+      }
+    }
+  }, [measureVersion, resizeVersion, visibleItems, viewportHeight, scrollContainerRef, tailId, endIndex, items.length])
 
   // Row contents (previews, fonts and vault badges) can resize after the
   // parent commit. Observe one slice, not thousands of individual rows.
@@ -627,7 +640,7 @@ function VirtualizedListInner<T extends { uuid: string }>(
       const height = slice.getBoundingClientRect().height
       if (height !== measuredSliceHeight.current) {
         measuredSliceHeight.current = height
-        setMeasureVersion((v) => v + 1)
+        setResizeVersion((v) => v + 1)
       }
     })
     observer.observe(slice)
