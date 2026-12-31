@@ -324,6 +324,8 @@ export class ItemListController
   }
   isTableViewEnabled = false
   private orderCache: ExplorerOrderCache = {}
+  private previousDirectNotesOnly = false
+  private relevanceCache?: { query: string; scores: WeakMap<ListableContentItem, number> }
   private listGeneration = 0
   private sortAbort?: AbortController
   private reloadItemsPromise?: Promise<unknown>
@@ -1279,10 +1281,14 @@ export class ItemListController
     if (!filtered || !current()) {
       return
     }
-    const candidates =
-      filtered.length >= LARGE_LIST && this.relevanceSortActive && this.searchFreeText.trim()
-        ? await this.orderLargeSearchResults(filtered.slice(), current)
-        : this.applySearchOrdering(filtered)
+    const rankQuery = filtered.length >= LARGE_LIST && this.relevanceSortActive ? this.searchFreeText : ''
+    const rankLarge = rankQuery.trim().length > 0
+    if (!rankLarge) {
+      this.relevanceCache = undefined
+    }
+    const candidates = rankLarge
+      ? await this.orderLargeSearchResults(filtered === displayed ? filtered.slice() : filtered, rankQuery, current)
+      : this.applySearchOrdering(filtered)
     if (!candidates || !current()) {
       return
     }
@@ -1298,7 +1304,7 @@ export class ItemListController
     const items =
       large && sort
         ? await orderLargeExplorerItems(
-            candidates.slice(),
+            candidates === displayed ? candidates.slice() : candidates,
             sort,
             current,
             yieldListWork,
@@ -1310,13 +1316,17 @@ export class ItemListController
           )
         : sort
           ? orderExplorerItems(candidates, sort)
-          : candidates.slice()
+          : candidates === displayed
+            ? candidates.slice()
+            : candidates
     if (!items || !current()) {
       return
     }
 
     let itemsIndexByUuid = this.itemsIndexByUuid
-    let reuse = large && items.length === this.items.length
+    const previous = this.items
+    let reuse = large && items.length === previous.length
+    const previousNotes = direct && reuse && this.previousDirectNotesOnly ? this.notes : undefined
     if (!reuse) {
       itemsIndexByUuid = new Map()
     }
@@ -1324,8 +1334,11 @@ export class ItemListController
     const pinned: string[] = []
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
-      const uuid = item.uuid
-      if (reuse && itemsIndexByUuid.get(uuid) !== i) {
+      // List rows are immutable revisions. Comparing positions avoids hashing
+      // every UUID on a sparse edit, even when the changed row has a new title.
+      const unchanged = item === previous[i]
+      const uuid = reuse && unchanged ? undefined : item.uuid
+      if (reuse && !unchanged && previous[i].uuid !== uuid) {
         reuse = false
         itemsIndexByUuid = new Map()
         for (let j = 0; j < i; j++) {
@@ -1340,7 +1353,7 @@ export class ItemListController
         }
       }
       if (!reuse) {
-        itemsIndexByUuid.set(uuid, i)
+        itemsIndexByUuid.set(uuid!, i)
       }
       if (large && (i & 1023) === 1023 && performance.now() >= deadline) {
         await yieldListWork()
@@ -1350,15 +1363,18 @@ export class ItemListController
         deadline = performance.now() + 6
       }
       if (pinned.length < MAX_PINNED_NOTES && item.pinned && isNote(item) && !item.trashed) {
-        pinned.push(uuid)
+        pinned.push(uuid ?? item.uuid)
       }
-      if (direct && isNote(item)) {
+      if (previousNotes && unchanged) {
+        notes.push(previousNotes[i])
+      } else if (direct && isNote(item)) {
         notes.push(item)
       }
     }
 
     runInAction(() => {
       // Keep the controller isolated from manager-owned arrays.
+      this.previousDirectNotesOnly = direct && notes.length === items.length
       this.notes = notes
       this.items = items
       this.itemsIndexByUuid = itemsIndexByUuid
@@ -1665,6 +1681,7 @@ export class ItemListController
   /** Clear the background search index; the next query rebuilds it lazily. */
   flushSearchIndex(): void {
     this.indexRevision++
+    this.relevanceCache = undefined
     this.indexedLiteBodies = new WeakMap()
     this.pendingIndexChanges.clear()
     this.pendingIndexRemovals.clear()
@@ -1737,10 +1754,28 @@ export class ItemListController
     return this.orderWithoutRelevance(items)
   }
 
-  private async orderLargeSearchResults(items: ListableContentItem[], current: () => boolean) {
-    const score = createRelevanceScorer(this.searchFreeText)
-    const ranked = await rankLargeExplorerItems(items, (item) => score(this.relevanceFields(item)), current)
-    if (!current() || ranked === undefined) {
+  private async orderLargeSearchResults(items: ListableContentItem[], query: string, current: () => boolean) {
+    // Only numeric scores survive a reload. Weak keys bind them to immutable
+    // revisions, never UUIDs, and only the live filtered rows enter the ranking.
+    if (this.relevanceCache?.query !== query) {
+      this.relevanceCache = { query, scores: new WeakMap() }
+    }
+    const { scores } = this.relevanceCache
+    const score = createRelevanceScorer(query)
+    const ranked = await rankLargeExplorerItems(
+      items,
+      (item) => {
+        const known = scores.get(item)
+        if (known !== undefined) {
+          return known
+        }
+        const value = score(this.relevanceFields(item))
+        scores.set(item, value)
+        return value
+      },
+      current,
+    )
+    if (!current() || ranked === undefined || this.relevanceCache?.scores !== scores) {
       return
     }
     return this.applyContextualAiOrdering(ranked ?? this.orderWithoutRelevance(items))
@@ -2597,6 +2632,7 @@ export class ItemListController
     const wasFiltering = this.noteFilterText.trim().length > 0
     const isNowFiltering = text.trim().length > 0
 
+    this.relevanceCache = undefined
     this.noteFilterText = text
 
     // Standard Red Notes: any AI contextual re-rank was computed for the previous

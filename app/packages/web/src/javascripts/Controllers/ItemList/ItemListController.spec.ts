@@ -204,6 +204,79 @@ describe('item list controller', () => {
     })
   }, 30000)
 
+  it('refreshes 100k visible rows and ranks changed revisions while preserving stable ties', async () => {
+    const rows = Array.from({ length: 100000 }, (_, i) => ({
+      uuid: '10000000-0000-0000-0001-' + String(i).padStart(12, '0'),
+      content_type: ContentType.TYPES.Note,
+      title: 'Entry ' + i,
+      text: 'needle ' + 'ordinary searchable content '.repeat(24) + i,
+      pinned: false,
+    }))
+    application.items.getDisplayableNotesAndFiles = jest.fn().mockReturnValue(rows)
+    application.items.getDisplayableNotes = jest.fn().mockReturnValue(rows)
+    Object.assign(application.navigationController, { selected: {} })
+    controller['recomputeSelectionAfterItemsReload'] = jest.fn().mockResolvedValue(undefined)
+    const reload = () => controller.reloadItems(ItemsReloadSource.ItemStream)
+    const measure = async () => {
+      const samples: number[] = []
+      for (let i = 1; i <= 5; i++) {
+        rows[i] = { ...rows[i], title: 'Edited ' + i, pinned: true }
+        const start = performance.now()
+        await reload()
+        samples.push(performance.now() - start)
+        expect(controller.items[i]).toBe(rows[i])
+        expect(controller.indexForItems(controller.items)?.get(rows[i].uuid)).toBe(i)
+      }
+      return samples.sort((a, b) => a - b)[2]
+    }
+    await reload()
+    const update = await measure()
+    expect(controller.launchPinnedUuids[0]).toBe(rows[1].uuid)
+    runInAction(() => {
+      controller.noteFilterText = 'needle'
+      controller.relevanceSortActive = true
+    })
+    const start = performance.now()
+    await reload()
+    const coldRank = performance.now() - start
+    const rankedUpdate = await measure()
+    console.info('100k list median edit (ms)', { update, coldRank, rankedUpdate })
+    const last = rows.length - 1
+    rows[last] = { ...rows[last], title: 'needle' }
+    await reload()
+    expect(controller.items[0]).toBe(rows[last])
+    expect(controller.items[1]).toBe(rows[0])
+    expect(controller.indexForItems(controller.items)?.get(rows[last].uuid)).toBe(0)
+  }, 30000)
+
+  it('limits scores to live revisions and discards them on query changes, purge and cancellation', async () => {
+    const a = { uuid: 'a', title: 'alpha', text: 'beta' } as SNNote
+    const b = { uuid: 'b', title: 'beta', text: 'alpha' } as SNNote
+    const edited = { uuid: 'a', title: 'beta beta', text: '' } as SNNote
+    const fields = jest.fn(controller['relevanceFields'].bind(controller))
+    controller['relevanceFields'] = fields
+    const rank = (rows: SNNote[], term: string) => controller['orderLargeSearchResults'](rows, term, () => true)
+    expect(await rank([b, a], 'alpha')).toEqual([a, b])
+    expect(await rank([a, b], 'alpha')).toEqual([a, b])
+    expect(fields).toHaveBeenCalledTimes(2)
+    expect(await rank([a, b], 'beta')).toEqual([b, a])
+    expect(fields).toHaveBeenCalledTimes(4)
+    expect(await rank([b, edited], 'beta')).toEqual([edited, b])
+    expect(fields).toHaveBeenCalledTimes(5)
+    // The operator filter excludes the newly PIN-locked row even when it
+    // previously ranked first. A cached score must never bring it back.
+    jest.mocked(application.protections.requiresPasscode).mockImplementation((item) => item === edited)
+    const allowed = controller['createOperatorMatcher']((view) => !view.protected)
+    expect(await rank([edited, b].filter(allowed), 'beta')).toEqual([b])
+    const pending = rank([b], 'beta')
+    controller.flushSearchIndex()
+    expect(await pending).toBeUndefined()
+    expect(controller['relevanceCache']).toBeUndefined()
+    expect(await rank([b], 'beta')).toEqual([b])
+    expect(fields).toHaveBeenCalledTimes(6)
+    expect(await controller['orderLargeSearchResults']([b], 'beta', () => false)).toBeUndefined()
+  })
+
   it('keeps the original notes snapshot when web search filters the displayed rows', async () => {
     const notes = [{ uuid: 'a' }, { uuid: 'b' }] as SNNote[]
     application.items.getDisplayableNotes = jest.fn().mockReturnValue(notes)
