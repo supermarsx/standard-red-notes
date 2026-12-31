@@ -19,7 +19,7 @@
   "dependencies": {
     "@standardnotes/sncrypto-web": "1.14.11",
     "@standardnotes/snjs": "^2.212.11",
-    "libsodium-wrappers-sumo": "0.8.4",
+    "libsodium-wrappers-sumo": "0.9.0",
     "uuid": "14.0.3"
   },
   "devDependencies": {
