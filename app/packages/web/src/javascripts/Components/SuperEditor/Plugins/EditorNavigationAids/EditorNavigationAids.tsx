@@ -1,4 +1,4 @@
-import { collectMinimapMedia, paintMinimapMedia } from './minimapMedia'
+import { collectMinimapMedia, DiagramCache, paintMinimapMedia } from './minimapMedia'
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -33,6 +33,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
   const shell = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const diagrams = useRef<DiagramCache | undefined>(undefined)
   const scroll = useRef<(top: number) => void>(() => undefined)
   const enabled = layout.lineNumbers || layout.minimap
   const lineNumbers = useMemo(() => new Intl.NumberFormat(i18n.language, { useGrouping: false }), [i18n.language])
@@ -50,6 +51,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
     if (!enabled) {
       return
     }
+    diagrams.current = layout.minimap ? new WeakMap() : undefined
     let disposeRoot = () => undefined as void
     const unregister = editor.registerRootListener((root) => {
       disposeRoot()
@@ -188,6 +190,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
     return () => {
       unregister()
       disposeRoot()
+      diagrams.current = undefined
     }
   }, [editor, enabled, layout.lineNumbers, layout.minimap, noteUuid])
   useEffect(() => {
@@ -213,7 +216,7 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         Math.max(1, Math.min(3, line.height * scaleY)),
       )
     }
-    return paintMinimapMedia(context, snapshot.media, 60 / snapshot.width, scaleY)
+    return paintMinimapMedia(context, snapshot.media, 60 / snapshot.width, scaleY, diagrams.current)
   }, [layout.minimap, snapshot.media, snapshot.lines, snapshot.trackHeight, snapshot.contentHeight, snapshot.width])
   const visible = []
   if (layout.lineNumbers) {

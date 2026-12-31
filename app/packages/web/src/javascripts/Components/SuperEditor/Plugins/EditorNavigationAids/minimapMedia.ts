@@ -33,7 +33,18 @@ export function collectMinimapMedia(root: HTMLElement): Media[] {
   return media
 }
 
-export function paintMinimapMedia(context: CanvasRenderingContext2D, media: Media[], scaleX: number, scaleY: number) {
+export type DiagramCache = WeakMap<
+  SVGSVGElement,
+  { markup: string; width: number; height: number; image: HTMLImageElement }
+>
+
+export function paintMinimapMedia(
+  context: CanvasRenderingContext2D,
+  media: Media[],
+  scaleX: number,
+  scaleY: number,
+  diagrams?: DiagramCache,
+) {
   const pending = new Map<HTMLImageElement, string>()
   const release = (image: HTMLImageElement) => {
     const url = pending.get(image)
@@ -65,6 +76,14 @@ export function paintMinimapMedia(context: CanvasRenderingContext2D, media: Medi
       }
       continue
     }
+    // Text edits can move a diagram without changing its content. Check the
+    // markup too, as chart updates can modify paths or labels in place.
+    const markup = diagrams ? source.outerHTML : ''
+    const cached = diagrams?.get(source)
+    if (cached && cached.width === width && cached.height === height && cached.markup === markup) {
+      draw(cached.image)
+      continue
+    }
     // Rasterize the existing diagram as an inert image. Keep SVG definitions,
     // paths and labels without invoking Mermaid or mounting a second editor.
     const svg = source.cloneNode(true) as SVGSVGElement
@@ -78,6 +97,7 @@ export function paintMinimapMedia(context: CanvasRenderingContext2D, media: Medi
     const url = URL.createObjectURL(blob)
     pending.set(image, url)
     image.onload = () => {
+      diagrams?.set(source, { markup, width, height, image })
       draw(image)
       release(image)
     }
