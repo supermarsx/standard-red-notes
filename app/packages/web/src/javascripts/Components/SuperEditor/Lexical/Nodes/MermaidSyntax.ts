@@ -1156,6 +1156,37 @@ export interface MermaidTokenizedLine {
   tokens: MermaidToken[]
 }
 
+/** Keep only the last highlighted source for this pane. A pasted or remote
+ * edit can change any number of lines, so compare the actual source text. */
+export function createMermaidLineTokenizer() {
+  let previous: MermaidTokenizedLine[] = []
+  let previousFamily: MermaidSyntaxFamily | undefined
+  return (source: string, family: MermaidSyntaxFamily): MermaidTokenizedLine[] => {
+    // Multi-word keywords and ER relations accept whitespace across lines.
+    // Directives, YAML and CRLF boundaries also need the whole-source scanner.
+    if (
+      family === 'unknown' ||
+      MULTI_WORD_KEYWORDS[family] ||
+      source.includes('%%{') ||
+      source.includes('\r') ||
+      FRONTMATTER_RE.test(source)
+    ) {
+      previous = []
+      return tokenizeMermaidByLine(source, family)
+    }
+
+    const lines = source.split('\n').map((text, index) => {
+      const cached = previous[index]
+      return previousFamily === family && cached?.text === text
+        ? cached
+        : { text, tokens: tokenizeMermaid(text, family) }
+    })
+    previous = lines
+    previousFamily = family
+    return lines
+  }
+}
+
 export function tokenizeMermaidByLine(source: string, familyOverride?: MermaidSyntaxFamily): MermaidTokenizedLine[] {
   const text = typeof source === 'string' ? source : ''
   const tokens = tokenizeMermaid(text, familyOverride)

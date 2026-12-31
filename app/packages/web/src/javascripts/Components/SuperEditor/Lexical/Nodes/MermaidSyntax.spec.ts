@@ -25,12 +25,47 @@
 import {
   MERMAID_TOKEN_CLASS,
   MERMAID_TOKEN_TYPES,
+  createMermaidLineTokenizer,
   detectMermaidSyntaxFamily,
   tokenizeMermaid,
   tokenizeMermaidByLine,
   type MermaidToken,
   type MermaidTokenType,
 } from './MermaidSyntax'
+
+describe('source pane token reuse', () => {
+  it('only retokenizes the edited flowchart line and handles complete source replacements', () => {
+    const scan = createMermaidLineTokenizer()
+    const before = scan('flowchart LR\nA-->B\nB-->C\n', 'flowchart')
+    const source = 'flowchart LR\nA["new"]-->B\nB-->C\n'
+    const after = scan(source, 'flowchart')
+    expect(after).toEqual(tokenizeMermaidByLine(source))
+    expect(after[0]).toBe(before[0])
+    expect(after[1]).not.toBe(before[1])
+    expect(after[2]).toBe(before[2])
+    expect(after[3]).toBe(before[3])
+    const replacement = 'mindmap\nA["new"]-->B\nB-->C\n'
+    const replaced = scan(replacement, 'mindmap')
+    expect(replaced).toEqual(tokenizeMermaidByLine(replacement))
+    expect(replaced[1]).not.toBe(after[1])
+  })
+
+  it('matches full highlighting across multiline syntax and transitions back to ordinary lines', () => {
+    const scan = createMermaidLineTokenizer()
+    for (const source of [
+      'flowchart TD\n%% comment\nA-->B\n}%%',
+      'flowchart TD\n%%{init:\nA-->B\n}%%',
+      'flowchart TD\n%% comment\nA-->B\n}%%',
+      '---\ntitle: Chart\n---\nflowchart TD\nA-->B',
+      'flowchart TD\r\nA["open\r\nB',
+      'sequenceDiagram\nNote left\nof Alice: Hello',
+      'erDiagram\nA ||\n--o{ B : owns',
+      'flowchart TD\nA-->B\nA-->B',
+    ]) {
+      expect(scan(source, detectMermaidSyntaxFamily(source))).toEqual(tokenizeMermaidByLine(source))
+    }
+  })
+})
 
 /** The text a token covers, which is what every assertion below is about. */
 const textOf = (source: string, token: MermaidToken): string => source.slice(token.start, token.end)

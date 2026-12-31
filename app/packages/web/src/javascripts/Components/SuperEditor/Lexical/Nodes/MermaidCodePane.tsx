@@ -62,7 +62,7 @@ import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, type Cha
 import {
   MERMAID_TOKEN_CLASS,
   detectMermaidSyntaxFamily,
-  tokenizeMermaidByLine,
+  createMermaidLineTokenizer,
   type MermaidSyntaxFamily,
   type MermaidToken,
   type MermaidTokenizedLine,
@@ -99,6 +99,9 @@ type MermaidCodePaneProps = {
 
 // A directive or frontmatter edit can reclassify subsequent unchanged lines.
 function sameTokens(left: MermaidToken[], right: MermaidToken[]) {
+  if (left === right) {
+    return true
+  }
   return (
     left.length === right.length &&
     left.every(
@@ -209,7 +212,8 @@ export default function MermaidCodePane({
 
   // One tokenisation pass per source change, memoised so a re-render that did
   // not change the source (a parent state update, a theme switch) is free.
-  const lines = useMemo(() => (highlight ? tokenizeMermaidByLine(value, family) : null), [family, highlight, value])
+  const tokenize = useMemo(() => (highlight ? createMermaidLineTokenizer() : null), [highlight])
+  const lines = useMemo(() => tokenize?.(value, family) ?? null, [family, tokenize, value])
 
   /**
    * THE per-keystroke cost control: one React element per line, REUSED by
