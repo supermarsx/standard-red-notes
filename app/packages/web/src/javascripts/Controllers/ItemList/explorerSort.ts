@@ -47,6 +47,31 @@ export function orderByExplorerRank<T extends { uuid: string }>(items: T[], ids:
   if (!ids.length || !items.length) {
     return items
   }
+  // A folder or operator can leave only a handful of visible matches in
+  // a vault-wide hit list. Bound temporary storage by those visible rows.
+  if (ids.length > items.length * 2) {
+    const remaining = new Map<string, T>()
+    for (const item of items) {
+      remaining.set(item.uuid, item)
+    }
+    // Duplicate rows need the stable fallback below. For duplicate hits,
+    // the last occurrence determines rank, so consume matches backwards.
+    if (remaining.size === items.length) {
+      const result: T[] = []
+      for (let i = ids.length - 1; i >= 0 && remaining.size; i--) {
+        const row = remaining.get(ids[i])
+        if (row) {
+          result.push(row)
+          remaining.delete(ids[i])
+        }
+      }
+      result.reverse()
+      for (const row of remaining.values()) {
+        result.push(row)
+      }
+      return result
+    }
+  }
   const rank = new Map<string, number>()
   for (let i = 0; i < ids.length; i++) {
     rank.set(ids[i], i)

@@ -77,6 +77,18 @@ it('preserves local visibility, duplicate rank semantics and unranked order', ()
     visible[1],
   ])
 })
+it('ranks small filtered views by the last hit without reintroducing hidden rows', () => {
+  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((uuid) => ({ uuid }))
+  const hits = ['c', 'hidden', 'a', ...Array.from({ length: 100000 }, (_, i) => String(i)), 'c']
+  const rows = [b, c, d, a]
+  expect(orderByExplorerRank(rows, hits)).toEqual([a, c, b, d])
+  expect(rows).toEqual([b, c, d, a])
+  const anotherA = { uuid: 'a' }
+  expect(orderByExplorerRank([...rows, anotherA], hits)).toEqual([a, anotherA, c, b, d])
+  expect(orderByExplorerRank([b, d], hits)).toEqual([b, d])
+  expect(orderByExplorerRank([c, a], hits)).toEqual([a, c])
+})
+
 it('ranks equal scores stably and lets the index handle queries with no scores', async () => {
   const rows = [0, 5, 7, 5, 0].map((score, id) => ({ score, id }))
   expect(
