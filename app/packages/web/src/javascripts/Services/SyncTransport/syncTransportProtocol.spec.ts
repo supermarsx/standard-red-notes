@@ -1,5 +1,7 @@
 import {
   canonicalSyncJson,
+  utf8ByteLength,
+  utf8Bytes,
   decodeFileBinaryFrame,
   digestSyncBody,
   encodeFileBinaryFrame,
@@ -15,6 +17,21 @@ import {
   type SyncFallbackReason,
 } from './syncTransportProtocol'
 import { webcrypto } from 'crypto'
+
+describe('UTF-8 frame sizing', () => {
+  it.each(['', 'abc', '\u007f\u0080\u07ff\u0800', 'á漢😀', '\ud800A\udc00', '\ud800\ud800\udfff'])(
+    'matches the wire encoder for %j',
+    (value) => {
+      expect(utf8ByteLength(value)).toBe(utf8Bytes(value).byteLength)
+    },
+  )
+
+  it('counts multibyte data at the socket frame boundary', () => {
+    const body = '😀'.repeat(131_072)
+    expect(utf8ByteLength(body)).toBe(524_288)
+    expect(utf8ByteLength(body + 'x')).toBe(524_289)
+  })
+})
 
 describe('permanent sync fallback reasons', () => {
   it('classifies a structurally absent transport as permanent', () => {

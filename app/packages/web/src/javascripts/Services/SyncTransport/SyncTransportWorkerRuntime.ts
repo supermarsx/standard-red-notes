@@ -53,7 +53,7 @@ import {
   SyncTransportState,
   SyncWorkerToMainMessage,
   WorkerAuthenticatedRpcRequest,
-  utf8Bytes,
+  utf8ByteLength,
   utf8Decode,
 } from './syncTransportProtocol'
 import {
@@ -695,6 +695,7 @@ export class SyncTransportWorkerRuntime {
   private syncCommandParts = false
   private syncResultChunks = false
   private syncResultStreamingDisabled = false
+  private oversizedResultCommandId?: string
   private syncResultStream?: {
     requestId: string
     data: Uint8Array
@@ -2549,7 +2550,7 @@ export class SyncTransportWorkerRuntime {
       await this.fallback('frame-too-large')
       return
     }
-    const byteLength = utf8Bytes(raw).byteLength
+    const byteLength = utf8ByteLength(raw)
     if (byteLength > ceiling) {
       await this.fallback('frame-too-large')
       return
@@ -2607,7 +2608,8 @@ export class SyncTransportWorkerRuntime {
       if (
         frame.payload.syncResultChunks === true &&
         this.negotiatedOperations.has('SYNC_ITEMS') &&
-        !this.syncResultStreamingDisabled
+        !this.syncResultStreamingDisabled &&
+        (!this.outboxRecord || this.outboxRecord.commandId !== this.oversizedResultCommandId)
       ) {
         const socket = this.socket
         const id = this.uuid()
@@ -4491,7 +4493,8 @@ export class SyncTransportWorkerRuntime {
           payload,
           digest,
         }
-        const frameSize = frameByteLength(frame)
+        const bytes = JSON.stringify(frame)
+        const frameSize = utf8ByteLength(bytes)
         const split = frameSize > MAX_SYNC_FRAME_BYTES && this.syncCommandParts && frameSize <= MAX_SYNC_COMMAND_BYTES
         if (frameSize > MAX_SYNC_FRAME_BYTES && !split) {
           if (active.context?.socketOnly) {
@@ -4511,7 +4514,7 @@ export class SyncTransportWorkerRuntime {
           commandId: frame.commandId,
           digest,
           sequence: frame.sequence,
-          bytes: JSON.stringify(frame),
+          bytes,
           createdAt: this.now(),
           ...(operationId ? { operationId } : {}),
         }
@@ -4681,7 +4684,7 @@ export class SyncTransportWorkerRuntime {
         const bytes = this.resequencedCommand(record)
         const current = () =>
           this.socketGeneration === socketGeneration && this.outboxRecord === record && this.active !== undefined
-        if (utf8Bytes(bytes).byteLength > MAX_SYNC_FRAME_BYTES) {
+        if (utf8ByteLength(bytes) > MAX_SYNC_FRAME_BYTES) {
           await this.sendCommandParts(bytes, current)
         } else {
           await this.sendWithBackpressure(bytes, current)
@@ -4958,7 +4961,8 @@ export class SyncTransportWorkerRuntime {
         payload,
         payloadLength: payloadByteLength(payload),
       }
-      const size = frameByteLength(part)
+      const serialized = JSON.stringify(part)
+      const size = utf8ByteLength(serialized)
       if (size > MAX_SYNC_FRAME_BYTES) {
         throw new Error('Sync upload part exceeds the frame limit.')
       }
@@ -4971,7 +4975,7 @@ export class SyncTransportWorkerRuntime {
       if (!allowed()) {
         throw new Error('Sync upload no longer active.')
       }
-      await this.sendWithBackpressure(JSON.stringify(part), allowed)
+      await this.sendWithBackpressure(serialized, allowed)
     }
   }
 
@@ -5743,6 +5747,12 @@ export class SyncTransportWorkerRuntime {
 
   private async requireDurableRecovery(clientRequestId: string, reason: SyncFallbackReason): Promise<void> {
     this.clearAckDeadline()
+    // A gateway that exceeded the negotiated result ceiling may repeat that
+    // response to STATUS. Request the smaller legacy envelope for this journal
+    // entry so the gateway can return a committed result-too-large verdict.
+    if (reason === 'frame-too-large' && this.syncResultChunks && this.commandSent) {
+      this.oversizedResultCommandId = this.outboxRecord?.commandId
+    }
     this.dependencies.postMessage({ type: 'RECOVERY_REQUIRED', clientRequestId, recoveryCause: reason })
     this.active = undefined
     this.resultDelivered = false
@@ -6008,7 +6018,7 @@ function isValidWorkerRpcRequest(request: WorkerAuthenticatedRpcRequest): boolea
     request.path.startsWith('//') ||
     request.path.includes('\\') ||
     request.path.includes('#') ||
-    utf8Bytes(request.path).byteLength > 2_048 ||
+    utf8ByteLength(request.path) > 2_048 ||
     !Number.isSafeInteger(request.deadlineMs) ||
     request.deadlineMs < 1_000 ||
     request.deadlineMs > maximumRpcDeadlineMs(request) ||

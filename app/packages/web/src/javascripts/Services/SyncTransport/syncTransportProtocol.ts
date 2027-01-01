@@ -1418,12 +1418,32 @@ export async function digestSyncBody(
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+/** Count wire bytes without materializing a second copy of large encrypted frames. */
+export function utf8ByteLength(value: string): number {
+  let length = value.length
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index)
+    if (code < 0x80) {
+      continue
+    }
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        index++
+      }
+    }
+    // A surrogate pair needs two extra bytes beyond its two code units.
+    length += code < 0x800 ? 1 : 2
+  }
+  return length
+}
+
 export function payloadByteLength(payload: Record<string, unknown>): number {
-  return utf8Bytes(JSON.stringify(payload)).byteLength
+  return utf8ByteLength(JSON.stringify(payload))
 }
 
 export function frameByteLength(frame: SyncClientFrame): number {
-  return utf8Bytes(JSON.stringify(frame)).byteLength
+  return utf8ByteLength(JSON.stringify(frame))
 }
 
 /** Worker-safe UTF-8 decoder, paired with {@link utf8Bytes}; rejects malformed sequences. */

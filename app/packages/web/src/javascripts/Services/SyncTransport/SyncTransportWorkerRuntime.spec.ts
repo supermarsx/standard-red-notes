@@ -3290,6 +3290,56 @@ describe('SyncTransportWorkerRuntime', () => {
       expect(framesOfType(socket, 'SYNC_RESULT_CREDIT')).toHaveLength(failure === 'out-of-order' ? 0 : 1)
     })
 
+    it('recovers an oversized negotiated result via STATUS without requesting the same large envelope', async () => {
+      const harness = setup()
+      const socket = await authorizeChunks(harness)
+      const [command] = framesOfType(socket, 'COMMAND')
+      socket.receive('x'.repeat(1024 * 1024 + 1))
+      await flush()
+      expect(harness.messages.some((message) => message.type === 'HTTP_FALLBACK')).toBe(false)
+      const request = { clientRequestId: 'retry-size', sessionScope: SESSION_A }
+      await harness.runtime.handle({ type: 'RECOVER', ...request })
+      await harness.runtime.handle({
+        type: 'CONNECT',
+        ...request,
+        authorization: {
+          endpoint: 'wss://sync.example.test/sockets/sync',
+          ticket: 'r'.repeat(40),
+          expiresAt: Date.now() + 30_000,
+          deviceId: 'device-1',
+        },
+      })
+      const retry = harness.sockets.at(-1)!
+      retry.open()
+      const [auth] = sentFrames(retry)
+      retry.receive(
+        serverFrame('AUTHENTICATED', auth.commandId, {
+          capability: 'ws-sync',
+          protocolVersion: 1,
+          operations: ['SYNC_ITEMS'],
+          nextClientSequence: 1,
+          syncResultChunks: true,
+        }),
+      )
+      await flush()
+      expect(framesOfType(retry, 'SYNC_RESULT_CONFIG')).toHaveLength(0)
+      expect(framesOfType(retry, 'COMMAND')).toHaveLength(0)
+      const [status] = framesOfType(retry, 'STATUS')
+      expect(status).toMatchObject({ commandId: command.commandId, digest: command.digest })
+      retry.receive({
+        ...serverFrame('STATUS', command.commandId, { status: 'COMMITTED', code: 'RESULT_TOO_LARGE' }, command.digest),
+        requestId: status.requestId,
+      })
+      await flush()
+      expect(harness.messages).toContainEqual(
+        expect.objectContaining({
+          type: 'HTTP_FALLBACK',
+          reason: 'result-too-large',
+          command: expect.objectContaining({ id: command.commandId, digest: command.digest }),
+        }),
+      )
+    })
+
     it('restarts an interrupted stream from STATUS and ignores the closed socket', async () => {
       const harness = setup()
       const oldSocket = await authorizeChunks(harness)
