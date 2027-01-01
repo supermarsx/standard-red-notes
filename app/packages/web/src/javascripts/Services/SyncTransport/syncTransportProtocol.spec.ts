@@ -19,6 +19,15 @@ import {
 import { webcrypto } from 'crypto'
 
 describe('UTF-8 frame sizing', () => {
+  it('keeps exact wire bytes for valid pairs and isolated surrogate code units', () => {
+    const text = 'Aé漢😀\ud800!\udfff'
+    const encoded = utf8Bytes(text)
+    expect(Array.from(encoded)).toEqual([
+      0x41, 0xc3, 0xa9, 0xe6, 0xbc, 0xa2, 0xf0, 0x9f, 0x98, 0x80, 0xed, 0xa0, 0x80, 0x21, 0xed, 0xbf, 0xbf,
+    ])
+    expect(encoded.buffer.byteLength).toBe(encoded.length)
+  })
+
   it.each(['', 'abc', '\u007f\u0080\u07ff\u0800', 'á漢😀', '\ud800A\udc00', '\ud800\ud800\udfff'])(
     'matches the wire encoder for %j',
     (value) => {

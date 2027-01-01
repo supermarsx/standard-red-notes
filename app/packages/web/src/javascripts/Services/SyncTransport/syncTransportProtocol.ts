@@ -1487,9 +1487,15 @@ export function utf8Decode(bytes: Uint8Array): string {
   return result
 }
 
-/** Small worker-safe UTF-8 encoder that does not depend on a DOM TextEncoder global. */
+const wireEncoder = typeof TextEncoder === 'function' ? new TextEncoder() : undefined
+
 export function utf8Bytes(value: string): Uint8Array {
-  const bytes: number[] = []
+  // Keep the existing wire format for lone surrogates, which TextEncoder replaces.
+  if (wireEncoder && !/[\ud800-\udfff]/.test(value)) {
+    return wireEncoder.encode(value)
+  }
+  const bytes = new Uint8Array(utf8ByteLength(value))
+  let offset = 0
   for (let index = 0; index < value.length; index++) {
     let codePoint = value.charCodeAt(index)
     if (codePoint >= 0xd800 && codePoint <= 0xdbff && index + 1 < value.length) {
@@ -1500,21 +1506,22 @@ export function utf8Bytes(value: string): Uint8Array {
       }
     }
     if (codePoint <= 0x7f) {
-      bytes.push(codePoint)
+      bytes[offset++] = codePoint
     } else if (codePoint <= 0x7ff) {
-      bytes.push(0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f))
+      bytes[offset++] = 0xc0 | (codePoint >> 6)
+      bytes[offset++] = 0x80 | (codePoint & 0x3f)
     } else if (codePoint <= 0xffff) {
-      bytes.push(0xe0 | (codePoint >> 12), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f))
+      bytes[offset++] = 0xe0 | (codePoint >> 12)
+      bytes[offset++] = 0x80 | ((codePoint >> 6) & 0x3f)
+      bytes[offset++] = 0x80 | (codePoint & 0x3f)
     } else {
-      bytes.push(
-        0xf0 | (codePoint >> 18),
-        0x80 | ((codePoint >> 12) & 0x3f),
-        0x80 | ((codePoint >> 6) & 0x3f),
-        0x80 | (codePoint & 0x3f),
-      )
+      bytes[offset++] = 0xf0 | (codePoint >> 18)
+      bytes[offset++] = 0x80 | ((codePoint >> 12) & 0x3f)
+      bytes[offset++] = 0x80 | ((codePoint >> 6) & 0x3f)
+      bytes[offset++] = 0x80 | (codePoint & 0x3f)
     }
   }
-  return Uint8Array.from(bytes)
+  return bytes
 }
 
 export function isSyncServerFrame(value: unknown): value is SyncServerFrame {
