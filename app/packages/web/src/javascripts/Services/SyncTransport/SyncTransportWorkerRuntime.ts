@@ -4955,9 +4955,10 @@ export class SyncTransportWorkerRuntime {
         total,
         data: text.slice(index * SYNC_COMMAND_PART_CHARS, (index + 1) * SYNC_COMMAND_PART_CHARS),
       }
-      const part: SyncClientFrame = {
+      const part: SyncClientFrame & { type: 'SYNC_COMMAND_PART' } = {
         ...command,
         type: 'SYNC_COMMAND_PART',
+        sequence: this.sequence,
         payload,
         payloadLength: payloadByteLength(payload),
       }
@@ -4975,7 +4976,7 @@ export class SyncTransportWorkerRuntime {
       if (!allowed()) {
         throw new Error('Sync upload no longer active.')
       }
-      await this.sendWithBackpressure(serialized, allowed)
+      await this.enqueueOutbound(() => this.writeFrameWithBackpressure({ part, serialized }, allowed))
     }
   }
 
@@ -4983,7 +4984,10 @@ export class SyncTransportWorkerRuntime {
     return this.enqueueOutbound(() => this.writeFrameWithBackpressure(bytes, current))
   }
 
-  private async writeFrameWithBackpressure(bytes: string, current: () => boolean): Promise<void> {
+  private async writeFrameWithBackpressure(
+    input: string | { part: SyncClientFrame & { type: 'SYNC_COMMAND_PART' }; serialized: string },
+    current: () => boolean,
+  ): Promise<void> {
     const socket = this.socket
     if (!socket || socket.readyState !== 1) {
       throw new Error('Socket is not ready')
@@ -5004,7 +5008,10 @@ export class SyncTransportWorkerRuntime {
     if (!current() || this.socket !== socket || socket.readyState !== 1 || this.shuttingDown) {
       throw new Error('Sync request ended before write.')
     }
-    const frame = JSON.parse(bytes) as {
+    // The part was serialized for pacing. Reuse it after the final lease and
+    // backpressure checks unless another lane advanced the shared sequence.
+    const bytes = typeof input === 'string' ? input : input.serialized
+    const frame = (typeof input === 'string' ? JSON.parse(input) : input.part) as {
       sequence: number
       type?: string
       payload?: { command?: string; body?: AccountSyncTransportRequest }
@@ -5021,8 +5028,7 @@ export class SyncTransportWorkerRuntime {
     ) {
       throw new Error('The live collaboration saver lease changed before dispatch.')
     }
-    frame.sequence = this.sequence
-    socket.send(JSON.stringify(frame))
+    socket.send(frame.sequence === this.sequence ? bytes : JSON.stringify({ ...frame, sequence: this.sequence }))
     this.sequence += 1
   }
 
