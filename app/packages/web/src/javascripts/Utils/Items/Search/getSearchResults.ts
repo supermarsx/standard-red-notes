@@ -61,7 +61,19 @@ export function getLinkingSearchResults(
     searchableContentTypes.push(FolderContentType)
   }
 
-  const searchableItems = naturalSort(application.items.getItems(searchableContentTypes), 'title')
+  // Title collation is expensive on large libraries. Filtering first preserves
+  // stable tie order and still applies the per-type limits after sorting.
+  const matches = application.items
+    .getItems(searchableContentTypes)
+    .filter(
+      (item) =>
+        item.uuid !== activeItem.uuid &&
+        (!options.contentType || item.content_type === options.contentType) &&
+        (!searchQuery.length || doesItemMatchSearchQuery(item, searchQuery, application)),
+    )
+  const searchableItems = naturalSort(matches, 'title')
+  const enforceResultLimit = options.contentType == null
+  const limitPerContentType = resultLimitForSearchQuery(searchQuery)
 
   const unlinkedFolders: LinkableItem[] = []
   const unlinkedTags: LinkableItem[] = []
@@ -71,18 +83,6 @@ export function getLinkingSearchResults(
   for (let index = 0; index < searchableItems.length; index++) {
     const item = searchableItems[index]
 
-    if (activeItem.uuid === item.uuid) {
-      continue
-    }
-
-    if (options.contentType && item.content_type !== options.contentType) {
-      continue
-    }
-
-    if (searchQuery.length && !doesItemMatchSearchQuery(item, searchQuery, application)) {
-      continue
-    }
-
     if (isSearchResultAlreadyLinkedToItem(item, activeItem)) {
       if (linkedResults.length < MaxLinkedResults) {
         linkedResults.push(createLinkFromItem(item, 'linked'))
@@ -90,10 +90,6 @@ export function getLinkingSearchResults(
       linkedItems.push(item)
       continue
     }
-
-    const enforceResultLimit = options.contentType == null
-
-    const limitPerContentType = resultLimitForSearchQuery(searchQuery)
 
     if (
       item.content_type === FolderContentType &&
