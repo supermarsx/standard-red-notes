@@ -61,7 +61,7 @@ import {
  * The width methods the table rendering can actually honour.
  *
  * - `content` — shrink-wrap the table to its content (`table-layout: auto`,
- *   `inline-size: max-content`). The historical default, so it stays the
+ *   `inline-size: auto` inside a fit-content wrapper). It stays the
  *   default and serializes to nothing. It is the only method that keeps the
  *   64rem readable cap a data widget gets by default; the other three are
  *   explicit instructions about width, so they fill the content column.
@@ -442,12 +442,8 @@ export type TableColumnWidthHonouring = 'exact' | 'hint' | 'suspended' | 'ignore
  * than the intent.
  *
  * `ignored` exists because of one measured case: a PERCENTAGE under `content`.
- * `content` sizes the table with `inline-size: max-content`, so a percentage has
- * no definite base to resolve against and the browser discards it — measured in
- * headless Chrome at a 700px content column, a 50% first column renders 75px,
- * byte-identical to the same table with no policy at all. Calling that a `hint`
- * overstates it: nothing is applied. A PX width under `content` is a real hint
- * (300px measured 300px, growing the table from 226 to 451), so it stays `hint`.
+ * The shrink-wrapped table has no definite width against which to guarantee
+ * a percentage. A pixel width can still guide automatic column layout.
  */
 export const columnWidthHonouring = (
   method: TableWidthMethod,

@@ -406,12 +406,17 @@
 .Lexical__table {
   border-collapse: collapse;
   border-spacing: 0;
-  inline-size: max-content;
-  min-inline-size: max-content;
-  max-inline-size: none;
+  /* The wrapper shrink-wraps short tables. Let automatic column layout
+   * redistribute longer text within that wrapper before scrolling. */
+  inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   table-layout: auto;
   margin: 0;
   color: var(--sn-stylekit-contrast-foreground-color);
+}
+table.Lexical__table:is([data-super-table-width='content'], :not([data-super-table-width])) .Lexical__tableCell {
+  overflow-wrap: anywhere;
 }
 .Lexical__tableSelection *::selection {
   background-color: transparent !important;

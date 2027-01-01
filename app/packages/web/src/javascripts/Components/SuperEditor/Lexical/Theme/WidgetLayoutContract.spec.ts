@@ -68,7 +68,12 @@ describe('Super widget layout contract', () => {
     expect(editorScss).toMatch(
       /\.Lexical__tableScrollableWrapper\s*\{[^}]*inline-size:\s*fit-content[^}]*max-inline-size:\s*min\(100%, 64rem\)[^}]*overflow-x:\s*auto/s,
     )
-    expect(editorScss).toMatch(/\.Lexical__table\s*\{[^}]*inline-size:\s*max-content/s)
+    expect(editorScss).toMatch(
+      /\.Lexical__table\s*\{[^}]*inline-size:\s*auto[^}]*min-inline-size:\s*0[^}]*max-inline-size:\s*100%/s,
+    )
+    expect(editorScss).toMatch(
+      /data-super-table-width='content'[^{}]*\.Lexical__tableCell\s*\{[^}]*overflow-wrap:\s*anywhere/s,
+    )
     expect(editorScss).toMatch(/\.Lexical__table\s*\{[^}]*table-layout:\s*auto/s)
     // The 64rem default measure is a cap on the CONTENT-fit default only. The
     // three explicit width methods are the user stating the table's width, so
