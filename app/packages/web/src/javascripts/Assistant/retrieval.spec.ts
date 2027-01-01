@@ -12,6 +12,21 @@ const docs: RetrievalDoc[] = [
 ]
 
 describe('retrieve (BM25)', () => {
+  it('keeps frequencies and query order identical across short and sparse queries', () => {
+    const rows = [
+      { uuid: 'a', title: 'Bread', text: 'flour flour water starter bread' },
+      { uuid: 'b', title: '', text: 'bread water\n \t\nflour starter starter' },
+      { uuid: 'c', title: 'Water', text: 'flour starter water' },
+    ]
+    const query = 'starter bread water flour flour'
+    const expected = retrieve(rows, query)
+    expect(expected).toHaveLength(4)
+    expect(expected.find((hit) => hit.chunkIndex === 1)?.snippet).toBe('flour starter starter')
+    expect(retrieve(rows, query + ' absent1 absent2 absent3 absent4')).toEqual(expected)
+    const padding = Array.from({ length: 1000 }, (_, i) => 'absent' + i).join(' ')
+    expect(retrieve(rows, padding + ' ' + query)).toEqual(expected)
+  })
+
   it('orders ties by the winning passage when a later hit improves a repeated note', () => {
     const rows = [
       { uuid: 'first', title: '', text: 'bread and water' },

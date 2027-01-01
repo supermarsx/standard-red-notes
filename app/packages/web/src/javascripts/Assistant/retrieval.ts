@@ -85,6 +85,9 @@ function chunkNote(title: string, text: string): string[] {
   if (!full) {
     return []
   }
+  if (full.length <= MAX_CHUNK_CHARS && !/\n\s*\n/.test(full)) {
+    return [full]
+  }
   const paragraphs = full
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
@@ -109,7 +112,7 @@ interface ScoredChunk {
   chunkIndex: number
   text: string
   length: number
-  termFrequencies: Map<string, number>
+  termFrequencies: number[] | Map<number, number>
 }
 
 interface RankedPassage {
@@ -146,7 +149,12 @@ function offerPassage(ranked: RankedPassage[], chunk: ScoredChunk, score: number
 
 export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveOptions = {}): RetrievalHit[] {
   const limit = options.limit && options.limit > 0 ? Math.floor(options.limit) : 5
-  const queryTerms = new Set(tokenize(query).filter((term) => !STOPWORDS.has(term)))
+  const queryTerms = new Map<string, number>()
+  for (const term of tokenize(query)) {
+    if (!STOPWORDS.has(term) && !queryTerms.has(term)) {
+      queryTerms.set(term, queryTerms.size)
+    }
+  }
   if (queryTerms.size === 0 || limit === 0) {
     return []
   }
@@ -155,7 +163,10 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
   // passages containing a query term need to survive until scoring.
   let totalChunks = 0
   let totalLength = 0
-  const documentFrequency = new Map<string, number>()
+  // A small numeric vector avoids a hash table per passage for ordinary
+  // queries. Keep long, pasted queries sparse so memory scales with matches.
+  const dense = queryTerms.size <= 8
+  const documentFrequency = new Array<number>(queryTerms.size).fill(0)
   const chunks: ScoredChunk[] = []
   for (const doc of docs) {
     chunkNote(doc.title, doc.text).forEach((chunkText, chunkIndex) => {
@@ -165,17 +176,24 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
       }
       totalChunks++
       totalLength += tokens.length
-      let termFrequencies: Map<string, number> | undefined
+      let termFrequencies: number[] | Map<number, number> | undefined
       for (const token of tokens) {
-        if (!queryTerms.has(token)) {
+        const index = queryTerms.get(token)
+        if (index === undefined) {
           continue
         }
-        termFrequencies ??= new Map<string, number>()
-        const frequency = termFrequencies.get(token) ?? 0
-        if (frequency === 0) {
-          documentFrequency.set(token, (documentFrequency.get(token) ?? 0) + 1)
+        termFrequencies ??= dense ? new Array<number>(queryTerms.size).fill(0) : new Map<number, number>()
+        if (Array.isArray(termFrequencies)) {
+          if (termFrequencies[index]++ === 0) {
+            documentFrequency[index]++
+          }
+        } else {
+          const frequency = termFrequencies.get(index) ?? 0
+          if (frequency === 0) {
+            documentFrequency[index]++
+          }
+          termFrequencies.set(index, frequency + 1)
         }
-        termFrequencies.set(token, frequency + 1)
       }
       if (!termFrequencies) {
         return
@@ -197,18 +215,19 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
 
   const averageLength = totalLength / totalChunks
   // Preserve query order for floating-point addition, including score ties.
-  const weights = new Map<string, number>()
-  for (const term of queryTerms) {
-    const n = documentFrequency.get(term)
+  const weights: { index: number; weight: number }[] = []
+  for (let index = 0; index < documentFrequency.length; index++) {
+    const n = documentFrequency[index]
     if (n) {
-      weights.set(term, Math.log(1 + (totalChunks - n + 0.5) / (n + 0.5)))
+      weights.push({ index, weight: Math.log(1 + (totalChunks - n + 0.5) / (n + 0.5)) })
     }
   }
 
   const scoreChunk = (chunk: ScoredChunk) => {
     let score = 0
-    for (const [term, weight] of weights) {
-      const frequency = chunk.termFrequencies.get(term) ?? 0
+    const counts = chunk.termFrequencies
+    for (const { index, weight } of weights) {
+      const frequency = Array.isArray(counts) ? counts[index] : (counts.get(index) ?? 0)
       if (frequency === 0) {
         continue
       }
