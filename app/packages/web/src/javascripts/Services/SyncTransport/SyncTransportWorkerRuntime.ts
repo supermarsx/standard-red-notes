@@ -736,7 +736,8 @@ export class SyncTransportWorkerRuntime {
   private statusFrameRequestId?: string
   /** Consecutive pre-execution save refusals. Reset only by a save the socket commits. */
   private saveRefusals = 0
-  private readonly collaborationSavers = new Map<string, boolean>()
+  private readonly blockedSaverRooms = new Set<string>()
+  private saverRevision = 0
   /** While this is in the future, saves go straight to HTTP (see SAVE_REFUSAL_HOLD_BASE_MS). */
   private saveRefusalHeldUntil?: number
   private refusedCommandCleanup?: { sessionScope: string; promise: Promise<void> }
@@ -835,7 +836,12 @@ export class SyncTransportWorkerRuntime {
   async handle(message: MainToSyncWorkerMessage): Promise<void> {
     switch (message.type) {
       case 'SET_COLLABORATION_SAVER':
-        this.collaborationSavers.set(message.room, message.canSave)
+        if (message.canSave === false) {
+          this.blockedSaverRooms.add(message.room)
+        } else {
+          this.blockedSaverRooms.delete(message.room)
+        }
+        this.saverRevision++
         break
       case 'KEEP_SOCKET_READY':
         await this.keepSocketReady(message.clientRequestId, message.sessionScope)
@@ -4929,6 +4935,16 @@ export class SyncTransportWorkerRuntime {
     return pending
   }
 
+  private hasBlockedSaver(body: AccountSyncTransportRequest): boolean {
+    return (
+      this.blockedSaverRooms.size > 0 &&
+      body.items.some(
+        (item) =>
+          typeof item === 'object' && item !== null && this.blockedSaverRooms.has((item as { uuid: string }).uuid),
+      )
+    )
+  }
+
   // Persist one logical command and pace its parts outside the outbound lock
   // so invites, RPC, and keepalives can interleave with a large encrypted save.
   private async sendCommandParts(bytes: string, current: () => boolean): Promise<void> {
@@ -4941,14 +4957,21 @@ export class SyncTransportWorkerRuntime {
     const total = Math.ceil(text.length / SYNC_COMMAND_PART_CHARS)
     const started = this.now()
     let sent = 0
-    const allowed = () =>
-      current() &&
-      !body.items.some(
-        (item) =>
-          typeof item === 'object' &&
-          item !== null &&
-          this.collaborationSavers.get((item as { uuid: string }).uuid) === false,
-      )
+    // The parsed command is private to this upload. Recheck its items after
+    // any saver update, including one received while the socket was blocked.
+    let checkedRevision = -1
+    const allowed = () => {
+      if (!current()) {
+        return false
+      }
+      if (checkedRevision !== this.saverRevision) {
+        if (this.hasBlockedSaver(body)) {
+          return false
+        }
+        checkedRevision = this.saverRevision
+      }
+      return true
+    }
     for (let index = 0; index < total; index++) {
       const payload = {
         index,
@@ -5019,12 +5042,8 @@ export class SyncTransportWorkerRuntime {
     if (
       frame.type === 'COMMAND' &&
       frame.payload?.command === 'SYNC_ITEMS' &&
-      frame.payload.body?.items.some(
-        (item) =>
-          typeof item === 'object' &&
-          item !== null &&
-          this.collaborationSavers.get((item as { uuid: string }).uuid) === false,
-      )
+      frame.payload.body &&
+      this.hasBlockedSaver(frame.payload.body)
     ) {
       throw new Error('The live collaboration saver lease changed before dispatch.')
     }

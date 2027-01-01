@@ -4420,7 +4420,7 @@ describe('SyncTransportWorkerRuntime', () => {
     },
   )
 
-  it.each(['revoke', 'interleave'])('checks multipart saves between writes (%s)', async (mode) => {
+  it.each(['revoke', 'interleave', 'unrelated'])('checks multipart saves between writes (%s)', async (mode) => {
     const harness = setup(undefined, undefined, (message) => {
       if (message.type !== 'COMMAND_PERSISTED') {
         return
@@ -4435,6 +4435,8 @@ describe('SyncTransportWorkerRuntime', () => {
         }
         if (mode === 'revoke') {
           void harness.runtime.handle({ type: 'SET_COLLABORATION_SAVER', room: 'note-a', canSave: false })
+        } else if (mode === 'unrelated') {
+          void harness.runtime.handle({ type: 'SET_COLLABORATION_SAVER', room: 'note-b', canSave: false })
         } else {
           void harness.runtime.handle({
             type: 'OPEN_RPC',
@@ -4451,6 +4453,9 @@ describe('SyncTransportWorkerRuntime', () => {
         }
       }
     })
+    await harness.runtime.handle({ type: 'SET_COLLABORATION_SAVER', room: 'note-a', canSave: false })
+    await harness.runtime.handle({ type: 'SET_COLLABORATION_SAVER', room: 'note-a', canSave: true })
+    await harness.runtime.handle({ type: 'SET_COLLABORATION_SAVER', room: 'note-c', canSave: false })
     const request = { ...body(), items: [{ uuid: 'note-a', content: 'x'.repeat(600_000) }] }
     const socket = await authorize(
       harness,
@@ -4472,7 +4477,7 @@ describe('SyncTransportWorkerRuntime', () => {
       expect(harness.messages.some((m) => m.type === 'RECOVERY_REQUIRED')).toBe(true)
     } else {
       const frames = sentFrames(socket).filter((frame) => frame.type !== 'AUTH')
-      expect(frames.slice(1, -1).some((frame) => frame.type === 'RPC_REQUEST')).toBe(true)
+      expect(frames.slice(1, -1).some((frame) => frame.type === 'RPC_REQUEST')).toBe(mode === 'interleave')
       expect(frames.map((frame) => frame.sequence)).toEqual(frames.map((_, i) => i + 1))
       expect(JSON.parse(parts.map((part) => part.payload.data).join(''))).toEqual(request)
     }
