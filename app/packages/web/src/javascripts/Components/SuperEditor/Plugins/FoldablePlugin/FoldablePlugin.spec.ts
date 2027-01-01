@@ -218,7 +218,7 @@ describe('FoldablePlugin fold-toggle (no-hang regression)', () => {
     }
   })
 
-  it('retains folds without rewriting controls on selection changes and updates controls after content edits', () => {
+  it('retains folds without rewriting controls on selection or paragraph edits and refreshes structural edits', () => {
     const mounted = mountFoldableEditor()
     try {
       const toggle = mounted.container.querySelector<HTMLElement>('[data-fold-kind="heading"]')!
@@ -227,6 +227,12 @@ describe('FoldablePlugin fold-toggle (no-hang regression)', () => {
       expect(body.classList.contains('Lexical__folded')).toBe(true)
       const setAttribute = jest.spyOn(toggle, 'setAttribute')
       act(() => {
+        mounted.editor.update(() => $getRoot().getAllTextNodes()[1].setTextContent('Edited body'), { discrete: true })
+      })
+      expect(body.textContent).toBe('Edited body')
+      expect(body.classList.contains('Lexical__folded')).toBe(true)
+      expect(setAttribute).not.toHaveBeenCalled()
+      act(() => {
         mounted.editor.update(() => $getRoot().getFirstChild()?.selectEnd(), { discrete: true })
       })
       expect(setAttribute).not.toHaveBeenCalled()
@@ -234,7 +240,7 @@ describe('FoldablePlugin fold-toggle (no-hang regression)', () => {
       act(() => {
         mounted.editor.update(
           () => $getRoot().append($createHeadingNode('h1').append($createTextNode('New section'))),
-          { discrete: true },
+          { discrete: true, tag: 'skip-dom-selection' },
         )
       })
       expect(setAttribute).toHaveBeenCalled()

@@ -2,7 +2,15 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { mergeRegister } from '@lexical/utils'
 import { $isListItemNode, $isListNode } from '@lexical/list'
 import { $isHeadingNode, HeadingNode } from '@lexical/rich-text'
-import { $getNodeByKey, $getRoot, LexicalNode, setDOMUnmanaged } from 'lexical'
+import {
+  $getNodeByKey,
+  $getRoot,
+  $isParagraphNode,
+  $isTextNode,
+  LexicalNode,
+  setDOMUnmanaged,
+  type UpdateListenerPayload,
+} from 'lexical'
 import i18n from 'i18next'
 import { useEffect } from 'react'
 
@@ -19,8 +27,8 @@ import { computeHiddenBlockKeys, computeHiddenListItemKeys, FoldBlock, FoldListI
  *     that nested list.
  *
  * Folding is purely visual — nodes are never removed from the model. We track
- * collapsed node keys in a per-editor Set (session-local) and, on every editor
- * update, recompute the set of node keys whose DOM must be hidden and toggle a
+ * collapsed node keys in a per-editor Set (session-local) and, on structural
+ * changes, recompute the set of node keys whose DOM must be hidden and toggle a
  * CSS class (`Lexical__folded`) on those elements via `getElementByKey`.
  *
  * PERSISTENCE: collapsed state is SESSION-LOCAL. It is not serialized into the
@@ -213,6 +221,29 @@ export function $readFoldableListItems(collapsedItems: ReadonlySet<string>): Fol
   return items
 }
 
+/** Editing a text leaf in an unchanged top-level paragraph cannot alter a
+ * heading boundary or list subtree. Lexical can dirty the root itself to
+ * refresh cached text, even when the paragraph is only an indirect ancestor. */
+function isParagraphTextEdit({ dirtyElements, dirtyLeaves, editorState, prevEditorState }: UpdateListenerPayload) {
+  if (dirtyLeaves.size !== 1 || dirtyElements.size !== 2) {
+    return false
+  }
+  const [key] = dirtyLeaves
+  const previousSize = prevEditorState.read(() => $getRoot().getChildrenSize())
+  return editorState.read(() => {
+    const text = $getNodeByKey(key)
+    const paragraph = $isTextNode(text) ? text.getParent() : null
+    const root = $getRoot()
+    return (
+      $isParagraphNode(paragraph) &&
+      paragraph.getParent() === root &&
+      dirtyElements.get(paragraph.getKey()) === false &&
+      dirtyElements.has(root.getKey()) &&
+      root.getChildrenSize() === previousSize
+    )
+  })
+}
+
 export default function FoldablePlugin(): null {
   const [editor] = useLexicalComposerContext()
 
@@ -365,8 +396,8 @@ export default function FoldablePlugin(): null {
 
     const cleanup = mergeRegister(
       // Selection-only updates do not change fold structure or hidden blocks.
-      editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
-        if (dirtyElements.size > 0 || dirtyLeaves.size > 0) {
+      editor.registerUpdateListener((update) => {
+        if ((update.dirtyElements.size > 0 || update.dirtyLeaves.size > 0) && !isParagraphTextEdit(update)) {
           applyFolds()
         }
       }),
