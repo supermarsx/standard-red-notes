@@ -1567,11 +1567,11 @@ export class NavigationController
   }
 
   public getNotesCount(tag: SNTag): number {
-    return this.tagsCountsState.counts[tag.uuid] || 0
+    return this.tagsCountsState.counts.get(tag.uuid) || 0
   }
 
   public getFolderNotesCount(folder: SNFolder): number {
-    return this.tagsCountsState.folderCounts[folder.uuid] || 0
+    return this.tagsCountsState.folderCounts.get(folder.uuid) || 0
   }
 
   /**

@@ -1,39 +1,28 @@
 import { ItemManagerInterface, SNFolder, SNTag } from '@standardrednotes/snjs'
-import { action, makeAutoObservable, observableRef } from 'mobx'
+import { action, makeObservable, observable } from 'mobx'
 
 export class TagsCountsState {
-  public counts: { [uuid: string]: number } = {}
-  public folderCounts: { [uuid: string]: number } = {}
+  // Each sidebar badge subscribes to its own UUID. A single note change
+  // shouldn't copy the whole sidebar or invalidate unrelated rows.
+  public readonly counts = observable.map<string, number>()
+  public readonly folderCounts = observable.map<string, number>()
 
   public constructor(private items: ItemManagerInterface) {
-    makeAutoObservable(this, {
-      counts: observableRef,
-      folderCounts: observableRef,
+    makeObservable(this, {
       update: action,
       updateFolders: action,
     })
   }
 
   public update(tags: SNTag[]) {
-    const newCounts: { [uuid: string]: number } = Object.assign({}, this.counts)
-
-    tags.forEach((tag) => {
-      newCounts[tag.uuid] = this.items.countableNotesForTag(tag)
-    })
-
-    this.counts = newCounts
+    for (const tag of tags) {
+      this.counts.set(tag.uuid, this.items.countableNotesForTag(tag))
+    }
   }
 
   public updateFolders(folders: SNFolder[]): void {
-    const newCounts = { ...this.folderCounts }
-    let changed = false
     for (const folder of folders) {
-      const count = this.items.countableNotesForFolder(folder, false)
-      changed ||= newCounts[folder.uuid] !== count
-      newCounts[folder.uuid] = count
-    }
-    if (changed) {
-      this.folderCounts = newCounts
+      this.folderCounts.set(folder.uuid, this.items.countableNotesForFolder(folder, false))
     }
   }
 }
