@@ -9,6 +9,34 @@ import { WebApplicationInterface } from '@standardrednotes/ui-services'
 
 const MaxLinkedResults = 50
 
+// Match naturalSort's numeric title order. With short result lists, discard
+// worse candidates immediately and insert after ties to preserve input order.
+const titleOrder = typeof Intl !== 'undefined' ? new Intl.Collator('en', { numeric: true }) : undefined
+
+function offerMatch(group: LinkableItem[], item: LinkableItem, limit: number) {
+  if (!titleOrder || limit > 64) {
+    group.push(item)
+    return
+  }
+  if (group.length === limit && titleOrder.compare(String(item.title), String(group[limit - 1].title)) >= 0) {
+    return
+  }
+  let low = 0
+  let high = group.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (titleOrder.compare(String(item.title), String(group[mid].title)) < 0) {
+      high = mid
+    } else {
+      low = mid + 1
+    }
+  }
+  group.splice(low, 0, item)
+  if (group.length > limit) {
+    group.pop()
+  }
+}
+
 function resultLimitForSearchQuery(query: string): number {
   const limitPerContentType = 10
   return Math.max(limitPerContentType, query.length * 3)
@@ -36,7 +64,7 @@ export function getLinkingSearchResults(
   shouldShowCreateTag: boolean
 } {
   let unlinkedItems: LinkableItem[] = []
-  const linkedItems: LinkableItem[] = []
+  let linkedItems: LinkableItem[] = []
   const linkedResults: ItemLink<LinkableItem>[] = []
   let shouldShowCreateTag = false
 
@@ -71,63 +99,33 @@ export function getLinkingSearchResults(
         (!options.contentType || item.content_type === options.contentType) &&
         (!searchQuery.length || doesItemMatchSearchQuery(item, searchQuery, application)),
     )
-  const searchableItems = naturalSort(matches, 'title')
-  const enforceResultLimit = options.contentType == null
-  const limitPerContentType = resultLimitForSearchQuery(searchQuery)
-
-  const unlinkedFolders: LinkableItem[] = []
-  const unlinkedTags: LinkableItem[] = []
-  const unlinkedNotes: LinkableItem[] = []
-  const unlinkedFiles: LinkableItem[] = []
-
-  for (let index = 0; index < searchableItems.length; index++) {
-    const item = searchableItems[index]
-
+  const limit = options.contentType == null ? resultLimitForSearchQuery(searchQuery) : Infinity
+  const groups = new Map<string, LinkableItem[]>([
+    [FolderContentType, []],
+    [ContentType.TYPES.Tag, []],
+    [ContentType.TYPES.Note, []],
+    [ContentType.TYPES.File, []],
+  ])
+  for (const item of matches) {
     if (isSearchResultAlreadyLinkedToItem(item, activeItem)) {
-      if (linkedResults.length < MaxLinkedResults) {
-        linkedResults.push(createLinkFromItem(item, 'linked'))
-      }
       linkedItems.push(item)
       continue
     }
-
-    if (
-      item.content_type === FolderContentType &&
-      (!enforceResultLimit || unlinkedFolders.length < limitPerContentType)
-    ) {
-      unlinkedFolders.push(item)
-      continue
-    }
-
-    if (
-      item.content_type === ContentType.TYPES.Tag &&
-      (!enforceResultLimit ||
-        (unlinkedTags.length < limitPerContentType && item.content_type === ContentType.TYPES.Tag))
-    ) {
-      unlinkedTags.push(item)
-      continue
-    }
-
-    if (
-      item.content_type === ContentType.TYPES.Note &&
-      (!enforceResultLimit || unlinkedNotes.length < limitPerContentType)
-    ) {
-      unlinkedNotes.push(item)
-      continue
-    }
-
-    if (
-      item.content_type === ContentType.TYPES.File &&
-      (!enforceResultLimit || unlinkedFiles.length < limitPerContentType)
-    ) {
-      unlinkedFiles.push(item)
-      continue
+    const group = groups.get(item.content_type)
+    if (group) {
+      offerMatch(group, item, limit)
     }
   }
 
-  // Folders lead: filing a note is the most decisive of these actions, and there is at
-  // most one folder result the user can act on per note.
-  unlinkedItems = [...unlinkedFolders, ...unlinkedTags, ...unlinkedNotes, ...unlinkedFiles]
+  linkedItems = naturalSort(linkedItems, 'title')
+  for (const item of linkedItems.slice(0, MaxLinkedResults)) {
+    linkedResults.push(createLinkFromItem(item, 'linked'))
+  }
+
+  // Group insertion order keeps folders first, then tags, notes and files.
+  unlinkedItems = [...groups.values()].flatMap((group) => {
+    return titleOrder && limit <= 64 ? group : naturalSort(group, 'title').slice(0, limit)
+  })
 
   shouldShowCreateTag =
     !linkedResults.find((link) => isSearchResultExistingTag(link.item, searchQuery)) &&

@@ -2,6 +2,29 @@ import { ContentType, SNNote } from '@standardrednotes/snjs'
 import { WebApplicationInterface } from '@standardrednotes/ui-services'
 import { getLinkingSearchResults } from './getSearchResults'
 
+it('keeps earlier ties at the cutoff while accepting a late better match', () => {
+  const items = Array.from({ length: 100 }, (_, i) => ({
+    title: i === 99 ? 'Hit 2' : 'Hit 10',
+    uuid: String(i),
+    content_type: ContentType.TYPES.Note,
+    references: [],
+  }))
+  const application = { items: { getItems: () => items } } as unknown as WebApplicationInterface
+  const active = { ...items[0], uuid: 'active' } as unknown as SNNote
+  expect(getLinkingSearchResults('hit', application, active).unlinkedItems.map((item) => item.uuid)).toEqual([
+    '99',
+    '0',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+  ])
+})
+
 it('filters linking matches before natural ordering and limits only unlinked matches', () => {
   const makeNote = (title: string, uuid = title, references: { uuid: string }[] = []) =>
     ({ title, uuid, content_type: ContentType.TYPES.Note, references }) as unknown as SNNote
