@@ -159,6 +159,25 @@ function mount() {
 }
 
 describe('NavigationSidebar', () => {
+  it('skips body typing but rebuilds the visible outline when a heading changes', () => {
+    saveNoteLayout(NOTE_UUID, { ...DEFAULT_NOTE_LAYOUT, navigation: { visible: true, showBookmarks: true } })
+    mount()
+    const build = jest.spyOn(outlineBuilder, '$buildDocumentOutline')
+    try {
+      act(() => {
+        capturedEditor.update(() => $getRoot().getAllTextNodes()[2].setTextContent('edited body'), { discrete: true })
+      })
+      expect(build).not.toHaveBeenCalled()
+      act(() => {
+        capturedEditor.update(() => $getRoot().getAllTextNodes()[0].setTextContent('New title'), { discrete: true })
+      })
+      expect(build).toHaveBeenCalledTimes(1)
+      expect(container.querySelector('[data-outline-heading]')?.textContent).toBe('New title')
+    } finally {
+      build.mockRestore()
+    }
+  })
+
   it('renders nothing when navigation.visible is false (default)', () => {
     const buildOutline = jest.spyOn(outlineBuilder, '$buildDocumentOutline')
     mount()

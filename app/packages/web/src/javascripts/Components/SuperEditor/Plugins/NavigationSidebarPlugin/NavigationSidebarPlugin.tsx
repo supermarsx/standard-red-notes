@@ -13,7 +13,7 @@ import { DEFAULT_BOOKMARK_ICON, getNoteBookmarks } from '@/Bookmarks/bookmarks'
 import { NavigationSettings, loadNoteLayout, saveNoteLayout } from '../../Layout/layoutSettings'
 import { bookmarkAnchorDomId } from '../../Lexical/Nodes/BookmarkAnchorNode'
 import { scrollDocumentTarget } from '../../Layout/pageViewNavigation'
-import { $buildDocumentOutline, DocumentOutline } from './outline'
+import { $buildDocumentOutline, DocumentOutline, outlineMayHaveChanged } from './outline'
 
 /**
  * Standard Red Notes: the on-screen navigation sidebar (a Word-style document
@@ -87,8 +87,8 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
         }
       }, OUTLINE_THROTTLE_MS)
     }
-    const unregister = editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
-      if (dirtyElements.size > 0 || dirtyLeaves.size > 0) {
+    const unregister = editor.registerUpdateListener((update) => {
+      if (outlineMayHaveChanged(update)) {
         schedule()
       }
     })
