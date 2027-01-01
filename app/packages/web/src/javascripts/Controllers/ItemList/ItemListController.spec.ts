@@ -941,6 +941,15 @@ describe('item list controller', () => {
       application.items.getDisplayableNotes = jest.fn()
     })
 
+    it('skips disk reads when the title consumes the combined indexing limit', async () => {
+      controller['searchIndexMaxBodyLength'] = 6
+      const notes = Array.from({ length: 1000 }, (_, i) => lite(String(i)))
+      const entries = await controller['buildIndexableNotes'](notes, controller['indexRevision'], new WeakMap())
+      expect(application.sync.getFullContentPayload).not.toHaveBeenCalled()
+      expect(entries).toHaveLength(notes.length)
+      expect(entries[0]).toEqual({ uuid: '0', title: 'Title', text: '' })
+    })
+
     it('shares lazy and explicit builds, bounds reads and uses resident bodies without disk access', async () => {
       const notes = Array.from({ length: 41 }, (_, i) => lite(String(i)))
       const resident = { uuid: 'local', title: 'Local', text: 'resident' } as SNNote
@@ -1064,6 +1073,39 @@ describe('item list controller', () => {
     })
     afterEach(() => {
       rebuildSpy.mockRestore()
+    })
+
+    it('rejects a 100k default-scope list before copying the manager snapshot', async () => {
+      setPrefs({ maxIndexedNotes: 50_000 })
+      const rows = new Array<SNNote>(100_000).fill({ uuid: 'unused' } as SNNote)
+      let reads = 0
+      const notes = new Proxy(rows, {
+        get(target, key, receiver) {
+          if (typeof key === 'string' && /^\d+$/.test(key)) {
+            reads++
+          }
+          return Reflect.get(target, key, receiver)
+        },
+      })
+      application.items.getDisplayableNotes = jest.fn().mockReturnValue(notes)
+      await controller.rebuildSearchIndex()
+      expect(reads).toBe(0)
+      expect(rebuildSpy).not.toHaveBeenCalled()
+    })
+
+    it('checks the ceiling after an active tag scope and keeps a private snapshot', async () => {
+      setPrefs({ maxIndexedNotes: 1 })
+      const rows = [{ uuid: 'first' }, { uuid: 'second' }] as SNNote[]
+      application.items.getDisplayableNotes = jest.fn().mockReturnValue(rows)
+      application.items.getSortedTagsForItem = jest
+        .fn()
+        .mockReturnValueOnce([{ uuid: 'tag' }])
+        .mockReturnValue([])
+      controller.setSearchIndexScope({ mode: 'include', tagIds: ['tag'] })
+      const pending = controller.rebuildSearchIndex()
+      rows.length = 0
+      await pending
+      expect(rebuildSpy).toHaveBeenCalledWith([{ uuid: 'first', title: '', text: '' }], { immutableSnapshot: true })
     })
 
     it('skips the full Tier-2 rebuild when displayable notes exceed MaxIndexedNotes', async () => {

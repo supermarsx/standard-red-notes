@@ -1462,16 +1462,16 @@ export class ItemListController
    * background search index covers real prose. Resident bodies need no disk read.
    */
   private async buildIndexableNotes(
-    notes: SNNote[],
+    notes: readonly SNNote[],
     revision: number,
     liteBodies: WeakMap<SNNote, string>,
   ): Promise<IndexableNote[]> {
     const unique = new Map<string, SNNote>()
-    // Snapshot the manager-owned list before the first cooperative yield.
-    const snapshot = notes.slice()
+    // getScopedIndexableNotes already captured a private array before the first yield.
+    const limit = this.searchIndexMaxBodyLength > 0 ? this.searchIndexMaxBodyLength : 50_000
     let deadline = performance.now() + 6
-    for (let i = 0; i < snapshot.length; i++) {
-      const note = snapshot[i]
+    for (let i = 0; i < notes.length; i++) {
+      const note = notes[i]
       unique.set(note.uuid, note)
       if ((i & 1023) === 1023 && performance.now() >= deadline) {
         await yieldListWork()
@@ -1491,6 +1491,13 @@ export class ItemListController
         }
         const position = cursor++
         const note = source.next().value!
+        const title = note.title ?? ''
+        // The title and separator can consume the whole allowance. In that
+        // case no body bytes can reach the index or the lite preview cache.
+        if (title.length + 1 >= limit) {
+          results[position] = { uuid: note.uuid, title, text: '' }
+          continue
+        }
         const lite = isLiteNote(note)
         let text = ''
         if (!this.protections.requiresPasscode(note)) {
@@ -1508,7 +1515,7 @@ export class ItemListController
             text = note.text
           }
         }
-        const entry = this.toIndexableNote({ uuid: note.uuid, title: note.title, text, noteType: note.noteType })
+        const entry = this.toIndexableNote({ uuid: note.uuid, title, text, noteType: note.noteType })
         results[position] = entry
         if (lite && entry.text && !note.protected) {
           liteBodies.set(note, entry.text)
@@ -1546,10 +1553,18 @@ export class ItemListController
    * mode this is exactly getDisplayableNotes(); in include/exclude mode it drops
    * notes by tag membership (resolved via the existing tag/reference API).
    */
-  private getScopedIndexableNotes(): SNNote[] {
-    return filterNotesByScope(this.itemManager.getDisplayableNotes(), this.searchIndexScope, (note) =>
+  private getScopedIndexableNotes(ceiling: number): SNNote[] | undefined {
+    const notes = this.itemManager.getDisplayableNotes()
+    const scope = this.searchIndexScope
+    // Large accounts retry this path on each fallback query. Check the
+    // unfiltered count before copying any rows when no tag filter applies.
+    if (scope.mode === 'all' || !scope.tagIds.length) {
+      return notes.length > ceiling ? undefined : notes.slice()
+    }
+    const scoped = filterNotesByScope(notes, scope, (note) =>
       this.itemManager.getSortedTagsForItem(note).map((tag) => tag.uuid),
     )
+    return scoped.length > ceiling ? undefined : scoped
   }
 
   /** True when a note passes the current index scope (used to gate incremental updates). */
@@ -1612,14 +1627,15 @@ export class ItemListController
     if (previous?.revision === revision) {
       return previous.promise
     }
-    const notes = this.getScopedIndexableNotes()
-    if (notes.length > this.maxIndexedNotes) {
+    const ceiling = this.maxIndexedNotes
+    const notes = this.getScopedIndexableNotes(ceiling)
+    if (!notes) {
       // Too many displayable notes to safely build the full Tier-2 index; leave it
       // off (Tier-1 substring/preview search still works) to avoid OOM.
       log(
         LoggingDomain.Search,
         'Skipping search index rebuild: displayable notes exceed MaxIndexedNotes ceiling',
-        this.maxIndexedNotes,
+        ceiling,
       )
       return
     }
