@@ -96,20 +96,20 @@ function $sectionBlocks(selection: BaseSelection | null): LexicalNode[] {
   }
   return blocks
 }
-function $listsIn(blocks: LexicalNode[]): ListNode[] {
-  const lists: ListNode[] = []
+// Availability can stop once both section commands are enabled, without
+// descending through the remaining tasks and prose on every caret move.
+function* $listsIn(blocks: LexicalNode[]): Generator<ListNode> {
   const stack = [...blocks].reverse()
   let budget = CHECKLIST_MAX_DESCENDANT_NODES
   while (stack.length && budget-- > 0) {
     const node = stack.pop()!
     if ($isListNode(node) && node.getListType() === 'check') {
-      lists.push(node)
+      yield node
     }
     if ($isElementNode(node)) {
       stack.push(...node.getChildren().reverse())
     }
   }
-  return lists
 }
 function $sink(list: ListNode, selected?: ReadonlySet<string>): number {
   const groups = $groups(list)
@@ -260,7 +260,8 @@ export function $organizeCompletedTasks(selection: BaseSelection | null, action:
     )
   }
   const blocks = $sectionBlocks(selection)
-  const lists = $listsIn(blocks)
+  // Capture the complete list order before the first mutation.
+  const lists = Array.from($listsIn(blocks))
   // Nested tasks retain their parent. A checked parent carries its complete subtree.
   const nestedChanges =
     action === 'section'

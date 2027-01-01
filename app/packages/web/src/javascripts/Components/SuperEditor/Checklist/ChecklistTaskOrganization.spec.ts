@@ -65,6 +65,28 @@ it('checks only the active section, including tasks before the caret and excludi
   )
 })
 
+it('stops scanning later subtrees once both section commands are available', () => {
+  editor().update(
+    () => {
+      const done = task('Done', true)
+      const later = $createParagraphNode().append($createTextNode('Later prose'))
+      $getRoot().append($createListNode('check').append(done), later)
+      const scan = jest.spyOn(later, 'getChildren')
+      try {
+        expect($checklistOrganizationAvailability(range(done))).toEqual({
+          selection: false,
+          section: true,
+          'completed-section': true,
+        })
+        expect(scan).not.toHaveBeenCalled()
+      } finally {
+        scan.mockRestore()
+      }
+    },
+    { discrete: true },
+  )
+})
+
 it('enables commands only where completed shared tasks can move and drops detached ranges', () => {
   editor().update(
     () => {
