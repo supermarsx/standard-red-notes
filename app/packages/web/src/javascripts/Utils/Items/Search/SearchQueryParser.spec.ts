@@ -172,6 +172,27 @@ describe('buildSearchPredicate', () => {
     expect(negated(baseNote({ hasFiles: false }))).toBe(true)
   })
 
+  it('matches both local day boundaries and keeps negated updated dates independent', () => {
+    const parsed = parseSearchQuery('created:=2024-03-31T12:00:00 -updated:2024-10-27T12:00:00')
+    const matches = buildSearchPredicate(parsed)
+    const start = new Date(2024, 2, 31).getTime()
+    const end = new Date(2024, 3, 1).getTime() - 1
+    expect(matches(baseNote({ createdAt: start - 1 }))).toBe(false)
+    expect(matches(baseNote({ createdAt: start }))).toBe(true)
+    expect(matches(baseNote({ createdAt: end }))).toBe(true)
+    expect(matches(baseNote({ createdAt: end + 1 }))).toBe(false)
+    expect(matches(baseNote({ createdAt: start, updatedAt: new Date(2024, 9, 27, 23, 59).getTime() }))).toBe(false)
+  })
+
+  it('keeps operator order and skips later tag and body reads when a flag fails', () => {
+    const note = baseNote({ pinned: false })
+    const read = jest.fn(() => [])
+    Object.defineProperty(note, 'tagTitles', { get: read })
+    Object.defineProperty(note, 'text', { get: read })
+    expect(buildSearchPredicate(parseSearchQuery('is:pinned tag:work meeting'))(note)).toBe(false)
+    expect(read).not.toHaveBeenCalled()
+  })
+
   it('handles created:> and updated:< comparisons', () => {
     const afterPredicate = buildSearchPredicate(parseSearchQuery('created:>2024-01-01'))
     expect(afterPredicate(baseNote({ createdAt: Date.parse('2024-06-15') }))).toBe(true)

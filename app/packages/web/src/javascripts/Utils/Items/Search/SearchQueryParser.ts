@@ -387,32 +387,49 @@ export function buildQueryFromOptions(options: AdvancedSearchOptions): string {
   return parts.join(' ')
 }
 
-function compareDate(value: number, comparator: DateComparator, target: number): boolean {
+function buildDateComparison(comparator: DateComparator, target: number): (value: number) => boolean {
   switch (comparator) {
     case '>':
-      return value > target
+      return (value) => value > target
     case '<':
-      return value < target
+      return (value) => value < target
     case '>=':
-      return value >= target
+      return (value) => value >= target
     case '<=':
-      return value <= target
+      return (value) => value <= target
     case '=': {
-      // Equality on a date means "same calendar day" so `created:=2024-01-01`
-      // is useful even though notes carry a precise timestamp.
-      const startOfDay = new Date(target)
-      startOfDay.setHours(0, 0, 0, 0)
-      const endOfDay = new Date(target)
-      endOfDay.setHours(23, 59, 59, 999)
-      return value >= startOfDay.getTime() && value <= endOfDay.getTime()
+      // Resolve both local calendar boundaries once per query. A day may span
+      // more or less than 24 hours when the clocks change.
+      const start = new Date(target).setHours(0, 0, 0, 0)
+      const end = new Date(target).setHours(23, 59, 59, 999)
+      return (value) => value >= start && value <= end
     }
-    default:
-      return false
   }
 }
 
-function noteFlag(note: SearchableNote, flag: NoteFlag): boolean {
-  return note[flag]
+type NotePredicate = (note: SearchableNote) => boolean
+
+function buildOperatorPredicate(op: Exclude<SearchOperator, { kind: 'in' }>): NotePredicate {
+  const { negated } = op
+  switch (op.kind) {
+    case 'tag': {
+      const needle = op.value.toLowerCase()
+      const matchesTag = (title: string) => title.toLowerCase().includes(needle)
+      return (note) => note.tagTitles.some(matchesTag) !== negated
+    }
+    case 'type':
+      return (note) => (note.noteType ?? 'plain-text').toLowerCase().includes(op.value) !== negated
+    case 'is':
+      return (note) => note[op.flag] !== negated
+    case 'has':
+      return (note) => note.hasFiles !== negated
+    case 'created':
+    case 'updated': {
+      const compare = buildDateComparison(op.comparator, op.date)
+      const field = op.kind === 'created' ? 'createdAt' : 'updatedAt'
+      return (note) => compare(note[field]) !== negated
+    }
+  }
 }
 
 export interface PredicateOptions {
@@ -445,66 +462,32 @@ export function buildSearchPredicate(
 
   const normalize = (s: string) => (caseSensitive ? s : s.toLowerCase())
   const terms = parsed.freeTextTerms.map(({ value, negated }) => ({ needle: normalize(value), negated }))
+  const filters: NotePredicate[] = []
+  for (const op of parsed.operators) {
+    if (op.kind !== 'in') {
+      filters.push(buildOperatorPredicate(op))
+    }
+  }
+  if (filters.length === 1 && terms.length === 0) {
+    return filters[0]
+  }
   return (note: SearchableNote): boolean => {
-    for (const op of parsed.operators) {
-      switch (op.kind) {
-        case 'in':
-          // Handled via `scope` for free-text; nothing to assert on its own.
-          break
-        case 'tag': {
-          const needle = op.value.toLowerCase()
-          const present = note.tagTitles.some((title) => title.toLowerCase().includes(needle))
-          if (present === op.negated) {
-            return false
-          }
-          break
-        }
-        case 'type': {
-          const present = (note.noteType ?? 'plain-text').toLowerCase().includes(op.value)
-          if (present === op.negated) {
-            return false
-          }
-          break
-        }
-        case 'is': {
-          const present = noteFlag(note, op.flag)
-          if (present === op.negated) {
-            return false
-          }
-          break
-        }
-        case 'has': {
-          // Currently only `has:files` is supported.
-          const present = note.hasFiles
-          if (present === op.negated) {
-            return false
-          }
-          break
-        }
-        case 'created': {
-          const present = compareDate(note.createdAt, op.comparator, op.date)
-          if (present === op.negated) {
-            return false
-          }
-          break
-        }
-        case 'updated': {
-          const present = compareDate(note.updatedAt, op.comparator, op.date)
-          if (present === op.negated) {
-            return false
-          }
-          break
-        }
+    for (const matches of filters) {
+      if (!matches(note)) {
+        return false
       }
     }
 
     let title: string | undefined
     let body: string | undefined
-    return terms.every(({ needle, negated }) => {
+    for (const { needle, negated } of terms) {
       const present =
         (scope !== 'content' && (title ??= normalize(note.title)).includes(needle)) ||
         (scope !== 'title' && (body ??= normalize(note.text)).includes(needle))
-      return negated ? !present : present
-    })
+      if (present === negated) {
+        return false
+      }
+    }
+    return true
   }
 }
