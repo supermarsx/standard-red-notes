@@ -454,6 +454,31 @@ describe('VirtualizedList height estimation and bottom pinning', () => {
     }
   })
 
+  it('distinguishes an exact fractional row boundary from a partially visible last row deep in a list', () => {
+    jest.useFakeTimers()
+    try {
+      const items = makeItems(100_000)
+      setRowHeights(items, () => 37.5)
+      const report = jest.fn()
+      mount(items, undefined, undefined, report)
+      for (const [extra, expectedEnd] of [
+        [0, 90008],
+        [0.25, 90009],
+        [-0.25, 90008],
+      ]) {
+        act(() => {
+          container.scrollTop = 90000 * 37.5 + extra
+        })
+        act(() => {
+          jest.advanceTimersByTime(250)
+        })
+        expect(report).toHaveBeenLastCalledWith(extra < 0 ? 89999 : 90000, expectedEnd)
+      }
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('does not reprice thousands of unseen rows above the viewport on a wheel jump to the tail', () => {
     const items = makeItems(8000)
     setRowHeights(items, (index) => (index < 7900 ? 60 : 108))

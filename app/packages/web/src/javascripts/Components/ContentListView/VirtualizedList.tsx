@@ -428,13 +428,13 @@ function VirtualizedListInner<T extends { uuid: string }>(
 
   const firstVisible = findStartIndex(scrollTop)
   const startIndex = Math.max(0, firstVisible - over)
-  let endIndex = startIndex
   const viewportBottom = scrollTop + (viewportHeight || currentEstimate())
-  while (endIndex < items.length && offsetForIndex(endIndex) < viewportBottom) {
-    endIndex++
-  }
-  const visibleEnd = endIndex
-  endIndex = Math.min(items.length, endIndex + over)
+  // Locate the other edge in one tree walk instead of summing a prefix for
+  // every row in the viewport. A row starting exactly at the edge is excluded.
+  const bottomIndex = fenwick.findLargestPrefixLE(viewportBottom)
+  const visibleEnd =
+    bottomIndex < items.length && offsetForIndex(bottomIndex) < viewportBottom ? bottomIndex + 1 : bottomIndex
+  const endIndex = Math.min(items.length, visibleEnd + over)
 
   useEffect(() => {
     if (!onVisibleRange || !viewportHeight) {
