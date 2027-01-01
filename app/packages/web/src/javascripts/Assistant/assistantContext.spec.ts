@@ -40,6 +40,29 @@ describe('buildAssistantContext', () => {
     expect(result.text).toContain('Real')
   })
 
+  it('distinguishes an exact fit from overflow after trimming and folding CRLF', () => {
+    const header = '## Title\nNote UUID: n1\n'
+    const raw = 'A' + '\r\n'.repeat(100) + 'B'
+    const normalized = 'A' + '\n'.repeat(100) + 'B'
+    const budget = header.length + normalized.length
+    const build = (body: string) =>
+      buildAssistantContext('current-note', [note('n1', 'Title', ' \r\n' + body + '\r\n ')], { budget })
+    expect(build(raw).text.endsWith(header + normalized)).toBe(true)
+    expect(build(raw).truncated).toBe(false)
+    const overflow = build(raw + '\r' + 'more'.repeat(50_000))
+    expect(overflow.text.endsWith(header + normalized.slice(0, -1) + '…')).toBe(true)
+    expect(overflow.truncated).toBe(true)
+  })
+
+  it('does not report whitespace as omitted content when the header fills the budget', () => {
+    const result = buildAssistantContext('collection', [note('a', 'Title', ' \r\n '), note('b', '', '\t')], {
+      budget: 1,
+    })
+    expect(result.noteUuids).toEqual(['a'])
+    expect(result.omittedNoteCount).toBe(0)
+    expect(result.truncated).toBe(false)
+  })
+
   it('caps total output at the character budget', () => {
     const big = 'x'.repeat(5000)
     const notes = Array.from({ length: 20 }, (_, i) => note(`n${i}`, `Note ${i}`, big))

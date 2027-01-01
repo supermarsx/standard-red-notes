@@ -89,7 +89,15 @@ const ellipsize = (value: string, max: number): { text: string; truncated: boole
   return { text: `${value.slice(0, Math.max(0, max - 1))}…`, truncated: true }
 }
 
-const normalizeText = (text: string): string => text.replace(/\r\n?/g, '\n').trim()
+function normalizeBodyPrefix(text: string, allowance: number): string {
+  // Trimming before folding CRLF is equivalent because both are whitespace.
+  // Each output character consumes at most two input characters. Keep one
+  // extra output character so ellipsize can distinguish an exact fit.
+  return text
+    .trim()
+    .slice(0, 2 * (allowance + 1))
+    .replace(/\r\n?/g, '\n')
+}
 
 /**
  * Build a bounded context string for the given scope and notes.
@@ -117,12 +125,12 @@ export function buildAssistantContext(
       // Titles are untrusted note content. Keep them on one bounded line so a
       // title cannot forge another context header or consume the whole budget.
       title: (note.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 300),
-      text: normalizeText(note.text ?? ''),
+      text: note.text ?? '',
     }))
     // A note with neither a meaningful title nor body adds nothing. Filter on the
     // raw title BEFORE defaulting it, so empty notes are dropped rather than shown
     // as "Untitled note".
-    .filter((note) => note.title.length > 0 || note.text.length > 0)
+    .filter((note) => note.title.length > 0 || /\S/.test(note.text))
     // The model reads the English placeholder; the UI preview receives '' and
     // shows its own localized "Untitled note".
     .map((note) => ({ ...note, untitled: note.title.length === 0, title: note.title || 'Untitled note' }))
@@ -167,12 +175,12 @@ export function buildAssistantContext(
 
     let block = header
     if (note.text.length > 0 && bodyAllowance > 0) {
-      const { text, truncated: bodyTruncated } = ellipsize(note.text, bodyAllowance)
+      const { text, truncated: bodyTruncated } = ellipsize(normalizeBodyPrefix(note.text, bodyAllowance), bodyAllowance)
       if (text.length > 0) {
         block += `\n${text}`
       }
       truncated = truncated || bodyTruncated
-    } else if (note.text.length > 0) {
+    } else if (/\S/.test(note.text)) {
       // No room for the body at all — title only counts as a truncation.
       truncated = true
     }
@@ -182,7 +190,8 @@ export function buildAssistantContext(
     if (note.uuid) {
       noteUuids.push(note.uuid)
     }
-    used += block.length + 2 // +2 for the join separator between blocks
+    // Include the two-character separator between blocks.
+    used += block.length + 2
     noteCount += 1
   }
 
