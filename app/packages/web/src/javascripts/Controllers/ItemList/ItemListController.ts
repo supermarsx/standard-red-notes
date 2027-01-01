@@ -87,6 +87,7 @@ import {
   makeObservable,
   observable,
   observableRef,
+  observableShallow,
   observableStruct,
   reaction,
   runInAction,
@@ -396,7 +397,7 @@ export class ItemListController
   private restoringPersistedSelection = false
   private retryPersistedSelection = false
   private readonly persistedSelectionLifetime = {}
-  selectedItems: Record<UuidString, ListableContentItem> = {}
+  selectedItems = new Map<UuidString, ListableContentItem>()
 
   isMultipleSelectionMode = false
 
@@ -502,7 +503,9 @@ export class ItemListController
       parsedSearchQuery: computed,
 
       selectedUuids: observable,
-      selectedItems: observable,
+      // Observe membership and individual replacements, not the immutable
+      // models or one dynamic observable object property per UUID.
+      selectedItems: observableShallow,
 
       selectedItemsCount: computed,
       selectedFiles: computed,
@@ -634,13 +637,28 @@ export class ItemListController
         [ContentType.TYPES.Note, ContentType.TYPES.File],
         ({ changed, inserted, removed }) => {
           runInAction(() => {
-            for (const removedItem of removed) {
-              this.removeSelectedItem(removedItem.uuid)
+            const selected = this.selectedUuids
+            if (!selected.size) {
+              return
+            }
+            // Reconcile the entire removal batch before resolving survivors.
+            // Most sync events have no effect on the selection.
+            let survivors: Set<UuidString> | undefined
+            for (const item of removed) {
+              if (selected.has(item.uuid)) {
+                survivors ??= new Set(selected)
+                survivors.delete(item.uuid)
+              }
+            }
+            if (survivors) {
+              this.setSelectedUuids(survivors)
             }
 
-            for (const item of [...changed, ...inserted]) {
-              if (this.selectedItems[item.uuid]) {
-                this.selectedItems[item.uuid] = item
+            for (const batch of [changed, inserted]) {
+              for (const item of batch) {
+                if (this.selectedItems.has(item.uuid)) {
+                  this.selectedItems.set(item.uuid, item)
+                }
               }
             }
           })
@@ -2872,7 +2890,7 @@ export class ItemListController
   }
 
   get selectedItemsCount(): number {
-    return Object.keys(this.selectedItems).length
+    return this.selectedItems.size
   }
 
   get selectedFiles(): FileItem[] {
@@ -2884,7 +2902,7 @@ export class ItemListController
   }
 
   get firstSelectedItem() {
-    return Object.values(this.selectedItems)[0]
+    return this.selectedItems.values().next().value
   }
 
   getSelectedItems = () => {
@@ -2893,13 +2911,20 @@ export class ItemListController
   }
 
   getFilteredSelectedItems = <T extends ListableContentItem = ListableContentItem>(contentType?: string): T[] => {
-    return Object.values(this.selectedItems).filter((item) => {
+    return Array.from(this.selectedItems.values()).filter((item) => {
       return !contentType ? true : item.content_type === contentType
     }) as T[]
   }
 
   setSelectedItems = () => {
-    this.selectedItems = Object.fromEntries(this.getSelectedItems().map((item) => [item.uuid, item]))
+    const items = new Map<UuidString, ListableContentItem>()
+    for (const uuid of this.selectedUuids) {
+      const item = this.itemManager.findSureItem<ListableContentItem>(uuid)
+      if (item) {
+        items.set(item.uuid, item)
+      }
+    }
+    this.selectedItems = items
   }
 
   setSelectedUuids = (selectedUuids: Set<UuidString>) => {
@@ -2911,7 +2936,6 @@ export class ItemListController
   private removeSelectedItem = (uuid: UuidString) => {
     this.selectedUuids.delete(uuid)
     this.setSelectedUuids(this.selectedUuids)
-    delete this.selectedItems[uuid]
   }
 
   public deselectItem = (item: { uuid: ListableContentItem['uuid'] }): void => {
@@ -3024,6 +3048,9 @@ export class ItemListController
     }
     if (this.selectedItemsCount === 1) {
       const item = this.firstSelectedItem
+      if (!item) {
+        return
+      }
 
       if (item.content_type === ContentType.TYPES.Note) {
         await this.openNote(item.uuid, canCommit)

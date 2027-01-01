@@ -291,6 +291,46 @@ describe('item list controller', () => {
     expect(controller.indexForItems(controller.items)?.get('b')).toBe(0)
   })
 
+  it('resolves a large selection once and reconciles a removal batch atomically', () => {
+    class Row {
+      content_type = ContentType.TYPES.Note
+      constructor(public uuid: string) {}
+    }
+    const notes = Array.from({ length: 100_000 }, (_, i) => new Row('id-' + i) as SNNote)
+    const byId = new Map(notes.map((note) => [note.uuid, note]))
+    let lookups = 0
+    application.items.findSureItem = ((uuid: string) => {
+      lookups++
+      return byId.get(uuid)
+    }) as ItemManagerInterface['findSureItem']
+    const stream = itemStreamObservers
+      .filter(({ types }) => Array.isArray(types) && types.includes(ContentType.TYPES.Note))
+      .at(-1)!
+    const ids = new Set(byId.keys())
+    controller.setSelectedUuids(ids)
+    expect(controller.selectedItemsCount).toBe(notes.length)
+    expect(lookups).toBe(notes.length)
+    const firstEdit = new Row('id-0')
+    stream.callback({ removed: [], inserted: [], changed: [firstEdit] })
+    expect(lookups).toBe(notes.length)
+    expect(controller.firstSelectedItem).toBe(firstEdit)
+    ids.clear()
+    expect(controller.selectedUuids.size).toBe(notes.length)
+    controller.setSelectedUuids(new Set(notes.slice(0, 200).map((note) => note.uuid)))
+    lookups = 0
+    const edited = new Row('id-0')
+    stream.callback({ removed: notes.slice(100, 1100), inserted: [], changed: [edited] })
+    expect(lookups).toBeLessThanOrEqual(100)
+    expect(controller.selectedItemsCount).toBe(100)
+    expect(controller.firstSelectedItem).toBe(edited)
+    expect(controller.selectedUuids.has('id-100')).toBe(false)
+    const survivors = controller.selectedUuids
+    lookups = 0
+    stream.callback({ removed: notes.slice(2000), inserted: [], changed: [] })
+    expect(lookups).toBe(0)
+    expect(controller.selectedUuids).toBe(survivors)
+  })
+
   it('publishes one authorized range and resolves each selected model once', async () => {
     const notes = Array.from({ length: 1001 }, (_, i) => ({ uuid: String(i) }) as SNNote)
     const resolve = jest.fn((uuid: string) => notes[Number(uuid)])
