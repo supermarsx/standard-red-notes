@@ -16,6 +16,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { getExportLocale, getExportTranslator } from '../Utils/ExportLocale'
 import {
   getFootnoteOrder,
+  footnotesMayHaveChanged,
   FootnoteEntry,
   footnoteEntryDomId,
   footnoteReferenceDomId,
@@ -52,8 +53,8 @@ function FootnotesComponent({ entries, nodeKey }: { entries: FootnoteEntry[]; no
 
   useEffect(() => {
     recompute()
-    return editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
-      if (dirtyElements.size || dirtyLeaves.size) {
+    return editor.registerUpdateListener((update) => {
+      if (footnotesMayHaveChanged(update)) {
         recompute()
       }
     })

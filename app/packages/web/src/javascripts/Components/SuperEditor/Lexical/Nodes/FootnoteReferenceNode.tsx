@@ -12,7 +12,7 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { getFootnoteOrder, footnoteEntryDomId, footnoteReferenceDomId } from './FootnoteShared'
+import { getFootnoteOrder, footnoteEntryDomId, footnoteReferenceDomId, footnotesMayHaveChanged } from './FootnoteShared'
 import { getExportTranslator } from '../Utils/ExportLocale'
 
 /**
@@ -29,9 +29,9 @@ function FootnoteReferenceComponent({ footnoteId }: { footnoteId: string }): Rea
 
   useEffect(() => {
     setNumber(getFootnoteOrder(editor.getEditorState()).numbers.get(footnoteId) ?? null)
-    return editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
-      if (dirtyElements.size || dirtyLeaves.size) {
-        setNumber(getFootnoteOrder(editorState).numbers.get(footnoteId) ?? null)
+    return editor.registerUpdateListener((update) => {
+      if (footnotesMayHaveChanged(update)) {
+        setNumber(getFootnoteOrder(update.editorState).numbers.get(footnoteId) ?? null)
       }
     })
   }, [editor, footnoteId])

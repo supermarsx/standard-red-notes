@@ -19,7 +19,7 @@
  */
 
 import { createHeadlessEditor } from '@lexical/headless'
-import { $getRoot, $createParagraphNode } from 'lexical'
+import { $getRoot, $createParagraphNode, $createTextNode } from 'lexical'
 
 import {
   $createFootnoteReferenceNode,
@@ -31,6 +31,7 @@ import { $createFootnotesNode, FootnotesNode, SerializedFootnotesNode } from './
 import {
   $getOrderedFootnoteReferences,
   computeFootnoteNumbering,
+  footnotesMayHaveChanged,
   getFootnoteOrder,
   orderEntriesByReferences,
 } from './FootnoteShared'
@@ -61,6 +62,27 @@ function resetRoot(): void {
 }
 
 describe('Footnote numbering (order-derived)', () => {
+  it('skips paragraph typing beside a marker but detects renames, additions and removals', () => {
+    const { text, marker } = inEditor(() => {
+      const text = $createTextNode('body')
+      const marker = $createFootnoteReferenceNode('a')
+      $getRoot().clear().append($createParagraphNode().append(text, marker))
+      return { text, marker }
+    })
+    const changes: boolean[] = []
+    const stop = editor.registerUpdateListener((update) => changes.push(footnotesMayHaveChanged(update)))
+    try {
+      inEditor(() => text.setTextContent('edited body'))
+      inEditor(() => marker.setFootnoteId('renamed'))
+      inEditor(() => marker.insertBefore($createFootnoteReferenceNode('b')))
+      inEditor(() => marker.remove())
+      expect(changes).toEqual([false, true, true, true])
+    } finally {
+      stop()
+      resetRoot()
+    }
+  })
+
   it('shares one immutable-state lookup and renumbers after moves, deletions and duplicate pastes', () => {
     const [a, b] = inEditor(() => {
       const a = $createFootnoteReferenceNode('a')

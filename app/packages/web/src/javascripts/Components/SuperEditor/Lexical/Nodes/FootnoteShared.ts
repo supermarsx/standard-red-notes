@@ -1,5 +1,6 @@
 import { $dfs } from '@lexical/utils'
-import { $getRoot, type EditorState } from 'lexical'
+import { $getRoot, type EditorState, type UpdateListenerPayload } from 'lexical'
+import { isParagraphTextEdit } from '../Utils/isParagraphTextEdit'
 import { $isFootnoteReferenceNode, FootnoteReferenceNode } from './FootnoteReferenceNode'
 
 export type FootnoteEntry = {
@@ -30,6 +31,20 @@ export function $getOrderedFootnoteReferences(): FootnoteReferenceNode[] {
 
 type FootnoteOrder = { ids: readonly string[]; numbers: ReadonlyMap<string, number> }
 const orders = new WeakMap<EditorState, FootnoteOrder>()
+
+// All markers, the section and the reconciliation plugin see the same commit.
+// Check it once so even a paragraph containing many references is cheap to edit.
+const footnoteChanges = new WeakMap<UpdateListenerPayload, boolean>()
+
+export function footnotesMayHaveChanged(update: UpdateListenerPayload): boolean {
+  const cached = footnoteChanges.get(update)
+  if (cached !== undefined) {
+    return cached
+  }
+  const changed = (update.dirtyElements.size > 0 || update.dirtyLeaves.size > 0) && !isParagraphTextEdit(update)
+  footnoteChanges.set(update, changed)
+  return changed
+}
 
 /** Share one document traversal across decorators for a committed state.
  * Writes still use $getOrderedFootnoteReferences directly on the live tree. */

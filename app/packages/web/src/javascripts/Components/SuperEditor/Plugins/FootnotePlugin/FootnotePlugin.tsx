@@ -14,7 +14,12 @@ import {
 import { useEffect } from 'react'
 import { $createFootnoteReferenceNode, FootnoteReferenceNode } from '../../Lexical/Nodes/FootnoteReferenceNode'
 import { $createFootnotesNode, $isFootnotesNode, FootnotesNode } from '../../Lexical/Nodes/FootnotesNode'
-import { $getOrderedFootnoteReferences, footnoteEntryDomId, getFootnoteOrder } from '../../Lexical/Nodes/FootnoteShared'
+import {
+  $getOrderedFootnoteReferences,
+  footnoteEntryDomId,
+  getFootnoteOrder,
+  footnotesMayHaveChanged,
+} from '../../Lexical/Nodes/FootnoteShared'
 
 export const INSERT_FOOTNOTE_COMMAND: LexicalCommand<void> = createCommand('INSERT_FOOTNOTE_COMMAND')
 
@@ -37,6 +42,7 @@ export default function FootnotePlugin(): null {
       throw new Error('FootnotePlugin: FootnoteReferenceNode and FootnotesNode must be registered on the editor')
     }
 
+    let checkedInitialDocument = false
     return mergeRegister(
       editor.registerCommand(
         INSERT_FOOTNOTE_COMMAND,
@@ -59,14 +65,20 @@ export default function FootnotePlugin(): null {
         },
         COMMAND_PRIORITY_EDITOR,
       ),
-      // Reconcile the footnotes section after every change to the document.
+      // Check the first edit even if it is plain typing so an already loaded
+      // document with orphaned references still gets repaired.
       // We first check (read-only) whether anything is out of sync, and only
       // open a write transaction when it is — otherwise the listener would
       // re-trigger itself in a loop on every keystroke.
-      editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
+      editor.registerUpdateListener((update) => {
+        const { editorState, dirtyElements, dirtyLeaves } = update
         if (!dirtyElements.size && !dirtyLeaves.size) {
           return
         }
+        if (checkedInitialDocument && !footnotesMayHaveChanged(update)) {
+          return
+        }
+        checkedInitialDocument = true
         const needsReconcile = editorState.read(() => {
           // Most documents have no footnotes. Use Lexical's shared type index before walking the tree.
           if (!$nodesOfType(FootnoteReferenceNode).length && !$nodesOfType(FootnotesNode).length) {
