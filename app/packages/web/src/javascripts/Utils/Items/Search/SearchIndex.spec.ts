@@ -134,6 +134,30 @@ describe('SearchIndex', () => {
     expect(new Set(second)).toEqual(new Set(['n3']))
   })
 
+  it('keeps metadata-only updates equivalent to removal and reinsertion, including cached ties', () => {
+    const rows = ['one', 'two', 'three'].map((uuid) => ({ uuid, title: uuid, text: 'shared text old' }))
+    const index = new SearchIndex({ maxTextLengthPerNote: 15 })
+    const reference = new SearchIndex({ maxTextLengthPerNote: 15 })
+    for (const target of [index, reference]) {
+      target.rebuild(rows)
+      expect(target.search('shared', { limit: 1 })).toEqual(['one'])
+      expect(target.search('shared', { rank: true })).toEqual(['one', 'two', 'three'])
+    }
+
+    index.addOrUpdate({ ...rows[0], text: 'shared text new' })
+    index.updateMany([rows[1]], [])
+    for (const row of rows.slice(0, 2)) {
+      reference.remove(row.uuid)
+      reference.addOrUpdate(row)
+    }
+    expect(index.toSnapshot()).toEqual(reference.toSnapshot())
+    expect(index.search('shared', { limit: 1 })).toEqual(['three'])
+    expect(index.search('shared', { rank: true })).toEqual(reference.search('shared', { rank: true }))
+    index.updateMany([{ ...rows[0], text: 'different' }], ['two'])
+    expect(index.search('shared')).toEqual(['three'])
+    expect(index.search('different')).toEqual(['one'])
+  })
+
   it('respects the limit option', () => {
     const index = build()
     const result = index.search('flour water starter', { limit: 1 })

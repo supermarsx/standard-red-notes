@@ -300,13 +300,38 @@ export class SearchIndex {
     this.noteText.delete(uuid)
   }
 
+  private replaceNote(note: IndexableNote): void {
+    const { uuid } = note
+    const stored = this.noteText.get(uuid)
+    if (stored && stored.title === (note.title ?? '') && stored.text === cappedBody(note, this.maxTextLength)) {
+      // Metadata-only updates need no tokenization. Preserve the delete/add
+      // order of both search results and snapshots, including singleton terms.
+      const postings = this.noteTokens.get(uuid)!
+      for (const posting of postings) {
+        if (typeof posting.uuids === 'string') {
+          this.invertedIndex.delete(posting.term)
+          this.invertedIndex.set(posting.term, posting)
+        } else {
+          posting.uuids.delete(uuid)
+          posting.uuids.add(uuid)
+        }
+      }
+      this.noteTokens.delete(uuid)
+      this.noteTokens.set(uuid, postings)
+      this.noteText.delete(uuid)
+      this.noteText.set(uuid, stored)
+      return
+    }
+    this.unindexNote(uuid)
+    this.indexNote(note)
+  }
+
   /** Incrementally add or update a single note. */
   addOrUpdate(note: IndexableNote): void {
     if (!this.built) {
       return
     }
-    this.unindexNote(note.uuid)
-    this.indexNote(note)
+    this.replaceNote(note)
     this.queryCache.clear()
   }
 
@@ -331,8 +356,7 @@ export class SearchIndex {
       this.unindexNote(uuid)
     }
     for (const note of changedOrInserted) {
-      this.unindexNote(note.uuid)
-      this.indexNote(note)
+      this.replaceNote(note)
     }
     this.queryCache.clear()
   }
