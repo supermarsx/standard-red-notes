@@ -71,29 +71,30 @@ function $sectionBlocks(selection: BaseSelection | null): LexicalNode[] {
     return []
   }
   const anchor = selection.anchor.getNode().getTopLevelElement()
-  if (!anchor) {
+  if (!anchor || anchor.getParent() !== $getRoot()) {
     return []
   }
-  const blocks = $getRoot().getChildren()
-  const index = blocks.findIndex((block) => block.getKey() === anchor.getKey())
-  if (index < 0) {
-    return []
-  }
-  let start = index
-  while (start >= 0 && !$isHeadingNode(blocks[start])) {
-    start--
-  }
-  const heading = start >= 0 ? blocks[start] : null
-  const level = $isHeadingNode(heading) ? Number(heading.getTag().slice(1)) : 0
-  const from = Math.max(0, start)
-  let end = start >= 0 ? start + 1 : 0
-  for (; end < blocks.length; end++) {
-    const block = blocks[end]
-    if ($isHeadingNode(block) && Number(block.getTag().slice(1)) <= (level || 6)) {
+  // The checklist ribbon asks on every caret move. Walk only this section,
+  // including subheadings, without materializing every block in the note.
+  const blocks: LexicalNode[] = [anchor]
+  let first: LexicalNode = anchor
+  while (!$isHeadingNode(first)) {
+    const previous = first.getPreviousSibling()
+    if (!previous) {
       break
     }
+    blocks.push(previous)
+    first = previous
   }
-  return blocks.slice(from, end)
+  blocks.reverse()
+  const level = $isHeadingNode(first) ? Number(first.getTag().slice(1)) : 6
+  for (let block = anchor.getNextSibling(); block; block = block.getNextSibling()) {
+    if ($isHeadingNode(block) && Number(block.getTag().slice(1)) <= level) {
+      break
+    }
+    blocks.push(block)
+  }
+  return blocks
 }
 function $listsIn(blocks: LexicalNode[]): ListNode[] {
   const lists: ListNode[] = []

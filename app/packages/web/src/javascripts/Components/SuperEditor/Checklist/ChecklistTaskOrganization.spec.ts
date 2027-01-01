@@ -38,6 +38,33 @@ function range(start: ListItemNode, end = start) {
 }
 const names = (list: ListNode) => list.getChildren().map((node) => node.getTextContent())
 
+it('checks only the active section, including tasks before the caret and excluding the next heading', () => {
+  const instance = editor()
+  instance.update(
+    () => {
+      const body = $createTextNode('body')
+      const intro = $createTextNode('intro')
+      $getRoot().append(
+        $createParagraphNode().append(intro),
+        heading('Active'),
+        $createListNode('check').append(task('Done', true)),
+        $createParagraphNode().append(body),
+        heading('Next'),
+        $createListNode('check').append(task('Other', true)),
+      )
+      const scan = jest.spyOn($getRoot(), 'getChildren')
+      try {
+        expect($checklistOrganizationAvailability(body.selectEnd()).section).toBe(true)
+        expect($checklistOrganizationAvailability(intro.selectEnd()).section).toBe(false)
+        expect(scan).not.toHaveBeenCalled()
+      } finally {
+        scan.mockRestore()
+      }
+    },
+    { discrete: true },
+  )
+})
+
 it('enables commands only where completed shared tasks can move and drops detached ranges', () => {
   editor().update(
     () => {
