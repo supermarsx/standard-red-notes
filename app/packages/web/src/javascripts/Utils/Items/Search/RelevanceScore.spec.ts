@@ -70,4 +70,22 @@ describe('rankNotesByRelevance', () => {
   it('returns an empty array when nothing matches', () => {
     expect(rankNotesByRelevance(notes, 'spaceship')).toEqual([])
   })
+
+  it('keeps caller order within interleaved ties, including repeated UUIDs', () => {
+    const rows = [
+      notes[0],
+      { ...notes[1], uuid: 'first title' },
+      notes[2],
+      { ...notes[0], uuid: 'next body' },
+      notes[1],
+      notes[0],
+    ]
+    expect(rankNotesByRelevance(rows, 'budget')).toEqual(['first title', 'title', 'body', 'next body', 'body'])
+    expect(rankNotesByRelevance(rows, 'budget plan')).toEqual(rankNotesByRelevance(rows, 'budget'))
+  })
+
+  it('returns a single tied group in caller order while skipping misses', () => {
+    const rows = [notes[1], notes[2], { ...notes[1], uuid: 'another' }]
+    expect(rankNotesByRelevance(rows, 'budget')).toEqual(['title', 'another'])
+  })
 })

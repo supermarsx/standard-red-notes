@@ -145,16 +145,30 @@ export function rankNotesByRelevance<T extends RelevanceScorable & { uuid: strin
   query: string,
 ): string[] {
   const score = createRelevanceScorer(query)
-  const scored = notes
-    .map((note, index) => ({ uuid: note.uuid, index, score: score(note) }))
-    .filter((entry) => entry.score > 0)
-
-  scored.sort((a, b) => {
-    if (b.score !== a.score) {
-      return b.score - a.score
+  // Common title/body matches often tie. Sort only distinct scores and keep
+  // each group's input order without allocating a ranking record per note.
+  const groups = new Map<number, string[]>()
+  for (const note of notes) {
+    const value = score(note)
+    if (value > 0) {
+      const group = groups.get(value)
+      if (group) {
+        group.push(note.uuid)
+      } else {
+        groups.set(value, [note.uuid])
+      }
     }
-    return a.index - b.index
-  })
+  }
 
-  return scored.map((entry) => entry.uuid)
+  const scores = [...groups.keys()].sort((a, b) => b - a)
+  if (scores.length === 1) {
+    return groups.get(scores[0])!
+  }
+  const ranked: string[] = []
+  for (const value of scores) {
+    for (const uuid of groups.get(value)!) {
+      ranked.push(uuid)
+    }
+  }
+  return ranked
 }
