@@ -119,23 +119,18 @@ export function buildAssistantContext(
 ): BuiltAssistantContext {
   const budget = options.budget && options.budget > 0 ? Math.floor(options.budget) : DEFAULT_ASSISTANT_CONTEXT_BUDGET
 
-  const cleaned = (scope === 'no-note' || scope === 'new-note' ? [] : notes)
-    .map((note) => ({
-      uuid: (note.uuid ?? '').trim().slice(0, 128),
-      // Titles are untrusted note content. Keep them on one bounded line so a
-      // title cannot forge another context header or consume the whole budget.
-      title: (note.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 300),
-      text: note.text ?? '',
-    }))
-    // A note with neither a meaningful title nor body adds nothing. Filter on the
-    // raw title BEFORE defaulting it, so empty notes are dropped rather than shown
-    // as "Untitled note".
-    .filter((note) => note.title.length > 0 || /\S/.test(note.text))
-    // The model reads the English placeholder; the UI preview receives '' and
-    // shows its own localized "Untitled note".
-    .map((note) => ({ ...note, untitled: note.title.length === 0, title: note.title || 'Untitled note' }))
+  // Count meaningful notes for the budget and omission notice. Delay formatting
+  // until a note actually fits, without retaining a second library-sized array.
+  const candidates = scope === 'no-note' || scope === 'new-note' ? [] : notes
+  const meaningful = (note: ContextNote) => /\S/.test(note.title ?? '') || /\S/.test(note.text ?? '')
+  let total = 0
+  for (const note of candidates) {
+    if (meaningful(note)) {
+      total++
+    }
+  }
 
-  if (cleaned.length === 0) {
+  if (total === 0) {
     return {
       text: '',
       scope,
@@ -151,7 +146,7 @@ export function buildAssistantContext(
   // Per-note share of the budget. For a single note (current-note) this is the
   // whole budget; for many notes it is an even slice, floored so each note can
   // still say something.
-  const perNoteBudget = Math.max(MIN_PER_NOTE_CHARS, Math.floor(budget / cleaned.length))
+  const perNoteBudget = Math.max(MIN_PER_NOTE_CHARS, Math.floor(budget / total))
 
   const blocks: string[] = []
   const noteTitles: string[] = []
@@ -160,9 +155,19 @@ export function buildAssistantContext(
   let noteCount = 0
   let truncated = false
 
-  for (const note of cleaned) {
+  for (const source of candidates) {
     if (used >= budget) {
       break
+    }
+    if (!meaningful(source)) {
+      continue
+    }
+    // Bound untrusted headers to one line. The UI localizes the empty title.
+    const title = (source.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 300)
+    const note = {
+      uuid: (source.uuid ?? '').trim().slice(0, 128),
+      title: title || 'Untitled note',
+      text: source.text ?? '',
     }
     const remaining = budget - used
     // Supplying the stable id lets the agent act on the exact note already in
@@ -186,7 +191,7 @@ export function buildAssistantContext(
     }
 
     blocks.push(block)
-    noteTitles.push(note.untitled ? '' : note.title)
+    noteTitles.push(title)
     if (note.uuid) {
       noteUuids.push(note.uuid)
     }
@@ -195,12 +200,12 @@ export function buildAssistantContext(
     noteCount += 1
   }
 
-  const omittedNoteCount = cleaned.length - noteCount
+  const omittedNoteCount = total - noteCount
   if (omittedNoteCount > 0) {
     truncated = true
   }
 
-  const heading = contextHeading(scope, cleaned.length, options.collectionLabel)
+  const heading = contextHeading(scope, total, options.collectionLabel)
   const body = blocks.join('\n\n')
   const footer =
     omittedNoteCount > 0

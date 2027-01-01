@@ -3,6 +3,23 @@ import { buildAssistantContext, ContextNote, DEFAULT_ASSISTANT_CONTEXT_BUDGET } 
 const note = (uuid: string, title: string, text: string): ContextNote => ({ uuid, title, text })
 
 describe('buildAssistantContext', () => {
+  it('counts omitted notes without reading bodies of titled notes beyond the budget', () => {
+    const readBody = jest.fn(() => 'omitted')
+    const omitted = {
+      uuid: 'later',
+      title: 'Later',
+      get text() {
+        return readBody()
+      },
+    }
+    const result = buildAssistantContext('collection', [note('a', 'First', 'body'), omitted, note('b', ' ', '')], {
+      budget: 1,
+    })
+    expect(result.noteUuids).toEqual(['a'])
+    expect(result.omittedNoteCount).toBe(1)
+    expect(readBody).not.toHaveBeenCalled()
+  })
+
   it('returns empty context when there are no notes', () => {
     const result = buildAssistantContext('current-note', [])
     expect(result.text).toBe('')
