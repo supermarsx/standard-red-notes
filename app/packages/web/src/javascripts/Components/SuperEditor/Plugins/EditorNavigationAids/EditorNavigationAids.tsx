@@ -93,6 +93,8 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         element.scrollTo({ top: element.scrollTop + (top - current) / scale(), behavior: 'auto' })
       }
       let cache = createLineCache()
+      // undefined = no mutation yet, null = mixed/structural changes.
+      let editedBlock: HTMLElement | null | undefined
       let measuredWidth = 0
       const measure = () => {
         timer = undefined
@@ -106,11 +108,12 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         }
         setSnapshot({
           media: layout.minimap ? collectMinimapMedia(root) : [],
-          lines: collectVisualLines(root, cache),
+          lines: collectVisualLines(root, cache, editedBlock ?? undefined),
           contentHeight: Math.max(1, root.scrollHeight * scale()),
           width: Math.max(1, root.clientWidth * scale()),
           ...viewport(),
         })
+        editedBlock = undefined
       }
       const schedule = () => {
         if (!timer) {
@@ -144,6 +147,20 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
       }
       const mutation = new MutationObserver((records) => {
         for (const record of records) {
+          if (record.type === 'characterData' && editedBlock !== null) {
+            let block = record.target.parentElement
+            while (block && block.parentElement !== root) {
+              block = block.parentElement
+            }
+            if (block && (!editedBlock || block === editedBlock)) {
+              editedBlock = block
+              continue
+            }
+          }
+          if (editedBlock) {
+            cache.invalidate(editedBlock)
+          }
+          editedBlock = null
           if (record.target === root && record.type === 'attributes') {
             reset()
             return

@@ -30,6 +30,7 @@ export function createLineCache() {
   const blocks = new WeakMap<Node, BlockMeasurement>()
   return {
     blocks,
+    plainLayout: undefined as { width: number; height: number; scrollHeight: number } | undefined,
     invalidate(node: Node | null) {
       for (let current = node; current; current = current.parentNode) {
         blocks.delete(current)
@@ -38,11 +39,35 @@ export function createLineCache() {
   }
 }
 
-export function collectVisualLines(root: HTMLElement, cache?: ReturnType<typeof createLineCache>): VisualLine[] {
+export function collectVisualLines(
+  root: HTMLElement,
+  cache?: ReturnType<typeof createLineCache>,
+  editedBlock?: HTMLElement,
+): VisualLine[] {
   const origin = root.getBoundingClientRect()
   const rectangles: VisualLine[] = []
   const offsetY = root.scrollTop - origin.top
   const offsetX = root.scrollLeft - origin.left
+  // Only a character-data edit in a single ordinary block can take this
+  // path. Rewrapping or moving that block can shift every following line.
+  const layout = cache?.plainLayout
+  const old = editedBlock && cache?.blocks.get(editedBlock)
+  const editedBox = old && editedBlock?.getBoundingClientRect()
+  const reusePositions =
+    layout &&
+    old &&
+    editedBox &&
+    layout.width === origin.width &&
+    layout.height === origin.height &&
+    layout.scrollHeight === root.scrollHeight &&
+    old.width === editedBox.width &&
+    old.height === editedBox.height &&
+    old.top === editedBox.top + offsetY &&
+    old.left === editedBox.left + offsetX
+  if (editedBlock) {
+    cache?.invalidate(editedBlock)
+  }
+  let plain = true
   const append = (rect: DOMRect) => {
     if (rect.height > 0 && rect.width >= 0) {
       rectangles.push({
@@ -92,11 +117,20 @@ export function collectVisualLines(root: HTMLElement, cache?: ReturnType<typeof 
     }
   }
   for (let block = root.firstChild; block; block = block.nextSibling) {
+    const stable = reusePositions && cache?.blocks.get(block)
+    if (stable) {
+      for (const line of stable.lines) {
+        rectangles.push(line)
+      }
+      continue
+    }
     if (block.nodeType === Node.TEXT_NODE) {
+      plain = false
       measure(block)
       continue
     }
     if (block.nodeType !== Node.ELEMENT_NODE || (block as Element).matches(excluded)) {
+      plain = false
       continue
     }
     const element = block as HTMLElement
@@ -105,6 +139,7 @@ export function collectVisualLines(root: HTMLElement, cache?: ReturnType<typeof 
     const top = (box?.top ?? 0) + offsetY
     const left = (box?.left ?? 0) + offsetX
     if (box && previous && previous.width === box.width && previous.height === box.height) {
+      const start = rectangles.length
       for (const rect of previous.lines) {
         rectangles.push({
           ...rect,
@@ -112,6 +147,9 @@ export function collectVisualLines(root: HTMLElement, cache?: ReturnType<typeof 
           left: rect.left + left - previous.left,
           right: rect.right + left - previous.left,
         })
+      }
+      if (top !== previous.top || left !== previous.left) {
+        cache?.blocks.set(element, { ...previous, top, left, lines: rectangles.slice(start) })
       }
       continue
     }
@@ -130,8 +168,14 @@ export function collectVisualLines(root: HTMLElement, cache?: ReturnType<typeof 
     ) {
       cache?.blocks.set(element, { top, left, width: box.width, height: box.height, lines: rectangles.slice(start) })
     } else {
+      plain = false
       cache?.blocks.delete(element)
     }
+  }
+  if (cache) {
+    cache.plainLayout = plain
+      ? { width: origin.width, height: origin.height, scrollHeight: root.scrollHeight }
+      : undefined
   }
   return mergeVisualLines(rectangles)
 }

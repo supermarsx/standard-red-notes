@@ -86,14 +86,21 @@ it('reuses unchanged paragraph geometry while following shifts, edits and wrappi
   })
   try {
     expect(collectVisualLines(root, cache)).toHaveLength(2)
+    const secondBox = jest.spyOn(blocks[1], 'getBoundingClientRect')
+    blocks[0].firstChild!.nodeValue = 'typed'
+    expect(collectVisualLines(root, cache, blocks[0] as HTMLElement)[1].top).toBe(20)
+    expect(secondBox).not.toHaveBeenCalled()
+    expect(calls).toEqual(['one', 'two', 'typed'])
     gap = 40
+    blocks[0].getBoundingClientRect = () => new DOMRect(10, 0, width, 40)
     blocks[0].firstChild!.nodeValue = 'changed'
-    cache.invalidate(blocks[0].firstChild)
-    expect(collectVisualLines(root, cache)[1].top).toBe(40)
-    expect(calls).toEqual(['one', 'two', 'changed'])
+    expect(collectVisualLines(root, cache, blocks[0] as HTMLElement)[1].top).toBe(40)
+    expect(secondBox).toHaveBeenCalled()
+    expect(calls).toEqual(['one', 'two', 'typed', 'changed'])
+    expect(collectVisualLines(root, cache, blocks[0] as HTMLElement)[1].top).toBe(40)
     width = 80
     expect(collectVisualLines(root, cache)[1].right).toBe(90)
-    expect(calls).toHaveLength(5)
+    expect(calls).toHaveLength(7)
   } finally {
     jest.restoreAllMocks()
   }
