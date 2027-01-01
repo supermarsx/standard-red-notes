@@ -140,6 +140,35 @@ describe('SearchIndex', () => {
     expect(result?.length).toBe(1)
   })
 
+  it('keeps the first posting order and rechecks universal terms after edits', () => {
+    const index = new SearchIndex()
+    const rows = ['a', 'b', 'c'].map((uuid) => ({ uuid, title: 'project', text: 'report' }))
+    index.rebuild(rows)
+    const snapshot = index.toSnapshot()!
+    snapshot.invertedIndex.find(([term]) => term === 'report')![1].reverse()
+    index.loadSnapshot(snapshot)
+    expect(index.search('report project')).toEqual(['c', 'b', 'a'])
+    expect(index.search('project report', { limit: 2 })).toEqual(['a', 'b'])
+    index.addOrUpdate({ ...rows[1], text: 'other' })
+    expect(index.search('project report')).toEqual(['c', 'a'])
+    index.addOrUpdate({ ...rows[0], title: 'other' })
+    expect(index.search('project report')).toEqual(['c'])
+  })
+
+  it('returns the ranked prefix and fills it when chunk boundaries hide an indexed term', () => {
+    const index = new SearchIndex()
+    index.rebuild([
+      { uuid: 'split', title: '', text: 'x'.repeat(596) + ' project' },
+      { uuid: 'weak', title: '', text: 'project meeting notes' },
+      { uuid: 'strong', title: '', text: 'project project project' },
+    ])
+    const full = ['strong', 'weak', 'split']
+    expect(index.search('project', { rank: true })).toEqual(full)
+    for (const limit of [1, 2, 3, 5, -1]) {
+      expect(index.search('project', { rank: true, limit })).toEqual(full.slice(0, limit))
+    }
+  })
+
   it('preserves order as single matches become shared across batches and shrink after edits', () => {
     const index = new SearchIndex()
     index.rebuild([])

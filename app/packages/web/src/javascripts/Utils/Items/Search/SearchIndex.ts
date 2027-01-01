@@ -411,6 +411,11 @@ export class SearchIndex {
       postingLists.push(typeof postings === 'string' ? new Set([postings]) : postings)
     }
     postingLists.sort((a, b) => a.size - b.size)
+    // A term present in every indexed note cannot narrow this intersection.
+    // Keep the first list even if all terms are universal: it defines tie order.
+    while (postingLists.length > 1 && postingLists[postingLists.length - 1].size === this.size) {
+      postingLists.pop()
+    }
 
     // Do not truncate before BM25. For plain queries stop after the requested
     // number of matches, without allocating a new array for every intersection.
@@ -454,6 +459,11 @@ export class SearchIndex {
       return limit && candidates.length > limit ? candidates.slice(0, limit) : candidates
     }
     const ranked = hits.map((hit) => hit.noteUuid)
+    // Per-note retrieval emits unique candidates. Once the requested prefix
+    // is complete there is no need to build a second UUID set or scan it.
+    if (ranked.length === candidates.length || (limit && limit > 0 && ranked.length >= Math.floor(limit))) {
+      return limit && limit < 0 ? ranked.slice(0, limit) : ranked
+    }
     // Append any candidates the ranker dropped (e.g. stopword-only overlap) so we
     // don't lose matches that the index legitimately found.
     const seen = new Set(ranked)
