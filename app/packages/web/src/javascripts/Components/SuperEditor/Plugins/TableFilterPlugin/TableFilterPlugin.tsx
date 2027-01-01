@@ -38,6 +38,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { isParagraphTextEdit } from '../../Lexical/Utils/isParagraphTextEdit'
 import TableFilterPanel from './TableFilterPanel'
 import {
   describeConditionsForLabel,
@@ -478,8 +479,8 @@ export default function TableFilterPlugin(): React.JSX.Element | null {
     }
 
     const cleanup = mergeRegister(
-      editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
-        if (dirtyElements.size || dirtyLeaves.size) {
+      editor.registerUpdateListener((update) => {
+        if ((update.dirtyElements.size || update.dirtyLeaves.size) && !isParagraphTextEdit(update)) {
           apply()
         }
       }),

@@ -32,7 +32,8 @@ import {
   TableNode,
   TableRowNode,
 } from '@lexical/table'
-import { $createTextNode, $getRoot, isDOMUnmanaged, LexicalEditor } from 'lexical'
+import { $createParagraphNode, $createTextNode, $getRoot, isDOMUnmanaged, LexicalEditor } from 'lexical'
+import * as filterState from './tableFilterState'
 import { act, createElement, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -215,6 +216,29 @@ const setInputValue = (input: HTMLInputElement, value: string) => {
   descriptor?.set?.call(input, value)
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
+
+it('skips filter projection for paragraph typing outside a table but refreshes on cell edits', () => {
+  const { editor, unmount } = mount()
+  const project = jest.spyOn(filterState, '$projectTableFilters')
+  try {
+    act(() => {
+      editor.update(() => $getRoot().append($createParagraphNode().append($createTextNode('body'))), { discrete: true })
+    })
+    expect(project).toHaveBeenCalled()
+    project.mockClear()
+    act(() => {
+      editor.update(() => $getRoot().getAllTextNodes().at(-1)!.setTextContent('edited body'), { discrete: true })
+    })
+    expect(project).not.toHaveBeenCalled()
+    act(() => {
+      editor.update(() => $getRoot().getAllTextNodes()[0].setTextContent('Updated header'), { discrete: true })
+    })
+    expect(project).toHaveBeenCalled()
+  } finally {
+    project.mockRestore()
+    unmount()
+  }
+})
 
 describe('the injected filter chip', () => {
   it('is marked Lexical-unmanaged so the MutationObserver cannot evict it', () => {

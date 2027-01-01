@@ -2,18 +2,11 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { mergeRegister } from '@lexical/utils'
 import { $isListItemNode, $isListNode } from '@lexical/list'
 import { $isHeadingNode, HeadingNode } from '@lexical/rich-text'
-import {
-  $getNodeByKey,
-  $getRoot,
-  $isParagraphNode,
-  $isTextNode,
-  LexicalNode,
-  setDOMUnmanaged,
-  type UpdateListenerPayload,
-} from 'lexical'
+import { $getNodeByKey, $getRoot, LexicalNode, setDOMUnmanaged } from 'lexical'
 import i18n from 'i18next'
 import { useEffect } from 'react'
 
+import { isParagraphTextEdit } from '../../Lexical/Utils/isParagraphTextEdit'
 import english from '@/Internationalization/Resources/en/layoutExtras'
 import { computeHiddenBlockKeys, computeHiddenListItemKeys, FoldBlock, FoldListItem } from './foldRange'
 
@@ -219,29 +212,6 @@ export function $readFoldableListItems(collapsedItems: ReadonlySet<string>): Fol
     }
   }
   return items
-}
-
-/** Editing a text leaf in an unchanged top-level paragraph cannot alter a
- * heading boundary or list subtree. Lexical can dirty the root itself to
- * refresh cached text, even when the paragraph is only an indirect ancestor. */
-function isParagraphTextEdit({ dirtyElements, dirtyLeaves, editorState, prevEditorState }: UpdateListenerPayload) {
-  if (dirtyLeaves.size !== 1 || dirtyElements.size !== 2) {
-    return false
-  }
-  const [key] = dirtyLeaves
-  const previousSize = prevEditorState.read(() => $getRoot().getChildrenSize())
-  return editorState.read(() => {
-    const text = $getNodeByKey(key)
-    const paragraph = $isTextNode(text) ? text.getParent() : null
-    const root = $getRoot()
-    return (
-      $isParagraphNode(paragraph) &&
-      paragraph.getParent() === root &&
-      dirtyElements.get(paragraph.getKey()) === false &&
-      dirtyElements.has(root.getKey()) &&
-      root.getChildrenSize() === previousSize
-    )
-  })
 }
 
 export default function FoldablePlugin(): null {
