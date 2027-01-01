@@ -72,6 +72,22 @@ describe('revision significance without plaintext server metadata', () => {
     expect(tracker.prepare(note('newer'), upload())).toBe('metadata')
     expect(tracker.prepare(note('older'), upload())).toBe('automatic')
   })
+  it('skips metadata for oversized bodies and checks escaped length for smaller bodies', () => {
+    const tracker = new RevisionChangeTracker()
+    const large = note('x'.repeat(65_536))
+    const readMetadata = jest.fn(() => ({}))
+    Object.defineProperty(large.content, 'appData', { get: readMetadata })
+    tracker.observe(large)
+    expect(tracker.prepare(large, upload())).toBe('automatic')
+    expect(readMetadata).not.toHaveBeenCalled()
+
+    const escaped = note('\n'.repeat(33_000))
+    tracker.observe(escaped)
+    expect(tracker.prepare(escaped, upload())).toBe('automatic')
+    const fitting = note('x'.repeat(65_000))
+    tracker.observe(fitting)
+    expect(tracker.prepare(fitting, upload())).toBe('metadata')
+  })
   it('is conservative for unknown, oversized, recovered uploads and after teardown', () => {
     const tracker = new RevisionChangeTracker()
     expect(tracker.prepare(note(), upload())).toBe('automatic')

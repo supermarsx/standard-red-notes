@@ -26,6 +26,17 @@ function splitSnapshot(value: string) {
   return { body: noteRevisionText(typeof text === 'string' ? text : ''), otherContent: JSON.stringify(other) }
 }
 
+const MaxSnapshotLength = 65_536
+const operational = new Set<string>([
+  AppDataField.UserModifiedDate,
+  AppDataField.CollaborationRevision,
+  AppDataField.Pinned,
+  AppDataField.Archived,
+  AppDataField.Locked,
+  AppDataField.LastSize,
+  AppDataField.MobileActive,
+])
+
 /** Local-only comparisons: no plaintext or content fingerprint leaves this device. */
 function snapshot(payload: Payload): string | undefined {
   if (payload.deleted || payload.content_type !== 'Note' || !payload.content || typeof payload.content !== 'object') {
@@ -46,20 +57,20 @@ function snapshot(payload: Payload): string | undefined {
     )
   }
   try {
+    // JSON escaping can only increase the length of a string. Avoid copying
+    // a large body and traversing its metadata when it cannot fit.
+    const { text, title } = content
+    if (
+      (typeof text === 'string' && text.length >= MaxSnapshotLength) ||
+      (typeof title === 'string' && title.length >= MaxSnapshotLength)
+    ) {
+      return undefined
+    }
     const appData =
       content.appData && typeof content.appData === 'object'
         ? { ...(content.appData as Record<string, unknown>) }
         : content.appData
     if (appData && typeof appData === 'object') {
-      const operational = new Set<string>([
-        AppDataField.UserModifiedDate,
-        AppDataField.CollaborationRevision,
-        AppDataField.Pinned,
-        AppDataField.Archived,
-        AppDataField.Locked,
-        AppDataField.LastSize,
-        AppDataField.MobileActive,
-      ])
       const domain = (appData as Record<string, unknown>)[DefaultAppDomain]
       if (domain && typeof domain === 'object') {
         ;(appData as Record<string, unknown>)[DefaultAppDomain] = Object.fromEntries(
@@ -67,8 +78,8 @@ function snapshot(payload: Payload): string | undefined {
         )
       }
     }
-    const value = JSON.stringify(sort({ title: content.title, text: content.text, appData }))
-    return value.length <= 65_536 ? value : undefined
+    const value = JSON.stringify(sort({ title, text, appData }))
+    return value.length <= MaxSnapshotLength ? value : undefined
   } catch {
     return undefined
   }
