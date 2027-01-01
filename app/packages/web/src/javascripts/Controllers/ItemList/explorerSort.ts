@@ -264,6 +264,56 @@ export async function orderLargeExplorerItems(
         }
       }
     }
+    // Metadata often has only a handful of distinct values. Sort their
+    // representatives once and scatter rows in source order. Bound the
+    // dictionary so diverse tag combinations fall back to the worker.
+    if (!order && count >= LARGE_LIST && ['type', 'tags', 'protected', 'pinned'].includes(sort.column)) {
+      type Bucket = { first: number; count: number; next: number }
+      const groups: Bucket[] = []
+      const partitions = [new Map<string | number, Bucket>(), new Map<string | number, Bucket>()]
+      const partition = (i: number) => partitions[sort.column === 'pinned' ? 0 : pins[i]]
+      const maxGroups = 128
+      for (let i = 0; i < count; i++) {
+        const map = partition(i)
+        let group = map.get(keys[i])
+        if (!group) {
+          group = { first: i, count: 0, next: 0 }
+          groups.push(group)
+          if (groups.length > maxGroups) {
+            break
+          }
+          map.set(keys[i], group)
+        }
+        group.count++
+        if ((i & 511) === 511 && performance.now() >= deadline && !(await resume())) {
+          return
+        }
+      }
+      if (groups.length <= maxGroups) {
+        groups.sort((a, b) => compareKeys(a.first, b.first))
+        let offset = 0
+        let previousGroup: Bucket | undefined
+        for (const group of groups) {
+          // Collation can equate different spellings. Share one insertion
+          // cursor so their interleaved source order survives in either direction.
+          if (previousGroup && compareKeys(previousGroup.first, group.first) === 0) {
+            partition(group.first).set(keys[group.first], previousGroup)
+          } else {
+            group.next = offset
+            previousGroup = group
+          }
+          offset += group.count
+        }
+        order = new Uint32Array(count)
+        for (let i = 0; i < count; i++) {
+          const group = partition(i).get(keys[i])!
+          order[group.next++] = i
+          if ((i & 1023) === 1023 && performance.now() >= deadline && !(await resume())) {
+            return
+          }
+        }
+      }
+    }
     if (!order) {
       const runs = background ? await background(keys, pins, sort) : undefined
       if (!current()) {

@@ -132,8 +132,11 @@ it('repairs sparse moves, renames, pins and deletions like a fresh stable locali
       expect(result?.every((row, index) => row === reference[index])).toBe(true)
       rows.splice(3 * i, 0, rows.splice(1700 - i, 1)[0])
       rows[i * 13] = note('resume ' + (i % 31), i % 2 === 0)
-      if (i % 2) rows.splice(23, 1)
-      else rows.push(note('Note ' + i))
+      if (i % 2) {
+        rows.splice(23, 1)
+      } else {
+        rows.push(note('Note ' + i))
+      }
     }
   }
 })
@@ -223,4 +226,60 @@ it('snapshots sort direction even if the caller mutates and reuses the control',
   expect(await orderLargeExplorerItems(items, sort, () => true, undefined, cache)).toEqual(
     orderExplorerItems(items, sort),
   )
+})
+
+it.each(['type', 'tags', 'protected', 'pinned'] as const)(
+  'stably groups repeated %s values without worker clones, preserving pins and localized ties',
+  async (column) => {
+    const rows = Array.from({ length: 20_000 }, (_, i) =>
+      note(['Task 10', 'Résumé', 'Task 2', 'resume', 'Task 02', 'RESUME'][i % 6], i % 17 === 0),
+    )
+    const background = jest.fn(async () => undefined)
+    for (const descending of [false, true]) {
+      const sort: ExplorerSort = {
+        column,
+        locale: 'en',
+        descending,
+        value: (row) => {
+          if (column === 'pinned') {
+            return Number(row.pinned)
+          }
+          return column === 'protected' ? Number(row.title === 'Résumé') : row.title
+        },
+      }
+      const actual = await orderLargeExplorerItems(
+        rows,
+        sort,
+        () => true,
+        async () => {},
+        {},
+        background,
+      )
+      const reference = orderExplorerItems(rows, sort)
+      expect(actual?.every((row, i) => row === reference[i])).toBe(true)
+    }
+    expect(background).not.toHaveBeenCalled()
+  },
+)
+
+it('falls back for diverse tags and discards a superseded result', async () => {
+  const rows = Array.from({ length: 20_000 }, (_, i) => note('Tag ' + i))
+  const sort: ExplorerSort = { column: 'tags', locale: 'en', descending: false, value: (row) => row.title }
+  const cache = {}
+  let active = true
+  const background = jest.fn(async () => {
+    active = false
+    return undefined
+  })
+  const result = await orderLargeExplorerItems(
+    rows,
+    sort,
+    () => active,
+    async () => {},
+    cache,
+    background,
+  )
+  expect(background).toHaveBeenCalledTimes(1)
+  expect(result).toBeUndefined()
+  expect(cache).toEqual({})
 })
