@@ -2009,39 +2009,27 @@ export class ItemListController
       return true
     }
 
-    const activeItemExistsInUpdatedResults = activeItem !== undefined && this.itemsIndexByUuid.has(activeItem.uuid)
-
-    // A restored file tab can be open beside a notes-only list. A background
-    // reload must not close it just because that list excludes files. Explicit
-    // navigation above and actual item removal below still close the tab.
-    if (activeItem && isFile(activeItem) && this.itemManager.findItem(activeItem.uuid)) {
+    // A background reload cannot require a replacement while the active
+    // item is still visible. Avoid scanning a potentially locked prefix.
+    if (activeItem && this.itemsIndexByUuid.has(activeItem.uuid)) {
       return false
     }
 
-    const closeBecauseActiveItemIsFileAndDoesntExistInUpdatedResults =
-      activeItem && isFile(activeItem) && !activeItemExistsInUpdatedResults
-
-    if (closeBecauseActiveItemIsFileAndDoesntExistInUpdatedResults) {
-      log(LoggingDomain.Selection, 'shouldCloseActiveItem closeBecauseActiveItemIsFileAndDoesntExistInUpdatedResults')
-      return true
+    // Restored files can remain open beside a notes-only list until removed.
+    if (activeItem && isFile(activeItem)) {
+      return !this.itemManager.findItem(activeItem.uuid)
     }
 
     const firstItemInNewResults = this.getFirstNonProtectedItem()
 
-    const closePreviousItemWhenSwitchingToFilesBasedView =
-      firstItemInNewResults && isFile(firstItemInNewResults) && !activeItemExistsInUpdatedResults
-
-    if (closePreviousItemWhenSwitchingToFilesBasedView) {
+    if (firstItemInNewResults && isFile(firstItemInNewResults)) {
       log(LoggingDomain.Selection, 'shouldCloseActiveItem closePreviousItemWhenSwitchingToFilesBasedView')
       return true
     }
 
     const isSearching = this.noteFilterText.length > 0
 
-    const closeBecauseActiveItemDoesntExistInCurrentSystemView =
-      !activeItemExistsInUpdatedResults && !isSearching && this.navigationController.isInAnySystemView()
-
-    if (closeBecauseActiveItemDoesntExistInCurrentSystemView) {
+    if (!isSearching && this.navigationController.isInAnySystemView()) {
       if (activeItem && activeItem.uuid === this.keepActiveItemOpenUuid) {
         log(LoggingDomain.Selection, 'shouldCloseActiveItem false due to keepActiveItemOpenUuid')
         return false
@@ -2102,25 +2090,20 @@ export class ItemListController
   }
 
   shouldSelectFirstItem = (itemsReloadSource: ItemsReloadSource) => {
+    if (itemsReloadSource !== ItemsReloadSource.UserTriggeredTagChange && this.selectedUuids.size) {
+      return false
+    }
     if (this._isNativeMobileWeb.execute().getValue()) {
       return false
     }
 
-    const item = this.getFirstNonProtectedItem()
-    if (item && isFile(item)) {
-      return false
-    }
-
     const selectedTag = this.navigationController.selected
-    const isDailyEntry = selectedTag && isTag(selectedTag) && selectedTag.isDailyEntry
-    if (isDailyEntry) {
+    if (selectedTag && isTag(selectedTag) && selectedTag.isDailyEntry) {
       return false
     }
 
-    const userChangedTag = itemsReloadSource === ItemsReloadSource.UserTriggeredTagChange
-    const hasNoSelectedItem = !this.selectedUuids.size
-
-    return userChangedTag || hasNoSelectedItem
+    const item = this.getFirstNonProtectedItem()
+    return !item || !isFile(item)
   }
 
   private async recomputeSelectionAfterItemsReload(itemsReloadSource: ItemsReloadSource) {

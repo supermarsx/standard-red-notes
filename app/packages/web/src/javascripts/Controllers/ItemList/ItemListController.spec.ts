@@ -639,6 +639,35 @@ describe('item list controller', () => {
     })
   })
 
+  it('keeps an active selection without scanning 100k PIN-protected rows on background reload', async () => {
+    const rows = Array.from(
+      { length: 100_000 },
+      (_, i) =>
+        ({
+          uuid: String(i),
+          content_type: ContentType.TYPES.Note,
+        }) as SNNote,
+    )
+    const active = rows[rows.length - 1]
+    let checks = 0
+    application.protections.requiresPasscode = (item) => {
+      checks++
+      return item !== active
+    }
+    Object.assign(application.navigationController, { selected: {} })
+    Object.assign(application.itemControllerGroup, { activeItemViewController: { item: active } })
+    application.items.getDisplayableNotesAndFiles = jest.fn().mockReturnValue(rows)
+    application.items.findSureItem = jest.fn().mockReturnValue(active)
+    controller.replaceSelection(active)
+    await controller.reloadItems(ItemsReloadSource.ItemStream)
+    expect(checks).toBe(0)
+    expect(controller.firstSelectedItem).toBe(active)
+    expect(application.itemControllerGroup.closeItemController).not.toHaveBeenCalled()
+    expect(controller['shouldCloseActiveItem'](active, ItemsReloadSource.UserTriggeredTagChange)).toBe(true)
+    expect(controller.shouldSelectFirstItem(ItemsReloadSource.UserTriggeredTagChange)).toBe(true)
+    expect(checks).toBe(rows.length)
+  })
+
   describe('shouldSelectFirstItem', () => {
     beforeEach(() => {
       controller.getFirstNonProtectedItem = jest.fn()
