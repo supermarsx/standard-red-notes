@@ -12,6 +12,20 @@ const docs: RetrievalDoc[] = [
 ]
 
 describe('retrieve (BM25)', () => {
+  it('preserves scores when many query terms match only other passages', () => {
+    const terms = Array.from({ length: 256 }, (_, i) => 'term' + i)
+    const rows = [
+      { uuid: 'first', title: '', text: 'term202 term10 term1 term1' },
+      { uuid: 'second', title: '', text: 'term1 term1 term10 term202' },
+      ...terms.map((text) => ({ uuid: text, title: '', text })),
+    ]
+    const expected = retrieve(rows, 'term1 term10 term202', { limit: rows.length })
+    const hits = retrieve(rows, terms.join(' '), { limit: rows.length })
+    const matching = new Set(expected.map((hit) => hit.noteUuid))
+    expect(hits).toHaveLength(rows.length)
+    expect(hits.filter((hit) => matching.has(hit.noteUuid))).toEqual(expected)
+  })
+
   it('keeps frequencies and query order identical across short and sparse queries', () => {
     const rows = [
       { uuid: 'a', title: 'Bread', text: 'flour flour water starter bread' },

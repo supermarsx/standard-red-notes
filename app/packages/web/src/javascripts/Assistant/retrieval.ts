@@ -215,24 +215,31 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
 
   const averageLength = totalLength / totalChunks
   // Preserve query order for floating-point addition, including score ties.
-  const weights: { index: number; weight: number }[] = []
-  for (let index = 0; index < documentFrequency.length; index++) {
-    const n = documentFrequency[index]
+  const activeTerms: number[] = []
+  const weights = documentFrequency.map((n, index) => {
     if (n) {
-      weights.push({ index, weight: Math.log(1 + (totalChunks - n + 0.5) / (n + 0.5)) })
+      activeTerms.push(index)
+      return Math.log(1 + (totalChunks - n + 0.5) / (n + 0.5))
     }
-  }
+    return 0
+  })
 
   const scoreChunk = (chunk: ScoredChunk) => {
     let score = 0
     const counts = chunk.termFrequencies
-    for (const { index, weight } of weights) {
+    // A long pasted query can match hundreds of terms across the library
+    // but only a few in each passage. Sort those few back into query order.
+    const terms =
+      !Array.isArray(counts) && activeTerms.length > 8 * counts.size
+        ? Array.from(counts.keys()).sort((a, b) => a - b)
+        : activeTerms
+    const normalization = BM25_K1 * (1 - BM25_B + (BM25_B * chunk.length) / (averageLength || 1))
+    for (const index of terms) {
       const frequency = Array.isArray(counts) ? counts[index] : (counts.get(index) ?? 0)
       if (frequency === 0) {
         continue
       }
-      const denominator = frequency + BM25_K1 * (1 - BM25_B + (BM25_B * chunk.length) / (averageLength || 1))
-      score += weight * ((frequency * (BM25_K1 + 1)) / denominator)
+      score += weights[index] * ((frequency * (BM25_K1 + 1)) / (frequency + normalization))
     }
     return score
   }
