@@ -37,6 +37,7 @@ describe('item list controller', () => {
   beforeEach(() => {
     itemStreamObservers = []
     application = {
+      keyboardService: { activeModifiers: new Set(), cancelAllKeyboardModifiers: jest.fn() },
       navigationController: {} as jest.Mocked<NavigationController>,
       searchOptionsController: {} as jest.Mocked<SearchOptionsController>,
       notesController: {} as jest.Mocked<NotesController>,
@@ -291,7 +292,7 @@ describe('item list controller', () => {
     expect(controller.indexForItems(controller.items)?.get('b')).toBe(0)
   })
 
-  it('resolves a large selection once and reconciles a removal batch atomically', () => {
+  it('resolves a large selection once and reconciles a removal batch atomically', async () => {
     class Row {
       content_type = ContentType.TYPES.Note
       constructor(public uuid: string) {}
@@ -314,13 +315,25 @@ describe('item list controller', () => {
     stream.callback({ removed: [], inserted: [], changed: [firstEdit] })
     expect(lookups).toBe(notes.length)
     expect(controller.firstSelectedItem).toBe(firstEdit)
+    const original = controller.selectedUuids
+    controller.enableMultipleSelectionMode()
+    await controller.selectItemUsingInstance(notes[1], true)
+    expect(original.has(notes[1].uuid)).toBe(true)
+    expect(controller.isItemSelected(notes[1])).toBe(false)
+    expect(controller.selectedItemsCount).toBe(99_999)
+    expect(lookups).toBe(notes.length)
+    await controller.selectItemUsingInstance(notes[1], true)
+    expect(controller.selectedItemsCount).toBe(100_000)
+    expect(controller.isItemSelected(notes[1])).toBe(true)
+    expect(lookups).toBe(notes.length + 1)
+    expect(controller.firstSelectedItem).toBe(firstEdit)
     ids.clear()
     expect(controller.selectedUuids.size).toBe(notes.length)
     controller.setSelectedUuids(new Set(notes.slice(0, 200).map((note) => note.uuid)))
     lookups = 0
     const edited = new Row('id-0')
     stream.callback({ removed: notes.slice(100, 1100), inserted: [], changed: [edited] })
-    expect(lookups).toBeLessThanOrEqual(100)
+    expect(lookups).toBe(0)
     expect(controller.selectedItemsCount).toBe(100)
     expect(controller.firstSelectedItem).toBe(edited)
     expect(controller.selectedUuids.has('id-100')).toBe(false)

@@ -387,7 +387,7 @@ export class ItemListController
   }
 
   lastSelectedItem: ListableContentItem | undefined
-  selectedUuids: Set<UuidString> = observable(new Set<UuidString>())
+  selectedUuids = new Set<UuidString>()
   private didRestorePersistedSelection = false
   private hasUserSelectionIntent = false
   get hasExplicitSelectionIntent(): boolean {
@@ -502,7 +502,9 @@ export class ItemListController
       isRelevanceSortAvailable: computed,
       parsedSearchQuery: computed,
 
-      selectedUuids: observable,
+      // Publish a fresh set for React and persistence. Individual toggles
+      // update the observable model map by key without rebuilding it.
+      selectedUuids: observableRef,
       // Observe membership and individual replacements, not the immutable
       // models or one dynamic observable object property per UUID.
       selectedItems: observableShallow,
@@ -641,17 +643,18 @@ export class ItemListController
             if (!selected.size) {
               return
             }
-            // Reconcile the entire removal batch before resolving survivors.
+            // Publish one membership change for the entire removal batch.
             // Most sync events have no effect on the selection.
             let survivors: Set<UuidString> | undefined
             for (const item of removed) {
               if (selected.has(item.uuid)) {
                 survivors ??= new Set(selected)
                 survivors.delete(item.uuid)
+                this.selectedItems.delete(item.uuid)
               }
             }
             if (survivors) {
-              this.setSelectedUuids(survivors)
+              this.selectedUuids = survivors
             }
 
             for (const batch of [changed, inserted]) {
@@ -2950,8 +2953,15 @@ export class ItemListController
   }
 
   private removeSelectedItem = (uuid: UuidString) => {
-    this.selectedUuids.delete(uuid)
-    this.setSelectedUuids(this.selectedUuids)
+    if (!this.selectedUuids.has(uuid)) {
+      return
+    }
+    runInAction(() => {
+      const next = new Set(this.selectedUuids)
+      next.delete(uuid)
+      this.selectedItems.delete(uuid)
+      this.selectedUuids = next
+    })
   }
 
   public deselectItem = (item: { uuid: ListableContentItem['uuid'] }): void => {
@@ -3050,8 +3060,7 @@ export class ItemListController
   }
 
   deselectAll = (): void => {
-    this.selectedUuids.clear()
-    this.setSelectedUuids(this.selectedUuids)
+    this.setSelectedUuids(new Set())
 
     this.lastSelectedItem = undefined
   }
@@ -3138,9 +3147,14 @@ export class ItemListController
       if (this.selectedUuids.has(uuid)) {
         this.removeSelectedItem(uuid)
       } else if (isAuthorizedForAccess) {
-        this.selectedUuids.add(uuid)
-        this.setSelectedUuids(this.selectedUuids)
-        this.lastSelectedItem = item
+        const current = this.itemManager.findSureItem<ListableContentItem>(uuid)
+        if (current) {
+          runInAction(() => {
+            this.selectedItems.set(uuid, current)
+            this.selectedUuids = new Set(this.selectedUuids).add(uuid)
+            this.lastSelectedItem = current
+          })
+        }
       }
     } else {
       const shouldSelectNote =
