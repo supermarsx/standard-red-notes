@@ -15,7 +15,7 @@ import {
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { getExportLocale, getExportTranslator } from '../Utils/ExportLocale'
 import {
-  $getOrderedFootnoteReferences,
+  getFootnoteOrder,
   FootnoteEntry,
   footnoteEntryDomId,
   footnoteReferenceDomId,
@@ -37,18 +37,25 @@ function FootnotesComponent({ entries, nodeKey }: { entries: FootnoteEntry[]; no
   const [ordered, setOrdered] = useState<FootnoteEntry[]>(entries)
 
   const recompute = useCallback(() => {
-    editor.getEditorState().read(() => {
-      const orderedIds = $getOrderedFootnoteReferences().map((node) => node.getFootnoteId())
+    const state = editor.getEditorState()
+    const { ids } = getFootnoteOrder(state)
+    state.read(() => {
       const node = $getNodeByKey(nodeKey)
       const current = $isFootnotesNode(node) ? node.getEntries() : entries
-      setOrdered(orderEntriesByReferences(orderedIds, current))
+      const next = orderEntriesByReferences(ids, current)
+      setOrdered((previous) => {
+        const same = previous.length === next.length && previous.every((entry, index) => entry === next[index])
+        return same ? previous : next
+      })
     })
   }, [editor, nodeKey, entries])
 
   useEffect(() => {
     recompute()
-    return editor.registerUpdateListener(() => {
-      recompute()
+    return editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
+      if (dirtyElements.size || dirtyLeaves.size) {
+        recompute()
+      }
     })
   }, [editor, recompute])
 

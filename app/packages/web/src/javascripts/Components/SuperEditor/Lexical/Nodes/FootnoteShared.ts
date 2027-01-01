@@ -1,5 +1,5 @@
 import { $dfs } from '@lexical/utils'
-import { $getRoot } from 'lexical'
+import { $getRoot, type EditorState } from 'lexical'
 import { $isFootnoteReferenceNode, FootnoteReferenceNode } from './FootnoteReferenceNode'
 
 export type FootnoteEntry = {
@@ -28,6 +28,29 @@ export function $getOrderedFootnoteReferences(): FootnoteReferenceNode[] {
   return result
 }
 
+type FootnoteOrder = { ids: readonly string[]; numbers: ReadonlyMap<string, number> }
+const orders = new WeakMap<EditorState, FootnoteOrder>()
+
+/** Share one document traversal across decorators for a committed state.
+ * Writes still use $getOrderedFootnoteReferences directly on the live tree. */
+export function getFootnoteOrder(state: EditorState): FootnoteOrder {
+  const cached = orders.get(state)
+  if (cached) {
+    return cached
+  }
+  const ids = state.read(() => $getOrderedFootnoteReferences().map((node) => node.getFootnoteId()))
+  const numbers = new Map<string, number>()
+  ids.forEach((id, index) => {
+    // Preserve findIndex semantics until the plugin repairs a duplicate paste.
+    if (!numbers.has(id)) {
+      numbers.set(id, index + 1)
+    }
+  })
+  const order = { ids, numbers }
+  orders.set(state, order)
+  return order
+}
+
 /**
  * Pure numbering function, factored out so it can be unit tested without an
  * editor. Given references already in document order, produce footnoteId ->
@@ -52,7 +75,10 @@ export function computeFootnoteNumbering(orderedFootnoteIds: string[]): Map<stri
  * references with no entry get an empty placeholder entry so the section stays
  * paired with the markers.
  */
-export function orderEntriesByReferences(orderedFootnoteIds: string[], entries: FootnoteEntry[]): FootnoteEntry[] {
+export function orderEntriesByReferences(
+  orderedFootnoteIds: readonly string[],
+  entries: FootnoteEntry[],
+): FootnoteEntry[] {
   const byId = new Map(entries.map((entry) => [entry.footnoteId, entry]))
   const seen = new Set<string>()
   const ordered: FootnoteEntry[] = []

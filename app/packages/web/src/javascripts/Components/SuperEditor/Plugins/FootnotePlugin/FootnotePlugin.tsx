@@ -8,12 +8,13 @@ import {
   $isRangeSelection,
   COMMAND_PRIORITY_EDITOR,
   createCommand,
+  type EditorState,
   LexicalCommand,
 } from 'lexical'
 import { useEffect } from 'react'
 import { $createFootnoteReferenceNode, FootnoteReferenceNode } from '../../Lexical/Nodes/FootnoteReferenceNode'
 import { $createFootnotesNode, $isFootnotesNode, FootnotesNode } from '../../Lexical/Nodes/FootnotesNode'
-import { $getOrderedFootnoteReferences, footnoteEntryDomId } from '../../Lexical/Nodes/FootnoteShared'
+import { $getOrderedFootnoteReferences, footnoteEntryDomId, getFootnoteOrder } from '../../Lexical/Nodes/FootnoteShared'
 
 export const INSERT_FOOTNOTE_COMMAND: LexicalCommand<void> = createCommand('INSERT_FOOTNOTE_COMMAND')
 
@@ -63,11 +64,15 @@ export default function FootnotePlugin(): null {
       // open a write transaction when it is — otherwise the listener would
       // re-trigger itself in a loop on every keystroke.
       editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
-        if (!dirtyElements.size && !dirtyLeaves.size) return
+        if (!dirtyElements.size && !dirtyLeaves.size) {
+          return
+        }
         const needsReconcile = editorState.read(() => {
           // Most documents have no footnotes. Use Lexical's shared type index before walking the tree.
-          if (!$nodesOfType(FootnoteReferenceNode).length && !$nodesOfType(FootnotesNode).length) return false
-          return $footnotesNeedReconcile()
+          if (!$nodesOfType(FootnoteReferenceNode).length && !$nodesOfType(FootnotesNode).length) {
+            return false
+          }
+          return $footnotesNeedReconcile(editorState)
         })
         if (needsReconcile) {
           editor.update(() => {
@@ -87,24 +92,12 @@ export default function FootnotePlugin(): null {
  * the mutations $reconcileFootnotes would perform so we never open an empty
  * (loop-causing) write transaction.
  */
-function $footnotesNeedReconcile(): boolean {
-  const references = $getOrderedFootnoteReferences()
-  const ids: string[] = []
-  const seen = new Set<string>()
-  let hasDuplicate = false
-  for (const reference of references) {
-    const id = reference.getFootnoteId()
-    if (seen.has(id)) {
-      hasDuplicate = true
-    }
-    seen.add(id)
-    ids.push(id)
-  }
-  if (hasDuplicate) {
+function $footnotesNeedReconcile(state: EditorState): boolean {
+  const { ids, numbers: liveIds } = getFootnoteOrder(state)
+  if (ids.length !== liveIds.size) {
     return true
   }
 
-  const liveIds = new Set(ids)
   const footnotesNode = $findFootnotesNode()
 
   if (liveIds.size === 0) {
@@ -118,8 +111,9 @@ function $footnotesNeedReconcile(): boolean {
   }
 
   // Missing entries?
-  for (const id of liveIds) {
-    if (!footnotesNode.hasEntry(id)) {
+  const entries = new Set(footnotesNode.getEntries().map((entry) => entry.footnoteId))
+  for (const id of ids) {
+    if (!entries.has(id)) {
       return true
     }
   }

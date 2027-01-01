@@ -28,7 +28,12 @@ import {
   createFootnoteId,
 } from './FootnoteReferenceNode'
 import { $createFootnotesNode, FootnotesNode, SerializedFootnotesNode } from './FootnotesNode'
-import { $getOrderedFootnoteReferences, computeFootnoteNumbering, orderEntriesByReferences } from './FootnoteShared'
+import {
+  $getOrderedFootnoteReferences,
+  computeFootnoteNumbering,
+  getFootnoteOrder,
+  orderEntriesByReferences,
+} from './FootnoteShared'
 
 const editor = createHeadlessEditor({
   namespace: 'FootnoteNodeSerializationTest',
@@ -56,6 +61,30 @@ function resetRoot(): void {
 }
 
 describe('Footnote numbering (order-derived)', () => {
+  it('shares one immutable-state lookup and renumbers after moves, deletions and duplicate pastes', () => {
+    const [a, b] = inEditor(() => {
+      const a = $createFootnoteReferenceNode('a')
+      const b = $createFootnoteReferenceNode('b')
+      $getRoot().clear().append($createParagraphNode().append(a, b))
+      return [a, b]
+    })
+    const original = editor.getEditorState()
+    const first = getFootnoteOrder(original)
+    expect(getFootnoteOrder(original)).toBe(first)
+    expect(first.ids).toEqual(['a', 'b'])
+    inEditor(() => a.insertBefore(b))
+    expect(getFootnoteOrder(editor.getEditorState()).numbers.get('a')).toBe(2)
+    inEditor(() => a.insertBefore($createFootnoteReferenceNode('b')))
+    expect([...getFootnoteOrder(editor.getEditorState()).numbers]).toEqual([
+      ['b', 1],
+      ['a', 3],
+    ])
+    inEditor(() => b.remove())
+    expect(getFootnoteOrder(editor.getEditorState()).numbers.get('a')).toBe(2)
+    expect(getFootnoteOrder(original).numbers.get('a')).toBe(1)
+    resetRoot()
+  })
+
   it('numbers ids by first occurrence in order', () => {
     const map = computeFootnoteNumbering(['a', 'b', 'c'])
     expect(map.get('a')).toBe(1)

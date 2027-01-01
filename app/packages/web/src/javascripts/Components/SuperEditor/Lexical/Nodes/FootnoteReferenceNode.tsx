@@ -12,7 +12,7 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { $getOrderedFootnoteReferences, footnoteEntryDomId, footnoteReferenceDomId } from './FootnoteShared'
+import { getFootnoteOrder, footnoteEntryDomId, footnoteReferenceDomId } from './FootnoteShared'
 import { getExportTranslator } from '../Utils/ExportLocale'
 
 /**
@@ -27,22 +27,14 @@ function FootnoteReferenceComponent({ footnoteId }: { footnoteId: string }): Rea
   const { t, i18n } = useTranslation('editor')
   const [number, setNumber] = useState<number | null>(null)
 
-  const computeNumber = useCallback(() => {
-    editor.getEditorState().read(() => {
-      const ordered = $getOrderedFootnoteReferences()
-      const index = ordered.findIndex((node) => node.getFootnoteId() === footnoteId)
-      setNumber(index >= 0 ? index + 1 : null)
+  useEffect(() => {
+    setNumber(getFootnoteOrder(editor.getEditorState()).numbers.get(footnoteId) ?? null)
+    return editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
+      if (dirtyElements.size || dirtyLeaves.size) {
+        setNumber(getFootnoteOrder(editorState).numbers.get(footnoteId) ?? null)
+      }
     })
   }, [editor, footnoteId])
-
-  // Recompute on every editor update: a sibling reference being added/removed
-  // changes our number even though our own node didn't change.
-  useEffect(() => {
-    computeNumber()
-    return editor.registerUpdateListener(() => {
-      computeNumber()
-    })
-  }, [editor, computeNumber])
 
   const onActivate = useCallback(() => {
     const entry = editor.getRootElement()?.ownerDocument.getElementById(footnoteEntryDomId(footnoteId))
