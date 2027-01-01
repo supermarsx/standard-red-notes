@@ -250,6 +250,37 @@ describe('item list controller', () => {
     expect(controller.indexForItems(controller.items)?.get(rows[last].uuid)).toBe(0)
   }, 30000)
 
+  it('keeps 100k substring matches in model order without reading bodies for unscorable queries', async () => {
+    let reads = 0
+    const rows = Array.from({ length: 100_000 }, (_, i) => ({
+      uuid: String(i),
+      title: 'alpha 中文 ++ ' + i,
+      content_type: ContentType.TYPES.Note,
+      get text() {
+        reads++
+        return 'original body'
+      },
+    }))
+    Object.assign(controller, { preferences: { getValue: (_key: string, fallback: unknown) => fallback } })
+    Object.assign(application.navigationController, { selected: {} })
+    application.items.getDisplayableNotesAndFiles = jest.fn().mockReturnValue(rows)
+    application.items.getDisplayableNotes = jest.fn().mockReturnValue(rows)
+    controller['recomputeSelectionAfterItemsReload'] = jest.fn().mockResolvedValue(undefined)
+    await controller.reloadItems(ItemsReloadSource.ItemStream)
+    for (const query of ['a', '中文', '++']) {
+      runInAction(() => {
+        controller.noteFilterText = query
+        controller.relevanceSortActive = true
+      })
+      await controller.reloadItems(ItemsReloadSource.FilterTextChange)
+      expect(controller.items).toHaveLength(rows.length)
+      expect(controller.items[0]).toBe(rows[0])
+      expect(controller.indexForItems(controller.items)?.get('99999')).toBe(99999)
+    }
+    expect(reads).toBe(0)
+    expect(controller['relevanceCache']).toBeUndefined()
+  }, 30000)
+
   it('limits scores to live revisions and discards them on query changes, purge and cancellation', async () => {
     const a = { uuid: 'a', title: 'alpha', text: 'beta' } as SNNote
     const b = { uuid: 'b', title: 'beta', text: 'alpha' } as SNNote
@@ -883,6 +914,24 @@ describe('item list controller', () => {
         controller.relevanceSortActive = false
         controller.noteFilterText = ''
       })
+    })
+
+    it('keeps contextual ordering for tokenless queries and scores mixed queries normally', () => {
+      runInAction(() => {
+        controller.relevanceSortActive = true
+        controller.noteFilterText = '中文'
+        controller.aiContextualQuery = '中文'
+        controller.aiContextualOrder = ['c']
+      })
+      const fields = jest.fn(controller['relevanceFields'].bind(controller))
+      controller['relevanceFields'] = fields
+      expect(applyOrdering().map((item) => item.uuid)).toEqual(['c', 'a', 'b'])
+      expect(fields).not.toHaveBeenCalled()
+      runInAction(() => {
+        controller.noteFilterText = '中文 beta'
+      })
+      expect(applyOrdering().map((item) => item.uuid)).toEqual(['b', 'a', 'c'])
+      expect(fields).toHaveBeenCalledTimes(3)
     })
 
     it('default off: ordering is unchanged when no AI order is set', () => {

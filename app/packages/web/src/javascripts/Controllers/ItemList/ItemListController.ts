@@ -28,7 +28,7 @@ import {
   isNoteInSearchIndexScope,
   SearchIndexScope,
 } from '@/Utils/Items/Search/searchIndexSettings'
-import { createRelevanceScorer, rankNotesByRelevance } from '@/Utils/Items/Search/RelevanceScore'
+import { createRelevanceScorer, rankNotesByRelevance, relevanceTokenize } from '@/Utils/Items/Search/RelevanceScore'
 import {
   buildSearchPredicate,
   parseSearchQuery,
@@ -1302,12 +1302,11 @@ export class ItemListController
     if (!filtered || !current()) {
       return
     }
-    const rankQuery = filtered.length >= LARGE_LIST && this.relevanceSortActive ? this.searchFreeText : ''
-    const rankLarge = rankQuery.trim().length > 0
-    if (!rankLarge) {
+    const rankQuery = filtered.length >= LARGE_LIST ? this.scorableQuery : ''
+    if (!rankQuery) {
       this.relevanceCache = undefined
     }
-    const candidates = rankLarge
+    const candidates = rankQuery
       ? await this.orderLargeSearchResults(filtered === displayed ? filtered.slice() : filtered, rankQuery, current)
       : this.applySearchOrdering(filtered)
     if (!candidates || !current()) {
@@ -1791,6 +1790,17 @@ export class ItemListController
     return this.orderWithoutRelevance(items)
   }
 
+  // Substring search accepts queries the scorer cannot tokenize, including
+  // a single initial keystroke. Every row would score zero, so go directly
+  // to the usual fallback without extracting bodies or caching zeroes.
+  private get scorableQuery(): string {
+    if (!this.relevanceSortActive) {
+      return ''
+    }
+    const query = this.searchFreeText
+    return query && relevanceTokenize(query).length ? query : ''
+  }
+
   private async orderLargeSearchResults(items: ListableContentItem[], query: string, current: () => boolean) {
     // Only numeric scores survive a reload. Weak keys bind them to immutable
     // revisions, never UUIDs, and only the live filtered rows enter the ranking.
@@ -1917,8 +1927,8 @@ export class ItemListController
    * the substring filter surfaced disappears.
    */
   private applyRelevanceOrdering(items: ListableContentItem[]): ListableContentItem[] | null {
-    const query = this.searchFreeText
-    if (!this.relevanceSortActive || !query || query.trim().length === 0 || items.length === 0) {
+    const query = this.scorableQuery
+    if (!query || items.length === 0) {
       return null
     }
 
