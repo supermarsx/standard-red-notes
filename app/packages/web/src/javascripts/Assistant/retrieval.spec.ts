@@ -12,6 +12,34 @@ const docs: RetrievalDoc[] = [
 ]
 
 describe('retrieve (BM25)', () => {
+  it('orders ties by the winning passage when a later hit improves a repeated note', () => {
+    const rows = [
+      { uuid: 'first', title: '', text: 'bread and water' },
+      { uuid: 'second', title: '', text: 'bread' },
+      { uuid: 'first', title: '', text: 'water\n\nbread' },
+      { uuid: 'third', title: '', text: 'bread' },
+    ]
+    const hits = retrieve(rows, 'bread', { limit: 2, perNote: true })
+    expect(hits.map(({ noteUuid, chunkIndex }) => [noteUuid, chunkIndex])).toEqual([
+      ['second', 0],
+      ['first', 1],
+    ])
+  })
+
+  it('matches full ranking across the short-list cutoff with ties, repeated notes and long snippets', () => {
+    const rows = Array.from({ length: 100 }, (_, i) => ({
+      uuid: String(i % 40),
+      title: 'water',
+      text: 'bread '.repeat(70 + (i % 20)) + '\n\nwater flour',
+    }))
+    for (const perNote of [true, false]) {
+      const all = retrieve(rows, 'water bread', { perNote, limit: Infinity })
+      for (const limit of [1, 5, 10.5, 32, 33]) {
+        expect(retrieve(rows, 'water bread', { perNote, limit })).toEqual(all.slice(0, limit))
+      }
+    }
+  })
+
   it('counts unmatched passages in BM25, skips tokenless passages and preserves tied hit order', () => {
     const rows = [
       { uuid: 'aa', title: '', text: 'red red blue\n\nred blue\n\n! x' },

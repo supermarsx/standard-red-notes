@@ -112,6 +112,38 @@ interface ScoredChunk {
   termFrequencies: Map<string, number>
 }
 
+interface RankedPassage {
+  chunk: ScoredChunk
+  score: number
+}
+
+// For short lists, keep only the winners in descending score order. Later
+// ties always follow earlier passages, even when replacing a note's weaker hit.
+function offerPassage(ranked: RankedPassage[], chunk: ScoredChunk, score: number, limit: number, perNote: boolean) {
+  if (ranked.length === limit && score <= ranked[limit - 1].score) {
+    return
+  }
+  if (perNote) {
+    for (let i = 0; i < ranked.length; i++) {
+      if (ranked[i].chunk.noteUuid === chunk.noteUuid) {
+        if (ranked[i].score >= score) {
+          return
+        }
+        ranked.splice(i, 1)
+        break
+      }
+    }
+  }
+  let position = ranked.length
+  while (position > 0 && ranked[position - 1].score < score) {
+    position--
+  }
+  ranked.splice(position, 0, { chunk, score })
+  if (ranked.length > limit) {
+    ranked.pop()
+  }
+}
+
 export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveOptions = {}): RetrievalHit[] {
   const limit = options.limit && options.limit > 0 ? Math.floor(options.limit) : 5
   const queryTerms = new Set(tokenize(query).filter((term) => !STOPWORDS.has(term)))
@@ -173,21 +205,29 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
     }
   }
 
-  const scored = chunks
-    .map((chunk) => {
-      let score = 0
-      for (const [term, weight] of weights) {
-        const frequency = chunk.termFrequencies.get(term) ?? 0
-        if (frequency === 0) {
-          continue
-        }
-        const denominator = frequency + BM25_K1 * (1 - BM25_B + (BM25_B * chunk.length) / (averageLength || 1))
-        score += weight * ((frequency * (BM25_K1 + 1)) / denominator)
+  const scoreChunk = (chunk: ScoredChunk) => {
+    let score = 0
+    for (const [term, weight] of weights) {
+      const frequency = chunk.termFrequencies.get(term) ?? 0
+      if (frequency === 0) {
+        continue
       }
-      return { chunk, score }
-    })
-    .sort((a, b) => b.score - a.score)
+      const denominator = frequency + BM25_K1 * (1 - BM25_B + (BM25_B * chunk.length) / (averageLength || 1))
+      score += weight * ((frequency * (BM25_K1 + 1)) / denominator)
+    }
+    return score
+  }
 
+  // Bound linear insertion costs for callers requesting large or complete lists.
+  if (limit <= 32 && limit < chunks.length) {
+    const winners: RankedPassage[] = []
+    for (const chunk of chunks) {
+      offerPassage(winners, chunk, scoreChunk(chunk), limit, !!options.perNote)
+    }
+    return winners.map(toHit)
+  }
+
+  const scored = chunks.map((chunk) => ({ chunk, score: scoreChunk(chunk) })).sort((a, b) => b.score - a.score)
   let ranked = scored
   if (options.perNote) {
     // The stable score sort already puts each note's best passage first.
@@ -204,12 +244,16 @@ export function retrieve(docs: RetrievalDoc[], query: string, options: RetrieveO
     }
   }
 
-  return ranked.slice(0, limit).map((entry) => ({
+  return ranked.slice(0, limit).map(toHit)
+}
+
+function toHit(entry: RankedPassage): RetrievalHit {
+  return {
     noteUuid: entry.chunk.noteUuid,
     noteTitle: entry.chunk.noteTitle,
     snippet:
       entry.chunk.text.length > SNIPPET_CHARS ? `${entry.chunk.text.slice(0, SNIPPET_CHARS)}…` : entry.chunk.text,
     score: Math.round(entry.score * 1000) / 1000,
     chunkIndex: entry.chunk.chunkIndex,
-  }))
+  }
 }
