@@ -2940,8 +2940,13 @@ export class ItemListController
   }
 
   setSelectedUuids = (selectedUuids: Set<UuidString>) => {
+    this.publishSelection(new Set(selectedUuids))
+  }
+
+  // Only adopt sets constructed by this controller, inside a selection action.
+  private publishSelection(selectedUuids: Set<UuidString>) {
     log(LoggingDomain.Selection, 'Setting selected uuids', selectedUuids)
-    this.selectedUuids = new Set(selectedUuids)
+    this.selectedUuids = selectedUuids
     this.setSelectedItems()
   }
 
@@ -3016,7 +3021,7 @@ export class ItemListController
       for (const item of authorizedItems) {
         selection.add(item.uuid)
       }
-      this.setSelectedUuids(selection)
+      this.publishSelection(selection)
       this.lastSelectedItem = authorizedItems[authorizedItems.length - 1]
       if (this.selectedItemsCount > 1 && !this.isMultipleSelectionMode) {
         this.enableMultipleSelectionMode()
@@ -3045,11 +3050,19 @@ export class ItemListController
 
   selectAll = () => {
     this.hasUserSelectionIntent = true
-    const allItems = this.items.filter((item) => !item.protected && !this.protections.requiresPasscode(item))
-    const lastItem = allItems[allItems.length - 1]
-    this.setSelectedUuids(new Set(Uuids(allItems)))
-    this.lastSelectedItem = lastItem
-    this.enableMultipleSelectionMode()
+    const selection = new Set<UuidString>()
+    let lastItem: ListableContentItem | undefined
+    for (const item of this.items) {
+      if (!item.protected && !this.protections.requiresPasscode(item)) {
+        selection.add(item.uuid)
+        lastItem = item
+      }
+    }
+    runInAction(() => {
+      this.publishSelection(selection)
+      this.lastSelectedItem = lastItem
+      this.enableMultipleSelectionMode()
+    })
   }
 
   deselectAll = (): void => {

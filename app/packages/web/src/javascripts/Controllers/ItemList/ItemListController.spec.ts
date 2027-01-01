@@ -323,6 +323,28 @@ describe('item list controller', () => {
     expect(controller.indexForItems(controller.items)?.get('b')).toBe(0)
   })
 
+  it('selects eligible rows in display order and anchors before a protected tail', () => {
+    const rows = ['first', 'locked', 'last', 'pin', 'protected'].map(
+      (uuid) =>
+        ({
+          uuid,
+          protected: uuid === 'protected' || uuid === 'locked',
+        }) as SNNote,
+    )
+    runInAction(() => {
+      controller.items = rows
+    })
+    application.protections.requiresPasscode = (item) => item.uuid === 'pin'
+    const resolve = jest.fn((uuid: string) => rows.find((row) => row.uuid === uuid))
+    application.items.findSureItem = resolve as unknown as ItemManagerInterface['findSureItem']
+    controller.selectAll()
+    expect([...controller.selectedUuids]).toEqual(['first', 'last'])
+    expect(controller.lastSelectedItem).toBe(rows[2])
+    expect(controller.selectedItemsCount).toBe(2)
+    expect(resolve).toHaveBeenCalledTimes(2)
+    expect(controller.isMultipleSelectionMode).toBe(true)
+  })
+
   it('resolves a large selection once and reconciles a removal batch atomically', async () => {
     class Row {
       content_type = ContentType.TYPES.Note
