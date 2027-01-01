@@ -212,7 +212,7 @@ export class ThreadedSearchIndex {
 
   // Backpressure: allow only one batch in flight per build. Queries keep using
   // the previous complete index until all batches and concurrent edits are ready.
-  async rebuild(notes: IndexableNote[]): Promise<void> {
+  async rebuild(notes: readonly IndexableNote[], { immutableSnapshot = false } = {}): Promise<void> {
     if (this.destroyed) {
       return
     }
@@ -224,7 +224,15 @@ export class ThreadedSearchIndex {
     const build = { updates: new Map<string, IndexableNote | null>() }
     this.activeBuild = build
     const limit = textLimit(this.options)
-    const input = notes.map((note) => ({ uuid: note.uuid, title: note.title ?? '', text: cappedBody(note, limit) }))
+    // The controller already owns a private snapshot. Project its fields only
+    // for the active batch, keeping the worker payload capped and free of any
+    // extra fields. Mutable callers still get an eager point-in-time copy.
+    const project = (note: IndexableNote) => ({
+      uuid: note.uuid,
+      title: note.title ?? '',
+      text: cappedBody(note, limit),
+    })
+    const input = immutableSnapshot ? notes : notes.map(project)
     const staged = new SearchIndex(this.options)
     staged.rebuild([])
     try {
@@ -236,17 +244,18 @@ export class ThreadedSearchIndex {
         const worker = this.worker
         let end = start,
           chars = 0
+        const batch: IndexableNote[] = []
         // Bound both row overhead and clone cost for large documents.
         while (end < input.length && end - start < (worker ? 512 : 64)) {
-          const note = input[end]
+          const note = immutableSnapshot ? project(input[end]) : input[end]
           const size = note.title.length + note.text.length
           if (end > start && chars + size > 131072) {
             break
           }
+          batch.push(note)
           chars += size
           end++
         }
-        const batch = input.slice(start, end)
         let terms: string[][] | undefined
         if (worker) {
           try {

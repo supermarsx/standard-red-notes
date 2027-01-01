@@ -1085,6 +1085,7 @@ describe('item list controller', () => {
       await controller.rebuildSearchIndex()
 
       expect(rebuildSpy).toHaveBeenCalledTimes(1)
+      expect(rebuildSpy).toHaveBeenCalledWith([], { immutableSnapshot: true })
     })
   })
 

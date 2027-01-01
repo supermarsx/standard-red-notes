@@ -401,6 +401,56 @@ describe('ThreadedSearchIndex hung-worker hardening', () => {
     expect(index.size).toBe(0)
     index.destroy()
   })
+  it('reads only the in-flight batch of a private 100k-note snapshot before cancellation', async () => {
+    const index = new ThreadedSearchIndex()
+    let reads = 0
+    const input = Array.from({ length: 100_000 }, (_, i) => ({
+      get uuid() {
+        reads++
+        return String(i)
+      },
+      title: 'short',
+      text: 'sample',
+    }))
+    ;(globalThis as { __hangRebuild?: boolean }).__hangRebuild = true
+    const pending = index.rebuild(input, { immutableSnapshot: true })
+    index.destroy()
+    await pending
+    expect(reads).toBe(512)
+    expect(index.isBuilt).toBe(false)
+  })
+
+  it('snapshots ordinary inputs even when later batches change before dispatch', async () => {
+    const index = new ThreadedSearchIndex()
+    const rows = Array.from({ length: 513 }, (_, i) => ({ uuid: String(i), title: 'original', text: '' }))
+    const pending = index.rebuild(rows)
+    rows[512].title = 'mutated'
+    rows.pop()
+    await pending
+    expect(index.search('original')).toHaveLength(513)
+    expect(index.search('mutated')).toEqual([])
+    index.destroy()
+  })
+
+  it('bounds each private batch and excludes fields outside the search payload', async () => {
+    const index = new ThreadedSearchIndex({ maxTextLengthPerNote: 8 })
+    const rows = Array.from({ length: 513 }, (_, i) => ({
+      uuid: String(i),
+      title: 'abc',
+      text: 'word hidden',
+      unrelated: 'private',
+    }))
+    await index.rebuild(rows, { immutableSnapshot: true })
+    const request = workers()[0]
+      .messages.filter((message) => message.type === 'rebuild')
+      .at(-1)
+    expect(request).toMatchObject({ notes: [{ uuid: '512', title: 'abc', text: 'word' }] })
+    expect(request).not.toHaveProperty('notes.0.unrelated')
+    expect(index.search('word')).toHaveLength(513)
+    expect(index.search('hidden')).toEqual([])
+    index.destroy()
+  })
+
   it('bounds worker input by the configured body limit before cloning', async () => {
     const index = new ThreadedSearchIndex({ maxTextLengthPerNote: 8 })
     await index.rebuild([{ uuid: 'one', title: 'abc', text: 'word hidden' }])

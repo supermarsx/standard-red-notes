@@ -1637,7 +1637,7 @@ export class ItemListController
       if (revision !== this.indexRevision) {
         return
       }
-      await index.rebuild(entries)
+      await index.rebuild(entries, { immutableSnapshot: true })
       if (revision === this.indexRevision) {
         this.indexedLiteBodies = liteBodies
       }
